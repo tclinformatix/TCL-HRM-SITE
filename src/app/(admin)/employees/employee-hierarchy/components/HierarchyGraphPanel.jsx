@@ -58,14 +58,14 @@ const HierarchyGraphPanel = ({
             <span className="fw-semibold">{scopeLabel}</span>
             {stats && (
               <>
-                <Badge bg="light" text="dark" className="border">
+                <Badge bg="secondary-subtle" text="body" className="border">
                   {stats.node_count} people
                 </Badge>
-                <Badge bg="light" text="dark" className="border">
+                <Badge bg="secondary-subtle" text="body" className="border">
                   {stats.edge_count} lines
                 </Badge>
                 {stats.max_depth > 0 && (
-                  <Badge bg="light" text="dark" className="border">
+                  <Badge bg="secondary-subtle" text="body" className="border">
                     depth {stats.max_depth}
                   </Badge>
                 )}

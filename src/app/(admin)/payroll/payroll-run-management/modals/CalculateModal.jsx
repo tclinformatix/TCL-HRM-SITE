@@ -199,7 +199,7 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                 {config.override_rebate_requirement && (
                     <Col md={12} className="mt-2">
                         {loadingRebateEmployees ? (
-                            <div className="d-flex align-items-center gap-2 py-3 border rounded bg-light bg-opacity-25 px-3">
+                            <div className="d-flex align-items-center gap-2 py-3 border rounded bg-body-tertiary bg-opacity-25 px-3">
                                 <Spinner animation="border" size="sm" variant="primary" />
                                 <small className="text-muted">Loading employees for rebate...</small>
                             </div>

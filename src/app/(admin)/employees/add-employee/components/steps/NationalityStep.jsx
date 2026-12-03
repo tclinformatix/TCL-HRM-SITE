@@ -61,7 +61,7 @@ const NationalityStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_nationality')}>
         <div className="mb-2">
-          <label htmlFor="employee_nationality" className="form-label fw-semibold text-dark fs-13">Nationality *</label>
+          <label htmlFor="employee_nationality" className="form-label fw-semibold text-body fs-13">Nationality *</label>
           <Controller
             name="employee_nationality"
             control={control}
@@ -147,7 +147,7 @@ const NationalityStep = ({
 
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">National ID Scanned Copy</label>
+          <label className="form-label fw-semibold text-body fs-13">National ID Scanned Copy</label>
           <Form.Control
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
@@ -159,7 +159,7 @@ const NationalityStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">Passport Scanned Copy</label>
+          <label className="form-label fw-semibold text-body fs-13">Passport Scanned Copy</label>
           <Form.Control
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
@@ -171,7 +171,7 @@ const NationalityStep = ({
       </Col>
       <Col lg={12}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">Other Nationality Document</label>
+          <label className="form-label fw-semibold text-body fs-13">Other Nationality Document</label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"

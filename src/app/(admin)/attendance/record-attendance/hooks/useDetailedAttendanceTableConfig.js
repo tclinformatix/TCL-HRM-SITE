@@ -2,27 +2,26 @@
 
 import React, { useMemo } from 'react'
 import { Button, OverlayTrigger, Tooltip } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { defineColumn, IconifyIcon, StatusBadge } from '@/core'
 import { fmtDuration } from '@/components/dashboard/dashboardHelpers'
 import { safeHref } from '../config/form.config'
 
 export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'date',
         label: 'Date',
         align: 'center',
         render: (val, record) => <span className="fw-medium text-body">{record.date}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'weekday',
         label: 'Day',
         align: 'center',
         render: (val, record) => <span className="text-secondary">{record.weekday}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'clock_in',
         label: 'Check In',
         align: 'center',
@@ -34,8 +33,8 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'clock_out',
         label: 'Check Out',
         align: 'center',
@@ -47,16 +46,16 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_worked_hours',
         label: 'Hours',
         align: 'center',
         render: (val, record) => (
           <span className="text-body">{fmtDuration(record.total_worked_hours)}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'start',
@@ -146,8 +145,8 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
           </div>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'notes',
         label: 'Notes',
         align: 'start',
@@ -172,7 +171,7 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
           }
           return <span className="text-muted">{record.notes || 'No notes'}</span>
         },
-      },
+      }),
     ],
     [onNotesView]
   )

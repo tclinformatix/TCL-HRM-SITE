@@ -1,7 +1,5 @@
-import { http } from '@/utils/httpClient';
+import { createCrudApi } from '@/core';
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
-
-const BASE = MY_INVESTMENT_CONFIG.apiBasePath;
 
 /**
  * Normalizes backend response records to satisfy Core UI status contracts.
@@ -18,27 +16,20 @@ export const normalizeInvestmentRequestRecord = (item) => {
   return item;
 };
 
-export const employeeInvestmentRequestApi = {
-  getUtils: (params = {}) => {
-    return http.get(`${BASE}/utils/`, { params });
-  },
+const baseApi = createCrudApi(MY_INVESTMENT_CONFIG.apiBasePath, {
+  listPath: '/fetch/',
+  detailPath: '/details/',
+  includeDelete: false,
+  custom: ({ base, http }) => ({
+    cancel: (id) => http.patch(`${base}/${id}/cancel/`),
+    submit: (id) => http.post(`${base}/${id}/submit/`),
+  }),
+});
 
-  get: async ({
-    status,
-    investment_type,
-    fiscal_year,
-    pageSize,
-    page_size,
-    ...rest
-  } = {}) => {
-    const params = {
-      status,
-      investment_type,
-      fiscal_year,
-      page_size: pageSize || page_size,
-      ...rest,
-    };
-    const res = await http.get(`${BASE}/fetch/`, { params });
+export const employeeInvestmentRequestApi = {
+  ...baseApi,
+  get: async (...args) => {
+    const res = await baseApi.get(...args);
     if (Array.isArray(res?.results)) {
       res.results.forEach(normalizeInvestmentRequestRecord);
     } else if (Array.isArray(res)) {
@@ -46,23 +37,9 @@ export const employeeInvestmentRequestApi = {
     }
     return res;
   },
-
   getById: async (id, params = {}) => {
-    const res = await http.get(`${BASE}/${id}/details/`, { params });
+    const res = await baseApi.getById(id, params);
     return normalizeInvestmentRequestRecord(res);
-  },
-
-  create: (payload) => http.post(`${BASE}/create/`, payload),
-
-  update: (id, payload) => http.patch(`${BASE}/${id}/update/`, payload),
-
-  cancel: (id) => http.patch(`${BASE}/${id}/cancel/`),
-
-  submit: (id) => http.post(`${BASE}/${id}/submit/`),
-
-  getHistory: (id = null) => {
-    const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
-    return http.get(url);
   },
 };
 

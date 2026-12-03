@@ -170,7 +170,7 @@ const EmployeeWorkSchedule = ({
         return (
             <Form onSubmit={handleSave} className="w-100">
                 <Form.Group className="mb-3">
-                    <Form.Label className="fw-semibold text-dark fs-13">Work Shift *</Form.Label>
+                    <Form.Label className="fw-semibold text-body fs-13">Work Shift *</Form.Label>
                     <UniversalSearchableDropdown
                         options={shifts.map(shift => {
                             const details = [];
@@ -192,7 +192,7 @@ const EmployeeWorkSchedule = ({
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                    <Form.Label className="fw-semibold text-dark fs-13">Effective From *</Form.Label>
+                    <Form.Label className="fw-semibold text-body fs-13">Effective From *</Form.Label>
                     <UniversalDatePicker
                         type="date"
                         name="effective_from"
@@ -204,7 +204,7 @@ const EmployeeWorkSchedule = ({
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                    <Form.Label className="fw-semibold text-dark fs-13">Effective To</Form.Label>
+                    <Form.Label className="fw-semibold text-body fs-13">Effective To</Form.Label>
                     <UniversalDatePicker
                         type="date"
                         name="effective_to"
@@ -221,7 +221,7 @@ const EmployeeWorkSchedule = ({
                         label="Set as Current Schedule"
                         checked={scheduleForm.is_current}
                         onChange={(e) => setScheduleForm(prev => ({ ...prev, is_current: e.target.checked }))}
-                        className="fs-13 text-dark fw-semibold"
+                        className="fs-13 text-body fw-semibold"
                     />
                 </Form.Group>
             </Form>

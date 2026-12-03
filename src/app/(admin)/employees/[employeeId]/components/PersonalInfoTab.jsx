@@ -155,7 +155,7 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Gender *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Gender *</Form.Label>
                             <UniversalSearchableDropdown
                                 options={genderOptions}
                                 valueKey="value"
@@ -171,7 +171,7 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Date of Birth *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Date of Birth *</Form.Label>
                             <UniversalDatePicker
                                 type="date"
                                 name="employee_date_of_birth"
@@ -184,7 +184,7 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Father&apos;s Name *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Father&apos;s Name *</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Father's Name"
@@ -197,7 +197,7 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Mother&apos;s Name *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Mother&apos;s Name *</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Mother's Name"
@@ -210,7 +210,7 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Religion *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Religion *</Form.Label>
                             <UniversalSearchableDropdown
                                 options={religionOptions}
                                 valueKey="value"
@@ -226,7 +226,7 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Marital Status *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Marital Status *</Form.Label>
                             <UniversalSearchableDropdown
                                 options={maritalOptions}
                                 valueKey="value"
@@ -242,7 +242,7 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Spouse Name</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Spouse Name</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Spouse Name"
@@ -255,7 +255,7 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Blood Group</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Blood Group</Form.Label>
                             <UniversalSearchableDropdown
                                 options={bloodGroupOptions}
                                 valueKey="value"

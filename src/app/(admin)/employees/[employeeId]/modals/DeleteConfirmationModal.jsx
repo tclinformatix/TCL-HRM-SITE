@@ -47,8 +47,8 @@ const DeleteConfirmationModal = ({
                 <p className="text-muted mb-3">
                     You are about to permanently delete the employee:
                 </p>
-                <div className="bg-light rounded p-3 mb-3">
-                    <h6 className="mb-1 text-dark">{employeeName}</h6>
+                <div className="bg-body-tertiary rounded p-3 mb-3">
+                    <h6 className="mb-1 text-body">{employeeName}</h6>
                     <small className="text-muted">Employee ID: {employeeId}</small>
                 </div>
             </div>

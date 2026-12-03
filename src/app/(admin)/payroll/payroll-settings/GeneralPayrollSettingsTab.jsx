@@ -230,7 +230,7 @@ export function GeneralPayrollSettingsTab({ isTab = false }) {
               >
                 <IconifyIcon icon="solar:settings-bold-duotone" style={{ fontSize: '38px' }} />
               </div>
-              <h4 className="fw-bold mb-2 text-dark">Initialize Payroll Settings</h4>
+              <h4 className="fw-bold mb-2 text-body">Initialize Payroll Settings</h4>
               <p className="text-muted fs-14 mb-4">
                 Payroll rules, payment dates, tax options, and overtime calculations have not been
                 configured for this company yet. Set them up now to enable salary processing.

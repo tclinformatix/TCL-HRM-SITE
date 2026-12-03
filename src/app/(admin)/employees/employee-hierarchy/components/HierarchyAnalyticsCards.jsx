@@ -118,7 +118,7 @@ const HierarchyAnalyticsCards = ({ analytics, loading }) => {
                     {levels.map(({ level, count }) => (
                       <tr key={level}>
                         <td>
-                          <span className="badge bg-light text-dark border font-monospace">{level}</span>
+                          <span className="badge bg-body-tertiary text-body border font-monospace">{level}</span>
                           {level === 1 && <small className="text-muted ms-2">line manager of record</small>}
                         </td>
                         <td className="text-end fw-semibold">{count}</td>

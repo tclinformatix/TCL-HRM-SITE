@@ -27,7 +27,7 @@ const WorkScheduleStep = ({
 
       <Col lg={12} {...guideAnchor('add-employee.field.employee_workshift')}>
         <div className="mb-2">
-          <label htmlFor="employee_workshift" className="form-label fw-semibold text-dark fs-13">Work Shift *</label>
+          <label htmlFor="employee_workshift" className="form-label fw-semibold text-body fs-13">Work Shift *</label>
           <Controller
             name="employee_workshift"
             control={control}

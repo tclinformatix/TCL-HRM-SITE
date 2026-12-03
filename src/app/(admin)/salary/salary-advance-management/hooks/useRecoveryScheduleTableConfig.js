@@ -24,7 +24,7 @@ export const buildRecoveryScheduleColumns = ({ companyId = null } = {}) => [
       <div className="d-flex align-items-center">
         <span className="fw-medium">{row?.pay_period_name || '—'}</span>
         {row?.is_estimated && (
-          <Badge bg="light" className="text-muted border ms-2 fw-normal fs-11">
+          <Badge bg="secondary-subtle" className="text-muted border ms-2 fw-normal fs-11">
             projected
           </Badge>
         )}

@@ -3609,7 +3609,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                     })
                                 ) : (
                                     <tr style={{ height: '250px' }}>
-                                        <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-light bg-opacity-10">
+                                        <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-body-tertiary bg-opacity-10">
                                             {isCalculating ? (
                                                 <div className="d-flex flex-column align-items-center justify-content-center gap-2">
                                                     <Spinner animation="border" size="md" variant="warning" className="mb-2" />
@@ -3690,7 +3690,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
                         <IconifyIcon icon="solar:danger-triangle-broken" width="32" height="32" />
                     </div>
-                    <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
+                    <h5 className="fw-bold text-body mb-2">Discard Unsaved Changes?</h5>
                     <p className="text-muted fs-13 mb-0 px-2">
                         You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
                     </p>
@@ -3716,7 +3716,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(13, 110, 253, 0.1)', color: '#0d6efd' }}>
                         <IconifyIcon icon="solar:restart-broken" width="32" height="32" />
                     </div>
-                    <h5 className="fw-bold text-dark mb-2">Recalculate Employee Record?</h5>
+                    <h5 className="fw-bold text-body mb-2">Recalculate Employee Record?</h5>
                     <p className="text-muted fs-13 mb-0 px-2">
                         Are you sure you want to recalculate the payroll record for <strong>{recordToRecalculate?.employee_name}</strong> ({recordToRecalculate?.employee_id_display || recordToRecalculate?.employee})? This will recompute all salary components, deductions, and tax values for this employee.
                     </p>
@@ -3742,7 +3742,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
                         <IconifyIcon icon="solar:trash-bin-trash-broken" width="32" height="32" />
                     </div>
-                    <h5 className="fw-bold text-dark mb-2">Delete Employee Record?</h5>
+                    <h5 className="fw-bold text-body mb-2">Delete Employee Record?</h5>
                     <p className="text-muted fs-13 mb-0 px-2">
                         Are you sure you want to delete the payroll record for <strong>{recordToDelete?.employee_name}</strong> ({recordToDelete?.employee_id_display || recordToDelete?.employee})? This action is permanent and cannot be undone.
                     </p>

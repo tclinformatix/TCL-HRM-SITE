@@ -74,7 +74,7 @@ const ExperienceStep = ({
       </Col>
       <Col lg={12}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">Experience Certificate</label>
+          <label className="form-label fw-semibold text-body fs-13">Experience Certificate</label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"

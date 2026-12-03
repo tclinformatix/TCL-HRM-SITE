@@ -151,7 +151,10 @@ describe('Leave Policy Module Contracts', () => {
     expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/12/history/'));
 
     await leavePolicyApi.getModelHistory();
-    expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/model-history/'));
+    expect(getSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/model-history/'),
+      { params: {} }
+    );
   });
 
   it('declares detail guideId and validates non-numeric encashment_policy via Zod v4 helper', () => {

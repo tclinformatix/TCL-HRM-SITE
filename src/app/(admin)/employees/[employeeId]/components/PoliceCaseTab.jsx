@@ -106,7 +106,7 @@ const PoliceCaseTab = ({ employee, onRefresh }) => {
             <Form onSubmit={handleSavePolice}>
                 <Row className="gy-3">
                     <Col md={12}>
-                        <Form.Group className="border rounded p-3 bg-light bg-opacity-50">
+                        <Form.Group className="border rounded p-3 bg-body-tertiary bg-opacity-50">
                             <Form.Check
                                 type="switch"
                                 id="police_case_history"
@@ -117,7 +117,7 @@ const PoliceCaseTab = ({ employee, onRefresh }) => {
                                     police_case_history: e.target.checked,
                                     police_case_description: e.target.checked ? prev.police_case_description : ''
                                 }))}
-                                className="fs-13 text-dark fw-semibold"
+                                className="fs-13 text-body fw-semibold"
                                 disabled={submittingPolice}
                             />
                         </Form.Group>
@@ -126,7 +126,7 @@ const PoliceCaseTab = ({ employee, onRefresh }) => {
                     {policeForm.police_case_history && (
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Case Description *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Case Description *</Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={3}

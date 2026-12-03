@@ -223,6 +223,7 @@ export default function CrudTabs({
     if (typeof ActiveComponent === 'function') {
       return (
         <ActiveComponent
+          isTab
           record={record}
           can={activeTabCan}
           tabCan={activeTabCan}

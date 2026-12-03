@@ -174,7 +174,7 @@ const ExperienceTab = ({ employee, onRefresh }) => {
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Previous Organization Name</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Previous Organization Name</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Organization Name"
@@ -187,7 +187,7 @@ const ExperienceTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Previous Designation</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Previous Designation</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Designation"
@@ -200,7 +200,7 @@ const ExperienceTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Joining Date</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Joining Date</Form.Label>
                             <UniversalDatePicker
                                 value={experienceForm.employee_previous_organization_joining_date}
                                 onChange={(e) => setExperienceForm(prev => ({ ...prev, employee_previous_organization_joining_date: e.target.value }))}
@@ -211,7 +211,7 @@ const ExperienceTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Leaving Date</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Leaving Date</Form.Label>
                             <UniversalDatePicker
                                 value={experienceForm.employee_previous_organization_leaving_date}
                                 onChange={(e) => setExperienceForm(prev => ({ ...prev, employee_previous_organization_leaving_date: e.target.value }))}
@@ -221,9 +221,9 @@ const ExperienceTab = ({ employee, onRefresh }) => {
                     </Col>
 
                     <Col md={12}>
-                        <div className="border rounded p-2 bg-light bg-opacity-50">
+                        <div className="border rounded p-2 bg-body-tertiary bg-opacity-50">
                             <div className="d-flex justify-content-between align-items-center mb-1">
-                                <Form.Label className="fw-semibold text-dark fs-13 mb-0">
+                                <Form.Label className="fw-semibold text-body fs-13 mb-0">
                                     Experience Certificate
                                 </Form.Label>
                                 {getCertificateLink()}

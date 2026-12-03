@@ -23,7 +23,7 @@ const EmployeePhotoModal = ({
             <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-20" />
             <span className="fs-15 fw-bold">{employeeName}</span>
             {employeeId && (
-                <span className={`badge border font-monospace fs-11 px-2 py-0.5 ms-1 ${isDark ? 'bg-dark text-light border-secondary' : 'bg-light text-secondary'}`}>
+                <span className={`badge border font-monospace fs-11 px-2 py-0.5 ms-1 ${isDark ? 'bg-dark text-light border-secondary' : 'bg-body-tertiary text-secondary'}`}>
                     #{employeeId}
                 </span>
             )}

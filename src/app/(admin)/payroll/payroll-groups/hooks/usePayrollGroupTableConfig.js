@@ -9,7 +9,7 @@ export const usePayrollGroupTableConfig = () => {
         label: 'Group',
         render: (_, row) => (
           <div>
-            <div className="fw-semibold text-dark fs-13">{row?.name || '—'}</div>
+            <div className="fw-semibold text-body fs-13">{row?.name || '—'}</div>
             {row?.description && (
               <div className="text-muted fs-12 text-truncate" style={{ maxWidth: '28rem' }}>
                 {row.description}

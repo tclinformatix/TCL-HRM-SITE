@@ -53,7 +53,7 @@ export const useHierarchyTableConfig = () => {
         align: 'center',
         minWidth: 80,
         render: (val) => (
-          <span className="badge bg-light text-dark border font-monospace">
+          <span className="badge bg-body-tertiary text-body border font-monospace">
             L{val}
           </span>
         ),
@@ -66,7 +66,7 @@ export const useHierarchyTableConfig = () => {
         render: (val) => (
           <span
             className={`badge ${
-              val ? 'bg-primary-subtle text-primary' : 'bg-light text-secondary border'
+              val ? 'bg-primary-subtle text-primary' : 'bg-body-tertiary text-secondary border'
             } d-inline-flex align-items-center gap-1`}
           >
             {val && <IconifyIcon icon="solar:star-bold" className="fs-11" />}

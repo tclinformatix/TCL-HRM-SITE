@@ -437,7 +437,7 @@ const EducationTab = ({ employee, onRefresh }) => {
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Highest Degree *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Highest Degree *</Form.Label>
                             <UniversalSearchableDropdown
                                 options={degreeOptions}
                                 value={educationForm.employee_highest_achieved_degree}
@@ -453,7 +453,7 @@ const EducationTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Institution Name *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Institution Name *</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Institution Name"

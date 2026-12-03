@@ -137,7 +137,7 @@ const ContactInfoStep = ({
       <Col lg={12} {...guideAnchor('add-employee.field.employee_permanent_address')}>
         <div className="mb-2">
           <div className="d-flex align-items-center gap-3 mb-1 flex-wrap">
-            <label className="form-label fw-semibold text-dark fs-13 mb-0">Permanent Address *</label>
+            <label className="form-label fw-semibold text-body fs-13 mb-0">Permanent Address *</label>
             {!uiPermissions.isReadOnly && (
               <Form.Check
                 type="checkbox"
@@ -215,7 +215,7 @@ const ContactInfoStep = ({
                   <Row className="g-2">
                     <Col md={6}>
                       <div className="mb-2">
-                        <label className="form-label fw-semibold text-dark fs-13">Contact Name *</label>
+                        <label className="form-label fw-semibold text-body fs-13">Contact Name *</label>
                         <Form.Control
                           type="text"
                           placeholder="Emergency contact name"
@@ -227,7 +227,7 @@ const ContactInfoStep = ({
                     </Col>
                     <Col md={6}>
                       <div className="mb-2">
-                        <label className="form-label fw-semibold text-dark fs-13">Relationship *</label>
+                        <label className="form-label fw-semibold text-body fs-13">Relationship *</label>
                         <UniversalSearchableDropdown
                           options={choices}
                           valueKey="value"
@@ -247,7 +247,7 @@ const ContactInfoStep = ({
                     </Col>
                     <Col md={6}>
                       <div className="mb-2">
-                        <label className="form-label fw-semibold text-dark fs-13">Contact Number *</label>
+                        <label className="form-label fw-semibold text-body fs-13">Contact Number *</label>
                         <Form.Control
                           type="text"
                           placeholder="+1234567890"
@@ -259,7 +259,7 @@ const ContactInfoStep = ({
                     </Col>
                     <Col md={6}>
                       <div className="mb-2">
-                        <label className="form-label fw-semibold text-dark fs-13">Address</label>
+                        <label className="form-label fw-semibold text-body fs-13">Address</label>
                         <Form.Control
                           as="textarea"
                           rows={2}

@@ -380,7 +380,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                     <Row className="gy-3 mb-4">
                         <Col md={4}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Personal Contact *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Personal Contact *</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="e.g. +8801712345678"
@@ -394,7 +394,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                         
                         <Col md={4}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Alternative Contact</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Alternative Contact</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="e.g. +8801812345678"
@@ -407,7 +407,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
                         <Col md={4}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Office Contact</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Office Contact</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="e.g. +88029876543"
@@ -426,7 +426,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                     <Row className="gy-3 mb-4">
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Personal Email *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Personal Email *</Form.Label>
                                 <Form.Control
                                     type="email"
                                     placeholder="e.g. personal@example.com"
@@ -440,7 +440,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Office Email</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Office Email</Form.Label>
                                 <Form.Control
                                     type="email"
                                     placeholder="e.g. office@company.com"
@@ -459,7 +459,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                     <Row className="gy-3">
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Present Address *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Present Address *</Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={2}
@@ -485,7 +485,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                 />
                             </Form.Group>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Permanent Address *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Permanent Address *</Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={2}
@@ -721,7 +721,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                             >
                                 <IconifyIcon icon="solar:shield-user-broken" className="fs-22 text-muted" />
                             </div>
-                            <h6 className="fw-semibold text-dark fs-13 mb-1">No Emergency Contacts Registered</h6>
+                            <h6 className="fw-semibold text-body fs-13 mb-1">No Emergency Contacts Registered</h6>
                             <p className="text-muted fs-12 mb-3" style={{ maxWidth: 360 }}>
                                 Add primary and secondary emergency contacts who can be reached in urgent situations.
                             </p>
@@ -751,7 +751,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                         <div className="d-flex justify-content-between align-items-start mb-2 gap-2">
                                             <div>
                                                 <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                                                    <h6 className="fw-bold text-dark fs-14 mb-0">
+                                                    <h6 className="fw-bold text-body fs-14 mb-0">
                                                         {contact.employee_emergency_contact_name || 'Unnamed Contact'}
                                                     </h6>
                                                     <Badge 
@@ -796,7 +796,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                                 <IconifyIcon icon="solar:phone-calling-broken" className="fs-15 text-muted flex-shrink-0" />
                                                 <span className="text-muted fs-12 fw-medium">Contact No:</span>
                                                 {contact.employee_emergency_contact_no ? (
-                                                    <span className="fw-semibold text-dark fs-12">
+                                                    <span className="fw-semibold text-body fs-12">
                                                         {contact.employee_emergency_contact_no}
                                                     </span>
                                                 ) : (
@@ -807,7 +807,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                             <div className="d-flex align-items-start gap-2">
                                                 <IconifyIcon icon="solar:map-point-broken" className="fs-15 text-muted flex-shrink-0 mt-0.5" />
                                                 <span className="text-muted fs-12 fw-medium">Address:</span>
-                                                <span className="text-dark fs-12 fw-normal flex-grow-1">
+                                                <span className="text-body fs-12 fw-normal flex-grow-1">
                                                     {contact.employee_emergency_contact_address || <span className="text-muted">Not Provided</span>}
                                                 </span>
                                             </div>
@@ -831,7 +831,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                 title={
                     <div className="d-flex align-items-center gap-2">
                         <IconifyIcon icon="solar:users-group-rounded-broken" className="text-primary fs-18" />
-                        <span className="fw-bold fs-15 text-dark">
+                        <span className="fw-bold fs-15 text-body">
                             {editingEmergencyContact ? 'Edit Emergency Contact' : 'Add Emergency Contact'}
                         </span>
                     </div>
@@ -847,7 +847,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                     <Row className="gy-3">
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Contact Name *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Contact Name *</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="Enter full name of emergency contact"
@@ -861,7 +861,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Relationship *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Relationship *</Form.Label>
                                 <UniversalSearchableDropdown
                                     options={relationshipChoices}
                                     valueKey="value"
@@ -878,7 +878,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Contact Number *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Contact Number *</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="e.g. +8801712345678"
@@ -892,7 +892,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Address</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Address</Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={2}

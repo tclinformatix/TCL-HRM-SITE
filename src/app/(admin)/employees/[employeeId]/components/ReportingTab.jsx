@@ -73,7 +73,7 @@ const ReportingTab = ({ employee }) => {
                         <IconifyIcon icon="solar:users-group-rounded-broken" className="text-secondary" />
                         Reporting Structure
                         {stats && (
-                            <Badge bg="light" text="dark" className="border fw-normal">
+                            <Badge bg="secondary-subtle" text="body" className="border fw-normal">
                                 {stats.node_count} people
                             </Badge>
                         )}
@@ -134,7 +134,7 @@ const ReportingTab = ({ employee }) => {
                             <CardTitle as="h5" className="mb-0 d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:arrow-up-broken" className="text-info" />
                                 Reports To
-                                <Badge bg="light" text="dark" className="border fw-normal">
+                                <Badge bg="secondary-subtle" text="body" className="border fw-normal">
                                     {managers.length}
                                 </Badge>
                             </CardTitle>
@@ -179,7 +179,7 @@ const ReportingTab = ({ employee }) => {
                             <CardTitle as="h5" className="mb-0 d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:arrow-down-broken" className="text-success" />
                                 Direct Reports
-                                <Badge bg="light" text="dark" className="border fw-normal">
+                                <Badge bg="secondary-subtle" text="body" className="border fw-normal">
                                     {directReports.length}
                                 </Badge>
                             </CardTitle>
@@ -205,7 +205,7 @@ const ReportingTab = ({ employee }) => {
                                                 </td>
                                                 <td className="text-end">
                                                     {report.total_reports > 0 && (
-                                                        <Badge bg="light" text="dark" className="border fw-normal">
+                                                        <Badge bg="secondary-subtle" text="body" className="border fw-normal">
                                                             +{report.total_reports} below
                                                         </Badge>
                                                     )}

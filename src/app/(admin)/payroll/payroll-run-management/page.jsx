@@ -239,7 +239,7 @@ export default function PayrollRunManagementPage() {
                 >
                   Cost Centres
                   {unassignedCount > 0 && (
-                    <span className="badge bg-light text-dark ms-1">{unassignedCount}</span>
+                    <span className="badge bg-body-tertiary text-body ms-1">{unassignedCount}</span>
                   )}
                 </AppButton>
               </>

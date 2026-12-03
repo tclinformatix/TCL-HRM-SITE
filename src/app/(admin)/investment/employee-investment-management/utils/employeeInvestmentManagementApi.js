@@ -1,7 +1,5 @@
-import { http } from '@/utils/httpClient';
+import { createCrudApi } from '@/core';
 import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
-
-const BASE = EMPLOYEE_INVESTMENT_CONFIG.apiBasePath;
 
 /**
  * Normalizes backend response records to satisfy Core UI status contracts.
@@ -18,30 +16,21 @@ export const normalizeInvestmentRecord = (item) => {
   return item;
 };
 
-export const employeeInvestmentManagementApi = {
-  getUtils: (params = {}) => {
-    const resolvedParams = { ...params };
-    if (params.companyId) resolvedParams.company_id = params.companyId;
-    if (params.employeeId) resolvedParams.employee_id = params.employeeId;
-    return http.get(`${BASE}/utils/`, { params: resolvedParams });
-  },
+const baseApi = createCrudApi(EMPLOYEE_INVESTMENT_CONFIG.apiBasePath, {
+  listPath: '/fetch/',
+  detailPath: '/details/',
+  includeDelete: false,
+  paramKeyMap: { employeeId: 'employee_id' },
+  custom: ({ base, http }) => ({
+    cancel: (id) => http.patch(`${base}/${id}/cancel/`),
+    submit: (id) => http.post(`${base}/${id}/submit/`),
+  }),
+});
 
-  get: async ({
-    companyId,
-    company_id,
-    employeeId,
-    employee_id,
-    pageSize,
-    page_size,
-    ...rest
-  } = {}) => {
-    const params = {
-      company_id: companyId || company_id,
-      employee_id: employeeId || employee_id,
-      page_size: pageSize || page_size,
-      ...rest,
-    };
-    const res = await http.get(`${BASE}/fetch/`, { params });
+export const employeeInvestmentManagementApi = {
+  ...baseApi,
+  get: async (...args) => {
+    const res = await baseApi.get(...args);
     if (Array.isArray(res?.results)) {
       res.results.forEach(normalizeInvestmentRecord);
     } else if (Array.isArray(res)) {
@@ -49,29 +38,9 @@ export const employeeInvestmentManagementApi = {
     }
     return res;
   },
-
   getById: async (id, params = {}) => {
-    const resolvedParams = { ...params };
-    if (params.companyId) resolvedParams.company_id = params.companyId;
-    const res = await http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+    const res = await baseApi.getById(id, params);
     return normalizeInvestmentRecord(res);
-  },
-
-  create: (payload) => http.post(`${BASE}/create/`, payload),
-
-  update: (id, payload) => http.patch(`${BASE}/${id}/update/`, payload),
-
-  cancel: (id) => http.patch(`${BASE}/${id}/cancel/`),
-
-  submit: (id) => http.post(`${BASE}/${id}/submit/`),
-
-  getHistory: (id = null) => {
-    const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
-    return http.get(url);
-  },
-
-  getModelHistory: (params = {}) => {
-    return http.get(`${BASE}/model-history/`, { params });
   },
 };
 

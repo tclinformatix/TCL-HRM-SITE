@@ -145,7 +145,8 @@ describe('Employee Leave Management Module (Refactored)', () => {
       const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ history: [] });
       await leaveManagementApi.getModelHistory();
       expect(getSpy).toHaveBeenCalledWith(
-        `${EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.apiBasePath}/model-history/`
+        `${EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.apiBasePath}/model-history/`,
+        { params: {} }
       );
     });
 

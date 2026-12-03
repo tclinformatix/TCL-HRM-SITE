@@ -88,7 +88,7 @@ const PersonalInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_gender')}>
         <div className="mb-2">
-          <label htmlFor="employee_gender" className="form-label fw-semibold text-dark fs-13">Gender *</label>
+          <label htmlFor="employee_gender" className="form-label fw-semibold text-body fs-13">Gender *</label>
           <Controller
             name="employee_gender"
             control={control}
@@ -152,7 +152,7 @@ const PersonalInfoStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_religion')}>
         <div className="mb-2">
-          <label htmlFor="employee_religion" className="form-label fw-semibold text-dark fs-13">Religion</label>
+          <label htmlFor="employee_religion" className="form-label fw-semibold text-body fs-13">Religion</label>
           <Controller
             name="employee_religion"
             control={control}
@@ -179,7 +179,7 @@ const PersonalInfoStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_marital_status')}>
         <div className="mb-2">
-          <label htmlFor="employee_marital_status" className="form-label fw-semibold text-dark fs-13">Marital Status *</label>
+          <label htmlFor="employee_marital_status" className="form-label fw-semibold text-body fs-13">Marital Status *</label>
           <Controller
             name="employee_marital_status"
             control={control}
@@ -218,7 +218,7 @@ const PersonalInfoStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_blood_group')}>
         <div className="mb-2">
-          <label htmlFor="employee_blood_group" className="form-label fw-semibold text-dark fs-13">Blood Group</label>
+          <label htmlFor="employee_blood_group" className="form-label fw-semibold text-body fs-13">Blood Group</label>
           <Controller
             name="employee_blood_group"
             control={control}

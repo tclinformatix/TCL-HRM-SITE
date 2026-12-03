@@ -503,7 +503,7 @@ const BasicInfoTab = ({
                                 {/* Row 1: Name Fields */}
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">First Name *</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">First Name *</Form.Label>
                                         <Form.Control
                                             type="text"
                                             placeholder="Enter first name"
@@ -516,7 +516,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Middle Name</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Middle Name</Form.Label>
                                         <Form.Control
                                             type="text"
                                             placeholder="Enter middle name"
@@ -528,7 +528,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Last Name</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Last Name</Form.Label>
                                         <Form.Control
                                             type="text"
                                             placeholder="Enter last name"
@@ -542,7 +542,7 @@ const BasicInfoTab = ({
                                 {/* Row 2: Company, Department, Designation */}
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Company</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={companiesList}
                                             valueKey="value"
@@ -561,7 +561,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Department</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={departmentsList}
                                             valueKey="value"
@@ -581,7 +581,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Designation</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={designationsList}
                                             valueKey="value"
@@ -603,7 +603,7 @@ const BasicInfoTab = ({
                                 {/* Row 3: Appointment, Working, Salary Locations */}
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Appointment Location</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={locationsList}
                                             valueKey="value"
@@ -623,7 +623,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Working Location</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={locationsList}
                                             valueKey="value"
@@ -643,7 +643,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Salary Location</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={locationsList}
                                             valueKey="value"
@@ -665,7 +665,7 @@ const BasicInfoTab = ({
                                 {/* Row 4: Status and Status Dates */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Employee Status</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Employee Status</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={[
                                                 { value: 'Active', label: 'Active' },
@@ -693,7 +693,7 @@ const BasicInfoTab = ({
                                         <>
                                             <Col md={6}>
                                                 <Form.Group>
-                                                    <Form.Label className="fw-semibold text-dark fs-13">{label} <span className="text-danger">*</span></Form.Label>
+                                                    <Form.Label className="fw-semibold text-body fs-13">{label} <span className="text-danger">*</span></Form.Label>
                                                     <UniversalDatePicker
                                                         value={basicForm[field]}
                                                         onChange={(e) => setBasicForm(p => ({ ...p, [field]: e.target.value }))}
@@ -704,12 +704,12 @@ const BasicInfoTab = ({
                                             </Col>
                                             <Col md={6}>
                                                 <Form.Group>
-                                                    <Form.Label className="fw-semibold text-dark fs-13">Last Working Day</Form.Label>
+                                                    <Form.Label className="fw-semibold text-body fs-13">Last Working Day</Form.Label>
                                                     <Form.Control
                                                         type="text"
                                                         readOnly
                                                         disabled
-                                                        className="bg-light"
+                                                        className="bg-body-tertiary"
                                                         value={lastWorkingDay ? formatDate(lastWorkingDay) : '—'}
                                                     />
                                                     <Form.Text className="text-muted fs-11">Day before the {label.toLowerCase()}.</Form.Text>
@@ -722,7 +722,7 @@ const BasicInfoTab = ({
                                 {/* Row 5: Hiring & Joining Dates */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Hiring Date</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Hiring Date</Form.Label>
                                         <UniversalDatePicker
                                             value={basicForm.employee_hiring_date}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_hiring_date: e.target.value }))}
@@ -732,7 +732,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Joining Date</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Joining Date</Form.Label>
                                         <UniversalDatePicker
                                             value={basicForm.employee_joining_date}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_joining_date: e.target.value }))}
@@ -823,7 +823,7 @@ const BasicInfoTab = ({
                                 {/* Row 1: Gender & Date of Birth */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Gender <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Gender <span className="text-danger">*</span></Form.Label>
                                         <UniversalSearchableDropdown
                                             options={genderOptions.length > 0 ? genderOptions : [
                                                 { value: 'male', label: 'Male' },
@@ -842,7 +842,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Date of Birth <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Date of Birth <span className="text-danger">*</span></Form.Label>
                                         <UniversalDatePicker
                                             value={personalForm.employee_date_of_birth}
                                             onChange={(e) => setPersonalForm(p => ({ ...p, employee_date_of_birth: e.target.value }))}
@@ -855,7 +855,7 @@ const BasicInfoTab = ({
                                 {/* Row 2: Father's Name & Mother's Name */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Father's Name <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Father's Name <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
                                             value={personalForm.employee_fathers_name}
@@ -868,7 +868,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Mother's Name <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Mother's Name <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
                                             value={personalForm.employee_mothers_name}
@@ -883,7 +883,7 @@ const BasicInfoTab = ({
                                 {/* Row 3: Religion & Marital Status */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Religion</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Religion</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={religionOptions.length > 0 ? religionOptions : [
                                                 { value: 'Islam', label: 'Islam' },
@@ -904,7 +904,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Marital Status <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Marital Status <span className="text-danger">*</span></Form.Label>
                                         <UniversalSearchableDropdown
                                             options={maritalOptions.length > 0 ? maritalOptions : [
                                                 { value: 'Single', label: 'Single' },
@@ -927,7 +927,7 @@ const BasicInfoTab = ({
                                 {personalForm.employee_marital_status === 'Married' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13">Spouse Name</Form.Label>
+                                            <Form.Label className="fw-semibold text-body fs-13">Spouse Name</Form.Label>
                                             <Form.Control
                                                 type="text"
                                                 value={personalForm.employee_spouse_name}
@@ -940,7 +940,7 @@ const BasicInfoTab = ({
                                 )}
                                 <Col md={personalForm.employee_marital_status === 'Married' ? 6 : 12}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Blood Group</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Blood Group</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={bloodGroupOptions.length > 0 ? bloodGroupOptions : [
                                                 { value: 'A+', label: 'A+' },

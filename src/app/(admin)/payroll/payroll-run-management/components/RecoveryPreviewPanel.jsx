@@ -359,7 +359,7 @@ const RecoveryPreviewPanel = ({
                                     variant={activeTab === t.key ? 'primary' : 'outline-secondary'}
                                     onClick={() => setTab(t.key)}>
                                     {t.label}
-                                    <span className={`badge ms-1 ${activeTab === t.key ? 'bg-light text-primary' : 'bg-secondary-subtle text-secondary'}`}>
+                                    <span className={`badge ms-1 ${activeTab === t.key ? 'bg-body-tertiary text-primary' : 'bg-secondary-subtle text-secondary'}`}>
                                         {t.count}
                                     </span>
                                 </Button>

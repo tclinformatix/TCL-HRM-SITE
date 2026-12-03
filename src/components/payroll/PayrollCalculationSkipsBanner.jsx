@@ -5,30 +5,18 @@ import { Alert, Form, Table } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { handleApiError } from '@/utils/api';
+import { http } from '@/utils/httpClient';
 import { showToast } from '@/utils/toast';
-
-const headers = () => ({
-    Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-    'Content-Type': 'application/json',
-});
 
 export const payrollCalculationSkipsApi = {
     /** Employees the run's last whole-run calculation skipped, minus snoozed/dismissed ones. */
-    forRun: async (payrollRunId) =>
-        handleApiError(await fetch(
-            `${BaseURL}/api/service_payroll/payroll-calculation-skips/for-run/?payroll_run_id=${payrollRunId}`,
-            { headers: headers() }
-        )),
+    forRun: (payrollRunId) =>
+        http.get('/api/service_payroll/payroll-calculation-skips/for-run/', {
+            params: { payroll_run_id: payrollRunId },
+        }),
     /** Hide one skip: mode 'snooze' (24 hours) or 'dismiss' (until the next calculation). */
-    dismiss: async (skipId, mode) =>
-        handleApiError(await fetch(`${BaseURL}/api/service_payroll/payroll-calculation-skips/${skipId}/dismiss/`, {
-            method: 'POST',
-            headers: headers(),
-            body: JSON.stringify({ mode }),
-        })),
+    dismiss: (skipId, mode) =>
+        http.post(`/api/service_payroll/payroll-calculation-skips/${skipId}/dismiss/`, { mode }),
 };
 
 /**
@@ -95,7 +83,7 @@ const PayrollCalculationSkipsBanner = ({ payrollRunId, refreshKey, className = '
                                 {data.dismissed_count} dismissed skip{data.dismissed_count === 1 ? '' : 's'} hidden.
                             </div>
                         )}
-                        <Table size="sm" className="mb-0 mt-2 fs-13 bg-white" responsive>
+                        <Table size="sm" className="mb-0 mt-2 fs-13 bg-body" responsive>
                             <thead>
                                 <tr>
                                     <th>Employee</th>

@@ -121,7 +121,8 @@ describe('Employee Specific Holiday Module Contracts (Archetype A Tab)', () => {
       );
       await employeeSpecificHolidayApi.getModelHistory();
       expect(getSpy).toHaveBeenCalledWith(
-        '/api/service_attendance/employee-specific-holiday/model-history/'
+        '/api/service_attendance/employee-specific-holiday/model-history/',
+        { params: {} }
       );
     });
 

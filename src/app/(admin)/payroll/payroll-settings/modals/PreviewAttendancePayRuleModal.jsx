@@ -255,7 +255,7 @@ const PreviewAttendancePayRuleModal = ({ show, onHide, companyId = '' }) => {
             <Col md={4}>
               <div className="border rounded p-3 h-100">
                 <div className="text-muted fs-12 fw-semibold mb-1">Daily Wage</div>
-                <div className="fs-18 fw-bold text-dark font-monospace">
+                <div className="fs-18 fw-bold text-body font-monospace">
                   {formatAmount(result.daily_wage)}
                 </div>
               </div>
@@ -263,7 +263,7 @@ const PreviewAttendancePayRuleModal = ({ show, onHide, companyId = '' }) => {
             <Col md={4}>
               <div className="border rounded p-3 h-100">
                 <div className="text-muted fs-12 fw-semibold mb-1">Rules Resolved Against</div>
-                <div className="fs-14 fw-semibold text-dark">
+                <div className="fs-14 fw-semibold text-body">
                   {result.scope?.location || 'All locations'}
                   {result.scope?.department ? ` / ${result.scope.department}` : ''}
                 </div>
@@ -288,8 +288,8 @@ const PreviewAttendancePayRuleModal = ({ show, onHide, companyId = '' }) => {
               {Object.entries(result.day_counts || {}).map(([status, count]) => (
                 <Badge
                   key={status}
-                  bg="light"
-                  text="dark"
+                  bg="secondary-subtle"
+                  text="body"
                   className="border fw-normal py-1 px-2 d-inline-flex align-items-center gap-1">
                   <StatusBadge value={status} />
                   <span className="fw-semibold">{count}</span>
@@ -319,7 +319,7 @@ const PreviewAttendancePayRuleModal = ({ show, onHide, companyId = '' }) => {
                 <tbody>
                   {result.line_items.map((item, index) => (
                     <tr key={`${item.description}-${index}`}>
-                      <td className="fw-semibold text-dark fs-13">{item.description}</td>
+                      <td className="fw-semibold text-body fs-13">{item.description}</td>
                       <td className="text-end font-monospace fw-bold text-danger">
                         {formatAmount(item.amount)}
                       </td>

@@ -238,7 +238,7 @@ const EmployeeInformationTabs = ({
                 <div className="d-flex align-items-center min-w-0 gap-2">
                     <IconifyIcon icon={activeTabObj?.icon || 'solar:user-id-broken'} className="fs-18 text-primary" />
                     <span
-                        className="text-truncate fw-bold text-dark fs-14"
+                        className="text-truncate fw-bold text-body fs-14"
                     >
                         {activeTabObj?.label || 'Information'}
                     </span>

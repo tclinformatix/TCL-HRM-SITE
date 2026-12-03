@@ -58,7 +58,7 @@ const CustomColumnPicker = ({
     return (
         <Form.Group>
             <div className="d-flex align-items-center justify-content-between mb-1">
-                <Form.Label className="fw-semibold text-dark fs-13 mb-0">
+                <Form.Label className="fw-semibold text-body fs-13 mb-0">
                     Columns <span className="text-danger">*</span>
                 </Form.Label>
                 <Badge
@@ -73,7 +73,7 @@ const CustomColumnPicker = ({
             <div className="border rounded-3 p-2 mb-2">
                 <div className="d-flex flex-wrap gap-2 align-items-center">
                     {fixedColumns.map((label) => (
-                        <span key={label} className="badge bg-light text-secondary border fs-11 fw-semibold px-2 py-1" title="Always included">
+                        <span key={label} className="badge bg-body-tertiary text-secondary border fs-11 fw-semibold px-2 py-1" title="Always included">
                             <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-1 align-middle" />
                             {label}
                         </span>
@@ -157,7 +157,7 @@ const CustomColumnPicker = ({
                                                     ) : (
                                                         <div className="checkbox-outline-custom flex-shrink-0" />
                                                     )}
-                                                    <span className={`fs-13 fw-semibold text-truncate user-select-none ${isSelected ? 'text-primary' : 'text-dark'}`}>
+                                                    <span className={`fs-13 fw-semibold text-truncate user-select-none ${isSelected ? 'text-primary' : 'text-body'}`}>
                                                         {column.label}
                                                     </span>
                                                 </div>

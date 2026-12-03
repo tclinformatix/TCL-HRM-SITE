@@ -1,11 +1,48 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import { showToast } from '@/utils/toast'
-import { formatDateText } from '@/core'
+import React, { useEffect, useMemo } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFNumberInput,
+  formatDateText,
+  zodResolver,
+} from '@/core';
+
+const buildEditSchema = (effectivePayPeriod) =>
+  z
+    .object({
+      date: z
+        .string()
+        .trim()
+        .min(1, 'Date is required.'),
+      amount: z
+        .union([z.string(), z.number()])
+        .transform((v) => String(v ?? '').trim())
+        .refine(
+          (v) => v !== '' && Number.isFinite(Number(v)) && Number(v) > 0,
+          'Please enter a valid amount greater than 0.'
+        ),
+    })
+    .superRefine((data, ctx) => {
+      if (effectivePayPeriod?.start_date && data.date < effectivePayPeriod.start_date) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['date'],
+          message: `Date cannot be before ${formatDateText(effectivePayPeriod.start_date)}.`,
+        });
+      }
+      if (effectivePayPeriod?.end_date && data.date > effectivePayPeriod.end_date) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['date'],
+          message: `Date cannot be after ${formatDateText(effectivePayPeriod.end_date)}.`,
+        });
+      }
+    });
 
 const EditMessFoodingDebitedModal = ({
   show,
@@ -17,101 +54,82 @@ const EditMessFoodingDebitedModal = ({
   payPeriod = null,
   submitting = false,
 }) => {
-  const [formData, setFormData] = useState({
-    date: '',
-    amount: '',
-  })
-  const [validated, setValidated] = useState(false)
-
-  const activeHeader = parentRecord || headerRecord || null
-  const employeeInfo = record?.employee_information || {}
-  const headerInfo = record?.mess_fooding_header_information || {}
+  const activeHeader = parentRecord || headerRecord || null;
+  const employeeInfo = record?.employee_information || {};
+  const headerInfo = record?.mess_fooding_header_information || {};
 
   const locationName =
     activeHeader?.mess_fooding_information?.location_name ||
     headerInfo.mess_fooding_location ||
     record?.mess_fooding_location ||
     record?.location_name ||
-    '—'
+    '—';
 
   const payPeriodName =
     activeHeader?.pay_period_information?.period_name ||
     payPeriod?.period_name ||
     headerInfo.pay_period_name ||
     record?.pay_period_name ||
-    '—'
+    '—';
 
   const headerStatus =
     activeHeader?.status ||
     headerInfo.status ||
     record?.header_status ||
-    '—'
+    '—';
 
   const effectivePayPeriod =
     payPeriod ||
     activeHeader?.pay_period_information ||
     record?.pay_period_information ||
-    record?.pay_period
+    record?.pay_period;
+
+  const schema = useMemo(() => buildEditSchema(effectivePayPeriod), [effectivePayPeriod]);
+
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      date: '',
+      amount: '',
+    },
+  });
+
+  const { control, reset } = form;
 
   useEffect(() => {
     if (show && record) {
-      setFormData({
+      reset({
         date: record.date || '',
         amount:
           record.amount !== null && record.amount !== undefined && record.amount !== ''
             ? String(record.amount)
             : '',
-      })
-      setValidated(false)
+      });
     }
-  }, [show, record])
+  }, [show, record, reset]);
 
-  const handleChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
-
-  const parsedAmount = Number(formData.amount)
-  const amountValid = formData.amount !== '' && Number.isFinite(parsedAmount) && parsedAmount > 0
-
-  const handleSubmit = (e) => {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault()
-    setValidated(true)
-
-    if (!formData.date || !amountValid) {
-      return
-    }
-
-    if (effectivePayPeriod?.start_date && formData.date < effectivePayPeriod.start_date) {
-      showToast(`Date cannot be before ${formatDateText(effectivePayPeriod.start_date)}.`, 'warning')
-      return
-    }
-
-    if (effectivePayPeriod?.end_date && formData.date > effectivePayPeriod.end_date) {
-      showToast(`Date cannot be after ${formatDateText(effectivePayPeriod.end_date)}.`, 'warning')
-      return
-    }
-
+  const handleFormSubmit = (values) => {
     onSubmit({
-      date: formData.date,
-      amount: String(formData.amount).trim(),
-    })
-  }
+      date: values.date,
+      amount: String(values.amount).trim(),
+    });
+  };
 
-  const employeeIdText = employeeInfo.employee_id || record?.employee_id_display
+  const employeeIdText = employeeInfo.employee_id || record?.employee_id_display;
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       title="Edit Collection Record"
       size="lg"
+      form={form}
       submitLabel="Update Record"
       submitIcon="solar:check-circle-broken"
       submitting={submitting}
-      onSubmit={handleSubmit}
+      onSubmit={handleFormSubmit}
     >
       <div>
-        {/* Read-only Context Summary */}
         <div className="bg-body-tertiary p-3 rounded mb-3 border">
           <Row className="g-2 text-muted fs-13">
             <Col sm={6}>
@@ -120,61 +138,45 @@ const EditMessFoodingDebitedModal = ({
               {employeeIdText && ` (${employeeIdText})`}
             </Col>
             <Col sm={6}>
-              <span className="fw-semibold text-body">Location:</span>{' '}
-              {locationName}
+              <span className="fw-semibold text-body">Location:</span> {locationName}
             </Col>
             <Col sm={6}>
-              <span className="fw-semibold text-body">Pay Period:</span>{' '}
-              {payPeriodName}
+              <span className="fw-semibold text-body">Pay Period:</span> {payPeriodName}
             </Col>
             <Col sm={6}>
-              <span className="fw-semibold text-body">Header Status:</span>{' '}
-              {headerStatus}
+              <span className="fw-semibold text-body">Header Status:</span> {headerStatus}
             </Col>
           </Row>
         </div>
 
         <Row className="g-3">
-          {/* Date */}
           <Col md={6}>
-            <UniversalDatePicker
+            <RHFDatePicker
+              control={control}
+              name="date"
               label="Date"
-              required
-              value={formData.date}
               min={effectivePayPeriod?.start_date || ''}
               max={effectivePayPeriod?.end_date || ''}
-              onChange={(e) => handleChange('date', e.target.value)}
+              required
             />
-            {validated && !formData.date && (
-              <div className="text-danger fs-12 mt-1">Date is required.</div>
-            )}
           </Col>
 
-          {/* Amount */}
           <Col md={6}>
-            <Form.Group controlId="editCollectionAmount">
-              <Form.Label className="fs-13 fw-semibold text-body-emphasis">
-                Amount (৳) <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                type="number"
-                step="0.01"
-                min="0.01"
-                required
-                placeholder="0.00"
-                value={formData.amount}
-                onChange={(e) => handleChange('amount', e.target.value)}
-                isInvalid={validated && !amountValid}
-              />
-              <Form.Control.Feedback type="invalid">
-                Please enter a valid amount greater than 0.
-              </Form.Control.Feedback>
-            </Form.Group>
+            <RHFNumberInput
+              id="editCollectionAmount"
+              control={control}
+              name="amount"
+              label="Amount (৳)"
+              step="0.01"
+              min={0.01}
+              placeholder="0.00"
+              required
+            />
           </Col>
         </Row>
       </div>
-    </AppModal>
-  )
-}
+    </CrudModal>
+  );
+};
 
-export default EditMessFoodingDebitedModal
+export default EditMessFoodingDebitedModal;

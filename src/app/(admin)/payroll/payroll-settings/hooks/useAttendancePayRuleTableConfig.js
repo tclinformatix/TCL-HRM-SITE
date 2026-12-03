@@ -23,7 +23,7 @@ export const useAttendancePayRuleTableConfig = () => {
         label: 'Applies To',
         width: 190,
         render: (value) => (
-          <span className="text-wrap fw-semibold text-dark" style={{ whiteSpace: 'normal' }}>
+          <span className="text-wrap fw-semibold text-body" style={{ whiteSpace: 'normal' }}>
             {value || 'Company-wide'}
           </span>
         ),
@@ -40,7 +40,7 @@ export const useAttendancePayRuleTableConfig = () => {
         width: 320,
         render: (value) => (
           <span
-            className="text-wrap text-dark fs-13"
+            className="text-wrap text-body fs-13"
             style={{ whiteSpace: 'normal', minWidth: '260px' }}
           >
             {value || '—'}
@@ -66,7 +66,7 @@ export const useAttendancePayRuleTableConfig = () => {
         align: 'center',
         render: (value, row) =>
           row?.mode === 'THRESHOLD' ? (
-            <span className="font-monospace fw-semibold text-dark">{value ?? '—'}</span>
+            <span className="font-monospace fw-semibold text-body">{value ?? '—'}</span>
           ) : (
             <span className="text-muted">—</span>
           ),

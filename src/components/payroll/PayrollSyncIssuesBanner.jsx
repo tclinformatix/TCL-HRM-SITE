@@ -5,38 +5,24 @@ import { Alert, Badge, Collapse, Form, Table } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { handleApiError } from '@/utils/api';
+import { http } from '@/utils/httpClient';
 import { showToast } from '@/utils/toast';
 import formatDate from '@/utils/formatDate';
 
-const headers = () => ({
-    Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-    'Content-Type': 'application/json',
-});
-
 export const payrollSyncApi = {
     /** Open sync issues for a run, grouped by employee and source. */
-    forRun: async (payrollRunId) =>
-        handleApiError(await fetch(
-            `${BaseURL}/api/service_payroll/payroll-sync-issues/for-run/?payroll_run_id=${payrollRunId}`,
-            { headers: headers() }
-        )),
+    forRun: (payrollRunId) =>
+        http.get('/api/service_payroll/payroll-sync-issues/for-run/', {
+            params: { payroll_run_id: payrollRunId },
+        }),
     /** Recalculate these records from source; resolves their open issues. */
-    recalculate: async (payrollRecordIds) =>
-        handleApiError(await fetch(`${BaseURL}/api/service_payroll/payroll-records/recalculate/`, {
-            method: 'POST',
-            headers: headers(),
-            body: JSON.stringify({ payroll_record_ids: payrollRecordIds }),
-        })),
+    recalculate: (payrollRecordIds) =>
+        http.post('/api/service_payroll/payroll-records/recalculate/', {
+            payroll_record_ids: payrollRecordIds,
+        }),
     /** Hide one issue: mode 'snooze' (24 hours) or 'dismiss' (until it changes again). */
-    dismiss: async (issueId, mode) =>
-        handleApiError(await fetch(`${BaseURL}/api/service_payroll/payroll-sync-issues/${issueId}/dismiss/`, {
-            method: 'POST',
-            headers: headers(),
-            body: JSON.stringify({ mode }),
-        })),
+    dismiss: (issueId, mode) =>
+        http.post(`/api/service_payroll/payroll-sync-issues/${issueId}/dismiss/`, { mode }),
 };
 
 const TRACKED = ['CALCULATED', 'FINALIZED'];
@@ -151,7 +137,7 @@ const PayrollSyncIssuesBanner = ({
                             <div className="fs-13">
                                 Changes were made after the run was calculated and are not in it yet:{' '}
                                 {data.by_source.map((s) => (
-                                    <Badge key={s.source} bg="warning-subtle" text="dark" className="me-1 border">
+                                    <Badge key={s.source} bg="warning-subtle" className="me-1 border text-body">
                                         {s.label} {s.count}
                                     </Badge>
                                 ))}
@@ -189,7 +175,7 @@ const PayrollSyncIssuesBanner = ({
                 </div>
                 <Collapse in={open}>
                     <div>
-                        <Table size="sm" className="mb-0 mt-3 fs-13 bg-white" responsive>
+                        <Table size="sm" className="mb-0 mt-3 fs-13 bg-body" responsive>
                             <thead>
                                 <tr>
                                     <th>Employee</th>
@@ -216,7 +202,7 @@ const PayrollSyncIssuesBanner = ({
                                                 {issue.source_label} <span className="text-muted">({issue.change_type_display.toLowerCase()})</span>
                                                 {!issue.clears_on_recalculate && (
                                                     <div>
-                                                        <Badge bg="secondary-subtle" text="dark" className="border">
+                                                        <Badge bg="secondary-subtle" className="border text-body">
                                                             Not cleared by recalculating
                                                         </Badge>
                                                     </div>

@@ -84,7 +84,7 @@ const BasicInfoStep = ({
               <IconifyIcon icon="solar:info-circle-broken" className="fs-18" />
             </div>
             <div>
-              <h6 className="mb-0 fs-13 fw-bold text-dark" style={{ letterSpacing: '-0.01em' }}>Selection Flow & Guidelines</h6>
+              <h6 className="mb-0 fs-13 fw-bold text-body" style={{ letterSpacing: '-0.01em' }}>Selection Flow & Guidelines</h6>
               <p className="mb-0 text-muted fs-11" style={{ opacity: 0.85 }}>Select the <strong>Company</strong> first to unlock corresponding Locations, Departments, and Auto-ID Generation.</p>
             </div>
           </div>
@@ -112,7 +112,7 @@ const BasicInfoStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 disabled={uiPermissions.isReadOnly}
                 required={true}
-                label={<label className="form-label fw-semibold text-dark fs-13 m-0">Company *</label>}
+                label={<label className="form-label fw-semibold text-body fs-13 m-0">Company *</label>}
                 placeholder="Select Company"
                 className=""
                 valueKey="id"
@@ -129,7 +129,7 @@ const BasicInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_appointment_location')}>
         <div className="mb-2">
-          <label htmlFor="employee_appointment_location" className="form-label fw-semibold text-dark fs-13">Appointment Location *</label>
+          <label htmlFor="employee_appointment_location" className="form-label fw-semibold text-body fs-13">Appointment Location *</label>
           <Controller
             name="employee_appointment_location"
             control={control}
@@ -164,7 +164,7 @@ const BasicInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_working_location')}>
         <div className="mb-2">
-          <label htmlFor="employee_working_location" className="form-label fw-semibold text-dark fs-13">Working Location *</label>
+          <label htmlFor="employee_working_location" className="form-label fw-semibold text-body fs-13">Working Location *</label>
           <Controller
             name="employee_working_location"
             control={control}
@@ -196,7 +196,7 @@ const BasicInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_salary_location')}>
         <div className="mb-2">
-          <label htmlFor="employee_salary_location" className="form-label fw-semibold text-dark fs-13">Salary Location (Optional)</label>
+          <label htmlFor="employee_salary_location" className="form-label fw-semibold text-body fs-13">Salary Location (Optional)</label>
           <Controller
             name="employee_salary_location"
             control={control}
@@ -226,7 +226,7 @@ const BasicInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_department')}>
         <div className="mb-2">
-          <label htmlFor="employee_department" className="form-label fw-semibold text-dark fs-13">Department *</label>
+          <label htmlFor="employee_department" className="form-label fw-semibold text-body fs-13">Department *</label>
           <Controller
             name="employee_department"
             control={control}
@@ -261,7 +261,7 @@ const BasicInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_designation')}>
         <div className="mb-2">
-          <label htmlFor="employee_designation" className="form-label fw-semibold text-dark fs-13">Designation *</label>
+          <label htmlFor="employee_designation" className="form-label fw-semibold text-body fs-13">Designation *</label>
           <Controller
             name="employee_designation"
             control={control}
@@ -296,7 +296,7 @@ const BasicInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_id')}>
         <div className="mb-2">
-          <label htmlFor="employee_id" className="form-label fw-semibold text-dark fs-13">Employee ID *</label>
+          <label htmlFor="employee_id" className="form-label fw-semibold text-body fs-13">Employee ID *</label>
           <div className="position-relative d-flex align-items-center">
             <Controller
               name="employee_id"
@@ -377,7 +377,7 @@ const BasicInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_status')}>
         <div className="mb-2">
-          <label htmlFor="employee_status" className="form-label fw-semibold text-dark fs-13">Employment Status *</label>
+          <label htmlFor="employee_status" className="form-label fw-semibold text-body fs-13">Employment Status *</label>
           <Controller
             name="employee_status"
             control={control}
@@ -533,7 +533,7 @@ const BasicInfoStep = ({
       {/* Photo Upload Section */}
       <Col lg={12} {...guideAnchor('add-employee.field.employee_photo')}>
         <div className="mb-2">
-          <label htmlFor="employee_photo" className="form-label fw-semibold text-dark fs-13">Employee Photo</label>
+          <label htmlFor="employee_photo" className="form-label fw-semibold text-body fs-13">Employee Photo</label>
           <Form.Control
             type="file"
             id="employee_photo"
@@ -548,9 +548,9 @@ const BasicInfoStep = ({
         </div>
         {localPhotoPreview && (
           <div className="mb-2 mt-3">
-            <label className="form-label fw-semibold text-dark fs-13">Photo Preview</label>
+            <label className="form-label fw-semibold text-body fs-13">Photo Preview</label>
             <div className="d-flex justify-content-center">
-              <div className="position-relative border rounded-circle p-1 bg-white shadow-sm" style={{ width: '130px', height: '130px' }}>
+              <div className="position-relative border rounded-circle p-1 bg-body shadow-sm" style={{ width: '130px', height: '130px' }}>
                 <Image
                   src={localPhotoPreview}
                   alt="Photo preview"

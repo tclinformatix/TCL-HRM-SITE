@@ -101,7 +101,7 @@ export default function FiscalYearSummaryModal({
                     <td className="fw-medium text-body">{run.run_name}</td>
                     <td>{run.pay_period}</td>
                     <td className="text-center">
-                      <Badge bg="light" className="text-dark border fs-12 fw-semibold">
+                      <Badge bg="secondary-subtle" className="text-body border fs-12 fw-semibold">
                         {run.employees_count}
                       </Badge>
                     </td>

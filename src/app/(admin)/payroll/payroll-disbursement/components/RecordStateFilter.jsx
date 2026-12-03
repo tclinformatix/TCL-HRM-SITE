@@ -41,7 +41,7 @@ const RecordStateFilter = ({
           >
             <IconifyIcon icon={filter.icon} />
             {filter.label}
-            <span className={`badge rounded-pill ${active ? 'bg-white text-dark' : 'bg-light text-muted'} ms-1`}>
+            <span className={`badge rounded-pill ${active ? 'bg-body text-body' : 'bg-body-tertiary text-muted'} ms-1`}>
               {counts[filter.key] ?? 0}
             </span>
           </button>

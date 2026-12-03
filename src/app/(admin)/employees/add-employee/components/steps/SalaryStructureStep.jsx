@@ -62,7 +62,7 @@ const SalaryStructureStep = ({
 
       <Col lg={12} {...guideAnchor('add-employee.field.salary_structure')}>
         <div className="mb-2">
-          <label htmlFor="salary_structure" className="form-label fw-semibold text-dark fs-13">Salary Structure *</label>
+          <label htmlFor="salary_structure" className="form-label fw-semibold text-body fs-13">Salary Structure *</label>
           <Controller
             name="salary_structure"
             control={control}
@@ -142,7 +142,7 @@ const SalaryStructureStep = ({
             <IconifyIcon icon="solar:info-circle-broken" className="fs-16" />
           </div>
           <div>
-            <h6 className="mb-0 fs-12 fw-bold text-dark">Custom Salary Override (Optional)</h6>
+            <h6 className="mb-0 fs-12 fw-bold text-body">Custom Salary Override (Optional)</h6>
             <p className="mb-0 text-muted fs-11" style={{ opacity: 0.85 }}>You can override the salary structure&apos;s default amounts below. Only fill if different from structure defaults.</p>
           </div>
         </div>

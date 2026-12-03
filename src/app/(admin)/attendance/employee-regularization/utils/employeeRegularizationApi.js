@@ -1,6 +1,4 @@
-import { http, normalizeParams } from '@/utils/httpClient';
-
-const BASE_PATH = '/api/service_attendance/employee-regularization';
+import { createCrudApi } from '@/core';
 
 const normalizeChoiceMap = (data) => {
   if (!data || typeof data !== 'object') return data;
@@ -33,39 +31,26 @@ const normalizeDetailRecord = (data) => {
   };
 };
 
-export const employeeRegularizationApi = {
-  basePath: BASE_PATH,
+const baseApi = createCrudApi('/api/service_attendance/employee-regularization', {
+  listPath: '/fetch-all/',
+  detailPath: '/details/',
+});
 
+const fetchDetail = async (id, params = {}) => {
+  const data = await baseApi.getById(id, params);
+  return normalizeDetailRecord(data);
+};
+
+const { create: _unusedCreate, ...apiWithoutCreate } = baseApi;
+
+export const employeeRegularizationApi = {
+  ...apiWithoutCreate,
   getUtils: async (params = {}) => {
-    const data = await http.get(`${BASE_PATH}/utils/`, {
-      params: normalizeParams(params),
-    });
+    const data = await baseApi.getUtils(params);
     return normalizeChoiceMap(data);
   },
-
-  get: (params = {}) =>
-    http.get(`${BASE_PATH}/fetch-all/`, {
-      params: normalizeParams(params),
-    }),
-
-  getById: async (id, params = {}) => {
-    const data = await http.get(`${BASE_PATH}/${id}/details/`, { params });
-    return normalizeDetailRecord(data);
-  },
-
-  getDetail: async (id, params = {}) => {
-    const data = await http.get(`${BASE_PATH}/${id}/details/`, { params });
-    return normalizeDetailRecord(data);
-  },
-
-  update: (id, payload) => http.patch(`${BASE_PATH}/${id}/update/`, payload),
-
-  delete: (id) => http.delete(`${BASE_PATH}/${id}/delete/`),
-
-  getHistory: (id = null) =>
-    http.get(id ? `${BASE_PATH}/${id}/history/` : `${BASE_PATH}/model-history/`),
-
-  getModelHistory: () => http.get(`${BASE_PATH}/model-history/`),
+  getById: fetchDetail,
+  getDetail: fetchDetail,
 };
 
 export default employeeRegularizationApi;

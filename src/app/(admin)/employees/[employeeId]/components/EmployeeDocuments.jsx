@@ -144,7 +144,7 @@ const EmployeeDocuments = ({ employee }) => {
                                         />
                                     </div>
                                     <div className="flex-grow-1">
-                                        <p className="mb-1 text-dark fw-medium fs-14">{doc.name}</p>
+                                        <p className="mb-1 text-body fw-medium fs-14">{doc.name}</p>
                                         <p className="text-muted mb-0 fs-12">
                                             {doc.type} • {getFileExtension(doc.url).toUpperCase()}
                                         </p>

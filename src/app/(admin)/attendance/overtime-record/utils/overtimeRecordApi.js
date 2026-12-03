@@ -1,6 +1,4 @@
-import { http, normalizeParams } from '@/utils/httpClient';
-
-const BASE_PATH = '/api/service_attendance/overtime-record';
+import { createCrudApi } from '@/core';
 
 const normalizeDetailRecord = (data) => {
   if (!data || typeof data !== 'object') return data;
@@ -19,41 +17,22 @@ const normalizeDetailRecord = (data) => {
   };
 };
 
-const fetchList = (params = {}) =>
-  http.get(`${BASE_PATH}/fetch-all/`, {
-    params: normalizeParams(params),
-  });
+const baseApi = createCrudApi('/api/service_attendance/overtime-record', {
+  listPath: '/fetch-all/',
+  detailPath: '/detail/',
+  custom: ({ base, http }) => ({
+    approveReject: (id, status, remarks = '') =>
+      http.patch(`${base}/${id}/approve/`, { status, remarks }),
+  }),
+});
 
 export const overtimeRecordApi = {
-  basePath: BASE_PATH,
-
-  getUtils: (params = {}) =>
-    http.get(`${BASE_PATH}/utils/`, {
-      params: normalizeParams(params),
-    }),
-
-  get: fetchList,
-
-  list: fetchList,
-
+  ...baseApi,
+  list: baseApi.get,
   getById: async (id, params = {}) => {
-    const data = await http.get(`${BASE_PATH}/${id}/detail/`, { params });
+    const data = await baseApi.getById(id, params);
     return normalizeDetailRecord(data);
   },
-
-  create: (data) => http.post(`${BASE_PATH}/create/`, data),
-
-  update: (id, data) => http.patch(`${BASE_PATH}/${id}/update/`, data),
-
-  delete: (id) => http.delete(`${BASE_PATH}/${id}/delete/`),
-
-  getHistory: (id = null) =>
-    http.get(id ? `${BASE_PATH}/${id}/history/` : `${BASE_PATH}/model-history/`),
-
-  getModelHistory: () => http.get(`${BASE_PATH}/model-history/`),
-
-  approveReject: (id, status, remarks = '') =>
-    http.patch(`${BASE_PATH}/${id}/approve/`, { status, remarks }),
 };
 
 export default overtimeRecordApi;

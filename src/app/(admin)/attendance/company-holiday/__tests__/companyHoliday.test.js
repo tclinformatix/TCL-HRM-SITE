@@ -94,7 +94,10 @@ describe('Company Holiday Module Contracts (Archetype A Tab)', () => {
       getSpy.mockClear();
       await companyHolidayApi.getModelHistory();
       expect(getSpy).toHaveBeenCalledTimes(1);
-      expect(getSpy).toHaveBeenCalledWith('/api/service_attendance/company-holiday/model-history/');
+      expect(getSpy).toHaveBeenCalledWith(
+        '/api/service_attendance/company-holiday/model-history/',
+        { params: {} }
+      );
     });
   });
 

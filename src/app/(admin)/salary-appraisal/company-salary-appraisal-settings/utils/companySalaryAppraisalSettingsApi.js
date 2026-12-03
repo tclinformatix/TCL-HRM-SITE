@@ -1,7 +1,5 @@
-import { http } from '@/utils/httpClient';
+import { createCrudApi } from '@/core';
 import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from '../config/module.config';
-
-const BASE = COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.apiBasePath;
 
 export const MONTH_OPTIONS = [
   { value: 1, label: 'January' },
@@ -36,109 +34,49 @@ export const formatEmployeeFullName = (emp) => {
   return joined || emp.employee_full_name || emp.full_name || emp.name || emp.employee_id || '';
 };
 
-export const companySalaryAppraisalSettingsApi = {
-  /**
-   * Fetch utils dataset.
-   * GET /api/salary_appraisal/company-salary-appraisal-settings/utils/
-   */
-  getUtils: (params = {}) => {
-    const resolvedParams = {};
-    Object.entries(params).forEach(([key, val]) => {
-      if (val !== undefined && val !== null && val !== '') {
-        if (key === 'companyId' || key === 'company') {
-          resolvedParams.company_id = val;
-        } else if (key === 'page') {
-          resolvedParams.employees_page = val;
-        } else if (key === 'search' || key === 'query') {
-          resolvedParams.employee_search = val;
-        } else {
-          resolvedParams[key] = val;
+const baseApi = createCrudApi(COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.apiBasePath, {
+  listPath: '/fetch/',
+  detailPath: '/details/',
+  defaultPageSize: 20,
+  transformListParams: (params) => ({ page: 1, ...params }),
+  custom: ({ base, http }) => ({
+    /**
+     * Fetch utils dataset with employee pagination/search param aliases.
+     * GET /api/salary_appraisal/company-salary-appraisal-settings/utils/
+     */
+    getUtils: (params = {}) => {
+      const resolvedParams = {};
+      Object.entries(params).forEach(([key, val]) => {
+        if (val !== undefined && val !== null && val !== '') {
+          if (key === 'companyId' || key === 'company') {
+            resolvedParams.company_id = val;
+          } else if (key === 'page') {
+            resolvedParams.employees_page = val;
+          } else if (key === 'search' || key === 'query') {
+            resolvedParams.employee_search = val;
+          } else {
+            resolvedParams[key] = val;
+          }
         }
-      }
-    });
-    return http.get(`${BASE}/utils/`, { params: resolvedParams });
-  },
+      });
+      return http.get(`${base}/utils/`, { params: resolvedParams });
+    },
+  }),
+});
 
-  /**
-   * Fetch paginated company salary appraisal settings list.
-   * GET /api/salary_appraisal/company-salary-appraisal-settings/fetch/
-   */
-  get: ({
-    page = 1,
-    pageSize = 20,
-    page_size,
-    search = '',
-    companyId,
-    company_id,
-    company,
-    filters = {},
-    ...rest
-  } = {}) => {
-    const activeCompany = companyId || company_id || company || filters.company_id || filters.company;
-    const activeSearch = search || filters.search || '';
-
-    const params = {
-      page,
-      page_size: pageSize || page_size || 20,
-      ...(activeCompany ? { company_id: activeCompany } : {}),
-      ...(activeSearch ? { search: activeSearch } : {}),
-      ...filters,
-      ...rest,
-    };
-
-    return http.get(`${BASE}/fetch/`, { params });
-  },
-
-  /**
-   * Fetch single setting details.
-   * GET /api/salary_appraisal/company-salary-appraisal-settings/{id}/details/
-   */
+export const companySalaryAppraisalSettingsApi = {
+  ...baseApi,
   getById: (id, options = {}) => {
     if (!id) throw new Error('Setting ID is required');
-    return http.get(`${BASE}/${id}/details/`, options);
+    return baseApi.getById(id, options);
   },
-
-  /**
-   * Create company salary appraisal setting.
-   * POST /api/salary_appraisal/company-salary-appraisal-settings/create/
-   */
-  create: (data) => {
-    return http.post(`${BASE}/create/`, data);
-  },
-
-  /**
-   * Update company salary appraisal setting.
-   * PATCH /api/salary_appraisal/company-salary-appraisal-settings/{id}/update/
-   */
   update: (id, data) => {
     if (!id) throw new Error('Setting ID is required');
-    return http.patch(`${BASE}/${id}/update/`, data);
+    return baseApi.update(id, data);
   },
-
-  /**
-   * Delete company salary appraisal setting.
-   * DELETE /api/salary_appraisal/company-salary-appraisal-settings/{id}/delete/
-   */
   delete: (id) => {
     if (!id) throw new Error('Setting ID is required');
-    return http.delete(`${BASE}/${id}/delete/`);
-  },
-
-  /**
-   * Fetch audit log history for a specific record.
-   * GET /api/salary_appraisal/company-salary-appraisal-settings/{id}/history/
-   */
-  getHistory: (id = null) => {
-    const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
-    return http.get(url);
-  },
-
-  /**
-   * Fetch model-wide audit log history.
-   * GET /api/salary_appraisal/company-salary-appraisal-settings/model-history/
-   */
-  getModelHistory: (params = {}) => {
-    return http.get(`${BASE}/model-history/`, { params });
+    return baseApi.delete(id);
   },
 };
 

@@ -151,7 +151,8 @@ describe('Employee Encashment Management (HR View) Module Contracts', () => {
     const spy = vi.spyOn(http, 'get').mockResolvedValueOnce({ history: [] });
     await hrEncashmentApi.getModelHistory();
     expect(spy).toHaveBeenCalledWith(
-      expect.stringContaining('/model-history/')
+      expect.stringContaining('/model-history/'),
+      { params: {} }
     );
   });
 

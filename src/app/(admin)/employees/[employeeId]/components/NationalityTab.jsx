@@ -245,7 +245,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Nationality *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Nationality *</Form.Label>
                             <UniversalSearchableDropdown
                                 options={nationalityOptions}
                                 value={nationalityForm.employee_nationality}
@@ -261,7 +261,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">National ID</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">National ID</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter National ID"
@@ -274,7 +274,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Passport Number</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Passport Number</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Passport Number"
@@ -287,7 +287,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">SSN</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">SSN</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter SSN"
@@ -300,7 +300,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Birth Certificate Number</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Birth Certificate Number</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Birth Certificate Number"
@@ -320,9 +320,9 @@ const NationalityTab = ({ employee, onRefresh }) => {
                             </h6>
                             <Row className="gy-2">
                                 <Col md={4}>
-                                    <div className="border rounded p-2 bg-light bg-opacity-50">
+                                    <div className="border rounded p-2 bg-body-tertiary bg-opacity-50">
                                         <div className="d-flex justify-content-between align-items-center mb-1">
-                                            <Form.Label className="fw-semibold text-dark fs-12 mb-0">
+                                            <Form.Label className="fw-semibold text-body fs-12 mb-0">
                                                 National ID Scanned Copy
                                             </Form.Label>
                                             {getDocumentLink('employee_national_id_scanned_copy')}
@@ -338,9 +338,9 @@ const NationalityTab = ({ employee, onRefresh }) => {
                                 </Col>
 
                                 <Col md={4}>
-                                    <div className="border rounded p-2 bg-light bg-opacity-50">
+                                    <div className="border rounded p-2 bg-body-tertiary bg-opacity-50">
                                         <div className="d-flex justify-content-between align-items-center mb-1">
-                                            <Form.Label className="fw-semibold text-dark fs-12 mb-0">
+                                            <Form.Label className="fw-semibold text-body fs-12 mb-0">
                                                 Passport Scanned Copy
                                             </Form.Label>
                                             {getDocumentLink('employee_passport_scanned_copy')}
@@ -356,9 +356,9 @@ const NationalityTab = ({ employee, onRefresh }) => {
                                 </Col>
 
                                 <Col md={4}>
-                                    <div className="border rounded p-2 bg-light bg-opacity-50">
+                                    <div className="border rounded p-2 bg-body-tertiary bg-opacity-50">
                                         <div className="d-flex justify-content-between align-items-center mb-1">
-                                            <Form.Label className="fw-semibold text-dark fs-12 mb-0">
+                                            <Form.Label className="fw-semibold text-body fs-12 mb-0">
                                                 Other Scanned Document
                                             </Form.Label>
                                             {getDocumentLink('employee_other_nationality_document')}

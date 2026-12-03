@@ -294,7 +294,7 @@ const AssignCostCentersModal = ({
                             </span>
                         </div>
 
-                        <div className="border rounded overflow-auto bg-white" style={{ maxHeight: 340 }}>
+                        <div className="border rounded overflow-auto bg-body" style={{ maxHeight: 340 }}>
                             <table className="table table-sm mb-0 fs-13">
                                 <thead className="table-light sticky-top">
                                     <tr>
@@ -392,7 +392,7 @@ const AssignCostCentersModal = ({
                             No assignments yet. Employees resolve from their payroll location.
                         </div>
                     ) : (
-                        <div className="border rounded overflow-auto bg-white" style={{ maxHeight: 340 }}>
+                        <div className="border rounded overflow-auto bg-body" style={{ maxHeight: 340 }}>
                             <table className="table table-sm mb-0 fs-13">
                                 <thead className="table-light sticky-top">
                                     <tr>

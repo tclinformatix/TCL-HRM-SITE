@@ -4,9 +4,8 @@ import { useEffect, useState } from 'react'
 import { Dropdown } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import BaseURL from '@/components/utils/BaseURL'
 import { useLayoutContext } from '@/context/useLayoutContext'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { http } from '@/utils/httpClient'
 import { showToast } from '@/utils/toast'
 import { openPdfPreview } from '@/utils/openPdfPreview'
 
@@ -50,12 +49,7 @@ const DownloadApplicationButton = ({
     let cancelled = false
     ;(async () => {
       try {
-        const response = await fetch(
-          `${BaseURL}${basePath}/${recordId}/application/templates/`,
-          { headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` } },
-        )
-        if (!response.ok) return
-        const data = await response.json()
+        const data = await http.get(`${basePath}/${recordId}/application/templates/`)
         if (!cancelled) setOptions(data)
       } catch {
         // The button still works without this: the download endpoint resolves

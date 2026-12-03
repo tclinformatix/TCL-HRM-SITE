@@ -44,7 +44,7 @@ export default function ViewPayPeriodModal({ show, onHide, recordId }) {
         <div className="p-1">
           <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-light-subtle">
             <div>
-              <h5 className="fs-15 fw-bold text-dark mb-0">{details.period_name}</h5>
+              <h5 className="fs-15 fw-bold text-body mb-0">{details.period_name}</h5>
               <small className="text-muted font-monospace">ID: #{details.id}</small>
             </div>
             <StatusBadge value={details.status} />
@@ -52,11 +52,11 @@ export default function ViewPayPeriodModal({ show, onHide, recordId }) {
 
           <Row className="g-3">
             <Col xs={12}>
-              <div className="bg-light bg-opacity-50 p-2 rounded border border-light-subtle">
+              <div className="bg-body-tertiary bg-opacity-50 p-2 rounded border border-light-subtle">
                 <small className="text-muted d-block fs-11 text-uppercase fw-semibold mb-1">
                   Company
                 </small>
-                <div className="fw-semibold text-dark fs-13">
+                <div className="fw-semibold text-body fs-13">
                   {details.company_name || '—'} ({details.company_short_name || '—'})
                 </div>
               </div>
@@ -66,7 +66,7 @@ export default function ViewPayPeriodModal({ show, onHide, recordId }) {
               <small className="text-muted d-block fs-11 text-uppercase fw-semibold mb-1">
                 Start Date
               </small>
-              <div className="text-dark fw-semibold fs-13 font-monospace">
+              <div className="text-body fw-semibold fs-13 font-monospace">
                 {formatDateText(details.start_date)}
               </div>
             </Col>
@@ -75,7 +75,7 @@ export default function ViewPayPeriodModal({ show, onHide, recordId }) {
               <small className="text-muted d-block fs-11 text-uppercase fw-semibold mb-1">
                 End Date
               </small>
-              <div className="text-dark fw-semibold fs-13 font-monospace">
+              <div className="text-body fw-semibold fs-13 font-monospace">
                 {formatDateText(details.end_date)}
               </div>
             </Col>
@@ -84,7 +84,7 @@ export default function ViewPayPeriodModal({ show, onHide, recordId }) {
               <small className="text-muted d-block fs-11 text-uppercase fw-semibold mb-1">
                 Payment Date
               </small>
-              <div className="text-dark fw-semibold fs-13 font-monospace">
+              <div className="text-body fw-semibold fs-13 font-monospace">
                 {formatDateText(details.payment_date)}
               </div>
             </Col>
@@ -93,7 +93,7 @@ export default function ViewPayPeriodModal({ show, onHide, recordId }) {
               <small className="text-muted d-block fs-11 text-uppercase fw-semibold mb-1">
                 Days Count
               </small>
-              <div className="text-dark fw-semibold fs-13">
+              <div className="text-body fw-semibold fs-13">
                 {details.days_count != null ? `${details.days_count} days` : '—'}
               </div>
             </Col>
@@ -102,7 +102,7 @@ export default function ViewPayPeriodModal({ show, onHide, recordId }) {
               <small className="text-muted d-block fs-11 text-uppercase fw-semibold mb-1">
                 Processed Date
               </small>
-              <div className="text-dark fw-semibold fs-13 font-monospace">
+              <div className="text-body fw-semibold fs-13 font-monospace">
                 {formatDateText(details.payroll_processed_date)}
               </div>
             </Col>
@@ -111,7 +111,7 @@ export default function ViewPayPeriodModal({ show, onHide, recordId }) {
               <small className="text-muted d-block fs-11 text-uppercase fw-semibold mb-1">
                 Finalized Date
               </small>
-              <div className="text-dark fw-semibold fs-13 font-monospace">
+              <div className="text-body fw-semibold fs-13 font-monospace">
                 {formatDateText(details.payroll_finalized_date)}
               </div>
             </Col>

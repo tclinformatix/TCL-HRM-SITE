@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Col, Row } from 'react-bootstrap'
 import useDashboardQuery, { revalidateDashboard } from '@/hooks/useDashboardQuery'
-import useModulePermissions from '@/hooks/useModulePermissions'
+import { useFeaturePermissions } from '@/core'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import CreateLeaveRequestModal
@@ -76,11 +76,11 @@ const MyWorkspaceTab = ({ tab, filters, approvals }) => {
 
   // Only the two write actions need a client-side check. Everything readable is
   // already decided by the manifest.
-  const { can: leaveCan } = useModulePermissions(LEAVE_FEATURE, CREATE_ONLY)
-  const { can: regularizationCan } = useModulePermissions(REGULARIZATION_FEATURE, CREATE_ONLY)
+  const { can: leaveCan } = useFeaturePermissions(LEAVE_FEATURE, CREATE_ONLY)
+  const { can: regularizationCan } = useFeaturePermissions(REGULARIZATION_FEATURE, CREATE_ONLY)
   // The report download carries its own feature, and `view` is what the endpoint
   // itself checks -- so the button appears exactly when the download would work.
-  const { can: reportCan } = useModulePermissions(ATTENDANCE_REPORT_FEATURE, VIEW_ONLY)
+  const { can: reportCan } = useFeaturePermissions(ATTENDANCE_REPORT_FEATURE, VIEW_ONLY)
 
   const summary = useDashboardQuery({
     endpoint: widgets['me.summary']?.endpoint || '/api/dashboard/me/summary/',

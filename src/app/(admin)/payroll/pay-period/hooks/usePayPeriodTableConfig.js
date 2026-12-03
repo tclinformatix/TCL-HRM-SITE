@@ -43,7 +43,7 @@ export const usePayPeriodTableConfig = ({
         width: 180,
         render: (value) => (
           <div
-            className="text-wrap fw-semibold text-dark"
+            className="text-wrap fw-semibold text-body"
             style={{ whiteSpace: 'normal', minWidth: '150px' }}
           >
             {value || '—'}

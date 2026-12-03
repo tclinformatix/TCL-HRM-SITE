@@ -56,7 +56,7 @@ export const useTaxSummaryTableConfig = ({
         width: 110,
         align: 'center',
         render: (value) => (
-          <Badge bg="light" className="text-dark border fs-12 fw-semibold">
+          <Badge bg="secondary-subtle" className="text-body border fs-12 fw-semibold">
             {value || 0}
           </Badge>
         ),

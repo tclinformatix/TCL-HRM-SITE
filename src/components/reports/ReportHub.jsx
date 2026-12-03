@@ -3,16 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import PageTitle from '@/components/ui/PageTitle'
+import {
+  DetailsPageHeader,
+  IconifyIcon,
+  ModuleGuard,
+  PageTitle,
+  showToast,
+  useFeaturePermissions,
+} from '@/core'
 import { subAnchor } from '@/guidance/anchor'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import useModulePermissions from '@/hooks/useModulePermissions'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
 import ReportCatalogue from '@/components/reports/ReportCatalogue'
 import ReportFilterPanel from '@/components/reports/ReportFilterPanel'
 import ReportPreview from '@/components/reports/ReportPreview'
@@ -81,7 +82,11 @@ const ReportHub = ({
     () => (exportAction && exportAction !== 'view' ? ['view', exportAction] : ['view']),
     [exportAction],
   )
-  const { can, loading: permissionsLoading } = useModulePermissions(featureName, permissionActions)
+  const { can, loading: permissionsLoading } = useFeaturePermissions(featureName, permissionActions)
+  const guardConfig = useMemo(
+    () => ({ featureName, title, subName }),
+    [featureName, title, subName],
+  )
 
   const [apiError, setApiError] = useState(null)
   const [initLoading, setInitLoading] = useState(true)
@@ -101,7 +106,9 @@ const ReportHub = ({
 
   // ── bootstrap: catalogue + companies ──────────────────────────────────────
   useEffect(() => {
+    if (permissionsLoading || !can?.view) return undefined
     let cancelled = false
+    setInitLoading(true)
     ;(async () => {
       try {
         const [catalogue, companyList] = await Promise.all([
@@ -130,13 +137,13 @@ const ReportHub = ({
       }
     })()
     return () => { cancelled = true }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [permissionsLoading, can?.view]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── filter option sources follow the selected company ─────────────────────
   const dependentSignature = dependentFilterKeys.map((key) => filterValues[key] ?? '').join('|')
 
   useEffect(() => {
-    if (!company) return
+    if (!company || !can?.view) return undefined
     let cancelled = false
     ;(async () => {
       try {
@@ -269,15 +276,13 @@ const ReportHub = ({
     .join(' and ')
 
   return (
-    <PageAccessGuard featureName={featureName} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName={subName}
-        title={title}
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
-        <PageTitle title={title} />
+    <ModuleGuard
+      config={guardConfig}
+      can={can}
+      loading={permissionsLoading || (Boolean(can?.view) && initLoading)}
+      apiError={apiError}
+    >
+      <PageTitle title={title} subName={subName} />
 
         <Card className="report-hub-card">
           <CardBody className="p-2 p-sm-3">
@@ -362,8 +367,7 @@ const ReportHub = ({
             )}
           </CardBody>
         </Card>
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleGuard>
   )
 }
 

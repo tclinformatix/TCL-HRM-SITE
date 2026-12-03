@@ -330,7 +330,7 @@ const ExportEmployeeReportModal = ({
                     {/* Report Type */}
                     <Col xs={12} {...guideAnchor('employee.export.field.report_type')}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13 mb-1">
+                            <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Report Type <span className="text-danger">*</span>
                             </Form.Label>
                             <UniversalSearchableDropdown
@@ -364,7 +364,7 @@ const ExportEmployeeReportModal = ({
                     {/* Locations */}
                     <Col xs={12} md={6} {...guideAnchor('employee.export.field.locations')}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13 mb-1">
+                            <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Locations <span className="text-muted fw-normal">(Optional)</span>
                             </Form.Label>
                             <SearchableCheckboxList
@@ -388,7 +388,7 @@ const ExportEmployeeReportModal = ({
                     {/* Departments */}
                     <Col xs={12} md={6} {...guideAnchor('employee.export.field.departments')}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13 mb-1">
+                            <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Departments <span className="text-muted fw-normal">(Optional)</span>
                             </Form.Label>
                             <SearchableCheckboxList
@@ -412,7 +412,7 @@ const ExportEmployeeReportModal = ({
                     {/* Statuses (Static with frontend search) */}
                     <Col xs={12} {...guideAnchor('employee.export.field.statuses')}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13 mb-1">
+                            <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Statuses <span className="text-muted fw-normal">(Optional)</span>
                             </Form.Label>
                             <SearchableCheckboxList
@@ -457,7 +457,7 @@ const ExportEmployeeReportModal = ({
                     {/* Export Details info note */}
                     <Col xs={12}>
                         <div
-                            className="rounded-3 p-3 bg-light border fs-12"
+                            className="rounded-3 p-3 bg-body-tertiary border fs-12"
                             style={{
                                 backgroundColor: 'var(--bs-tertiary-bg, rgba(var(--bs-primary-rgb), 0.04))',
                                 borderColor: 'var(--bs-border-color)',
@@ -466,7 +466,7 @@ const ExportEmployeeReportModal = ({
                             <div className="d-flex align-items-start gap-2.5">
                                 <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-18 mt-0.5 flex-shrink-0" />
                                 <div>
-                                    <div className="fw-semibold text-dark mb-1">Export Details:</div>
+                                    <div className="fw-semibold text-body mb-1">Export Details:</div>
                                     <div className="text-muted fs-12 lh-sm">
                                         The exported file will contain employee records filtered by the configured criteria. If no locations, departments, or statuses are selected, all matching records will be exported.
                                     </div>

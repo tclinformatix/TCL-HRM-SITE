@@ -304,7 +304,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                 {/* Expanded Child Section */}
                                 <Collapse in={isExpanded}>
                                     <div>
-                                        <div className="bg-light bg-opacity-25 p-3" style={{ borderTop: '1px solid var(--bs-border-color)' }}>
+                                        <div className="bg-body-tertiary bg-opacity-25 p-3" style={{ borderTop: '1px solid var(--bs-border-color)' }}>
                                             {/* Key Metrics Strip */}
                                             <div className="metrics-strip rounded-3 p-3 mb-3 shadow-sm select-none">
                                                 <div className="row text-center text-sm-start g-2">

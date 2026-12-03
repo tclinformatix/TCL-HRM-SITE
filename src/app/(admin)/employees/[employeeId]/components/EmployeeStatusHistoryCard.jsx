@@ -101,10 +101,10 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
             >
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:history-broken" className="fs-18 text-primary" />
-                    <span className="fw-bold text-dark fs-14">
+                    <span className="fw-bold text-body fs-14">
                         Status Change History
                     </span>
-                    <span className="badge bg-light text-secondary border font-monospace fs-11 ms-1 px-2 py-1">
+                    <span className="badge bg-body-tertiary text-secondary border font-monospace fs-11 ms-1 px-2 py-1">
                         {historyList.length} {historyList.length === 1 ? 'record' : 'records'}
                     </span>
                 </div>
@@ -167,15 +167,15 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
                                         <td className="py-3 px-3">
                                             <StatusBadge value={item.new_status} />
                                         </td>
-                                        <td className="fs-12 fw-medium text-dark py-3 px-3">
+                                        <td className="fs-12 fw-medium text-body py-3 px-3">
                                             {formatDate(item.new_status_date)}
                                         </td>
                                         <td className="fs-12 py-3 px-3">
-                                            <span className="fw-medium text-dark">
+                                            <span className="fw-medium text-body">
                                                 {item.changed_by_display || item.changed_by_name || 'System'}
                                             </span>
                                             {item.changed_by_employee_id && (
-                                                <span className="badge bg-light text-secondary border font-monospace fs-10 ms-1.5">
+                                                <span className="badge bg-body-tertiary text-secondary border font-monospace fs-10 ms-1.5">
                                                     #{item.changed_by_employee_id}
                                                 </span>
                                             )}

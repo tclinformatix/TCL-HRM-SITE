@@ -144,7 +144,7 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
             <Col lg={6}>
                 <div className="d-flex flex-column h-100">
                     <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
-                        <h6 className="fw-bold mb-0 text-dark">
+                        <h6 className="fw-bold mb-0 text-body">
                             Included Employees ({sel.filteredIncludedEmployees.length})
                         </h6>
                         <div className="d-flex flex-wrap align-items-center gap-2">
@@ -185,7 +185,7 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
 
                     <div 
                         ref={sel.includedScrollRef}
-                        className={`border rounded p-1 flex-grow-1 ${sel.isDragOverIncluded ? 'bg-light border-primary' : 'bg-light bg-opacity-25'}`} 
+                        className={`border rounded p-1 flex-grow-1 ${sel.isDragOverIncluded ? 'bg-body-tertiary border-primary' : 'bg-body-tertiary bg-opacity-25'}`} 
                         style={{ 
                             height: '500px', 
                             overflowY: 'auto',
@@ -230,14 +230,14 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                                                             style={{ cursor: 'grab', fontSize: '14px' }} 
                                                         />
                                                         <div className="d-flex flex-column">
-                                                            <span className="fw-semibold text-dark fs-13">{emp.employee_full_name}</span>
+                                                            <span className="fw-semibold text-body fs-13">{emp.employee_full_name}</span>
                                                             <span className="text-muted fs-11 font-monospace">{emp.employee_id}</span>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td className="py-2">
                                                     <div className="d-flex flex-column">
-                                                        <span className="text-dark fs-13">{emp.designation || '—'}</span>
+                                                        <span className="text-body fs-13">{emp.designation || '—'}</span>
                                                         <span className="text-muted fs-11">{emp.department || '—'}</span>
                                                     </div>
                                                 </td>
@@ -274,7 +274,7 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
             <Col lg={6}>
                 <div className="d-flex flex-column h-100">
                     <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
-                        <h6 className="fw-bold mb-0 text-dark">
+                        <h6 className="fw-bold mb-0 text-body">
                             Excluded Employees ({sel.visibleExcludedCount})
                         </h6>
                         <div className="d-flex flex-wrap align-items-center gap-2">
@@ -314,7 +314,7 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                     </div>
 
                     <div 
-                        className={`border rounded p-1 flex-grow-1 ${sel.isDragOverExcluded ? 'bg-light border-danger' : 'bg-light bg-opacity-25'}`} 
+                        className={`border rounded p-1 flex-grow-1 ${sel.isDragOverExcluded ? 'bg-body-tertiary border-danger' : 'bg-body-tertiary bg-opacity-25'}`} 
                         style={{ 
                             height: '500px', 
                             overflowY: 'auto',
@@ -357,14 +357,14 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                                                             style={{ cursor: 'grab', fontSize: '14px' }} 
                                                         />
                                                         <div className="d-flex flex-column">
-                                                            <span className="fw-semibold text-dark fs-13">{emp.employee_full_name}</span>
+                                                            <span className="fw-semibold text-body fs-13">{emp.employee_full_name}</span>
                                                             <span className="text-muted fs-11 font-monospace">{emp.employee_id}</span>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td className="py-2">
                                                     <div className="d-flex flex-column">
-                                                        <span className="text-dark fs-13">{emp.designation || '—'}</span>
+                                                        <span className="text-body fs-13">{emp.designation || '—'}</span>
                                                         <span className="text-muted fs-11">{emp.department || '—'}</span>
                                                     </div>
                                                 </td>

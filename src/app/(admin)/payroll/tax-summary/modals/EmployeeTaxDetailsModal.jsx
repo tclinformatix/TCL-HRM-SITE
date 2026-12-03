@@ -110,7 +110,7 @@ export default function EmployeeTaxDetailsModal({
                       {employeeTaxDetails.detailed_tax_information.map((taxInfo, index) => (
                         <tr key={taxInfo.id ?? index}>
                           <td>
-                            <Badge bg="light" className="text-dark border fs-11 fw-medium">
+                            <Badge bg="secondary-subtle" className="text-body border fs-11 fw-medium">
                               {taxInfo.line_item_type}
                             </Badge>
                           </td>

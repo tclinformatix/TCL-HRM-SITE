@@ -42,7 +42,10 @@ describe('My Leave Requests Module Contracts', () => {
     expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/42/history/'));
 
     await myLeaveRequestApi.getModelHistory();
-    expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/model-history/'));
+    expect(getSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/model-history/'),
+      { params: {} }
+    );
 
     await myLeaveRequestApi.getLeavePolicyBreakdown({ leave_policy_id: 3, year: 2026 });
     expect(getSpy).toHaveBeenCalledWith(

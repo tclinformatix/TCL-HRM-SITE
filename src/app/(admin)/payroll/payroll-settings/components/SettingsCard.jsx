@@ -16,7 +16,7 @@ const SettingsCard = ({ title, icon, variant, items }) => {
                 <div className={`avatar avatar-sm ${variantClasses.bg} ${variantClasses.text} rounded-circle me-2 d-flex align-items-center justify-content-center`} style={{ width: '32px', height: '32px' }}>
                     <IconifyIcon icon={icon} className="fs-18" />
                 </div>
-                <CardTitle className="mb-0 fs-14 fw-bold text-dark">{title}</CardTitle>
+                <CardTitle className="mb-0 fs-14 fw-bold text-body">{title}</CardTitle>
             </CardHeader>
             <CardBody className="p-0">
                 <div className="d-flex flex-column h-100">
@@ -28,7 +28,7 @@ const SettingsCard = ({ title, icon, variant, items }) => {
                                     <IconifyIcon icon={item.icon} className={`${variantClasses.text} fs-16 opacity-75`} />
                                     <span className="text-muted fs-13 fw-medium">{item.label}</span>
                                 </div>
-                                <span className="fw-semibold text-dark fs-13">
+                                <span className="fw-semibold text-body fs-13">
                                     {item.value}
                                 </span>
                             </div>

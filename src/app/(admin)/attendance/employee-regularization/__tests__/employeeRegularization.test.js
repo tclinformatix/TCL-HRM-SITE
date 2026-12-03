@@ -127,7 +127,8 @@ describe('Employee Regularization Module Contracts (Archetype A)', () => {
 
       await employeeRegularizationApi.getModelHistory();
       expect(getSpy).toHaveBeenCalledWith(
-        '/api/service_attendance/employee-regularization/model-history/'
+        '/api/service_attendance/employee-regularization/model-history/',
+        { params: {} }
       );
     });
   });

@@ -231,9 +231,9 @@ const EmploymentInfoTab = ({
             case 'Terminated':
                 return 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25';
             case 'Retired':
-                return 'bg-dark bg-opacity-10 text-dark border border-dark border-opacity-25';
+                return 'bg-dark bg-opacity-10 text-body border border-dark border-opacity-25';
             default:
-                return 'bg-light text-dark border';
+                return 'bg-body-tertiary text-body border';
         }
     };
 
@@ -259,7 +259,7 @@ const EmploymentInfoTab = ({
                 <Row className="gy-3">
                     <Col md={4}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">First Name *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">First Name *</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter first name"
@@ -272,7 +272,7 @@ const EmploymentInfoTab = ({
                     </Col>
                     <Col md={4}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Middle Name</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Middle Name</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter middle name"
@@ -284,7 +284,7 @@ const EmploymentInfoTab = ({
                     </Col>
                     <Col md={4}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Last Name *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Last Name *</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter last name"
@@ -298,7 +298,7 @@ const EmploymentInfoTab = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Employee Status</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Employee Status</Form.Label>
                             <UniversalSearchableDropdown
                                 options={[
                                     { value: 'Active', label: 'Active' },
@@ -322,7 +322,7 @@ const EmploymentInfoTab = ({
                     {form.employee_status === 'Resigned' && (
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13 text-danger">Resigned Date *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13 text-danger">Resigned Date *</Form.Label>
                                 <UniversalDatePicker
                                     type="date"
                                     name="employee_resigned_date"
@@ -338,7 +338,7 @@ const EmploymentInfoTab = ({
                     {form.employee_status === 'Terminated' && (
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13 text-danger">Termination Date *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13 text-danger">Termination Date *</Form.Label>
                                 <UniversalDatePicker
                                     type="date"
                                     name="employee_termination_date"
@@ -354,7 +354,7 @@ const EmploymentInfoTab = ({
                     {form.employee_status === 'Retired' && (
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13 text-danger">Retired Date *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13 text-danger">Retired Date *</Form.Label>
                                 <UniversalDatePicker
                                     type="date"
                                     name="employee_retired_date"
@@ -370,7 +370,7 @@ const EmploymentInfoTab = ({
                     {form.employee_status === 'Inactive' && (
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13 text-danger">Inactive Date *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13 text-danger">Inactive Date *</Form.Label>
                                 <UniversalDatePicker
                                     type="date"
                                     name="employee_inactive_date"
@@ -385,7 +385,7 @@ const EmploymentInfoTab = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Company</Form.Label>
                             <UniversalSearchableDropdown
                                 options={companies.map(c => ({ value: c.id?.toString(), label: c.name }))}
                                 valueKey="value"
@@ -410,7 +410,7 @@ const EmploymentInfoTab = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Department</Form.Label>
                             <UniversalSearchableDropdown
                                 options={departments.map(d => ({ value: d.id?.toString(), label: d.name }))}
                                 valueKey="value"
@@ -427,7 +427,7 @@ const EmploymentInfoTab = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Designation</Form.Label>
                             <UniversalSearchableDropdown
                                 options={designations.map(d => ({ value: d.id?.toString(), label: d.title }))}
                                 valueKey="value"
@@ -444,7 +444,7 @@ const EmploymentInfoTab = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Appointment Location</Form.Label>
                             <UniversalSearchableDropdown
                                 options={locations.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                 valueKey="value"
@@ -461,7 +461,7 @@ const EmploymentInfoTab = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Working Location</Form.Label>
                             <UniversalSearchableDropdown
                                 options={locations.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                 valueKey="value"
@@ -478,7 +478,7 @@ const EmploymentInfoTab = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Salary Location</Form.Label>
                             <UniversalSearchableDropdown
                                 options={locations.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                 valueKey="value"
@@ -495,7 +495,7 @@ const EmploymentInfoTab = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Hiring Date</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Hiring Date</Form.Label>
                             <UniversalDatePicker
                                 type="date"
                                 name="employee_hiring_date"
@@ -507,7 +507,7 @@ const EmploymentInfoTab = ({
                     </Col>
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Joining Date</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Joining Date</Form.Label>
                             <UniversalDatePicker
                                 type="date"
                                 name="employee_joining_date"

@@ -67,7 +67,7 @@ const EducationInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_highest_achieved_degree')}>
         <div className="mb-2">
-          <label htmlFor="employee_highest_achieved_degree" className="form-label fw-semibold text-dark fs-13">Highest Degree *</label>
+          <label htmlFor="employee_highest_achieved_degree" className="form-label fw-semibold text-body fs-13">Highest Degree *</label>
           <Controller
             name="employee_highest_achieved_degree"
             control={control}
@@ -116,7 +116,7 @@ const EducationInfoStep = ({
 
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             PSC Certificate
           </label>
           <Form.Control
@@ -130,7 +130,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             JSC Certificate
           </label>
           <Form.Control
@@ -144,7 +144,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             SSC Certificate
           </label>
           <Form.Control
@@ -158,7 +158,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             HSC Certificate
           </label>
           <Form.Control
@@ -172,7 +172,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             Diploma Certificate
           </label>
           <Form.Control
@@ -186,7 +186,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             Bachelor Certificate
           </label>
           <Form.Control
@@ -200,7 +200,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             Master Certificate
           </label>
           <Form.Control
@@ -214,7 +214,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             PhD Certificate
           </label>
           <Form.Control

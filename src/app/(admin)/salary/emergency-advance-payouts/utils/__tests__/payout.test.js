@@ -96,8 +96,12 @@ describe('live bulk rows', () => {
 })
 
 describe('an adopted advance', () => {
-  const preview = { cap: '60000', suggested_amount: '64600', suggested_from: 'ADVANCE',
-    adopt_advance: { id: 128, advance_amount: '64600', disbursed_amount: '60000' } }
+  const preview = {
+ cap: '60000',
+suggested_amount: '64600',
+suggested_from: 'ADVANCE',
+    adopt_advance: { id: 128, advance_amount: '64600', disbursed_amount: '60000' } 
+}
 
   it('starts from what was applied for, which may be above the max', () => {
     expect(rowOverCap({ amount: '64600', preview })).toBe(4600)

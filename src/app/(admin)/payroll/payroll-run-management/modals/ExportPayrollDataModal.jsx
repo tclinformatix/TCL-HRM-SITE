@@ -335,7 +335,7 @@ export const ExportPayrollDataModal = ({
                             label="Use System Generated Records"
                             checked={systemGenerated}
                             onChange={(e) => setSystemGenerated(e.target.checked)}
-                            className="fw-semibold text-dark"
+                            className="fw-semibold text-body"
                         />
                         <Form.Text className="text-muted d-block ms-4 mt-0">
                             Check this to export system-generated payroll records instead of regular records
@@ -346,7 +346,7 @@ export const ExportPayrollDataModal = ({
                 {/* Export Type */}
                 <Col md={12}>
                     <Form.Group>
-                        <Form.Label className="fw-semibold text-dark mb-1">Export Type <span className="text-danger">*</span></Form.Label>
+                        <Form.Label className="fw-semibold text-body mb-1">Export Type <span className="text-danger">*</span></Form.Label>
                         <UniversalSearchableDropdown
                             options={[
                                 { value: 'basic_export', label: 'Payroll Report' },
@@ -380,15 +380,15 @@ export const ExportPayrollDataModal = ({
                     <>
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark mb-1">Base Payroll Run (Selected)</Form.Label>
-                                <div className="p-2 bg-light rounded border">
+                                <Form.Label className="fw-semibold text-body mb-1">Base Payroll Run (Selected)</Form.Label>
+                                <div className="p-2 bg-body-tertiary rounded border">
                                     <div className="d-flex align-items-center justify-content-between">
                                         <div className="d-flex align-items-center">
                                             <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style={{ width: '36px', height: '36px' }}>
                                                 <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
                                             </div>
                                             <div>
-                                                <div className="fw-medium text-dark fs-13">{initialData?.run_name}</div>
+                                                <div className="fw-medium text-body fs-13">{initialData?.run_name}</div>
                                                 <small className="text-muted fs-11">
                                                     {initialData?.pay_period_name} • {initialData?.company_name}
                                                 </small>
@@ -407,7 +407,7 @@ export const ExportPayrollDataModal = ({
 
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark mb-1">Select Payroll Runs to Compare <span className="text-danger">*</span></Form.Label>
+                                <Form.Label className="fw-semibold text-body mb-1">Select Payroll Runs to Compare <span className="text-danger">*</span></Form.Label>
                                 {loadingCompareRuns ? (
                                     <div className="py-2 text-muted fs-13">
                                         <IconifyIcon icon="eos-icons:loading" className="me-2" />
@@ -469,7 +469,7 @@ export const ExportPayrollDataModal = ({
                                 label="Include Zero Tax Employees"
                                 checked={includeZeroTaxEmployees}
                                 onChange={(e) => setIncludeZeroTaxEmployees(e.target.checked)}
-                                className="fw-semibold text-dark"
+                                className="fw-semibold text-body"
                             />
                             <Form.Text className="text-muted d-block ms-4 mt-0">
                                 Check this to include employees with zero tax
@@ -482,7 +482,7 @@ export const ExportPayrollDataModal = ({
                 {(exportType === 'basic_export' || exportType === 'location_reports' || exportType === 'tax_report') && (
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark mb-1">
+                            <Form.Label className="fw-semibold text-body mb-1">
                                 Locations {exportType === 'basic_export' ? <span className="text-danger">*</span> : '(Optional)'}
                             </Form.Label>
 
@@ -528,7 +528,7 @@ export const ExportPayrollDataModal = ({
                 {exportType === 'basic_export' && (
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark mb-1">Designations</Form.Label>
+                            <Form.Label className="fw-semibold text-body mb-1">Designations</Form.Label>
 
                             {loadingEmployees ? (
                                 <div className="py-2 text-muted fs-13">
@@ -572,7 +572,7 @@ export const ExportPayrollDataModal = ({
                 {exportType === 'basic_export' && payrollGroups.length > 0 && (
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark mb-1">Payroll Groups</Form.Label>
+                            <Form.Label className="fw-semibold text-body mb-1">Payroll Groups</Form.Label>
                             <UniversalSearchableDropdown
                                 name="export_payroll_groups"
                                 isMulti
@@ -598,7 +598,7 @@ export const ExportPayrollDataModal = ({
                 {exportType === 'basic_export' && (
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark mb-1">
+                            <Form.Label className="fw-semibold text-body mb-1">
                                 Employees <span className="text-danger">*</span>
                             </Form.Label>
 

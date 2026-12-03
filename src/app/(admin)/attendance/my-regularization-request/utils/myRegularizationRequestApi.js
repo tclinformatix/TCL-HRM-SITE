@@ -1,6 +1,4 @@
-import { http, normalizeParams } from '@/utils/httpClient';
-
-const BASE_PATH = '/api/service_attendance/my-regularization-request';
+import { createCrudApi } from '@/core';
 
 const normalizeChoiceMap = (data) => {
   if (!data || typeof data !== 'object') return data;
@@ -28,54 +26,37 @@ const normalizeDetailRecord = (data) => {
   };
 };
 
-export const myRegularizationRequestApi = {
-  basePath: BASE_PATH,
+const baseApi = createCrudApi('/api/service_attendance/my-regularization-request', {
+  listPath: '/fetch-all/',
+  detailPath: '/details/',
+  custom: ({ base, http }) => ({
+    submit: (id) => http.patch(`${base}/${id}/submit/`),
+    fetchAttendance: (companyId, date) => {
+      if (!companyId || !date) {
+        return Promise.reject(
+          new Error('company_id and date are required to fetch attendance record')
+        );
+      }
+      return http.get(`${base}/fetch-attendance/`, {
+        params: { company_id: companyId, date },
+      });
+    },
+  }),
+});
 
+const fetchDetail = async (id, params = {}) => {
+  const data = await baseApi.getById(id, params);
+  return normalizeDetailRecord(data);
+};
+
+export const myRegularizationRequestApi = {
+  ...baseApi,
   getUtils: async (params = {}) => {
-    const data = await http.get(`${BASE_PATH}/utils/`, {
-      params: normalizeParams(params),
-    });
+    const data = await baseApi.getUtils(params);
     return normalizeChoiceMap(data);
   },
-
-  get: (params = {}) =>
-    http.get(`${BASE_PATH}/fetch-all/`, {
-      params: normalizeParams(params),
-    }),
-
-  getById: async (id, params = {}) => {
-    const data = await http.get(`${BASE_PATH}/${id}/details/`, { params });
-    return normalizeDetailRecord(data);
-  },
-
-  getDetail: async (id, params = {}) => {
-    const data = await http.get(`${BASE_PATH}/${id}/details/`, { params });
-    return normalizeDetailRecord(data);
-  },
-
-  create: (data) => http.post(`${BASE_PATH}/create/`, data),
-
-  update: (id, data) => http.patch(`${BASE_PATH}/${id}/update/`, data),
-
-  delete: (id) => http.delete(`${BASE_PATH}/${id}/delete/`),
-
-  submit: (id) => http.patch(`${BASE_PATH}/${id}/submit/`),
-
-  getHistory: (id = null) =>
-    http.get(id ? `${BASE_PATH}/${id}/history/` : `${BASE_PATH}/model-history/`),
-
-  getModelHistory: () => http.get(`${BASE_PATH}/model-history/`),
-
-  fetchAttendance: (companyId, date) => {
-    if (!companyId || !date) {
-      return Promise.reject(
-        new Error('company_id and date are required to fetch attendance record')
-      );
-    }
-    return http.get(`${BASE_PATH}/fetch-attendance/`, {
-      params: { company_id: companyId, date },
-    });
-  },
+  getById: fetchDetail,
+  getDetail: fetchDetail,
 };
 
 export default myRegularizationRequestApi;

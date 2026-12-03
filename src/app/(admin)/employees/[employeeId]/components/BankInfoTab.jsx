@@ -201,7 +201,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">
+                            <Form.Label className="fw-semibold text-body fs-13">
                                 Bank Name <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
@@ -223,7 +223,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">
+                            <Form.Label className="fw-semibold text-body fs-13">
                                 Branch Name <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
@@ -245,7 +245,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">
+                            <Form.Label className="fw-semibold text-body fs-13">
                                 Account Number <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
@@ -267,7 +267,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Account Type</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Account Type</Form.Label>
                             <UniversalSearchableDropdown
                                 options={accountTypeOptions}
                                 value={bankForm.account_type}
@@ -287,7 +287,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">
+                            <Form.Label className="fw-semibold text-body fs-13">
                                 Account Holder Name <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
@@ -312,7 +312,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Bank Address</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Bank Address</Form.Label>
                             <Form.Control
                                 as="textarea"
                                 rows={2}

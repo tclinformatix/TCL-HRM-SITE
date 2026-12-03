@@ -160,7 +160,8 @@ describe('Leave Balance Module Contracts', () => {
 
     await leaveBalanceApi.getModelHistory();
     expect(getSpy).toHaveBeenCalledWith(
-      expect.stringContaining('/model-history/')
+      expect.stringContaining('/model-history/'),
+      { params: {} }
     );
   });
 

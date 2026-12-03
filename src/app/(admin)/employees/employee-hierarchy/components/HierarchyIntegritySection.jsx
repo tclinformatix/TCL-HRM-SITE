@@ -100,7 +100,7 @@ const HierarchyIntegritySection = ({
 
       {count > rows.length && (
         <div className="text-secondary fs-12 mt-1">
-          Showing {rows.length} of <Badge bg="light" text="dark" className="border">{count}</Badge>
+          Showing {rows.length} of <Badge bg="secondary-subtle" text="body" className="border">{count}</Badge>
         </div>
       )}
     </>

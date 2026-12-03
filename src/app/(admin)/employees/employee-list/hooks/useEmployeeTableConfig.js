@@ -15,7 +15,7 @@ const EmployeeAvatar = ({ photo }) => {
   if (!photo || imgError) {
     return (
       <div
-        className="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border border-light-subtle"
+        className="bg-body-tertiary rounded-circle d-flex align-items-center justify-content-center text-secondary border border-light-subtle"
         style={{ width: 36, height: 36 }}
       >
         <IconifyIcon icon="solar:user-broken" className="fs-18" />
@@ -48,7 +48,7 @@ export const useEmployeeTableConfig = () => {
         underlineOnHover: true,
         minWidth: 110,
         render: (val) => (
-          <span className="fw-semibold font-monospace text-dark">{val || '—'}</span>
+          <span className="fw-semibold font-monospace text-body">{val || '—'}</span>
         ),
       }),
       defineColumn({

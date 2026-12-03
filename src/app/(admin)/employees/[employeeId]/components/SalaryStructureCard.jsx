@@ -201,7 +201,7 @@ const SalaryStructureCard = ({
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Salary Structure *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Salary Structure *</Form.Label>
                             <UniversalSearchableDropdown
                                 options={structures.map(struct => {
                                     const details = [];
@@ -230,7 +230,7 @@ const SalaryStructureCard = ({
                     {isHourlyType ? (
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Custom Hourly Rate (Override)</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Custom Hourly Rate (Override)</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="Enter Custom Hourly Rate"
@@ -242,7 +242,7 @@ const SalaryStructureCard = ({
                     ) : (
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Custom Base Salary (Override)</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Custom Base Salary (Override)</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="Enter Custom Base Salary"
@@ -255,7 +255,7 @@ const SalaryStructureCard = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Effective From *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Effective From *</Form.Label>
                             <UniversalDatePicker
                                 type="date"
                                 name="effective_from"
@@ -268,7 +268,7 @@ const SalaryStructureCard = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Effective To</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Effective To</Form.Label>
                             <UniversalDatePicker
                                 type="date"
                                 name="effective_to"
@@ -286,14 +286,14 @@ const SalaryStructureCard = ({
                                 label="Is Assignment Active?"
                                 checked={salaryForm.is_active}
                                 onChange={(e) => setSalaryForm(prev => ({ ...prev, is_active: e.target.checked }))}
-                                className="fs-13 text-dark fw-semibold"
+                                className="fs-13 text-body fw-semibold"
                             />
                         </Form.Group>
                     </Col>
 
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Remarks</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Remarks</Form.Label>
                             <Form.Control
                                 as="textarea"
                                 rows={2}

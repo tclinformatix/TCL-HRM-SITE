@@ -111,7 +111,7 @@ const BankInfoStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.account_type')}>
         <div className="mb-2">
-          <label htmlFor="account_type" className="form-label fw-semibold text-dark fs-13">Account Type</label>
+          <label htmlFor="account_type" className="form-label fw-semibold text-body fs-13">Account Type</label>
           <Controller
             name="account_type"
             control={control}
