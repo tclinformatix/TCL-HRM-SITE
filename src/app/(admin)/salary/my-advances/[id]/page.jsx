@@ -1,51 +1,45 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-
-// Architecture Components & Guards
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ActionConfirmModal,
+  DetailsGrid,
+  DetailsHeader,
+  IconifyIcon,
+  KpiTile,
+  applyServerErrors,
+  formatCurrency,
+  guideAnchor,
+  showToast,
+  useFeaturePermissions,
+  useModal,
+} from '@/core';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
-import DetailsHeader from '@/components/details/DetailsHeader';
-import { DetailsGrid } from '@/components/details/DetailsCard';
-import KpiTile from '@/components/ui/KpiTile';
-import AppButton from '@/components/ui/AppButton';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
-
-// Architecture Hooks
-import { useFeaturePermissions } from '@/context/PermissionsStore';
+import PageTitle from '@/components/ui/PageTitle';
+import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 import useActionConfirm from '@/hooks/useActionConfirm';
-import { useModal } from '@/hooks/useModalView';
-import { showToast } from '@/utils/toast';
-import { formatCurrency } from '@/utils/numberFormatter';
-import formatDate from '@/utils/formatDate';
-import { openPdfPreview } from '@/utils/openPdfPreview';
-import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
+import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
 
-// Module Config, API & Hooks
 import { MY_ADVANCES_CONFIG } from '../config/module.config';
 import { myAdvanceApi } from '../utils/myAdvanceApi';
 import { useMyAdvanceDetailsConfig } from '../hooks/useMyAdvanceDetailsConfig';
-
-// Modals & Tab Components
 import EditMyAdvanceModal from '../modals/EditMyAdvanceModal';
 import RecoveryScheduleTab from '../../salary-advance-management/components/RecoveryScheduleTab';
-
-const LIST_URL = '/salary/my-advances';
 
 export default function MyAdvanceDetailsPage() {
   const params = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const advanceId = params?.id;
 
-  // 1. Unified RBAC Permissions Store (Details scope)
   const { loading: permissionsLoading, can } = useFeaturePermissions(
     MY_ADVANCES_CONFIG,
     MY_ADVANCES_CONFIG.detailsPermissions
   );
 
-  // 2. TanStack Query for Advance Request Details
   const {
     data: details,
     isLoading: pageLoading,
@@ -57,7 +51,6 @@ export default function MyAdvanceDetailsPage() {
     enabled: Boolean(advanceId && can?.view),
   });
 
-  // 3. TanStack Query for Portfolio Schedule
   const {
     data: portfolio,
     isLoading: scheduleLoading,
@@ -85,32 +78,28 @@ export default function MyAdvanceDetailsPage() {
     return all.find((row) => String(row.id) === String(advanceId)) || null;
   }, [portfolio, advanceId]);
 
-  // Declarative DetailsGrid Sections
   const { sections } = useMyAdvanceDetailsConfig(details, portfolioEntry);
 
-  // Update handler
-  const handleUpdate = async (recordId, payload) => {
+  const handleUpdate = async (payload, modalForm) => {
     setSubmitting(true);
     setFormErrors({});
     try {
-      await myAdvanceApi.update(recordId || advanceId, payload);
+      await myAdvanceApi.update(advanceId, payload);
       showToast('Advance request updated.', 'success');
       editModal.hide();
+      queryClient.invalidateQueries({ queryKey: [MY_ADVANCES_CONFIG.queryKey] });
       await Promise.all([loadDetails(), loadPortfolio()]);
     } catch (err) {
-      showToast(err.message || 'Failed to update the advance request.', 'danger');
-      try {
-        const parsed = JSON.parse(err.message);
-        if (parsed && typeof parsed === 'object') setFormErrors(parsed);
-      } catch (e) {
-        // not a JSON error
+      const mapped = modalForm?.setError ? applyServerErrors(err, modalForm.setError) : false;
+      if (!mapped && err?.data && typeof err.data === 'object') {
+        setFormErrors(err.data);
       }
+      showToast(err?.message || 'Failed to update the advance request.', 'danger');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Submit for Approval handler
   const handleSubmitForApproval = () => {
     triggerConfirm({
       actionName: 'Submit',
@@ -121,9 +110,10 @@ export default function MyAdvanceDetailsPage() {
         try {
           await myAdvanceApi.submit(advanceId);
           showToast('Request submitted for approval.', 'success');
+          queryClient.invalidateQueries({ queryKey: [MY_ADVANCES_CONFIG.queryKey] });
           await Promise.all([loadDetails(), loadPortfolio()]);
         } catch (err) {
-          showToast(err.message || 'Failed to submit the request.', 'danger');
+          showToast(err?.message || 'Failed to submit the request.', 'danger');
         } finally {
           setBusy(false);
         }
@@ -131,38 +121,45 @@ export default function MyAdvanceDetailsPage() {
     });
   };
 
-  // Delete handler
   const handleDelete = () => {
     triggerConfirm({
       actionName: 'Delete',
       variant: 'danger',
       message: 'Are you sure you want to delete this advance request? This cannot be undone.',
       onConfirm: async () => {
+        setBusy(true);
         try {
           await myAdvanceApi.delete(advanceId);
           showToast('Advance request deleted.', 'success');
-          router.push(LIST_URL);
+          queryClient.invalidateQueries({ queryKey: [MY_ADVANCES_CONFIG.queryKey] });
+          router.push(MY_ADVANCES_CONFIG.basePath);
         } catch (err) {
-          showToast(err.message || 'Failed to delete the advance request.', 'danger');
+          showToast(err?.message || 'Failed to delete the advance request.', 'danger');
+        } finally {
+          setBusy(false);
         }
       },
     });
   };
 
-  // PDF Preview
-  const handleExportPdf = () => {
-    openPdfPreview({
-      path: `/api/service_payroll/salary-advances/employee/${details?.id || advanceId}/application/pdf/`,
-    });
-  };
-
   const taken = parseFloat(details?.advance_amount) || 0;
   const recovered = parseFloat(details?.total_recovered) || 0;
-  const progress = taken > 0 ? (recovered / taken) * 100 : 0;
+  const isConverted = details?.status === 'CONVERTED';
+  const progress = isConverted ? 100 : taken > 0 ? (recovered / taken) * 100 : 0;
 
   const scheduleAdvance = portfolioEntry
-    ? { ...portfolioEntry, total_recovered: portfolioEntry.recovered_amount || portfolioEntry.total_recovered }
+    ? {
+        ...portfolioEntry,
+        total_recovered: portfolioEntry.recovered_amount ?? portfolioEntry.total_recovered,
+      }
     : details;
+
+  const headerTitle =
+    details?.purpose_display ||
+    details?.purpose ||
+    (details?.recovery_period_name || details?.recovery_start_period_name
+      ? `Advance (${details.recovery_period_name || details.recovery_start_period_name})`
+      : 'My Salary Advance');
 
   return (
     <DetailsStateGuard
@@ -173,8 +170,10 @@ export default function MyAdvanceDetailsPage() {
       record={details}
       error={fetchError}
     >
+      <PageTitle title="My Advance Details" guideKey="my-advances/detail" />
+
       <DetailsHeader
-        title={details?.purpose_display || details?.purpose || 'My Salary Advance'}
+        title={headerTitle}
         subtitle={
           details
             ? `Application #${details.id} | Amount: ${formatCurrency(details.advance_amount)}`
@@ -182,10 +181,11 @@ export default function MyAdvanceDetailsPage() {
         }
         status={details?.status}
         status_display={details?.status_display}
-        fallbackUrl={LIST_URL}
+        fallbackUrl={MY_ADVANCES_CONFIG.basePath}
         actions={MY_ADVANCES_CONFIG.detailsActions}
         record={details}
         can={can}
+        actionLoading={busy}
         handlers={{
           edit: editModal.show,
           submit: handleSubmitForApproval,
@@ -196,26 +196,27 @@ export default function MyAdvanceDetailsPage() {
         isHrm={true}
         showSignatory={true}
         onSignatorySuccess={loadDetails}
+        guideKey="my-advances/detail"
+        guideId="my-advances/detail.header"
       >
-        <AppButton
-          variant="outline-secondary"
-          size="sm"
-          icon="solar:printer-minimalistic-broken"
-          onClick={handleExportPdf}
-        >
-          Download Application
-        </AppButton>
+        <DownloadApplicationButton
+          basePath={MY_ADVANCES_CONFIG.apiBasePath}
+          recordId={details?.id}
+        />
       </DetailsHeader>
 
-      {/* KPI Tiles */}
-      <Row className="g-2 mb-3">
+      <Row className="g-2 mb-3" {...guideAnchor('my-advances/detail.kpis')}>
         <Col xs={6} lg={3}>
           <KpiTile
             label="Advance Amount"
             value={formatCurrency(details?.advance_amount)}
             icon="solar:card-send-broken"
             variant="primary"
-            sub={isSinglePeriod(details) ? 'repaid from one salary' : `${details?.recovery_installments || 1} installments`}
+            sub={
+              isSinglePeriod(details)
+                ? 'repaid from one salary'
+                : `${details?.recovery_installments || 1} installments`
+            }
           />
         </Col>
         <Col xs={6} lg={3}>
@@ -224,7 +225,7 @@ export default function MyAdvanceDetailsPage() {
             value={formatCurrency(details?.total_recovered)}
             icon="solar:card-recive-broken"
             variant="success"
-            sub={`${progress.toFixed(1)}% recovered`}
+            sub={isConverted ? 'Settled via salary' : `${progress.toFixed(1)}% recovered`}
           />
         </Col>
         <Col xs={6} lg={3}>
@@ -242,20 +243,24 @@ export default function MyAdvanceDetailsPage() {
             value={formatCurrency(details?.installment_amount)}
             icon="solar:calendar-mark-broken"
             variant="info"
-            sub={details?.recovery_period_name || 'no recovery period set'}
+            sub={
+              details?.recovery_period_name ||
+              details?.recovery_start_period_name ||
+              'no recovery period set'
+            }
           />
         </Col>
       </Row>
 
-      {/* Declarative Details Grid */}
-      <DetailsGrid sections={sections} />
+      <div {...guideAnchor('my-advances/detail.sections')}>
+        <DetailsGrid sections={sections} />
+      </div>
 
-      {/* Recovery Schedule Tab */}
-      <div className="mt-3">
+      <div className="mt-3" {...guideAnchor('my-advances/detail.schedule')}>
         <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
           <CardBody className="p-3">
             <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
-              <i className="solar:calendar-broken text-primary fs-18" />
+              <IconifyIcon icon="solar:calendar-broken" className="text-primary fs-18" />
               Recovery Schedule
             </h6>
             <RecoveryScheduleTab
@@ -272,9 +277,10 @@ export default function MyAdvanceDetailsPage() {
         onHide={editModal.hide}
         onSubmit={handleUpdate}
         record={details}
-        companyId={portfolio?.employee?.company_id || ''}
+        companyId={details?.company_id || details?.company || portfolio?.employee?.company_id || ''}
         submitting={submitting}
         formErrors={formErrors}
+        guideId="my-advances/detail.edit"
       />
 
       <ActionConfirmModal {...confirmModalProps} />

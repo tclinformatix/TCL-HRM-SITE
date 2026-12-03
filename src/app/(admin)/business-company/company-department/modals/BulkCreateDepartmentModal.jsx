@@ -218,7 +218,7 @@ const BulkCreateDepartmentModal = ({
         >
             <div className="d-flex flex-column gap-3">
                 {/* Header Controls */}
-                <Row className="align-items-center g-2 bg-light-subtle p-2 rounded border">
+                <Row className="align-items-center g-2 bg-body-tertiary p-2 rounded border">
                     <Col md={5} {...subAnchor(guideId, 'field.company')}>
                         <CompanyFilter
                             options={companies}
@@ -262,10 +262,10 @@ const BulkCreateDepartmentModal = ({
                         const rowErr = errors[row.id] || {};
                         return (
                             <Card key={row.id} className="border shadow-none mb-0">
-                                <Card.Header className="bg-light py-2 px-3 d-flex justify-content-between align-items-center">
+                                <Card.Header className="bg-body-tertiary py-2 px-3 d-flex justify-content-between align-items-center">
                                     <div className="d-flex align-items-center gap-2">
                                         <span className="badge bg-primary fs-11">#{index + 1}</span>
-                                        <span className="fw-semibold fs-13 text-dark">
+                                        <span className="fw-semibold fs-13 text-body-emphasis">
                                             {row.name || 'New Department'}
                                         </span>
                                     </div>

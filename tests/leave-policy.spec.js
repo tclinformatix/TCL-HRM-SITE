@@ -88,7 +88,12 @@ test.describe.serial('Leave management — leave policy (thorough)', () => {
       const detailPromise = page.waitForResponse(
         (res) => res.url().includes(`${API_PATH}/`) && res.url().includes('/detail/') && res.status() === 200
       )
-      await firstRow.locator('td').first().click()
+      const rowLink = firstRow.locator('a[href*="/leave-policy/"]').first()
+      if (await rowLink.isVisible().catch(() => false)) {
+        await rowLink.click()
+      } else {
+        await firstRow.locator('td').first().click()
+      }
       await detailPromise
       await expect(page).toHaveURL(/\/leave-management\/leave-policy\/\d+/)
       const recordId = page.url().match(/\/leave-policy\/(\d+)/)?.[1]

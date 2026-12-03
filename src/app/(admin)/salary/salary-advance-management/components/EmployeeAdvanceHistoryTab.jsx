@@ -1,74 +1,103 @@
-'use client'
+'use client';
 
-import { Col, Row } from 'react-bootstrap'
-import { useRouter } from 'next/navigation'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/table/TableView'
-import { formatCurrency } from '@/utils/numberFormatter'
-import useEmployeeAdvanceHistoryTableConfig from '../hooks/useEmployeeAdvanceHistoryTableConfig'
+import React from 'react';
+import { Alert, Col, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { AppButton, formatCurrency } from '@/core';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import TableView from '@/components/table/TableView';
+import useEmployeeAdvanceHistoryTableConfig from '../hooks/useEmployeeAdvanceHistoryTableConfig';
+import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
+import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 
-/**
- * EmployeeAdvanceHistoryTab — every *other* salary advance this employee holds.
- *
- * The loan module's EmployeeLoanHistoryTab, in advance vocabulary. Excludes the
- * advance being viewed (the backend does that), and covers advances raised after
- * it as well as before: the endpoint used to filter to earlier ones only, which
- * could show an employee as having no history while they held two other open
- * advances.
- *
- * Rows link to their own details page, so the tab is a way into the rest of the
- * employee's borrowing rather than a dead end.
- *
- * The self-service portal (/salary/my-advances) reuses this — see
- * EmployeeLoanHistoryTab for why the heading, caption and row click are
- * overridable.
- */
-
-const HistoryTile = ({ label, value, variant = 'dark', icon }) => (
-  <div className="rounded-3 p-3 border h-100" style={{ background: 'var(--bs-tertiary-bg)' }}>
+const HistoryTile = ({ label, value, variant = 'body-emphasis', icon }) => (
+  <div className="rounded-3 p-3 border h-100 bg-body-tertiary">
     <div className="d-flex align-items-center justify-content-between gap-2">
-      <span className="text-muted fs-11 fw-semibold text-uppercase" style={{ letterSpacing: '0.05em' }}>
+      <span
+        className="text-muted fs-11 fw-semibold text-uppercase"
+        style={{ letterSpacing: '0.05em' }}
+      >
         {label}
       </span>
       {icon && <IconifyIcon icon={icon} className={`text-${variant} fs-18`} />}
     </div>
     <h4 className={`mb-0 mt-1 fw-bold font-monospace fs-18 text-${variant}`}>{value}</h4>
   </div>
-)
+);
 
+/**
+ * EmployeeAdvanceHistoryTab — every other salary advance this employee holds.
+ *
+ * Works both autonomously inside CrudDetailsPage (querying employee-statistics)
+ * and with explicit props (`advances`, `summary`, `loading`) inside MyAdvancesPage.
+ */
 const EmployeeAdvanceHistoryTab = ({
-  advances = [],
-  summary,
-  companyId,
-  loading = false,
+  record = null,
+  advances: propAdvances,
+  summary: propSummary,
+  companyId: propCompanyId = null,
+  loading: propLoading = false,
   title = 'Employee Advance History',
   caption = 'Excludes the advance shown above',
   emptyMessage = 'This is the employee’s only salary advance on record.',
   onRowClick,
   getRowUrl,
 }) => {
-  const router = useRouter()
+  const router = useRouter();
+  const requestId = record?.id;
+  const companyId = propCompanyId || record?.company_id || record?.company || null;
+
+  const {
+    data: employeeStats,
+    isLoading: queryLoading,
+    isError: queryIsError,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: [SALARY_ADVANCE_MANAGEMENT_CONFIG.queryKey, 'employee-stats', requestId],
+    queryFn: () => salaryAdvanceApi.getEmployeeStatistics(requestId),
+    enabled: Boolean(requestId && !propAdvances),
+  });
+
+  const loading = propLoading || (queryLoading && !propAdvances);
+  const advances = propAdvances || employeeStats?.other_advances || [];
+  const summary = propSummary || employeeStats?.summary;
 
   const { columns, resolveAdvanceUrl } = useEmployeeAdvanceHistoryTableConfig({
     companyId,
     getRowUrl,
-  })
+  });
 
   if (loading) {
     return (
       <div className="text-center py-5 text-muted">
         <div className="spinner-border spinner-border-sm me-2" /> Loading advance history…
       </div>
-    )
+    );
   }
 
-  const handleRowClick = (record, e) => {
-    if (onRowClick) {
-      onRowClick(record.id, record, e)
-    } else {
-      router.push(resolveAdvanceUrl(record))
-    }
+  if (!propAdvances && queryIsError) {
+    return (
+      <Alert variant="danger" className="d-flex align-items-center justify-content-between mb-0">
+        <div className="d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+          <span>{queryError?.message || 'Failed to load employee advance history.'}</span>
+        </div>
+        <AppButton variant="outline-danger" size="sm" icon="solar:refresh-broken" onClick={refetch}>
+          Retry
+        </AppButton>
+      </Alert>
+    );
   }
+
+  const handleRowClick = (rowRecord, e) => {
+    if (onRowClick) {
+      onRowClick(rowRecord.id, rowRecord, e);
+    } else {
+      router.push(resolveAdvanceUrl(rowRecord));
+    }
+  };
 
   return (
     <>
@@ -127,7 +156,7 @@ const EmployeeAdvanceHistoryTab = ({
         </div>
       </div>
     </>
-  )
-}
+  );
+};
 
-export default EmployeeAdvanceHistoryTab
+export default EmployeeAdvanceHistoryTab;

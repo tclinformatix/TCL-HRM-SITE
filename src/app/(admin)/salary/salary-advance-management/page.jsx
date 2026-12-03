@@ -1,34 +1,26 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
+import {
+  AnalyticsButton,
+  AppButton,
+  CrudListPage,
+  SmoothCollapse,
+  guideAnchor,
+  makeSelectionColumn,
+  showToast,
+  useCrudList,
+  useModal,
+  useRowSelection,
+} from '@/core';
 
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import CrudFilterBar from '@/components/crud/CrudFilterBar';
-import AnalyticsButton from '@/components/ui/AnalyticsButton';
-import SmoothCollapse from '@/components/ui/SmoothCollapse';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
-
-// Architecture Hooks
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useCrudList from '@/hooks/useCrudList';
-import { useModal } from '@/hooks/useModalView';
-import { ModuleActionModals } from '@/hooks/useRecordActions';
-import useRowSelection from '@/hooks/useRowSelection';
-import { makeSelectionColumn } from '@/components/table/SelectionColumn';
-import { advancePaymentSources } from '@/utils/paymentSourceApi';
-
-// Module Configuration & API
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from './config/module.config';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
 import { toBulkDisburseRows } from './utils/bulkRows';
+import { advancePaymentSources } from '@/utils/paymentSourceApi';
 
-// Module Components & Modals
 import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
 import EmergencyOpenRecordsBanner from '@/components/payroll/EmergencyOpenRecordsBanner';
 import PayPeriodStatistics from '@/components/borrowing/PayPeriodStatistics';
@@ -43,12 +35,6 @@ const fetchFilterUtils = (params = {}) =>
 export default function SalaryAdvanceManagementPage() {
   const router = useRouter();
 
-  // 1. Unified RBAC Permissions Store
-  const { loading: permissionsLoading, can } = useFeaturePermissions(
-    SALARY_ADVANCE_MANAGEMENT_CONFIG
-  );
-
-  // 2. Analytics & Overview States
   const [showOverview, setShowOverview] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [statsLoading, setStatsLoading] = useState(false);
@@ -57,13 +43,9 @@ export default function SalaryAdvanceManagementPage() {
   const statsRequestIdRef = useRef(0);
   const fetchStatisticsRef = useRef(null);
 
-  // 3. Standardized Crud List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
   const crud = useCrudList(SALARY_ADVANCE_MANAGEMENT_CONFIG, salaryAdvanceApi, {
     defaultPageSize: 10,
-    recordLabel: (row) =>
-      row?.employee_details?.employee_full_name ||
-      row?.employee_name ||
-      'Salary Advance',
+    recordLabel: SALARY_ADVANCE_MANAGEMENT_CONFIG.recordLabel,
     onDeleteSuccess: () => {
       if (showStats) fetchStatisticsRef.current?.();
     },
@@ -71,7 +53,7 @@ export default function SalaryAdvanceManagementPage() {
 
   const salaryAdvances = crud.records;
   const company = crud.company;
-
+  const can = crud.can;
   const hasPayPeriod = Boolean(crud.filterValues?.pay_period_id);
   const statsScopeKey = `${company || ''}|${crud.filterValues?.pay_period_id || ''}|${crud.filterValues?.start_date || ''}|${crud.filterValues?.end_date || ''}`;
   const statsScopeRef = useRef(statsScopeKey);
@@ -99,7 +81,6 @@ export default function SalaryAdvanceManagementPage() {
       setStatsError(null);
     } catch (err) {
       if (!isCurrentRequest()) return;
-      console.error('Failed to fetch advance statistics:', err);
       setStatistics(null);
       setStatsError(err?.detail || err?.message || 'Failed to load pay period statistics.');
     } finally {
@@ -134,52 +115,18 @@ export default function SalaryAdvanceManagementPage() {
     };
   }, [showStats, hasPayPeriod, fetchStatistics]);
 
-  // 4. Create & Form States
-  const [submitting, setSubmitting] = useState(false);
-  const [formErrors, setFormErrors] = useState({});
-  const createModal = useModal();
-
-  const handleCreate = async (formData) => {
-    setSubmitting(true);
-    setFormErrors({});
-    try {
-      const res = await salaryAdvanceApi.create(formData);
-      showToast('Salary advance created successfully.', 'success');
-      createModal.hide();
-      if (res && res.id) {
-        router.push(`${SALARY_ADVANCE_MANAGEMENT_CONFIG.basePath}/${res.id}?company_id=${company}`);
-      } else {
-        crud.refetch();
-        if (showStats) fetchStatistics();
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to create salary advance.', 'danger');
-      try {
-        const parsed = JSON.parse(err.message);
-        if (parsed && typeof parsed === 'object') {
-          setFormErrors(parsed);
-        }
-      } catch (e) {
-        /* non-json error */
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleViewRepaymentAdvance = useCallback(
     (record) => {
-      if (record && record.advance_id) {
-        router.push(`${SALARY_ADVANCE_MANAGEMENT_CONFIG.basePath}/${record.advance_id}?company_id=${company}`);
+      const targetId = record?.advance_id || record?.id;
+      if (targetId) {
+        router.push(`${SALARY_ADVANCE_MANAGEMENT_CONFIG.basePath}/${targetId}?company_id=${company}`);
       }
     },
     [router, company]
   );
 
-  // 5. Table Configuration Hook
-  const { columns, actions } = useSalaryAdvanceTableConfig();
+  const { columns } = useSalaryAdvanceTableConfig();
 
-  // 6. Bulk Disburse Row Selection
   // An advance whose period's payroll is already approved is converted to a salary
   // payment on its own page, not disbursed — the server refuses it in a batch.
   const isDisbursable = useCallback(
@@ -208,54 +155,70 @@ export default function SalaryAdvanceManagementPage() {
     [selection.validRows]
   );
 
+  const crudWithFilterUtils = useMemo(
+    () => ({
+      ...crud,
+      filterProps: {
+        ...crud.filterProps,
+        utilsApi: fetchFilterUtils,
+      },
+    }),
+    [crud]
+  );
+
   return (
-    <ModuleGuard
-      config={SALARY_ADVANCE_MANAGEMENT_CONFIG}
-      can={can}
-      loading={permissionsLoading}
-      apiError={crud.apiError}
-    >
-      <PageTitle title={SALARY_ADVANCE_MANAGEMENT_CONFIG.title} />
-
-      {/* Emergency records waiting for an advance to be raised or disbursed. */}
-      <EmergencyOpenRecordsBanner companyId={company} focus="advance" />
-
-      <Row>
-        <Col xl={12}>
-          {/* Universal Declarative CRUD Filter Bar */}
-          <CrudFilterBar
-            {...crud.filterProps}
-            utilsApi={fetchFilterUtils}
-            canCreate={can.create}
-            canAuditViewModel={can.auditViewModel}
-            onCreateClick={createModal.show}
-            canExport={can.export}
-            onExportClick={() =>
-              router.push(
-                `/salary/salary-advance-reports${company ? `?company=${company}` : ''}`
-              )
-            }
-            preActions={
-              <>
-                <AnalyticsButton
-                  show={showOverview}
-                  onClick={() => setShowOverview((prev) => !prev)}
-                  label="Advance Overview"
-                  icon="solar:chart-square-bold"
-                />
-                {hasPayPeriod && (
-                  <AnalyticsButton
-                    show={showStats}
-                    onClick={() => setShowStats((prev) => !prev)}
-                    label="Pay Period Detail"
-                    icon="solar:calculator-bold-duotone"
-                  />
-                )}
-              </>
-            }
+    <CrudListPage
+      crud={crudWithFilterUtils}
+      columns={selectionColumns}
+      tableTitle="Salary Advances"
+      titleIcon={SALARY_ADVANCE_MANAGEMENT_CONFIG.icon}
+      CreateModal={CreateSalaryAdvanceModal}
+      createModalProps={{
+        companies: crud.companies,
+        companyId: company,
+        preselectedCompany: company,
+      }}
+      canExport={false}
+      preActions={
+        <>
+          <AnalyticsButton
+            show={showOverview}
+            onClick={() => setShowOverview((prev) => !prev)}
+            label="Advance Overview"
+            icon="solar:chart-square-bold"
+            {...guideAnchor('salary-advance-management.overview')}
           />
+          {can?.export && (
+            <AppButton
+              pill
+              variant="outline-secondary"
+              size="sm"
+              icon="solar:document-text-broken"
+              onClick={() =>
+                router.push(`/salary/salary-advance-reports${company ? `?company=${company}` : ''}`)
+              }
+              className="shadow-sm transition-all"
+              style={{ height: '34px', fontSize: '12px', fontWeight: '600' }}
+              {...guideAnchor('salary-advance-management.reports')}
+            >
+              Reports Hub
+            </AppButton>
+          )}
+          {hasPayPeriod && (
+            <AnalyticsButton
+              show={showStats}
+              onClick={() => setShowStats((prev) => !prev)}
+              label="Pay Period Detail"
+              icon="solar:calculator-bold-duotone"
+              {...guideAnchor('salary-advance-management.pay-period-stats')}
+            />
+          )}
+        </>
+      }
+      beforeTable={
+        <>
+          <EmergencyOpenRecordsBanner companyId={company} focus="advance" />
 
-          {/* Borrowing Analytics Overview Panel */}
           {company && (
             <SmoothCollapse in={showOverview}>
               <div className="mb-3">
@@ -269,7 +232,6 @@ export default function SalaryAdvanceManagementPage() {
             </SmoothCollapse>
           )}
 
-          {/* Pay Period Statistics Panel */}
           <SmoothCollapse in={showStats && hasPayPeriod}>
             <div className="mb-3">
               <PayPeriodStatistics
@@ -284,56 +246,42 @@ export default function SalaryAdvanceManagementPage() {
               />
             </div>
           </SmoothCollapse>
-
-          {/* Flicker-free TanStack Query Smart Table Section */}
-          <SmartTableSection
-            title="Salary Advances"
-            titleIcon={SALARY_ADVANCE_MANAGEMENT_CONFIG.icon}
-            columns={selectionColumns}
-            actions={actions}
-            can={can}
-            onRowClick={crud.handleView}
-            rowClassName="entity-list-row cursor-pointer"
-            emptyText="No salary advances found."
-            {...crud.tableProps}
-            searchActions={
-              company && can.disburse ? (
-                <AppButton
-                  variant={selection.active ? 'danger' : 'outline-primary'}
-                  icon={
-                    selection.active
-                      ? 'solar:close-circle-broken'
-                      : 'solar:checklist-minimalistic-broken'
-                  }
-                  onClick={selection.toggle}
-                >
-                  {selection.active ? 'Cancel Selection' : 'Select to Disburse'}
-                </AppButton>
-              ) : null
-            }
-            bulkActionsSection={
-              selection.active ? (
-                <div className="d-flex align-items-center gap-2 flex-wrap">
-                  <span className="fs-13 text-muted">
-                    {selection.validIds.length} advance
-                    {selection.validIds.length === 1 ? '' : 's'} selected
-                  </span>
-                  <AppButton
-                    variant="success"
-                    icon="solar:card-send-broken"
-                    onClick={bulkDisburseModal.show}
-                    disabled={!selection.validIds.length}
-                  >
-                    Disburse Selected
-                  </AppButton>
-                </div>
-              ) : null
-            }
-          />
-        </Col>
-      </Row>
-
-      {/* Bulk Disburse Modal */}
+        </>
+      }
+      tableProps={{
+        searchActions:
+          company && can?.disburse ? (
+            <AppButton
+              variant={selection.active ? 'danger' : 'outline-primary'}
+              icon={
+                selection.active
+                  ? 'solar:close-circle-broken'
+                  : 'solar:checklist-minimalistic-broken'
+              }
+              onClick={selection.toggle}
+              {...guideAnchor('salary-advance-management.bulk-disburse')}
+            >
+              {selection.active ? 'Cancel Selection' : 'Select to Disburse'}
+            </AppButton>
+          ) : null,
+        bulkActionsSection: selection.active ? (
+          <div className="d-flex align-items-center gap-2 flex-wrap">
+            <span className="fs-13 text-muted">
+              {selection.validIds.length} advance
+              {selection.validIds.length === 1 ? '' : 's'} selected
+            </span>
+            <AppButton
+              variant="success"
+              icon="solar:card-send-broken"
+              onClick={bulkDisburseModal.show}
+              disabled={!selection.validIds.length}
+            >
+              Disburse Selected
+            </AppButton>
+          </div>
+        ) : null,
+      }}
+    >
       <DisburseModal
         show={bulkDisburseModal.open}
         onHide={bulkDisburseModal.hide}
@@ -351,20 +299,6 @@ export default function SalaryAdvanceManagementPage() {
           crud.refetch();
         }}
       />
-
-      {/* Standardized Create Salary Advance Modal */}
-      <CreateSalaryAdvanceModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        onSubmit={handleCreate}
-        companies={crud.companies}
-        preselectedCompany={company}
-        submitting={submitting}
-        formErrors={formErrors}
-      />
-
-      {/* Global Record History & Model History Modals */}
-      <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
+    </CrudListPage>
   );
 }

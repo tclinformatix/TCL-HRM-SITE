@@ -148,7 +148,6 @@ const AssignEmployeeModal = ({
             submitting={submitting || lookupLoading}
             submitDisabled={!selectedCompany || !selectedDesignation || !selectedEmployee}
         >
-            <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
                     {/* Company */}
                     <Col md={targetDesignation ? 12 : 6}>
@@ -235,10 +234,10 @@ const AssignEmployeeModal = ({
                     {/* Selected Employee Info Summary */}
                     {selectedEmployeeObj && (
                         <Col md={12}>
-                            <Card className="bg-light-subtle border mb-0">
+                            <Card className="bg-body-tertiary border mb-0">
                                 <Card.Body className="p-3">
                                     <div className="d-flex justify-content-between align-items-center mb-2">
-                                        <span className="fw-semibold text-dark fs-13">
+                                        <span className="fw-semibold text-body-emphasis fs-13">
                                             {[selectedEmployeeObj.employee_first_name, selectedEmployeeObj.employee_middle_name, selectedEmployeeObj.employee_last_name].filter(Boolean).join(' ')}
                                         </span>
                                         <Badge bg="secondary" className="font-monospace fs-11">
@@ -260,7 +259,6 @@ const AssignEmployeeModal = ({
                         </Col>
                     )}
                 </Row>
-            </Form>
         </AppModal>
     );
 };

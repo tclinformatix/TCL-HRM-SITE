@@ -52,6 +52,9 @@ export async function closeModalCleanly(page, modal) {
     }
   }
   await expect(modal).toBeHidden({ timeout: 8000 })
+  if ((await page.locator('.modal.show').count()) === 0) {
+    await expect(page.locator('.modal-backdrop')).toHaveCount(0, { timeout: 5000 })
+  }
 }
 
 export async function verifyGuideButtonOpensPanel(page, expectedTitleRegex = null) {
@@ -59,12 +62,13 @@ export async function verifyGuideButtonOpensPanel(page, expectedTitleRegex = nul
     .locator('button[aria-label*="guide" i], button[title*="guide" i], .guide-button')
     .locator('visible=true')
     .first()
-  await expect(guideBtn).toBeVisible({ timeout: 8000 })
+  await expect(guideBtn).toBeVisible({ timeout: 10000 })
+  await guideBtn.hover()
   await guideBtn.click()
   const panel = expectedTitleRegex
     ? page.locator('.offcanvas.show, [role="dialog"]').filter({ hasText: expectedTitleRegex }).first()
     : page.locator('.offcanvas.show, [role="dialog"]').first()
-  await expect(panel).toBeVisible({ timeout: 8000 })
+  await expect(panel).toBeVisible({ timeout: 15000 })
   await assertNoHorizontalOverflow(page, 'guidance panel')
   const closeBtn = panel.locator('.btn-close, button[aria-label*="Close" i]').first()
   if (await closeBtn.isVisible().catch(() => false)) {
@@ -99,14 +103,22 @@ export async function verifyDarkModeOnPage(page, label, extraCheck = null) {
 }
 
 export async function openMoreActionsMenu(page) {
+  const desktopTrack = page.locator('.slide-track-viewport.is-open').first()
   const openDrawer = page.locator('.slide-track-viewport.is-open, .mobile-secondary-actions').first()
-  if (await openDrawer.isVisible().catch(() => false)) {
-    return true
+  if (!(await openDrawer.isVisible().catch(() => false))) {
+    const moreActionsBtn = page.getByRole('button', { name: /More Actions/i }).first()
+    if (!(await moreActionsBtn.isVisible().catch(() => false))) return false
+    await moreActionsBtn.click()
+    await expect(openDrawer).toBeVisible({ timeout: 5000 })
   }
-  const moreActionsBtn = page.getByRole('button', { name: /More Actions/i }).first()
-  if (!(await moreActionsBtn.isVisible().catch(() => false))) return false
-  await moreActionsBtn.click()
-  await expect(openDrawer).toBeVisible({ timeout: 5000 }).catch(() => {})
+
+  // Wait for the desktop slide track CSS transition (~400ms) so action buttons finish moving past the trigger
+  if (await desktopTrack.isVisible().catch(() => false)) {
+    await desktopTrack
+      .evaluate((el) => Promise.all((el.getAnimations?.() || []).map((anim) => anim.finished.catch(() => null))))
+      .catch(() => null)
+    await expect(openDrawer).toBeVisible({ timeout: 5000 })
+  }
   return true
 }
 
@@ -244,7 +256,7 @@ export async function createLeaveSession(browser, baseURL, testInfo, { ignoreApi
         const tok = await page.evaluate(() => sessionStorage.getItem('sec_access_token')).catch(() => null)
         return tok ? 'ok' : null
       },
-      { timeout: 15000 }
+      { timeout: 30000 }
     )
     .toBeTruthy()
 

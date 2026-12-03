@@ -358,6 +358,114 @@ export const DROPDOWN_REGISTRY = {
     filterPlaceholder: 'All Designations',
   },
 
+  // ─── Business & Company Lookups ─────────────────────────────────────────────
+  company_type: {
+    isStatic: true,
+    responseKey: 'company_type',
+    label: 'Company Type',
+    placeholder: 'Select Company Type...',
+    filterPlaceholder: 'All Company Types',
+    queryParamKey: 'company_type',
+  },
+  company_group: {
+    apiKey: 'company_group',
+    responseKey: 'company_group',
+    queryParamKey: 'company_group_id',
+    searchParam: 'company_group_search',
+    requiresCompany: false,
+    valueKey: 'id',
+    labelKey: 'name',
+    label: 'Company Group',
+    placeholder: 'Select Company Group...',
+    filterPlaceholder: 'All Company Groups',
+  },
+  industry: {
+    apiKey: 'industry',
+    responseKey: 'industry',
+    queryParamKey: 'industry_id',
+    searchParam: 'industry_search',
+    requiresCompany: false,
+    valueKey: 'id',
+    labelKey: 'name',
+    label: 'Industry',
+    placeholder: 'Select Industry...',
+    filterPlaceholder: 'All Industries',
+  },
+  location_type: {
+    isStatic: true,
+    responseKey: 'location_type',
+    label: 'Location Type',
+    placeholder: 'Select Location Type...',
+    filterPlaceholder: 'All Location Types',
+    queryParamKey: 'location_type',
+  },
+  department_type: {
+    apiKey: 'department_type',
+    responseKey: 'department_types',
+    queryParamKey: 'department_type_id',
+    searchParam: 'department_type_search',
+    pageParam: 'department_types_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (item) => item?.department_type || item?.name || 'Department Type',
+    label: 'Department Type',
+    placeholder: 'Select Department Type...',
+    filterPlaceholder: 'All Department Types',
+  },
+  parent_department: {
+    apiKey: 'department',
+    responseKey: 'parent_departments',
+    queryParamKey: 'parent_department_id',
+    searchParam: 'department_search',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (d) => `${d.name || d.title}${d.department_code ? ` (${d.department_code})` : ''}`,
+    label: 'Parent Department',
+    placeholder: 'Select Parent Department (Optional)...',
+  },
+  is_management: {
+    isStatic: true,
+    queryParamKey: 'is_management',
+    label: 'Management Role',
+    placeholder: 'All Roles',
+    filterPlaceholder: 'All Management Roles',
+    options: [
+      { value: 'true', label: 'Management Only' },
+      { value: 'false', label: 'Non-Management Only' },
+    ],
+  },
+  is_executive: {
+    isStatic: true,
+    queryParamKey: 'is_executive',
+    label: 'Executive Tier',
+    placeholder: 'All Tiers',
+    filterPlaceholder: 'All Executive Tiers',
+    options: [
+      { value: 'true', label: 'Executive Only' },
+      { value: 'false', label: 'Non-Executive Only' },
+    ],
+  },
+  id_format: {
+    isStatic: true,
+    responseKey: 'id_format',
+    queryParamKey: 'id_format',
+    label: 'ID Format Template',
+    placeholder: 'Select Format Template...',
+    filterPlaceholder: 'All Format Templates',
+    valueKey: (item) => (Array.isArray(item) ? String(item[0] ?? '') : String(item?.value ?? item?.id ?? '')),
+    labelKey: (item) => (Array.isArray(item) ? String(item[1] ?? item[0] ?? '') : String(item?.label ?? item?.name ?? '')),
+  },
+  relationship_type: {
+    isStatic: true,
+    responseKey: 'relationship_types',
+    queryParamKey: 'relationship_type',
+    label: 'Relationship Type',
+    placeholder: 'Select Relationship Type...',
+    filterPlaceholder: 'All Relationship Types',
+    valueKey: (item) => (Array.isArray(item) ? String(item[0] ?? '') : String(item?.value ?? item?.id ?? '')),
+    labelKey: (item) => (Array.isArray(item) ? String(item[1] ?? item[0] ?? '') : String(item?.label ?? item?.name ?? '')),
+  },
+
   salary_structure: {
     apiKey: 'salary_structure',
     responseKey: 'salary_structure',
@@ -564,6 +672,63 @@ export const DROPDOWN_REGISTRY = {
     ],
   },
 
+  // ─── Early Payout & Emergency Advance Lookups ────────────────────────────────
+  payroll_run: {
+    apiKey: 'payroll_run',
+    responseKey: 'payroll_run',
+    queryParamKey: 'payroll_run_id',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (item) =>
+      `${item?.run_name || item?.name || 'Payroll Run'}${item?.pay_period__period_name ? ` (${item.pay_period__period_name})` : ''}`,
+    label: 'Payroll Run',
+    placeholder: 'Select Payroll Run...',
+    filterPlaceholder: 'All Payroll Runs',
+  },
+  payroll_run_employee: {
+    apiKey: 'employee',
+    responseKey: 'employee',
+    queryParamKey: 'employee_id',
+    requiresCompany: true,
+    requiredDependencies: ['payrollRunId'],
+    optionalDependencies: {
+      payrollRunId: 'payroll_run_id',
+    },
+    valueKey: 'employee__employee_id',
+    labelKey: (item) => {
+      const empId = item?.employee__employee_id || item?.employee_id || '';
+      const name = [
+        item?.employee__employee_first_name,
+        item?.employee__employee_middle_name,
+        item?.employee__employee_last_name,
+      ]
+        .filter(Boolean)
+        .map((s) => String(s).trim())
+        .join(' ');
+      if (empId && name) return `${empId} - ${name}`;
+      return name || empId || 'Employee';
+    },
+    label: 'Employee',
+    placeholder: 'Select Employee...',
+    filterPlaceholder: 'Select Payroll Run first...',
+  },
+  next_action: {
+    isStatic: true,
+    responseKey: 'next_action',
+    queryParamKey: 'next_action',
+    label: 'Next Step',
+    placeholder: 'All Next Steps',
+    filterPlaceholder: 'All Next Steps',
+  },
+  route: {
+    isStatic: true,
+    responseKey: 'route',
+    queryParamKey: 'route',
+    label: 'Resolved Through',
+    placeholder: 'All Routes',
+    filterPlaceholder: 'All Routes',
+  },
+
   // ─── Standard Date Filters ───────────────────────────────────────────────────
   attendance_date: {
     type: 'date',
@@ -761,6 +926,8 @@ export function parseDropdownOptions(rawData, config = {}) {
       let value = '';
       if (typeof valueKey === 'function') {
         value = valueKey(item);
+      } else if (Array.isArray(item)) {
+        value = item[0] ?? '';
       } else if (item && typeof item === 'object' && item[valueKey] !== undefined) {
         value = item[valueKey];
       } else if (item && typeof item === 'object') {
@@ -772,6 +939,8 @@ export function parseDropdownOptions(rawData, config = {}) {
       let label = '';
       if (typeof labelKey === 'function') {
         label = labelKey(item);
+      } else if (Array.isArray(item)) {
+        label = item[1] ?? item[0] ?? '';
       } else if (item && typeof item === 'object' && item[labelKey] !== undefined) {
         label = item[labelKey];
       } else if (item && typeof item === 'object') {

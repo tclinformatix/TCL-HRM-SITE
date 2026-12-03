@@ -132,7 +132,6 @@ const BulkCreateDesignationModal = ({
             submitting={submitting}
             submitDisabled={submitting || !selectedCompany}
         >
-            <Form onSubmit={handleSubmit}>
                 <Row className="g-3 mb-3 align-items-center">
                     <Col xs={12} md={6} {...subAnchor(guideId, 'field.company')}>
                         <CompanyFilter
@@ -162,7 +161,7 @@ const BulkCreateDesignationModal = ({
 
                 <div className="table-responsive border rounded-3 mb-3" style={{ maxHeight: 380, overflowY: 'auto' }}>
                     <Table size="sm" bordered hover className="mb-0 fs-12 align-middle">
-                        <thead className="table-light sticky-top">
+                        <thead className="bg-body-tertiary sticky-top">
                             <tr>
                                 <th style={{ width: 40 }} className="text-center">#</th>
                                 <th style={{ minWidth: 200 }}>Designation Title *</th>
@@ -253,7 +252,6 @@ const BulkCreateDesignationModal = ({
                         </tbody>
                     </Table>
                 </div>
-            </Form>
         </AppModal>
     );
 };

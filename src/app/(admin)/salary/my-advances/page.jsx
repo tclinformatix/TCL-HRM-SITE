@@ -1,32 +1,31 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ActionConfirmModal,
+  AppButton,
+  IconifyIcon,
+  KpiTile,
+  ModuleGuard,
+  applyServerErrors,
+  formatCurrency,
+  formatDate,
+  guideAnchor,
+  showToast,
+  useFeaturePermissions,
+  useModal,
+} from '@/core';
 import CardTabs from '@/components/ui/CardTabs';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
-import KpiTile from '@/components/ui/KpiTile';
-
-// Architecture Hooks
-import { useFeaturePermissions } from '@/context/PermissionsStore';
+import PageTitle from '@/components/ui/PageTitle';
 import useActionConfirm from '@/hooks/useActionConfirm';
 import useTabState from '@/hooks/useTabState';
-import { useModal } from '@/hooks/useModalView';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
-import { showToast } from '@/utils/toast';
-import { formatCurrency } from '@/utils/numberFormatter';
 
-// Module Config & API
 import { MY_ADVANCES_CONFIG } from './config/module.config';
 import { myAdvanceApi } from './utils/myAdvanceApi';
-
-// Modals & Tab Components
 import CreateMyAdvanceModal from './modals/CreateMyAdvanceModal';
 import EditMyAdvanceModal from './modals/EditMyAdvanceModal';
 import RecoveryScheduleTab from '../salary-advance-management/components/RecoveryScheduleTab';
@@ -36,17 +35,16 @@ import ActiveLoanSelector from '../../loan/my-loans/components/ActiveLoanSelecto
 
 export default function MyAdvancesPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
-  // 1. Authenticated Employee Profile & Company Context
   const { companyId: currentEmployeeCompanyId, profile } = useCurrentEmployee();
-
-  // 2. Unified RBAC Permissions Store
   const { loading: permissionsLoading, can } = useFeaturePermissions(MY_ADVANCES_CONFIG);
 
-  // 3. TanStack Query for Employee Advance Portfolio
   const {
     data: portfolio,
     isLoading: loading,
+    isError: portfolioIsError,
+    error: portfolioError,
     refetch: loadPortfolio,
   } = useQuery({
     queryKey: [MY_ADVANCES_CONFIG.queryKey, 'portfolio'],
@@ -66,7 +64,7 @@ export default function MyAdvancesPage() {
   const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
   const openDetails = useCallback(
-    (id) => router.push(`/salary/my-advances/${id}`),
+    (id) => router.push(`${MY_ADVANCES_CONFIG.basePath}/${id}`),
     [router]
   );
 
@@ -83,14 +81,14 @@ export default function MyAdvancesPage() {
     [active, selectedAdvanceId]
   );
 
-  // Apply / Create Advance Request
-  const handleCreate = async (formData) => {
+  const handleCreate = async (formData, modalForm) => {
     setSubmitting(true);
     setFormErrors({});
     try {
       const created = await myAdvanceApi.create(formData);
       showToast('Advance request created. Submit it when you are ready for approval.', 'success');
       createModal.hide();
+      queryClient.invalidateQueries({ queryKey: [MY_ADVANCES_CONFIG.queryKey] });
       if (created?.id) {
         openDetails(created.id);
         return;
@@ -98,59 +96,51 @@ export default function MyAdvancesPage() {
       setActiveTab('pending');
       await loadPortfolio();
     } catch (err) {
-      showToast(err.message || 'Failed to create the advance request.', 'danger');
-      try {
-        const parsed = JSON.parse(err.message);
-        if (parsed && typeof parsed === 'object') setFormErrors(parsed);
-      } catch (e) {
-        // message was not a field-error JSON
+      const mapped = modalForm?.setError ? applyServerErrors(err, modalForm.setError) : false;
+      if (!mapped && err?.data && typeof err.data === 'object') {
+        setFormErrors(err.data);
       }
+      showToast(err?.message || 'Failed to create the advance request.', 'danger');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Open Edit Modal with full record details
   const handleEditOpen = async (row) => {
-    setBusyId(row.id);
+    setFormErrors({});
+    setEditRecord(row);
+    editModal.show();
     try {
-      const fullRecord = await myAdvanceApi.getById(row.id);
-      setEditRecord(fullRecord);
-      setFormErrors({});
-      editModal.show();
-    } catch (err) {
-      showToast(err.message || 'Failed to open the request.', 'danger');
-    } finally {
-      setBusyId(null);
+      const full = await myAdvanceApi.getById(row.id);
+      if (full) setEditRecord(full);
+    } catch {
+      // keep fallback row data if detail fetch is rejected
     }
   };
 
-  // Update Advance Request
-  const handleUpdate = async (recordId, payload) => {
-    const targetId = recordId || editRecord?.id;
+  const handleUpdate = async (formData, modalForm) => {
+    const targetId = editRecord?.id;
     if (!targetId) return;
     setSubmitting(true);
     setFormErrors({});
     try {
-      await myAdvanceApi.update(targetId, payload);
+      await myAdvanceApi.update(targetId, formData);
       showToast('Advance request updated.', 'success');
       editModal.hide();
       setEditRecord(null);
+      queryClient.invalidateQueries({ queryKey: [MY_ADVANCES_CONFIG.queryKey] });
       await loadPortfolio();
     } catch (err) {
-      showToast(err.message || 'Failed to update the advance request.', 'danger');
-      try {
-        const parsed = JSON.parse(err.message);
-        if (parsed && typeof parsed === 'object') setFormErrors(parsed);
-      } catch (e) {
-        // message was not a field-error JSON
+      const mapped = modalForm?.setError ? applyServerErrors(err, modalForm.setError) : false;
+      if (!mapped && err?.data && typeof err.data === 'object') {
+        setFormErrors(err.data);
       }
+      showToast(err?.message || 'Failed to update the advance request.', 'danger');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Submit for Approval
   const handleSubmitForApproval = (row) => {
     triggerConfirm({
       actionName: 'Submit',
@@ -161,9 +151,10 @@ export default function MyAdvancesPage() {
         try {
           await myAdvanceApi.submit(row.id);
           showToast('Request submitted for approval.', 'success');
+          queryClient.invalidateQueries({ queryKey: [MY_ADVANCES_CONFIG.queryKey] });
           await loadPortfolio();
         } catch (err) {
-          showToast(err.message || 'Failed to submit the request.', 'danger');
+          showToast(err?.message || 'Failed to submit the request.', 'danger');
         } finally {
           setBusyId(null);
         }
@@ -171,20 +162,20 @@ export default function MyAdvancesPage() {
     });
   };
 
-  // Delete Request
   const handleDelete = (row) => {
     triggerConfirm({
       actionName: 'Delete',
       variant: 'danger',
-      message: `Delete this ${formatCurrency(row.advance_amount)} advance request? This cannot be undone.`,
+      message: 'Delete this advance request? This cannot be undone.',
       onConfirm: async () => {
         setBusyId(row.id);
         try {
           await myAdvanceApi.delete(row.id);
           showToast('Request deleted.', 'success');
+          queryClient.invalidateQueries({ queryKey: [MY_ADVANCES_CONFIG.queryKey] });
           await loadPortfolio();
         } catch (err) {
-          showToast(err.message || 'Failed to delete the request.', 'danger');
+          showToast(err?.message || 'Failed to delete the request.', 'danger');
         } finally {
           setBusyId(null);
         }
@@ -202,41 +193,46 @@ export default function MyAdvancesPage() {
     <ModuleGuard
       config={MY_ADVANCES_CONFIG}
       can={can}
-      permissionsLoading={permissionsLoading}
+      loading={permissionsLoading}
     >
-      <div className="page-title-box d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <div className="min-w-0">
-          <h4 className="mb-0 fw-bold text-break">My Salary Advances</h4>
-          <small className="text-muted d-block text-break">
-            {portfolio?.employee?.employee_full_name
-              ? `${portfolio.employee.employee_full_name} · ${portfolio.employee.employee_id}`
-              : profile?.full_name
-              ? `${profile.full_name} · ${profile.employee_id}`
-              : 'Your advances, recoveries and applications'}
-          </small>
-        </div>
-        {Boolean(can?.create) && (
-          <AppButton
-            variant="primary"
-            icon="solar:add-circle-broken"
-            onClick={() => {
-              setFormErrors({});
-              createModal.show();
-            }}
-          >
-            Apply for an Advance
-          </AppButton>
-        )}
-      </div>
+      <PageTitle
+        title={MY_ADVANCES_CONFIG.title}
+        subtitle={
+          portfolio?.employee?.employee_full_name
+            ? `${portfolio.employee.employee_full_name} · ${portfolio.employee.employee_id}`
+            : profile?.full_name
+            ? `${profile.full_name} · ${profile.employee_id}`
+            : 'Your advances, recoveries and applications'
+        }
+        actions={
+          can?.create ? (
+            <AppButton
+              variant="primary"
+              icon="solar:add-circle-broken"
+              {...guideAnchor('my-advances.apply')}
+              onClick={() => {
+                setFormErrors({});
+                createModal.show();
+              }}
+            >
+              Apply for an Advance
+            </AppButton>
+          ) : null
+        }
+      />
 
-      <Row className="g-2 mb-3">
+      <Row className="g-2 mb-3" {...guideAnchor('my-advances.kpis')}>
         <Col xs={6} lg={3}>
           <KpiTile
             label="Total Outstanding"
             value={formatCurrency(summary?.total_outstanding)}
             icon="solar:wallet-money-broken"
             variant={parseFloat(summary?.total_outstanding) > 0 ? 'danger' : 'success'}
-            sub={active.length ? `${active.length} open advance${active.length > 1 ? 's' : ''}` : 'nothing outstanding'}
+            sub={
+              active.length
+                ? `${active.length} open advance${active.length > 1 ? 's' : ''}`
+                : 'nothing outstanding'
+            }
           />
         </Col>
         <Col xs={6} lg={3}>
@@ -268,20 +264,33 @@ export default function MyAdvancesPage() {
         </Col>
       </Row>
 
-      <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
+      <Card className="border shadow-none" style={{ borderRadius: '8px' }} {...guideAnchor('my-advances.tabs')}>
         <CardTabs tabs={TABS} activeKey={activeTab} onSelect={setActiveTab} />
         <CardBody className="p-3">
+          {portfolioIsError && (
+            <Alert variant="danger" className="d-flex align-items-center justify-content-between mb-3">
+              <div className="d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+                <span>{portfolioError?.message || 'Failed to load your salary advances.'}</span>
+              </div>
+              <AppButton variant="outline-danger" size="sm" icon="solar:refresh-broken" onClick={loadPortfolio}>
+                Retry
+              </AppButton>
+            </Alert>
+          )}
+
           {activeTab === 'active' &&
             (loading ? (
               <div className="text-center py-5 text-muted">
                 <div className="spinner-border spinner-border-sm me-2" /> Loading your advances…
               </div>
-            ) : selectedAdvance ? (
+            ) : portfolioIsError ? null : selectedAdvance ? (
               <>
                 <ActiveLoanSelector
                   items={active}
                   selectedId={selectedAdvance.id}
                   onSelect={setSelectedAdvanceId}
+                  getLabel={(item) => formatDate(item?.advance_date, 'Advance')}
                 />
                 <div className="d-flex justify-content-end mb-2">
                   <AppButton
@@ -296,7 +305,8 @@ export default function MyAdvancesPage() {
                 <RecoveryScheduleTab
                   advance={{
                     ...selectedAdvance,
-                    total_recovered: selectedAdvance.recovered_amount || selectedAdvance.total_recovered,
+                    total_recovered:
+                      selectedAdvance.recovered_amount ?? selectedAdvance.total_recovered,
                   }}
                   breakdown={selectedAdvance.period_breakdown || []}
                 />
@@ -311,7 +321,7 @@ export default function MyAdvancesPage() {
               </div>
             ))}
 
-          {activeTab === 'pending' && (
+          {activeTab === 'pending' && !portfolioIsError && (
             <PendingRequestsTab
               rows={pending}
               loading={loading}
@@ -321,7 +331,7 @@ export default function MyAdvancesPage() {
               onDelete={handleDelete}
               onView={(row) => openDetails(row.id)}
               basePath={MY_ADVANCES_CONFIG.basePath}
-              getRowUrl={(row) => `/salary/my-advances/${row.id}`}
+              getRowUrl={(row) => `${MY_ADVANCES_CONFIG.basePath}/${row.id}`}
               showType={false}
               canUpdate={Boolean(can?.update)}
               canSubmit={Boolean(can?.submit)}
@@ -329,7 +339,7 @@ export default function MyAdvancesPage() {
             />
           )}
 
-          {activeTab === 'history' && (
+          {activeTab === 'history' && !portfolioIsError && (
             <EmployeeAdvanceHistoryTab
               advances={history}
               summary={summary}
@@ -338,7 +348,7 @@ export default function MyAdvancesPage() {
               caption="Advances that are recovered, rejected or cancelled"
               emptyMessage="No closed advances yet."
               onRowClick={openDetails}
-              getRowUrl={(id) => `/salary/my-advances/${id}`}
+              getRowUrl={(id) => `${MY_ADVANCES_CONFIG.basePath}/${id}`}
             />
           )}
         </CardBody>
@@ -351,6 +361,7 @@ export default function MyAdvancesPage() {
         companyId={resolvedCompanyId}
         submitting={submitting}
         formErrors={formErrors}
+        guideId="my-advances.create"
       />
 
       <EditMyAdvanceModal
@@ -364,6 +375,7 @@ export default function MyAdvancesPage() {
         companyId={resolvedCompanyId}
         submitting={submitting}
         formErrors={formErrors}
+        guideId="my-advances.edit"
       />
 
       <ActionConfirmModal {...confirmModalProps} />

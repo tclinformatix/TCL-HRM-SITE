@@ -120,6 +120,19 @@ export const GUIDE_LOADERS = {
   'employee-investment-request/detail': () => import('./content/investment/employee-investment-request.detail.guide.js'),
   'employee-investment-management': () => import('./content/investment/employee-investment-management.guide.js'),
   'employee-investment-management/detail': () => import('./content/investment/employee-investment-management.detail.guide.js'),
+  'salary-advance-settings': () => import('./content/salary-advance/salary-advance-settings.guide.js'),
+  'my-advances': () => import('./content/salary-advance/my-advances.guide.js'),
+  'my-advances/detail': () => import('./content/salary-advance/my-advances.detail.guide.js'),
+  'salary-advance-management': () => import('./content/salary-advance/salary-advance-management.guide.js'),
+  'salary-advance-management/detail': () => import('./content/salary-advance/salary-advance-management.detail.guide.js'),
+  'salary-advance-reports': () => import('./content/salary-advance/salary-advance-reports.guide.js'),
+  'payroll-payment-collection-settings': () => import('./content/salary-advance/payroll-payment-collection-settings.guide.js'),
+  'my-payroll-payment-collection': () => import('./content/salary-advance/my-payroll-payment-collection.guide.js'),
+  'my-payroll-payment-collection/detail': () => import('./content/salary-advance/my-payroll-payment-collection.detail.guide.js'),
+  'employee-payroll-payment-collection-request': () => import('./content/salary-advance/employee-payroll-payment-collection-request.guide.js'),
+  'employee-payroll-payment-collection-request/detail': () => import('./content/salary-advance/employee-payroll-payment-collection-request.detail.guide.js'),
+  'emergency-advance-payout': () => import('./content/salary-advance/emergency-advance-payout.guide.js'),
+  'emergency-advance-payout/detail': () => import('./content/salary-advance/emergency-advance-payout.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

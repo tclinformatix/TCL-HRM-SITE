@@ -1,12 +1,21 @@
-'use client'
+'use client';
 
-import ModuleSettingsPage from '@/components/application-templates/ModuleSettingsPage'
-import { MODULE_ADVANCE, MODULE_CONFIG } from '@/utils/applicationTemplateApi'
+import React from 'react';
+import ModuleSettingsPage from '@/components/application-templates/ModuleSettingsPage';
+import { MODULE_ADVANCE, MODULE_CONFIG } from '@/utils/applicationTemplateApi';
+import { SALARY_ADVANCE_SETTINGS_CONFIG } from './config/module.config';
 
 /**
- * Salary Advance Settings — approval rules and the company's advance
- * application templates. Shares its page with Loan Settings.
+ * Salary Advance Settings — company document rules and advance application templates.
+ *
+ * Uses the standardized @/core-powered ModuleSettingsPage bound to SALARY_ADVANCE_SETTINGS_CONFIG.
  */
-const AdvanceSettingsPage = () => <ModuleSettingsPage moduleConfig={MODULE_CONFIG[MODULE_ADVANCE]} />
-
-export default AdvanceSettingsPage
+export default function SalaryAdvanceSettingsPage() {
+  return (
+    <ModuleSettingsPage
+      config={SALARY_ADVANCE_SETTINGS_CONFIG}
+      moduleConfig={MODULE_CONFIG[MODULE_ADVANCE]}
+      guideId="salary-advance-settings"
+    />
+  );
+}

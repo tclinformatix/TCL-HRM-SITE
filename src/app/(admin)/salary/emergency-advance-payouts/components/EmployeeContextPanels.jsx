@@ -8,14 +8,14 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
 
 const Line = ({ label, children }) => (
-    <div className="d-flex justify-content-between gap-2 py-1 border-bottom border-light fs-13">
+    <div className="d-flex justify-content-between gap-2 py-1 border-bottom border-secondary-subtle fs-13">
         <span className="text-muted">{label}</span>
-        <span className="fw-medium text-dark text-end">{children ?? '—'}</span>
+        <span className="fw-medium text-body-emphasis text-end">{children ?? '—'}</span>
     </div>
 );
 
 const Panel = ({ icon, title, loading, empty, emptyText, children }) => (
-    <div className="border rounded-3 p-3 h-100 bg-light-subtle">
+    <div className="border rounded-3 p-3 h-100 bg-body-tertiary">
         <div className="d-flex align-items-center gap-2 mb-2">
             <IconifyIcon icon={icon} className="fs-18 text-primary" />
             <h6 className="mb-0 fw-semibold">{title}</h6>

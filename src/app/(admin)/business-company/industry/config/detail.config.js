@@ -7,7 +7,7 @@ export function buildIndustryDetailsSections(details) {
     {
       label: 'Industry Name',
       value: details.name || '—',
-      className: 'fw-semibold text-dark',
+      className: 'fw-semibold text-body-emphasis',
     },
     {
       label: 'Industry Type',

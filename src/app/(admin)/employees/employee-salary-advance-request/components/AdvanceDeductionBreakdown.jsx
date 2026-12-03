@@ -154,7 +154,7 @@ const AdvanceDeductionBreakdown = ({ breakdown }) => {
     return (
         <Card className="border shadow-none mb-0">
             <CardHeader
-                className="bg-light py-2 d-flex align-items-center justify-content-between cursor-pointer border-bottom-0"
+                className="bg-body-tertiary py-2 d-flex align-items-center justify-content-between cursor-pointer border-bottom-0"
                 onClick={() => setOpen(!open)}
                 style={{ cursor: 'pointer', userSelect: 'none' }}
             >
@@ -163,7 +163,7 @@ const AdvanceDeductionBreakdown = ({ breakdown }) => {
                         <IconifyIcon icon="solar:calendar-date-bold-duotone" className="fs-18 text-primary" />
                     </div>
                     <div>
-                        <h6 className="mb-0 fw-semibold text-dark fs-13">Advance Deduction Breakdown</h6>
+                        <h6 className="mb-0 fw-semibold text-body-emphasis fs-13">Advance Deduction Breakdown</h6>
                         <small className="text-muted fs-11">Repayment schedule and pay period metrics</small>
                     </div>
                 </div>
@@ -261,9 +261,9 @@ const AdvanceDeductionBreakdown = ({ breakdown }) => {
 
                         {/* Scheduled Future Periods chart */}
                         {periodsData.length > 0 && (
-                            <div className="bg-light-subtle rounded-3 p-3 border shadow-none mt-2">
+                            <div className="bg-body-tertiary rounded-3 p-3 border shadow-none mt-2">
                                 <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
-                                    <h6 className="fs-12 text-dark fw-bold mb-0 text-uppercase tracking-wider d-flex align-items-center gap-2">
+                                    <h6 className="fs-12 text-body-emphasis fw-bold mb-0 text-uppercase tracking-wider d-flex align-items-center gap-2">
                                         <IconifyIcon icon="solar:calendar-date-bold-duotone" className="text-primary fs-16" />
                                         Future Pay Period Repayment Schedule
                                     </h6>
@@ -271,7 +271,7 @@ const AdvanceDeductionBreakdown = ({ breakdown }) => {
                                         {periodsData.length} Installments
                                     </span>
                                 </div>
-                                <div className="bg-white p-2 rounded border">
+                                <div className="bg-body p-2 rounded border">
                                     <ReactApexChart 
                                         options={chartOptions} 
                                         series={chartSeries} 

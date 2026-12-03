@@ -44,7 +44,7 @@ const ViewAdvanceRequestModal = ({
             <Row className="mb-4 g-3">
                 <Col lg={6}>
                     <Card className="h-100 border shadow-none mb-0">
-                        <CardHeader className="bg-light py-2">
+                        <CardHeader className="bg-body-tertiary py-2">
                             <h6 className="mb-0 d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:user-id-bold-duotone" className="text-primary fs-18" />
                                 Employee Details
@@ -55,23 +55,23 @@ const ViewAdvanceRequestModal = ({
                                 <Table size="sm" bordered className="mb-0 fs-13">
                                     <tbody>
                                         <tr>
-                                            <td className="fw-medium bg-light" style={{ width: '35%' }}>Full Name</td>
+                                            <td className="fw-medium bg-body-tertiary" style={{ width: '35%' }}>Full Name</td>
                                             <td>{record.employee_details.employee_full_name || record.employee_full_name}</td>
                                         </tr>
                                         <tr>
-                                            <td className="fw-medium bg-light">Employee ID</td>
+                                            <td className="fw-medium bg-body-tertiary">Employee ID</td>
                                             <td>{record.employee_details.employee_id || record.employee}</td>
                                         </tr>
                                         <tr>
-                                            <td className="fw-medium bg-light">Company</td>
+                                            <td className="fw-medium bg-body-tertiary">Company</td>
                                             <td>{record.employee_details.company_name}</td>
                                         </tr>
                                         <tr>
-                                            <td className="fw-medium bg-light">Department</td>
+                                            <td className="fw-medium bg-body-tertiary">Department</td>
                                             <td>{record.employee_details.department || '—'}</td>
                                         </tr>
                                         <tr>
-                                            <td className="fw-medium bg-light">Designation</td>
+                                            <td className="fw-medium bg-body-tertiary">Designation</td>
                                             <td>{record.employee_details.designation || '—'}</td>
                                         </tr>
                                     </tbody>
@@ -80,11 +80,11 @@ const ViewAdvanceRequestModal = ({
                                 <Table size="sm" bordered className="mb-0 fs-13">
                                     <tbody>
                                         <tr>
-                                            <td className="fw-medium bg-light" style={{ width: '35%' }}>Employee ID</td>
+                                            <td className="fw-medium bg-body-tertiary" style={{ width: '35%' }}>Employee ID</td>
                                             <td>{record.employee}</td>
                                         </tr>
                                         <tr>
-                                            <td className="fw-medium bg-light">Employee Name</td>
+                                            <td className="fw-medium bg-body-tertiary">Employee Name</td>
                                             <td>{record.employee_full_name || record.employee_name}</td>
                                         </tr>
                                     </tbody>
@@ -96,7 +96,7 @@ const ViewAdvanceRequestModal = ({
 
                 <Col lg={6}>
                     <Card className="h-100 border shadow-none mb-0">
-                        <CardHeader className="bg-light py-2">
+                        <CardHeader className="bg-body-tertiary py-2">
                             <h6 className="mb-0 d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:wallet-money-bold-duotone" className="text-primary fs-18" />
                                 Repayment & Recovery Summary
@@ -106,23 +106,23 @@ const ViewAdvanceRequestModal = ({
                             <Table size="sm" bordered className="mb-0 fs-13">
                                 <tbody>
                                     <tr>
-                                        <td className="fw-medium bg-light" style={{ width: '35%' }}>Advance Amount</td>
+                                        <td className="fw-medium bg-body-tertiary" style={{ width: '35%' }}>Advance Amount</td>
                                         <td className="text-success fw-bold font-monospace">{formatCurrency(record.advance_amount)}</td>
                                     </tr>
                                     <tr>
-                                        <td className="fw-medium bg-light">Advance Date</td>
+                                        <td className="fw-medium bg-body-tertiary">Advance Date</td>
                                         <td>{formatDate(record.advance_date, '—')}</td>
                                     </tr>
                                     <tr>
-                                        <td className="fw-medium bg-light">Recovery Start</td>
+                                        <td className="fw-medium bg-body-tertiary">Recovery Start</td>
                                         <td>{record.recovery_period_name || '—'}</td>
                                     </tr>
                                     <tr>
-                                        <td className="fw-medium bg-light">Recovery Plan</td>
+                                        <td className="fw-medium bg-body-tertiary">Recovery Plan</td>
                                         <td>{isSinglePeriod(record) ? 'Repaid in full from one salary' : recoveryPlanLabel(record)}</td>
                                     </tr>
                                     <tr>
-                                        <td className="fw-medium bg-light">{isSinglePeriod(record) ? 'Deducted' : 'Installment Amt'}</td>
+                                        <td className="fw-medium bg-body-tertiary">{isSinglePeriod(record) ? 'Deducted' : 'Installment Amt'}</td>
                                         <td className="text-danger fw-medium font-monospace">{formatCurrency(record.installment_amount)}</td>
                                     </tr>
                                 </tbody>
@@ -137,7 +137,7 @@ const ViewAdvanceRequestModal = ({
                 <Row className="mb-4">
                     <Col md={12}>
                         <Card className="border shadow-none mb-0">
-                            <CardHeader className="bg-light py-2">
+                            <CardHeader className="bg-body-tertiary py-2">
                                 <h6 className="mb-0 d-flex align-items-center gap-2">
                                     <IconifyIcon icon="solar:chart-2-bold-duotone" className="text-primary fs-18" />
                                     Deduction & Recovery Progress
@@ -179,7 +179,7 @@ const ViewAdvanceRequestModal = ({
             <Row className="mb-4 g-3">
                 <Col md={record.remarks ? 6 : 12}>
                     <Card className="h-100 border shadow-none mb-0">
-                        <CardHeader className="bg-light py-2">
+                        <CardHeader className="bg-body-tertiary py-2">
                             <h6 className="mb-0 d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:document-text-bold-duotone" className="text-primary fs-18" />
                                 Reason
@@ -195,7 +195,7 @@ const ViewAdvanceRequestModal = ({
                 {record.remarks && (
                     <Col md={6}>
                         <Card className="h-100 border shadow-none mb-0">
-                            <CardHeader className="bg-light py-2">
+                            <CardHeader className="bg-body-tertiary py-2">
                                 <h6 className="mb-0 d-flex align-items-center gap-2">
                                     <IconifyIcon icon="solar:notes-bold-duotone" className="text-primary fs-18" />
                                     Remarks
@@ -216,7 +216,7 @@ const ViewAdvanceRequestModal = ({
                 <Row className="mb-4">
                     <Col md={12}>
                         <Card className="border shadow-none mb-0">
-                            <CardHeader className="bg-light py-2">
+                            <CardHeader className="bg-body-tertiary py-2">
                                 <h6 className="mb-0 d-flex align-items-center gap-2">
                                     <IconifyIcon icon="solar:layers-minimalistic-broken" className="text-primary fs-18" />
                                     Signatory Approval Progress
@@ -225,7 +225,7 @@ const ViewAdvanceRequestModal = ({
                             <CardBody className="p-3">
                                 <div className="table-responsive">
                                     <Table bordered hover size="sm" className="mb-0 fs-13">
-                                        <thead className="bg-light">
+                                        <thead className="bg-body-tertiary">
                                             <tr>
                                                 <th style={{ width: '10%' }}>Sequence</th>
                                                 <th style={{ width: '30%' }}>Approver Name / Role</th>

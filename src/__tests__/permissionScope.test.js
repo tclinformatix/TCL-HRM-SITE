@@ -340,6 +340,87 @@ describe('Module Config RBAC Scoping (listPermissions & detailsPermissions)', ()
       ]);
     });
 
+    it('verifies all Business & Company module configs expose exact scoped list and details permissions', async () => {
+      const [
+        { COMPANY_CONFIG },
+        { COMPANY_LOCATION_CONFIG },
+        { COMPANY_DEPARTMENT_TYPE_CONFIG },
+        { COMPANY_DEPARTMENT_CONFIG },
+        { COMPANY_DESIGNATION_CONFIG },
+        { EMPLOYEE_ID_SETTINGS_CONFIG },
+        { COMPANY_RELATIONSHIP_CONFIG },
+      ] = await Promise.all([
+        import('@/app/(admin)/business-company/company/config/module.config'),
+        import('@/app/(admin)/business-company/company-location/config/module.config'),
+        import('@/app/(admin)/business-company/company-department-type/config/module.config'),
+        import('@/app/(admin)/business-company/company-department/config/module.config'),
+        import('@/app/(admin)/business-company/designation/config/module.config'),
+        import('@/app/(admin)/business-company/employee-id-settings/config/module.config'),
+        import('@/app/(admin)/business-company/company-relationship/config/module.config'),
+      ]);
+
+      expect(COMPANY_CONFIG.listPermissions).toEqual(['view', 'create', 'audit-view-model', 'audit-view']);
+      expect(COMPANY_CONFIG.detailsPermissions).toEqual(['view', 'update', 'audit-view']);
+      expect(COMPANY_CONFIG.requireCompany).toBe(false);
+
+      expect(COMPANY_LOCATION_CONFIG.listPermissions).toEqual(['view', 'create', 'audit-view-model', 'audit-view']);
+      expect(COMPANY_LOCATION_CONFIG.detailsPermissions).toEqual(['view', 'update', 'delete', 'audit-view']);
+
+      expect(COMPANY_DEPARTMENT_TYPE_CONFIG.listPermissions).toEqual(['view', 'create', 'audit-view-model', 'update', 'audit-view', 'delete']);
+
+      expect(COMPANY_DEPARTMENT_CONFIG.listPermissions).toEqual([
+        'view',
+        'create',
+        'audit-view-model',
+        'audit-view',
+        'assign',
+        'bulk-upload-excel',
+        'bulk-upload-csv',
+        'bulk-upload-json',
+      ]);
+      expect(COMPANY_DEPARTMENT_CONFIG.detailsPermissions).toEqual(['view', 'update', 'delete', 'audit-view', 'assign']);
+
+      expect(COMPANY_DESIGNATION_CONFIG.listPermissions).toEqual([
+        'view',
+        'create',
+        'audit-view-model',
+        'audit-view',
+        'assign',
+        'bulk-upload-excel',
+        'bulk-upload-csv',
+        'bulk-upload-json',
+      ]);
+      expect(COMPANY_DESIGNATION_CONFIG.detailsPermissions).toEqual(['view', 'update', 'delete', 'audit-view', 'assign']);
+
+      expect(EMPLOYEE_ID_SETTINGS_CONFIG.listPermissions).toEqual([
+        'view',
+        'create',
+        'audit-view-model',
+        'audit-view',
+        'preview',
+        'generate',
+        'analysis',
+      ]);
+      expect(EMPLOYEE_ID_SETTINGS_CONFIG.detailsPermissions).toEqual([
+        'view',
+        'update',
+        'delete',
+        'audit-view',
+        'preview',
+        'generate',
+        'analysis',
+      ]);
+
+      expect(COMPANY_RELATIONSHIP_CONFIG.listPermissions).toEqual([
+        'view',
+        'create',
+        'audit-view-model',
+        'update',
+        'audit-view',
+      ]);
+      expect(COMPANY_RELATIONSHIP_CONFIG.detailsPermissions).toEqual(['view', 'update', 'delete', 'audit-view']);
+    });
+
     it('verifies all 5 offboarding module configs expose exact scoped list and details permissions', async () => {
       const [
         { RESIGNATION_CONFIG },

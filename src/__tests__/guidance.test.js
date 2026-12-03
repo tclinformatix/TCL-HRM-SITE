@@ -138,8 +138,8 @@ describe.each(keys)('guide %s', (key) => {
           }
         }
       } else if (file.endsWith('detail.config.js')) {
-        // CrudDetailsPage derives <id>.header and <id>.edit (or custom editGuideId)
-        derived.add(`${id}.header`)
+        // CrudDetailsPage derives <id>.header (with .actions via DetailsHeader) and <id>.edit (or custom editGuideId)
+        addWithStandardParts(`${id}.header`)
         const editMatch = content.match(/editGuideId\s*:\s*["']([^"']+)["']/)
         addWithStandardParts(editMatch ? editMatch[1] : `${id}.edit`)
       }

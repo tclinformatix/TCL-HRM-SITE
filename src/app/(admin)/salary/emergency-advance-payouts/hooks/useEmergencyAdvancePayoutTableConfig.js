@@ -1,93 +1,101 @@
-import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import formatDate from '@/utils/formatDate';
-import { formatCurrency } from '@/utils/numberFormatter';
+'use client';
+
+import React, { useMemo } from 'react';
+import {
+  IconifyIcon,
+  StatusBadge,
+  defineColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makeTextMetaColumn,
+} from '@/core';
 import NextActionChip from '../components/NextActionChip';
+import { EMERGENCY_ADVANCE_PAYOUT_CONFIG } from '../config/module.config';
 import { ROUTE_META, STATUS_VARIANT, runStatusLabel } from '../utils/emergencyMeta';
 
-export const useEmergencyAdvancePayoutTableConfig = ({ onView, onEdit, onDelete, onHistory }) => {
-    const columns = useMemo(
-        () => [
-            {
-                key: 'employee_name',
-                label: 'Employee',
-                underlineOnHover: true,
-                render: (val, row) => (
-                    <div>
-                        <div className="fw-medium text-dark">{row.employee_name || '—'}</div>
-                        <small className="text-muted font-monospace">{row.employee_id} · #{row.id}</small>
-                    </div>
-                ),
-            },
-            {
-                key: 'pay_period_name',
-                label: 'Pay Period',
-                render: (val, row) => (
-                    <div>
-                        <div className="fw-medium text-dark">{val || '—'}</div>
-                        <small className="text-muted">{runStatusLabel(row.payroll?.status)}</small>
-                    </div>
-                ),
-            },
-            {
-                key: 'amount',
-                label: 'Amount',
-                align: 'end',
-                render: (val) => <span className="fw-bold text-primary font-monospace">{formatCurrency(val)}</span>,
-            },
-            {
-                key: 'status',
-                label: 'Status',
-                align: 'center',
-                render: (val, row) => (
-                    <StatusBadge value={val} status_display={row.status_display} variant={STATUS_VARIANT[val]} />
-                ),
-            },
-            {
-                key: 'resolution_route',
-                label: 'Resolved Through',
-                render: (val, row) => {
-                    const meta = ROUTE_META[val];
-                    if (!meta) return <span className="text-muted">—</span>;
-                    return (
-                        <div>
-                            <span className="d-inline-flex align-items-center gap-1">
-                                <IconifyIcon icon={meta.icon} className={`text-${meta.variant}`} />
-                                {meta.label}
-                            </span>
-                            {row.salary_advance_id && (
-                                <div><small className="text-muted">Advance #{row.salary_advance_id}</small></div>
-                            )}
-                        </div>
-                    );
-                },
-            },
-            {
-                key: 'next_action',
-                label: 'Next Step',
-                render: (val) => <NextActionChip action={val} />,
-            },
-            {
-                key: 'created_at',
-                label: 'Recorded',
-                render: (val) => formatDate(val, '—'),
-            },
-        ],
-        []
-    );
+export const buildEmergencyAdvancePayoutColumns = ({
+  basePath = EMERGENCY_ADVANCE_PAYOUT_CONFIG.basePath,
+  getRowUrl,
+} = {}) => [
+  makeEmployeeColumn({
+    key: 'employee_name',
+    basePath,
+    getHref: typeof getRowUrl === 'function' ? getRowUrl : undefined,
+    underlineOnHover: true,
+    showId: false,
+    showMeta: false,
+    subText: (row) => `${row?.employee_id || ''} · #${row?.id || ''}`,
+  }),
+  makeTextMetaColumn({
+    key: 'pay_period_name',
+    label: 'Pay Period',
+    getPrimary: (row) => row?.pay_period_name || '—',
+    getSecondary: (row) => runStatusLabel(row?.payroll?.status),
+  }),
+  makeCurrencyColumn({
+    key: 'amount',
+    label: 'Amount',
+    tone: 'primary',
+    weight: 'bold',
+  }),
+  defineColumn({
+    key: 'status',
+    label: 'Status',
+    align: 'center',
+    render: (val, row) => (
+      <StatusBadge
+        value={val}
+        status_display={row?.status_display}
+        variant={STATUS_VARIANT[val]}
+      />
+    ),
+  }),
+  defineColumn({
+    key: 'resolution_route',
+    label: 'Resolved Through',
+    render: (val, row) => {
+      const meta = ROUTE_META[val];
+      if (!meta) return <span className="text-muted">—</span>;
+      return (
+        <div>
+          <span className="d-inline-flex align-items-center gap-1">
+            <IconifyIcon icon={meta.icon} className={`text-${meta.variant}`} />
+            {meta.label}
+          </span>
+          {row?.salary_advance_id && (
+            <div>
+              <small className="text-muted">Advance #{row.salary_advance_id}</small>
+            </div>
+          )}
+        </div>
+      );
+    },
+  }),
+  defineColumn({
+    key: 'next_action',
+    label: 'Next Step',
+    render: (val) => <NextActionChip action={val} />,
+  }),
+  makeDateColumn({
+    key: 'created_at',
+    label: 'Recorded',
+  }),
+];
 
-    const actions = useMemo(
-        () => [
-            { key: 'view', onClick: onView },
-            { key: 'edit', onClick: onEdit, visibleWhen: (row) => Boolean(row.can_edit) },
-            { key: 'history', onClick: onHistory },
-            { key: 'delete', onClick: onDelete, visibleWhen: (row) => Boolean(row.can_delete) },
-        ],
-        [onView, onEdit, onDelete, onHistory]
-    );
+export const useEmergencyAdvancePayoutTableConfig = ({
+  basePath = EMERGENCY_ADVANCE_PAYOUT_CONFIG.basePath,
+  getRowUrl,
+} = {}) => {
+  const columns = useMemo(
+    () => buildEmergencyAdvancePayoutColumns({ basePath, getRowUrl }),
+    [basePath, getRowUrl]
+  );
 
-    return { columns, actions };
+  return {
+    columns,
+    actions: EMERGENCY_ADVANCE_PAYOUT_CONFIG.listActions,
+  };
 };
 
 export default useEmergencyAdvancePayoutTableConfig;

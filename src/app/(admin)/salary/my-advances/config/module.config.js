@@ -13,6 +13,7 @@ export const MY_ADVANCES_CONFIG = defineModuleConfig(FEATURE_KEYS.MY_ADVANCES, {
   modelName: 'Salary Advance',
   apiBasePath: '/api/service_payroll/salary-advances/employee',
   hasDetailsPage: true,
+  guideId: 'my-advances',
   headerActions: [CREATE],
   listActions: [VIEW, LIST_EDIT, LIST_DELETE],
   extraPermissions: ['submit'],

@@ -10,9 +10,18 @@ import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/
  */
 export const buildMyAdvanceDetailsSections = (details = {}, portfolioEntry = null) => {
   const advance = portfolioEntry || details || {};
-  const totalAmount = parseFloat(details?.advance_amount || advance?.advance_amount) || 0;
-  const totalRecovered = parseFloat(details?.total_recovered || advance?.recovered_amount || advance?.total_recovered) || 0;
-  const progress = totalAmount > 0 ? ((totalRecovered / totalAmount) * 100).toFixed(1) : '0';
+  const totalAmount = parseFloat(details?.advance_amount ?? advance?.advance_amount) || 0;
+  const rawRecovered =
+    details?.total_recovered ?? advance?.recovered_amount ?? advance?.total_recovered;
+  const totalRecovered = parseFloat(rawRecovered) || 0;
+  const remainingBalance =
+    details?.remaining_balance ?? advance?.remaining_balance ?? totalAmount - totalRecovered;
+  const isConverted = details?.status === 'CONVERTED' || advance?.status === 'CONVERTED';
+  const progress = isConverted
+    ? '100.0'
+    : totalAmount > 0
+      ? ((totalRecovered / totalAmount) * 100).toFixed(1)
+      : '0';
 
   const sections = [
     // 1. Advance Details
@@ -22,12 +31,12 @@ export const buildMyAdvanceDetailsSections = (details = {}, portfolioEntry = nul
       fields: [
         {
           label: 'Advance Amount',
-          value: details?.advance_amount || advance?.advance_amount,
+          value: details?.advance_amount ?? advance?.advance_amount,
           type: 'currency',
         },
         {
           label: 'Advance Date',
-          value: details?.advance_date || advance?.advance_date,
+          value: details?.advance_date ?? advance?.advance_date,
           type: 'date',
         },
         {
@@ -36,7 +45,7 @@ export const buildMyAdvanceDetailsSections = (details = {}, portfolioEntry = nul
         },
         {
           label: isSinglePeriod(advance) ? 'Deducted From Salary' : 'Installment Amount',
-          value: details?.installment_amount || advance?.installment_amount,
+          value: details?.installment_amount ?? advance?.installment_amount,
           type: 'currency',
         },
         {
@@ -46,7 +55,7 @@ export const buildMyAdvanceDetailsSections = (details = {}, portfolioEntry = nul
         {
           label: 'Status',
           value: details?.status_display || details?.status,
-          type: 'badge',
+          type: 'status',
         },
       ],
     },
@@ -58,17 +67,24 @@ export const buildMyAdvanceDetailsSections = (details = {}, portfolioEntry = nul
       fields: [
         {
           label: 'Recovery Start Period',
-          value: details?.recovery_period_name || advance?.recovery_period_name || null,
-          hidden: !details?.recovery_period_name && !advance?.recovery_period_name,
+          value:
+            details?.recovery_period_name ||
+            details?.recovery_start_period_name ||
+            advance?.recovery_period_name ||
+            null,
+          hidden:
+            !details?.recovery_period_name &&
+            !details?.recovery_start_period_name &&
+            !advance?.recovery_period_name,
         },
         {
           label: 'Total Recovered',
-          value: totalRecovered,
+          value: rawRecovered !== undefined && rawRecovered !== null ? totalRecovered : 0,
           type: 'currency',
         },
         {
           label: 'Remaining Balance',
-          value: details?.remaining_balance || advance?.remaining_balance,
+          value: remainingBalance,
           type: 'currency',
         },
         {
@@ -86,7 +102,7 @@ export const buildMyAdvanceDetailsSections = (details = {}, portfolioEntry = nul
         {
           label: 'Approval Status',
           value: details?.status_display || details?.status,
-          type: 'badge',
+          type: 'status',
         },
         {
           label: 'Approved By',
@@ -109,7 +125,6 @@ export const buildMyAdvanceDetailsSections = (details = {}, portfolioEntry = nul
     },
   ];
 
-  // 4. Additional Information (if reason or remarks are present)
   if (details?.reason || details?.remarks) {
     sections.push({
       title: 'Additional Information',

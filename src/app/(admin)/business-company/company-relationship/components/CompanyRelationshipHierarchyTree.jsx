@@ -200,7 +200,7 @@ export default function CompanyRelationshipHierarchyTree({
                                             Current Focus (Root Entity)
                                         </Badge>
                                         {rootCompany.short_name && (
-                                            <Badge bg="light" className="text-dark font-monospace fs-11">
+                                            <Badge bg="secondary-subtle" className="text-body-emphasis font-monospace fs-11">
                                                 {rootCompany.short_name}
                                             </Badge>
                                         )}

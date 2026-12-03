@@ -9,7 +9,7 @@ import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
 import GuideButton from '@/guidance/components/GuideButton';
-import { guideAnchor } from '@/guidance/anchor';
+import { guideAnchor, subAnchor } from '@/guidance/anchor';
 import { partitionActions } from './resolveAction';
 
 /**
@@ -222,7 +222,7 @@ export default function DetailsHeader({
         </div>
 
         {hasActions && (
-          <div className="details-header-actions">
+          <div className="details-header-actions" {...subAnchor(guideId, 'actions')}>
             {/* Primary Outside Actions */}
             {primaryActions.map((act) => (
               <AppButton

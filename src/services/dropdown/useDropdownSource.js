@@ -55,12 +55,23 @@ export function useDropdownSource(type, {
   const effectiveDirectOptions = directOptions || config.options;
   const hasDirectOptions = Array.isArray(effectiveDirectOptions) && effectiveDirectOptions.length > 0;
 
+  // Block fetching until any declared requiredDependencies (e.g. payrollRunId) are populated
+  const hasMissingRequiredDependency = useMemo(() => {
+    const reqs = config.requiredDependencies;
+    if (!Array.isArray(reqs) || reqs.length === 0) return false;
+    return reqs.some((depKey) => {
+      const val = dependencies?.[depKey];
+      return val === undefined || val === null || val === '';
+    });
+  }, [config.requiredDependencies, dependencies]);
+
   // Determine if query should execute
   const queryEnabled = Boolean(
     enabled &&
     !hasDirectOptions &&
     typeof utilsApi === 'function' &&
-    (!requiresCompany || Boolean(companyId))
+    (!requiresCompany || Boolean(companyId)) &&
+    !hasMissingRequiredDependency
   );
 
   // Prepare query parameters

@@ -207,7 +207,7 @@ const AnalyzeEmployeeIdModal = ({
 
                         <div className="table-responsive" style={{ maxHeight: '300px' }}>
                             <Table hover className="table-centered table-nowrap mb-0 fs-12">
-                                <thead className="table-light sticky-top">
+                                <thead className="bg-body-tertiary sticky-top">
                                     <tr>
                                         <th>Location / Branch</th>
                                         <th>Department</th>

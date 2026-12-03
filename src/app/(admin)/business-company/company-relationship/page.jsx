@@ -1,278 +1,205 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { useRouter, useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import { useQueryClient } from '@tanstack/react-query';
 import PageTitle from '@/components/ui/PageTitle';
-import { useModal } from '@/hooks/useModalView';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
-import useFetchList from '@/hooks/useFetchList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useUrlFilter from '@/hooks/useUrlFilter';
-import useDebounceSearchSync from '@/hooks/useDebounceSearchSync';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { showToast } from '@/utils/toast';
+import {
+  useCrudList,
+  ModuleGuard,
+  CrudFilterPanel,
+  CrudHeaderActions,
+  CrudRedirectOverlay,
+  SmartTableSection,
+  ModuleActionModals,
+  useModal,
+  AppButton,
+  applyServerErrors,
+  showToast,
+  guideAnchor,
+} from '@/core';
 
-// Module-Specific API, Components, Modals, and Table Config
-import { companyRelationshipApi, RELATIONSHIP_TYPES } from './utils/companyRelationshipApi';
-import CompanyRelationshipFilters from './components/CompanyRelationshipFilters';
-import { guideAnchor } from '@/guidance/anchor';
-import CompanyRelationshipHierarchyTree from './components/CompanyRelationshipHierarchyTree';
+import { COMPANY_RELATIONSHIP_CONFIG } from './config/module.config';
+import { companyRelationshipApi } from './utils/companyRelationshipApi';
 import { useCompanyRelationshipTableConfig } from './hooks/useCompanyRelationshipTableConfig';
+import CompanyRelationshipHierarchyTree from './components/CompanyRelationshipHierarchyTree';
 import CreateCompanyRelationshipModal from './modals/CreateCompanyRelationshipModal';
 import EditCompanyRelationshipModal from './modals/EditCompanyRelationshipModal';
 
-const FEATURE_NAME = 'company-relationship';
-
+/**
+ * Company Relationship Management List Page
+ *
+ * Powered by @/core useCrudList & core primitives with dual-mode
+ * Table + Interactive Corporate Hierarchy Visualizer toggle.
+ */
 export default function CompanyRelationshipManagementPage() {
-    const router = useRouter();
-    const searchParams = useSearchParams();
-    const patchUrl = useUrlFilter();
+  const queryClient = useQueryClient();
+  const crud = useCrudList(COMPANY_RELATIONSHIP_CONFIG, companyRelationshipApi);
+  const { columns } = useCompanyRelationshipTableConfig();
 
-    // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-    ]);
+  const [viewMode, setViewMode] = useState('table'); // 'table' | 'hierarchy'
+  const createModal = useModal();
+  const editModal = useModal();
+  const [editingRecord, setEditingRecord] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-    // 2. Global Company Filter
-    const {
-        companies,
-        companyId: company,
-        loading: initLoading,
-        handleCompanyChange,
-    } = useCompanyFilter(() =>
-        companyRelationshipApi.getUtils({ static: 'true' }).then((r) => r.companies || [])
-    );
+  const handleCreate = async (payload, form) => {
+    setSubmitting(true);
+    try {
+      await companyRelationshipApi.create(payload);
+      showToast('Company relationship created successfully.', 'success');
+      createModal.hide();
+      queryClient.invalidateQueries({ queryKey: [COMPANY_RELATIONSHIP_CONFIG.queryKey] });
+      crud.refetch();
+    } catch (err) {
+      const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+      if (!mapped) {
+        showToast(err?.message || 'Failed to create company relationship.', 'danger');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    // 3. Static Utils Metadata (Relationship Types)
-    const [utilsLoading, setUtilsLoading] = useState(true);
-    const [typeChoices, setTypeChoices] = useState(RELATIONSHIP_TYPES);
-    const [viewMode, setViewMode] = useState('table'); // 'table' | 'hierarchy'
+  const handleEdit = async (payload, form) => {
+    if (!editingRecord?.id) return;
+    setSubmitting(true);
+    try {
+      await companyRelationshipApi.update(editingRecord.id, payload);
+      showToast('Company relationship updated successfully.', 'success');
+      editModal.hide();
+      setEditingRecord(null);
+      queryClient.invalidateQueries({ queryKey: [COMPANY_RELATIONSHIP_CONFIG.queryKey] });
+      crud.refetch();
+    } catch (err) {
+      const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+      if (!mapped) {
+        showToast(err?.message || 'Failed to update company relationship.', 'danger');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    const loadUtils = useCallback(async () => {
-        setUtilsLoading(true);
-        try {
-            const staticRes = await companyRelationshipApi.getUtils({ static: 'true' }).catch(() => ({}));
-            if (staticRes?.relationship_types && Array.isArray(staticRes.relationship_types)) {
-                setTypeChoices(staticRes.relationship_types.map(([val, lbl]) => ({ value: val, label: lbl })));
-            }
-        } catch (err) {
-            console.error('[CompanyRelationshipPage] Failed to fetch utils:', err);
-        } finally {
-            setUtilsLoading(false);
-        }
-    }, []);
+  const handleOpenEdit = (row) => {
+    setEditingRecord(row);
+    editModal.show();
+  };
 
-    useEffect(() => {
-        loadUtils();
-    }, [loadUtils]);
+  const viewToggleButtons = (
+    <div className="btn-group btn-group-sm" role="group" aria-label="View Mode">
+      <AppButton
+        variant={viewMode === 'table' ? 'primary' : 'outline-secondary'}
+        size="sm"
+        icon="solar:list-bold"
+        onClick={() => setViewMode('table')}
+        {...guideAnchor('company-relationship.view-table')}
+      >
+        Table
+      </AppButton>
+      <AppButton
+        variant={viewMode === 'hierarchy' ? 'primary' : 'outline-secondary'}
+        size="sm"
+        icon="solar:branching-paths-down-bold"
+        onClick={() => setViewMode('hierarchy')}
+        {...guideAnchor('company-relationship.view-tree')}
+      >
+        Hierarchy Tree
+      </AppButton>
+    </div>
+  );
 
-    // 4. URL Search, Filters & Pagination Parameters
-    const pageNo = Number(searchParams.get('page')) || 1;
-    const pageSize = Number(searchParams.get('page_size')) || 20;
-    const urlSearch = searchParams.get('search') || '';
-    const urlRelType = searchParams.get('relationship_type') || '';
-    const urlIsActive = searchParams.get('is_active') || '';
+  return (
+    <ModuleGuard
+      config={COMPANY_RELATIONSHIP_CONFIG}
+      can={crud.can}
+      loading={crud.permissionsLoading || crud.companyLoading}
+      apiError={crud.apiError}
+    >
+      <div className="crud-page-viewport">
+        <PageTitle title={COMPANY_RELATIONSHIP_CONFIG.title} />
 
-    const [searchText, setSearchText] = useState(urlSearch);
+        <div className="crud-mobile-sticky-controls">
+          <CrudFilterPanel
+            {...crud.filterProps}
+            totalFilterCount={crud.totalFilterCount}
+            guideId="company-relationship.filters"
+            guideFilterAliases={COMPANY_RELATIONSHIP_CONFIG.guideFilterAliases}
+            defaultCollapsed={true}
+          />
 
-    useEffect(() => {
-        setSearchText(urlSearch);
-    }, [urlSearch]);
+          <Row className="g-0 mb-1 mb-md-2 crud-action-row">
+            <Col xs={12}>
+              <CrudHeaderActions
+                config={COMPANY_RELATIONSHIP_CONFIG}
+                guideId="company-relationship.filters"
+                hasFilters={crud.totalFilterCount > 0}
+                activeFilterCount={crud.activeFilterCount}
+                onResetFilters={crud.handleResetFilters}
+                canCreate={Boolean(crud.can.create)}
+                onCreateClick={createModal.show}
+                canAuditViewModel={Boolean(crud.can.auditViewModel)}
+                onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
+                preActions={viewToggleButtons}
+              />
+            </Col>
+          </Row>
+        </div>
 
-    useDebounceSearchSync(searchText, patchUrl);
+        {viewMode === 'table' ? (
+          <Row className="g-0 crud-table-row">
+            <Col xl={12}>
+              <SmartTableSection
+                title="Inter-Company Relationships"
+                titleIcon="solar:link-bold-duotone"
+                columns={columns}
+                actions={COMPANY_RELATIONSHIP_CONFIG.listActions}
+                can={crud.can}
+                isNavigation={true}
+                onRowClick={crud.handleView}
+                rowClassName="entity-list-row cursor-pointer"
+                emptyText="No company relationships found."
+                guideId="company-relationship.list"
+                {...crud.tableProps}
+                onView={crud.handleView}
+                onEdit={handleOpenEdit}
+              />
+            </Col>
+          </Row>
+        ) : (
+          <div {...guideAnchor('company-relationship.tree')}>
+            <CompanyRelationshipHierarchyTree
+              companyId={crud.company}
+              companies={crud.companies}
+              onSelectCompany={crud.handleCompanyChange}
+            />
+          </div>
+        )}
+      </div>
 
-    const activeFilters = useMemo(() => {
-        const filters = {};
-        if (urlSearch) filters.search = urlSearch;
-        if (urlRelType) filters.relationship_type = urlRelType;
-        if (urlIsActive !== '') filters.is_active = urlIsActive;
-        return filters;
-    }, [urlSearch, urlRelType, urlIsActive]);
+      <CreateCompanyRelationshipModal
+        guideId="company-relationship.create"
+        show={createModal.open}
+        onHide={createModal.hide}
+        onSubmit={handleCreate}
+        defaultCompany={crud.company}
+        submitting={submitting}
+      />
 
-    // 5. Paginated List Fetching
-    const {
-        dataList: relationships,
-        pagination,
-        loading: tableLoading,
-        apiError,
-        setApiError,
-        fetchList: fetchRelationships,
-    } = useFetchList(companyRelationshipApi.get, {
-        companyId: company,
-        page: pageNo,
-        pageSize: pageSize,
-        filters: activeFilters,
-        passAsObject: true,
-        autoFetch: Boolean(company) && !initLoading,
-        errorMessage: 'Failed to fetch company relationships.',
-    });
+      <EditCompanyRelationshipModal
+        guideId="company-relationship.edit"
+        show={editModal.open}
+        onHide={() => {
+          editModal.hide();
+          setEditingRecord(null);
+        }}
+        record={editingRecord}
+        onSubmit={handleEdit}
+        submitting={submitting}
+      />
 
-    // 6. Modals & Actions Setup
-    const createModal = useModal();
-    const editModal = useModal();
-    const [activeRecord, setActiveRecord] = useState(null);
-    const [submitting, setSubmitting] = useState(false);
-
-    const handleCreateRelationship = async (payload) => {
-        setSubmitting(true);
-        try {
-            const res = await companyRelationshipApi.create(payload);
-            showToast('Company relationship created successfully.', 'success');
-            createModal.hide();
-            if (res && res.id) {
-                router.push(`/business-company/company-relationship/${res.id}`);
-            } else {
-                fetchRelationships(company, pageNo, pageSize, activeFilters);
-            }
-        } catch (err) {
-            showToast(err.message || 'Failed to create company relationship.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const handleUpdateRelationship = async (id, payload) => {
-        setSubmitting(true);
-        try {
-            await companyRelationshipApi.update(id, payload);
-            showToast('Company relationship updated successfully.', 'success');
-            editModal.hide();
-            fetchRelationships(company, pageNo, pageSize, activeFilters);
-        } catch (err) {
-            showToast(err.message || 'Failed to update company relationship.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    // 7. Record Actions Orchestration (View, Audit History, Delete Confirmation, Model History)
-    const recordActions = useRecordActions({
-        modelName: 'Company Relationship',
-        basePath: '/business-company/company-relationship',
-        selectedCompany: company,
-        deleteApiFn: companyRelationshipApi.delete,
-        historyApiFn: companyRelationshipApi.getHistory,
-        modelHistoryApiFn: companyRelationshipApi.getModelHistory,
-        recordLabel: (row) => `${row?.from_company_name || 'Company'} → ${row?.to_company_name || 'Company'}`,
-        onDeleteSuccess: () => {
-            fetchRelationships(company, pageNo, pageSize, activeFilters);
-        },
-    });
-
-    // 8. Table Configuration
-    const { columns, actions } = useCompanyRelationshipTableConfig({
-        can,
-        onView: recordActions.handleView,
-        onEdit: (row) => {
-            setActiveRecord(row);
-            editModal.show();
-        },
-        onDelete: recordActions.handleDelete,
-        onHistory: recordActions.recordHistoryModal.show,
-    });
-
-    const handleFilterChange = (key, value) => {
-        patchUrl({ [key]: value || undefined, page: '1' });
-    };
-
-    const handleResetFilters = () => {
-        patchUrl({ relationship_type: undefined, is_active: undefined, page: '1' });
-    };
-
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading || utilsLoading}
-                subName="Business & Company"
-                title="Company Relationships Management"
-            >
-                <PageTitle title="Company Relationships Management" />
-
-                <Row>
-                    <Col xl={12}>
-                        <CompanyRelationshipFilters
-                            companyOptions={companies}
-                            company={company}
-                            onCompanyChange={handleCompanyChange}
-                            filters={activeFilters}
-                            onFilterChange={handleFilterChange}
-                            onResetFilters={handleResetFilters}
-                            typeOptions={typeChoices}
-                            canCreate={can.create}
-                            onCreateClick={createModal.show}
-                            canAuditViewModel={can.auditViewModel}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                            utilsLoading={utilsLoading || initLoading}
-                            viewMode={viewMode}
-                            onViewModeChange={setViewMode}
-                        />
-
-                        {viewMode === 'table' ? (
-                            <SmartTableSection
-                                guideId="company-relationship.list"
-                                title="Inter-Company Relationships"
-                                titleIcon="solar:link-bold-duotone"
-                                data={relationships}
-                                columns={columns}
-                                actions={actions}
-                                can={can}
-                                searchPlaceholder="Search by company name, relationship type, or terms..."
-                                pagination={pagination}
-                                tableLoading={tableLoading}
-                                searchText={searchText}
-                                onSearchChange={setSearchText}
-                                pageSize={pageSize}
-                                onPageSizeChange={(size) =>
-                                    patchUrl({
-                                        page_size: String(size),
-                                        page: '1',
-                                    })
-                                }
-                                onPageChange={(p) => patchUrl({ page: String(p) })}
-                                company={company}
-                                onRowClick={recordActions.handleView}
-                                rowClassName="entity-list-row cursor-pointer"
-                                emptyText="No company relationships found."
-                            />
-                        ) : (
-                            <div {...guideAnchor('company-relationship.tree')}>
-                                <CompanyRelationshipHierarchyTree
-                                    companyId={company}
-                                    companies={companies}
-                                    onSelectCompany={handleCompanyChange}
-                                />
-                            </div>
-                        )}
-                    </Col>
-                </Row>
-
-                {/* Modals */}
-                <CreateCompanyRelationshipModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreateRelationship}
-                    companies={companies}
-                    preselectedCompany={company}
-                    submitting={submitting}
-                />
-
-                <EditCompanyRelationshipModal
-                    show={editModal.open}
-                    onHide={editModal.hide}
-                    onSubmit={handleUpdateRelationship}
-                    record={activeRecord}
-                    submitting={submitting}
-                />
-
-                {/* Global Action Modals (Delete Confirm / Record History / Model History) */}
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
-    );
+      <ModuleActionModals recordActions={crud.recordActions} />
+      <CrudRedirectOverlay show={false} modelName={COMPANY_RELATIONSHIP_CONFIG.modelName} />
+    </ModuleGuard>
+  );
 }

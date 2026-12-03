@@ -33,7 +33,7 @@ export const useEmployeeSalaryAdvanceRequestTableConfig = ({
                 label: 'Recovery Period',
                 render: (val, row) => (
                     <div>
-                        <div className="fw-medium text-dark">{row.recovery_period_name || '—'}</div>
+                        <div className="fw-medium text-body-emphasis">{row.recovery_period_name || '—'}</div>
                         <small className="text-muted">
                             {isSinglePeriod(row)
                                 ? 'Repaid in full from this salary'

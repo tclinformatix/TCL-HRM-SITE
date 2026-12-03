@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { todayDhaka } from '@/core';
 
 const validateAdvanceDate = (data, ctx) => {
   if (data.advance_date) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayDhaka();
     if (data.advance_date > today) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -14,7 +15,7 @@ const validateAdvanceDate = (data, ctx) => {
 };
 
 /**
- * Zod validation schema for Creating a Salary Advance Request
+ * Zod validation schema for Creating a Salary Advance Request.
  */
 export const salaryAdvanceSchema = z
   .object({
@@ -30,14 +31,14 @@ export const salaryAdvanceSchema = z
       .int('Recovery installments must be a whole number.')
       .positive('Recovery installments must be greater than zero.')
       .max(120, 'Recovery installments cannot exceed 120.'),
-    reason: z.string().min(1, 'Reason is required.'),
+    reason: z.string().trim().min(1, 'Reason is required.'),
     remarks: z.string().optional().or(z.literal('')),
     source_emergency_record: z.coerce.string().optional().or(z.literal('')),
   })
   .superRefine(validateAdvanceDate);
 
 /**
- * Zod validation schema for Editing a Salary Advance Request (employee is fixed)
+ * Zod validation schema for Editing a Salary Advance Request (employee is fixed).
  */
 export const editSalaryAdvanceSchema = z
   .object({
@@ -53,7 +54,7 @@ export const editSalaryAdvanceSchema = z
       .int('Recovery installments must be a whole number.')
       .positive('Recovery installments must be greater than zero.')
       .max(120, 'Recovery installments cannot exceed 120.'),
-    reason: z.string().min(1, 'Reason is required.'),
+    reason: z.string().trim().min(1, 'Reason is required.'),
     remarks: z.string().optional().or(z.literal('')),
   })
   .superRefine(validateAdvanceDate);

@@ -79,7 +79,16 @@ export default function GlobalDropdown({
     showLabel === false || label === false || label === null || label === ''
       ? null
       : (label !== undefined ? label : config.label);
-  const resolvedDisabled = disabled || (effectiveRequiresCompany && !companyId);
+  const missingRequiredDeps = useMemo(() => {
+    const reqs = config.requiredDependencies || registryConfig.requiredDependencies;
+    if (!Array.isArray(reqs) || reqs.length === 0) return false;
+    return reqs.some((depKey) => {
+      const val = dependencies?.[depKey];
+      return val === undefined || val === null || val === '';
+    });
+  }, [config.requiredDependencies, registryConfig.requiredDependencies, dependencies]);
+
+  const resolvedDisabled = disabled || (effectiveRequiresCompany && !companyId) || missingRequiredDeps;
   const resolvedPlaceholder =
     resolvedDisabled && disabledPlaceholder
       ? disabledPlaceholder

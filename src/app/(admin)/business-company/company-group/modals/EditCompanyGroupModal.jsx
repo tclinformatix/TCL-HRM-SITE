@@ -219,8 +219,8 @@ export default function EditCompanyGroupModal({
         </Col>
 
         <Col md={12}>
-          <div className="border rounded p-3 bg-light bg-opacity-25">
-            <h6 className="fs-13 fw-semibold text-dark mb-2">Brand & Logo Assets</h6>
+          <div className="border rounded p-3 bg-body-tertiary">
+            <h6 className="fs-13 fw-semibold text-body-emphasis mb-2">Brand &amp; Logo Assets</h6>
             <BrandAssetUploadGrid
               previews={previews}
               onFileChange={handleAssetFileChange}

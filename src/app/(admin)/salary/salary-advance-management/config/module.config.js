@@ -22,6 +22,9 @@ export const SALARY_ADVANCE_MANAGEMENT_CONFIG = defineModuleConfig(
     modelName: 'Salary Advance',
     apiBasePath: '/api/service_payroll/salary-advances',
     hasDetailsPage: true,
+    guideId: 'salary-advance-management',
+    recordLabel: (row) =>
+      row?.employee_details?.employee_full_name || row?.employee_name || 'Salary Advance',
     headerActions: [CREATE, EXPORT, MODEL_HISTORY],
     listActions: [
       VIEW,

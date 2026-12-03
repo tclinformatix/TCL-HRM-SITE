@@ -41,7 +41,7 @@ const EmergencyRecordCards = ({ data = [], loading = false, onOpen }) => {
                 >
                     <div className="d-flex justify-content-between align-items-start gap-2">
                         <div className="min-w-0">
-                            <div className="fw-semibold text-dark text-truncate">{row.employee_name}</div>
+                            <div className="fw-semibold text-body-emphasis text-truncate">{row.employee_name}</div>
                             <div className="fs-12 text-muted font-monospace">{row.employee_id} · #{row.id}</div>
                         </div>
                         <span className="fw-bold text-primary font-monospace text-nowrap">{formatCurrency(row.amount)}</span>

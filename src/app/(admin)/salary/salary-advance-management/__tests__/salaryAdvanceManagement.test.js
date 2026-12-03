@@ -5,6 +5,7 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { http } from '@/utils/httpClient';
 
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
+import { SALARY_ADVANCE_DETAIL_CONFIG } from '../config/detail.config';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import { salaryAdvanceSchema, editSalaryAdvanceSchema } from '../schemas/salaryAdvanceSchema';
 import { buildSalaryAdvanceDetailsSections } from '../hooks/useSalaryAdvanceDetailsConfig';
@@ -289,6 +290,66 @@ describe('Salary Advance Management Module (Refactored)', () => {
         expect(footer[1].align).toBe('end');
         expect(footer[2].align).toBe('end');
       });
+    });
+  });
+
+  // 7. Declarative Details Config & Headroom / Model History Contracts
+  describe('Details Config & Additional API Contracts', () => {
+    it('resolves SALARY_ADVANCE_DETAIL_CONFIG title, subtitle, stats, and tabs cleanly', () => {
+      const record = {
+        id: 51,
+        employee: 'EMP01',
+        advance_amount: '30000',
+        total_recovered: '15000',
+        remaining_balance: '15000',
+        recovery_installments: 1,
+        status: 'DISBURSED',
+        status_display: 'Disbursed',
+        employee_details: { employee_full_name: 'Karim Ahmed', employee_id: 'EMP01' },
+      };
+      expect(SALARY_ADVANCE_DETAIL_CONFIG.guideId).toBe('salary-advance-management/detail');
+      expect(SALARY_ADVANCE_DETAIL_CONFIG.title(record)).toBe('Karim Ahmed');
+      expect(SALARY_ADVANCE_DETAIL_CONFIG.subtitle(record)).toContain('Employee ID: EMP01');
+      expect(SALARY_ADVANCE_DETAIL_CONFIG.stats).toHaveLength(4);
+      expect(SALARY_ADVANCE_DETAIL_CONFIG.stats[3].value(record)).toBe('50.0%');
+      expect(SALARY_ADVANCE_DETAIL_CONFIG.stats[3].sub(record)).toBe('Repaid from one salary');
+      expect(SALARY_ADVANCE_DETAIL_CONFIG.tabs.map((t) => t.key)).toEqual(['current', 'past']);
+
+      const converted = { ...record, status: 'CONVERTED' };
+      expect(SALARY_ADVANCE_DETAIL_CONFIG.stats[3].value(converted)).toBe('100.0%');
+      expect(SALARY_ADVANCE_DETAIL_CONFIG.stats[3].sub(converted)).toBe('Nothing to recover');
+    });
+
+    it('routes collection-level history to /history/ and record-level to /{id}/history/', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({});
+      await salaryAdvanceApi.getHistory();
+      expect(getSpy).toHaveBeenCalledWith(`${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/history/`);
+
+      await salaryAdvanceApi.getHistory(51);
+      expect(getSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/51/history/`
+      );
+    });
+
+    it('serializes loanAdjustments and outstandingSkips in getAdvanceHeadroom', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ headroom: {} });
+      await salaryAdvanceApi.getAdvanceHeadroom({
+        employeeId: 'EMP01',
+        recoveryStartPeriod: '12',
+        loanAdjustments: [{ loan: 3, amount: 0 }],
+        outstandingSkips: [9],
+      });
+      expect(getSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/advance-headroom/`,
+        {
+          params: {
+            employee: 'EMP01',
+            recovery_start_period: '12',
+            loan_adjustments: JSON.stringify([{ loan: 3, amount: 0 }]),
+            outstanding_skips: JSON.stringify([9]),
+          },
+        }
+      );
     });
   });
 });

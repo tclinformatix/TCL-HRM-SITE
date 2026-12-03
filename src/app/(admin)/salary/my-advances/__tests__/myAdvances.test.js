@@ -54,6 +54,24 @@ describe('My Advances Module (Refactored)', () => {
       );
       expect(res).toEqual({ status: 'Submitted' });
     });
+
+    it('fetches self-service advance headroom caps via GET /advance-headroom/', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ headroom: { max_requestable: 25000 } });
+      const res = await myAdvanceApi.getAdvanceHeadroom({
+        recoveryStartPeriod: '9',
+        excludeAdvance: 42,
+      });
+      expect(getSpy).toHaveBeenCalledWith(
+        `${MY_ADVANCES_CONFIG.apiBasePath}/advance-headroom/`,
+        {
+          params: {
+            recovery_start_period: '9',
+            exclude_advance: 42,
+          },
+        }
+      );
+      expect(res).toEqual({ headroom: { max_requestable: 25000 } });
+    });
   });
 
   // 4. Schema Validations
@@ -195,6 +213,18 @@ describe('My Advances Module (Refactored)', () => {
       };
       const sections = buildMyAdvanceDetailsSections(details);
       expect(sections).toHaveLength(3);
+      expect(sections[0].fields.find((f) => f.label === 'Status')?.type).toBe('status');
+    });
+
+    it('defaults recovery_installments to 1 for single-period requests and binds guideId', () => {
+      const parsed = myAdvanceSchema.parse({
+        advance_amount: 12000,
+        advance_date: '2026-01-15',
+        recovery_start_period: '12',
+        reason: 'Personal urgent need',
+      });
+      expect(parsed.recovery_installments).toBe(1);
+      expect(MY_ADVANCES_CONFIG.guideId).toBe('my-advances');
     });
   });
 });
