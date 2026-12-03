@@ -1,6 +1,6 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { createCrudApi } from '@/core';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
 import downloadBlobResponse from '@/utils/downloadBlob';
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 
@@ -24,12 +24,9 @@ const serializeExportParams = (params = {}, keyAliases = {}) => {
 };
 
 const downloadAdvanceBlob = async (endpoint, queryParams, fallbackFilename) => {
-  const token = secureTokenManager.getToken('access_token');
   const queryString = queryParams.toString();
   const url = `${BaseURL}${endpoint}${queryString ? `?${queryString}` : ''}`;
-  const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const response = await authenticatedFetch(url);
   return downloadBlobResponse(response, fallbackFilename);
 };
 

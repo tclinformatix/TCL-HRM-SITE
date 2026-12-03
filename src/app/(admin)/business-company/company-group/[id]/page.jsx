@@ -1,21 +1,20 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Col, Row } from 'react-bootstrap';
+import { Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import AppButton from '@/components/ui/AppButton';
 import { guideAnchor } from '@/guidance/anchor';
 import { safeHref } from '@/utils/safeNavigation';
 import {
+  AppButton,
+  DetailsPageHeader,
   IconifyIcon,
+  ModuleActionModals,
+  ModuleGuard,
+  SmartTableSection,
   formatDateText,
   useCrudDetails,
-  ModuleActionModals,
 } from '@/core';
 import {
   BrandAssetsGalleryCard,
@@ -33,6 +32,7 @@ export default function CompanyGroupDetailsPage() {
     id,
     record: details,
     isLoading,
+    error,
     can,
     reload,
     editModal,
@@ -52,22 +52,21 @@ export default function CompanyGroupDetailsPage() {
         headerClassName: 'text-start',
         className: 'text-start',
         render: (value, row) => (
-          <div
-            className="d-flex align-items-center gap-2 cursor-pointer group"
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
+            className="btn btn-link p-0 text-start text-decoration-none d-inline-flex align-items-center gap-2 group"
             onClick={() => row?.id && router.push(`/business-company/company/${row.id}`)}
           >
-            <div
-              className="avatar-xs rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center text-primary flex-shrink-0"
+            <span
+              className="avatar-xs rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center text-primary flex-shrink-0"
               style={{ width: 28, height: 28 }}
             >
               <IconifyIcon icon="solar:buildings-2-broken" className="fs-15" />
-            </div>
+            </span>
             <span className="fw-semibold text-body-emphasis fs-13 text-primary-hover">
               {value || row?.name || '—'}
             </span>
-          </div>
+          </button>
         ),
       },
       {
@@ -91,16 +90,6 @@ export default function CompanyGroupDetailsPage() {
     [router]
   );
 
-  if (isLoading || !details) {
-    return (
-      <LoadingComponent
-        subName="Business & Company"
-        title="Company Group Details"
-        message="Loading company group details..."
-      />
-    );
-  }
-
   const countryName = getCountryName(details?.headquarters_country);
   const headquartersDisplay =
     [details?.headquarters_city, countryName !== '—' ? countryName : null]
@@ -114,8 +103,21 @@ export default function CompanyGroupDetailsPage() {
     : null;
 
   return (
-    <PageAccessGuard featureName={COMPANY_GROUP_CONFIG.featureName} requiredAction="view">
-      <DetailsPageHeader
+    <ModuleGuard
+      config={COMPANY_GROUP_CONFIG}
+      can={can}
+      loading={isLoading}
+      apiError={error}
+    >
+      {!details ? (
+        <Card>
+          <CardBody className="text-center py-5 text-muted">
+            Company group not found.
+          </CardBody>
+        </Card>
+      ) : (
+        <>
+          <DetailsPageHeader
         record={details}
         title={title}
         guideKey="company-group/detail"
@@ -221,6 +223,8 @@ export default function CompanyGroupDetailsPage() {
 
       {/* Global Action Modals (Delete Confirm / Record History / Model History) */}
       <ModuleActionModals recordActions={recordActions} />
-    </PageAccessGuard>
+        </>
+      )}
+    </ModuleGuard>
   );
 }
