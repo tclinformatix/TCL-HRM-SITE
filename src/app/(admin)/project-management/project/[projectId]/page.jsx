@@ -1,231 +1,178 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Col, Row } from 'react-bootstrap';
-import PageTitle from '@/components/ui/PageTitle';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import { Suspense, useMemo, useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import {
+  AppButton,
+  BulkJobHistoryModal,
+  BulkUploadModal,
+  CrudDetailsPage,
+  FEATURE_KEYS,
+  IconifyIcon,
+  useFeaturePermissions,
+  useModal,
+} from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import { useModulePermissions } from '@/hooks/useModulePermissions';
-import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { projectApi, projectMasterBulkApi } from '../utils/projectApi';
-import { showToast } from '@/utils/toast';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { useModal } from '@/hooks/useModalView';
-import ProjectEditModal from '../components/ProjectEditModal';
-import BulkUploadModal from '@/components/bulk/BulkUploadModal';
-import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
-
-import ProjectInfoSection from './components/ProjectInfoSection';
+import { PROJECT_CONFIG } from '../config/module.config';
+import { PROJECT_DETAIL_CONFIG } from '../config/detail.config';
+import ProjectModal from '../modals/ProjectModal';
+import { PROJECT_WORKS_CONFIG } from '../../project-works/config/module.config';
 import WorksSection from './components/WorksSection';
 import StatisticsSection from './components/StatisticsSection';
 
-const ProjectWorksPage = () => {
-    const { projectId } = useParams();
-    const router = useRouter();
+function ProjectDetailContent() {
+  const { projectId } = useParams();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-    // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, can: canProjectWorks } = useModulePermissions('project-works', [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
-        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
-    ]);
+  const { can: signatoryCan } = useFeaturePermissions(FEATURE_KEYS.PROJECT_SIGNATORY, ['view']);
+  const { can: worksCan } = useFeaturePermissions(PROJECT_WORKS_CONFIG);
 
-    const { loading: projectPermissionsLoading, can: canProject } = useModulePermissions('project', [
-        'view', 'update', 'delete', 'audit-view', 'audit-view-model',
-        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
-    ]);
+  const masterBulkUploadModal = useModal();
+  const masterBulkHistoryModal = useModal();
+  const [worksRefreshKey, setWorksRefreshKey] = useState(0);
 
-    const { loading: signatoryPermissionsLoading, can: canSignatory } = useModulePermissions('project-signatory', [
-        'view',
-    ]);
+  const detailConfig = useMemo(() => {
+    const company = searchParams.get('company');
+    return {
+      ...PROJECT_DETAIL_CONFIG,
+      fallbackUrl: company
+        ? `/project-management/project?company=${encodeURIComponent(company)}`
+        : '/project-management/project',
+    };
+  }, [searchParams]);
 
-    const uiPermissions = useMemo(() => ({
-        canCreate: canProjectWorks?.create,
-        canUpdate: canProjectWorks?.update,
-        canDelete: canProjectWorks?.delete,
-        canAuditView: canProjectWorks?.auditView,
-        canAuditViewModel: canProjectWorks?.auditViewModel,
-        canExport: canProjectWorks?.export,
-        // Passed straight through to BulkActionsDropdown's `can` prop.
-        bulkUploadExcel: canProjectWorks?.bulkUploadExcel,
-        bulkUploadCsv: canProjectWorks?.bulkUploadCsv,
-        bulkUploadJson: canProjectWorks?.bulkUploadJson,
-        view: canProjectWorks?.view,
-    }), [canProjectWorks]);
+  const actions = useMemo(() => [{ key: 'edit' }, { key: 'delete' }, { key: 'history' }], []);
 
-    // ── Data ──────────────────────────────────────────────────────────────────
-    const [data, setData] = useState(null);
-    const [loading, setLoading] = useState(true);
+  return (
+    <CrudDetailsPage
+      config={PROJECT_CONFIG}
+      detailConfig={detailConfig}
+      api={projectApi}
+      recordId={projectId}
+      actions={actions}
+      EditModal={ProjectModal}
+      headerExtra={({ record, can }) => {
+        const companyId = record?.project_type?.company?.id || record?.company?.id || '';
+        const canMasterBulk = Boolean(
+          can?.bulkUploadExcel || can?.bulkUploadCsv || can?.bulkUploadJson
+        );
+        return (
+          <>
+            {signatoryCan?.view && record?.project_code && (
+              <AppButton
+                variant="soft-info"
+                size="sm"
+                className="d-inline-flex align-items-center text-nowrap gap-1"
+                onClick={() =>
+                  router.push(
+                    `/project-management/project-signatory?company=${encodeURIComponent(companyId)}&project_pk=${encodeURIComponent(record.project_code)}`
+                  )
+                }
+              >
+                <IconifyIcon icon="solar:user-speak-broken" />
+                <span>Project Signatory</span>
+              </AppButton>
+            )}
+            {canMasterBulk && (
+              <>
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap gap-1"
+                  onClick={masterBulkUploadModal.show}
+                >
+                  <IconifyIcon icon="solar:cloud-upload-broken" />
+                  <span>Bulk Upload Works + BOQ + Budget</span>
+                </AppButton>
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap gap-1"
+                  title="Bulk Upload History"
+                  onClick={masterBulkHistoryModal.show}
+                >
+                  <IconifyIcon icon="solar:clock-circle-broken" />
+                  <span>Bulk Upload History</span>
+                </AppButton>
+              </>
+            )}
+          </>
+        );
+      }}
+      afterSections={({ record, reload }) => {
+        if (!record) return null;
+        const companyId = record?.project_type?.company?.id || record?.company?.id || '';
+        const breakdown = record?.statistics?.status_breakdown ?? {};
+        const total = record?.statistics?.total_works ?? 0;
+        const done = (breakdown.completed ?? 0) + (breakdown.closed ?? 0);
+        const progress = total > 0 ? Math.round((done / total) * 100) : 0;
 
-    const [submitting, setSubmitting] = useState(false);
-    const editModal = useModal();
-    const masterBulkUploadModal = useModal();
-    const masterBulkHistoryModal = useModal();
+        return (
+          <>
+            {worksCan?.view && (
+              <WorksSection
+                projectCode={record.project_code}
+                projectName={record.project_name}
+                companyId={companyId}
+                refreshTrigger={worksRefreshKey}
+                onWorksMutated={reload}
+              />
+            )}
+            <StatisticsSection
+              breakdown={breakdown}
+              total={total}
+              done={done}
+              progress={progress}
+            />
+          </>
+        );
+      }}
+      extraModals={({ record, can, reload }) => {
+        const companyId = record?.project_type?.company?.id || record?.company?.id || '';
+        return (
+          <>
+            <BulkUploadModal
+              show={masterBulkUploadModal.open}
+              onHide={masterBulkUploadModal.hide}
+              api={projectMasterBulkApi}
+              company={companyId}
+              can={can}
+              title="Bulk Upload — Works, BOQ & Budget"
+              templateParams={{ project_code: record?.project_code }}
+              onCompleted={() => {
+                setWorksRefreshKey((k) => k + 1);
+                reload?.();
+              }}
+            />
 
-    // ── Alert ─────────────────────────────────────────────────────────────────
-    const showAlert = useCallback((message, type) => {
-        showToast(message, type);
-    }, []);
+            <BulkJobHistoryModal
+              show={masterBulkHistoryModal.open}
+              onHide={masterBulkHistoryModal.hide}
+              api={projectMasterBulkApi}
+              company={companyId}
+              title="Master Bulk Upload History"
+            />
+          </>
+        );
+      }}
+    />
+  );
+}
 
-
-
-    // ── Fetch ─────────────────────────────────────────────────────────────────
-    const fetchData = useCallback(async () => {
-        if (!projectId) return;
-        setLoading(true);
-        try {
-            const data = await projectApi.getById(projectId)
-            setData(data);
-        } catch (err) {
-            showAlert(err.message || 'Failed to load project data.', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    }, [projectId, showAlert]);
-
-    useEffect(() => {
-        fetchData();
-    }, [fetchData]);
-
-    const handleUpdateProject = useCallback(async (projectCode, payload) => {
-        setSubmitting(true);
-        try {
-            await projectApi.update(projectCode, payload);
-            showAlert('Project updated successfully.', 'success');
-            editModal.hide();
-            await fetchData();
-        } catch (err) {
-            showAlert(err.message || 'Failed to update project.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    }, [fetchData, showAlert, editModal]);
-
-    // ── Derived ───────────────────────────────────────────────────────────────
-    const breakdown = data?.statistics?.status_breakdown ?? {};
-    const total = data?.statistics?.total_works ?? 0;
-    const done = (breakdown.completed ?? 0) + (breakdown.closed ?? 0);
-    const progress = total > 0 ? Math.round((done / total) * 100) : 0;
-
-    const isInitialLoading = permissionsLoading || projectPermissionsLoading || signatoryPermissionsLoading || loading || !data;
-
-    return (
-        <PageAccessGuard featureName="project-works" requiredAction="view">
-            {isInitialLoading ? (
-                <LoadingComponent subName="Project Management" title="Project Details" message="Loading details…" />
-            ) : (
-                <>
-                    <PageTitle title={data ? `Project Details - ${data?.project_name ?? projectId}` : 'Project Details'} />
-
-                    <DetailsPageHeader
-                            record={{
-                                ...data,
-                                name: data?.project_name,
-                                code: data?.project_code,
-                            }}
-                            can={canProject}
-                            canUpdate={canProject?.update}
-                            api={projectApi}
-                            modelName="Project"
-                            onBack={() => router.push('/project-management/project')}
-                            showDelete={canProject?.delete}
-                            showHistory={canProject?.auditView}
-                            historyFetchData={() => projectApi.getHistory(data?.project_code)}
-                            setIsEditing={editModal.show}
-                            extraActions={
-                                <>
-                                    {canSignatory?.view && (
-                                        <AppButton
-                                            variant="soft-info"
-                                            size="sm"
-                                            className="d-inline-flex align-items-center text-nowrap gap-1"
-                                            onClick={() => router.push(`/project-management/project-signatory?company=${data?.project_type?.company?.id}&project=${data?.project_code}`)}
-                                        >
-                                            <IconifyIcon icon="solar:user-speak-broken" />
-                                            <span>Project Signatory</span>
-                                        </AppButton>
-                                    )}
-                                    {(canProject?.bulkUploadExcel || canProject?.bulkUploadCsv || canProject?.bulkUploadJson) && (
-                                        <>
-                                            <AppButton
-                                                variant="soft-primary"
-                                                size="sm"
-                                                className="d-inline-flex align-items-center text-nowrap gap-1"
-                                                onClick={masterBulkUploadModal.show}
-                                            >
-                                                <IconifyIcon icon="solar:cloud-upload-broken" />
-                                                <span>Bulk Upload Works + BOQ + Budget</span>
-                                            </AppButton>
-                                            <AppButton
-                                                variant="soft-secondary"
-                                                size="sm"
-                                                title="Bulk Upload History"
-                                                label="Bulk Upload History"
-                                                onClick={masterBulkHistoryModal.show}
-                                            >
-                                                <IconifyIcon icon="solar:clock-circle-broken" />
-                                                <span>Bulk Upload History</span>
-                                            </AppButton>
-                                        </>
-                                    )}
-                                </>
-                            }
-                        />
-
-                        <Row>
-                            <Col xl={12}>
-                                <ProjectInfoSection
-                                    data={data}
-                                    isEditing={false}
-                                />
-                                <WorksSection
-                                    uiPermissions={uiPermissions}
-                                    projectCode={data.project_code}
-                                    projectName={data.project_name}
-                                    companyId={data?.project_type?.company?.id}
-                                    showAlert={showAlert}
-                                />
-                                <StatisticsSection
-                                    breakdown={breakdown}
-                                    total={total}
-                                    done={done}
-                                    progress={progress}
-                                />
-                            </Col>
-                        </Row>
-
-                        {editModal.open && (
-                            <ProjectEditModal
-                                show={editModal.open}
-                                onHide={editModal.hide}
-                                onSave={handleUpdateProject}
-                                submitting={submitting}
-                                project={data}
-                            />
-                        )}
-
-                        <BulkUploadModal
-                            show={masterBulkUploadModal.open}
-                            onHide={masterBulkUploadModal.hide}
-                            api={projectMasterBulkApi}
-                            company={data?.project_type?.company?.id}
-                            title="Bulk Upload — Works, BOQ & Budget"
-                            templateParams={{ project_code: data?.project_code }}
-                            onCompleted={fetchData}
-                        />
-
-                        <BulkJobHistoryModal
-                            show={masterBulkHistoryModal.open}
-                            onHide={masterBulkHistoryModal.hide}
-                            api={projectMasterBulkApi}
-                            company={data?.project_type?.company?.id}
-                            title="Master Bulk Upload History"
-                        />
-                    </>
-                )}
-        </PageAccessGuard>
-    );
-};
-
-export default ProjectWorksPage;
+export default function ProjectDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Project Management"
+          title="Project Details"
+          message="Loading project details..."
+        />
+      }
+    >
+      <ProjectDetailContent />
+    </Suspense>
+  );
+}

@@ -1,285 +1,272 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Badge, Col, Row } from 'react-bootstrap';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import PageTitle from '@/components/ui/PageTitle';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AppButton,
+  CrudDetailsPage,
+  FEATURE_KEYS,
+  IconifyIcon,
+  ModuleActionModals,
+  SmartTableSection,
+  applyServerErrors,
+  showToast,
+  useFeaturePermissions,
+  useModal,
+  useRecordActions,
+  useUrlFilter,
+} from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import { useModal } from '@/hooks/useModalView';
-import useUrlFilter from '@/hooks/useUrlFilter';
-import useDebounceSearchSync from '@/hooks/useDebounceSearchSync';
-import useFetchList from '@/hooks/useFetchList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import AppButton from '@/components/ui/AppButton';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { toPositiveInt } from '@/utils/query';
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import { projectTypeApi } from '../utils/projectTypeApi';
-import EditProjectTypeModal from '../modals/EditProjectTypeModal';
-import { projectApi } from '@/app/(admin)/project-management/project/utils/projectApi';
-import { useProjectTableConfig } from '@/app/(admin)/project-management/project/hooks/useProjectTableConfig';
-import ProjectCreateModal from '@/app/(admin)/project-management/project/components/ProjectCreateModal';
-import { showToast } from '@/utils/toast';
+import { PROJECT_TYPES_CONFIG } from '../config/module.config';
+import { PROJECT_TYPES_DETAIL_CONFIG } from '../config/detail.config';
+import ProjectTypeModal from '../modals/ProjectTypeModal';
+import { projectApi } from '../../project/utils/projectApi';
+import { PROJECT_CONFIG } from '../../project/config/module.config';
+import { useProjectTableConfig } from '../../project/hooks/useProjectTableConfig';
+import ProjectModal from '../../project/modals/ProjectModal';
 
-const ProjectTypeDetailsPage = () => {
-    const params = useParams();
-    const router = useRouter();
-    const searchParams = useSearchParams();
-    const patchUrl = useUrlFilter();
-    const projectTypeId = params?.id;
+function AssignedProjectsSection({ projectTypeRecord }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
+  const queryClient = useQueryClient();
 
-    // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, can: canProjectType } = useModulePermissions('project-types', [
-        'view', 'update', 'delete', 'audit-view',
-    ]);
-    const { can: canProject } = useModulePermissions('project');
+  const { can: projectCan } = useFeaturePermissions(PROJECT_CONFIG);
+  const { can: projectTypeCan } = useFeaturePermissions(FEATURE_KEYS.PROJECT_TYPES, ['create']);
 
-    // ── URL Search & Pagination Parameters ─────────────────────────────────────
-    const page = searchParams.get('page') || '1';
-    const pageSize = searchParams.get('page_size') || '10';
-    const urlSearch = searchParams.get('search') || '';
+  const projectTypeId = projectTypeRecord?.id;
+  const companyId = projectTypeRecord?.company?.id || '';
 
-    const [searchText, setSearchText] = useState(urlSearch);
+  const page = toPositiveInt(searchParams.get('page'), 1);
+  const pageSize = toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE);
+  const urlSearch = searchParams.get('search') || '';
 
-    useEffect(() => {
-        setSearchText(urlSearch);
-    }, [urlSearch]);
+  const [searchText, setSearchText] = useState(urlSearch);
+  const [submittingProject, setSubmittingProject] = useState(false);
+  const createProjectModal = useModal();
 
-    useDebounceSearchSync(searchText, patchUrl);
+  useEffect(() => {
+    setSearchText(urlSearch);
+  }, [urlSearch]);
 
-    // ── States & Modals ────────────────────────────────────────────────────────
-    const [details, setDetails] = useState(null);
-    const [pageLoading, setPageLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
-    const [submittingProject, setSubmittingProject] = useState(false);
-    const editModal = useModal();
-    const createProjectModal = useModal();
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchText !== urlSearch) {
+        patchUrl({ search: searchText || '', page: '1' });
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchText, urlSearch, patchUrl]);
 
-    const loadDetails = useCallback(async () => {
-        if (!projectTypeId) return;
-        setPageLoading(true);
-        try {
-            const data = await projectTypeApi.getById(projectTypeId);
-            setDetails(data);
-        } catch (err) {
-            showToast(err.message || 'Failed to load Project Type details.', 'danger');
-        } finally {
-            setPageLoading(false);
+  const { data, isLoading } = useQuery({
+    queryKey: ['project-type-projects', companyId, projectTypeId, urlSearch, page, pageSize],
+    queryFn: () =>
+      projectApi.get({
+        company_id: companyId,
+        project_type: projectTypeId,
+        search: urlSearch || undefined,
+        page,
+        page_size: pageSize,
+      }),
+    enabled: Boolean(companyId && projectTypeId),
+  });
+
+  const projectsList = useMemo(
+    () => (Array.isArray(data) ? data : data?.results || []),
+    [data]
+  );
+
+  const pagination = useMemo(() => {
+    if (!data || Array.isArray(data)) return EMPTY_PAGINATION;
+    return {
+      currentPage: data.current_page ?? page,
+      totalPage: data.total_pages ?? 1,
+      previousPage: data.previous ?? null,
+      nextPage: data.next ?? null,
+      totalRecords: data.count ?? projectsList.length,
+    };
+  }, [data, page, projectsList.length]);
+
+  const invalidate = useCallback(
+    () =>
+      queryClient.invalidateQueries({
+        queryKey: ['project-type-projects', companyId, projectTypeId],
+      }),
+    [companyId, projectTypeId, queryClient]
+  );
+
+  const projectRecordActions = useRecordActions({
+    modelName: 'Project',
+    basePath: '/project-management/project',
+    rowKey: 'project_code',
+    selectedCompany: companyId,
+    deleteApiFn: projectApi.delete,
+    historyApiFn: projectApi.getHistory,
+    modelHistoryApiFn: projectApi.getHistory,
+    recordLabel: (row) => row?.project_name || row?.project_code || 'Project',
+    onDeleteSuccess: invalidate,
+  });
+
+  const handleWorksClick = useCallback(
+    (row) => {
+      const compId = row?.company?.id || row?.company || companyId;
+      router.push(
+        `/project-management/project-works?company=${encodeURIComponent(compId || '')}&project_code=${encodeURIComponent(row?.project_code || '')}`
+      );
+    },
+    [companyId, router]
+  );
+
+  const { columns } = useProjectTableConfig({ onWorksClick: handleWorksClick });
+
+  const actions = useMemo(
+    () => [
+      { key: 'view', label: 'Project Works', onClick: projectRecordActions.handleView },
+      { key: 'delete', onClick: projectRecordActions.deleteConfirmModal.show },
+      { key: 'history', onClick: projectRecordActions.recordHistoryModal.show },
+    ],
+    [projectRecordActions]
+  );
+
+  const handleCreateProject = useCallback(
+    async (payload, form) => {
+      setSubmittingProject(true);
+      try {
+        const res = await projectApi.create({
+          ...payload,
+          company: companyId || payload.company,
+          project_type: payload.project_type || Number(projectTypeId),
+        });
+        showToast('Project created successfully.', 'success');
+        createProjectModal.hide();
+        await invalidate();
+        const newCode = res?.project_code || res?.data?.project_code;
+        if (newCode) {
+          router.push(`/project-management/project/${newCode}?company=${encodeURIComponent(companyId || '')}`);
         }
-    }, [projectTypeId]);
-
-    useEffect(() => {
-        loadDetails();
-    }, [loadDetails]);
-
-    // ── Projects List Fetching ────────────────────────────────────────────────
-    const companyId = details?.company?.id;
-
-    const {
-        dataList: projectsList,
-        pagination: projectPagination,
-        loading: projectLoading,
-        fetchList: fetchProjects,
-    } = useFetchList(projectApi.get, {
-        companyId,
-        page: Number(page),
-        pageSize: Number(pageSize),
-        filters: {
-            projectType: projectTypeId,
-            search: urlSearch,
-        },
-        passAsObject: true,
-        autoFetch: !pageLoading && !!companyId && !!projectTypeId,
-        errorMessage: 'Failed to fetch projects.',
-    });
-
-    // ── Record Actions for Project Table Rows ──────────────────────────────────
-    const projectRecordActions = useRecordActions({
-        modelName: 'Project',
-        basePath: '/project-management/project',
-        selectedCompany: companyId,
-        deleteApiFn: projectApi.delete,
-        historyApiFn: projectApi.getHistory,
-        modelHistoryApiFn: projectApi.getHistory,
-        recordLabel: (row) => row?.project_name || 'Project',
-        onDeleteSuccess: () => {
-            fetchProjects();
-        },
-    });
-
-    const handleWorksClick = (row) => {
-        const compId = row?.company?.id || row?.company || companyId;
-        const projectCode = row?.project_code;
-        router.push(`/project-management/project-works?company_id=${compId}&project=${projectCode}`);
-    };
-
-    const { columns: projectColumns, actions: projectTableActions } = useProjectTableConfig({
-        onView: (row) => router.push(`/project-management/project/${row.project_code}`),
-        onDelete: projectRecordActions.deleteConfirmModal.show,
-        onHistory: projectRecordActions.recordHistoryModal.show,
-        onWorksClick: handleWorksClick,
-    });
-
-    const handleBack = () => {
-        const defaultCompany = details?.company?.id || searchParams.get('company') || '';
-        router.push(`/project-management/project-types?company=${defaultCompany}`);
-    };
-
-    const handleUpdateProjectType = async (payload) => {
-        setSubmitting(true);
-        try {
-            await projectTypeApi.update(projectTypeId, payload);
-            showToast('Project Type updated successfully.', 'success');
-            editModal.hide();
-            await loadDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to update Project Type.', 'danger');
-        } finally {
-            setSubmitting(false);
+      } catch (err) {
+        const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+        if (!mapped) {
+          showToast(err?.message || 'Failed to create project.', 'danger');
         }
-    };
+      } finally {
+        setSubmittingProject(false);
+      }
+    },
+    [companyId, createProjectModal, invalidate, projectTypeId, router]
+  );
 
-    const handleCreateProject = async (payload) => {
-        setSubmittingProject(true);
-        try {
-            const res = await projectApi.create({
-                ...payload,
-                company: companyId || payload.company,
-                project_type: payload.project_type || projectTypeId,
-            });
-            showToast('Project created successfully.', 'success');
-            createProjectModal.hide();
-            const newCode = res?.project_code || res?.data?.project_code;
-            if (newCode) {
-                router.push(`/project-management/project/${newCode}`);
-            } else {
-                fetchProjects();
-            }
-        } catch (err) {
-            showToast(err.message || 'Failed to create project.', 'danger');
-        } finally {
-            setSubmittingProject(false);
+  return (
+    <div className="mt-3">
+      <SmartTableSection
+        title="Assigned Projects"
+        titleIcon="solar:buildings-2-broken"
+        data={projectsList}
+        columns={columns}
+        actions={actions}
+        can={projectCan}
+        company={companyId || projectTypeId}
+        pagination={pagination}
+        tableLoading={isLoading}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        searchPlaceholder="Search assigned projects…"
+        pageSize={pageSize}
+        onPageSizeChange={(size) =>
+          patchUrl({
+            page_size: String(size),
+            page: '1',
+          })
         }
-    };
-
-    if (permissionsLoading || pageLoading || !details) {
-        return (
-            <LoadingComponent
-                subName="Project Management"
-                title="Project Type Details"
-                message="Loading details…"
-            />
-        );
-    }
-
-    const headerActions = (
-        <div className="d-flex align-items-center gap-2">
-            {canProject?.create && (
-                <AppButton
-                    variant="primary"
-                    size="sm"
-                    className="d-inline-flex align-items-center gap-1"
-                    onClick={createProjectModal.show}
-                >
-                    <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                    <span>Create Project</span>
-                </AppButton>
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        onRowClick={projectRecordActions.handleView}
+        emptyText="No projects assigned to this project type."
+        headerActions={
+          <div className="d-flex align-items-center gap-2">
+            {projectCan?.create && (
+              <AppButton
+                variant="primary"
+                size="sm"
+                className="d-inline-flex align-items-center gap-1"
+                onClick={createProjectModal.show}
+              >
+                <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+                <span>Create Project</span>
+              </AppButton>
             )}
             <ModelHistoryButton
-                show={canProject?.auditViewModel || canProject?.auditView}
-                onClick={projectRecordActions.modelHistoryModal.show}
+              show={Boolean(projectCan?.auditViewModel || projectCan?.auditView)}
+              onClick={projectRecordActions.modelHistoryModal.show}
             />
-        </div>
-    );
+          </div>
+        }
+      />
 
-    return (
-        <PageAccessGuard featureName="project-types" requiredAction="view">
-            <PageTitle title="Project Type Details" />
+      <ProjectModal
+        show={createProjectModal.open}
+        onHide={createProjectModal.hide}
+        companyId={companyId}
+        initialProjectType={projectTypeId ? String(projectTypeId) : ''}
+        initialProjectTypeName={projectTypeRecord?.type_name || ''}
+        disableProjectType={true}
+        canCreateProjectType={Boolean(projectTypeCan?.create)}
+        onSubmit={handleCreateProject}
+        submitting={submittingProject}
+      />
 
-            <DetailsPageHeader
-                record={{
-                    ...details,
-                    name: details?.type_name,
-                }}
-                can={canProjectType}
-                api={projectTypeApi}
-                modelName="Project Type"
-                setIsEditing={editModal.show}
-                onBack={handleBack}
-                showDelete={canProjectType?.delete}
-                historyFetchData={() => projectTypeApi.getHistory(projectTypeId)}
-            />
+      <ModuleActionModals recordActions={projectRecordActions} />
+    </div>
+  );
+}
 
-            <Row className="g-3">
-                <Col xl={12}>
-                    <DetailsCard title="Project Type Specifications">
-                        <DetailsField label="Type Name" value={details?.type_name} />
-                        <DetailsField label="Company" value={details?.company?.company_name} />
-                        <DetailsField label="Total Projects Assigned">
-                            <span className="d-flex align-items-center">
-                                <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                                    {projectPagination?.totalRecords ?? details?.projects?.length ?? 0}
-                                </Badge>
-                            </span>
-                        </DetailsField>
-                    </DetailsCard>
-                </Col>
+function ProjectTypeDetailContent() {
+  const { id } = useParams();
+  const searchParams = useSearchParams();
 
-                {/* Assigned Projects SmartTable Section */}
-                <Col xl={12}>
-                    <SmartTableSection
-                        data={projectsList}
-                        columns={projectColumns}
-                        actions={projectTableActions}
-                        can={canProject}
-                        title="Assigned Projects"
-                        company={companyId || projectTypeId}
-                        searchPlaceholder="Search projects..."
-                        pagination={projectPagination}
-                        tableLoading={projectLoading}
-                        searchText={searchText}
-                        onSearchChange={setSearchText}
-                        pageSize={Number(pageSize)}
-                        onPageSizeChange={(size) => patchUrl({
-                            page_size: String(size),
-                            page: '1',
-                        })}
-                        onPageChange={(p) => patchUrl({ page: String(p) })}
-                        onRowClick={(row) => router.push(`/project-management/project/${row.project_code}`)}
-                        headerActions={headerActions}
-                        emptyText="No projects assigned to this project type."
-                    />
-                </Col>
-            </Row>
+  const detailConfig = useMemo(() => {
+    const company = searchParams.get('company');
+    return {
+      ...PROJECT_TYPES_DETAIL_CONFIG,
+      fallbackUrl: company
+        ? `/project-management/project-types?company=${encodeURIComponent(company)}`
+        : '/project-management/project-types',
+    };
+  }, [searchParams]);
 
-            {/* Modals */}
-            <EditProjectTypeModal
-                show={editModal.open}
-                onHide={editModal.hide}
-                onSubmit={handleUpdateProjectType}
-                projectType={details}
-                submitting={submitting}
-            />
+  const actions = useMemo(() => [{ key: 'edit' }, { key: 'delete' }, { key: 'history' }], []);
 
-            <ProjectCreateModal
-                show={createProjectModal.open}
-                onHide={createProjectModal.hide}
-                onSave={handleCreateProject}
-                companyId={companyId || ''}
-                initialProjectType={projectTypeId ? String(projectTypeId) : ''}
-                initialProjectTypeName={details?.type_name || ''}
-                disableProjectType={true}
-                canCreateProjectType={canProjectType?.create}
-                submitting={submittingProject}
-            />
+  return (
+    <CrudDetailsPage
+      config={PROJECT_TYPES_CONFIG}
+      detailConfig={detailConfig}
+      api={projectTypeApi}
+      recordId={id}
+      actions={actions}
+      EditModal={ProjectTypeModal}
+      afterSections={({ record }) =>
+        record ? <AssignedProjectsSection projectTypeRecord={record} /> : null
+      }
+    />
+  );
+}
 
-            <ModuleActionModals recordActions={projectRecordActions} />
-        </PageAccessGuard>
-    );
-};
-
-export default ProjectTypeDetailsPage;
+export default function ProjectTypeDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Project Management"
+          title="Project Type Details"
+          message="Loading project type details..."
+        />
+      }
+    >
+      <ProjectTypeDetailContent />
+    </Suspense>
+  );
+}

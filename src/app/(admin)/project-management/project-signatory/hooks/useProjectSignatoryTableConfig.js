@@ -1,145 +1,99 @@
-import { useMemo } from "react";
-import { Badge, OverlayTrigger, Tooltip } from "react-bootstrap";
-import formatDateText from "@/utils/formatDateText";
+import { useMemo } from 'react';
+import { Badge, OverlayTrigger, Tooltip } from 'react-bootstrap';
+import { AppBadge, formatDateText } from '@/core';
 
-export const useProjectSignatoryTableConfig = ({
-    can,
-    onView,
-    onEdit,
-    onDelete,
-    onHistory,
-}) => {
-    const columns = useMemo(() => [
-        {
-            key: "name",
-            label: "Layer Name",
-            underlineOnHover: true,
-            render: (value) => (
-                <span className="fw-medium text-dark">
-                    {value || "—"}
-                </span>
-            ),
-        },
-        {
-            key: "project",
-            label: "Project Code",
-            render: (value) => (
-                <span className="font-monospace fs-13 text-secondary">
-                    {value || "—"}
-                </span>
-            ),
-        },
-        {
-            key: "project_name",
-            label: "Project Name",
-            render: (value) => (
-                <span className="text-muted">
-                    {value || "—"}
-                </span>
-            ),
-        },
-        {
-            key: "layer_number",
-            label: "Layer",
-            align: "center",
-            render: (val) => <Badge bg="primary" className="fs-6">Layer {val}</Badge>,
-        },
-        {
-            key: "signatories",
-            label: "Signatories",
-            render: (value) => {
-                if (!Array.isArray(value) || value.length === 0) {
-                    return <span className="text-muted">—</span>;
-                }
-                
-                const maxVisible = 2;
-                const visibleSigs = value.slice(0, maxVisible);
-                const extraSigs = value.slice(maxVisible);
+export const useProjectSignatoryTableConfig = () => {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'name',
+        label: 'Layer Name',
+        underlineOnHover: true,
+        render: (value) => <span className="fw-semibold text-dark">{value || '—'}</span>,
+      },
+      {
+        key: 'project',
+        label: 'Project Code',
+        render: (value) => (
+          <span className="font-monospace fs-13 text-secondary">{value || '—'}</span>
+        ),
+      },
+      {
+        key: 'project_name',
+        label: 'Project Name',
+        render: (value) => <span className="text-muted">{value || '—'}</span>,
+      },
+      {
+        key: 'layer_number',
+        label: 'Layer',
+        align: 'center',
+        render: (val) => (
+          <AppBadge variant="primary" size="sm">
+            Layer {val}
+          </AppBadge>
+        ),
+      },
+      {
+        key: 'signatories',
+        label: 'Signatories',
+        render: (value) => {
+          if (!Array.isArray(value) || value.length === 0) {
+            return <span className="text-muted">—</span>;
+          }
 
-                return (
-                    <div className="d-flex align-items-center gap-1 flex-wrap">
-                        {visibleSigs.map((sig) => (
-                            <Badge
-                                key={sig.employee_id || sig.id}
-                                bg="primary-subtle"
-                                className="text-primary border border-primary-subtle px-2 py-1 fs-11 fw-semibold"
-                            >
-                                {sig.employee_full_name || sig.name || sig.employee_id} ({sig.employee_id})
-                            </Badge>
+          const visible = value.slice(0, 2);
+          const extra = value.slice(2);
+
+          return (
+            <div className="d-flex align-items-center gap-1 flex-wrap">
+              {visible.map((sig) => (
+                <Badge
+                  key={sig.employee_id || sig.id}
+                  bg="primary-subtle"
+                  className="text-primary border border-primary-subtle px-2 py-1 fs-11 fw-semibold"
+                >
+                  {sig.employee_full_name || sig.name || sig.employee_id} ({sig.employee_id})
+                </Badge>
+              ))}
+              {extra.length > 0 && (
+                <OverlayTrigger
+                  placement="top"
+                  overlay={
+                    <Tooltip id="extra-project-signatories-tooltip">
+                      <div className="text-start p-1 fs-12">
+                        {extra.map((sig) => (
+                          <div key={sig.employee_id || sig.id} className="py-0.5">
+                            {sig.employee_full_name || sig.name || sig.employee_id} (
+                            {sig.employee_id})
+                          </div>
                         ))}
-                        {extraSigs.length > 0 && (
-                            <OverlayTrigger
-                                placement="top"
-                                overlay={
-                                    <Tooltip id="extra-signatories-tooltip">
-                                        <div className="text-start p-1 fs-12">
-                                            {extraSigs.map((sig) => (
-                                                <div key={sig.employee_id || sig.id} className="py-0.5">
-                                                    {sig.employee_full_name || sig.name || sig.employee_id} ({sig.employee_id})
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </Tooltip>
-                                }
-                            >
-                                <Badge
-                                    bg="secondary-subtle"
-                                    className="text-secondary border border-secondary-subtle px-2 py-1 fs-11 fw-semibold cursor-pointer"
-                                >
-                                    +{extraSigs.length} more
-                                </Badge>
-                            </OverlayTrigger>
-                        )}
-                    </div>
-                );
-            },
+                      </div>
+                    </Tooltip>
+                  }
+                >
+                  <Badge
+                    bg="secondary-subtle"
+                    className="text-secondary border border-secondary-subtle px-2 py-1 fs-11 fw-semibold cursor-pointer"
+                  >
+                    +{extra.length} more
+                  </Badge>
+                </OverlayTrigger>
+              )}
+            </div>
+          );
         },
-        {
-            key: "created_at",
-            label: "Created At",
-            align: "center",
-            render: formatDateText,
-        },
-    ], []);
+      },
+      {
+        key: 'created_at',
+        label: 'Created At',
+        align: 'center',
+        render: formatDateText,
+      },
+    ],
+    []
+  );
 
-    const actions = useMemo(() => [
-        {
-            key: "view",
-            label: "View Details",
-            icon: "solar:eye-broken",
-            variant: "soft-info",
-            visible: can.view,
-            onClick: onView,
-        },
-        {
-            key: "edit",
-            label: "Edit",
-            icon: "solar:pen-2-broken",
-            variant: "soft-warning",
-            visible: can.update,
-            onClick: onEdit,
-        },
-        {
-            key: "delete",
-            label: "Delete",
-            icon: "solar:trash-bin-trash-broken",
-            variant: "soft-danger",
-            visible: can.delete,
-            onClick: onDelete,
-        },
-        {
-            key: "history",
-            label: "View History",
-            icon: "solar:history-broken",
-            variant: "soft-secondary",
-            visible: can.auditView,
-            onClick: onHistory,
-        },
-    ], [can, onView, onEdit, onDelete, onHistory]);
-
-    return {
-        columns,
-        actions,
-    };
+  return { columns };
 };
 
+export default useProjectSignatoryTableConfig;

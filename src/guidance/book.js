@@ -268,9 +268,13 @@ export const BOOK = {
       color: '#2563eb',
       chapters: [
         'work-type',
+        'work-type/detail',
         'work-breakdown',
+        'work-breakdown/detail',
         'project-types',
+        'project-types/detail',
         'project',
+        'project/detail',
         'project-works',
         'project-signatory',
         'boq-management',

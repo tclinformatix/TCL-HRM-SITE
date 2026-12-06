@@ -179,6 +179,16 @@ export const GUIDE_LOADERS = {
   'asset-work-log/detail': () => import('./content/asset/asset-work-log.detail.guide.js'),
   'asset-maintenance-plan': () => import('./content/asset/asset-maintenance-plan.guide.js'),
   'asset-maintenance-plan/detail': () => import('./content/asset/asset-maintenance-plan.detail.guide.js'),
+  'project-types': () => import('./content/project/project-types.guide.js'),
+  'project-types/detail': () => import('./content/project/project-types.detail.guide.js'),
+  'work-type': () => import('./content/project/work-type.guide.js'),
+  'work-type/detail': () => import('./content/project/work-type.detail.guide.js'),
+  'work-breakdown': () => import('./content/project/work-breakdown.guide.js'),
+  'work-breakdown/detail': () => import('./content/project/work-breakdown.detail.guide.js'),
+  'project-works': () => import('./content/project/project-works.guide.js'),
+  'project-signatory': () => import('./content/project/project-signatory.guide.js'),
+  project: () => import('./content/project/project.guide.js'),
+  'project/detail': () => import('./content/project/project.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))
