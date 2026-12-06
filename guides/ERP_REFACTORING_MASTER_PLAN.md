@@ -2,6 +2,7 @@
 
 > **STATUS:** Authoritative Planning Blueprint (Verified Against Both Frontend `TCL-HRM-SITE` & Live ERP Backend `TCL-NEXORA-ERP-API` `sifat_erp`)  
 > **COMPANION GUIDES:**
+> - [ERP_REFACTORING_PHASED_ROADMAP.md](./ERP_REFACTORING_PHASED_ROADMAP.md) — **Phases 0–8 PR-by-PR execution plan & live progress tracker (Phase 0 ✅ Completed).**
 > - [MODULE_REFACTORING_GUIDE.md](./MODULE_REFACTORING_GUIDE.md) — Core `@/core` standards established during HRM refactoring (88 refactored HRM modules).
 > - [ERP_MODULE_REFACTORING_PLAYBOOK.md](./ERP_MODULE_REFACTORING_PLAYBOOK.md) — Hands-on menu/module-wise execution recipes, before/after code templates, backend flag cookbooks, and session sign-off checklist.
 >
