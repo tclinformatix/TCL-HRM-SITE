@@ -1,73 +1,73 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalActions from '@/components/modals/ModalActions'
-import { showToast } from '@/utils/toast'
+import { useEffect, useMemo } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { CrudModal, RHFDropdown, zodResolver } from '@/core';
+import { qcApi } from '../utils/qcApi';
+import { QC_CREATE_SCHEMA } from '../config/form.config';
 
-const CreateQcModal = ({
+export function CreateQcModal({
   show,
   onHide,
   onSubmit,
+  companyId = '',
   grnOptions = [],
   submitting = false,
   initialGrnId = '',
-}) => {
-  const [grnId, setGrnId] = useState('')
+  guideId,
+}) {
+  const defaultValues = useMemo(
+    () => ({
+      grn_id: initialGrnId ? String(initialGrnId) : '',
+    }),
+    [initialGrnId]
+  );
 
-  // Sync initial values and reset when modal shows
+  const form = useForm({
+    resolver: zodResolver(QC_CREATE_SCHEMA),
+    defaultValues,
+  });
+
   useEffect(() => {
     if (show) {
-      setGrnId(initialGrnId || '')
+      form.reset(defaultValues);
     }
-  }, [show, initialGrnId])
+  }, [show, defaultValues, form]);
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-
-    if (!grnId) {
-      showToast('Please select a Goods Receipt Note (GRN).', 'warning')
-      return
-    }
-
-    onSubmit(grnId)
-  }
+  const handleFormSubmit = async (values) => {
+    const arg = companyId ? { grn_id: values.grn_id } : values.grn_id;
+    await onSubmit(arg, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="md">
-      <Modal.Header closeButton className="border-bottom py-2.5">
-        <Modal.Title className="fs-16 fw-semibold text-dark">Create QC Inspection</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body className="p-3">
-          <Row className="g-3">
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                label="Goods Receipt Note (GRN)"
-                required
-                options={grnOptions}
-                value={grnId}
-                onChange={(e) => setGrnId(e.target.value)}
-                placeholder="Select GRN"
-                showIcon={false}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="border-top py-2.5">
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel="Create Inspection"
-            primaryLoading={submitting}
-            primaryDisabled={submitting || !grnId}
+    <CrudModal
+      show={show}
+      onHide={() => !submitting && onHide?.()}
+      title="Create QC Inspection"
+      size="md"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Create Inspection"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <Col xs={12}>
+          <RHFDropdown
+            name="grn_id"
+            type="erp_inv_qc_grn"
+            utilsApi={qcApi.getUtils}
+            companyId={companyId}
+            options={!companyId && grnOptions.length > 0 ? grnOptions : null}
+            label="Goods Receipt Note (GRN)"
+            required
+            placeholder="Select GRN"
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
 
-export default CreateQcModal
+export default CreateQcModal;

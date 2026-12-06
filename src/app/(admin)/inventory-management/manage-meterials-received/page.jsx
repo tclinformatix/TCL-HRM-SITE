@@ -1,503 +1,289 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { toPositiveInt } from '@/utils/query'
-import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useModal } from '@/hooks/useModalView'
-import { grnApi, grnBulkApi, GRN_BULK_SPECS } from './utils/grnApi'
-import GrnFilters from './components/GrnFilters'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import BulkUploadModal from '@/components/bulk/BulkUploadModal'
-import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
-import useBulkJobFocus from '@/hooks/useBulkJobFocus'
-import BulkSubmitModal from '@/components/bulk/BulkSubmitModal'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { useGrnTableConfig } from './hooks/useGrnTableConfig'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import { showToast } from '@/utils/toast'
-import { openPdfPreview } from '@/utils/openPdfPreview'
-import useOpt from '@/hooks/useOpt'
-import CreateGrnModal from './modals/CreateGrnModal'
-import CreateGeneralGrnModal from './modals/CreateGeneralGrnModal'
+import { Suspense, useCallback, useMemo, useState } from 'react';
+import { Form } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
+import {
+  AppButton,
+  CrudListPage,
+  RichActionDropdown,
+  applyServerErrors,
+  showToast,
+  useCrudList,
+  useModal,
+} from '@/core';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
+import BulkSubmitModal from '@/components/bulk/BulkSubmitModal';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import useBulkJobFocus from '@/hooks/useBulkJobFocus';
+import useRowSelection from '@/hooks/useRowSelection';
+import { openPdfPreview } from '@/utils/openPdfPreview';
+import { GRN_BULK_SPECS, grnApi, grnBulkApi } from './utils/grnApi';
+import { MANAGE_METERIALS_RECEIVED_CONFIG } from './config/module.config';
+import { useGrnTableConfig } from './hooks/useGrnTableConfig';
+import CreateGrnModal from './modals/CreateGrnModal';
+import CreateGeneralGrnModal from './modals/CreateGeneralGrnModal';
 
-const GrnPage = () => {
-  const [apiError, setApiError] = useState(null)
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
+function GrnListContent() {
+  const router = useRouter();
+  const crud = useCrudList(MANAGE_METERIALS_RECEIVED_CONFIG, grnApi, {
+    extraFilterKeys: ['challan'],
+  });
+  const { columns: baseColumns } = useGrnTableConfig();
 
-  const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'export',
-    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json', 'bulk-submit'
-  ])
+  const createPoModal = useModal();
+  const createGeneralModal = useModal();
+  const bulkSubmitModal = useModal();
+  const bulkJobFocus = useBulkJobFocus();
 
-  // URL States
-  const status = searchParams.get('status') || ''
-  const purchaseOrder = searchParams.get('purchase_order') || ''
-  const requisition = searchParams.get('requisition') || ''
-  const warehouse = searchParams.get('warehouse') || ''
-  const supplier = searchParams.get('supplier') || ''
-  const challan = searchParams.get('challan') || ''
-  const dateFrom = searchParams.get('date_from') || ''
-  const dateTo = searchParams.get('date_to') || ''
-  const isReversed = searchParams.get('is_reversed') || ''
-  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
-  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
-  const searchTextFromUrl = searchParams.get('search') || ''
+  const [submitting, setSubmitting] = useState(false);
 
-  // Data States
-  const [companies, setCompanies] = useState([])
-  const [company, setCompany] = useState('')
-  const [grnList, setGrnList] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [initLoading, setInitLoading] = useState(true)
+  // Selection for bulk-submitting DRAFT GRNs
+  const isDraft = useCallback(
+    (row) => String(row?.status || '').toUpperCase() === 'DRAFT',
+    []
+  );
+  const selection = useRowSelection(crud.records, isDraft);
 
-  // Filter Dropdowns
-  const [grnStatuses, setGrnStatuses] = useState({})
-  const [warehouses, setWarehouses] = useState([])
-  const [currencies, setCurrencies] = useState([])
-  const [baseCurrencyId, setBaseCurrencyId] = useState(null)
-  const [searchText, setSearchText] = useState(searchTextFromUrl)
+  const columns = useMemo(() => {
+    if (!selection.active) return baseColumns;
+    return [
+      {
+        key: 'checkbox',
+        label: (
+          <Form.Check
+            type="checkbox"
+            checked={selection.isAllSelected}
+            onChange={(e) => selection.selectAll(e.target.checked)}
+            className="mb-0"
+          />
+        ),
+        width: 40,
+        render: (_, record) =>
+          isDraft(record) ? (
+            <Form.Check
+              type="checkbox"
+              checked={selection.selectedIds.includes(record.id)}
+              onChange={(e) => selection.selectRow(record.id, e.target.checked)}
+              onClick={(e) => e.stopPropagation()}
+              className="mb-0"
+            />
+          ) : (
+            <span className="text-muted">—</span>
+          ),
+      },
+      ...baseColumns,
+    ];
+  }, [baseColumns, selection, isDraft]);
 
-  const [selectedGrn, setSelectedGrn] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [exportingId, setExportingId] = useState(null)
-
-  // Modals
-  const createModal = useModal()
-  const createGeneralModal = useModal()
-  const deleteConfirmModal = useModal()
-  const modelHistoryModal = useModal()
-  const recordHistoryModal = useModal()
-  const bulkUploadModal = useModal()
-  const bulkHistoryModal = useModal()
-  // A multi-supplier receipt file usually fails a few rows, not the whole upload,
-  // so the review stage can hand those rows straight to the fix form.
-  const [fixJobId, setFixJobId] = useState(null)
-  // `?bulk_job=` opens the history straight on one job (Nexora AI links to it).
-  const bulkJobFocus = useBulkJobFocus()
-  const bulkSubmitModal = useModal()
-
-  // Selection, for bulk submit. Only DRAFT receipts can be submitted, so the
-  // checkbox is suppressed on anything else and the selection is filtered again
-  // before the modal opens.
-  const [selectedIds, setSelectedIds] = useState([])
-  const [isSelectionMode, setIsSelectionMode] = useState(false)
-
-  const fetchGrnList = useCallback(async (companyId, pageNum, size, filters = {}) => {
-    if (!companyId) return
-    setTableLoading(true)
-    try {
-      const data = await grnApi.list(companyId, size, pageNum, filters)
-      // A GRN has either a purchase_order or a requisition, never both, so the "PO /
-      // Requisition No" column can key off `po_no` alone once it falls back here —
-      // this also makes the column's copy-to-clipboard button copy the right number
-      // for a requisition-sourced receipt instead of copying nothing.
-      setGrnList((data.results || []).map((row) => ({ ...row, po_no: row.po_no || row.requisition_no })))
-      setPagination({
-        currentPage: data.pagination?.current_page ?? 1,
-        totalPage: data.pagination?.total_pages ?? 1,
-        previousPage: data.pagination?.has_previous ? pageNum - 1 : null,
-        nextPage: data.pagination?.has_next ? pageNum + 1 : null,
-        totalRecords: data.pagination?.total_count ?? 0,
-      })
-    } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to fetch Materials Received records.', 'danger')
-      }
-    } finally {
-      setTableLoading(false)
-    }
-  }, [])
-
-  const loadOptions = useCallback(async (companyId) => {
-    if (!companyId) {
-      setGrnStatuses({})
-      setWarehouses([])
-      setCurrencies([])
-      return
-    }
-
-    try {
-      const utils = await grnApi.getUtils(companyId)
-      setGrnStatuses(utils?.goods_receipt_note_status || {})
-      setWarehouses(Array.isArray(utils?.warehouse) ? utils.warehouse : [])
-      setCurrencies(Array.isArray(utils?.currency) ? utils.currency : [])
-      setBaseCurrencyId(utils?.base_currency_id ?? null)
-    } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to load options.', 'danger')
-      }
-    }
-  }, [])
-
-  // Load companies and initial state
-  useEffect(() => {
-    ; (async () => {
-      try {
-        const data = await grnApi.getUtils()
-        const companyList = data.companies || []
-        setCompanies(companyList)
-
-        if (companyList.length > 0) {
-          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
-          let targetCompanyId = urlCompanyId
-
-          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-            targetCompanyId = companyList[0].id.toString()
-          }
-
-          setCompany(targetCompanyId)
-          await loadOptions(targetCompanyId)
-
-          if (!urlCompanyId) {
-            patchUrl('company', targetCompanyId)
-          }
-        }
-      } catch (err) {
-        if (err.status === 404 || err.status === 500) {
-          setApiError(err)
-        } else {
-          showToast(err.message || 'Failed to load companies.', 'danger')
-        }
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, [])
-
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (status) filters.status = status
-    if (purchaseOrder) filters.purchase_order = purchaseOrder
-    if (requisition) filters.requisition = requisition
-    if (warehouse) filters.warehouse = warehouse
-    if (supplier) filters.supplier = supplier
-    if (challan) filters.challan = challan
-    if (dateFrom) filters.date_from = dateFrom
-    if (dateTo) filters.date_to = dateTo
-    if (isReversed) filters.is_reversed = isReversed
-    if (searchTextFromUrl) filters.search = searchTextFromUrl
-    return filters
-  }, [status, purchaseOrder, requisition, warehouse, supplier, challan, dateFrom, dateTo, isReversed, searchTextFromUrl])
-
-  // Fetch list with debouncing when parameters change
-  useEffect(() => {
-    if (!company || initLoading) return
-
-    const debounce = setTimeout(() => {
-      fetchGrnList(company, page, pageSize, activeFilters)
-    }, 350)
-
-    return () => clearTimeout(debounce)
-  }, [company, page, pageSize, activeFilters, fetchGrnList, initLoading])
-
-  // Sync Search state with URL with debounce
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
-
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      setGrnList([])
-      setPagination(EMPTY_PAGINATION)
-      setSearchText('')
-      await loadOptions(id)
-      patchUrl({ company: id }, ['status', 'purchase_order', 'requisition', 'warehouse', 'supplier', 'challan', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
-    },
-    [patchUrl, loadOptions],
-  )
-
-  const handleFilterChange = useCallback(
-    (key, value) => {
-      patchUrl({ [key]: value, page: '1' })
-    },
-    [patchUrl],
-  )
-
-  const handleResetFilter = useCallback(async () => {
-    setSearchText('')
-    patchUrl({}, ['status', 'purchase_order', 'requisition', 'warehouse', 'supplier', 'challan', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
-  }, [patchUrl])
-
-  // Form Submission for Create GRN
-  const handleCreateGrn = async (data) => {
-    setSubmitting(true)
-    try {
-      const res = await grnApi.create(data)
-      const grnData = res?.data || res
-      showToast('Materials Received record created successfully.', 'success')
-      createModal.hide()
-      if (grnData && grnData.id) {
-        router.push(`/inventory-management/manage-meterials-received/${grnData.id}?company=${company}`)
-      } else {
-        fetchGrnList(company, page, pageSize, activeFilters)
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to create Materials Received record.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Form Submission for Receive General Items from Requisition
-  const handleCreateFromRequisition = async (data) => {
-    setSubmitting(true)
-    try {
-      const res = await grnApi.createFromRequisition(data)
-      const grnData = res?.data || res
-      showToast('General items receipt created successfully.', 'success')
-      createGeneralModal.hide()
-      if (grnData && grnData.id) {
-        router.push(`/inventory-management/manage-meterials-received/${grnData.id}?company=${company}`)
-      } else {
-        fetchGrnList(company, page, pageSize, activeFilters)
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to create general items receipt.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Delete GRN confirmation
-  const handleDeleteGrn = async () => {
-    if (!selectedGrn?.id) return
-    setSubmitting(true)
-    try {
-      await grnApi.delete(selectedGrn.id)
-      showToast('Materials Received record deleted successfully.', 'success')
-      deleteConfirmModal.hide()
-      setSelectedGrn(null)
-      fetchGrnList(company, page, pageSize, activeFilters)
-    } catch (err) {
-      showToast(err.message || 'Failed to delete record.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Open the receipt PDF in a new tab, via the same proxy the details page uses
-  // so the tab has a real URL and the download keeps the backend's filename.
   const handleExportPdf = useCallback((row) => {
-    if (!row?.id) return
-    setExportingId(row.id)
+    if (!row?.id) return;
     try {
-      openPdfPreview({ source: grnApi.pdfPreviewSource, id: row.id })
-      showToast('Materials Received receipt opened in a new tab.', 'success')
+      openPdfPreview({ source: grnApi.pdfPreviewSource, id: row.id });
+      showToast('Materials Received receipt opened in a new tab.', 'success');
     } catch (err) {
-      showToast(err.message || 'Failed to export the receipt to PDF.', 'danger')
-    } finally {
-      setExportingId(null)
+      showToast(err?.message || 'Failed to export the receipt to PDF.', 'danger');
     }
-  }, [])
+  }, []);
 
-  // Options arrays constructed via useOpt or useMemo
-  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const handleCreatePo = async (payload, form) => {
+    setSubmitting(true);
+    try {
+      const res = await grnApi.create(payload);
+      const grnData = res?.data || res;
+      showToast('Materials Received record created successfully.', 'success');
+      createPoModal.hide();
+      if (grnData?.id) {
+        const companyQs = crud.company ? `?company_id=${crud.company}` : '';
+        router.push(`/inventory-management/manage-meterials-received/${grnData.id}${companyQs}`);
+      } else {
+        crud.refetch();
+      }
+    } catch (err) {
+      const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+      if (!mapped) {
+        showToast(err?.message || 'Failed to create Materials Received record.', 'danger');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-  const statusOptions = useMemo(() => {
-    return Object.entries(grnStatuses || {}).map(([key, value]) => ({
-      value: key,
-      label: value,
-    }))
-  }, [grnStatuses])
+  const handleCreateFromRequisition = async (payload, form) => {
+    setSubmitting(true);
+    try {
+      const res = await grnApi.createFromRequisition(payload);
+      const grnData = res?.data || res;
+      showToast('General items receipt created successfully.', 'success');
+      createGeneralModal.hide();
+      if (grnData?.id) {
+        const companyQs = crud.company ? `?company_id=${crud.company}` : '';
+        router.push(`/inventory-management/manage-meterials-received/${grnData.id}${companyQs}`);
+      } else {
+        crud.refetch();
+      }
+    } catch (err) {
+      const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+      if (!mapped) {
+        showToast(err?.message || 'Failed to create general items receipt.', 'danger');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-  const warehouseOptions = useMemo(() => {
-    return warehouses.map((w) => ({
-      value: w.id,
-      label: `${w.code || ''} - ${w.name || ''}`,
-    }))
-  }, [warehouses])
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      {
+        key: 'delete',
+        visibleWhen: (row) => String(row?.status || '').toUpperCase() === 'DRAFT',
+      },
+      {
+        key: 'exportPdf',
+        label: 'Receipt PDF',
+        title: 'Download Receipt PDF',
+        icon: 'solar:file-download-broken',
+        variant: 'soft-success',
+        visible: Boolean(crud.can?.export),
+        onClick: handleExportPdf,
+      },
+      { key: 'history' },
+    ],
+    [crud.can?.export, handleExportPdf]
+  );
 
-  const currencyOptions = useMemo(() => {
-    return currencies.map((cur) => ({
-      value: cur.id,
-      label: `${cur.code} - ${cur.name}`,
-    }))
-  }, [currencies])
+  const challanExtraFilter = useMemo(
+    () => (
+      <Form.Group className="h-100 w-100 d-flex flex-column">
+        <Form.Label className="fs-12 text-muted mb-1">Challan No</Form.Label>
+        <Form.Control
+          type="text"
+          className="form-control-md"
+          style={{ height: 42 }}
+          value={crud.filterValues?.challan || ''}
+          onChange={(e) => crud.handleFilterChange('challan', e.target.value)}
+          placeholder="Exact challan / invoice no"
+          disabled={!crud.company}
+        />
+      </Form.Group>
+    ),
+    [crud]
+  );
 
-  // ── Bulk submit selection ────────────────────────────────────────────────
-  const isDraft = useCallback((row) => String(row?.status || '').toUpperCase() === 'DRAFT', [])
-  const selectableRows = useMemo(() => grnList.filter(isDraft), [grnList, isDraft])
+  const extraCreateAction = useMemo(() => {
+    if (!crud.can?.create) return null;
+    return (
+      <RichActionDropdown
+        id="grn-create-dropdown"
+        label="Create Materials Received"
+        icon="solar:add-circle-broken"
+        variant="primary"
+        disabled={!crud.company}
+        title={!crud.company ? 'Select a company first' : undefined}
+        items={[
+          {
+            label: 'From Purchase Order',
+            subtitle: 'Receive against an approved purchase order',
+            icon: 'solar:document-text-broken',
+            iconVariant: 'primary',
+            onClick: createPoModal.show,
+            visible: Boolean(crud.can?.create),
+          },
+          {
+            label: 'General Items from Requisition',
+            subtitle: 'Receive non-budget requisition items into stock',
+            icon: 'solar:box-broken',
+            iconVariant: 'info',
+            onClick: createGeneralModal.show,
+            visible: Boolean(crud.can?.create),
+          },
+        ]}
+      />
+    );
+  }, [crud.can?.create, crud.company, createPoModal.show, createGeneralModal.show]);
 
-  const handleSelectRow = useCallback((id, checked) => {
-    setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((value) => value !== id)))
-  }, [])
-
-  const handleSelectAll = useCallback((checked) => {
-    setSelectedIds(checked ? selectableRows.map((row) => row.id) : [])
-  }, [selectableRows])
-
-  const handleToggleSelectionMode = useCallback(() => {
-    setIsSelectionMode((prev) => !prev)
-    setSelectedIds([])
-  }, [])
-
-  // Drop ids that scrolled off the page or stopped being drafts.
-  const validSelectedIds = useMemo(
-    () => selectedIds.filter((id) => selectableRows.some((row) => row.id === id)),
-    [selectedIds, selectableRows],
-  )
-
-  const { columns, actions, searchPlaceholder } = useGrnTableConfig({
-    onView: (row) => {
-      router.push(`/inventory-management/manage-meterials-received/${row.id}?company=${company}`)
-    },
-    onHistory: (row) => {
-      setSelectedGrn(row)
-      recordHistoryModal.show()
-    },
-    onDelete: (row) => {
-      setSelectedGrn(row)
-      deleteConfirmModal.show()
-    },
-    onExportPdf: handleExportPdf,
-    canExport: can.export,
-    exportingId,
-    selectedIds,
-    onSelectRow: handleSelectRow,
-    isAllSelected: selectableRows.length > 0 && validSelectedIds.length === selectableRows.length,
-    onSelectAll: handleSelectAll,
-    isSelectable: isDraft,
-  })
-
-  const filteredColumns = useMemo(
-    () => (isSelectionMode ? columns : columns.filter((column) => column.key !== 'checkbox')),
-    [columns, isSelectionMode],
-  )
-
-  const refreshList = useCallback(() => {
-    fetchGrnList(company, page, pageSize, activeFilters)
-  }, [fetchGrnList, company, page, pageSize, activeFilters])
+  const bulkConfig = useMemo(
+    () => ({
+      api: grnBulkApi,
+      title: 'Bulk Upload Goods Receipts',
+      historyTitle: 'Goods Receipt Bulk Upload History',
+      extraItems: crud.can?.bulkSubmit
+        ? [
+            {
+              label: selection.validIds.length
+                ? `Submit Selected (${selection.validIds.length})`
+                : 'Bulk Submit Drafts',
+              subtitle: selection.validIds.length
+                ? `Submit ${selection.validIds.length} draft receipt${
+                    selection.validIds.length === 1 ? '' : 's'
+                  } for approval`
+                : 'Select draft receipts from the table first',
+              icon: 'solar:file-send-broken',
+              iconVariant: 'success',
+              disabled: !selection.validIds.length,
+              onClick: bulkSubmitModal.show,
+            },
+          ]
+        : [],
+    }),
+    [crud.can?.bulkSubmit, selection.validIds.length, bulkSubmitModal.show]
+  );
 
   return (
-    <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Inventory Management"
-        title="Materials Received"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
-        <PageTitle title="Materials Received Management" />
-      <Row>
-        <Col xl={12}>
-          <GrnFilters
-            companyOptions={companyOptions}
-            company={company}
-            onCompanyChange={handleCompanyChange}
-            statusOptions={statusOptions}
-            warehouseOptions={warehouseOptions}
-            filters={{
-              status,
-              purchase_order: purchaseOrder,
-              requisition,
-              warehouse,
-              supplier,
-              challan,
-              date_from: dateFrom,
-              date_to: dateTo,
-              is_reversed: isReversed,
-            }}
-            onFilterChange={handleFilterChange}
-            onClearFilters={handleResetFilter}
-            canCreate={can.create}
-            onCreateClick={createModal.show}
-            onCreateGeneralClick={createGeneralModal.show}
-            canAuditViewModel={can.auditViewModel}
-            onOpenHistory={modelHistoryModal.show}
-            can={can}
-            onBulkUpload={bulkUploadModal.show}
-            onBulkHistory={bulkHistoryModal.show}
-            onBulkSubmit={bulkSubmitModal.show}
-            selectedCount={validSelectedIds.length}
-          />
-
-          <SmartTableSection
-            data={grnList}
-            columns={filteredColumns}
-            actions={actions}
-            can={can}
-            searchPlaceholder={searchPlaceholder}
-            pagination={pagination}
-            tableLoading={tableLoading}
-            searchText={searchText}
-            onSearchChange={setSearchText}
-            pageSize={pageSize}
-            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-            onPageChange={(p) => patchUrl({ page: String(p) })}
-            company={company}
-            onRowClick={(row) => router.push(`/inventory-management/manage-meterials-received/${row.id}?company=${company}`)}
-            emptyText="No Materials Received Records Found."
-            selectCompanyText="Select A Company To Load Materials Received Records."
-            searchActions={
-              company && can.bulkSubmit ? (
-                <AppButton
-                  variant={isSelectionMode ? 'danger' : 'outline-primary'}
-                  size="sm"
-                  onClick={handleToggleSelectionMode}
-                  style={{ height: 32 }}
-                  className="d-inline-flex align-items-center gap-1">
-                  <IconifyIcon
-                    icon={isSelectionMode ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'}
-                    className="fs-16" />
-                  {isSelectionMode ? 'Cancel Selection' : 'Select Drafts'}
-                </AppButton>
-              ) : null
-            }
-            bulkActionsSection={
-              isSelectionMode ? (
-                <div className="d-flex align-items-center gap-2 flex-wrap">
-                  <span className="fs-13 text-muted">
-                    {validSelectedIds.length} draft{validSelectedIds.length === 1 ? '' : 's'} selected
-                  </span>
-                  <AppButton
-                    variant="success"
-                    size="sm"
-                    onClick={bulkSubmitModal.show}
-                    disabled={!validSelectedIds.length}
-                    className="d-inline-flex align-items-center gap-1"
-                    style={{ height: 32 }}>
-                    <IconifyIcon icon="solar:file-send-broken" className="fs-16" />
-                    Submit for Approval
-                  </AppButton>
-                </div>
-              ) : null
-            }
-          />
-        </Col>
-      </Row>
-
+    <CrudListPage
+      config={MANAGE_METERIALS_RECEIVED_CONFIG}
+      crud={crud}
+      columns={columns}
+      actions={actions}
+      extraFilters={challanExtraFilter}
+      extraActions={extraCreateAction}
+      bulkUpload={bulkConfig}
+      titleIcon="solar:box-broken"
+      tableTitle="All Materials Received"
+      tableProps={{
+        rowClassName: 'entity-list-row cursor-pointer',
+        selectCompanyText: 'Select A Company To Load Materials Received Records.',
+        searchActions:
+          crud.company && crud.can?.bulkSubmit ? (
+            <AppButton
+              variant={selection.active ? 'danger' : 'outline-primary'}
+              size="sm"
+              onClick={selection.toggle}
+              icon={
+                selection.active
+                  ? 'solar:close-circle-broken'
+                  : 'solar:checklist-minimalistic-broken'
+              }
+              style={{ height: 32 }}
+            >
+              {selection.active ? 'Cancel Selection' : 'Select Drafts'}
+            </AppButton>
+          ) : null,
+        bulkActionsSection: selection.active ? (
+          <div className="d-flex align-items-center gap-2 flex-wrap">
+            <span className="fs-13 text-muted">
+              {selection.validIds.length} draft{selection.validIds.length === 1 ? '' : 's'} selected
+            </span>
+            <AppButton
+              variant="success"
+              size="sm"
+              onClick={bulkSubmitModal.show}
+              disabled={!selection.validIds.length}
+              icon="solar:file-send-broken"
+              style={{ height: 32 }}
+            >
+              Submit for Approval
+            </AppButton>
+          </div>
+        ) : null,
+      }}
+    >
       <CreateGrnModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        onSubmit={handleCreateGrn}
-        companyId={company}
-        warehouseOptions={warehouseOptions}
-        currencyOptions={currencyOptions}
-        baseCurrencyId={baseCurrencyId}
+        show={createPoModal.open}
+        onHide={createPoModal.hide}
+        onSubmit={handleCreatePo}
+        companyId={crud.company}
         submitting={submitting}
       />
 
@@ -505,88 +291,53 @@ const GrnPage = () => {
         show={createGeneralModal.open}
         onHide={createGeneralModal.hide}
         onSubmit={handleCreateFromRequisition}
-        companyId={company}
+        companyId={crud.company}
         submitting={submitting}
       />
 
-      <BulkUploadModal
-        show={bulkUploadModal.open}
-        onHide={bulkUploadModal.hide}
-        api={grnBulkApi}
-        company={company}
-        title="Bulk Upload Goods Receipts"
-        onCompleted={refreshList}
-        onFixRows={(job) => {
-          bulkUploadModal.hide()
-          setFixJobId(job?.id ? String(job.id) : null)
-        }}
-      />
-
-      <BulkJobHistoryModal
-        show={bulkHistoryModal.open || Boolean(bulkJobFocus.jobId) || Boolean(fixJobId)}
-        onHide={() => {
-          bulkHistoryModal.hide()
-          bulkJobFocus.clear()
-          setFixJobId(null)
-        }}
-        focusJobId={fixJobId || bulkJobFocus.jobId}
-        api={grnBulkApi}
-        company={company}
-        title="Goods Receipt Bulk Upload History"
-        onCompleted={refreshList}
-      />
-
-      {/* Either spec key works here — submission is source-independent and both
-          specs expose the same submittable set. */}
       <BulkSubmitModal
         show={bulkSubmitModal.open}
         onHide={bulkSubmitModal.hide}
         api={grnBulkApi}
-        company={company}
+        company={crud.company}
         spec={GRN_BULK_SPECS.purchaseOrder}
-        ids={validSelectedIds}
+        ids={selection.validIds}
         documentLabel="goods receipt"
         title="Submit Goods Receipts for Approval"
         onCompleted={() => {
-          setSelectedIds([])
-          setIsSelectionMode(false)
-          refreshList()
+          selection.clear();
+          if (selection.active) selection.toggle();
+          crud.refetch();
         }}
       />
 
-      <ActionConfirmModal
-        show={deleteConfirmModal.open}
-        onHide={() => {
-          deleteConfirmModal.hide()
-          setSelectedGrn(null)
-        }}
-        onConfirm={handleDeleteGrn}
-        actionName="Delete"
-        variant="danger"
-        icon="solar:trash-bin-trash-broken"
-        message="Are you sure you want to delete this Materials Received record?"
-        itemName={selectedGrn?.grn_no}
-        submitting={submitting}
-      />
-
-      <HistoryViewModal
-        show={modelHistoryModal.open}
-        onHide={modelHistoryModal.hide}
-        fetchData={grnApi.getModelHistory}
-      />
-
-      <RecordHistoryModal
-        show={recordHistoryModal.open}
-        onHide={() => {
-          recordHistoryModal.hide()
-          setSelectedGrn(null)
-        }}
-        fetchData={() => grnApi.getHistory(selectedGrn?.id)}
-        modelName={`Materials Received: ${selectedGrn?.grn_no}`}
-      />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+      {bulkJobFocus.jobId && (
+        <BulkJobHistoryModal
+          show={Boolean(bulkJobFocus.jobId)}
+          onHide={bulkJobFocus.clear}
+          focusJobId={bulkJobFocus.jobId}
+          api={grnBulkApi}
+          company={crud.company}
+          title="Goods Receipt Bulk Upload History"
+          onCompleted={crud.refetch}
+        />
+      )}
+    </CrudListPage>
+  );
 }
 
-export default GrnPage
+export default function GrnPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Inventory Management"
+          title="Materials Received Management"
+          message="Loading materials received records…"
+        />
+      }
+    >
+      <GrnListContent />
+    </Suspense>
+  );
+}

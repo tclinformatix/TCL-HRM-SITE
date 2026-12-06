@@ -211,6 +211,18 @@ export const GUIDE_LOADERS = {
   'warehouse-management': () => import('./content/inventory/warehouse-management.guide.js'),
   'warehouse-management/detail': () =>
     import('./content/inventory/warehouse-management.detail.guide.js'),
+  'opening-stock': () => import('./content/inventory/opening-stock.guide.js'),
+  'opening-stock/detail': () => import('./content/inventory/opening-stock.detail.guide.js'),
+  'manage-meterials-received': () =>
+    import('./content/inventory/manage-meterials-received.guide.js'),
+  'manage-meterials-received/detail': () =>
+    import('./content/inventory/manage-meterials-received.detail.guide.js'),
+  'qc-inspection': () => import('./content/inventory/qc-inspection.guide.js'),
+  'qc-inspection/detail': () => import('./content/inventory/qc-inspection.detail.guide.js'),
+  'debit-note': () => import('./content/inventory/debit-note.guide.js'),
+  'debit-note/detail': () => import('./content/inventory/debit-note.detail.guide.js'),
+  'material-issue': () => import('./content/inventory/material-issue.guide.js'),
+  'material-issue/detail': () => import('./content/inventory/material-issue.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

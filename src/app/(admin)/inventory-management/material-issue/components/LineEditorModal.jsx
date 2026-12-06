@@ -1,420 +1,346 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalActions from '@/components/modals/ModalActions'
-import { materialIssueApi } from '../utils/materialIssueApi'
-import { showToast } from '@/utils/toast'
-import useOpt from '@/hooks/useOpt'
+import { useEffect, useMemo, useState } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import {
+  CrudModal,
+  FEATURE_KEYS,
+  RHFDropdown,
+  RHFNumberInput,
+  RHFTextInput,
+  RHFTextarea,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { materialIssueApi } from '../utils/materialIssueApi';
+import { MATERIAL_ISSUE_LINE_SCHEMA } from '../config/form.config';
 
-const LineEditorModal = ({
+export function LineEditorModal({
   show,
   onHide,
   onSubmit,
-  companyId,
-  projectCode,
+  companyId = '',
+  projectCode = '',
   requisitionId = '',
   sourceGrnId = '',
   warehouseId = '',
   lineItem = null,
   submitting = false,
-}) => {
-  const [items, setItems] = useState([])
-  const [bins, setBins] = useState([])
-  const [batches, setBatches] = useState([])
-  const [uoms, setUoms] = useState([])
+}) {
+  const isEdit = Boolean(lineItem);
+  const isFreeForm = !sourceGrnId && !requisitionId;
+  const [pickedItemMeta, setPickedItemMeta] = useState(null);
 
-  const [itemId, setItemId] = useState('')
-  const [quantity, setQuantity] = useState('')
-  const [binId, setBinId] = useState('')
-  const [batchId, setBatchId] = useState('')
-  const [enteredUomId, setEnteredUomId] = useState('')
-  const [serialNumbersText, setSerialNumbersText] = useState('')
-  const [remarks, setRemarks] = useState('')
+  const initialValues = useMemo(
+    () =>
+      lineItem
+        ? {
+            item_id: String(lineItem.item_id || lineItem.item || ''),
+            quantity: lineItem.entered_quantity ?? lineItem.quantity ?? '',
+            entered_uom_id:
+              lineItem.entered_uom_id !== undefined && lineItem.entered_uom_id !== null
+                ? String(lineItem.entered_uom_id)
+                : lineItem.entered_uom !== undefined && lineItem.entered_uom !== null
+                  ? String(lineItem.entered_uom)
+                  : '',
+            bin_id: String(lineItem.bin_id || lineItem.bin || ''),
+            batch_id: String(lineItem.batch_id || lineItem.batch || ''),
+            serial_numbers_text: Array.isArray(lineItem.serial_numbers)
+              ? lineItem.serial_numbers.join(', ')
+              : '',
+            remarks: lineItem.remarks || '',
+          }
+        : {
+            item_id: '',
+            quantity: '',
+            entered_uom_id: '',
+            bin_id: '',
+            batch_id: '',
+            serial_numbers_text: '',
+            remarks: '',
+          },
+    [lineItem]
+  );
 
-  // Free-form issue = no requisition & no GRN scope. Its item picker searches the whole
-  // in-stock catalogue server-side (scalable); the other two modes offer a bounded list.
-  const isFreeForm = !sourceGrnId && !requisitionId
-  // Cache of the raw rows the async picker streams in, keyed by item id — the dropdown's
-  // onChange only hands back {value,label}, so we recover ATP/uom/serial from here on select.
-  const itemRowsRef = useRef(new Map())
-  const [pickedItem, setPickedItem] = useState(null)
+  const form = useForm({
+    resolver: zodResolver(MATERIAL_ISSUE_LINE_SCHEMA),
+    defaultValues: initialValues,
+  });
 
-  // Server-side, warehouse-scoped, in-stock item search for the free-form picker.
-  const fetchItems = useCallback(async (search, page) => {
-    const res = await materialIssueApi.lookups.items(
-      { company_id: companyId, warehouse: warehouseId, stock: true },
-      search,
-      page,
-    )
-    ;(res?.results || []).forEach((row) => itemRowsRef.current.set(String(row.id), row))
-    return res
-  }, [companyId, warehouseId])
+  const { reset, watch } = form;
+  const itemId = watch('item_id');
 
-  // Fetch base options (uoms always; the bounded item lists for GRN/requisition modes).
-  useEffect(() => {
-    if (!show || !companyId) return
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(companyId, projectCode || '', requisitionId || '')
-        setUoms(utils?.uom || utils?.uoms || [])
+  // Bounded item options for GRN / requisition modes
+  const { data: boundedGrnRes } = useQuery({
+    queryKey: [FEATURE_KEYS.MATERIAL_ISSUE, 'grn-line-options', sourceGrnId],
+    queryFn: () => materialIssueApi.issuableGrnLines(sourceGrnId),
+    enabled: Boolean(show && sourceGrnId && !isEdit),
+  });
 
-        let fetchedItems = []
-        if (sourceGrnId) {
-          // GRN-sourced issue: the item picker must offer ONLY the GRN's own received
-          // lines (item + remaining-issuable). Options are keyed by grn_line_id so the same
-          // item on two GRN lines stays distinct, and the qty field is capped to that
-          // line's remaining. Mirrors the requisition-scoped branch below.
-          const res = await materialIssueApi.issuableGrnLines(sourceGrnId)
-          const grnLines = res?.data?.lines || []
-          fetchedItems = grnLines
-            .filter((line) => Number(line.remaining_issuable) > 0)
-            .map((line) => ({
-              id: line.grn_line_id,               // option value = GRN line
-              item_id: line.item_id,
-              item_name: line.item_name,
-              item_sku: line.item_sku,
-              available_to_promise: line.remaining_issuable,
-              base_uom_symbol: line.base_uom_symbol,
-              bin_id: line.bin_id,
-              batch_id: line.batch_id,
-              label: `${line.item_name} (${line.item_sku}) - Avail: ${Number(line.remaining_issuable || 0).toFixed(3)}`,
-            }))
-        } else if (requisitionId && utils?.requisition_lines?.length > 0) {
-          // From-requisition: only BUDGETED lines come back from the backend. Options are keyed
-          // by requisition_line_id so the same item on two lines stays distinct and the added
-          // line can be stamped/validated against its budget line server-side.
-          fetchedItems = utils.requisition_lines.map((line) => {
-            const cat = line.item_category || ''
-            const sub = line.item_sub_category || ''
-            const hierarchy = [cat, sub, line.item_name].filter(Boolean).join(' -> ')
-            return {
-              id: line.id,                        // option value = requisition line
-              requisition_line_id: line.id,
-              item_id: line.item_id,
-              item_name: line.item_name,
-              item_sku: line.item_sku,
-              available_to_promise: line.pending_issue_quantity ?? 0,
-              base_uom_symbol: line.unit_symbol || line.unit_name,
-              is_serial_tracked: line.is_serial_tracked || false,
-              label: `${hierarchy} (${line.item_sku})`,
-            }
-          })
-        }
-        setItems(fetchedItems)
-      } catch (err) {
-        showToast(err.message || 'Failed to load options for line items.', 'danger')
-      }
-    })()
-  }, [show, companyId, projectCode, requisitionId, sourceGrnId])
+  const { data: boundedReqRes } = useQuery({
+    queryKey: [FEATURE_KEYS.MATERIAL_ISSUE, 'req-line-options', companyId, projectCode, requisitionId],
+    queryFn: () =>
+      materialIssueApi.getUtils({
+        company_id: companyId,
+        project_code: projectCode || '',
+        requisition_id: requisitionId,
+        requisition_lines: 'true',
+      }),
+    enabled: Boolean(show && requisitionId && !sourceGrnId && !isEdit && companyId),
+  });
 
-  // Fetch bins based on warehouse + company
-  useEffect(() => {
-    if (!show || !companyId || !warehouseId) {
-      setBins([])
-      return
+  const boundedItems = useMemo(() => {
+    if (sourceGrnId) {
+      return (boundedGrnRes?.data?.lines || [])
+        .filter((line) => Number(line.remaining_issuable) > 0)
+        .map((line) => ({
+          id: line.grn_line_id,
+          item_id: line.item_id,
+          item_name: line.item_name,
+          item_sku: line.item_sku,
+          available_to_promise: line.remaining_issuable,
+          base_uom_symbol: line.base_uom_symbol,
+          bin_id: line.bin_id,
+          batch_id: line.batch_id,
+          label: `${line.item_name} (${line.item_sku}) - Avail: ${Number(line.remaining_issuable || 0).toFixed(3)}`,
+        }));
     }
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(companyId, '', '', warehouseId)
-        setBins(utils?.bin_locations || utils?.bins || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load bin locations for selected warehouse.', 'danger')
-      }
-    })()
-  }, [show, companyId, warehouseId])
-
-  // Fetch batches based on item + company. When GRN-scoped the dropdown value is a
-  // grn_line_id, so resolve the real item id from the selected row for the batch lookup.
-  useEffect(() => {
-    if (!show || !companyId || !itemId) {
-      setBatches([])
-      return
+    if (requisitionId) {
+      return (boundedReqRes?.requisition_lines || []).map((line) => {
+        const hierarchy = [line.item_category, line.item_sub_category, line.item_name]
+          .filter(Boolean)
+          .join(' -> ');
+        return {
+          id: line.id,
+          requisition_line_id: line.id,
+          item_id: line.item_id,
+          item_name: line.item_name,
+          item_sku: line.item_sku,
+          available_to_promise: line.pending_issue_quantity ?? 0,
+          base_uom_symbol: line.unit_symbol || line.unit_name,
+          is_serial_tracked: line.is_serial_tracked || false,
+          label: `${hierarchy} (${line.item_sku})`,
+        };
+      });
     }
-    const realItemId = sourceGrnId
-      ? (items.find((it) => String(it.id) === String(itemId))?.item_id || '')
-      : itemId
-    if (!realItemId) {
-      setBatches([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(companyId, '', '', '', realItemId)
-        setBatches(utils?.batch || utils?.batches || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load batch list for selected item.', 'danger')
-      }
-    })()
-  }, [show, companyId, itemId, sourceGrnId, items])
+    return [];
+  }, [sourceGrnId, requisitionId, boundedGrnRes, boundedReqRes]);
 
-  // Reset form when modal opens or lineItem changes
+  const boundedOptions = useMemo(
+    () =>
+      boundedItems.map((it) => ({
+        value: String(it.id),
+        label: it.label,
+        raw: it,
+      })),
+    [boundedItems]
+  );
+
   useEffect(() => {
     if (show) {
-      if (lineItem) {
-        setItemId(lineItem.item_id || lineItem.item || '')
-        setQuantity(lineItem.entered_quantity || lineItem.quantity || '')
-        setBinId(lineItem.bin_id || lineItem.bin || '')
-        setBatchId(lineItem.batch_id || lineItem.batch || '')
-        setEnteredUomId(lineItem.entered_uom_id || lineItem.entered_uom || '')
-        setSerialNumbersText(Array.isArray(lineItem.serial_numbers) ? lineItem.serial_numbers.join(', ') : '')
-        setRemarks(lineItem.remarks || '')
-      } else {
-        setItemId('')
-        setQuantity('')
-        setBinId('')
-        setBatchId('')
-        setEnteredUomId('')
-        setSerialNumbersText('')
-        setRemarks('')
-      }
-      setPickedItem(null)
-      itemRowsRef.current = new Map()
+      reset(initialValues);
+      setPickedItemMeta(null);
     }
-  }, [show, lineItem])
+  }, [show, initialValues, reset]);
 
-  // Find selected item metadata. Free-form reads the cached async row (the dropdown only
-  // returns {value,label}); GRN/requisition read their bounded local list.
-  const selectedItemData = useMemo(() => {
-    if (isFreeForm) return pickedItem
-    return items.find((item) => String(item.id) === String(itemId))
-  }, [isFreeForm, pickedItem, items, itemId])
+  const freeFormItemLookup = useMemo(
+    () => (params) =>
+      materialIssueApi.lookups.items({
+        ...params,
+        warehouse: warehouseId,
+        stock: true,
+      }),
+    [warehouseId]
+  );
 
-  // Determine ATP presence
-  const hasAtpData = useMemo(() => {
-    if (!selectedItemData) return false
-    return selectedItemData.available_to_promise !== undefined
-  }, [selectedItemData])
-
-  // Determine ATP limits
-  const atpLimit = useMemo(() => {
-    if (!selectedItemData || !hasAtpData) return 999999
-    return Number(selectedItemData.available_to_promise || 0)
-  }, [selectedItemData, hasAtpData])
-
-  // Map options (GRN/requisition modes — free-form uses the async fetchOptions picker below).
-  const itemOptions = useOpt(items, 'id', (item) =>
-    item.label || `${item.item_name} (${item.item_sku})`,
-  )
-  const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const batchOptions = useOpt(batches, 'id', 'batch_number')
-  const uomOptions = useOpt(uoms, 'id', 'symbol')
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-
-    if (!itemId) {
-      showToast('Please select an item.', 'warning')
-      return
+  const realItemId = useMemo(() => {
+    if (isEdit) return String(lineItem?.item_id || lineItem?.item || '');
+    if (sourceGrnId || requisitionId) {
+      return boundedItems.find((i) => String(i.id) === String(itemId))?.item_id || '';
     }
+    return itemId || '';
+  }, [isEdit, lineItem, sourceGrnId, requisitionId, boundedItems, itemId]);
 
-    const qty = Number(quantity)
-    if (isNaN(qty) || qty <= 0) {
-      showToast('Please enter a valid quantity greater than 0.', 'warning')
-      return
-    }
+  const binDeps = useMemo(
+    () => (warehouseId ? { warehouse: warehouseId } : {}),
+    [warehouseId]
+  );
+  const batchDeps = useMemo(
+    () => (realItemId ? { item: realItemId } : {}),
+    [realItemId]
+  );
 
-    // Check ATP limit
+  const binLookup = useMemo(() => (params) => materialIssueApi.lookups.bins(params), []);
+  const batchLookup = useMemo(() => (params) => materialIssueApi.lookups.batches(params), []);
+
+  const selectedMeta = useMemo(() => {
+    if (isFreeForm) return pickedItemMeta;
+    return boundedItems.find((it) => String(it.id) === String(itemId)) || null;
+  }, [isFreeForm, pickedItemMeta, boundedItems, itemId]);
+
+  const hasAtpData = selectedMeta?.available_to_promise !== undefined;
+  const atpLimit = hasAtpData ? Number(selectedMeta.available_to_promise || 0) : 999999;
+
+  const handleFormSubmit = async (values) => {
+    const qty = Number(values.quantity);
     if (hasAtpData && qty > atpLimit) {
-      showToast(`Entered quantity (${qty}) exceeds the available stock (${atpLimit}).`, 'warning')
-      return
+      showToast(`Entered quantity (${qty}) exceeds the available stock (${atpLimit}).`, 'warning');
+      return;
     }
 
-    // Check serial numbers if item is serial tracked
-    const serials = serialNumbersText
+    const serials = (values.serial_numbers_text || '')
       .split(',')
       .map((s) => s.trim())
-      .filter(Boolean)
+      .filter(Boolean);
 
-    const isSerialTracked = selectedItemData?.is_serial_tracked || selectedItemData?.serial_required
+    const isSerialTracked = Boolean(
+      selectedMeta?.is_serial_tracked || selectedMeta?.serial_required
+    );
     if (isSerialTracked && serials.length !== qty) {
       showToast(
-        `This item is serial-tracked. You must provide exactly ${qty} serial number(s) (found: ${serials.length}).`,
+        `This item is serial-tracked. Provide exactly ${qty} serial number(s) (found: ${serials.length}).`,
         'warning'
-      )
-      return
+      );
+      return;
     }
 
-    // GRN- and requisition-sourced pickers key their option value by the source line
-    // (grn_line_id / requisition_line_id), so the real item id comes from the selected row.
-    const realItemId = (sourceGrnId || requisitionId)
-      ? (selectedItemData?.item_id || itemId)
-      : itemId
+    const parsedUom =
+      values.entered_uom_id && values.entered_uom_id !== ''
+        ? Number.isNaN(Number(values.entered_uom_id))
+          ? values.entered_uom_id
+          : Number(values.entered_uom_id)
+        : undefined;
 
     const payload = {
-      item_id: realItemId,
+      ...(isEdit ? {} : { item_id: realItemId || values.item_id }),
       quantity: qty,
       entered_quantity: qty,
-      entered_uom_id: enteredUomId ? (isNaN(Number(enteredUomId)) ? enteredUomId : Number(enteredUomId)) : undefined,
-      bin_id: binId ? binId : undefined,
-      batch_id: batchId ? batchId : undefined,
+      entered_uom_id: parsedUom,
+      bin_id: values.bin_id || undefined,
+      batch_id: values.batch_id || undefined,
       serial_numbers: serials,
-      remarks: remarks.trim() || undefined,
-    }
-    if (sourceGrnId) payload.grn_line_id = itemId
-    // Stamp the budget line so the backend validates & links it (from-requisition = budgeted only).
-    if (requisitionId) payload.requisition_line_id = selectedItemData?.requisition_line_id || itemId
+      remarks: values.remarks?.trim() || undefined,
+      ...(!isEdit && sourceGrnId ? { grn_line_id: values.item_id } : {}),
+      ...(!isEdit && requisitionId
+        ? { requisition_line_id: selectedMeta?.requisition_line_id || values.item_id }
+        : {}),
+    };
 
-    onSubmit(payload)
-  }
+    await onSubmit(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered>
-      <Modal.Header closeButton={!submitting}>
-        <Modal.Title className="fs-16 fw-semibold">
-          {lineItem ? 'Edit Line Item' : 'Add Line Item'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body className="py-3">
-          <Row className="gy-3">
-            <Col xs={12}>
-              {isFreeForm ? (
-                <UniversalSearchableDropdown
-                  label="Item"
-                  required
-                  valueKey="id"
-                  labelKey="label"
-                  fetchOptions={fetchItems}
-                  value={itemId}
-                  initialLabel={pickedItem?.label}
-                  onChange={(e) => {
-                    const val = e.target.value
-                    setItemId(val)
-                    setPickedItem(val ? itemRowsRef.current.get(String(val)) || null : null)
-                  }}
-                  placeholder="Search item by category, sub-category, name or SKU"
-                  showIcon={false}
-                  disabled={!!lineItem || !warehouseId}
-                />
-              ) : (
-                <UniversalSearchableDropdown
-                  label="Item"
-                  required
-                  options={itemOptions}
-                  value={itemId}
-                  onChange={(e) => setItemId(e.target.value)}
-                  placeholder="Select Item"
-                  showIcon={false}
-                  disabled={!!lineItem} // Lock item on edit
-                />
-              )}
-              {isFreeForm && !warehouseId && (
-                <Form.Text className="text-muted fs-11">
-                  Select a warehouse on the issue first to search in-stock items.
-                </Form.Text>
-              )}
-            </Col>
-
-            {selectedItemData && hasAtpData && (
-              <Col xs={12}>
-                <div className="bg-light p-2 rounded small text-dark d-flex justify-content-between align-items-center">
-                  <span>Available to Promise (ATP):</span>
-                  <strong className="font-monospace text-primary">
-                    {selectedItemData.available_to_promise || '0.000'}{' '}
-                    {selectedItemData.base_uom_symbol || ''}
-                  </strong>
-                </div>
-              </Col>
-            )}
-
-            <Col xs={6}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">
-                  Quantity <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  min="0.001"
-                  max={atpLimit}
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col xs={6}>
-              <UniversalSearchableDropdown
-                label="Entered UoM"
-                options={uomOptions}
-                value={enteredUomId}
-                onChange={(e) => setEnteredUomId(e.target.value)}
-                placeholder="Select UOM"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col xs={6}>
-              <UniversalSearchableDropdown
-                label="Bin Location"
-                options={binOptions}
-                value={binId}
-                onChange={(e) => setBinId(e.target.value)}
-                placeholder="Select Bin"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col xs={6}>
-              <UniversalSearchableDropdown
-                label="Batch"
-                options={batchOptions}
-                value={batchId}
-                onChange={(e) => setBatchId(e.target.value)}
-                placeholder="Select Batch"
-                showIcon={false}
-                disabled={!itemId}
-              />
-            </Col>
-
-            <Col xs={12}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">
-                  Serial Numbers {selectedItemData?.is_serial_tracked && <span className="text-danger">*</span>}
-                </Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={serialNumbersText}
-                  onChange={(e) => setSerialNumbersText(e.target.value)}
-                  placeholder="Enter comma-separated serial numbers (e.g. SN1, SN2, SN3)"
-                />
-                <Form.Text className="text-muted fs-11">
-                  Provide exactly 1 serial number per quantity if serial-tracked.
-                </Form.Text>
-              </Form.Group>
-            </Col>
-
-            <Col xs={12}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Remarks</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Enter comments/remarks"
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="py-2">
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel="Save"
-            primaryLoading={submitting}
-            primaryDisabled={submitting || !itemId || !quantity}
+    <CrudModal
+      show={show}
+      onHide={() => !submitting && onHide?.()}
+      title={isEdit ? 'Edit Line Item' : 'Add Line Item'}
+      size="md"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Line' : 'Add Line'}
+    >
+      <Row className="gy-3">
+        <Col xs={12}>
+          <RHFDropdown
+            name="item_id"
+            type="erp_inv_mi_item"
+            lookupFn={isFreeForm ? freeFormItemLookup : undefined}
+            options={!isFreeForm ? boundedOptions : null}
+            companyId={companyId}
+            label="Item"
+            required
+            disabled={isEdit || !companyId || (!warehouseId && isFreeForm)}
+            resetFieldsOnChange={isEdit ? [] : ['batch_id']}
+            initialLabel={
+              lineItem?.item_name
+                ? lineItem?.item_sku
+                  ? `${lineItem.item_name} (${lineItem.item_sku})`
+                  : lineItem.item_name
+                : ''
+            }
+            onValueChange={(_, opt) => {
+              setPickedItemMeta(opt?.raw || null);
+            }}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+          {hasAtpData && (
+            <div className="text-muted fs-11 mt-1">
+              Available to promise: <strong className="font-monospace">{atpLimit}</strong>{' '}
+              {selectedMeta?.base_uom_symbol || ''}
+            </div>
+          )}
+        </Col>
+
+        <Col xs={12} sm={6}>
+          <RHFNumberInput
+            name="quantity"
+            label="Quantity"
+            required
+            step="0.001"
+            min={0.001}
+            placeholder="0.000"
+          />
+        </Col>
+
+        <Col xs={12} sm={6}>
+          <RHFDropdown
+            name="entered_uom_id"
+            type="erp_inv_uom"
+            utilsApi={materialIssueApi.getUtils}
+            companyId={companyId}
+            label="Entered UoM"
+            disabled={!companyId}
+            initialLabel={lineItem?.entered_uom_symbol || ''}
+          />
+        </Col>
+
+        <Col xs={12} sm={6}>
+          <RHFDropdown
+            name="bin_id"
+            type="erp_inv_mi_bin"
+            lookupFn={binLookup}
+            companyId={companyId}
+            dependencies={binDeps}
+            label="Bin Location"
+            disabled={!companyId || !warehouseId}
+            initialLabel={lineItem?.bin_code || ''}
+          />
+        </Col>
+
+        <Col xs={12} sm={6}>
+          <RHFDropdown
+            name="batch_id"
+            type="erp_inv_mi_batch"
+            lookupFn={batchLookup}
+            companyId={companyId}
+            dependencies={batchDeps}
+            label="Batch"
+            disabled={!companyId || !realItemId || isEdit}
+            initialLabel={lineItem?.batch_number || ''}
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFTextInput
+            name="serial_numbers_text"
+            label="Serial Numbers (comma-separated)"
+            placeholder="e.g. SN-001, SN-002"
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFTextarea
+            name="remarks"
+            label="Remarks"
+            rows={2}
+            placeholder="Optional remarks"
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
 
-export default LineEditorModal
+export default LineEditorModal;

@@ -1,190 +1,66 @@
-import { getDownloadFilename } from '@/utils/downloadBlob'
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { createBulkApi } from '@/components/bulk/bulkUploadApi'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
+import { createCrudApi } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const QC_BASE_PATH = '/api/inventory-management/quality-control/qc';
+export const QC_UTILS_URL = `${QC_BASE_PATH}/utils/`;
+export const QC_BULK_BASE_PATH = `${QC_BASE_PATH}/bulk`;
+export const QC_EXPORT_PDF_URL = '/api/inventory-management/quality-control/qc-export/pdf/';
 
-export const qcBulkApi = createBulkApi('/api/inventory-management/quality-control/qc/bulk')
+/**
+ * Bulk upload + bulk submit client for QC Inspection results (`qc-results`).
+ */
+export const qcBulkApi = createBulkApi(QC_BULK_BASE_PATH);
 
-//: The one QC file shape — results against receipt lines awaiting inspection.
-export const QC_BULK_SPEC = 'qc-results'
+export const QC_BULK_SPEC = 'qc-results';
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
+const extractGrnId = (grnIdOrPayload) => {
+  if (typeof grnIdOrPayload === 'string' || typeof grnIdOrPayload === 'number') {
+    return grnIdOrPayload;
   }
-}
-
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || 'API request failed'
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    const err = new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-    err.status = response.status
-    throw err
+  const inner = grnIdOrPayload?.grn_id;
+  if (inner && typeof inner === 'object') {
+    return inner.grn_id ?? inner.id ?? '';
   }
+  return inner ?? grnIdOrPayload?.id ?? '';
+};
 
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
+export const qcApi = createCrudApi(QC_BASE_PATH, {
+  service: 'erp',
+  utilsUrl: QC_UTILS_URL,
+  custom: ({ base, http: client }) => ({
+    pdfPreviewSource: 'qc-inspection',
+    getUtils: (paramsOrCompanyId = {}) => {
+      const params =
+        paramsOrCompanyId && typeof paramsOrCompanyId === 'object'
+          ? paramsOrCompanyId
+          : paramsOrCompanyId
+            ? { company_id: paramsOrCompanyId, static: 'true', grn: 'true' }
+            : { static: 'true' };
+      return client.get(QC_UTILS_URL, { params });
+    },
+    create: (grnIdOrPayload) =>
+      client.post(`${base}/create-from-grn/`, { grn_id: extractGrnId(grnIdOrPayload) }),
+    exportPdf: (pk) =>
+      client.get(QC_EXPORT_PDF_URL, {
+        params: { qc_id: pk },
+        responseType: 'blob',
+        rawResponse: true,
+      }),
+    recordResult: (pk, data) => client.post(`${base}/${pk}/record-result/`, data),
+    submit: (pk) => client.post(`${base}/${pk}/submit-approval/`, {}),
+    submitApproval: (pk) => client.post(`${base}/${pk}/submit-approval/`, {}),
+    reject: (pk, reasonOrPayload) =>
+      client.post(
+        `${base}/${pk}/reject/`,
+        typeof reasonOrPayload === 'string'
+          ? { rejection_reason: reasonOrPayload }
+          : reasonOrPayload
+      ),
+    getHistory: (pk) => client.get(`${base}/${pk}/get-qc-history/`),
+    getModelHistory: (params) => client.get(`${base}/get-qc-model-history/`, { params }),
+    getLineHistory: (linePk) => client.get(`${base}/${linePk}/get-line-history/`),
+    getLineModelHistory: (params) => client.get(`${base}/get-line-model-history/`, { params }),
+  }),
+});
 
-  return response.json()
-}
-
-
-
-export const qcApi = {
-  /**
-   * Opens the receipt through the Next `/api/pdf-preview` proxy rather than a blob
-   * URL, so the new tab has a real URL and the viewer's Download button saves the
-   * backend's filename instead of a UUID. `DetailsActionsRenderer` picks this up
-   * when given `exportPdfInNewTab`.
-   */
-  pdfPreviewSource: 'qc-inspection',
-
-  /**
-   * Export a QC inspection as a PDF report.
-   *
-   * Kept alongside `pdfPreviewSource` for callers that need the bytes themselves
-   * (a direct download, or a preview opened outside DetailsActionsRenderer).
-   */
-  exportPdf: async (pk) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc-export/pdf/?qc_id=${pk}`,
-      { headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` } }
-    )
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}))
-      throw new Error(error.error || error.detail || 'Failed to export the QC inspection report to PDF.')
-    }
-    return {
-      blob: await response.blob(),
-      filename: getDownloadFilename(response),
-    }
-  },
-
-  getUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  list: async (companyId, pageSize = 20, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/fetch/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  create: async (grnId) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/create-from-grn/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify({ grn_id: grnId }),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getDetails: async (pk) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/${pk}/detail/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  recordResult: async (pk, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/${pk}/record-result/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  submitApproval: async (pk) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/${pk}/submit-approval/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getHistory: async (pk) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/${pk}/get-qc-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getModelHistory: async () => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/get-qc-model-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getLineHistory: async (linePk) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/${linePk}/get-line-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getLineModelHistory: async () => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/get-line-model-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-}
+export default qcApi;

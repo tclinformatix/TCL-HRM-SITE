@@ -1,59 +1,62 @@
-'use client'
+'use client';
 
-import React, { useState, useMemo } from 'react'
-import { Card, CardHeader, CardBody } from 'react-bootstrap'
-import TableView from '@/components/table/TableView'
-import TableSearch from '@/components/table/TableSearch'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import { useModal } from '@/hooks/useModalView'
-import { useDebitNoteLineItemsTableConfig } from '../hooks/useDebitNoteLineItemsTableConfig'
-import { debitNoteApi } from '../../qc-inspection/utils/debitNoteApi'
+import { useMemo, useState } from 'react';
+import { Card, CardBody, CardHeader } from 'react-bootstrap';
+import {
+  HistoryViewModal,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  TableSearch,
+  TableView,
+  guideAnchor,
+  useModal,
+} from '@/core';
+import { useDebitNoteLineItemsTableConfig } from '../hooks/useDebitNoteLineItemsTableConfig';
+import { debitNoteApi } from '../../qc-inspection/utils/debitNoteApi';
 
-const DebitNoteLineItemsTable = ({
+export function DebitNoteLineItemsTable({
   lineItems = [],
   canAuditView = false,
   canAuditViewModel = false,
-}) => {
-  const [searchText, setSearchText] = useState('')
-  const [selectedLine, setSelectedLine] = useState(null)
-  const lineHistoryModal = useModal()
-  const lineModelHistoryModal = useModal()
+}) {
+  const [searchText, setSearchText] = useState('');
+  const [selectedLine, setSelectedLine] = useState(null);
+  const lineHistoryModal = useModal();
+  const lineModelHistoryModal = useModal();
 
-  const handleStartLineHistory = (line) => {
-    setSelectedLine(line)
-    lineHistoryModal.show()
-  }
+  const { columns } = useDebitNoteLineItemsTableConfig();
 
-  const { columns, actions } = useDebitNoteLineItemsTableConfig({
-    canAuditView,
-    onLineHistory: handleStartLineHistory,
-  })
+  const actions = useMemo(() => {
+    if (!canAuditView) return [];
+    return [
+      {
+        key: 'history',
+        label: 'View Line History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        onClick: (line) => {
+          setSelectedLine(line);
+          lineHistoryModal.show();
+        },
+      },
+    ];
+  }, [canAuditView, lineHistoryModal]);
 
   const filteredLineItems = useMemo(() => {
-    if (!searchText.trim()) return lineItems
-    const q = searchText.toLowerCase()
+    if (!searchText.trim()) return lineItems;
+    const q = searchText.toLowerCase();
     return lineItems.filter((li) => {
       const matchText = (
-        (li.item_name || '') + ' ' +
-        (li.item_sku || '') + ' ' +
-        (li.item || '')
-      ).toLowerCase()
-
-      const matchQty = (
-        String(li.quantity || '') + ' ' +
-        String(li.unit_cost || '') + ' ' +
-        String(li.line_total || '')
-      )
-
-      return matchText.includes(q) || matchQty.includes(q)
-    })
-  }, [lineItems, searchText])
+        `${li?.item_name || ''} ${li?.item_sku || ''} ${li?.item || ''}`
+      ).toLowerCase();
+      const matchQty = `${li?.quantity || ''} ${li?.unit_cost || ''} ${li?.line_total || ''}`;
+      return matchText.includes(q) || matchQty.includes(q);
+    });
+  }, [lineItems, searchText]);
 
   return (
     <>
-      <Card className="border shadow-none">
+      <Card className="border shadow-none" {...guideAnchor('debit-note/detail.lines')}>
         <CardHeader className="py-2 border-bottom">
           <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
             <h6 className="mb-0 text-dark fw-semibold">Line Items</h6>
@@ -61,7 +64,7 @@ const DebitNoteLineItemsTable = ({
               <TableSearch
                 value={searchText}
                 onChange={setSearchText}
-                placeholder="Search line items..."
+                placeholder="Search line items…"
                 width={280}
               />
               <ModelHistoryButton
@@ -76,7 +79,7 @@ const DebitNoteLineItemsTable = ({
             data={filteredLineItems}
             columns={columns}
             actions={actions}
-            bordered={true}
+            bordered
             emptyText="No line items found."
           />
         </CardBody>
@@ -85,8 +88,8 @@ const DebitNoteLineItemsTable = ({
       <RecordHistoryModal
         show={lineHistoryModal.open}
         onHide={() => {
-          lineHistoryModal.hide()
-          setSelectedLine(null)
+          lineHistoryModal.hide();
+          setSelectedLine(null);
         }}
         fetchData={() => debitNoteApi.getLineHistory(selectedLine?.id)}
         modelName={selectedLine ? `Line Item: ${selectedLine.item_name || ''}` : ''}
@@ -99,7 +102,7 @@ const DebitNoteLineItemsTable = ({
         modelName="Debit Note Line Items"
       />
     </>
-  )
+  );
 }
 
-export default DebitNoteLineItemsTable
+export default DebitNoteLineItemsTable;

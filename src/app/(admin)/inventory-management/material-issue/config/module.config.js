@@ -1,0 +1,85 @@
+import {
+  FEATURE_KEYS,
+  defineModuleConfig,
+  HEADER_ACTIONS,
+  LIST_ACTIONS,
+  DETAILS_ACTIONS,
+} from '@/core';
+import { MATERIAL_ISSUE_BASE_PATH, materialIssueApi } from '../utils/materialIssueApi';
+
+export const MATERIAL_ISSUE_CONFIG = defineModuleConfig(FEATURE_KEYS.MATERIAL_ISSUE, {
+  title: 'Material Issue Management',
+  subName: 'Inventory Management',
+  modelName: 'Material Issue',
+  apiBasePath: MATERIAL_ISSUE_BASE_PATH,
+  recordLabel: (row) =>
+    row?.issue_no ? `Issue ${row.issue_no}` : `Material Issue #${row?.id ?? ''}`,
+  bulkUpload: true,
+  defaultPageSize: 20,
+  filterKeys: [
+    'erp_inv_mi_project',
+    'erp_inv_mi_warehouse',
+    'erp_inv_mi_requisition',
+    'erp_inv_mi_po',
+    'erp_inv_mi_grn',
+    'erp_inv_mi_item',
+    'erp_inv_mi_status',
+    'erp_inv_reversed',
+    'erp_inv_date_from',
+    'erp_inv_date_to',
+  ],
+  filterLookups: {
+    erp_inv_mi_project: (params) => materialIssueApi.lookups.projects(params),
+    erp_inv_mi_warehouse: (params) => materialIssueApi.lookups.warehouses(params),
+    erp_inv_mi_requisition: (params) => materialIssueApi.lookups.requisitions(params),
+    erp_inv_mi_po: (params) => materialIssueApi.lookups.purchaseOrders(params),
+    erp_inv_mi_grn: (params) => materialIssueApi.lookups.grns(params),
+    erp_inv_mi_item: (params) => materialIssueApi.lookups.items(params),
+  },
+  guideFilterAliases: {
+    erp_inv_mi_project: 'project',
+    erp_inv_mi_warehouse: 'warehouse',
+    erp_inv_mi_requisition: 'requisition',
+    erp_inv_mi_po: 'purchase_order',
+    erp_inv_mi_grn: 'grn',
+    erp_inv_mi_item: 'item',
+    erp_inv_mi_status: 'status',
+    erp_inv_reversed: 'is_reversed',
+    erp_inv_date_from: 'date_from',
+    erp_inv_date_to: 'date_to',
+  },
+  // Three creation modes are provided via RichActionDropdown in extraActions
+  headerActions: [HEADER_ACTIONS.MODEL_HISTORY],
+  listActions: [
+    LIST_ACTIONS.VIEW,
+    LIST_ACTIONS.DELETE,
+    LIST_ACTIONS.EXPORT,
+    LIST_ACTIONS.HISTORY,
+  ],
+  detailsActions: [
+    DETAILS_ACTIONS.SUBMIT,
+    DETAILS_ACTIONS.EDIT,
+    DETAILS_ACTIONS.EXPORT,
+    DETAILS_ACTIONS.DELETE,
+    DETAILS_ACTIONS.REVERSE,
+    DETAILS_ACTIONS.HISTORY,
+  ],
+  extraPermissions: [
+    'create',
+    'submit',
+    'protected',
+    'reverse',
+    'export',
+    'bulk-upload-excel',
+    'bulk-upload-csv',
+    'bulk-upload-json',
+    'bulk-submit',
+  ],
+  detailsExtraPermissions: ['submit', 'protected', 'reverse', 'export'],
+  searchPlaceholder: 'Search by issue no, purpose, requisition, GRN, PO…',
+  emptyText: 'No Material Issue Records Found.',
+  guideId: 'material-issue',
+  detailGuideId: 'material-issue/detail',
+});
+
+export default MATERIAL_ISSUE_CONFIG;

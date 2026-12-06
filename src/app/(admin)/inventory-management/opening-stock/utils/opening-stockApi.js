@@ -1,242 +1,50 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createCrudApi } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const OPENING_STOCK_BASE_PATH = '/api/inventory-management/opening/opening-stock';
+export const OPENING_STOCK_UTILS_URL = `${OPENING_STOCK_BASE_PATH}/utils/`;
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
+export const openingStockApi = createCrudApi(OPENING_STOCK_BASE_PATH, {
+  service: 'erp',
+  utilsUrl: OPENING_STOCK_UTILS_URL,
+  updateMethod: 'patch',
+  custom: ({ base, http: client }) => ({
+    updateHeader: (id, data) => client.patch(`${base}/${id}/update/`, data),
+    deleteStock: (id) => client.delete(`${base}/${id}/delete/`),
+    getLines: (id, paramsOrSize = {}, page = 1, search = '') => {
+      const params =
+        paramsOrSize && typeof paramsOrSize === 'object'
+          ? paramsOrSize
+          : {
+              page_size: paramsOrSize,
+              page,
+              ...(search ? { search } : {}),
+            };
+      return client.get(`${base}/${id}/fetch-lines/`, { params });
+    },
+    addLine: (id, data) => client.post(`${base}/${id}/lines/add/`, data),
+    updateLine: (id, lineId, data) => client.patch(`${base}/${id}/lines/${lineId}/update/`, data),
+    deleteLine: (id, lineId) => client.delete(`${base}/${id}/lines/${lineId}/delete/`),
+    submit: (id) => client.post(`${base}/${id}/submit-approval/`, {}),
+    submitApproval: (id) => client.post(`${base}/${id}/submit-approval/`, {}),
+    reject: (id, reasonOrPayload) =>
+      client.post(
+        `${base}/${id}/reject/`,
+        typeof reasonOrPayload === 'string'
+          ? { rejection_reason: reasonOrPayload }
+          : reasonOrPayload
+      ),
+    reverse: (id, reasonOrPayload) =>
+      client.post(
+        `${base}/${id}/reverse/`,
+        typeof reasonOrPayload === 'string'
+          ? { reversal_reason: reasonOrPayload }
+          : reasonOrPayload
+      ),
+    getHistory: (id) => client.get(`${base}/${id}/get-history/`),
+    getModelHistory: (params) => client.get(`${base}/get-model-history/`, { params }),
+    getLineHistory: (lineId) => client.get(`${base}/${lineId}/get-line-history/`),
+    getLineModelHistory: (params) => client.get(`${base}/get-line-model-history/`, { params }),
+  }),
+});
 
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || 'API request failed'
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    const err = new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-    err.status = response.status
-    throw err
-  }
-
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
-
-  return response.json()
-}
-
-export const openingStockApi = {
-  getUtils: async (companyId = '', itemId = '', projectCode = '', warehouseId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    if (itemId) {
-      params.set('item_id', itemId)
-    }
-    if (projectCode) {
-      params.set('project_code', projectCode)
-    }
-    if (warehouseId) {
-      params.set('warehouse_id', warehouseId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  list: async (companyId, pageSize = 10, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/fetch/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getDetails: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/detail/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getLines: async (id, pageSize = 20, page = 1, search = '') => {
-    const params = new URLSearchParams({
-      page_size: String(pageSize),
-      page: String(page),
-    })
-    if (search) {
-      params.set('search', search)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/fetch-lines/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  create: async (data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/create/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  updateHeader: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/update/`,
-      {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  delete: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/delete/`,
-      {
-        method: 'DELETE',
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  deleteStock: async (id) => {
-    return openingStockApi.delete(id)
-  },
-
-  addLine: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/lines/add/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  updateLine: async (id, lineId, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/lines/${lineId}/update/`,
-      {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  deleteLine: async (id, lineId) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/lines/${lineId}/delete/`,
-      {
-        method: 'DELETE',
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  submitApproval: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/submit-approval/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify({}),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  reverse: async (id, reason) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/reverse/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify({ reversal_reason: reason }),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getHistory: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/get-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getModelHistory: async () => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/get-model-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getLineHistory: async (lineId) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${lineId}/get-line-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getLineModelHistory: async () => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/get-line-model-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-}
+export default openingStockApi;
