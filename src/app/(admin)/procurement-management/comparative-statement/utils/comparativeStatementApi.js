@@ -1,203 +1,126 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createCrudApi, erpHttp, normalizeParams } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const COMPARATIVE_STATEMENT_BASE_PATH = '/api/procurement/rfq/comparisons';
+export const COMPARATIVE_STATEMENT_UTILS_PATH =
+  '/api/procurement/utils/comparision-cs/utils/';
+export const COMPARATIVE_STATEMENT_EXPORT_PATH =
+  '/api/procurement/reports/comparative-statement-export/pdf/';
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
+export function normalizeCsDetail(raw) {
+  const data = raw?.data || raw;
+  if (!data || typeof data !== 'object') return data;
+  const statusVal = data.status ?? data.comparison_status;
   return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
+    ...data,
+    status: statusVal,
+    can_submit:
+      data.can_submit !== undefined ? Boolean(data.can_submit) : statusVal === 'DRAFT',
+    can_re_draft:
+      data.can_re_draft !== undefined
+        ? Boolean(data.can_re_draft)
+        : statusVal === 'REJECTED',
+    can_cancel:
+      data.can_cancel !== undefined
+        ? Boolean(data.can_cancel)
+        : statusVal === 'DRAFT' || statusVal === 'PENDING_APPROVAL',
+  };
 }
 
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    let message = error.error || error.detail
-
-    if (!message && typeof error === 'object' && error !== null) {
-      const messages = []
-      Object.entries(error).forEach(([key, val]) => {
-        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-        if (Array.isArray(val)) {
-          messages.push(`${fieldName}: ${val.join(', ')}`)
-        } else if (typeof val === 'string') {
-          messages.push(`${fieldName}: ${val}`)
-        } else {
-          messages.push(`${fieldName}: ${JSON.stringify(val)}`)
-        }
-      })
-      if (messages.length > 0) {
-        message = messages.join(' | ')
-      }
-    }
-
-    if (!message) {
-      message = 'API request failed'
-    }
-
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-  }
-
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
-
-  return response.json()
-}
-
-export const comparativeStatementApi = {
-  /**
-   * Fetch utilities/dropdown options for Comparative Statements (CS)
-   * Supports: company_id
-   */
-  getUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    const rfqId = params.rfqId || params.rfq_id
-
-    if (companyId) queryParams.set('company_id', companyId)
-    if (rfqId) queryParams.set('rfq_id', rfqId)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/comparision-cs/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
-      {
-        headers: getHeaders(),
-      },
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch list of Comparative Statements with pagination and optional filters
-   */
-  list: async (companyId, pageSize = 10, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
+export async function fetchCsQuotationsForRfq(companyId, rfqId) {
+  if (!companyId || !rfqId) return [];
+  const all = [];
+  let page = 1;
+  while (page <= 50) {
+    const res = await comparativeStatementApi.getUtils({
+      supplier_quotations: 'true',
       company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-
-      // Map camelCase to snake_case query parameter names
-      let queryKey = key
-      if (key === 'dateFrom') queryKey = 'date_from'
-      else if (key === 'dateTo') queryKey = 'date_to'
-
-      params.set(queryKey, String(value))
-    })
-
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/fetch/?${params.toString()}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  /**
-   * Create Comparative Statement (CS)
-   */
-  create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/create/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch details of a specific Comparative Statement by ID
-   */
-  getDetails: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/detail/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  /**
-   * Award all lines to a supplier
-   */
-  awardAllToSupplier: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/award-all-to-supplier/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  /**
-   * Award single RFQ line
-   */
-  awardLine: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/award-line/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  /**
-   * Submit Comparative Statement
-   */
-  submit: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/submit/`, {
-      method: 'POST',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-
-
-  /**
-   * Resubmit Comparative Statement (points to submit endpoint)
-   */
-  resubmit: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/submit/`, {
-      method: 'POST',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  /**
-   * Get record-level audit history for a comparative statement
-   */
-  getHistory: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/get-comparision-history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  /**
-   * Get model-level audit history for comparative statements
-   */
-  getModelHistory: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/get-comparision-model-history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  /**
-   * Export Comparative Statement to PDF
-   */
-  exportPdf: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/reports/comparative-statement-export/pdf/?comparison_id=${id}`, {
-      headers: getHeaders(),
-    })
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Failed to export PDF' }))
-      throw new Error(error.error || error.detail || 'Failed to export PDF')
+      rfq_id: rfqId,
+      supplier_quotations_page: page,
+    });
+    const block = res?.supplier_quotations;
+    if (Array.isArray(block)) {
+      all.push(...block);
+      break;
     }
-    return response.blob()
-  },
+    const results = Array.isArray(block?.results) ? block.results : [];
+    all.push(...results);
+    if (!block?.next || results.length === 0) break;
+    page += 1;
+  }
+  return all;
 }
+
+export const comparativeStatementApi = createCrudApi(
+  COMPARATIVE_STATEMENT_BASE_PATH,
+  {
+    client: erpHttp,
+    listPath: '/fetch/',
+    detailPath: '/detail/',
+    utilsUrl: COMPARATIVE_STATEMENT_UTILS_PATH,
+    createPath: '/create/',
+    historyPath: '/get-comparision-history/',
+    modelHistoryPath: '/get-comparision-model-history/',
+    custom: ({ base, http }) => ({
+      getUtils: (params = {}) => {
+        const query = { ...(params || {}) };
+        if (query.companyId && !query.company_id) {
+          query.company_id = query.companyId;
+          delete query.companyId;
+        }
+        if (query.rfqId && !query.rfq_id) {
+          query.rfq_id = query.rfqId;
+          delete query.rfqId;
+        }
+        if (!Object.keys(query).length) {
+          query.static = 'true';
+        }
+        return http.get(COMPARATIVE_STATEMENT_UTILS_PATH, {
+          params: normalizeParams(query),
+        });
+      },
+      list: (companyId, pageSize = 10, page = 1, filters = {}) => {
+        const mapped = {};
+        Object.entries(filters || {}).forEach(([key, value]) => {
+          if (value === undefined || value === null || value === '') return;
+          let queryKey = key;
+          if (key === 'dateFrom') queryKey = 'date_from';
+          else if (key === 'dateTo') queryKey = 'date_to';
+          else if (key === 'companyId') queryKey = 'company_id';
+          mapped[queryKey] = value;
+        });
+        return http.get(`${base}/fetch/`, {
+          params: normalizeParams({
+            company_id: companyId,
+            page_size: pageSize,
+            page,
+            ...mapped,
+          }),
+        });
+      },
+      create: (data) => http.post(`${base}/create/`, data),
+      getById: async (id, params = {}) => {
+        const res = await http.get(`${base}/${id}/detail/`, {
+          params: normalizeParams(params),
+        });
+        return normalizeCsDetail(res);
+      },
+      getDetails: (id) => http.get(`${base}/${id}/detail/`),
+      awardAllToSupplier: (id, data) =>
+        http.post(`${base}/${id}/award-all-to-supplier/`, data),
+      awardLine: (id, data) => http.post(`${base}/${id}/award-line/`, data),
+      submit: (id) => http.post(`${base}/${id}/submit/`),
+      resubmit: (id) => http.post(`${base}/${id}/submit/`),
+      reDraft: (id) => http.post(`${base}/${id}/re-draft/`),
+      cancel: (id) => http.post(`${base}/${id}/cancel/`),
+      getHistory: (id) => http.get(`${base}/${id}/get-comparision-history/`),
+      getModelHistory: () =>
+        http.get(`${base}/get-comparision-model-history/`),
+      exportPdf: (id) =>
+        http.blob(COMPARATIVE_STATEMENT_EXPORT_PATH, {
+          params: { comparison_id: id },
+        }),
+    }),
+  }
+);
+
+export default comparativeStatementApi;

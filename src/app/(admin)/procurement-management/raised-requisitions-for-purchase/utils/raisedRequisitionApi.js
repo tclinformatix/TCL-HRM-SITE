@@ -1,161 +1,62 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createCrudApi, erpHttp, normalizeParams } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const RAISED_REQUISITION_BASE_PATH =
+  '/api/procurement/purchase-order/raised-for-po';
+export const RAISED_REQUISITION_UTILS_PATH =
+  '/api/procurement/utils/requisition-raised-for-po/utils/';
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
-
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || 'API request failed'
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-  }
-
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
-
-  return response.json()
-}
-
-export const raisedRequisitionApi = {
-  /**
-   * Fetch raised requisitions list with optional filters and pagination
-   */
-  list: async (companyId, pageSize = 10, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/raised-for-po/fetch/?${params.toString()}`,
-      {
-        headers: getHeaders(),
+export const raisedRequisitionApi = createCrudApi(RAISED_REQUISITION_BASE_PATH, {
+  client: erpHttp,
+  listPath: '/fetch/',
+  detailPath: '/detail/',
+  utilsUrl: RAISED_REQUISITION_UTILS_PATH,
+  createPath: '/raise-for-po/',
+  updatePath: '/update/',
+  deletePath: '/delete/',
+  historyPath: '/status-history/',
+  modelHistoryPath: '/get-requisition-raised-for-po-model-history/',
+  updateMethod: 'put',
+  custom: ({ http }) => ({
+    getUtils: (params = {}) => {
+      const query = { ...(params || {}) };
+      if (query.companyId && !query.company_id) {
+        query.company_id = query.companyId;
+        delete query.companyId;
       }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch details of a specific raised requisition by ID
-   */
-  getDetails: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/raised-for-po/${id}/detail/`,
-      {
-        headers: getHeaders(),
+      if (query.requisitionId && !query.requisition_id) {
+        query.requisition_id = query.requisitionId;
+        delete query.requisitionId;
       }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Create/raise a new requisition for purchase order
-   * Supports both body types (entire requisition or selected line items)
-   */
-  create: async (data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/raised-for-po/raise-for-po/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
+      if (query.requisition_id && query.requisition_lines === undefined) {
+        query.requisition_lines = 'true';
       }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Update remarks/fields on a raised requisition record
-   */
-  update: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/raised-for-po/${id}/update/`,
-      {
-        method: 'PUT',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
+      if (!Object.keys(query).length) {
+        query.static = 'true';
       }
-    )
-    return handleApiError(response)
-  },
+      return http.get(RAISED_REQUISITION_UTILS_PATH, {
+        params: normalizeParams(query),
+      });
+    },
+    getDetails: (id) =>
+      http.get(`${RAISED_REQUISITION_BASE_PATH}/${id}/detail/`),
+    getStatusHistory: (id) =>
+      http.get(`${RAISED_REQUISITION_BASE_PATH}/${id}/status-history/`),
+    getHistory: (id = null) =>
+      id
+        ? http.get(`${RAISED_REQUISITION_BASE_PATH}/${id}/status-history/`)
+        : http.get(
+            `${RAISED_REQUISITION_BASE_PATH}/get-requisition-raised-for-po-model-history/`
+          ),
+    list: (companyId, pageSize = 10, page = 1, filters = {}) =>
+      http.get(`${RAISED_REQUISITION_BASE_PATH}/fetch/`, {
+        params: normalizeParams({
+          company_id: companyId,
+          page_size: pageSize,
+          page,
+          ...(filters || {}),
+        }),
+      }),
+  }),
+});
 
-  /**
-   * Delete a raised requisition record
-   */
-  delete: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/raised-for-po/${id}/delete/`,
-      {
-        method: 'DELETE',
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch the status history/timeline for a specific raised requisition record
-   */
-  getStatusHistory: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/raised-for-po/${id}/status-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch utilities for dropdowns (status breakdown, companies, requisitions, suppliers, employees, currencies, requisition_lines)
-   * @param {Object} params
-   * @param {string} [params.companyId] - Filter by company UUID to get requisitions
-   * @param {string} [params.requisitionId] - Filter by requisition UUID to get lines, suppliers, currencies, employees
-   */
-  getUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    const requisitionId = params.requisitionId || params.requisition_id
-
-    if (companyId) queryParams.set('company_id', companyId)
-    if (requisitionId) queryParams.set('requisition_id', requisitionId)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/requisition-raised-for-po/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch history. If ID is provided, fetches status history for that record.
-   * If no ID is provided, fetches global status history.
-   */
-  getHistory: async (id = null) => {
-    const url = id
-      ? `${API_BASE_URL}/api/procurement/purchase-order/raised-for-po/${id}/status-history/`
-      : `${API_BASE_URL}/api/procurement/purchase-order/raised-for-po/get-requisition-raised-for-po-model-history/`
-    const response = await fetch(url, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-}
+export default raisedRequisitionApi;

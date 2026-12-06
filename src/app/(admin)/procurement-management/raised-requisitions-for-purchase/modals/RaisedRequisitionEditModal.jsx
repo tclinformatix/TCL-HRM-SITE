@@ -1,61 +1,62 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Modal, Form } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
+import { useCallback, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { CrudModal, RHFTextarea, zodResolver } from '@/core';
+import { RAISED_REQUISITION_EDIT_SCHEMA } from '../config/form.config';
 
-const RaisedRequisitionEditModal = ({
+export function RaisedRequisitionEditModal({
   show = false,
-  onHide = () => {},
-  onSave = () => {},
+  onHide,
+  onSubmit,
+  onSave,
   record = null,
+  form: externalForm,
   submitting = false,
-}) => {
-  const [remarks, setRemarks] = useState('')
+  guideId,
+}) {
+  const submitCallback = onSubmit || onSave;
+
+  const internalForm = useForm({
+    resolver: zodResolver(RAISED_REQUISITION_EDIT_SCHEMA),
+    defaultValues: { remarks: '' },
+  });
+
+  const form = externalForm || internalForm;
+  const { reset } = form;
 
   useEffect(() => {
-    if (record) {
-      setRemarks(record.remarks || '')
-    } else {
-      setRemarks('')
-    }
-  }, [record, show])
+    if (!show) return;
+    reset({ remarks: record?.remarks || '' });
+  }, [show, record, reset]);
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    onSave({ remarks })
-  }
+  const handleFormSubmit = useCallback(
+    async (values) => submitCallback?.({ remarks: values.remarks || '' }, form),
+    [submitCallback, form]
+  );
 
   return (
-    <Modal show={show} onHide={onHide} centered>
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-18">Edit Remarks</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-
-          <Form.Group className="mb-3" controlId="raisedRequisitionRemarks">
-            <Form.Label>Remarks</Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={3}
-              value={remarks}
-              onChange={(e) => setRemarks(e.target.value)}
-              placeholder="Enter remarks..."
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? 'Saving...' : 'Save Changes'}
-          </Button>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Edit Remarks"
+      icon="solar:pen-2-broken"
+      size="md"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Save Changes"
+      guideId={guideId}
+    >
+      <RHFTextarea
+        name="remarks"
+        label="Remarks"
+        rows={3}
+        placeholder="Enter remarks..."
+        disabled={submitting}
+      />
+    </CrudModal>
+  );
 }
 
-export default RaisedRequisitionEditModal
+export default RaisedRequisitionEditModal;

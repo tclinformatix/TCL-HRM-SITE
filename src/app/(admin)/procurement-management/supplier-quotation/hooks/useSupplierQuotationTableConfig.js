@@ -1,12 +1,10 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
-import CopyButton from '@/components/ui/CopyButton'
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import { formatDateText } from '@/core';
+import { truncateText } from '@/utils/text';
+import CopyButton from '@/components/ui/CopyButton';
 
-export const useSupplierQuotationTableConfig = ({
-  recordHistory,
-  onView,
-}) => {
+export const useSupplierQuotationTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -16,7 +14,10 @@ export const useSupplierQuotationTableConfig = ({
         underlineOnHover: true,
         copyable: true,
         render: (value) => (
-          <span className="text-secondary font-monospace fs-14 text-wrap text-break d-block" style={{ width: '240px' }}>
+          <span
+            className="text-secondary font-monospace fs-14 text-wrap text-break d-block"
+            style={{ width: '240px' }}
+          >
             {value ?? '—'}
           </span>
         ),
@@ -27,7 +28,10 @@ export const useSupplierQuotationTableConfig = ({
         width: '200px',
         copyable: true,
         render: (value) => (
-          <span className="font-monospace fs-14 text-dark text-wrap text-break d-block" style={{ width: '200px' }}>
+          <span
+            className="font-monospace fs-14 text-dark text-wrap text-break d-block"
+            style={{ width: '200px' }}
+          >
             {value ?? '—'}
           </span>
         ),
@@ -37,7 +41,9 @@ export const useSupplierQuotationTableConfig = ({
         label: 'Supplier',
         render: (value, row) => (
           <div className="d-flex flex-column">
-            <span className="text-dark fw-medium">{truncateText(value || '—', 25)}</span>
+            <span className="text-dark fw-medium">
+              {truncateText(value || '—', 25)}
+            </span>
             <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
               {row.supplier_code || '—'}
               {row.supplier_code && (
@@ -47,16 +53,23 @@ export const useSupplierQuotationTableConfig = ({
           </div>
         ),
       },
-     
       {
         key: 'grand_total',
         label: 'Grand Total',
         align: 'end',
         render: (value) => {
-          const formatted = typeof value === 'number' || !isNaN(Number(value)) 
-            ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-            : '—'
-          return <span className="fw-bold text-dark font-monospace">{formatted}</span>
+          const formatted =
+            typeof value === 'number' || !Number.isNaN(Number(value))
+              ? Number(value).toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })
+              : '—';
+          return (
+            <span className="fw-bold text-dark font-monospace">
+              {formatted}
+            </span>
+          );
         },
       },
       {
@@ -64,7 +77,10 @@ export const useSupplierQuotationTableConfig = ({
         label: 'Line Items',
         align: 'center',
         render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+          <Badge
+            bg="light"
+            className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold"
+          >
             {value ?? 0}
           </Badge>
         ),
@@ -74,7 +90,9 @@ export const useSupplierQuotationTableConfig = ({
         label: 'Created By',
         render: (value, row) => (
           <div className="d-flex flex-column">
-            <span className="text-dark fw-medium">{truncateText(value || '—', 20)}</span>
+            <span className="text-dark fw-medium">
+              {truncateText(value || '—', 20)}
+            </span>
             <small className="text-muted">{row.created_by || '—'}</small>
           </div>
         ),
@@ -83,34 +101,25 @@ export const useSupplierQuotationTableConfig = ({
         key: 'created_at',
         label: 'Created At',
         align: 'center',
-        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{new Date(value).toLocaleDateString('en-GB')}</span> : '—'),
+        render: (value) =>
+          value ? (
+            <span className="font-monospace fs-13 text-dark">
+              {formatDateText(value)}
+            </span>
+          ) : (
+            '—'
+          ),
       },
-       {
+      {
         key: 'quotation_status',
         label: 'Status',
         align: 'center',
       },
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: (record) => {
-          onView(record)
-        },
-      },
-      {
-        key: 'history',
-        onClick: (record) => {
-          recordHistory.show(record)
-        },
-      },
-    ],
-    [recordHistory, onView],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default useSupplierQuotationTableConfig;

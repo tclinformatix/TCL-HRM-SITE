@@ -1,16 +1,10 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import dayjs from 'dayjs'
-import { truncateText } from '@/utils/text'
-import CopyButton from '@/components/ui/CopyButton'
-import formatDate from '@/utils/formatDate'
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import { formatDateText } from '@/core';
+import { truncateText } from '@/utils/text';
+import CopyButton from '@/components/ui/CopyButton';
 
-export const useRaisedRequisitionTableConfig = ({
-  setSelectedRecord,
-  setShowDeleteModal,
-  recordHistory,
-  onView,
-}) => {
+export const useRaisedRequisitionTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -29,7 +23,9 @@ export const useRaisedRequisitionTableConfig = ({
         label: 'Project',
         render: (value, row) => (
           <div className="d-flex flex-column">
-            <span className="text-dark fw-medium">{truncateText(value || '—', 25)}</span>
+            <span className="text-dark fw-medium">
+              {truncateText(value || '—', 25)}
+            </span>
             <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
               {row.project_code || '—'}
               {row.project_code && (
@@ -44,7 +40,10 @@ export const useRaisedRequisitionTableConfig = ({
         label: 'Line Items',
         align: 'center',
         render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+          <Badge
+            bg="light"
+            className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold"
+          >
             {value ?? 0}
           </Badge>
         ),
@@ -53,14 +52,20 @@ export const useRaisedRequisitionTableConfig = ({
         key: 'remarks',
         label: 'Remarks',
         width: 300,
-        render: (value) => <span style={{ minWidth: 110 }} className="text-muted d-block text-wrap">{truncateText(value || '—', 35)}</span>,
+        render: (value) => (
+          <span style={{ minWidth: 110 }} className="text-muted d-block text-wrap">
+            {truncateText(value || '—', 35)}
+          </span>
+        ),
       },
       {
         key: 'created_by_name',
         label: 'Created By',
         render: (value, row) => (
           <div className="d-flex flex-column">
-            <span className="text-dark fw-medium">{truncateText(value || '—', 20)}</span>
+            <span className="text-dark fw-medium">
+              {truncateText(value || '—', 20)}
+            </span>
             <small className="text-muted">{row.created_by || '—'}</small>
           </div>
         ),
@@ -69,7 +74,14 @@ export const useRaisedRequisitionTableConfig = ({
         key: 'created_at',
         label: 'Created At',
         align: 'center',
-        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{formatDate(value)}</span> : '—'),
+        render: (value) =>
+          value ? (
+            <span className="font-monospace fs-13 text-dark">
+              {formatDateText(value)}
+            </span>
+          ) : (
+            '—'
+          ),
       },
       {
         key: 'status',
@@ -77,31 +89,10 @@ export const useRaisedRequisitionTableConfig = ({
         align: 'center',
       },
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'delete',
-        onClick: (record) => {
-          setSelectedRecord(record)
-          setShowDeleteModal(true)
-        },
-      },
-      {
-        key: 'history',
-        onClick: (record) => {
-          recordHistory.show(record)
-        },
-      },
-    ],
-    [recordHistory, setSelectedRecord, setShowDeleteModal, onView],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default useRaisedRequisitionTableConfig;

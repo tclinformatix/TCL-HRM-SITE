@@ -1,88 +1,128 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { erpHttp, normalizeParams } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const PROCUREMENT_ACCOUNTING_CONFIG_BASE_PATH =
+  '/api/procurement/procurement-accounting-config';
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
+export const ACCOUNTING_CONFIG_SENTINEL_ID = '-1';
+
+export function hasMissingAccountingConfigSentinel(data) {
+  const rawAccounts = Array.isArray(data?.accounts)
+    ? data.accounts
+    : Array.isArray(data?.accounts?.results)
+    ? data.accounts.results
+    : [];
+  return rawAccounts.some(
+    (acc) => String(acc?.id ?? '') === ACCOUNTING_CONFIG_SENTINEL_ID
+  );
 }
 
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    let message = error.error || error.detail
+export function stripAccountingConfigSentinel(accounts = []) {
+  const list = Array.isArray(accounts)
+    ? accounts
+    : Array.isArray(accounts?.results)
+    ? accounts.results
+    : [];
+  const noAccountingConfig = list.some(
+    (acc) => String(acc?.id ?? '') === ACCOUNTING_CONFIG_SENTINEL_ID
+  );
+  return {
+    accounts: list.filter(
+      (acc) => String(acc?.id ?? '') !== ACCOUNTING_CONFIG_SENTINEL_ID
+    ),
+    noAccountingConfig,
+  };
+}
 
-    if (!message && typeof error === 'object' && error !== null) {
-      const messages = []
-      Object.entries(error).forEach(([key, val]) => {
-        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-        if (Array.isArray(val)) {
-          messages.push(`${fieldName}: ${val.join(', ')}`)
-        } else if (typeof val === 'string') {
-          messages.push(`${fieldName}: ${val}`)
-        } else {
-          messages.push(`${fieldName}: ${JSON.stringify(val)}`)
-        }
-      })
-      if (messages.length > 0) {
-        message = messages.join(' | ')
-      }
+async function fetchAllPaginatedBlock(http, base, companyId, flagKey) {
+  const all = [];
+  let page = 1;
+  while (page <= 50) {
+    const res = await http.get(`${base}/utils/`, {
+      params: normalizeParams({
+        [flagKey]: 'true',
+        company_id: companyId,
+        [`${flagKey}_page`]: page,
+      }),
+    });
+    const block = res?.[flagKey];
+    if (Array.isArray(block)) {
+      all.push(...block);
+      break;
     }
-
-    if (!message) {
-      message = 'API request failed'
-    }
-
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
+    const results = Array.isArray(block?.results) ? block.results : [];
+    all.push(...results);
+    if (!block?.next || results.length === 0) break;
+    page += 1;
   }
-
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
-
-  return response.json()
+  return all;
 }
 
 export const procurementAccountingConfigApi = {
-  getCompanies: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/utils/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
+  basePath: PROCUREMENT_ACCOUNTING_CONFIG_BASE_PATH,
+
+  getUtils: (params = {}) => {
+    const query = { ...(params || {}) };
+    if (query.companyId && !query.company_id) {
+      query.company_id = query.companyId;
+      delete query.companyId;
+    }
+    if (!Object.keys(query).length) {
+      query.static = 'true';
+    }
+    return erpHttp.get(`${PROCUREMENT_ACCOUNTING_CONFIG_BASE_PATH}/utils/`, {
+      params: normalizeParams(query),
+    });
   },
+
+  getCompanies: () =>
+    erpHttp.get(`${PROCUREMENT_ACCOUNTING_CONFIG_BASE_PATH}/utils/`, {
+      params: { static: 'true' },
+    }),
 
   getCompanyUtils: async (companyId) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/utils/?company_id=${companyId}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
+    if (!companyId) {
+      return { accounts: [], journal: [], noAccountingConfig: false };
+    }
+    const [rawAccounts, journal] = await Promise.all([
+      fetchAllPaginatedBlock(
+        erpHttp,
+        PROCUREMENT_ACCOUNTING_CONFIG_BASE_PATH,
+        companyId,
+        'accounts'
+      ),
+      fetchAllPaginatedBlock(
+        erpHttp,
+        PROCUREMENT_ACCOUNTING_CONFIG_BASE_PATH,
+        companyId,
+        'journal'
+      ),
+    ]);
+    const { accounts, noAccountingConfig } =
+      stripAccountingConfigSentinel(rawAccounts);
+    return {
+      accounts,
+      journal,
+      noAccountingConfig,
+    };
   },
 
-  getConfig: async (companyId) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/get-config/?company_id=${companyId}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
+  getConfig: (companyId) =>
+    erpHttp.get(`${PROCUREMENT_ACCOUNTING_CONFIG_BASE_PATH}/get-config/`, {
+      params: { company_id: companyId },
+    }),
 
-  setConfig: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/set-config/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
+  setConfig: (data) =>
+    erpHttp.post(`${PROCUREMENT_ACCOUNTING_CONFIG_BASE_PATH}/set-config/`, data),
 
-  getModelHistory: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/get-procurement-accounting-config-model-history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-}
+  getHistory: (id) =>
+    erpHttp.get(
+      `${PROCUREMENT_ACCOUNTING_CONFIG_BASE_PATH}/${id}/get-procurement-accounting-config-history/`
+    ),
+
+  getModelHistory: () =>
+    erpHttp.get(
+      `${PROCUREMENT_ACCOUNTING_CONFIG_BASE_PATH}/get-procurement-accounting-config-model-history/`
+    ),
+};
+
+export default procurementAccountingConfigApi;

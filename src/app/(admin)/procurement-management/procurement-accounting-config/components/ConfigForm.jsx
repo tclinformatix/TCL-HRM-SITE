@@ -1,13 +1,13 @@
-import React from 'react'
-import { Card, CardBody, CardHeader, Form, Row } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import React from 'react';
+import { Alert, Card, CardBody, CardHeader, Form, Row } from 'react-bootstrap';
+import Button from '@/components/ui/AppButton';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 
-import ApPurchaseAccountsSection from './ApPurchaseAccountsSection'
-import TaxVatAccountsSection from './TaxVatAccountsSection'
-import JournalsConfigSection from './JournalsConfigSection'
-import ControlsTolerancesSection from './ControlsTolerancesSection'
+import ApPurchaseAccountsSection from './ApPurchaseAccountsSection';
+import TaxVatAccountsSection from './TaxVatAccountsSection';
+import JournalsConfigSection from './JournalsConfigSection';
+import ControlsTolerancesSection from './ControlsTolerancesSection';
 
 const ConfigForm = ({
   formData,
@@ -18,6 +18,7 @@ const ConfigForm = ({
   canAudit,
   accountOptions,
   journalOptions,
+  noAccountingConfig = false,
   onCancel,
   onEdit,
   onSubmit,
@@ -52,7 +53,7 @@ const ConfigForm = ({
                   type="submit"
                   variant="primary"
                   size="sm"
-                  disabled={submitting}
+                  disabled={submitting || noAccountingConfig}
                   className="d-inline-flex align-items-center gap-1"
                   style={{ height: 32 }}
                 >
@@ -74,15 +75,20 @@ const ConfigForm = ({
                     Edit Configuration
                   </Button>
                 )}
-                <ModelHistoryButton
-                  show={canAudit}
-                  onClick={onShowHistory}
-                />
+                <ModelHistoryButton show={canAudit} onClick={onShowHistory} />
               </>
             )}
           </div>
         </CardHeader>
         <CardBody className="p-4">
+          {noAccountingConfig && (
+            <Alert variant="warning" className="mb-4 py-2 px-3 fs-13">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+              <strong>No Accounting Configuration Found:</strong> This company has no base
+              Accounting Configuration yet (accounts cannot be mapped). Configure it under{' '}
+              <em>Accounting Configuration</em> before saving Procurement Accounting settings.
+            </Alert>
+          )}
           <Row className="g-4">
             <ApPurchaseAccountsSection
               isEditing={isEditing}
@@ -118,7 +124,7 @@ const ConfigForm = ({
         </CardBody>
       </Card>
     </Form>
-  )
-}
+  );
+};
 
-export default ConfigForm
+export default ConfigForm;

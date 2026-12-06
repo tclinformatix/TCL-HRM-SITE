@@ -1,376 +1,224 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
-import { procurementAccountingConfigApi } from './utils/procurementAccountingConfigApi'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Card, Col, Row } from 'react-bootstrap';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  GlobalDropdown,
+  ModuleGuard,
+  PageTitle,
+  guideAnchor,
+  showToast,
+  useCompanySolver,
+  useFeaturePermissions,
+  useModal,
+} from '@/core';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import { PROCUREMENT_ACCOUNTING_CONFIG } from './config/module.config';
+import {
+  EMPTY_PROCUREMENT_CONFIG,
+  PROCUREMENT_ACCOUNTING_CONFIG_SCHEMA,
+  toProcurementConfigForm,
+  toProcurementConfigPayload,
+} from './config/form.config';
+import { procurementAccountingConfigApi } from './utils/procurementAccountingConfigApi';
+import LoadingState from './components/LoadingState';
+import NoCompanySelected from './components/NoCompanySelected';
+import ConfigForm from './components/ConfigForm';
 
-import CompanyFilter from './components/CompanyFilter'
-import LoadingState from './components/LoadingState'
-import NoCompanySelected from './components/NoCompanySelected'
-import ConfigForm from './components/ConfigForm'
+export default function ProcurementAccountingConfigPage() {
+  const queryClient = useQueryClient();
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    PROCUREMENT_ACCOUNTING_CONFIG
+  );
 
-const ProcurementAccountingConfigPage = () => {
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
+  const {
+    companies,
+    companyId: company,
+    companyLoading: initLoading,
+    handleCompanyChange,
+  } = useCompanySolver({
+    utilsApi: procurementAccountingConfigApi,
+  });
 
-  // 1. Permissions setup
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'procurement-accounting-config': ['view', 'update', 'audit-view-model'],
-  })
+  const [isEditing, setIsEditing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formData, setFormData] = useState({ ...EMPTY_PROCUREMENT_CONFIG });
+  const modelHistoryModal = useModal();
 
-  const can = useMemo(
-    () => ({
-      view: hasPermission('procurement-accounting-config', 'view'),
-      update: hasPermission('procurement-accounting-config', 'update'),
-      auditViewModel: hasPermission('procurement-accounting-config', 'audit-view-model'),
-    }),
-    [hasPermission],
-  )
+  const { data: utilsData, isLoading: utilsLoading } = useQuery({
+    queryKey: ['procurement-accounting-config', 'utils', company],
+    queryFn: () => procurementAccountingConfigApi.getCompanyUtils(company),
+    enabled: Boolean(company && can?.view),
+    staleTime: 60 * 1000,
+  });
 
-  // 2. State setup
-  const [initLoading, setInitLoading] = useState(true)
-  const [utilsLoading, setUtilsLoading] = useState(false)
-  const [configLoading, setConfigLoading] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-
-  const [companies, setCompanies] = useState([])
-  const [company, setCompany] = useState('')
-  const [utilsData, setUtilsData] = useState({ accounts: [], journal: [] })
-  const [config, setConfig] = useState(null)
-  const [isEditing, setIsEditing] = useState(false)
-
-  const modelHistoryModal = useModal()
-
-  const [formData, setFormData] = useState({
-    default_ap_account: '',
-    purchase_returns_account: '',
-    rejected_goods_loss_account: '',
-    grni_ap_account: '',
-    input_vat_account: '',
-    ait_payable_account: '',
-    purchase_price_variance_account: '',
-    other_po_charges_account: '',
-    employee_purchase_account: '',
-    landed_cost_clearing_account: '',
-    default_grn_journal: '',
-    debit_note_journal: '',
-    vendor_bill_journal: '',
-    price_tolerance_percentage: '0.000',
-  })
-
-  // 3. Dropdown Options Mapping
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-
-  const accountOptions = useMemo(() => {
-    return (utilsData?.accounts || []).map((acc) => ({
-      value: acc.id,
-      label: `${acc.code} - ${acc.name}`,
-    }))
-  }, [utilsData])
-
-  const journalOptions = useMemo(() => {
-    return (utilsData?.journal || []).map((j) => ({
-      value: j.id,
-      label: `${j.code} - ${j.name}`,
-    }))
-  }, [utilsData])
-
-  // Helper to load company configuration
-  const loadConfig = useCallback(async (companyId) => {
-    if (!companyId) return
-    setConfigLoading(true)
-    try {
-      const data = await procurementAccountingConfigApi.getConfig(companyId)
-      if (data && data.id) {
-        setConfig(data)
-        setFormData({
-          default_ap_account: data.default_ap_account || '',
-          purchase_returns_account: data.purchase_returns_account || '',
-          rejected_goods_loss_account: data.rejected_goods_loss_account || '',
-          grni_ap_account: data.grni_ap_account || '',
-          input_vat_account: data.input_vat_account || '',
-          ait_payable_account: data.ait_payable_account || '',
-          purchase_price_variance_account: data.purchase_price_variance_account || '',
-          other_po_charges_account: data.other_po_charges_account || '',
-          employee_purchase_account: data.employee_purchase_account || '',
-          landed_cost_clearing_account: data.landed_cost_clearing_account || '',
-          default_grn_journal: data.default_grn_journal || '',
-          debit_note_journal: data.debit_note_journal || '',
-          vendor_bill_journal: data.vendor_bill_journal || '',
-          price_tolerance_percentage: data.price_tolerance_percentage != null
-            ? Number(data.price_tolerance_percentage).toFixed(3)
-            : '0.000',
-        })
-        setIsEditing(false)
-      } else {
-        throw new Error('No configuration details returned')
-      }
-    } catch (err) {
-      // Configuration doesn't exist yet, enable edit mode for setup
-      setConfig(null)
-      setFormData({
-        default_ap_account: '',
-        purchase_returns_account: '',
-        rejected_goods_loss_account: '',
-        grni_ap_account: '',
-        input_vat_account: '',
-        ait_payable_account: '',
-        purchase_price_variance_account: '',
-        other_po_charges_account: '',
-        employee_purchase_account: '',
-    employee_purchase_account: '',
-    other_po_charges_account: '',
-    employee_purchase_account: '',
-        landed_cost_clearing_account: '',
-        default_grn_journal: '',
-        debit_note_journal: '',
-        vendor_bill_journal: '',
-        price_tolerance_percentage: '0.000',
-      })
-      setIsEditing(can.update)
-    } finally {
-      setConfigLoading(false)
-    }
-  }, [can.update])
-
-  // Helper to load accounts and journals for the selected company
-  const loadCompanyUtils = useCallback(async (companyId) => {
-    if (!companyId) return
-    setUtilsLoading(true)
-    try {
-      const data = await procurementAccountingConfigApi.getCompanyUtils(companyId)
-      setUtilsData({
-        accounts: data.accounts || [],
-        journal: data.journal || [],
-      })
-    } catch (err) {
-      showToast(err.message || 'Failed to load company dropdown values.', 'danger')
-      setUtilsData({ accounts: [], journal: [] })
-    } finally {
-      setUtilsLoading(false)
-    }
-  }, [])
-
-  // Initial load of companies list
-  useEffect(() => {
-    ; (async () => {
+  const {
+    data: configData,
+    isLoading: configLoading,
+    error: configError,
+  } = useQuery({
+    queryKey: ['procurement-accounting-config', 'config', company],
+    queryFn: async () => {
       try {
-        const data = await procurementAccountingConfigApi.getCompanies()
-        const rawCompanies = data.companies || []
-        const companyList = (rawCompanies.length > 0 && Array.isArray(rawCompanies[0]))
-          ? rawCompanies[0]
-          : rawCompanies
-        setCompanies(companyList)
-
-        if (companyList.length > 0) {
-          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
-          let targetCompanyId = urlCompanyId
-
-          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-            targetCompanyId = companyList[0].id.toString()
-          }
-
-          setCompany(targetCompanyId)
-
-          if (!urlCompanyId) {
-            patchUrl('company', targetCompanyId)
-          }
-        }
+        return await procurementAccountingConfigApi.getConfig(company);
       } catch (err) {
-        showToast(err.message || 'Failed to load companies.', 'danger')
-      } finally {
-        setInitLoading(false)
+        // Backend returns 400/404 when no config has been created yet; enter setup mode cleanly
+        if (err?.status === 400 || err?.status === 404) {
+          return null;
+        }
+        throw err;
       }
-    })()
-  }, [])
-
-  // Fetch settings and utilities when selected company changes
-  useEffect(() => {
-    if (!company || initLoading) return
-    loadCompanyUtils(company)
-    loadConfig(company)
-  }, [company, initLoading, loadCompanyUtils, loadConfig])
-
-  const handleCompanyChange = useCallback(
-    (id) => {
-      setCompany(id)
-      patchUrl({ company: id })
     },
-    [patchUrl],
-  )
+    enabled: Boolean(company && can?.view),
+    retry: false,
+  });
 
-  const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
+  const config = configData && configData.id ? configData : null;
+  const noAccountingConfig = Boolean(utilsData?.noAccountingConfig);
+  const canEditOrCreate = Boolean(can?.update || can?.create);
 
-  const handleCancelEdit = () => {
+  useEffect(() => {
+    if (!company || configLoading) return;
     if (config) {
-      setFormData({
-        default_ap_account: config.default_ap_account || '',
-        purchase_returns_account: config.purchase_returns_account || '',
-        rejected_goods_loss_account: config.rejected_goods_loss_account || '',
-        grni_ap_account: config.grni_ap_account || '',
-        input_vat_account: config.input_vat_account || '',
-        ait_payable_account: config.ait_payable_account || '',
-        purchase_price_variance_account: config.purchase_price_variance_account || '',
-        other_po_charges_account: config.other_po_charges_account || '',
-        employee_purchase_account: config.employee_purchase_account || '',
-        landed_cost_clearing_account: config.landed_cost_clearing_account || '',
-        default_grn_journal: config.default_grn_journal || '',
-        debit_note_journal: config.debit_note_journal || '',
-        vendor_bill_journal: config.vendor_bill_journal || '',
-        price_tolerance_percentage: config.price_tolerance_percentage != null
-          ? Number(config.price_tolerance_percentage).toFixed(3)
-          : '0.000',
-      })
-      setIsEditing(false)
+      setFormData(toProcurementConfigForm(config));
+      setIsEditing(false);
+    } else if (!configError) {
+      setFormData({ ...EMPTY_PROCUREMENT_CONFIG });
+      setIsEditing(canEditOrCreate);
+    }
+  }, [company, config, configLoading, configError, canEditOrCreate]);
+
+  const accountOptions = useMemo(
+    () =>
+      (utilsData?.accounts || []).map((acc) => ({
+        value: String(acc.id),
+        label: `${acc.code} - ${acc.name}`,
+      })),
+    [utilsData?.accounts]
+  );
+
+  const journalOptions = useMemo(
+    () =>
+      (utilsData?.journal || []).map((j) => ({
+        value: String(j.id),
+        label: `${j.code} - ${j.name}`,
+      })),
+    [utilsData?.journal]
+  );
+
+  const handleFormChange = useCallback((key, value) => {
+    setFormData((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const handleCancelEdit = useCallback(() => {
+    if (config) {
+      setFormData(toProcurementConfigForm(config));
+      setIsEditing(false);
     } else {
-      showToast('No saved configuration is available to restore.', 'warning')
+      showToast('No saved configuration is available to restore.', 'warning');
     }
-  }
+  }, [config]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-
-    // Field validations
-    const requiredFields = [
-      'default_ap_account',
-      'rejected_goods_loss_account',
-      'grni_ap_account',
-      'input_vat_account',
-      'ait_payable_account',
-      'purchase_price_variance_account',
-      'landed_cost_clearing_account',
-      'default_grn_journal',
-      'debit_note_journal',
-      'vendor_bill_journal',
-    ]
-
-    for (const field of requiredFields) {
-      if (!formData[field]) {
-        const fieldName = field.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-        showToast(`${fieldName} is required.`, 'warning')
-        return
+  const handleSubmit = useCallback(
+    async (e) => {
+      e.preventDefault();
+      if (noAccountingConfig) {
+        showToast(
+          'Company Accounting Configuration must be created before saving procurement accounts.',
+          'warning'
+        );
+        return;
       }
-    }
-
-    if (formData.price_tolerance_percentage === '' || formData.price_tolerance_percentage === null) {
-      showToast('Price Tolerance Percentage is required.', 'warning')
-      return
-    }
-
-    setSubmitting(true)
-    try {
-      const toleranceValue = Number(formData.price_tolerance_percentage)
-      if (isNaN(toleranceValue) || toleranceValue < 0 || toleranceValue > 100) {
-        showToast('Price Tolerance Percentage must be between 0 and 100.', 'warning')
-        setSubmitting(false)
-        return
+      const parsed = PROCUREMENT_ACCOUNTING_CONFIG_SCHEMA.safeParse(formData);
+      if (!parsed.success) {
+        const firstIssue = parsed.error.issues?.[0];
+        showToast(firstIssue?.message || 'Please check required fields.', 'warning');
+        return;
       }
 
-      // Rounded using ceiling rules as per standard guideline
-      const roundedVal = ceilTo3Decimals(toleranceValue)
-
-      const payload = {
-        company: company,
-        default_ap_account: formData.default_ap_account,
-        purchase_returns_account: formData.purchase_returns_account || null,
-        rejected_goods_loss_account: formData.rejected_goods_loss_account,
-        grni_ap_account: formData.grni_ap_account,
-        input_vat_account: formData.input_vat_account,
-        ait_payable_account: formData.ait_payable_account,
-        purchase_price_variance_account: formData.purchase_price_variance_account,
-        // Optional: needed only once a PO carries an adjustment that is not part of item cost.
-        other_po_charges_account: formData.other_po_charges_account || null,
-        employee_purchase_account: formData.employee_purchase_account || null,
-        landed_cost_clearing_account: formData.landed_cost_clearing_account,
-        default_grn_journal: formData.default_grn_journal,
-        debit_note_journal: formData.debit_note_journal,
-        vendor_bill_journal: formData.vendor_bill_journal,
-        price_tolerance_percentage: roundedVal.toFixed(3),
+      setSubmitting(true);
+      try {
+        const payload = toProcurementConfigPayload(parsed.data, company);
+        await procurementAccountingConfigApi.setConfig(payload);
+        showToast('Procurement accounting configuration saved successfully.', 'success');
+        await queryClient.invalidateQueries({
+          queryKey: ['procurement-accounting-config', 'config', company],
+        });
+        setIsEditing(false);
+      } catch (err) {
+        showToast(err.message || 'Failed to save configuration.', 'danger');
+      } finally {
+        setSubmitting(false);
       }
-
-      await procurementAccountingConfigApi.setConfig(payload)
-      showToast('Procurement accounting configuration saved successfully.', 'success')
-      await loadConfig(company)
-      setIsEditing(false)
-    } catch (err) {
-      showToast(err.message || 'Failed to save configuration.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // 4. Loading States
-  if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
-        subName="Procurement Management"
-        title="Procurement Accounting Config"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Companies...'}
-      />
-    )
-  }
+    },
+    [noAccountingConfig, formData, company, queryClient]
+  );
 
   return (
-    <PageAccessGuard featureName="procurement-accounting-config" requiredAction="view">
+    <ModuleGuard
+      config={PROCUREMENT_ACCOUNTING_CONFIG}
+      permissionsLoading={permissionsLoading}
+      initLoading={initLoading}
+      can={can}
+    >
       <PageTitle title="Procurement Accounting Config" />
 
       <Row>
         <Col xl={12}>
-          {/* Company Filter Container */}
-          <CompanyFilter
-            company={company}
-            companyOptions={companyOptions}
-            isEditing={isEditing}
-            configLoading={configLoading}
-            handleCompanyChange={handleCompanyChange}
-          />
+          <Card
+            className="border shadow-sm mb-3"
+            {...guideAnchor('procurement-accounting-config.company')}
+          >
+            <Card.Body className="py-3">
+              <Row className="align-items-end g-3">
+                <Col md={4} sm={6}>
+                  <GlobalDropdown
+                    type="company"
+                    companies={companies}
+                    value={company}
+                    onChange={handleCompanyChange}
+                    disabled={isEditing || configLoading}
+                    label="Company"
+                    placeholder="Select Company..."
+                  />
+                </Col>
+              </Row>
+            </Card.Body>
+          </Card>
 
-          {/* Config card / status views */}
           {configLoading || utilsLoading ? (
             <LoadingState />
           ) : !company ? (
             <NoCompanySelected />
           ) : (
-            <ConfigForm
-              formData={formData}
-              config={config}
-              isEditing={isEditing}
-              submitting={submitting}
-              canUpdate={can.update}
-              canAudit={can.auditViewModel}
-              accountOptions={accountOptions}
-              journalOptions={journalOptions}
-              onCancel={handleCancelEdit}
-              onEdit={() => setIsEditing(true)}
-              onSubmit={handleSubmit}
-              onFormChange={handleFormChange}
-              onShowHistory={modelHistoryModal.show}
-            />
+            <div {...guideAnchor('procurement-accounting-config.form')}>
+              <ConfigForm
+                formData={formData}
+                config={config}
+                isEditing={isEditing}
+                submitting={submitting}
+                canUpdate={canEditOrCreate}
+                canAudit={Boolean(can?.auditViewModel)}
+                accountOptions={accountOptions}
+                journalOptions={journalOptions}
+                noAccountingConfig={noAccountingConfig}
+                onCancel={handleCancelEdit}
+                onEdit={() => setIsEditing(true)}
+                onSubmit={handleSubmit}
+                onFormChange={handleFormChange}
+                onShowHistory={modelHistoryModal.show}
+              />
+            </div>
           )}
         </Col>
       </Row>
 
-      {/* Model History Modal */}
       <HistoryViewModal
         show={modelHistoryModal.open}
         onHide={modelHistoryModal.hide}
         fetchData={procurementAccountingConfigApi.getModelHistory}
       />
-    </PageAccessGuard>
-  )
+    </ModuleGuard>
+  );
 }
-
-export default ProcurementAccountingConfigPage

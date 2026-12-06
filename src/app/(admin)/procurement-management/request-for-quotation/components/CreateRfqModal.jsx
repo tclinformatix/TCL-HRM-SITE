@@ -1,575 +1,428 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFCheckbox,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFTextInput,
+  RHFTextarea,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { todayDhaka } from '@/utils/dhakaDate';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import { fetchAllRfqSuppliers, rfqApi } from '../utils/rfqApi';
+import {
+  buildPlainSupplierItems,
+  buildSupplierItems,
+} from '../utils/vendorMatch';
+import {
+  CREATE_RFQ_DEFAULTS,
+  CREATE_RFQ_SCHEMA,
+  toCreateRfqPayload,
+} from '../config/form.config';
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import { showToast } from '@/utils/toast'
-import { rfqApi } from '../utils/rfqApi'
-import { buildSupplierItems, buildPlainSupplierItems } from '../utils/vendorMatch'
+const MODE_OPTIONS = [
+  { label: 'Request from Raised Requisitions for PO', value: 'requisition' },
+  { label: 'Request from Purchase Orders', value: 'po' },
+];
 
-const CreateRfqModal = ({
+export function CreateRfqModal({
   show = false,
   onHide = () => {},
-  companyId = '',
+  company,
+  companyId: propCompanyId = '',
+  onSubmit,
   onSuccess = () => {},
   prefilledRequisitionId = null,
   prefilledPoId = null,
-}) => {
-  const [submitting, setSubmitting] = useState(false)
-  const [loadingOptions, setLoadingOptions] = useState(false)
+  form: externalForm,
+  submitting: propSubmitting = false,
+  guideId,
+}) {
+  const companyId = company || propCompanyId || '';
+  const [localSubmitting, setLocalSubmitting] = useState(false);
+  const submitting = Boolean(propSubmitting || localSubmitting);
+  const [onlyCapable, setOnlyCapable] = useState(false);
 
-  // Creation Mode: 'requisition' or 'po'
-  const [creationMode, setCreationMode] = useState('')
+  const internalForm = useForm({
+    resolver: zodResolver(CREATE_RFQ_SCHEMA),
+    defaultValues: CREATE_RFQ_DEFAULTS,
+  });
+  const form = externalForm || internalForm;
+  const { reset, watch, setValue, formState: { errors } } = form;
 
-  // Dropdown Options
-  const [suppliers, setSuppliers] = useState([])
-  const [requisitionOptions, setRequisitionOptions] = useState([])
-  const [purchaseOrderOptions, setPurchaseOrderOptions] = useState([])
-  const [termsOptions, setTermsOptions] = useState([])
-
-  // Form Fields
-  const [raisedForPoId, setRaisedForPoId] = useState('')
-  const [poId, setPoId] = useState('')
-  const [selectedSupplierIds, setSelectedSupplierIds] = useState([])
-  const [deadline, setDeadline] = useState('')
-  const [deliveryLocation, setDeliveryLocation] = useState('')
-  const [notes, setNotes] = useState('')
-  const [itemRequiredDeliveryDate, setItemRequiredDeliveryDate] = useState('')
-  const [termsAndConditionsId, setTermsAndConditionsId] = useState('')
-  const [autoPopulateLines, setAutoPopulateLines] = useState(true)
-
-  // Capability matching: which vendors can deliver the items of the chosen source?
-  const [matchedSuppliers, setMatchedSuppliers] = useState(null) // null = not matched yet
-  const [matchedItems, setMatchedItems] = useState([])
-  const [matchLoading, setMatchLoading] = useState(false)
-  const [onlyCapable, setOnlyCapable] = useState(false)
-
-  // Load dropdown options based on selected mode and company
-  const loadOptions = useCallback(async (mode) => {
-    if (!companyId || !mode) return
-    setLoadingOptions(true)
-    try {
-      const data = await rfqApi.getUtils({ company_id: companyId })
-
-      // Set suppliers list
-      setSuppliers(data?.suppliers || [])
-
-      // Map requisitions
-      const rawRequisitions = data?.raised_requisitions_for_po || []
-      setRequisitionOptions(
-        rawRequisitions.map((r) => ({
-          value: String(r.id),
-          label: r.requisition_no,
-        }))
-      )
-
-      // Map purchase orders
-      const rawPOs = data?.purchase_orders || []
-      setPurchaseOrderOptions(
-        rawPOs.map((p) => ({
-          value: String(p.id),
-          label: p.po_no || p.po_number || String(p.id),
-        }))
-      )
-
-      // Map terms and conditions
-      const rawTerms = data?.terms_and_conditions || []
-      setTermsOptions(
-        rawTerms.map((t) => ({
-          value: String(t.id),
-          label: t.title || t.name || String(t.id),
-        }))
-      )
-    } catch (err) {
-      showToast(err.message || 'Failed to load options for company.', 'danger')
-    } finally {
-      setLoadingOptions(false)
-    }
-  }, [companyId])
-
-  // Reset form states when modal opens/closes
-  useEffect(() => {
-    if (show) {
-      if (prefilledRequisitionId) {
-        setCreationMode('requisition')
-        setRaisedForPoId(String(prefilledRequisitionId))
-        loadOptions('requisition')
-      } else if (prefilledPoId) {
-        setCreationMode('po')
-        setPoId(String(prefilledPoId))
-        loadOptions('po')
-      } else {
-        setCreationMode('')
-        setRaisedForPoId('')
-        setPoId('')
-      }
-      setSelectedSupplierIds([])
-      setDeadline('')
-      setDeliveryLocation('')
-      setNotes('')
-      setItemRequiredDeliveryDate('')
-      setTermsAndConditionsId('')
-      setAutoPopulateLines(true)
-      setSuppliers([])
-      setRequisitionOptions([])
-      setPurchaseOrderOptions([])
-      setTermsOptions([])
-    }
-  }, [show, prefilledRequisitionId, prefilledPoId, loadOptions])
-
-  // Handle mode changes
-  const handleModeChange = (mode) => {
-    setCreationMode(mode)
-    setRaisedForPoId('')
-    setPoId('')
-    setSelectedSupplierIds([])
-    setDeadline('')
-    setDeliveryLocation('')
-    setNotes('')
-    setItemRequiredDeliveryDate('')
-    setTermsAndConditionsId('')
-    setAutoPopulateLines(true)
-
-    if (mode) {
-      loadOptions(mode)
-    }
-  }
-
-  // Toggle supplier checkbox state
-  const toggleSupplier = (supplierId) => {
-    setSelectedSupplierIds((prev) => {
-      const sId = String(supplierId)
-      if (prev.includes(sId)) {
-        return prev.filter((id) => id !== sId)
-      } else {
-        return [...prev, sId]
-      }
-    })
-  }
-
-  // Handle select all / deselect all suppliers
-  const handleSelectAllSuppliers = useCallback((supplierIds, select) => {
-    setSelectedSupplierIds((prev) => {
-      if (select) {
-        const unique = new Set([...prev, ...supplierIds])
-        return Array.from(unique)
-      } else {
-        return prev.filter((id) => !supplierIds.includes(id))
-      }
-    })
-  }, [])
-
-  // Once an RFQ source is chosen we know exactly which items are being quoted, so
-  // ask the backend which vendors can actually deliver them (matched on exact
-  // item / sub-category / category) and rank the picker by that.
-  const sourceId = creationMode === 'requisition' ? raisedForPoId : creationMode === 'po' ? poId : ''
+  const creationMode = watch('creation_mode') || '';
+  const raisedForPoId = watch('raised_for_po_id') || '';
+  const poId = watch('po_id') || '';
+  const selectedSupplierIds = (watch('selected_supplier_ids') || []).map(String);
 
   useEffect(() => {
-    if (!show || !companyId || !sourceId) {
-      setMatchedSuppliers(null)
-      setMatchedItems([])
-      return
+    if (!show) return;
+    setOnlyCapable(false);
+    if (prefilledRequisitionId) {
+      reset({
+        ...CREATE_RFQ_DEFAULTS,
+        creation_mode: 'requisition',
+        raised_for_po_id: String(prefilledRequisitionId),
+      });
+    } else if (prefilledPoId) {
+      reset({
+        ...CREATE_RFQ_DEFAULTS,
+        creation_mode: 'po',
+        po_id: String(prefilledPoId),
+      });
+    } else {
+      reset({ ...CREATE_RFQ_DEFAULTS });
     }
-    let cancelled = false
+  }, [show, prefilledRequisitionId, prefilledPoId, reset]);
 
-    ;(async () => {
-      setMatchLoading(true)
+  const { data: suppliers = [] } = useQuery({
+    queryKey: ['rfq', 'suppliers', companyId],
+    queryFn: () => fetchAllRfqSuppliers(companyId),
+    enabled: Boolean(show && companyId && creationMode),
+    staleTime: 60 * 1000,
+  });
+
+  const sourceId =
+    creationMode === 'requisition'
+      ? raisedForPoId
+      : creationMode === 'po'
+      ? poId
+      : '';
+
+  const { data: matchData, isFetching: matchLoading } = useQuery({
+    queryKey: ['rfq', 'capable-vendors', companyId, creationMode, sourceId],
+    queryFn: async () => {
       try {
-        const data = await rfqApi.getCapableVendors({
+        return await rfqApi.getCapableVendors({
           companyId,
           raisedForPoId: creationMode === 'requisition' ? sourceId : undefined,
           poId: creationMode === 'po' ? sourceId : undefined,
-        })
-        if (cancelled) return
-        setMatchedSuppliers(data?.suppliers || [])
-        setMatchedItems(data?.items || [])
+        });
       } catch (err) {
-        if (cancelled) return
-        // Non-fatal: fall back to the plain (unranked) supplier list.
-        setMatchedSuppliers(null)
-        setMatchedItems([])
-        showToast(err.message || 'Could not match vendor capabilities', 'warning')
-      } finally {
-        if (!cancelled) setMatchLoading(false)
+        showToast(
+          err.message || 'Could not match vendor capabilities',
+          'warning'
+        );
+        return null;
       }
-    })()
+    },
+    enabled: Boolean(show && companyId && sourceId),
+    staleTime: 30 * 1000,
+  });
 
-    return () => { cancelled = true }
-  }, [show, companyId, sourceId, creationMode])
+  const matchedSuppliers = matchData?.suppliers || null;
+  const matchedItems = matchData?.items || [];
 
-  // Map suppliers to the shape SearchableCheckboxList expects. With match data we
-  // add coverage badges + capability pills (already ranked by the backend);
-  // without it (no source picked yet) we fall back to plain names.
   const supplierItems = useMemo(() => {
-    if (!matchedSuppliers) return buildPlainSupplierItems(suppliers)
-
-    const items = buildSupplierItems(matchedSuppliers)
-    if (!onlyCapable) return items
-    return items.filter((i) => i.matchedCount > 0)
-  }, [matchedSuppliers, suppliers, onlyCapable])
+    if (!matchedSuppliers) return buildPlainSupplierItems(suppliers);
+    const ranked = buildSupplierItems(matchedSuppliers);
+    return onlyCapable ? ranked.filter((i) => i.matchedCount > 0) : ranked;
+  }, [matchedSuppliers, suppliers, onlyCapable]);
 
   const capableCount = useMemo(
     () => (matchedSuppliers || []).filter((s) => (s.matched_count || 0) > 0).length,
-    [matchedSuppliers],
-  )
+    [matchedSuppliers]
+  );
 
-  // Handle Form Submission
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  const handleModeChange = useCallback(
+    (mode) => {
+      setOnlyCapable(false);
+      reset({
+        ...CREATE_RFQ_DEFAULTS,
+        creation_mode: mode,
+      });
+    },
+    [reset]
+  );
 
-    // Validation
-    if (!companyId) {
-      showToast('Company selection is required.', 'danger')
-      return
-    }
-    if (!creationMode) {
-      showToast('RFQ Creation Mode is required.', 'danger')
-      return
-    }
-    if (creationMode === 'requisition' && !raisedForPoId) {
-      showToast('Requisition selection is required.', 'danger')
-      return
-    }
-    if (creationMode === 'po' && !poId) {
-      showToast('Purchase Order selection is required.', 'danger')
-      return
-    }
-    if (!selectedSupplierIds || selectedSupplierIds.length === 0) {
-      showToast('Please select at least one supplier.', 'danger')
-      return
-    }
-    if (!deadline) {
-      showToast('Deadline is required.', 'danger')
-      return
-    }
-    if (!deliveryLocation || !deliveryLocation.trim()) {
-      showToast('Delivery Location is required.', 'danger')
-      return
-    }
+  const toggleSupplier = useCallback(
+    (supplierId) => {
+      const sId = String(supplierId);
+      const next = selectedSupplierIds.includes(sId)
+        ? selectedSupplierIds.filter((id) => id !== sId)
+        : [...selectedSupplierIds, sId];
+      setValue('selected_supplier_ids', next, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    },
+    [selectedSupplierIds, setValue]
+  );
 
-    const today = new Date().toISOString().split('T')[0]
-    if (deadline < today) {
-      showToast('Deadline date cannot be in the past.', 'danger')
-      return
-    }
+  const handleSelectAllSuppliers = useCallback(
+    (ids, select) => {
+      const strIds = ids.map(String);
+      const next = select
+        ? Array.from(new Set([...selectedSupplierIds, ...strIds]))
+        : selectedSupplierIds.filter((id) => !strIds.includes(id));
+      setValue('selected_supplier_ids', next, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    },
+    [selectedSupplierIds, setValue]
+  );
 
-    if (creationMode === 'po') {
-      if (!termsAndConditionsId) {
-        showToast('Terms and conditions template is required.', 'danger')
-        return
+  const handleFormSubmit = useCallback(
+    async (values) => {
+      if (!companyId) {
+        showToast('Company selection is required.', 'danger');
+        return;
       }
-      if (!itemRequiredDeliveryDate) {
-        showToast('Item Required Delivery Date is required.', 'danger')
-        return
-      }
-      if (itemRequiredDeliveryDate < today) {
-        showToast('Item Required Delivery Date cannot be in the past.', 'danger')
-        return
-      }
-    }
-
-    setSubmitting(true)
-    try {
-      let payload = {}
-      let response = null
-
-      if (creationMode === 'requisition') {
-        payload = {
-          raised_for_po_id: Number(raisedForPoId),
-          selected_supplier_ids: selectedSupplierIds,
-          deadline: deadline,
-          delivery_location: deliveryLocation,
-          notes: notes || null,
-          auto_populate_lines: autoPopulateLines,
-        }
-        response = await rfqApi.raiseFromRequisition(payload)
-      } else {
-        payload = {
-          po_id: poId,
-          selected_supplier_ids: selectedSupplierIds,
-          deadline: deadline,
-          delivery_location: deliveryLocation,
-          notes: notes || null,
-          item_required_delivery_date: itemRequiredDeliveryDate,
-          terms_and_conditions_id: Number(termsAndConditionsId),
-          auto_populate_lines: autoPopulateLines,
-        }
-        response = await rfqApi.raiseFromPo(payload)
+      const { mode, body } = toCreateRfqPayload(values);
+      if (typeof onSubmit === 'function') {
+        return onSubmit({ __mode: mode, payload: body }, form);
       }
 
-      showToast(response?.message || 'RFQ created successfully!', 'success')
-      onSuccess(response?.data || response)
-      onHide()
-    } catch (err) {
-      showToast(err.message || 'Failed to raise RFQ.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+      setLocalSubmitting(true);
+      try {
+        const res =
+          mode === 'po'
+            ? await rfqApi.raiseFromPo(body)
+            : await rfqApi.raiseFromRequisition(body);
+        showToast(res?.message || 'RFQ created successfully!', 'success');
+        onSuccess(res?.data || res);
+        onHide();
+        return res;
+      } catch (err) {
+        showToast(err.message || 'Failed to raise RFQ.', 'danger');
+        throw err;
+      } finally {
+        setLocalSubmitting(false);
+      }
+    },
+    [companyId, onSubmit, form, onSuccess, onHide]
+  );
+
+  const today = todayDhaka();
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-18 fw-semibold text-primary d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:document-add-broken" />
-          Create Request For Quotation (RFQ)
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          {/* RFQ Creation Mode Dropdown */}
-          {!prefilledRequisitionId && !prefilledPoId && (
-            <div className="bg-light-subtle p-3 rounded border mb-3">
-              <Row className="g-3">
-                <Col md={12}>
-                  <Form.Group className="mb-0">
-                    <UniversalSearchableDropdown
-                      options={[
-                        { label: 'Request from Raised Requisitions for PO', value: 'requisition' },
-                        { label: 'Request from Purchase Orders', value: 'po' }
-                      ]}
-                      value={creationMode}
-                      onChange={(e) => handleModeChange(e.target.value)}
-                      label="RFQ Creation Mode"
-                      placeholder="Select RFQ Creation Mode..."
-                      showIcon={false}
-                      required
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-          {!creationMode && (
-            <div className="text-center py-5 border border-dashed rounded bg-light">
-              <IconifyIcon icon="solar:document-add-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
-              <div className="text-muted fw-semibold fs-14">Choose a creation mode above to create your RFQ</div>
-            </div>
-          )}
-
-          {creationMode && (
-            <>
-              {loadingOptions ? (
-                <div className="text-center py-5">
-                  <Spinner size="md" className="text-primary mb-2" />
-                  <div className="text-muted fs-13">Loading options...</div>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Request For Quotation (RFQ)"
+      icon="solar:document-add-broken"
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      showSubmit={Boolean(creationMode)}
+      submitLabel="Raise RFQ"
+      guideId={guideId}
+    >
+      {!prefilledRequisitionId && !prefilledPoId && (
+        <div className="bg-light-subtle p-3 rounded border mb-3">
+          <Row className="g-3">
+            <Col md={12}>
+              <UniversalSearchableDropdown
+                options={MODE_OPTIONS}
+                value={creationMode}
+                onChange={(e) => handleModeChange(e.target.value)}
+                label="RFQ Creation Mode"
+                placeholder="Select RFQ Creation Mode..."
+                showIcon={false}
+                required
+                disabled={submitting}
+              />
+              {errors?.creation_mode && (
+                <div className="text-danger small mt-1">
+                  {errors.creation_mode.message}
                 </div>
-              ) : (
-                <Row className="g-3">
-                  {/* Mode-specific source selection */}
-                  {creationMode === 'requisition' && !prefilledRequisitionId && (
-                    <Col md={12}>
-                      <Form.Group>
-                        <UniversalSearchableDropdown
-                          options={requisitionOptions}
-                          value={raisedForPoId}
-                          onChange={(e) => setRaisedForPoId(e.target.value)}
-                          label="Select Requisition"
-                          placeholder="Select Raised Requisition for PO..."
-                          showIcon={false}
-                          required
-                          disabled={submitting}
-                        />
-                      </Form.Group>
-                    </Col>
-                  )}
-                  {creationMode === 'po' && !prefilledPoId && (
-                    <Col md={6}>
-                      <Form.Group>
-                        <UniversalSearchableDropdown
-                          options={purchaseOrderOptions}
-                          value={poId}
-                          onChange={(e) => setPoId(e.target.value)}
-                          label="Select Purchase Order"
-                          placeholder="Select Purchase Order..."
-                          showIcon={false}
-                          required
-                          disabled={submitting}
-                        />
-                      </Form.Group>
-                    </Col>
-                  )}
-
-                  {/* Terms and Conditions Template - PO mode only */}
-                  {creationMode === 'po' && (
-                    <Col md={6}>
-                      <Form.Group>
-                        <UniversalSearchableDropdown
-                          options={termsOptions}
-                          value={termsAndConditionsId}
-                          onChange={(e) => setTermsAndConditionsId(e.target.value)}
-                          label="Terms & Conditions Template"
-                          placeholder="Select Template..."
-                          showIcon={false}
-                          required
-                          disabled={submitting}
-                        />
-                      </Form.Group>
-                    </Col>
-                  )}
-
-                  {/* Suppliers — ranked by what they can actually deliver for this RFQ */}
-                  <Col md={6}>
-                    {matchedSuppliers && (
-                      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                        <div className="text-muted fs-12 d-flex align-items-center gap-1">
-                          <IconifyIcon
-                            icon={matchLoading ? 'solar:refresh-broken' : 'solar:magic-stick-3-broken'}
-                            className="fs-14"
-                          />
-                          {matchLoading ? (
-                            'Matching vendor capabilities…'
-                          ) : (
-                            <>
-                              <strong className="text-dark">{capableCount}</strong> of{' '}
-                              {matchedSuppliers.length} vendors can deliver{' '}
-                              {matchedItems.length > 0 && (
-                                <>
-                                  part of the <strong className="text-dark">{matchedItems.length}</strong>{' '}
-                                  item{matchedItems.length !== 1 ? 's' : ''} in this RFQ
-                                </>
-                              )}
-                              . Best matches first.
-                            </>
-                          )}
-                        </div>
-                        <Form.Check
-                          type="switch"
-                          id="rfq-only-capable"
-                          className="fs-12"
-                          label="Only vendors who can deliver these items"
-                          checked={onlyCapable}
-                          onChange={(e) => setOnlyCapable(e.target.checked)}
-                          disabled={submitting || matchLoading}
-                        />
-                      </div>
-                    )}
-
-                    <SearchableCheckboxList
-                      items={supplierItems}
-                      selectedIds={selectedSupplierIds}
-                      onToggle={toggleSupplier}
-                      onSelectAll={handleSelectAllSuppliers}
-                      placeholder="Search suppliers by name, or by what they deliver…"
-                      disabled={submitting}
-                      label="Selected Suppliers"
-                      required
-                      emptyText={
-                        onlyCapable
-                          ? 'No vendor is tagged with these items. Turn off the filter, or tag capabilities in Vendor Management.'
-                          : 'No suppliers available'
-                      }
-                      labelText={`Selected: ${selectedSupplierIds.length} supplier${selectedSupplierIds.length !== 1 ? 's' : ''}`}
-                      showIdBadge={false}
-                      gridMinWidth={matchedSuppliers ? '340px' : '260px'}
-                    />
-                  </Col>
-
-                  {/* Deadline & Delivery Location */}
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="fw-semibold">Deadline <span className="text-danger">*</span></Form.Label>
-                      <UniversalDatePicker
-                        type="date"
-                        value={deadline}
-                        onChange={(e) => setDeadline(e.target.value)}
-                        required
-                        min={new Date().toISOString().split('T')[0]}
-                        disabled={submitting}
-                      />
-                    </Form.Group>
-                  </Col>
-
-                  {creationMode === 'po' ? (
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold">Item Required Delivery Date <span className="text-danger">*</span></Form.Label>
-                        <UniversalDatePicker
-                          type="date"
-                          value={itemRequiredDeliveryDate}
-                          onChange={(e) => setItemRequiredDeliveryDate(e.target.value)}
-                          required
-                          min={new Date().toISOString().split('T')[0]}
-                          disabled={submitting}
-                        />
-                      </Form.Group>
-                    </Col>
-                  ) : null}
-
-                  <Col md={creationMode === 'requisition' ? 6 : 12}>
-                    <Form.Group>
-                      <Form.Label className="fw-semibold">Delivery Location <span className="text-danger">*</span></Form.Label>
-                      <Form.Control
-                        type="text"
-                        placeholder="Enter delivery location..."
-                        value={deliveryLocation}
-                        onChange={(e) => setDeliveryLocation(e.target.value)}
-                        required
-                        disabled={submitting}
-                      />
-                    </Form.Group>
-                  </Col>
-
-                  {/* Notes */}
-                  <Col md={12}>
-                    <Form.Group>
-                      <Form.Label className="fw-semibold">Notes</Form.Label>
-                      <Form.Control
-                        as="textarea"
-                        rows={2}
-                        placeholder="Enter notes..."
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        disabled={submitting}
-                      />
-                    </Form.Group>
-                  </Col>
-
-                  {/* Auto populate lines checkbox */}
-                  <Col md={12}>
-                    <Form.Group className="mb-0">
-                      <Form.Check
-                        type="checkbox"
-                        id="auto-populate-checkbox"
-                        label="Auto-populate line items from source"
-                        checked={autoPopulateLines}
-                        onChange={(e) => setAutoPopulateLines(e.target.checked)}
-                        disabled={submitting}
-                        className="fw-semibold text-dark"
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
               )}
-            </>
+            </Col>
+          </Row>
+        </div>
+      )}
+
+      {!creationMode ? (
+        <div className="text-center py-5 border border-dashed rounded bg-light">
+          <IconifyIcon
+            icon="solar:document-add-broken"
+            className="fs-36 text-muted mb-2 d-block mx-auto"
+          />
+          <div className="text-muted fw-semibold fs-14">
+            Choose a creation mode above to create your RFQ
+          </div>
+        </div>
+      ) : (
+        <Row className="g-3">
+          {creationMode === 'requisition' && !prefilledRequisitionId && (
+            <Col md={12}>
+              <RHFDropdown
+                name="raised_for_po_id"
+                type="erp_proc_rfq_raised_req"
+                companyId={companyId}
+                utilsApi={rfqApi}
+                label="Select Requisition"
+                placeholder="Select Raised Requisition for PO..."
+                required
+                disabled={submitting}
+              />
+            </Col>
           )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="outline-secondary" size="sm" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          {creationMode && (
-            <Button variant="primary" size="sm" type="submit" disabled={submitting || loadingOptions}>
-              {submitting ? (
-                <>
-                  <Spinner size="sm" className="me-1" /> Submitting...
-                </>
-              ) : (
-                'Raise RFQ'
-              )}
-            </Button>
+
+          {creationMode === 'po' && !prefilledPoId && (
+            <Col md={6}>
+              <RHFDropdown
+                name="po_id"
+                type="erp_proc_rfq_po"
+                companyId={companyId}
+                utilsApi={rfqApi}
+                label="Select Purchase Order"
+                placeholder="Select Purchase Order..."
+                required
+                disabled={submitting}
+              />
+            </Col>
           )}
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+
+          {creationMode === 'po' && (
+            <Col md={6}>
+              <RHFDropdown
+                name="terms_and_conditions_id"
+                type="erp_proc_rfq_terms"
+                companyId={companyId}
+                utilsApi={rfqApi}
+                label="Terms & Conditions Template"
+                placeholder="Select Template..."
+                required
+                disabled={submitting}
+              />
+            </Col>
+          )}
+
+          <Col md={6}>
+            {matchedSuppliers && (
+              <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                <div className="text-muted fs-12 d-flex align-items-center gap-1">
+                  <IconifyIcon
+                    icon={
+                      matchLoading
+                        ? 'solar:refresh-broken'
+                        : 'solar:magic-stick-3-broken'
+                    }
+                    className="fs-14"
+                  />
+                  {matchLoading ? (
+                    'Matching vendor capabilities…'
+                  ) : (
+                    <>
+                      <strong className="text-dark">{capableCount}</strong> of{' '}
+                      {matchedSuppliers.length} vendors can deliver{' '}
+                      {matchedItems.length > 0 && (
+                        <>
+                          part of the{' '}
+                          <strong className="text-dark">
+                            {matchedItems.length}
+                          </strong>{' '}
+                          item{matchedItems.length !== 1 ? 's' : ''} in this RFQ
+                        </>
+                      )}
+                      . Best matches first.
+                    </>
+                  )}
+                </div>
+                <Form.Check
+                  type="switch"
+                  id="rfq-only-capable"
+                  className="fs-12"
+                  label="Only vendors who can deliver these items"
+                  checked={onlyCapable}
+                  onChange={(e) => setOnlyCapable(e.target.checked)}
+                  disabled={submitting || matchLoading}
+                />
+              </div>
+            )}
+
+            <SearchableCheckboxList
+              items={supplierItems}
+              selectedIds={selectedSupplierIds}
+              onToggle={toggleSupplier}
+              onSelectAll={handleSelectAllSuppliers}
+              placeholder="Search suppliers by name, or by what they deliver…"
+              disabled={submitting}
+              label="Selected Suppliers"
+              required
+              emptyText={
+                onlyCapable
+                  ? 'No vendor is tagged with these items. Turn off the filter, or tag capabilities in Vendor Management.'
+                  : 'No suppliers available'
+              }
+              labelText={`Selected: ${selectedSupplierIds.length} supplier${
+                selectedSupplierIds.length !== 1 ? 's' : ''
+              }`}
+              showIdBadge={false}
+              gridMinWidth={matchedSuppliers ? '340px' : '260px'}
+            />
+            {errors?.selected_supplier_ids && (
+              <div className="text-danger small mt-1">
+                {errors.selected_supplier_ids.message}
+              </div>
+            )}
+          </Col>
+
+          <Col md={6}>
+            <RHFDatePicker
+              name="deadline"
+              label="Deadline"
+              required
+              min={today}
+              disabled={submitting}
+            />
+          </Col>
+
+          {creationMode === 'po' && (
+            <Col md={6}>
+              <RHFDatePicker
+                name="item_required_delivery_date"
+                label="Item Required Delivery Date"
+                required
+                min={today}
+                disabled={submitting}
+              />
+            </Col>
+          )}
+
+          <Col md={creationMode === 'requisition' ? 6 : 12}>
+            <RHFTextInput
+              name="delivery_location"
+              label="Delivery Location"
+              required
+              placeholder="Enter delivery location..."
+              disabled={submitting}
+            />
+          </Col>
+
+          <Col md={12}>
+            <RHFTextarea
+              name="notes"
+              label="Notes"
+              rows={2}
+              placeholder="Enter notes..."
+              disabled={submitting}
+            />
+          </Col>
+
+          <Col md={12}>
+            <RHFCheckbox
+              name="auto_populate_lines"
+              label="Auto-populate line items from source"
+              disabled={submitting}
+            />
+          </Col>
+        </Row>
+      )}
+    </CrudModal>
+  );
 }
 
-export default CreateRfqModal
+export default CreateRfqModal;

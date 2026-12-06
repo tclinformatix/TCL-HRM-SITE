@@ -239,6 +239,28 @@ export const GUIDE_LOADERS = {
     import('./content/inventory/inventory-gl-reconciliation.guide.js'),
   'inventory-gl-reconciliation/detail': () =>
     import('./content/inventory/inventory-gl-reconciliation.detail.guide.js'),
+  'procurement-accounting-config': () =>
+    import('./content/procurement/procurement-accounting-config.guide.js'),
+  'terms-and-conditions': () =>
+    import('./content/procurement/terms-and-conditions.guide.js'),
+  'terms-and-conditions/detail': () =>
+    import('./content/procurement/terms-and-conditions.detail.guide.js'),
+  'raised-requisitions-for-purchase': () =>
+    import('./content/procurement/raised-requisitions-for-purchase.guide.js'),
+  'raised-requisitions-for-purchase/detail': () =>
+    import('./content/procurement/raised-requisitions-for-purchase.detail.guide.js'),
+  'request-for-quotation': () =>
+    import('./content/procurement/request-for-quotation.guide.js'),
+  'request-for-quotation/detail': () =>
+    import('./content/procurement/request-for-quotation.detail.guide.js'),
+  'supplier-quotation': () =>
+    import('./content/procurement/supplier-quotation.guide.js'),
+  'supplier-quotation/detail': () =>
+    import('./content/procurement/supplier-quotation.detail.guide.js'),
+  'comparative-statement': () =>
+    import('./content/procurement/comparative-statement.guide.js'),
+  'comparative-statement/detail': () =>
+    import('./content/procurement/comparative-statement.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

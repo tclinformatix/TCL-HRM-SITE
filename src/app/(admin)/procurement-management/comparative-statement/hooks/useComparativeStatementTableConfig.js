@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import { formatDateText } from '@/core';
+import { truncateText } from '@/utils/text';
 
-export const useComparativeStatementTableConfig = ({ recordHistory, onView }) => {
+export const useComparativeStatementTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -12,7 +13,10 @@ export const useComparativeStatementTableConfig = ({ recordHistory, onView }) =>
         underlineOnHover: true,
         copyable: true,
         render: (value) => (
-          <span className="text-secondary font-monospace fs-14 text-wrap text-break d-block" style={{ width: '240px' }}>
+          <span
+            className="text-secondary font-monospace fs-14 text-wrap text-break d-block"
+            style={{ width: '240px' }}
+          >
             {value ?? '—'}
           </span>
         ),
@@ -23,7 +27,10 @@ export const useComparativeStatementTableConfig = ({ recordHistory, onView }) =>
         width: '200px',
         copyable: true,
         render: (value) => (
-          <span className="font-monospace fs-14 text-dark text-wrap text-break d-block" style={{ width: '200px' }}>
+          <span
+            className="font-monospace fs-14 text-dark text-wrap text-break d-block"
+            style={{ width: '200px' }}
+          >
             {value ?? '—'}
           </span>
         ),
@@ -33,7 +40,10 @@ export const useComparativeStatementTableConfig = ({ recordHistory, onView }) =>
         label: 'Compared Quotations',
         align: 'center',
         render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+          <Badge
+            bg="light"
+            className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold"
+          >
             {value ?? 0}
           </Badge>
         ),
@@ -43,7 +53,10 @@ export const useComparativeStatementTableConfig = ({ recordHistory, onView }) =>
         label: 'Awards Count',
         align: 'center',
         render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+          <Badge
+            bg="light"
+            className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold"
+          >
             {value ?? 0}
           </Badge>
         ),
@@ -53,7 +66,10 @@ export const useComparativeStatementTableConfig = ({ recordHistory, onView }) =>
         label: 'Unawarded Count',
         align: 'center',
         render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+          <Badge
+            bg="light"
+            className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold"
+          >
             {value ?? 0}
           </Badge>
         ),
@@ -63,7 +79,9 @@ export const useComparativeStatementTableConfig = ({ recordHistory, onView }) =>
         label: 'Created By',
         render: (value, row) => (
           <div className="d-flex flex-column">
-            <span className="text-dark fw-medium">{truncateText(value || '—', 20)}</span>
+            <span className="text-dark fw-medium">
+              {truncateText(value || '—', 20)}
+            </span>
             <small className="text-muted">{row.created_by || '—'}</small>
           </div>
         ),
@@ -72,7 +90,14 @@ export const useComparativeStatementTableConfig = ({ recordHistory, onView }) =>
         key: 'created_at',
         label: 'Created At',
         align: 'center',
-        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{new Date(value).toLocaleDateString('en-GB')}</span> : '—'),
+        render: (value) =>
+          value ? (
+            <span className="font-monospace fs-13 text-dark">
+              {formatDateText(value)}
+            </span>
+          ) : (
+            '—'
+          ),
       },
       {
         key: 'comparison_status',
@@ -80,26 +105,10 @@ export const useComparativeStatementTableConfig = ({ recordHistory, onView }) =>
         align: 'center',
       },
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: (record) => {
-          onView(record)
-        },
-      },
-      {
-        key: 'history',
-        onClick: (record) => {
-          recordHistory.show(record)
-        },
-      },
-    ],
-    [recordHistory, onView],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default useComparativeStatementTableConfig;

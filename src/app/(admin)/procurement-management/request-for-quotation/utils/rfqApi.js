@@ -1,290 +1,110 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createCrudApi, erpHttp, normalizeParams } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const RFQ_BASE_PATH = '/api/procurement/rfq/rfqs';
+export const RFQ_UTILS_PATH = '/api/procurement/utils/rfq/utils/';
+export const RFQ_LINE_ITEMS_BASE_PATH = '/api/procurement/rfq/rfq-line-items';
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
-
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    let message = error.error || error.detail
-
-    if (!message && typeof error === 'object' && error !== null) {
-      const messages = []
-      Object.entries(error).forEach(([key, val]) => {
-        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-        if (Array.isArray(val)) {
-          messages.push(`${fieldName}: ${val.join(', ')}`)
-        } else if (typeof val === 'string') {
-          messages.push(`${fieldName}: ${val}`)
-        } else {
-          messages.push(`${fieldName}: ${JSON.stringify(val)}`)
-        }
-      })
-      if (messages.length > 0) {
-        message = messages.join(' | ')
-      }
-    }
-
-    if (!message) {
-      message = 'API request failed'
-    }
-
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-  }
-
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
-
-  return response.json()
-}
-
-export const rfqApi = {
-  /**
-   * Fetch utilities/dropdown options for RFQs
-   * Supports: company_id
-   */
-  getUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    if (companyId) queryParams.set('company_id', companyId)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/rfq/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Vendors ranked by how much of this RFQ's items they can deliver.
-   *
-   * Pass the RFQ source (a raised requisition, a PO, or an existing RFQ) and the
-   * backend resolves its items, then matches them against each vendor's tagged
-   * capabilities on three tiers (exact item / sub-category / category).
-   *
-   * -> { items: [{id, label, sku}], suppliers: [{ id, vendor_name, matched_count,
-   *      total_items, coverage_pct, match_level, matched_items, other_capability_count,
-   *      is_preferred_any }] }
-   */
-  getCapableVendors: async ({ companyId, raisedForPoId, poId, rfqId } = {}) => {
-    const params = new URLSearchParams()
-    if (companyId) params.set('company_id', companyId)
-    if (raisedForPoId) params.set('raised_for_po_id', raisedForPoId)
-    if (poId) params.set('po_id', poId)
-    if (rfqId) params.set('rfq_id', rfqId)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/rfq/capable-vendors/?${params.toString()}`,
-      { headers: getHeaders() }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch list of RFQs with pagination and optional filters
-   */
-  list: async (companyId, pageSize = 10, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
+export async function fetchAllRfqSuppliers(companyId) {
+  if (!companyId) return [];
+  const all = [];
+  let page = 1;
+  while (page <= 50) {
+    const res = await rfqApi.getUtils({
+      suppliers: 'true',
       company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-
-      // Map camelCase to snake_case query parameter names
-      let queryKey = key
-      if (key === 'dateFrom') queryKey = 'date_from'
-      else if (key === 'dateTo') queryKey = 'date_to'
-      else if (key === 'raisedRequisitionForPo') queryKey = 'raised_requisition_for_po'
-
-      params.set(queryKey, String(value))
-    })
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfqs/fetch/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch details of a specific RFQ by ID
-   */
-  getDetails: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfqs/${id}/detail/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Raise RFQ from Requisition (creation mode 1)
-   */
-  raiseFromRequisition: async (data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfqs/raise-from-requisition/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Raise RFQ from PO (creation mode 2)
-   */
-  raiseFromPo: async (data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfqs/raise-from-po/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Update RFQ details (PATCH)
-   */
-  update: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfqs/${id}/update/`,
-      {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Cancel an RFQ
-   */
-  cancel: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfqs/${id}/cancel/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch status history / status transaction log for an RFQ
-   */
-  getStatusHistory: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfqs/${id}/status-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Publish an RFQ
-   */
-  publish: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfqs/${id}/publish/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch audit history for a specific RFQ
-   */
-  getHistory: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfqs/${id}/get-rfq-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch global model history for RFQs
-   */
-  getModelHistory: async () => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfqs/get-rfq-model-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-  /**
-   * Update RFQ Line Item (PATCH)
-   */
-  updateLineItem: async (lineItemId, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfq-line-items/${lineItemId}/update/`,
-      {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch audit history for a specific RFQ line item
-   */
-  getLineItemHistory: async (lineItemId) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfq-line-items/${lineItemId}/get-rfq-line-item-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch audit model history for all RFQ line items
-   */
-  getLineItemModelHistory: async () => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/rfq-line-items/get-rfq-line-item-model-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
+      suppliers_page: page,
+    });
+    const block = res?.suppliers;
+    if (Array.isArray(block)) {
+      all.push(...block);
+      break;
+    }
+    const results = Array.isArray(block?.results) ? block.results : [];
+    all.push(...results);
+    if (!block?.next || results.length === 0) break;
+    page += 1;
+  }
+  return all;
 }
+
+export const rfqApi = createCrudApi(RFQ_BASE_PATH, {
+  client: erpHttp,
+  listPath: '/fetch/',
+  detailPath: '/detail/',
+  utilsUrl: RFQ_UTILS_PATH,
+  createPath: '/raise-from-requisition/',
+  updatePath: '/update/',
+  historyPath: '/get-rfq-history/',
+  modelHistoryPath: '/get-rfq-model-history/',
+  updateMethod: 'patch',
+  custom: ({ base, http }) => ({
+    getUtils: (params = {}) => {
+      const query = { ...(params || {}) };
+      if (query.companyId && !query.company_id) {
+        query.company_id = query.companyId;
+        delete query.companyId;
+      }
+      if (!Object.keys(query).length) {
+        query.static = 'true';
+      }
+      return http.get(RFQ_UTILS_PATH, {
+        params: normalizeParams(query),
+      });
+    },
+    getCapableVendors: ({ companyId, raisedForPoId, poId, rfqId } = {}) =>
+      http.get('/api/procurement/utils/rfq/capable-vendors/', {
+        params: normalizeParams({
+          company_id: companyId,
+          raised_for_po_id: raisedForPoId,
+          po_id: poId,
+          rfq_id: rfqId,
+        }),
+      }),
+    getById: async (id, params = {}) => {
+      const res = await http.get(`${base}/${id}/detail/`, {
+        params: normalizeParams(params),
+      });
+      return res?.data || res;
+    },
+    getDetails: (id) => http.get(`${base}/${id}/detail/`),
+    list: (companyId, pageSize = 10, page = 1, filters = {}) => {
+      const mapped = {};
+      Object.entries(filters || {}).forEach(([key, value]) => {
+        if (value === undefined || value === null || value === '') return;
+        let queryKey = key;
+        if (key === 'dateFrom') queryKey = 'date_from';
+        else if (key === 'dateTo') queryKey = 'date_to';
+        else if (key === 'raisedRequisitionForPo') {
+          queryKey = 'raised_requisition_for_po';
+        }
+        mapped[queryKey] = value;
+      });
+      return http.get(`${base}/fetch/`, {
+        params: normalizeParams({
+          company_id: companyId,
+          page_size: pageSize,
+          page,
+          ...mapped,
+        }),
+      });
+    },
+    raiseFromRequisition: (data) =>
+      http.post(`${base}/raise-from-requisition/`, data),
+    raiseFromPo: (data) => http.post(`${base}/raise-from-po/`, data),
+    publish: (id) => http.post(`${base}/${id}/publish/`),
+    cancel: (id) => http.post(`${base}/${id}/cancel/`),
+    getStatusHistory: (id) => http.get(`${base}/${id}/status-history/`),
+    updateLineItem: (lineItemId, data) =>
+      http.patch(`${RFQ_LINE_ITEMS_BASE_PATH}/${lineItemId}/update/`, data),
+    deleteLineItem: (lineItemId) =>
+      http.delete(`${RFQ_LINE_ITEMS_BASE_PATH}/${lineItemId}/delete/`),
+    getLineItemHistory: (lineItemId) =>
+      http.get(
+        `${RFQ_LINE_ITEMS_BASE_PATH}/${lineItemId}/get-rfq-line-item-history/`
+      ),
+    getLineItemModelHistory: () =>
+      http.get(`${RFQ_LINE_ITEMS_BASE_PATH}/get-rfq-line-item-model-history/`),
+  }),
+});
+
+export default rfqApi;

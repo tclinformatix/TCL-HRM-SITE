@@ -1,260 +1,226 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import { showToast } from '@/utils/toast'
-import { comparativeStatementApi } from '../utils/comparativeStatementApi'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Col, Row, Spinner } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFDropdown,
+  RHFTextarea,
+  showToast,
+  zodResolver,
+} from '@/core';
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import {
+  comparativeStatementApi,
+  fetchCsQuotationsForRfq,
+} from '../utils/comparativeStatementApi';
+import {
+  CREATE_CS_DEFAULTS,
+  CREATE_CS_SCHEMA,
+  toCreateCsPayload,
+} from '../config/form.config';
 
-const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, companyId = '', onSuccess = () => {} }) => {
-  const [submitting, setSubmitting] = useState(false)
-  const [loadingOptions, setLoadingOptions] = useState(false)
-  const [loadingQuotations, setLoadingQuotations] = useState(false)
+export function CreateComparativeStatementModal({
+  show = false,
+  onHide = () => {},
+  company,
+  companyId: propCompanyId = '',
+  onSubmit,
+  onSuccess = () => {},
+  form: externalForm,
+  submitting: propSubmitting = false,
+  guideId,
+}) {
+  const companyId = propCompanyId || company || '';
+  const [localSubmitting, setLocalSubmitting] = useState(false);
+  const submitting = Boolean(propSubmitting || localSubmitting);
 
-  // Options from API
-  const [rfqs, setRfqs] = useState([])
-  const [supplierQuotations, setSupplierQuotations] = useState([])
+  const internalForm = useForm({
+    resolver: zodResolver(CREATE_CS_SCHEMA),
+    defaultValues: CREATE_CS_DEFAULTS,
+  });
+  const form = externalForm || internalForm;
+  const {
+    reset,
+    watch,
+    setValue,
+    formState: { errors },
+  } = form;
 
-  // Form Fields
-  const [rfqId, setRfqId] = useState('')
-  const [selectedQuotationIds, setSelectedQuotationIds] = useState([])
-  const [recommendationNotes, setRecommendationNotes] = useState('')
+  const rfqId = watch('rfq_id') || '';
+  const selectedQuotationIds = (watch('compared_quotation_ids') || []).map(
+    String
+  );
 
-  // Load options for company
-  const loadOptions = useCallback(async () => {
-    if (!companyId) return
-    setLoadingOptions(true)
-    try {
-      const data = await comparativeStatementApi.getUtils({ company_id: companyId })
-      setRfqs(data?.request_for_quotations || [])
-      setSupplierQuotations([])
-    } catch (err) {
-      showToast(err.message || 'Failed to load options for company.', 'danger')
-    } finally {
-      setLoadingOptions(false)
-    }
-  }, [companyId])
-
-  // Reset form when modal opens/closes
   useEffect(() => {
-    if (show) {
-      setRfqId('')
-      setSelectedQuotationIds([])
-      setRecommendationNotes('')
-      setRfqs([])
-      setSupplierQuotations([])
-      if (companyId) {
-        loadOptions()
-      }
-    }
-  }, [show, companyId, loadOptions])
+    if (!show) return;
+    reset({ ...CREATE_CS_DEFAULTS });
+  }, [show, reset]);
 
-  // Format RFQs for dropdown
-  const rfqOptions = useMemo(() => {
-    return rfqs.map((r) => ({
-      value: String(r.id),
-      label: r.rfq_no,
-    }))
-  }, [rfqs])
+  const { data: supplierQuotations = [], isFetching: loadingQuotations } =
+    useQuery({
+      queryKey: ['comparative-statement', 'quotations', companyId, rfqId],
+      queryFn: () => fetchCsQuotationsForRfq(companyId, rfqId),
+      enabled: Boolean(show && companyId && rfqId),
+      staleTime: 30 * 1000,
+    });
 
-  // Fetch quotations for the selected RFQ
-  const fetchQuotationsForRfq = useCallback(
-    async (selectedRfqId) => {
-      if (!companyId || !selectedRfqId) {
-        setSupplierQuotations([])
-        return
+  const quotationItems = useMemo(
+    () =>
+      supplierQuotations.map((sq) => ({
+        id: String(sq.id),
+        name: sq.supplier_name || '—',
+        subtitle: '',
+        badgeText: sq.quotation_no,
+        badgeTitle: sq.quotation_no,
+      })),
+    [supplierQuotations]
+  );
+
+  const toggleQuotation = useCallback(
+    (quotationId) => {
+      const qId = String(quotationId);
+      const next = selectedQuotationIds.includes(qId)
+        ? selectedQuotationIds.filter((id) => id !== qId)
+        : [...selectedQuotationIds, qId];
+      setValue('compared_quotation_ids', next, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    },
+    [selectedQuotationIds, setValue]
+  );
+
+  const handleSelectAllQuotations = useCallback(
+    (ids, select) => {
+      const strIds = ids.map(String);
+      const next = select
+        ? Array.from(new Set([...selectedQuotationIds, ...strIds]))
+        : selectedQuotationIds.filter((id) => !strIds.includes(id));
+      setValue('compared_quotation_ids', next, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    },
+    [selectedQuotationIds, setValue]
+  );
+
+  const handleFormSubmit = useCallback(
+    async (values) => {
+      if (!companyId) {
+        showToast('Company selection is required.', 'danger');
+        return;
       }
-      setLoadingQuotations(true)
+      const payload = toCreateCsPayload(values);
+      if (typeof onSubmit === 'function') {
+        return onSubmit(payload, form);
+      }
+
+      setLocalSubmitting(true);
       try {
-        const data = await comparativeStatementApi.getUtils({
-          company_id: companyId,
-          rfq_id: selectedRfqId,
-        })
-        setSupplierQuotations(data?.supplier_quotations || [])
+        const res = await comparativeStatementApi.create(payload);
+        showToast(
+          res?.message || 'Comparative Statement created successfully!',
+          'success'
+        );
+        onSuccess(res?.data || res);
+        onHide();
+        return res;
       } catch (err) {
-        showToast(err.message || 'Failed to load supplier quotations for selected RFQ.', 'danger')
-        setSupplierQuotations([])
+        showToast(
+          err.message || 'Failed to create Comparative Statement.',
+          'danger'
+        );
+        throw err;
       } finally {
-        setLoadingQuotations(false)
+        setLocalSubmitting(false);
       }
     },
-    [companyId],
-  )
-
-  // Map to SearchableCheckboxList format
-  const quotationItems = useMemo(() => {
-    return supplierQuotations.map((sq) => ({
-      id: String(sq.id),
-      name: sq.supplier_name || '—',
-      subtitle: '',
-      badgeText: sq.quotation_no,
-      badgeTitle: sq.quotation_no,
-    }))
-  }, [supplierQuotations])
-
-  // Reset selected quotations and fetch quotations when RFQ changes
-  const handleRfqChange = (val) => {
-    setRfqId(val)
-    setSelectedQuotationIds([])
-    fetchQuotationsForRfq(val)
-  }
-
-  // Toggle quotation selection
-  const toggleQuotation = (quotationId) => {
-    setSelectedQuotationIds((prev) => {
-      const qId = String(quotationId)
-      if (prev.includes(qId)) {
-        return prev.filter((id) => id !== qId)
-      } else {
-        return [...prev, qId]
-      }
-    })
-  }
-
-  // Handle select all / deselect all quotations
-  const handleSelectAllQuotations = useCallback((ids, select) => {
-    setSelectedQuotationIds((prev) => {
-      if (select) {
-        const unique = new Set([...prev, ...ids])
-        return Array.from(unique)
-      } else {
-        return prev.filter((id) => !ids.includes(id))
-      }
-    })
-  }, [])
-
-  // Handle Form Submission
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-
-    if (!companyId) {
-      showToast('Company selection is required.', 'danger')
-      return
-    }
-    if (!rfqId) {
-      showToast('RFQ selection is required.', 'danger')
-      return
-    }
-    if (!selectedQuotationIds || selectedQuotationIds.length === 0) {
-      showToast('Please select at least one supplier quotation to compare.', 'danger')
-      return
-    }
-
-    setSubmitting(true)
-    try {
-      const payload = {
-        rfq_id: rfqId,
-        compared_quotation_ids: selectedQuotationIds,
-        recommendation_notes: recommendationNotes || '',
-      }
-
-      const response = await comparativeStatementApi.create(payload)
-      showToast(response?.message || 'Comparative Statement created successfully!', 'success')
-      onSuccess(response?.data || response)
-      onHide()
-    } catch (err) {
-      showToast(err.message || 'Failed to create Comparative Statement.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+    [companyId, onSubmit, form, onSuccess, onHide]
+  );
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-18 fw-semibold text-primary d-flex align-items-center gap-2">
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={
+        <span className="d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:document-add-broken" />
           Create Comparative Statement (CS)
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          {loadingOptions ? (
-            <div className="text-center py-5">
-              <Spinner size="md" className="text-primary mb-2" />
-              <div className="text-muted fs-13">Loading options...</div>
-            </div>
-          ) : (
-            <Row className="g-3">
-              {/* RFQ Selection */}
-              <Col md={12}>
-                <Form.Group>
-                  <UniversalSearchableDropdown
-                    options={rfqOptions}
-                    value={rfqId}
-                    onChange={(e) => handleRfqChange(e.target.value)}
-                    label="Select RFQ"
-                    placeholder="Select Request For Quotation (RFQ)..."
-                    showIcon={false}
-                    required
-                    disabled={submitting}
-                  />
-                </Form.Group>
-              </Col>
+        </span>
+      }
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitDisabled={!rfqId}
+      submitLabel="Create Statement"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFDropdown
+            name="rfq_id"
+            type="erp_proc_cs_rfq"
+            companyId={companyId}
+            utilsApi={comparativeStatementApi}
+            label="Select RFQ"
+            placeholder="Select Request For Quotation (RFQ)..."
+            required
+            disabled={submitting}
+            onValueChange={() =>
+              setValue('compared_quotation_ids', [], { shouldValidate: true })
+            }
+          />
+        </Col>
 
-              {/* Quotations Checklist */}
-              {rfqId && (
-                <Col md={6}>
-                  {loadingQuotations ? (
-                    <div className="text-center py-4">
-                      <Spinner size="sm" className="text-primary mb-2" />
-                      <div className="text-muted fs-12">Loading quotations...</div>
-                    </div>
-                  ) : (
-                    <SearchableCheckboxList
-                      items={quotationItems}
-                      selectedIds={selectedQuotationIds}
-                      onToggle={toggleQuotation}
-                      onSelectAll={handleSelectAllQuotations}
-                      placeholder="Search quotations..."
-                      disabled={submitting}
-                      label="Supplier Quotations to Compare"
-                      required
-                      emptyText="No quotations found for the selected RFQ"
-                      labelText={`Selected: ${selectedQuotationIds.length} quotation${selectedQuotationIds.length !== 1 ? 's' : ''}`}
-                      showIdBadge={false}
-                    />
-                  )}
-                </Col>
-              )}
-
-              {/* Recommendation Notes */}
-              <Col md={12}>
-                <Form.Group>
-                  <Form.Label className="fw-semibold">Recommendation Notes</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={3}
-                    placeholder="Enter recommendation notes..."
-                    value={recommendationNotes}
-                    onChange={(e) => setRecommendationNotes(e.target.value)}
-                    disabled={submitting}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="outline-secondary" size="sm" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <Button variant="primary" size="sm" type="submit" disabled={submitting || loadingOptions || !rfqId}>
-            {submitting ? (
-              <>
-                <Spinner size="sm" className="me-1" /> Submitting...
-              </>
+        {rfqId && (
+          <Col md={6}>
+            {loadingQuotations ? (
+              <div className="text-center py-4">
+                <Spinner size="sm" className="text-primary mb-2" />
+                <div className="text-muted fs-12">Loading quotations...</div>
+              </div>
             ) : (
-              'Create Statement'
+              <SearchableCheckboxList
+                items={quotationItems}
+                selectedIds={selectedQuotationIds}
+                onToggle={toggleQuotation}
+                onSelectAll={handleSelectAllQuotations}
+                placeholder="Search quotations..."
+                disabled={submitting}
+                label="Supplier Quotations to Compare"
+                required
+                emptyText="No quotations found for the selected RFQ"
+                labelText={`Selected: ${selectedQuotationIds.length} quotation${
+                  selectedQuotationIds.length !== 1 ? 's' : ''
+                }`}
+                showIdBadge={false}
+              />
             )}
-          </Button>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+            {errors?.compared_quotation_ids && (
+              <div className="text-danger small mt-1">
+                {errors.compared_quotation_ids.message}
+              </div>
+            )}
+          </Col>
+        )}
+
+        <Col md={12}>
+          <RHFTextarea
+            name="recommendation_notes"
+            label="Recommendation Notes"
+            rows={3}
+            placeholder="Enter recommendation notes..."
+            disabled={submitting}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
 
-export default CreateComparativeStatementModal
+export default CreateComparativeStatementModal;
