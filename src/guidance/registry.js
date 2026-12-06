@@ -261,6 +261,10 @@ export const GUIDE_LOADERS = {
     import('./content/procurement/comparative-statement.guide.js'),
   'comparative-statement/detail': () =>
     import('./content/procurement/comparative-statement.detail.guide.js'),
+  'purchase-order': () =>
+    import('./content/procurement/purchase-order.guide.js'),
+  'purchase-order/detail': () =>
+    import('./content/procurement/purchase-order.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

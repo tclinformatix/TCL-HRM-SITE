@@ -5,6 +5,7 @@ import { Alert, Card, CardBody, CardHeader, Col, OverlayTrigger, Row, Tooltip } 
 
 import { formatAmount } from '@/utils/numberFormatter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { guideAnchor } from '@/core'
 import { PoStat, PoStatStrip } from './PoStat'
 import { TotalsWaterfall, buildWaterfallRows } from './PoCalculationParts'
 import { adjustmentTotals, formatPct, grandTotalFrom, rateMix, round3, sameRate } from '../utils/poCalculations'
@@ -75,7 +76,7 @@ const PurchaseOrderFinancialSummary = ({ record, items = [] }) => {
   const showComposition = compositionBase > 0 && composition.every((c) => c.value >= 0)
 
   return (
-    <Card className="border">
+    <Card className="border" {...guideAnchor('purchase-order/detail.summary')}>
       <CardHeader className="py-2 border-bottom d-flex align-items-center gap-2">
         <IconifyIcon icon="solar:wallet-money-broken" className="text-primary fs-18" />
         <h6 className="mb-0 fs-14">Financial Summary</h6>

@@ -1,206 +1,211 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { Badge, Col, Form, Row } from 'react-bootstrap'
-import dynamic from 'next/dynamic'
-import 'react-quill/dist/quill.snow.css'
+import React, { useState, useCallback, useMemo } from 'react';
+import dynamic from 'next/dynamic';
+import { Row, Col, Form } from 'react-bootstrap';
+import 'react-quill/dist/quill.snow.css';
+import {
+  AppButton,
+  DetailsCard,
+  FEATURE_KEYS,
+  IconifyIcon,
+  PERMISSIONS,
+  UniversalSearchableDropdown,
+  useFeaturePermissions,
+  useModal,
+} from '@/core';
+import CreateTermsAndConditionsModal from '@/app/(admin)/procurement-management/terms-and-conditions/modals/CreateTermsAndConditionsModal';
 
-import AppButton from '@/components/ui/AppButton'
-import DetailsCard from '@/components/details/DetailsCard'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import CreateTermsAndConditionsModal from '@/app/(admin)/procurement-management/terms-and-conditions/modals/CreateTermsAndConditionsModal'
-import { termsAndConditionsApi } from '@/app/(admin)/procurement-management/terms-and-conditions/utils/termsAndConditionsApi'
-import { sanitizeHtml } from '@/utils/sanitizeHtml'
+const ReactQuill = dynamic(() => import('react-quill'), { ssr: false });
 
-const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
-
-const quillModules = {
+const QUILL_MODULES = {
   toolbar: [
-    [{ header: [1, 2, false] }],
-    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+    [{ header: [1, 2, 3, false] }],
+    ['bold', 'italic', 'underline', 'strike'],
     [{ list: 'ordered' }, { list: 'bullet' }],
-    ['link', 'clean'],
+    [{ color: [] }, { background: [] }],
+    ['clean'],
   ],
-}
+};
 
-/**
- * Terms & Conditions section of the PO detail page.
- *
- * Picking a template copies its body into the editor, which stays fully editable —
- * the PO keeps its own snapshot (`terms_and_conditions_text`), so edits never write
- * back to the shared template. When the snapshot diverges from the template body we
- * say so, otherwise a reader has no way to know the PO no longer matches the template.
- */
 const PurchaseOrderTermsCard = ({
-  record,
-  isEditing,
-  submitting = false,
   companyId,
   termsOptions = [],
-  termsTemplatesList = [],
-  editTermsId,
-  setEditTermsId,
-  editTermsText,
-  setEditTermsText,
+  selectedTemplateId = '',
+  termsText = '',
+  isEditable = true,
+  disabled = false,
+  required = false,
+  asCard = true,
+  isInvalidTemplate = false,
+  isInvalidText = false,
+  templateError = '',
+  textError = '',
+  onTemplateChange,
+  onTextChange,
   onTemplateCreated,
 }) => {
-  const { can: tcCan } = useModulePermissions('terms-and-conditions', ['create'])
-  const createTemplateModal = useModal()
-  const [creatingTemplate, setCreatingTemplate] = useState(false)
+  const { can: tcCan } = useFeaturePermissions(
+    FEATURE_KEYS.TERMS_AND_CONDITIONS,
+    [PERMISSIONS.CREATE]
+  );
+  const createTemplateModal = useModal();
+  const [locallyCreated, setLocallyCreated] = useState([]);
 
-  const handleTemplateChange = (e) => {
-    const val = e.target.value
-    setEditTermsId(val)
-    if (!val) {
-      setEditTermsText('')
-      return
-    }
-    const template = termsTemplatesList.find((t) => String(t.id) === String(val))
-    if (template) {
-      // The utils endpoint returns the body under `terms_and_conditions`.
-      setEditTermsText(template.terms_and_conditions || '')
-    }
-  }
+  const mergedOptions = useMemo(() => {
+    const base = Array.isArray(termsOptions) ? termsOptions : [];
+    const extra = locallyCreated.filter(
+      (item) => !base.some((b) => String(b.value) === String(item.value))
+    );
+    return [...extra, ...base];
+  }, [termsOptions, locallyCreated]);
 
-  const handleCreateTemplate = async (payload) => {
-    setCreatingTemplate(true)
-    try {
-      const created = await termsAndConditionsApi.create(payload)
-      const newTemplate = created?.data || created
-      showToast('Terms & Conditions template created successfully.', 'success')
-      createTemplateModal.hide()
+  const editable = Boolean(isEditable && !disabled);
 
-      // Refresh the picker, then select the new template and load it into the editor.
-      const refreshed = await onTemplateCreated?.()
-      const match =
-        (refreshed || []).find((t) => String(t.id) === String(newTemplate?.id)) || newTemplate
+  const handleCreated = useCallback(
+    (created) => {
+      if (!created?.id) return;
+      const newOpt = {
+        value: String(created.id),
+        label: created.title || created.name || `Terms #${created.id}`,
+        content: created.content || created.terms_and_conditions || '',
+      };
+      setLocallyCreated((prev) => [newOpt, ...prev]);
+      onTemplateCreated?.(created);
+      onTemplateChange?.(String(created.id), newOpt.content);
+    },
+    [onTemplateCreated, onTemplateChange]
+  );
 
-      if (match?.id) {
-        setEditTermsId(String(match.id))
-        setEditTermsText(match.terms_and_conditions || payload.terms_and_conditions || '')
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to create Terms & Conditions template.', 'danger')
-    } finally {
-      setCreatingTemplate(false)
-    }
-  }
+  const handleSelectChange = useCallback(
+    (val) => {
+      const nextId = val ? String(val) : '';
+      const matched = mergedOptions.find(
+        (opt) => String(opt.value) === nextId
+      );
+      onTemplateChange?.(nextId, matched?.content);
+    },
+    [mergedOptions, onTemplateChange]
+  );
 
-  const templateTitle = record?.terms_and_conditions_title
-  const templateBody = record?.terms_and_conditions_template_text
-  const savedText = record?.terms_and_conditions_text
-  const hasDrifted = Boolean(templateTitle && templateBody && savedText && templateBody !== savedText)
-
-  return (
+  const bodyContent = (
     <>
-      <DetailsCard
-        title={
-          <span className="d-flex align-items-center flex-wrap gap-2">
-            <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-18" />
-            <span>Terms &amp; Conditions</span>
-            {!isEditing && templateTitle && (
-              <Badge bg="light" text="dark" className="fw-normal border">
-                {templateTitle}
-              </Badge>
-            )}
-            {!isEditing && hasDrifted && (
-              <Badge bg="warning" className="fw-semibold">
-                Modified from template
-              </Badge>
-            )}
-          </span>
-        }
-        isEditing={isEditing}
-        editContent={
-          <Row className="gy-3">
-            <Col md={6}>
-              <Form.Label className="text-muted fs-12 mb-1 select-none">
-                Terms &amp; Conditions Template
+      <Row className="g-3">
+        <Col md={12}>
+          <Form.Group>
+            <div className="d-flex justify-content-between align-items-center mb-1">
+              <Form.Label className="fw-semibold mb-0">
+                Terms & Conditions Template{' '}
+                {required && <span className="text-danger">*</span>}
               </Form.Label>
-              <div className="d-flex align-items-start gap-2">
-                <div className="flex-grow-1">
-                  <UniversalSearchableDropdown
-                    options={termsOptions}
-                    value={editTermsId}
-                    onChange={handleTemplateChange}
-                    placeholder="Select template..."
-                    showIcon={false}
-                  />
-                </div>
-                {tcCan.create && (
-                  <AppButton
-                    variant="soft-primary"
-                    size="sm"
-                    onClick={createTemplateModal.show}
-                    disabled={submitting}
-                    icon="solar:add-square-broken"
-                    title="Create a new template without leaving this page"
-                    className="flex-shrink-0"
-                  />
-                )}
-              </div>
-            </Col>
+              {editable && tcCan?.create && companyId && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  onClick={() => createTemplateModal.show()}
+                >
+                  <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                  New Template
+                </AppButton>
+              )}
+            </div>
+            <UniversalSearchableDropdown
+              options={mergedOptions}
+              value={selectedTemplateId ? String(selectedTemplateId) : ''}
+              onChange={handleSelectChange}
+              placeholder="Select a terms & conditions template..."
+              disabled={!editable}
+              isInvalid={isInvalidTemplate}
+            />
+            {templateError && (
+              <div className="text-danger fs-12 mt-1">{templateError}</div>
+            )}
+            <Form.Text className="text-muted">
+              Selecting a template populates the editable terms text below.
+            </Form.Text>
+          </Form.Group>
+        </Col>
 
-            <Col xs={12}>
-              <Form.Label className="text-muted fs-12 mb-1 select-none">
-                Terms &amp; Conditions Text <span className="text-danger">*</span>
-              </Form.Label>
-              <div className="quill-editor-wrapper bg-white rounded border">
+        <Col md={12}>
+          <Form.Group>
+            <Form.Label className="fw-semibold">
+              Terms & Conditions Text{' '}
+              {required && <span className="text-danger">*</span>}
+            </Form.Label>
+            {editable ? (
+              <div
+                className={`quill-editor-wrapper bg-white rounded border ${
+                  isInvalidText ? 'border-danger' : ''
+                }`}
+              >
                 <ReactQuill
                   theme="snow"
-                  value={editTermsText}
-                  onChange={setEditTermsText}
-                  modules={quillModules}
-                  placeholder="Enter terms and conditions text..."
-                  readOnly={submitting}
+                  value={termsText || ''}
+                  onChange={(html) => onTextChange?.(html)}
+                  modules={QUILL_MODULES}
+                  placeholder="Enter purchase order terms and conditions..."
                 />
               </div>
-              <small className="text-muted fs-12">
-                Loading a template copies its text here. Edits apply to this purchase order only —
-                the template itself is not changed.
-              </small>
-            </Col>
-          </Row>
-        }
-      >
-        <Col xs={12}>
-          <div
-            className="bg-light p-3 rounded border text-break ql-editor fs-13"
-            dangerouslySetInnerHTML={{
-              __html: savedText ? sanitizeHtml(savedText) : '<span class="text-muted">No terms &amp; conditions specified.</span>',
-            }}
-          />
+            ) : (
+              <div
+                className="p-3 bg-light-subtle rounded border"
+                style={{ minHeight: 100 }}
+                dangerouslySetInnerHTML={{
+                  __html:
+                    termsText ||
+                    '<span class="text-muted">No terms and conditions provided.</span>',
+                }}
+              />
+            )}
+            {textError && (
+              <div className="text-danger fs-12 mt-1">{textError}</div>
+            )}
+          </Form.Group>
         </Col>
-      </DetailsCard>
+      </Row>
 
       <CreateTermsAndConditionsModal
         show={createTemplateModal.open}
         onHide={createTemplateModal.hide}
-        onSubmit={handleCreateTemplate}
-        company={companyId}
-        submitting={creatingTemplate}
+        companyId={companyId}
+        onSuccess={handleCreated}
       />
 
       <style jsx global>{`
         .quill-editor-wrapper .ql-toolbar {
-          border: none;
+          border-top: none;
+          border-left: none;
+          border-right: none;
           border-bottom: 1px solid #dee2e6;
+          background: #f8f9fa;
         }
         .quill-editor-wrapper .ql-container {
           border: none;
+          min-height: 150px;
+          font-size: 0.9rem;
         }
         .quill-editor-wrapper .ql-editor {
-          min-height: 180px;
-          max-height: 320px;
-          font-size: 13px;
+          min-height: 150px;
         }
       `}</style>
     </>
-  )
-}
+  );
 
-export default PurchaseOrderTermsCard
+  if (!asCard) {
+    return bodyContent;
+  }
+
+  return (
+    <Col xs={12}>
+      <DetailsCard
+        title="Terms & Conditions"
+        icon="solar:document-text-broken"
+        collapsible
+      >
+        {bodyContent}
+      </DetailsCard>
+    </Col>
+  );
+};
+
+export default PurchaseOrderTermsCard;

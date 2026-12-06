@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'react'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import { purchaseOrderApi } from '../utils/purchaseOrderApi'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
+import { useState, useMemo, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useModal, showToast, ceilTo3Decimals } from '@/core'
+import { fetchAllPoUtilsBlock, purchaseOrderApi } from '../utils/purchaseOrderApi'
+import { mapItemOptions, mapUomOptions } from '../utils/poOptionMappers'
 
 export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) => {
   const lineItemModal = useModal()
@@ -27,38 +27,29 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
   // Shop bill the line was bought under — employee-settled purchases only.
   const [lineChallanId, setLineChallanId] = useState('')
 
-  const [itemOptions, setItemOptions] = useState([])
-  const [uomOptions, setUomOptions] = useState([])
-
   const [submitting, setSubmitting] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [actionError, setActionError] = useState('')
 
-  // Fetch items and UOMs for line item CRUD
-  useEffect(() => {
-    if (!companyId) return
-    purchaseOrderApi
-      .getUtils({ company_id: companyId, po_creation_type: 'direct' })
-      .then((data) => {
-        const rawItems = data?.items || []
-        setItemOptions(
-          rawItems.map((item) => ({
-            value: String(item.id),
-            label: item.sku ? `${item.name} (${item.sku})` : item.name,
-          }))
-        )
-        const rawUoms = data?.uom || []
-        setUomOptions(
-          rawUoms.map((u) => ({
-            value: String(u.id),
-            label: u.symbol ? `${u.name} (${u.symbol})` : u.name,
-          }))
-        )
-      })
-      .catch((err) => {
-        console.error('Failed to load item/uom utils:', err)
-      })
-  }, [companyId])
+  // Fetch all paginated items and UOMs for line item CRUD
+  const { data: utilsLists } = useQuery({
+    queryKey: ['po-line-items-utils', companyId],
+    enabled: Boolean(companyId),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const [items, uoms] = await Promise.all([
+        fetchAllPoUtilsBlock(companyId, 'items'),
+        fetchAllPoUtilsBlock(companyId, 'uom'),
+      ])
+      return {
+        itemOptions: mapItemOptions(items),
+        uomOptions: mapUomOptions(uoms),
+      }
+    },
+  })
+
+  const itemOptions = useMemo(() => utilsLists?.itemOptions || [], [utilsLists?.itemOptions])
+  const uomOptions = useMemo(() => utilsLists?.uomOptions || [], [utilsLists?.uomOptions])
 
   const isEmployeeSettled = record?.settlement_mode === 'EMPLOYEE'
   const shopBills = record?.shop_bills || []
@@ -266,9 +257,7 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     setLineChallanId,
     shopBills,
     itemOptions,
-    setItemOptions,
     uomOptions,
-    setUomOptions,
     submitting,
     actionLoading,
     actionError,

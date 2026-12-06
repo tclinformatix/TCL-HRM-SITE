@@ -325,6 +325,7 @@ export const BOOK = {
         'comparative-statement',
         'comparative-statement/detail',
         'purchase-order',
+        'purchase-order/detail',
         'vendor-bill',
         'vendor-adjustment',
         'requisition-reports',

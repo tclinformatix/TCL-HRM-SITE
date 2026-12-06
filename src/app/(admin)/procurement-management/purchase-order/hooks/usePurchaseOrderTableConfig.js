@@ -1,11 +1,8 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { formatNumber } from '@/utils/numberFormatter'
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import { formatDateText, formatNumber } from '@/core';
 
-export const usePurchaseOrderTableConfig = ({
-  recordHistory,
-  onView,
-}) => {
+export const usePurchaseOrderTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -28,8 +25,12 @@ export const usePurchaseOrderTableConfig = ({
         width: 140,
         copyable: true,
         render: (value, row) => {
-          const v = row.requisition_no || value || '—'
-          return <span className="font-monospace fs-14 text-wrap d-inline-block">{v}</span>
+          const v = row.requisition_no || value || '—';
+          return (
+            <span className="font-monospace fs-14 text-wrap d-inline-block">
+              {v}
+            </span>
+          );
         },
       },
       {
@@ -39,8 +40,12 @@ export const usePurchaseOrderTableConfig = ({
         width: 150,
         copyable: true,
         render: (value, row) => {
-          const v = row.source_rfq_no || value || '—'
-          return <span className="font-monospace fs-14 text-wrap d-inline-block">{v}</span>
+          const v = row.source_rfq_no || value || '—';
+          return (
+            <span className="font-monospace fs-14 text-wrap d-inline-block">
+              {v}
+            </span>
+          );
         },
       },
       {
@@ -49,23 +54,25 @@ export const usePurchaseOrderTableConfig = ({
         whiteSpace: 'normal',
         width: 160,
         render: (value, row) => {
-          // An employee-paid purchase has no supplier: the backend sends the shop
-          // names (or a count), and the buyer is who the company settles with.
-          const isEmployeeSettled = row.settlement_mode === 'EMPLOYEE'
+          const isEmployeeSettled = row.settlement_mode === 'EMPLOYEE';
           return (
             <div className="d-flex flex-column text-wrap">
-              <span className="text-dark fw-medium fs-13">{value || '—'}</span>
+              <span className="text-dark fw-medium fs-13">
+                {value || '—'}
+              </span>
               {isEmployeeSettled ? (
                 <small className="text-muted fs-11">
                   Paid by {row.settlement_employee_name || 'an employee'}
                 </small>
               ) : (
                 row.supplier_code && (
-                  <small className="text-muted font-monospace fs-11">{row.supplier_code}</small>
+                  <small className="text-muted font-monospace fs-11">
+                    {row.supplier_code}
+                  </small>
                 )
               )}
             </div>
-          )
+          );
         },
       },
       {
@@ -74,7 +81,10 @@ export const usePurchaseOrderTableConfig = ({
         align: 'center',
         width: 90,
         render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+          <Badge
+            bg="light"
+            className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold"
+          >
             {value ?? 0}
           </Badge>
         ),
@@ -85,9 +95,13 @@ export const usePurchaseOrderTableConfig = ({
         align: 'end',
         width: 130,
         render: (value, row) => {
-          const grand = value ? formatNumber(value) : '0.000'
-          const curr = row.purchase_currency_code || 'BDT'
-          return <span className="fw-bold text-dark font-monospace">{grand} {curr}</span>
+          const grand = value ? formatNumber(value) : '0.000';
+          const curr = row.purchase_currency_code || 'BDT';
+          return (
+            <span className="fw-bold text-dark font-monospace">
+              {grand} {curr}
+            </span>
+          );
         },
       },
       {
@@ -96,9 +110,13 @@ export const usePurchaseOrderTableConfig = ({
         align: 'end',
         width: 130,
         render: (value, row) => {
-          const sub = value ? formatNumber(value) : '0.000'
-          const curr = row.purchase_currency_code || 'BDT'
-          return <span className="text-dark font-monospace">{sub} {curr}</span>
+          const sub = value ? formatNumber(value) : '0.000';
+          const curr = row.purchase_currency_code || 'BDT';
+          return (
+            <span className="text-dark font-monospace">
+              {sub} {curr}
+            </span>
+          );
         },
       },
       {
@@ -106,7 +124,14 @@ export const usePurchaseOrderTableConfig = ({
         label: 'Expected Delivery',
         align: 'center',
         width: 110,
-        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{new Date(value).toLocaleDateString('en-GB')}</span> : '—'),
+        render: (value) =>
+          value ? (
+            <span className="font-monospace fs-13 text-dark">
+              {formatDateText(value)}
+            </span>
+          ) : (
+            '—'
+          ),
       },
       {
         key: 'status',
@@ -114,28 +139,11 @@ export const usePurchaseOrderTableConfig = ({
         align: 'center',
         width: 110,
       },
-      
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: (record) => {
-          onView(record)
-        },
-      },
-      {
-        key: 'history',
-        onClick: (record) => {
-          recordHistory.show(record)
-        },
-      },
-    ],
-    [recordHistory, onView],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default usePurchaseOrderTableConfig;

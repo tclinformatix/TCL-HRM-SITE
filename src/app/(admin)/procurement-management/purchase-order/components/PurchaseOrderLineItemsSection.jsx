@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import { guideAnchor } from '@/core'
 import { usePurchaseOrderLineItems } from '../hooks/usePurchaseOrderLineItems'
 import { usePurchaseOrderLineItemsTableConfig } from '../hooks/usePurchaseOrderLineItemsTableConfig'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
@@ -355,7 +356,7 @@ const PurchaseOrderLineItemsSection = ({
 
   return (
     <>
-      <Col xs={12}>
+      <Col xs={12} {...guideAnchor('purchase-order/detail.lines')}>
         <Form onSubmit={handleSaveRow}>
           <SmartTableSection
             data={tableData}

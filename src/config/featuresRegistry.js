@@ -224,6 +224,8 @@ export const FEATURE_KEYS = {
   REQUEST_FOR_QUOTATION: 'request-for-quotation',
   SUPPLIER_QUOTATION: 'supplier-quotation',
   COMPARATIVE_STATEMENT: 'comparative-statement',
+  PURCHASE_ORDER: 'purchase-order',
+  PURCHASE_ORDER_LINE_ITEMS: 'purchase-order-line-items',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -2351,6 +2353,48 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
       'audit-view',
       'audit-view-model',
     ],
+  },
+  [FEATURE_KEYS.PURCHASE_ORDER]: {
+    key: FEATURE_KEYS.PURCHASE_ORDER,
+    label: 'Purchase Order',
+    url: '/procurement-management/purchase-order',
+    category: 'Procurement Management',
+    parentKey: 'procurement-management',
+    icon: 'solar:cart-large-2-broken',
+    keywords: [
+      'purchase order',
+      'po',
+      'direct purchase',
+      'shop bill',
+      'employee settlement',
+      'adjustments',
+    ],
+    actions: [
+      'view',
+      'create',
+      'update',
+      'delete',
+      'submit',
+      'resubmit',
+      'approve',
+      'reject',
+      'cancel',
+      'export',
+      'excel_export',
+      'audit-view',
+      'audit-view-model',
+    ],
+  },
+  [FEATURE_KEYS.PURCHASE_ORDER_LINE_ITEMS]: {
+    key: FEATURE_KEYS.PURCHASE_ORDER_LINE_ITEMS,
+    label: 'Purchase Order Line Items',
+    url: '/procurement-management/purchase-order',
+    category: 'Procurement Management',
+    parentKey: 'procurement-management',
+    icon: 'solar:checklist-minimalistic-broken',
+    hidden: true,
+    keywords: ['po line items', 'purchase order line'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 });
 

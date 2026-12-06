@@ -1,259 +1,87 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import { useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import { useModal } from '@/hooks/useModalView'
-import { useModulePermissions } from '@/hooks/useModulePermissions'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useOpt from '@/hooks/useOpt'
+import React, { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { CrudListPage, useCrudList } from '@/core';
+import { PURCHASE_ORDER_CONFIG } from './config/module.config';
+import { purchaseOrderApi } from './utils/purchaseOrderApi';
+import { usePurchaseOrderTableConfig } from './hooks/usePurchaseOrderTableConfig';
+import CreatePurchaseOrderModal from './components/CreatePurchaseOrderModal';
 
-import { purchaseOrderApi } from './utils/purchaseOrderApi'
-import PurchaseOrderFilters from './components/PurchaseOrderFilters'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { usePurchaseOrderTableConfig } from './hooks/usePurchaseOrderTableConfig'
-import CreatePurchaseOrderModal from './components/CreatePurchaseOrderModal'
+export default function PurchaseOrdersPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const crud = useCrudList(PURCHASE_ORDER_CONFIG, purchaseOrderApi);
+  const { columns } = usePurchaseOrderTableConfig();
 
-const FEATURE_NAME = 'purchase-order'
-
-const PurchaseOrdersPage = () => {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-
-  // 1. Permissions
-  const { loading: permissionsLoading, can: poPermissions } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'resubmit'
-  ])
-
-  const can = useMemo(
-    () => ({
-      view: poPermissions.view,
-      create: poPermissions.create,
-      update: poPermissions.update,
-      auditView: poPermissions.auditView,
-      auditViewModel: poPermissions.auditViewModel,
-      submit: poPermissions.submit,
-      resubmit: poPermissions.resubmit,
-      cancel: poPermissions.cancel,
-    }),
-    [poPermissions]
-  )
-
-  // 2. Utils Loader
-  const [company, setCompany] = useState('')
-
-  const fetchPoUtils = useCallback(async (companyId) => {
-    const response = await purchaseOrderApi.getUtils({ company_id: companyId })
-    return response
-  }, [])
-
-  const {
-    initLoading,
-    companies = [],
-    purchase_order_status: rawStatuses = {},
-    suppliers: rawSuppliers = [],
-    rfq: rawRfqs = [],
-    raised_for_po: rawRaisedForPos = [],
-  } = useModuleUtils(
-    fetchPoUtils,
-    {
-      companies: [],
-      purchase_order_status: {},
-      suppliers: { default: [], deps: [company] },
-      rfq: { default: [], deps: [company] },
-      raised_for_po: { default: [], deps: [company] },
-    },
-    {
-      companyId: company,
-      setCompanyId: setCompany,
-      urlKey: 'company_id',
-      errorMessage: 'Failed to load Purchase Order options',
-    }
-  )
-
-  // Options mapping
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-  const statusOptions = useOpt(rawStatuses)
-  const supplierOptions = useOpt(rawSuppliers, 'id', 'supplier_name')
-  const rfqOptions = useOpt(rawRfqs, 'id', (r) => r.rfq_no || r.rfq_code || r.name || r.title || String(r.id))
-  const raisedForPoOptions = useOpt(rawRaisedForPos, 'id', 'raised_no')
-
-  // 3. Filters setup
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-    activeFilterCount,
-    handleFilterChange,
-    handleClearFilters,
-    handleCompanyChange,
-  } = useModuleFilters({
-    selectedCompany: company,
-    setSelectedCompany: setCompany,
-    filterKeys: ['status', 'supplier', 'rfq', 'raised_for_po', 'date_from', 'date_to', 'po_creation_type', 'settlement_mode'],
-    defaultPageSize: 10,
-    urlCompanyKey: 'company_id',
-  })
-
-  // 4. Fetch Paginated List
-  const fetchPoList = useCallback(async (companyId, size, pageNum, filters) => {
-    return purchaseOrderApi.list(companyId, size, pageNum, filters)
-  }, [])
-
-  const {
-    dataList: purchaseOrders,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    setApiError,
-    fetchList: fetchPurchaseOrders,
-  } = useFetchList(fetchPoList, {
-    errorMessage: 'Failed to fetch purchase orders.',
-  })
+  const [deepLinkCreate, setDeepLinkCreate] = useState(null);
 
   useEffect(() => {
-    if (company && !initLoading) {
-      fetchPurchaseOrders(company, pageNo, pageSize, activeFilters)
-    }
-  }, [company, pageNo, pageSize, activeFilters, fetchPurchaseOrders, initLoading])
+    if (searchParams.get('create') !== 'true') return;
+    const mode = searchParams.get('mode') || '';
+    const sourceId = searchParams.get('source_id') || '';
+    const sourceLabel = searchParams.get('source_label') || '';
+    setDeepLinkCreate({ mode, sourceId, sourceLabel });
 
-  // Modals & Record Actions Setup
-  const createModal = useModal()
-  const recordActions = useRecordActions({
-    modelName: 'Purchase Order',
-    basePath: '/procurement-management/purchase-order',
-    selectedCompany: company,
-    urlCompanyKey: 'company_id',
-    historyApiFn: purchaseOrderApi.getPoHistory,
-    modelHistoryApiFn: purchaseOrderApi.getPoModelHistory,
-    recordLabel: (row) => row?.po_no || 'Purchase Order',
-    onDeleteSuccess: () => {
-      fetchPurchaseOrders(company, pageNo, pageSize, activeFilters)
-    },
-  })
-
-  const [initialMode, setInitialMode] = useState('')
-  const [initialSourceId, setInitialSourceId] = useState('')
-  const [initialSourceLabel, setInitialSourceLabel] = useState('')
-
-  useEffect(() => {
-    if (searchParams.get('create') === 'true' && can.create) {
-      const mode = searchParams.get('mode') || ''
-      const sourceId = searchParams.get('source_id') || ''
-      const sourceLabel = searchParams.get('source_label') || ''
-      setInitialMode(mode)
-      setInitialSourceId(sourceId)
-      setInitialSourceLabel(sourceLabel)
-      createModal.show()
-      patchUrl({}, ['create', 'mode', 'source_id', 'source_label'])
-    }
-  }, [searchParams, can.create, patchUrl, createModal])
-
-  const handleViewDetails = useCallback(
-    (row) => {
-      router.push(`/procurement-management/purchase-order/${row.id}?company_id=${company}`)
-    },
-    [router, company]
-  )
-
-  const { columns, actions } = usePurchaseOrderTableConfig({
-    recordHistory: recordActions.recordHistoryModal,
-    onView: handleViewDetails,
-  })
+    const nextParams = new URLSearchParams(searchParams.toString());
+    ['create', 'mode', 'source_id', 'source_label'].forEach((key) =>
+      nextParams.delete(key)
+    );
+    const qs = nextParams.toString();
+    router.replace(
+      qs
+        ? `/procurement-management/purchase-order?${qs}`
+        : '/procurement-management/purchase-order'
+    );
+  }, [searchParams, router]);
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Procurement Management"
-        title="Purchase Orders"
-      >
-        <PageTitle title="Purchase Orders" />
-
-        <Row>
-          <Col xl={12}>
-            <PurchaseOrderFilters
-              companyOptions={companyOptions}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              statusOptions={statusOptions}
-              supplierOptions={supplierOptions}
-              rfqOptions={rfqOptions}
-              raisedForPoOptions={raisedForPoOptions}
-              filters={activeFilters}
-              onFilterChange={handleFilterChange}
-              onResetFilter={handleClearFilters}
-              onClearFilters={handleClearFilters}
-              canResetFilter={activeFilterCount > 0}
-              canCreate={can.create}
-              onCreateClick={createModal.show}
-              canAuditViewModel={can.auditViewModel}
-              onOpenHistory={recordActions.modelHistoryModal.show}
-            />
-
-            <SmartTableSection
-              title="All Purchase Orders"
-              titleIcon="solar:clipboard-list-broken"
-              company={company}
-              data={purchaseOrders}
-              columns={columns}
-              actions={actions}
-              can={can}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchPlaceholder="Search by PO No, Requisition No…"
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              onPageChange={(p) => patchUrl({ page: String(p) })}
-              pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-              onRowClick={handleViewDetails}
-              rowClassName="entity-list-row cursor-pointer"
-              emptyText="No Purchase Orders Found."
-              selectCompanyText="Select A Company To Load Purchase Orders."
-            />
-          </Col>
-        </Row>
-
+    <CrudListPage
+      config={PURCHASE_ORDER_CONFIG}
+      crud={crud}
+      columns={columns}
+      CreateModal={CreatePurchaseOrderModal}
+      createModalProps={{
+        companyId: crud.company,
+      }}
+    >
+      {deepLinkCreate && (
         <CreatePurchaseOrderModal
-          show={createModal.open}
-          onHide={() => {
-            createModal.hide()
-            setInitialMode('')
-            setInitialSourceId('')
-            setInitialSourceLabel('')
-          }}
-          companyId={company}
-          initialCreationType={initialMode}
-          initialRaisedForPoId={initialSourceId}
-          initialRaisedForPoLabel={initialSourceLabel}
-          onSuccess={(newPo) => {
-            setInitialMode('')
-            setInitialSourceId('')
-            setInitialSourceLabel('')
-            if (newPo?.id) {
-              router.push(`/procurement-management/purchase-order/${newPo.id}?company_id=${company}`)
-            } else {
-              fetchPurchaseOrders(company, pageNo, pageSize, activeFilters)
+          show={Boolean(deepLinkCreate)}
+          onHide={() => setDeepLinkCreate(null)}
+          companyId={crud.company}
+          initialCreationType={deepLinkCreate.mode}
+          initialRaisedForPoId={
+            deepLinkCreate.mode === 'from_raised_po'
+              ? deepLinkCreate.sourceId
+              : ''
+          }
+          initialRaisedForPoLabel={
+            deepLinkCreate.mode === 'from_raised_po'
+              ? deepLinkCreate.sourceLabel
+              : ''
+          }
+          initialRequisitionId={
+            deepLinkCreate.mode === 'from_requisition'
+              ? deepLinkCreate.sourceId
+              : ''
+          }
+          initialRequisitionLabel={
+            deepLinkCreate.mode === 'from_requisition'
+              ? deepLinkCreate.sourceLabel
+              : ''
+          }
+          onSuccess={(created) => {
+            setDeepLinkCreate(null);
+            crud.refetch();
+            const newId = created?.id || created?.data?.id;
+            if (newId) {
+              const qs = crud.company ? `?company_id=${crud.company}` : '';
+              router.push(`/procurement-management/purchase-order/${newId}${qs}`);
             }
           }}
         />
-
-        <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+      )}
+    </CrudListPage>
+  );
 }
-
-export default PurchaseOrdersPage
