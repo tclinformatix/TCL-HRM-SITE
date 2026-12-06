@@ -1,20 +1,19 @@
-import { useMemo } from 'react'
+import { useMemo } from 'react';
+import { StatusBadge } from '@/core';
 
-export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
+export const useBinLocationTableConfig = () => {
   const columns = useMemo(
     () => [
       {
         key: 'code',
         label: 'Code',
-        width: 120,
+        width: 130,
         copyable: true,
-        render: (value, record) => (
+        render: (_, record) => (
           <div
             className="text-wrap fw-semibold font-monospace text-secondary"
-            style={{
-              whiteSpace: 'normal',
-              minWidth: '100px',
-            }}>
+            style={{ whiteSpace: 'normal', minWidth: '100px' }}
+          >
             {record.code || '—'}
           </div>
         ),
@@ -23,14 +22,12 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
         key: 'name',
         label: 'Bin Location Name',
         underlineOnHover: true,
-        width: 220,
+        width: 240,
         render: (value) => (
           <div
             className="text-wrap fw-semibold text-dark"
-            style={{
-              whiteSpace: 'normal',
-              minWidth: '200px',
-            }}>
+            style={{ whiteSpace: 'normal', minWidth: '200px' }}
+          >
             {value || '—'}
           </div>
         ),
@@ -39,33 +36,14 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
         key: 'is_active',
         label: 'Status',
         align: 'center',
-        width: 80,
+        width: 100,
+        render: (value) => <StatusBadge value={value ? 'Active' : 'Inactive'} />,
       },
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onDelete, onHistory],
-  )
+  return { columns };
+};
 
-  return {
-    columns,
-    actions,
-    searchPlaceholder: 'search by name, code...',
-  }
-}
+export default useBinLocationTableConfig;

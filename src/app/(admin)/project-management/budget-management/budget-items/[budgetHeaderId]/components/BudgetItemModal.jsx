@@ -100,54 +100,8 @@ export default function BudgetItemModal({
   const [pendingValues, setPendingValues] = useState(null);
   const [pendingAddNew, setPendingAddNew] = useState(false);
 
-  // Lazy-loaded options for heavy CreateCategoryModal / CreateItemModal
-  const [createUtils, setCreateUtils] = useState(null);
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [creatingItem, setCreatingItem] = useState(false);
-
-  const ensureCreateUtils = useCallback(async () => {
-    if (!companyId) return null;
-    const [catU, itemU] = await Promise.all([
-      itemCategoryApi.getUtils(companyId),
-      itemApi.getUtils(companyId),
-    ]);
-    const u = {
-      valuationMethodOptions: Object.entries(catU?.valuation_method || {}).map(
-        ([value, label]) => ({ value, label })
-      ),
-      accountOptions: (catU?.accounts || []).map((a) => ({
-        value: String(a.id),
-        label: a.code ? `${a.name} (${a.code})` : a.name,
-      })),
-      itemCategoryOptions: (itemU?.categories || []).map((c) => ({
-        value: String(c.id),
-        label: c.name,
-      })),
-      uomOptions: (itemU?.uom || []).map((x) => ({
-        value: String(x.id),
-        label: `${x.name} (${x.symbol})`,
-      })),
-      warehouseOptions: (itemU?.warehouses || []).map((x) => ({
-        value: String(x.id),
-        label: x.name,
-      })),
-      taxCodeOptions: (itemU?.tax_codes || []).map((x) => ({
-        value: String(x.id),
-        label: x.name,
-      })),
-      itemValuationMethodOptions: Object.entries(itemU?.valuation_method || {}).map(
-        ([value, label]) => ({ value, label })
-      ),
-    };
-    setCreateUtils(u);
-    return u;
-  }, [companyId]);
-
-  useEffect(() => {
-    if (show && companyId && !createUtils && (canCreateCategory || canCreateItem)) {
-      ensureCreateUtils().catch(() => {});
-    }
-  }, [show, companyId, createUtils, canCreateCategory, canCreateItem, ensureCreateUtils]);
 
   // Dropdown sources backed by DROPDOWN_REGISTRY (MetadataBuilder flags)
   const categorySource = useDropdownSource('erp_budget_item_category', {
@@ -389,10 +343,7 @@ export default function BudgetItemModal({
                     <CreateCategoryModal
                       show={showCat}
                       onHide={onClose}
-                      company={companyId}
-                      parentCategoryOptions={categorySource.options}
-                      valuationMethodOptions={createUtils?.valuationMethodOptions || []}
-                      accountOptions={createUtils?.accountOptions || []}
+                      companyId={companyId}
                       submitting={creatingCategory}
                       onSubmit={(payload) => handleCreateCategory(payload, onCreated)}
                     />
@@ -470,16 +421,7 @@ export default function BudgetItemModal({
                       <CreateItemModal
                         show={showItem}
                         onHide={onClose}
-                        company={companyId}
-                        categoryOptions={
-                          createUtils?.itemCategoryOptions || categorySource.options
-                        }
-                        uomOptions={createUtils?.uomOptions || unitSource.options}
-                        warehouseOptions={createUtils?.warehouseOptions || []}
-                        taxCodeOptions={createUtils?.taxCodeOptions || []}
-                        valuationMethodOptions={
-                          createUtils?.itemValuationMethodOptions || []
-                        }
+                        companyId={companyId}
                         submitting={creatingItem}
                         initialFilters={{
                           category_id: watchedCategory,

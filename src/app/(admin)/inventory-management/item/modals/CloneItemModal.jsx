@@ -1,73 +1,68 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import ModalActions from '@/components/modals/ModalActions'
+import { useEffect } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { CrudModal, RHFTextInput } from '@/core';
+import { cloneItemSchema } from '../config/form.config';
 
-const CloneItemModal = ({ show, onHide, onSubmit, item, submitting = false }) => {
-  const [formData, setFormData] = useState({
-    new_name: '',
-  })
+export default function CloneItemModal({
+  show,
+  onHide,
+  onSubmit,
+  item = null,
+  submitting = false,
+  guideId,
+}) {
+  const form = useForm({
+    resolver: zodResolver(cloneItemSchema),
+    defaultValues: { new_name: '' },
+  });
 
   useEffect(() => {
     if (show && item) {
-      setFormData({
+      form.reset({
         new_name: item.name ? `${item.name} (Copy)` : '',
-      })
+      });
     }
-  }, [show, item])
+  }, [show, item, form]);
 
-  const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    onSubmit({
-      new_name: formData.new_name.trim() || undefined,
-    })
-  }
+  const handleValidSubmit = (values) => {
+    const trimmed = String(values?.new_name || '').trim();
+    onSubmit?.({ new_name: trimmed || undefined }, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered>
-      <Modal.Header closeButton>
-        <Modal.Title>Clone Item</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <span className="text-muted">You are cloning item: </span>
-            <strong className="text-dark">
-              {item?.name} ({item?.sku})
-            </strong>
-          </div>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>New Name (Optional)</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.new_name}
-                  onChange={(e) => handleChange('new_name', e.target.value)}
-                  placeholder="Leave blank to use original name"
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer>
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel="Clone Item"
-            primaryLoading={submitting}
-            primaryDisabled={submitting}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Clone Item"
+      icon="solar:copy-broken"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel="Clone Item"
+      size="md"
+      guideId={guideId}
+    >
+      <div className="mb-3">
+        <span className="text-muted">You are cloning item: </span>
+        <strong className="text-dark">
+          {item?.name} {item?.sku ? `(${item.sku})` : ''}
+        </strong>
+      </div>
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextInput
+            control={form.control}
+            name="new_name"
+            label="New Name (Optional)"
+            placeholder="Leave blank to use original name"
+            disabled={submitting}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
-
-export default CloneItemModal

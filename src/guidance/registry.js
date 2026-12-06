@@ -195,6 +195,22 @@ export const GUIDE_LOADERS = {
   'budget-management': () => import('./content/project/budget-management.guide.js'),
   'budget-management/detail': () => import('./content/project/budget-management.detail.guide.js'),
   'budget-items': () => import('./content/project/budget-items.guide.js'),
+  'unit-of-measurement': () => import('./content/inventory/unit-of-measurement.guide.js'),
+  'unit-of-measurement/detail': () =>
+    import('./content/inventory/unit-of-measurement.detail.guide.js'),
+  'uom-conversion': () => import('./content/inventory/uom-conversion.guide.js'),
+  'uom-conversion/detail': () => import('./content/inventory/uom-conversion.detail.guide.js'),
+  'item-category': () => import('./content/inventory/item-category.guide.js'),
+  'item-category/detail': () => import('./content/inventory/item-category.detail.guide.js'),
+  'item-sub-category': () => import('./content/inventory/item-sub-category.guide.js'),
+  'item-sub-category/detail': () => import('./content/inventory/item-sub-category.detail.guide.js'),
+  'adjustment-reason-accounts': () =>
+    import('./content/inventory/adjustment-reason-accounts.guide.js'),
+  item: () => import('./content/inventory/item.guide.js'),
+  'item/detail': () => import('./content/inventory/item.detail.guide.js'),
+  'warehouse-management': () => import('./content/inventory/warehouse-management.guide.js'),
+  'warehouse-management/detail': () =>
+    import('./content/inventory/warehouse-management.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

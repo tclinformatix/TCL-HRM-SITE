@@ -1,109 +1,93 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import ModalActions from '@/components/modals/ModalActions'
+import { useEffect } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { CrudModal, RHFSwitch, RHFTextInput } from '@/core';
+import {
+  binLocationCreateSchema,
+  binLocationEditSchema,
+  getDefaultBinLocationValues,
+  normalizeBinLocationPayload,
+} from '../config/form.config';
 
-const CreateBinLocationModal = ({
+export default function CreateBinLocationModal({
   show,
   onHide,
-  onSubmit,
-  warehouseId,
+  record = null,
+  warehouseId = '',
   warehouseCode = '',
   warehouseName = '',
+  onSubmit,
   submitting = false,
-}) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    is_active: true,
-  })
+  guideId,
+}) {
+  const isEdit = Boolean(record?.id);
+
+  const form = useForm({
+    resolver: zodResolver(isEdit ? binLocationEditSchema : binLocationCreateSchema),
+    defaultValues: getDefaultBinLocationValues(record, warehouseId),
+  });
 
   useEffect(() => {
     if (show) {
-      setFormData({
-        name: '',
-        is_active: true,
-      })
+      form.reset(getDefaultBinLocationValues(record, warehouseId));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show])
+  }, [show, record, warehouseId, form]);
 
-  const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
+  const handleValidSubmit = (values) => {
+    const payload = normalizeBinLocationPayload(values, { isEdit });
+    onSubmit?.(payload, form);
+  };
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (!formData.name.trim() || !warehouseId) {
-      return
-    }
-
-    const payload = {
-      warehouse: warehouseId,
-      name: formData.name.trim(),
-      is_active: formData.is_active,
-    }
-    onSubmit(payload)
-  }
-
-  const warehouseLabel = warehouseName
-    ? `${warehouseCode ? `${warehouseCode} - ` : ''}${warehouseName}`
-    : warehouseCode || '—'
+  const resolvedWhName = warehouseName || record?.warehouse_name || '';
+  const resolvedWhCode = warehouseCode || record?.warehouse_code || '';
+  const warehouseLabel = resolvedWhName
+    ? `${resolvedWhCode ? `${resolvedWhCode} — ` : ''}${resolvedWhName}`
+    : resolvedWhCode || '—';
 
   return (
-    <Modal show={show} onHide={onHide} centered size="md">
-      <Modal.Header closeButton>
-        <Modal.Title>Create Bin Location</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>Warehouse</Form.Label>
-                <Form.Control type="text" value={warehouseLabel} disabled className="bg-light" />
-              </Form.Group>
-            </Col>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Bin Location' : 'Create Bin Location'}
+      icon={isEdit ? 'solar:pen-broken' : 'solar:map-point-broken'}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create Bin Location'}
+      size="md"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <Form.Group>
+            <Form.Label>Warehouse</Form.Label>
+            <Form.Control type="text" value={warehouseLabel} disabled className="bg-light" />
+          </Form.Group>
+        </Col>
 
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>
-                  Bin Location Name <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="e.g. Rack A - Shelf 1"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={12}>
-              <Form.Check
-                type="checkbox"
-                id="bin-active-checkbox"
-                label="Is Active"
-                checked={formData.is_active}
-                onChange={(e) => handleChange('is_active', e.target.checked)}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer>
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel="Create Bin Location"
-            primaryLoading={submitting}
-            primaryDisabled={submitting || !formData.name || !warehouseId}
+        <Col md={12}>
+          <RHFTextInput
+            control={form.control}
+            name="name"
+            label="Bin Location Name"
+            required
+            placeholder="e.g. Rack A - Shelf 1"
+            disabled={submitting}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+        </Col>
 
-export default CreateBinLocationModal
+        <Col md={12}>
+          <RHFSwitch
+            control={form.control}
+            name="is_active"
+            label="Is Active"
+            disabled={submitting}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

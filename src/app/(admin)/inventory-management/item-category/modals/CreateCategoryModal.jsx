@@ -1,212 +1,219 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import ModalActions from '@/components/modals/ModalActions'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { useEffect } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDropdown,
+  RHFNumberInput,
+  RHFSwitch,
+  RHFTextInput,
+  showToast,
+} from '@/core';
+import { itemCategoryApi } from '../utils/itemCategoryApi';
+import {
+  itemCategoryCreateSchema,
+  itemCategoryEditSchema,
+  getDefaultItemCategoryValues,
+  normalizeItemCategoryPayload,
+} from '../config/form.config';
 
-const CreateCategoryModal = ({
+export default function CreateCategoryModal({
   show,
   onHide,
-  onSubmit,
-  company,
-  parentCategoryOptions = [],
-  valuationMethodOptions = [],
-  accountOptions = [],
-  submitting = false,
+  record = null,
+  company = '',
+  companyId = '',
   initialFilters = {},
-}) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    parent: '',
-    valuation_method: 'WEIGHTED_AVG',
-    inventory_account: '',
-    cogs_account: '',
-    adjustment_account: '',
-    wip_account: '',
-    direct_cost_account: '',
-    is_active: true,
-    category_priority: 10,
-  })
+  onSubmit,
+  submitting = false,
+  guideId,
+}) {
+  const isEdit = Boolean(record?.id);
+  const resolvedCompanyId = companyId || company || '';
+
+  const form = useForm({
+    resolver: zodResolver(isEdit ? itemCategoryEditSchema : itemCategoryCreateSchema),
+    defaultValues: getDefaultItemCategoryValues(record, resolvedCompanyId, initialFilters),
+  });
+
+  const watchedCompany = form.watch('company');
+  const activeCompanyId = watchedCompany || resolvedCompanyId;
 
   useEffect(() => {
     if (show) {
-      setFormData({
-        name: '',
-        parent: initialFilters?.parent_id || '',
-        valuation_method: initialFilters?.valuation_method || 'WEIGHTED_AVG',
-        inventory_account: '',
-        cogs_account: '',
-        adjustment_account: '',
-        wip_account: '',
-        direct_cost_account: '',
-        is_active: initialFilters?.is_active === 'false' ? false : true,
-        category_priority: 10,
-      })
+      form.reset(getDefaultItemCategoryValues(record, resolvedCompanyId, initialFilters));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show])
+  }, [show, record, resolvedCompanyId, initialFilters, form]);
 
-  const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    onSubmit({
-      company: company,
-      name: formData.name.trim(),
-      parent: formData.parent ? formData.parent : null,
-      valuation_method: formData.valuation_method,
-      inventory_account: formData.inventory_account ? formData.inventory_account : null,
-      cogs_account: formData.cogs_account ? formData.cogs_account : null,
-      adjustment_account: formData.adjustment_account ? formData.adjustment_account : null,
-      wip_account: formData.wip_account ? formData.wip_account : null,
-      direct_cost_account: formData.direct_cost_account ? formData.direct_cost_account : null,
-      is_active: formData.is_active,
-      category_priority: Number(formData.category_priority) || 0,
-    })
-  }
+  const handleValidSubmit = (values) => {
+    if (isEdit && record?.id && values.parent && String(values.parent) === String(record.id)) {
+      showToast('A category cannot be its own parent.', 'warning');
+      return;
+    }
+    const payload = normalizeItemCategoryPayload(values, { isEdit });
+    onSubmit?.(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title>Create Item Category</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>
-                  Name <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="e.g. Electronics"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                label="Parent Category"
-                options={parentCategoryOptions}
-                value={formData.parent}
-                onChange={(e) => handleChange('parent', e.target.value)}
-                placeholder="Select parent category (optional)..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                label="Valuation Method"
-                required
-                options={valuationMethodOptions}
-                value={formData.valuation_method}
-                onChange={(e) => handleChange('valuation_method', e.target.value)}
-                placeholder="Select valuation method..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="Inventory Account"
-                options={accountOptions}
-                value={formData.inventory_account}
-                onChange={(e) => handleChange('inventory_account', e.target.value)}
-                placeholder="Select inventory account..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="COGS Account"
-                options={accountOptions}
-                value={formData.cogs_account}
-                onChange={(e) => handleChange('cogs_account', e.target.value)}
-                placeholder="Select COGS account..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="Adjustment Account"
-                options={accountOptions}
-                value={formData.adjustment_account}
-                onChange={(e) => handleChange('adjustment_account', e.target.value)}
-                placeholder="Select adjustment account..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="WIP Account"
-                options={accountOptions}
-                value={formData.wip_account}
-                onChange={(e) => handleChange('wip_account', e.target.value)}
-                placeholder="Select WIP account..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="Direct Cost Account"
-                options={accountOptions}
-                value={formData.direct_cost_account}
-                onChange={(e) => handleChange('direct_cost_account', e.target.value)}
-                placeholder="Select direct cost account..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Category Priority</Form.Label>
-                <Form.Control
-                  type="number"
-                  value={formData.category_priority}
-                  onChange={(e) => handleChange('category_priority', e.target.value)}
-                  placeholder="e.g. 10"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6} className="d-flex align-items-center mt-4 pt-2">
-              <Form.Group>
-                <Form.Check
-                  type="switch"
-                  id="category-active-switch"
-                  label="Is Active"
-                  checked={formData.is_active}
-                  onChange={(e) => handleChange('is_active', e.target.checked)}
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer>
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel="Create Category"
-            primaryLoading={submitting}
-            primaryDisabled={submitting || !formData.name}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Item Category' : 'Create Item Category'}
+      icon={isEdit ? 'solar:pen-broken' : 'solar:folder-with-files-broken'}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create Category'}
+      size="lg"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        {isEdit ? (
+          <RHFCompanyField
+            name="company"
+            col={6}
+            isEdit={true}
+            record={record}
+            companyName={record?.company_name || record?.company?.company_name}
+            utilsApi={itemCategoryApi.getUtils}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+        ) : (
+          <RHFCompanyField
+            name="company"
+            col={6}
+            utilsApi={itemCategoryApi.getUtils}
+            required
+            disabled={submitting}
+            resetFieldsOnChange={[
+              'parent',
+              'inventory_account',
+              'cogs_account',
+              'adjustment_account',
+              'wip_account',
+              'direct_cost_account',
+            ]}
+          />
+        )}
 
-export default CreateCategoryModal
+        <Col md={6}>
+          <RHFTextInput
+            control={form.control}
+            name="name"
+            label="Category Name"
+            required
+            placeholder="e.g. Electronics"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDropdown
+            name="parent"
+            type="erp_inv_parent_category"
+            label="Parent Category"
+            placeholder="Select parent category (optional)…"
+            utilsApi={itemCategoryApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDropdown
+            name="valuation_method"
+            type="erp_inv_valuation_method"
+            label="Valuation Method"
+            required
+            utilsApi={itemCategoryApi.getUtils}
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={4}>
+          <RHFDropdown
+            name="inventory_account"
+            type="erp_inv_account"
+            label="Inventory Account"
+            placeholder="Select inventory account…"
+            utilsApi={itemCategoryApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        <Col md={4}>
+          <RHFDropdown
+            name="cogs_account"
+            type="erp_inv_account"
+            label="COGS Account"
+            placeholder="Select COGS account…"
+            utilsApi={itemCategoryApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        <Col md={4}>
+          <RHFDropdown
+            name="adjustment_account"
+            type="erp_inv_account"
+            label="Adjustment Account"
+            placeholder="Select adjustment account…"
+            utilsApi={itemCategoryApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        <Col md={4}>
+          <RHFDropdown
+            name="wip_account"
+            type="erp_inv_account"
+            label="WIP Account"
+            placeholder="Select WIP account…"
+            utilsApi={itemCategoryApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        <Col md={4}>
+          <RHFDropdown
+            name="direct_cost_account"
+            type="erp_inv_account"
+            label="Direct Cost Account"
+            placeholder="Select direct cost account…"
+            utilsApi={itemCategoryApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        <Col md={4}>
+          <RHFNumberInput
+            control={form.control}
+            name="category_priority"
+            label="Category Priority"
+            min={0}
+            step={1}
+            placeholder="e.g. 10"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFSwitch
+            control={form.control}
+            name="is_active"
+            label="Is Active"
+            disabled={submitting}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

@@ -1,160 +1,139 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFSwitch,
+  RHFTextInput,
+} from '@/core';
+import { todayDhaka } from '@/utils/dhakaDate';
+import { batchApi } from '../utils/batchApi';
+import {
+  batchCreateSchema,
+  batchEditSchema,
+  getDefaultBatchValues,
+  normalizeBatchPayload,
+} from '../config/form.config';
 
-import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import ModalActions from '@/components/modals/ModalActions'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-
-const CreateBatchModal = ({
+export default function CreateBatchModal({
   show,
   onHide,
-  onSubmit,
-  itemOptions = [],
+  record = null,
+  batch = null,
+  company = '',
+  companyId = '',
   fixedItemId = null,
-  submitting = false,
   initialFilters = {},
-}) => {
-  const [formData, setFormData] = useState({
-    item: '',
-    batch_number: '',
-    manufacture_date: '',
-    expiry_date: '',
-    is_active: true,
-  })
+  onSubmit,
+  submitting = false,
+  guideId,
+}) {
+  const activeRecord = record || batch;
+  const isEdit = Boolean(activeRecord?.id);
+  const resolvedCompanyId = companyId || company || '';
+
+  const form = useForm({
+    resolver: zodResolver(isEdit ? batchEditSchema : batchCreateSchema),
+    defaultValues: getDefaultBatchValues(activeRecord, { fixedItemId, initialFilters }),
+  });
 
   useEffect(() => {
     if (show) {
-      setFormData({
-        item: fixedItemId || initialFilters?.item_id || '',
-        batch_number: '',
-        manufacture_date: '',
-        expiry_date: '',
-        is_active: true,
-      })
+      form.reset(getDefaultBatchValues(activeRecord, { fixedItemId, initialFilters }));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, fixedItemId])
+  }, [show, activeRecord, fixedItemId, initialFilters, form]);
 
-  const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (!formData.item || !formData.batch_number.trim()) {
-      return
-    }
-
-    if (formData.manufacture_date && new Date(formData.manufacture_date) > new Date()) {
-      showToast('Manufacture date cannot be in the future.', 'warning')
-      return
-    }
-
-    if (formData.manufacture_date && formData.expiry_date) {
-      if (new Date(formData.expiry_date) < new Date(formData.manufacture_date)) {
-        showToast('Expiry date cannot be earlier than manufacture date.', 'warning')
-        return
-      }
-    }
-
-    onSubmit({
-      item: formData.item,
-      batch_number: formData.batch_number.trim(),
-      manufacture_date: formData.manufacture_date || null,
-      expiry_date: formData.expiry_date || null,
-      is_active: formData.is_active,
-    })
-  }
-
-  const isFormValid = formData.item && formData.batch_number.trim()
+  const handleValidSubmit = (values) => {
+    const payload = normalizeBatchPayload(values, { isEdit });
+    onSubmit?.(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="md">
-      <Modal.Header closeButton>
-        <Modal.Title>Create Batch</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <Row className="g-3">
-            {!fixedItemId && (
-              <Col md={12}>
-                <UniversalSearchableDropdown
-                  label="Item"
-                  required
-                  options={itemOptions}
-                  value={formData.item}
-                  onChange={(e) => handleChange('item', e.target.value)}
-                  placeholder="Select Item"
-                  showIcon={false}
-                />
-              </Col>
-            )}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? `Edit Batch: ${activeRecord?.batch_number || ''}` : 'Create Batch'}
+      icon={isEdit ? 'solar:pen-broken' : 'solar:box-minimalistic-broken'}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create Batch'}
+      size="md"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        {!isEdit && !fixedItemId && (
+          <Col md={12}>
+            <RHFDropdown
+              name="item"
+              type="erp_inv_item"
+              label="Item"
+              required
+              utilsApi={batchApi.getUtils}
+              companyId={resolvedCompanyId}
+              disabled={submitting || !resolvedCompanyId}
+            />
+          </Col>
+        )}
 
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>
-                  Batch Number <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.batch_number}
-                  onChange={(e) => handleChange('batch_number', e.target.value)}
-                  placeholder="Enter batch number"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Manufacture Date</Form.Label>
-                <UniversalDatePicker
-                  type="date"
-                  value={formData.manufacture_date}
-                  onChange={(e) => handleChange('manufacture_date', e.target.value)}
-                  max={new Date().toISOString().split('T')[0]}
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Expiry Date</Form.Label>
-                <UniversalDatePicker
-                  type="date"
-                  value={formData.expiry_date}
-                  onChange={(e) => handleChange('expiry_date', e.target.value)}
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={12}>
-              <Form.Check
-                type="checkbox"
-                id="batch-active-checkbox"
-                label="Is Active"
-                checked={formData.is_active}
-                onChange={(e) => handleChange('is_active', e.target.checked)}
+        {isEdit ? (
+          <Col md={12}>
+            <Form.Group>
+              <Form.Label>Batch Number</Form.Label>
+              <Form.Control
+                type="text"
+                value={activeRecord?.batch_number || ''}
+                disabled
+                className="bg-light font-monospace"
               />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer>
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel="Create Batch"
-            primaryLoading={submitting}
-            primaryDisabled={submitting || !isFormValid}
-          />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+            </Form.Group>
+          </Col>
+        ) : (
+          <Col md={12}>
+            <RHFTextInput
+              control={form.control}
+              name="batch_number"
+              label="Batch Number"
+              required
+              placeholder="Enter batch number"
+              disabled={submitting}
+            />
+          </Col>
+        )}
 
-export default CreateBatchModal
+        <Col md={6}>
+          <RHFDatePicker
+            control={form.control}
+            name="manufacture_date"
+            label="Manufacture Date"
+            max={todayDhaka()}
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDatePicker
+            control={form.control}
+            name="expiry_date"
+            label="Expiry Date"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFSwitch
+            control={form.control}
+            name="is_active"
+            label="Is Active"
+            disabled={submitting}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

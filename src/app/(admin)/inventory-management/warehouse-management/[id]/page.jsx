@@ -1,324 +1,72 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row, Form, Badge } from 'react-bootstrap'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { warehouseApi } from '../utils/warehouseApi'
-import { showToast } from '@/utils/toast'
-import useOpt from '@/hooks/useOpt'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
-import WarehouseBinLocationsSection from './components/WarehouseBinLocationsSection'
-import WarehouseDetailDashboard from './components/WarehouseDetailDashboard'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { Suspense, useMemo } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
+import { CrudDetailsPage } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import { warehouseApi } from '../utils/warehouseApi';
+import { WAREHOUSE_CONFIG } from '../config/module.config';
+import { WAREHOUSE_DETAIL_CONFIG } from '../config/detail.config';
+import CreateWarehouseModal from '../modals/CreateWarehouseModal';
+import WarehouseDetailDashboard from './components/WarehouseDetailDashboard';
+import WarehouseBinLocationsSection from './components/WarehouseBinLocationsSection';
 
-const WarehouseDetailsPage = () => {
-  const [apiError, setApiError] = useState(null)
-  const params = useParams()
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const warehouseId = params?.id
+function WarehouseDetailContent() {
+  const { id } = useParams();
+  const searchParams = useSearchParams();
 
+  const detailConfig = useMemo(() => {
+    const company = searchParams.get('company');
+    return {
+      ...WAREHOUSE_DETAIL_CONFIG,
+      fallbackUrl: company
+        ? `/inventory-management/warehouse-management?company=${encodeURIComponent(company)}`
+        : '/inventory-management/warehouse-management',
+    };
+  }, [searchParams]);
 
-
-  const { loading: permissionsLoading, can } = useModulePermissions('warehouse-management', [
-    'view', 'update', 'delete', 'audit-view'
-  ])
-
-  const [details, setDetails] = useState(null)
-  const [pageLoading, setPageLoading] = useState(true)
-  const [isEditing, setIsEditing] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-
-
-  // Options arrays for edit dropdowns
-  const [warehouseTypes, setWarehouseTypes] = useState({})
-  const [projects, setProjects] = useState([])
-  const [costCenters, setCostCenters] = useState([])
-
-  // Edit form states
-  const [formData, setFormData] = useState({
-    name: '',
-    warehouse_type: '',
-    project: '',
-    cost_center: '',
-    address: '',
-    is_active: true,
-  })
-
-  const loadDropdownOptions = useCallback(async (companyId) => {
-    if (!companyId) return
-    try {
-      const utils = await warehouseApi.getUtils(companyId)
-      setWarehouseTypes(utils?.warehouse_types || {})
-      setProjects(Array.isArray(utils?.projects) ? utils.projects : [])
-      setCostCenters(Array.isArray(utils?.cost_centers) ? utils.cost_centers : [])
-    } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to load options.', 'danger')
-      }
-    }
-  }, [])
-
-  const loadDetails = useCallback(async () => {
-    if (!warehouseId) return
-    setPageLoading(true)
-    try {
-      const data = await warehouseApi.getDetails(warehouseId)
-      setDetails(data)
-
-      // Initialize form data
-      setFormData({
-        name: data.name || '',
-        warehouse_type: data.warehouse_type || '',
-        project: data.project || '',
-        cost_center: data.cost_center || '',
-        address: data.address || '',
-        is_active: !!data.is_active,
-      })
-
-      const compId = data.company || searchParams.get('company')
-      if (compId) {
-        await loadDropdownOptions(compId)
-      }
-    } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to load warehouse details.', 'danger')
-      }
-    } finally {
-      setPageLoading(false)
-    }
-  }, [warehouseId, searchParams, loadDropdownOptions])
-
-  useEffect(() => {
-    loadDetails()
-  }, [loadDetails])
-
-  const handleBack = () => {
-    const defaultCompany = details?.company || searchParams.get('company') || ''
-    router.push(`/inventory-management/warehouse-management?company=${defaultCompany}`)
-  }
-
-  const handleFormChange = (key, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      [key]: value,
-    }))
-  }
-
-  const handleCancelEdit = () => {
-    if (details) {
-      setFormData({
-        name: details.name || '',
-        warehouse_type: details.warehouse_type || '',
-        project: details.project || '',
-        cost_center: details.cost_center || '',
-        address: details.address || '',
-        is_active: !!details.is_active,
-      })
-    }
-    setIsEditing(false)
-  }
-
-  const handleSubmitEdit = async (e) => {
-    e.preventDefault()
-    if (!formData.name.trim() || !formData.warehouse_type || !formData.project || !formData.address?.trim()) {
-      showToast('Name, Warehouse Type, Project, and Address are required.', 'warning')
-      return
-    }
-
-    setSubmitting(true)
-    try {
-      const patchData = {
-        name: formData.name.trim(),
-        warehouse_type: formData.warehouse_type,
-        project: formData.project,
-        cost_center: formData.cost_center || null,
-        address: formData.address.trim(),
-        is_active: formData.is_active,
-      }
-
-      await warehouseApi.update(warehouseId, patchData)
-      showToast('Warehouse updated successfully.', 'success')
-      setIsEditing(false)
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to update warehouse.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleDeleteSuccess = useCallback(() => {
-    showToast('Warehouse deleted successfully.', 'success')
-    const defaultCompany = details?.company || searchParams.get('company') || ''
-    router.push(`/inventory-management/warehouse-management?company=${defaultCompany}`)
-  }, [details?.company, router, searchParams])
-
-  const warehouseTypeOptions = useMemo(() => {
-    return Object.entries(warehouseTypes || {}).map(([key, value]) => ({
-      value: key,
-      label: value,
-    }))
-  }, [warehouseTypes])
-
-  const projectOptions = useMemo(() => {
-    return projects.map((p) => ({
-      value: p.project_code,
-      label: `${p.project_code} - ${p.project_name}`,
-    }))
-  }, [projects])
-
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  const actions = useMemo(() => [{ key: 'edit' }, { key: 'delete' }, { key: 'history' }], []);
 
   return (
-    <PageAccessGuard featureName="warehouse-management" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || pageLoading}
-        subName="Inventory Management"
-        title="Warehouse Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
-        <PageTitle title={isEditing ? 'Edit Warehouse' : 'Warehouse Details'} />
-
-        <DetailsPageHeader
-          record={details}
-          can={can}
-          api={warehouseApi}
-          modelName="Warehouse"
-          onBack={handleBack}
-          isEditing={isEditing}
-          setIsEditing={setIsEditing}
-          submitting={submitting}
-          onSubmitEdit={handleSubmitEdit}
-          onCancelEdit={handleCancelEdit}
-          saveDisabled={!formData.name?.trim() || !formData.warehouse_type || !formData.project || !formData.address?.trim()}
-          onDeleteSuccess={handleDeleteSuccess}
-        />
-
-        {!isEditing && (
-          <WarehouseDetailDashboard
-            company={details?.company || searchParams.get('company') || ''}
-            warehouseId={warehouseId}
-          />
-        )}
-
-        <DetailsCard
-          title="Warehouse Specifications"
-          isEditing={isEditing}
-          editContent={
-            <Form onSubmit={handleSubmitEdit}>
-              <Row className="g-3">
-                <DetailsFormField
-                  label="Warehouse Name"
-                  required
-                  xl={4}
-                  lg={6}
-                  sm={12}
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleFormChange('name', e.target.value)}
-                />
-
-                <DetailsFormField label="Warehouse Type" required xl={4} lg={6} sm={12}>
-                  <UniversalSearchableDropdown
-                    options={warehouseTypeOptions}
-                    value={formData.warehouse_type}
-                    onChange={(e) => handleFormChange('warehouse_type', e.target.value)}
-                    placeholder="Select Warehouse Type"
-                    showIcon={false}
-                  />
-                </DetailsFormField>
-
-                <DetailsFormField label="Project" required xl={4} lg={6} sm={12}>
-                  <UniversalSearchableDropdown
-                    options={projectOptions}
-                    value={formData.project}
-                    onChange={(e) => handleFormChange('project', e.target.value)}
-                    placeholder="Select Project"
-                    showIcon={false}
-                  />
-                </DetailsFormField>
-
-                <DetailsFormField label="Cost Center" xl={4} lg={6} sm={12}>
-                  <UniversalSearchableDropdown
-                    options={costCenterOptions}
-                    value={formData.cost_center}
-                    onChange={(e) => handleFormChange('cost_center', e.target.value)}
-                    placeholder="Select Cost Center"
-                    showIcon={false}
-                  />
-                </DetailsFormField>
-
-                <DetailsFormField
-                  label="Address"
-                  required
-                  xl={8}
-                  lg={6}
-                  sm={12}
-                  as="textarea"
-                  rows={2}
-                  value={formData.address}
-                  onChange={(e) => handleFormChange('address', e.target.value)}
-                />
-
-                <Col xl={12}>
-                  <Form.Check
-                    type="checkbox"
-                    id="warehouse-active-checkbox-edit"
-                    label="Is Active"
-                    checked={formData.is_active}
-                    onChange={(e) => handleFormChange('is_active', e.target.checked)}
-                  />
-                </Col>
-              </Row>
-            </Form>
-          }
-        >
-          <DetailsField label="Warehouse Code" value={details?.code} fontMonospace />
-          <DetailsField label="Warehouse Name" value={details?.name} />
-          <DetailsField label="Type" value={details?.warehouse_type_display} />
-          <DetailsField label="Project">
-            <a
-              href={`/project-management/project/${details?.project_code}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
-              style={{ whiteSpace: 'normal' }}
-              title="Click to view Project Details"
-            >
-              {details?.project_name || ''}
-              <span className="font-monospace text-primary">{details?.project_code || '—'}</span>
-            </a>
-          </DetailsField>
-          <DetailsField label="Cost Center" value={details?.cost_center_name} />
-          <DetailsField label="Address" value={details?.address} />
-          <DetailsField label="Bin Count" value={details?.bin_count ?? 0} fontMonospace />
-          <DetailsField label="Status" xl={3} lg={4} sm={6}>
-            <StatusBadge value={details?.is_active ? 'Active' : 'Inactive'} />
-          </DetailsField>
-        </DetailsCard>
-
-        <WarehouseBinLocationsSection
-          warehouseId={warehouseId}
-          companyId={details?.company || searchParams.get('company') || ''}
-          warehouseCode={details?.code || ''}
-          warehouseName={details?.name || ''}
-        />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+    <CrudDetailsPage
+      config={WAREHOUSE_CONFIG}
+      detailConfig={detailConfig}
+      api={warehouseApi}
+      recordId={id}
+      actions={actions}
+      EditModal={CreateWarehouseModal}
+      afterSections={({ record }) => {
+        if (!record) return null;
+        const companyId =
+          record?.company?.id ?? record?.company ?? searchParams.get('company') ?? '';
+        return (
+          <div className="mt-3 d-flex flex-column gap-3">
+            <WarehouseDetailDashboard company={companyId} warehouseId={id} />
+            <WarehouseBinLocationsSection
+              warehouseId={id}
+              companyId={companyId}
+              warehouseCode={record?.code || ''}
+              warehouseName={record?.name || ''}
+            />
+          </div>
+        );
+      }}
+    />
+  );
 }
 
-export default WarehouseDetailsPage
+export default function WarehouseDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Inventory Management"
+          title="Warehouse Details"
+          message="Loading warehouse details…"
+        />
+      }
+    >
+      <WarehouseDetailContent />
+    </Suspense>
+  );
+}

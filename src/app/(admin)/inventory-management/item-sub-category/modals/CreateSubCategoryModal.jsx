@@ -1,94 +1,105 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import ModalActions from '@/components/modals/ModalActions'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { useEffect } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { CrudModal, RHFDropdown, RHFTextInput } from '@/core';
+import { itemSubcategoryApi } from '../utils/itemSubcategoryApi';
+import {
+  itemSubcategoryCreateSchema,
+  itemSubcategoryEditSchema,
+  getDefaultItemSubcategoryValues,
+  normalizeItemSubcategoryPayload,
+} from '../config/form.config';
 
-const CreateSubCategoryModal = ({
+export default function CreateSubCategoryModal({
   show,
   onHide,
-  onSubmit,
-  categoryOptions = [],
-  submitting = false,
+  record = null,
+  company = '',
+  companyId = '',
   initialFilters = {},
-}) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    category: '',
-  })
+  onSubmit,
+  submitting = false,
+  guideId,
+}) {
+  const isEdit = Boolean(record?.id);
+  const resolvedCompanyId = companyId || company || '';
+
+  const form = useForm({
+    resolver: zodResolver(isEdit ? itemSubcategoryEditSchema : itemSubcategoryCreateSchema),
+    defaultValues: getDefaultItemSubcategoryValues(record, initialFilters),
+  });
 
   useEffect(() => {
     if (show) {
-      setFormData({
-        name: '',
-        category: initialFilters?.category_id || '',
-      })
+      form.reset(getDefaultItemSubcategoryValues(record, initialFilters));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show])
+  }, [show, record, initialFilters, form]);
 
-  const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    onSubmit({
-      category: formData.category,
-      name: formData.name.trim(),
-    })
-  }
+  const handleValidSubmit = (values) => {
+    const payload = normalizeItemSubcategoryPayload(values, { isEdit });
+    onSubmit?.(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="md">
-      <Modal.Header closeButton>
-        <Modal.Title>Create Item Subcategory</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>
-                  Subcategory Name <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="e.g. Raw Materials"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                label="Category"
-                required
-                options={categoryOptions}
-                value={formData.category}
-                onChange={(e) => handleChange('category', e.target.value)}
-                placeholder="Select category..."
-                showIcon={false}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer>
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel="Create Subcategory"
-            primaryLoading={submitting}
-            primaryDisabled={submitting || !formData.name || !formData.category}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Item Subcategory' : 'Create Item Subcategory'}
+      icon={isEdit ? 'solar:pen-broken' : 'solar:folder-open-broken'}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create Subcategory'}
+      size="md"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextInput
+            control={form.control}
+            name="name"
+            label="Subcategory Name"
+            required
+            placeholder="e.g. Raw Materials"
+            disabled={submitting}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+        </Col>
 
-export default CreateSubCategoryModal
+        {isEdit ? (
+          <Col md={12}>
+            <Form.Group>
+              <Form.Label>Category</Form.Label>
+              <Form.Control
+                type="text"
+                value={
+                  record?.category_name
+                    ? record?.category_code
+                      ? `${record.category_name} (${record.category_code})`
+                      : record.category_name
+                    : '—'
+                }
+                disabled
+                className="bg-light"
+              />
+            </Form.Group>
+          </Col>
+        ) : (
+          <Col md={12}>
+            <RHFDropdown
+              name="category"
+              type="erp_inv_subcat_category"
+              label="Category"
+              required
+              utilsApi={itemSubcategoryApi.getUtils}
+              companyId={resolvedCompanyId}
+              disabled={submitting || !resolvedCompanyId}
+            />
+          </Col>
+        )}
+      </Row>
+    </CrudModal>
+  );
+}

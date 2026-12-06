@@ -1,13 +1,14 @@
-import { useMemo } from 'react'
+import { useMemo } from 'react';
+import { AppBadge } from '@/core';
 
-export const useUomTableConfig = ({ onView, onDelete, onHistory }) => {
+export const useUomTableConfig = () => {
   const columns = useMemo(
     () => [
       {
         key: 'name',
         label: 'UOM Name',
         underlineOnHover: true,
-        width: 180,
+        width: 220,
         render: (value) => (
           <div className="text-wrap fw-semibold text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value || '—'}
@@ -17,44 +18,21 @@ export const useUomTableConfig = ({ onView, onDelete, onHistory }) => {
       {
         key: 'symbol',
         label: 'Symbol',
-        width: 120,
-        render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
-            {value || '—'}
-          </div>
-        ),
-      },
-      // {
-      //   key: 'company_name',
-      //   label: 'Company',
-      //   width: 200,
-      //   render: (value) => (
-      //     <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-      //       {value || '—'}
-      //     </div>
-      //   ),
-      // },
-    ],
-    [],
-  )
-
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
+        width: 140,
+        render: (value) =>
+          value ? (
+            <AppBadge variant="secondary" size="sm" className="font-monospace">
+              {value}
+            </AppBadge>
+          ) : (
+            <span className="text-muted">—</span>
+          ),
       },
     ],
-    [onView, onDelete, onHistory],
-  )
+    []
+  );
 
-  return { columns, actions, searchPlaceholder: 'search by name, symbol...' }
-}
+  return { columns };
+};
+
+export default useUomTableConfig;

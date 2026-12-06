@@ -1,142 +1,167 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, Col, Row } from 'react-bootstrap'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import FilterContainer from '@/components/ui/FilterContainer'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useCompanyFilter from '@/hooks/useCompanyFilter'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import { useModal } from '@/hooks/useModalView'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
+import { Suspense, useCallback, useMemo, useState } from 'react';
+import { Card, Col, Row } from 'react-bootstrap';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ActionConfirmModal,
+  IconifyIcon,
+  ModuleGuard,
+  PageTitle,
+  applyServerErrors,
+  guideAnchor,
+  showToast,
+  useCompanySolver,
+  useFeaturePermissions,
+  useModal,
+} from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import FilterContainer from '@/components/ui/FilterContainer';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import { reasonAccountApi } from './utils/reasonAccountApi';
+import { ADJUSTMENT_REASON_ACCOUNTS_CONFIG } from './config/module.config';
+import ReasonAccountTable from './components/ReasonAccountTable';
+import ReasonAccountModal from './components/ReasonAccountModal';
 
-import { reasonAccountApi } from './utils/reasonAccountApi'
-import ReasonAccountTable from './components/ReasonAccountTable'
-import ReasonAccountModal from './components/ReasonAccountModal'
+function AdjustmentReasonAccountsContent() {
+  const queryClient = useQueryClient();
+  const { can, loading: permissionsLoading } = useFeaturePermissions(
+    ADJUSTMENT_REASON_ACCOUNTS_CONFIG
+  );
 
-/**
- * Adjustment Reason Accounts
- * ==========================
- * Routes each stock-adjustment reason to its own gain/loss account, so Finance sees
- * "Inventory Loss — Theft" apart from "Inventory Loss — Damage" in the trial balance.
- * Reasons left unmapped keep posting to the item category adjustment account.
- *
- * Gated by its own `adjustment-reason-accounts` feature — GL routing is a finance
- * configuration decision, grantable independently of raising stock adjustments.
- */
-const AdjustmentReasonAccountsPage = () => {
-  const [apiError, setApiError] = useState(null)
-
-  const { loading: permissionsLoading, can } = useModulePermissions('adjustment-reason-accounts', [
-    'view', 'create', 'update', 'delete',
-  ])
-
-  const [accounts, setAccounts] = useState([])
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [activeRow, setActiveRow] = useState(null)
-  const [deleting, setDeleting] = useState(false)
-
-  const editModal = useModal()
-  const deleteModal = useModal()
-
-  // `utils.companies` is already scoped to the companies this user may see
-  // (UserAccessServiceUtils.get_user_company), so auto-selecting the first entry lands
-  // on the user's own company rather than leaving the page inert behind a picker.
   const {
     companies,
     companyId: company,
-    loading: initLoading,
+    loading: companyLoading,
     handleCompanyChange,
-  } = useCompanyFilter(
-    () => reasonAccountApi.getUtils().then((r) => r?.companies || []),
-    {
-      onError: (err) => {
-        if (err.status === 404 || err.status === 500) setApiError(err)
-        else showToast(err.message || 'Failed to load companies.', 'danger')
-      },
-    }
-  )
+  } = useCompanySolver(reasonAccountApi.getUtils, {
+    autoSelectFirst: true,
+    syncUrl: true,
+  });
 
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-  const accountOptions = useMemo(
-    () => accounts.map((a) => ({ value: a.id, label: `${a.code} - ${a.name}` })),
-    [accounts]
-  )
+  const companyOptions = useMemo(
+    () =>
+      (companies || []).map((c) => ({
+        value: String(c.id),
+        label: c.company_name || c.name || `Company #${c.id}`,
+      })),
+    [companies]
+  );
 
-  const loadRows = useCallback(async (companyId) => {
-    if (!companyId) {
-      setRows([])
-      setAccounts([])
-      return
-    }
-    setLoading(true)
+  const {
+    data: listData,
+    isLoading: rowsLoading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['adjustment-reason-accounts', company],
+    queryFn: () => reasonAccountApi.get({ company_id: company }),
+    enabled: Boolean(company),
+  });
+
+  const rows = useMemo(
+    () => (Array.isArray(listData) ? listData : listData?.results || []),
+    [listData]
+  );
+
+  const [activeRow, setActiveRow] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const editModal = useModal();
+  const deleteModal = useModal();
+
+  const invalidate = useCallback(
+    () =>
+      queryClient.invalidateQueries({
+        queryKey: ['adjustment-reason-accounts', company],
+      }),
+    [company, queryClient]
+  );
+
+  const handleEdit = useCallback(
+    (row) => {
+      setActiveRow(row);
+      editModal.show();
+    },
+    [editModal]
+  );
+
+  const handleRemove = useCallback(
+    (row) => {
+      setActiveRow(row);
+      deleteModal.show();
+    },
+    [deleteModal]
+  );
+
+  const handleSave = useCallback(
+    async (payload, form) => {
+      setSubmitting(true);
+      try {
+        if (activeRow?.id) {
+          await reasonAccountApi.update(activeRow.id, payload);
+          showToast(`${activeRow.reason_code_display} mapping updated.`, 'success');
+        } else {
+          await reasonAccountApi.create(payload);
+          showToast(`${activeRow?.reason_code_display || 'Reason'} mapped.`, 'success');
+        }
+        editModal.hide();
+        setActiveRow(null);
+        await invalidate();
+      } catch (err) {
+        const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+        if (!mapped) {
+          showToast(err?.message || 'Failed to save the mapping.', 'danger');
+        }
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [activeRow, editModal, invalidate]
+  );
+
+  const handleConfirmRemove = useCallback(async () => {
+    if (!activeRow?.id) return;
+    setSubmitting(true);
     try {
-      const [utils, list] = await Promise.all([
-        reasonAccountApi.getUtils(companyId),
-        reasonAccountApi.list(companyId),
-      ])
-      setAccounts(utils?.accounts || [])
-      setRows(list?.results || [])
+      await reasonAccountApi.delete(activeRow.id);
+      showToast(`${activeRow.reason_code_display} mapping removed.`, 'success');
+      deleteModal.hide();
+      setActiveRow(null);
+      await invalidate();
     } catch (err) {
-      showToast(err.message || 'Failed to load reason mappings.', 'danger')
+      showToast(err?.message || 'Failed to remove the mapping.', 'danger');
     } finally {
-      setLoading(false)
+      setSubmitting(false);
     }
-  }, [])
+  }, [activeRow, deleteModal, invalidate]);
 
-  useEffect(() => {
-    loadRows(company)
-  }, [company, loadRows])
-
-  const handleEdit = (row) => {
-    setActiveRow(row)
-    editModal.show()
-  }
-
-  const handleRemove = (row) => {
-    setActiveRow(row)
-    deleteModal.show()
-  }
-
-  const handleConfirmRemove = async () => {
-    if (!activeRow?.id) return
-    setDeleting(true)
-    try {
-      await reasonAccountApi.remove(activeRow.id)
-      showToast(`${activeRow.reason_code_display} mapping removed.`, 'success')
-      deleteModal.hide()
-      await loadRows(company)
-    } catch (err) {
-      showToast(err.message || 'Failed to remove the mapping.', 'danger')
-    } finally {
-      setDeleting(false)
-    }
-  }
-
-  const mappedCount = rows.filter((r) => r.gl_account).length
+  const mappedCount = rows.filter((r) => r.gl_account).length;
+  const canEditRow = Boolean(can?.create || can?.update);
+  const canDeleteRow = Boolean(can?.delete);
 
   return (
-    <PageAccessGuard featureName="adjustment-reason-accounts" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Inventory Management"
+    <ModuleGuard
+      config={ADJUSTMENT_REASON_ACCOUNTS_CONFIG}
+      loading={permissionsLoading || companyLoading}
+      error={queryError}
+    >
+      <PageTitle
         title="Adjustment Reason Accounts"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading…'}
-      >
-        <PageTitle title="Adjustment Reason Accounts" />
+        subName="Inventory Management"
+        titleIcon="solar:book-bookmark-broken"
+      />
 
+      <div {...guideAnchor('adjustment-reason-accounts.filters')}>
         <FilterContainer activeFilterCount={0}>
           <Row className="g-2 align-items-stretch">
-            <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+            <Col
+              xs={12}
+              sm={6}
+              md={4}
+              lg={3}
+              className="d-flex"
+              {...guideAnchor('adjustment-reason-accounts.filters.company')}
+            >
               <CompanyFilter
                 options={companyOptions}
                 value={company}
@@ -145,67 +170,90 @@ const AdjustmentReasonAccountsPage = () => {
             </Col>
           </Row>
         </FilterContainer>
+      </div>
 
-        {!company && (
-          <Card className="mt-3">
-            <Card.Body className="text-center text-muted py-5">
-              <IconifyIcon icon="solar:buildings-3-broken" className="fs-24 d-block mb-2" />
-              No company is available for your account, so there is nothing to configure. Ask an
-              administrator to grant you access to a company.
-            </Card.Body>
-          </Card>
-        )}
+      {!company && (
+        <Card className="mt-3">
+          <Card.Body className="text-center text-muted py-5">
+            <IconifyIcon icon="solar:buildings-3-broken" className="fs-24 d-block mb-2" />
+            No company is available for your account, so there is nothing to configure. Ask an
+            administrator to grant you access to a company.
+          </Card.Body>
+        </Card>
+      )}
 
-        {company && (
-          <Card className="mt-3">
-            <Card.Header className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div>
-                <h5 className="mb-0 fs-15 fw-semibold">Reason → GL Account</h5>
-                <div className="fs-12 text-muted mt-1">
-                  Unmapped reasons post to the item category adjustment account, which is the
-                  behaviour that applied before reason codes existed.
-                </div>
+      {company && (
+        <Card className="mt-3" {...guideAnchor('adjustment-reason-accounts.list')}>
+          <Card.Header className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+              <h5 className="mb-0 fs-15 fw-semibold">Reason → GL Account</h5>
+              <div className="fs-12 text-muted mt-1">
+                Unmapped reasons post to the item category adjustment account.
               </div>
-              <span className="fs-12 text-muted">
-                {mappedCount} of {rows.length} reasons mapped
-              </span>
-            </Card.Header>
-            <Card.Body className="p-0">
-              {loading ? (
-                <div className="text-center text-muted py-5">Loading…</div>
-              ) : (
-                <ReasonAccountTable
-                  rows={rows}
-                  canUpdate={can.create || can.update}
-                  onEdit={handleEdit}
-                  onRemove={handleRemove}
-                />
-              )}
-            </Card.Body>
-          </Card>
-        )}
+            </div>
+            <span className="fs-12 text-muted">
+              {mappedCount} of {rows.length} reasons mapped
+            </span>
+          </Card.Header>
+          <Card.Body className="p-0">
+            {rowsLoading ? (
+              <div className="text-center text-muted py-5">Loading…</div>
+            ) : (
+              <ReasonAccountTable
+                rows={rows}
+                canUpdate={canEditRow}
+                canDelete={canDeleteRow}
+                onEdit={handleEdit}
+                onRemove={handleRemove}
+              />
+            )}
+          </Card.Body>
+        </Card>
+      )}
 
-        <ReasonAccountModal
-          show={editModal.open}
-          onHide={editModal.hide}
-          row={activeRow}
-          companyId={company}
-          accountOptions={accountOptions}
-          onSaved={() => loadRows(company)}
-        />
+      <ReasonAccountModal
+        show={editModal.open}
+        onHide={() => {
+          editModal.hide();
+          setActiveRow(null);
+        }}
+        row={activeRow}
+        companyId={company}
+        onSubmit={handleSave}
+        submitting={submitting}
+        guideId="adjustment-reason-accounts.edit"
+      />
 
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={deleteModal.hide}
-          onConfirm={handleConfirmRemove}
-          title="Remove Reason Mapping"
-          message="This reason will fall back to the item category adjustment account. Journals already posted are unaffected."
-          itemName={activeRow?.reason_code_display || ''}
-          submitting={deleting}
-        />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+      <ActionConfirmModal
+        show={deleteModal.open}
+        onHide={() => {
+          deleteModal.hide();
+          setActiveRow(null);
+        }}
+        onConfirm={handleConfirmRemove}
+        actionName="Remove Mapping"
+        variant="danger"
+        icon="solar:trash-bin-trash-broken"
+        message="This reason will fall back to the item category adjustment account. Journals already posted are unaffected."
+        itemName={activeRow?.reason_code_display || ''}
+        submitting={submitting}
+      />
+    </ModuleGuard>
+  );
 }
 
-export default AdjustmentReasonAccountsPage
+export default function AdjustmentReasonAccountsPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Inventory Management"
+          title="Adjustment Reason Accounts"
+          message="Loading reason mappings…"
+        />
+      }
+    >
+      <AdjustmentReasonAccountsContent />
+    </Suspense>
+  );
+}

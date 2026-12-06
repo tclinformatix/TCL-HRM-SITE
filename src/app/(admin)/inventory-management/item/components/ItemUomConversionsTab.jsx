@@ -1,207 +1,199 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { CardHeader } from 'react-bootstrap'
-import { useRouter } from 'next/navigation'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useModal } from '@/hooks/useModalView'
-import { uomConversionApi } from '@/app/(admin)/inventory-management/uom-conversion/utils/uomConversionApi'
-import { useUomConversionTableConfig } from '@/app/(admin)/inventory-management/uom-conversion/hooks/useUomConversionTableConfig'
-import { showToast } from '@/utils/toast'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useOpt from '@/hooks/useOpt'
-import CreateUomConversionModal from '@/app/(admin)/inventory-management/uom-conversion/modals/CreateUomConversionModal'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AppButton,
+  FEATURE_KEYS,
+  IconifyIcon,
+  ModuleActionModals,
+  SmartTableSection,
+  applyServerErrors,
+  showToast,
+  useFeaturePermissions,
+  useModal,
+  useRecordActions,
+} from '@/core';
+import AccessDeniedView from '@/components/guards/AccessDeniedView';
+import { EMPTY_PAGINATION } from '@/utils/pagination';
+import { uomConversionApi } from '@/app/(admin)/inventory-management/uom-conversion/utils/uomConversionApi';
+import { useUomConversionTableConfig } from '@/app/(admin)/inventory-management/uom-conversion/hooks/useUomConversionTableConfig';
+import CreateUomConversionModal from '@/app/(admin)/inventory-management/uom-conversion/modals/CreateUomConversionModal';
 
 const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
-  const router = useRouter()
-  const [submitting, setSubmitting] = useState(false)
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
-  // 1. Permission checks
-  const { loading: permissionsLoading, can } = useModulePermissions('uom-conversion', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-  ])
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    FEATURE_KEYS.UOM_CONVERSION,
+    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
+  );
 
-  // 2. Utils fetch hook for lookup dropdowns
-  const {
-    initLoading,
-    uoms = [],
-    conversion_type: conversionTypes = {},
-    variable_types: variableTypes = {},
-    operator_types: operatorTypes = {},
-    allowed_functions: allowedFunctions = {},
-  } = useModuleUtils(
-    uomConversionApi.getUtils,
-    {
-      companies: [],
-      uoms: { default: [], deps: [companyId] },
-      conversion_type: { default: {}, deps: [companyId] },
-      variable_types: { default: {}, deps: [companyId] },
-      operator_types: { default: {}, deps: [companyId] },
-      allowed_functions: { default: [], deps: [companyId] },
-    },
-    { companyId: companyId, setCompanyId: () => {} }
-  )
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [searchText, setSearchText] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  // 3. Fetch list hook
-  const {
-    dataList: conversions,
-    pagination,
-    loading: tableLoading,
-    fetchList: fetchConversions,
-  } = useFetchList(uomConversionApi.list, {
-    errorMessage: 'Failed to fetch UOM conversions.',
-  })
+  const createModal = useModal();
 
-  // 4. URL filters sync hook
-  const {
-    pageNo,
-    pageSize,
-    patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    filterKeys: [],
-  })
-
-  // Selection & modal states
-  const [selectedConversion, setSelectedConversion] = useState(null)
-  const createModal = useModal()
-  const deleteConfirmModal = useModal()
-  const modelHistoryModal = useModal()
-  const recordHistoryModal = useModal()
-
-  // Fetch list whenever company, pagination or active filter parameters change
   useEffect(() => {
-    if (isActive && companyId && !initLoading) {
-      fetchConversions(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [isActive, companyId, pageNo, pageSize, activeFilters, fetchConversions, initLoading])
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchText);
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [searchText]);
 
-  // Form Submission for Create UOM Conversion
-  const handleCreateConversion = async (data) => {
-    setSubmitting(true)
-    try {
-      const res = await uomConversionApi.create(data)
-      showToast('UOM conversion created successfully.', 'success')
-      createModal.hide()
-      if (res && res.id) {
-        router.push(`/inventory-management/uom-conversion/${res.id}?company=${companyId}`)
-      } else {
-        fetchConversions(companyId, pageNo, pageSize, activeFilters)
+  const { data, isLoading } = useQuery({
+    queryKey: ['item-tab-uom-conversions', companyId, debouncedSearch, page, pageSize],
+    queryFn: () =>
+      uomConversionApi.get({
+        company_id: companyId,
+        search: debouncedSearch || undefined,
+        page,
+        page_size: pageSize,
+      }),
+    enabled: Boolean(isActive && companyId && can?.view),
+  });
+
+  const conversions = useMemo(
+    () => (Array.isArray(data) ? data : data?.results || []),
+    [data]
+  );
+
+  const pagination = useMemo(() => {
+    if (!data || Array.isArray(data)) return EMPTY_PAGINATION;
+    return {
+      currentPage: data.current_page ?? page,
+      totalPage: data.total_pages ?? 1,
+      previousPage: data.previous ?? null,
+      nextPage: data.next ?? null,
+      totalRecords: data.count ?? conversions.length,
+    };
+  }, [data, page, conversions.length]);
+
+  const invalidate = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['item-tab-uom-conversions', companyId] }),
+    [companyId, queryClient]
+  );
+
+  const recordActions = useRecordActions({
+    modelName: 'UOM Conversion',
+    basePath: '/inventory-management/uom-conversion',
+    selectedCompany: companyId,
+    deleteApiFn: uomConversionApi.delete,
+    historyApiFn: uomConversionApi.getHistory,
+    modelHistoryApiFn: uomConversionApi.getModelHistory,
+    recordLabel: (row) =>
+      row?.from_uom_name && row?.to_uom_name
+        ? `${row.from_uom_name} → ${row.to_uom_name}`
+        : `Conversion #${row?.id ?? ''}`,
+    onDeleteSuccess: invalidate,
+  });
+
+  const { columns } = useUomConversionTableConfig();
+
+  const actions = useMemo(
+    () => [
+      { key: 'view', onClick: recordActions.handleView },
+      { key: 'delete', onClick: recordActions.deleteConfirmModal.show },
+      { key: 'history', onClick: recordActions.recordHistoryModal.show },
+    ],
+    [recordActions]
+  );
+
+  const handleCreateConversion = useCallback(
+    async (payload, form) => {
+      setSubmitting(true);
+      try {
+        const res = await uomConversionApi.create(payload);
+        showToast('UOM conversion created successfully.', 'success');
+        createModal.hide();
+        await invalidate();
+        if (res?.id) {
+          router.push(
+            `/inventory-management/uom-conversion/${res.id}?company=${encodeURIComponent(companyId)}`
+          );
+        }
+      } catch (err) {
+        const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+        if (!mapped) {
+          showToast(err?.message || 'Failed to create UOM conversion.', 'danger');
+        }
+      } finally {
+        setSubmitting(false);
       }
-    } catch (err) {
-      showToast(err.message || 'Failed to create UOM conversion.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Delete UOM conversion confirmation
-  const handleDeleteConversion = async () => {
-    if (!selectedConversion?.id) return
-    setSubmitting(true)
-    try {
-      await uomConversionApi.delete(selectedConversion.id)
-      showToast('UOM conversion deleted successfully.', 'success')
-      deleteConfirmModal.hide()
-      setSelectedConversion(null)
-      fetchConversions(companyId, pageNo, pageSize, activeFilters)
-    } catch (err) {
-      showToast(err.message || 'Failed to delete UOM conversion.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Option lists constructed using hooks/memos
-  const uomOptions = useOpt(uoms, 'id', (u) => `${u.name} (${u.symbol})`)
-  const conversionTypeOptions = useMemo(() => {
-    return Object.entries(conversionTypes || {}).map(([value, label]) => ({
-      value,
-      label,
-    }))
-  }, [conversionTypes])
-
-  const { columns, actions } = useUomConversionTableConfig({
-    onView: (row) => {
-      router.push(`/inventory-management/uom-conversion/${row.id}?company=${companyId}`)
     },
-    onHistory: (row) => {
-      setSelectedConversion(row)
-      recordHistoryModal.show()
-    },
-    onDelete: (row) => {
-      setSelectedConversion(row)
-      deleteConfirmModal.show()
-    },
-  })
+    [companyId, createModal, invalidate, router]
+  );
 
-  if (permissionsLoading || initLoading) {
+  if (permissionsLoading) {
     return (
       <div className="p-4 text-center">
         <span className="spinner-border spinner-border-sm me-2" role="status" />
-        Checking UOM Conversion Permissions...
+        Checking UOM Conversion Permissions…
       </div>
-    )
+    );
   }
 
-  if (!can.view) {
-    return <AccessDeniedView tabName="UOM Conversion" onBack={() => {}} />
+  if (!can?.view) {
+    return <AccessDeniedView tabName="UOM Conversion" onBack={() => {}} />;
   }
 
   const tableSearchActions = (
     <div className="d-flex align-items-center gap-2">
-      {can.create && (
+      {can?.create && (
         <AppButton
           variant="soft-primary"
           size="sm"
           onClick={createModal.show}
           className="d-inline-flex align-items-center gap-1"
           style={{ height: 32 }}
-          disabled={!companyId}>
+          disabled={!companyId}
+        >
           <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-          Create UOM Conversion
+          Create Conversion
         </AppButton>
       )}
-      {can.auditViewModel && (
+      {can?.auditViewModel && (
         <AppButton
           variant="soft-secondary"
           size="sm"
-          onClick={modelHistoryModal.show}
+          onClick={recordActions.modelHistoryModal.show}
           className="d-inline-flex align-items-center gap-1"
           style={{ height: 32 }}
-          disabled={!companyId}>
+          disabled={!companyId}
+        >
           <IconifyIcon icon="solar:history-broken" className="fs-16" />
           History
         </AppButton>
       )}
     </div>
-  )
+  );
 
   return (
     <>
       <SmartTableSection
-        title="UOM Conversion"
+        title="UOM Conversions"
         data={conversions}
         columns={columns}
         actions={actions}
         can={can}
+        searchPlaceholder="Search by UOM name…"
         pagination={pagination}
-        tableLoading={tableLoading}
+        tableLoading={isLoading}
+        searchText={searchText}
+        onSearchChange={setSearchText}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-        onPageChange={(p) => patchUrl({ page: String(p) })}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(1);
+        }}
+        onPageChange={setPage}
         company={companyId}
-        onRowClick={(row) => router.push(`/inventory-management/uom-conversion/${row.id}?company=${companyId}`)}
+        onRowClick={recordActions.handleView}
         emptyText="No UOM Conversions Found."
         selectCompanyText="No Company Selected."
         searchActions={tableSearchActions}
@@ -210,49 +202,14 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
       <CreateUomConversionModal
         show={createModal.open}
         onHide={createModal.hide}
+        companyId={companyId}
         onSubmit={handleCreateConversion}
-        company={companyId}
-        uomOptions={uomOptions}
-        conversionTypeOptions={conversionTypeOptions}
-        variableTypes={variableTypes}
-        operatorTypes={operatorTypes}
-        allowedFunctions={allowedFunctions}
-        submitting={submitting}
-        initialFilters={activeFilters}
-      />
-
-      <ActionConfirmModal
-        show={deleteConfirmModal.open}
-        onHide={() => {
-          deleteConfirmModal.hide()
-          setSelectedConversion(null)
-        }}
-        onConfirm={handleDeleteConversion}
-        actionName="Delete"
-        variant="danger"
-        icon="solar:trash-bin-trash-broken"
-        message="Are you sure you want to delete this UOM conversion?"
-        itemName={selectedConversion ? `${selectedConversion.from_uom_name} to ${selectedConversion.to_uom_name}` : ''}
         submitting={submitting}
       />
 
-      <HistoryViewModal
-        show={modelHistoryModal.open}
-        onHide={modelHistoryModal.hide}
-        fetchData={uomConversionApi.getModelHistory}
-      />
-
-      <RecordHistoryModal
-        show={recordHistoryModal.open}
-        onHide={() => {
-          recordHistoryModal.hide()
-          setSelectedConversion(null)
-        }}
-        fetchData={() => uomConversionApi.getHistory(selectedConversion?.id)}
-        modelName={selectedConversion ? `UOM Conversion: ${selectedConversion.from_uom_name} to ${selectedConversion.to_uom_name}` : ''}
-      />
+      <ModuleActionModals recordActions={recordActions} />
     </>
-  )
-}
+  );
+};
 
-export default ItemUomConversionsTab
+export default ItemUomConversionsTab;

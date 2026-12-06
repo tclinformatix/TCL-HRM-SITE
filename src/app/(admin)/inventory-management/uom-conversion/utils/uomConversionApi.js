@@ -1,108 +1,20 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createCrudApi } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const UOM_CONVERSION_BASE_PATH = '/api/inventory-management/uom-conversion';
+export const UOM_CONVERSION_UTILS_URL = `${UOM_CONVERSION_BASE_PATH}/utils/`;
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
+export const uomConversionApi = createCrudApi(UOM_CONVERSION_BASE_PATH, {
+  service: 'erp',
+  listPath: '/fetch-conversions/',
+  detailPath: '/details/',
+  createPath: '/create-conversion/',
+  updatePath: '/update-conversion/',
+  deletePath: '/delete-conversion/',
+  updateMethod: 'patch',
+  historyPath: '/get-conversion-history/',
+  modelHistoryPath: '/get-conversion-model-history/',
+  utilsUrl: UOM_CONVERSION_UTILS_URL,
+  defaultPageSize: 20,
+});
 
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || 'API request failed'
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    const err = new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-    err.status = response.status
-    throw err
-  }
-
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
-
-  return response.json()
-}
-
-export const uomConversionApi = {
-  getUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const query = params.toString()
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/uom-conversion/utils/${query ? `?${query}` : ''}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  list: async (companyId, pageSize = 20, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/uom-conversion/fetch-conversions/?${params.toString()}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/uom-conversion/create-conversion/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  delete: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/uom-conversion/${pk}/delete-conversion/`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getDetails: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/uom-conversion/${pk}/details/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  update: async (pk, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/uom-conversion/${pk}/update-conversion/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  getHistory: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/uom-conversion/${pk}/get-conversion-history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getModelHistory: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/uom-conversion/get-conversion-model-history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-}
+export default uomConversionApi;

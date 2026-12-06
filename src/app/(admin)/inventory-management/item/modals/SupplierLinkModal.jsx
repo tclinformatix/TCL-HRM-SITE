@@ -1,163 +1,150 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import ModalActions from '@/components/modals/ModalActions'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { useEffect } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CrudModal,
+  RHFDropdown,
+  RHFNumberInput,
+  RHFSwitch,
+  RHFTextInput,
+} from '@/core';
+import { itemApi } from '../utils/itemApi';
+import {
+  supplierLinkCreateSchema,
+  supplierLinkEditSchema,
+  normalizeSupplierLinkPayload,
+} from '../config/form.config';
 
-const SupplierLinkModal = ({
+export default function SupplierLinkModal({
   show,
   onHide,
   onSubmit,
-  supplierOptions = [],
-  editingRecord = null, // if present, we are in Edit Mode
+  companyId = '',
+  editingRecord = null,
   submitting = false,
-}) => {
-  const [formData, setFormData] = useState({
-    supplier: '',
-    supplier_sku: '',
-    last_purchase_price: '',
-    lead_time_days: '',
-    is_preferred: false,
-  })
+  guideId,
+}) {
+  const isEdit = Boolean(editingRecord?.id);
+
+  const form = useForm({
+    resolver: zodResolver(isEdit ? supplierLinkEditSchema : supplierLinkCreateSchema),
+    defaultValues: {
+      supplier: '',
+      supplier_sku: '',
+      last_purchase_price: '',
+      lead_time_days: '',
+      is_preferred: false,
+    },
+  });
 
   useEffect(() => {
     if (show) {
-      if (editingRecord) {
-        setFormData({
-          supplier: editingRecord.supplier || '',
-          supplier_sku: editingRecord.supplier_sku || '',
-          last_purchase_price: editingRecord.last_purchase_price || '',
-          lead_time_days: editingRecord.lead_time_days || '',
-          is_preferred: editingRecord.is_preferred || false,
-        })
-      } else {
-        setFormData({
-          supplier: '',
-          supplier_sku: '',
-          last_purchase_price: '',
-          lead_time_days: '',
-          is_preferred: false,
-        })
-      }
+      form.reset({
+        supplier: editingRecord?.supplier ? String(editingRecord.supplier) : '',
+        supplier_sku: editingRecord?.supplier_sku || '',
+        last_purchase_price:
+          editingRecord?.last_purchase_price !== null &&
+          editingRecord?.last_purchase_price !== undefined
+            ? String(editingRecord.last_purchase_price)
+            : '',
+        lead_time_days:
+          editingRecord?.lead_time_days !== null && editingRecord?.lead_time_days !== undefined
+            ? String(editingRecord.lead_time_days)
+            : '',
+        is_preferred: Boolean(editingRecord?.is_preferred),
+      });
     }
-  }, [show, editingRecord])
+  }, [show, editingRecord, form]);
 
-  const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (!editingRecord && !formData.supplier) return
-
-    const payload = {
-      supplier_sku: formData.supplier_sku.trim() || null,
-      last_purchase_price: formData.last_purchase_price ? String(formData.last_purchase_price) : null,
-      lead_time_days: formData.lead_time_days ? Number(formData.lead_time_days) : null,
-      is_preferred: formData.is_preferred,
-    }
-
-    if (editingRecord) {
-      payload.link_id = editingRecord.id
-    } else {
-      payload.supplier = formData.supplier
-    }
-
-    onSubmit(payload)
-  }
+  const handleValidSubmit = (values) => {
+    const payload = normalizeSupplierLinkPayload(values, { editingRecord });
+    onSubmit?.(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered>
-      <Modal.Header closeButton>
-        <Modal.Title>{editingRecord ? 'Edit Linked Supplier' : 'Add Linked Supplier'}</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              {editingRecord ? (
-                <Form.Group>
-                  <Form.Label>Supplier</Form.Label>
-                  <Form.Control type="text" value={editingRecord.supplier_name || ''} disabled className="bg-light fw-semibold" />
-                </Form.Group>
-              ) : (
-                <UniversalSearchableDropdown
-                  label="Supplier"
-                  required
-                  options={supplierOptions}
-                  value={formData.supplier}
-                  onChange={(e) => handleChange('supplier', e.target.value)}
-                  placeholder="Select a supplier..."
-                  showIcon={false}
-                />
-              )}
-            </Col>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Linked Supplier' : 'Link Supplier'}
+      icon={isEdit ? 'solar:pen-broken' : 'solar:shop-broken'}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Link Supplier'}
+      size="md"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          {isEdit ? (
+            <Form.Group>
+              <Form.Label>Supplier</Form.Label>
+              <Form.Control
+                type="text"
+                value={editingRecord?.supplier_name || ''}
+                disabled
+                className="bg-light fw-semibold"
+              />
+            </Form.Group>
+          ) : (
+            <RHFDropdown
+              name="supplier"
+              type="erp_inv_supplier"
+              label="Supplier"
+              required
+              utilsApi={itemApi.getUtils}
+              companyId={companyId}
+              disabled={submitting || !companyId}
+            />
+          )}
+        </Col>
 
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>Supplier SKU</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.supplier_sku}
-                  onChange={(e) => handleChange('supplier_sku', e.target.value)}
-                  placeholder="e.g. SUP-SKU-001"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Last Purchase Price</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.0001"
-                  value={formData.last_purchase_price}
-                  onChange={(e) => handleChange('last_purchase_price', e.target.value)}
-                  placeholder="e.g. 150.00"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Lead Time (Days)</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="1"
-                  value={formData.lead_time_days}
-                  onChange={(e) => handleChange('lead_time_days', e.target.value)}
-                  placeholder="e.g. 7"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={12} className="pt-2">
-              <Form.Group>
-                <Form.Check
-                  type="switch"
-                  id="supplier-preferred-switch"
-                  label="Is Preferred Supplier"
-                  checked={formData.is_preferred}
-                  onChange={(e) => handleChange('is_preferred', e.target.checked)}
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer>
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel={editingRecord ? 'Save Changes' : 'Link Supplier'}
-            primaryLoading={submitting}
-            primaryDisabled={submitting || (!editingRecord && !formData.supplier)}
+        <Col md={12}>
+          <RHFTextInput
+            control={form.control}
+            name="supplier_sku"
+            label="Supplier SKU"
+            placeholder="e.g. SUP-SKU-001"
+            disabled={submitting}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+        </Col>
 
-export default SupplierLinkModal
+        <Col md={6}>
+          <RHFNumberInput
+            control={form.control}
+            name="last_purchase_price"
+            label="Last Purchase Price"
+            min={0}
+            step="0.0001"
+            placeholder="e.g. 150.00"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFNumberInput
+            control={form.control}
+            name="lead_time_days"
+            label="Lead Time (Days)"
+            min={0}
+            step={1}
+            placeholder="e.g. 7"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFSwitch
+            control={form.control}
+            name="is_preferred"
+            label="Is Preferred Supplier"
+            disabled={submitting}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

@@ -1,180 +1,193 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { CardHeader } from 'react-bootstrap'
-import { useRouter } from 'next/navigation'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useModal } from '@/hooks/useModalView'
-import { uomApi } from '@/app/(admin)/inventory-management/unit-of-measurement/utils/uomApi'
-import { useUomTableConfig } from '@/app/(admin)/inventory-management/unit-of-measurement/hooks/useUomTableConfig'
-import { showToast } from '@/utils/toast'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import CreateUomModal from '@/app/(admin)/inventory-management/unit-of-measurement/modals/CreateUomModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AppButton,
+  FEATURE_KEYS,
+  IconifyIcon,
+  ModuleActionModals,
+  SmartTableSection,
+  applyServerErrors,
+  showToast,
+  useFeaturePermissions,
+  useModal,
+  useRecordActions,
+} from '@/core';
+import AccessDeniedView from '@/components/guards/AccessDeniedView';
+import { EMPTY_PAGINATION } from '@/utils/pagination';
+import { uomApi } from '@/app/(admin)/inventory-management/unit-of-measurement/utils/uomApi';
+import { useUomTableConfig } from '@/app/(admin)/inventory-management/unit-of-measurement/hooks/useUomTableConfig';
+import CreateUomModal from '@/app/(admin)/inventory-management/unit-of-measurement/modals/CreateUomModal';
 
 const ItemUomsTab = ({ companyId, isActive = true }) => {
-  const router = useRouter()
-  const [submitting, setSubmitting] = useState(false)
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
-  // 1. Permission checks
-  const { loading: permissionsLoading, can } = useModulePermissions('unit-of-measurement', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-  ])
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    FEATURE_KEYS.UNIT_OF_MEASUREMENT,
+    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
+  );
 
-  // 2. Fetch list hook
-  const {
-    dataList: uoms,
-    pagination,
-    loading: tableLoading,
-    fetchList: fetchUoms,
-  } = useFetchList(uomApi.list, {
-    errorMessage: 'Failed to fetch UOMs.',
-  })
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [searchText, setSearchText] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  // 3. URL filters sync hook
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    filterKeys: [],
-  })
+  const createModal = useModal();
 
-  // Selection & modal states
-  const [selectedUom, setSelectedUom] = useState(null)
-  const createModal = useModal()
-  const deleteConfirmModal = useModal()
-  const modelHistoryModal = useModal()
-  const recordHistoryModal = useModal()
-
-  // Fetch list whenever company, pagination or active filter parameters change
   useEffect(() => {
-    if (isActive && companyId) {
-      fetchUoms(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [isActive, companyId, pageNo, pageSize, activeFilters, fetchUoms])
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchText);
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [searchText]);
 
-  // Form Submission for Create UOM
-  const handleCreateUom = async (data) => {
-    setSubmitting(true)
-    try {
-      const res = await uomApi.create(data)
-      showToast('UOM created successfully.', 'success')
-      createModal.hide()
-      if (res && res.id) {
-        router.push(`/inventory-management/unit-of-measurement/${res.id}?company=${companyId}`)
-      } else {
-        fetchUoms(companyId, pageNo, pageSize, activeFilters)
+  const { data, isLoading } = useQuery({
+    queryKey: ['item-tab-uoms', companyId, debouncedSearch, page, pageSize],
+    queryFn: () =>
+      uomApi.get({
+        company_id: companyId,
+        search: debouncedSearch || undefined,
+        page,
+        page_size: pageSize,
+      }),
+    enabled: Boolean(isActive && companyId && can?.view),
+  });
+
+  const uoms = useMemo(() => (Array.isArray(data) ? data : data?.results || []), [data]);
+
+  const pagination = useMemo(() => {
+    if (!data || Array.isArray(data)) return EMPTY_PAGINATION;
+    return {
+      currentPage: data.current_page ?? page,
+      totalPage: data.total_pages ?? 1,
+      previousPage: data.previous ?? null,
+      nextPage: data.next ?? null,
+      totalRecords: data.count ?? uoms.length,
+    };
+  }, [data, page, uoms.length]);
+
+  const invalidate = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['item-tab-uoms', companyId] }),
+    [companyId, queryClient]
+  );
+
+  const recordActions = useRecordActions({
+    modelName: 'UOM',
+    basePath: '/inventory-management/unit-of-measurement',
+    selectedCompany: companyId,
+    deleteApiFn: uomApi.delete,
+    historyApiFn: uomApi.getHistory,
+    modelHistoryApiFn: uomApi.getModelHistory,
+    recordLabel: (row) => row?.name || `UOM #${row?.id ?? ''}`,
+    onDeleteSuccess: invalidate,
+  });
+
+  const { columns } = useUomTableConfig();
+
+  const actions = useMemo(
+    () => [
+      { key: 'view', onClick: recordActions.handleView },
+      { key: 'delete', onClick: recordActions.deleteConfirmModal.show },
+      { key: 'history', onClick: recordActions.recordHistoryModal.show },
+    ],
+    [recordActions]
+  );
+
+  const handleCreateUom = useCallback(
+    async (payload, form) => {
+      setSubmitting(true);
+      try {
+        const res = await uomApi.create(payload);
+        showToast('UOM created successfully.', 'success');
+        createModal.hide();
+        await invalidate();
+        if (res?.id) {
+          router.push(
+            `/inventory-management/unit-of-measurement/${res.id}?company=${encodeURIComponent(companyId)}`
+          );
+        }
+      } catch (err) {
+        const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+        if (!mapped) {
+          showToast(err?.message || 'Failed to create UOM.', 'danger');
+        }
+      } finally {
+        setSubmitting(false);
       }
-    } catch (err) {
-      showToast(err.message || 'Failed to create UOM.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Delete UOM confirmation
-  const handleDeleteUom = async () => {
-    if (!selectedUom?.id) return
-    setSubmitting(true)
-    try {
-      await uomApi.delete(selectedUom.id)
-      showToast('UOM deleted successfully.', 'success')
-      deleteConfirmModal.hide()
-      setSelectedUom(null)
-      fetchUoms(companyId, pageNo, pageSize, activeFilters)
-    } catch (err) {
-      showToast(err.message || 'Failed to delete UOM.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const { columns, actions, searchPlaceholder } = useUomTableConfig({
-    can,
-    onView: (row) => {
-      router.push(`/inventory-management/unit-of-measurement/${row.id}?company=${companyId}`)
     },
-    onHistory: (row) => {
-      setSelectedUom(row)
-      recordHistoryModal.show()
-    },
-    onDelete: (row) => {
-      setSelectedUom(row)
-      deleteConfirmModal.show()
-    },
-  })
+    [companyId, createModal, invalidate, router]
+  );
 
   if (permissionsLoading) {
     return (
       <div className="p-4 text-center">
         <span className="spinner-border spinner-border-sm me-2" role="status" />
-        Checking UOM Permissions...
+        Checking UOM Permissions…
       </div>
-    )
+    );
   }
 
-  if (!can.view) {
-    return <AccessDeniedView tabName="Unit of Measurement" onBack={() => {}} />
+  if (!can?.view) {
+    return <AccessDeniedView tabName="Unit of Measurement" onBack={() => {}} />;
   }
 
   const tableSearchActions = (
     <div className="d-flex align-items-center gap-2">
-      {can.create && (
+      {can?.create && (
         <AppButton
           variant="soft-primary"
           size="sm"
           onClick={createModal.show}
           className="d-inline-flex align-items-center gap-1"
           style={{ height: 32 }}
-          disabled={!companyId}>
+          disabled={!companyId}
+        >
           <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
           Create UOM
         </AppButton>
       )}
-      {can.auditViewModel && (
+      {can?.auditViewModel && (
         <AppButton
           variant="soft-secondary"
           size="sm"
-          onClick={modelHistoryModal.show}
+          onClick={recordActions.modelHistoryModal.show}
           className="d-inline-flex align-items-center gap-1"
           style={{ height: 32 }}
-          disabled={!companyId}>
+          disabled={!companyId}
+        >
           <IconifyIcon icon="solar:history-broken" className="fs-16" />
           History
         </AppButton>
       )}
     </div>
-  )
+  );
 
   return (
     <>
       <SmartTableSection
-        title="Unit of Measurement"
+        title="Units of Measurement"
         data={uoms}
         columns={columns}
         actions={actions}
-        searchPlaceholder={searchPlaceholder}
+        can={can}
+        searchPlaceholder="Search by name or symbol…"
         pagination={pagination}
-        tableLoading={tableLoading}
+        tableLoading={isLoading}
         searchText={searchText}
         onSearchChange={setSearchText}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-        onPageChange={(p) => patchUrl({ page: String(p) })}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(1);
+        }}
+        onPageChange={setPage}
         company={companyId}
-        onRowClick={(row) => router.push(`/inventory-management/unit-of-measurement/${row.id}?company=${companyId}`)}
+        onRowClick={recordActions.handleView}
         emptyText="No UOMs Found."
         selectCompanyText="No Company Selected."
         searchActions={tableSearchActions}
@@ -183,43 +196,14 @@ const ItemUomsTab = ({ companyId, isActive = true }) => {
       <CreateUomModal
         show={createModal.open}
         onHide={createModal.hide}
+        companyId={companyId}
         onSubmit={handleCreateUom}
-        company={companyId}
         submitting={submitting}
       />
 
-      <ActionConfirmModal
-        show={deleteConfirmModal.open}
-        onHide={() => {
-          deleteConfirmModal.hide()
-          setSelectedUom(null)
-        }}
-        onConfirm={handleDeleteUom}
-        actionName="Delete"
-        variant="danger"
-        icon="solar:trash-bin-trash-broken"
-        message="Are you sure you want to delete this UOM?"
-        itemName={selectedUom?.name}
-        submitting={submitting}
-      />
-
-      <HistoryViewModal
-        show={modelHistoryModal.open}
-        onHide={modelHistoryModal.hide}
-        fetchData={uomApi.getModelHistory}
-      />
-
-      <RecordHistoryModal
-        show={recordHistoryModal.open}
-        onHide={() => {
-          recordHistoryModal.hide()
-          setSelectedUom(null)
-        }}
-        fetchData={() => uomApi.getHistory(selectedUom?.id)}
-        modelName={`UOM: ${selectedUom?.name}`}
-      />
+      <ModuleActionModals recordActions={recordActions} />
     </>
-  )
-}
+  );
+};
 
-export default ItemUomsTab
+export default ItemUomsTab;

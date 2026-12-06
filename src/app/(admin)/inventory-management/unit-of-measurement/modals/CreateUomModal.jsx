@@ -1,95 +1,102 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import ModalActions from '@/components/modals/ModalActions'
+import { useEffect } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { CrudModal, RHFCompanyField, RHFTextInput } from '@/core';
+import { uomApi } from '../utils/uomApi';
+import {
+  uomCreateSchema,
+  uomEditSchema,
+  getDefaultUomValues,
+  normalizeUomPayload,
+} from '../config/form.config';
 
-const CreateUomModal = ({
+export default function CreateUomModal({
   show,
   onHide,
+  record = null,
+  company = '',
+  companyId = '',
   onSubmit,
-  company,
   submitting = false,
-}) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    symbol: '',
-  })
+  guideId,
+}) {
+  const isEdit = Boolean(record?.id);
+  const resolvedCompanyId = companyId || company || '';
+
+  const form = useForm({
+    resolver: zodResolver(isEdit ? uomEditSchema : uomCreateSchema),
+    defaultValues: getDefaultUomValues(record, resolvedCompanyId),
+  });
 
   useEffect(() => {
     if (show) {
-      setFormData({
-        name: '',
-        symbol: '',
-      })
+      form.reset(getDefaultUomValues(record, resolvedCompanyId));
     }
-  }, [show])
+  }, [show, record, resolvedCompanyId, form]);
 
-  const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    onSubmit({
-      company: company,
-      name: formData.name.trim(),
-      symbol: formData.symbol.trim(),
-    })
-  }
+  const handleValidSubmit = (values) => {
+    const payload = normalizeUomPayload(values, { isEdit });
+    onSubmit?.(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="md">
-      <Modal.Header closeButton>
-        <Modal.Title>Create UOM</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>
-                  UOM Name <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="e.g. Kilogram"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>
-                  Symbol <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.symbol}
-                  onChange={(e) => handleChange('symbol', e.target.value)}
-                  placeholder="e.g. KG"
-                  required
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer>
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel="Create UOM"
-            primaryLoading={submitting}
-            primaryDisabled={submitting || !formData.name || !formData.symbol}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit UOM' : 'Create UOM'}
+      icon={isEdit ? 'solar:pen-broken' : 'solar:ruler-pen-broken'}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create UOM'}
+      size="md"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        {isEdit ? (
+          <RHFCompanyField
+            name="company"
+            col={12}
+            isEdit={true}
+            record={record}
+            companyName={record?.company_name || record?.company?.company_name}
+            utilsApi={uomApi.getUtils}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+        ) : (
+          <RHFCompanyField
+            name="company"
+            col={12}
+            utilsApi={uomApi.getUtils}
+            required
+            disabled={submitting}
+          />
+        )}
 
-export default CreateUomModal
+        <Col md={12}>
+          <RHFTextInput
+            control={form.control}
+            name="name"
+            label="UOM Name"
+            required
+            placeholder="e.g. Kilogram"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFTextInput
+            control={form.control}
+            name="symbol"
+            label="Symbol"
+            required
+            placeholder="e.g. KG"
+            disabled={submitting}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

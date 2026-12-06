@@ -1,235 +1,199 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useModal } from '@/hooks/useModalView'
-import { serialApi } from '@/app/(admin)/inventory-management/serial/utils/serialApi'
-import { useSerialTableConfig } from '@/app/(admin)/inventory-management/serial/hooks/useSerialTableConfig'
-import { showToast } from '@/utils/toast'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import CreateSerialModal from '@/app/(admin)/inventory-management/serial/modals/CreateSerialModal'
-import UpdateSerialModal from '@/app/(admin)/inventory-management/serial/modals/UpdateSerialModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AppButton,
+  FEATURE_KEYS,
+  IconifyIcon,
+  ModuleActionModals,
+  SmartTableSection,
+  applyServerErrors,
+  showToast,
+  useFeaturePermissions,
+  useModal,
+  useRecordActions,
+} from '@/core';
+import AccessDeniedView from '@/components/guards/AccessDeniedView';
+import { EMPTY_PAGINATION } from '@/utils/pagination';
+import { serialApi } from '@/app/(admin)/inventory-management/serial/utils/serialApi';
+import { useSerialTableConfig } from '@/app/(admin)/inventory-management/serial/hooks/useSerialTableConfig';
+import CreateSerialModal from '@/app/(admin)/inventory-management/serial/modals/CreateSerialModal';
 
 const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
-  const [submitting, setSubmitting] = useState(false)
+  const queryClient = useQueryClient();
 
-  // 1. Permission checks
-  const { loading: permissionsLoading, can } = useModulePermissions('serial', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-  ])
+  const { loading: permissionsLoading, can } = useFeaturePermissions(FEATURE_KEYS.SERIAL, [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ]);
 
-  // Fetch status options dynamically from serial utils API response
-  const {
-    status = {},
-  } = useModuleUtils(
-    serialApi.getUtils,
-    {
-      status: {},
-    },
-    { skipMount: false }
-  )
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [searchText, setSearchText] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [selectedSerial, setSelectedSerial] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const statusOptions = useMemo(() => {
-    return Object.entries(status || {}).map(([value, label]) => ({
-      value,
-      label,
-    }))
-  }, [status])
+  const createModal = useModal();
+  const editModal = useModal();
 
-  // 2. Fetch list hook
-  const {
-    dataList: serials,
-    pagination,
-    loading: tableLoading,
-    fetchList: fetchSerials,
-  } = useFetchList(serialApi.list, {
-    errorMessage: 'Failed to fetch serial numbers.',
-  })
-
-  // 3. URL filters sync hook
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    filterKeys: ['item_id'],
-  })
-
-  // Selection & modal states
-  const [selectedSerial, setSelectedSerial] = useState(null)
-  const createModal = useModal()
-  const editModal = useModal()
-  const deleteConfirmModal = useModal()
-  const modelHistoryModal = useModal()
-  const recordHistoryModal = useModal()
-
-  // Inline editing states
-  const [editingId, setEditingId] = useState(null)
-  const [editingSerialNo, setEditingSerialNo] = useState('')
-  const [editingStatus, setEditingStatus] = useState('AVAILABLE')
-  const [editingIsActive, setEditingIsActive] = useState(true)
-  const [submittingInline, setSubmittingInline] = useState(false)
-
-  // Fetch list whenever company, item, pagination or active filter parameters change
   useEffect(() => {
-    if (isActive && companyId && itemId) {
-      fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
-    }
-  }, [isActive, companyId, itemId, pageNo, pageSize, activeFilters, fetchSerials])
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchText);
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [searchText]);
 
-  // Form Submission for Create Serial
-  const handleCreateSerial = async (payload) => {
-    setSubmitting(true)
-    try {
-      await serialApi.create(payload)
-      showToast('Serial number created successfully.', 'success')
-      createModal.hide()
-      fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
-    } catch (err) {
-      showToast(err.message || 'Failed to create serial number.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  const { data, isLoading } = useQuery({
+    queryKey: ['item-serials', companyId, itemId, debouncedSearch, page, pageSize],
+    queryFn: () =>
+      serialApi.get({
+        company_id: companyId,
+        item_id: itemId,
+        search: debouncedSearch || undefined,
+        page,
+        page_size: pageSize,
+      }),
+    enabled: Boolean(isActive && companyId && itemId && can?.view),
+  });
 
-  // Form Submission for Edit Serial (modal)
-  const handleUpdateSerial = async (data) => {
-    if (!selectedSerial?.id) return
-    setSubmitting(true)
-    try {
-      await serialApi.update(selectedSerial.id, data)
-      showToast('Serial number updated successfully.', 'success')
-      editModal.hide()
-      setSelectedSerial(null)
-      fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
-    } catch (err) {
-      showToast(err.message || 'Failed to update serial number.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  const serials = useMemo(() => (Array.isArray(data) ? data : data?.results || []), [data]);
 
-  // Form Submission for Inline Edit
-  const handleSaveInline = async (id) => {
-    if (!editingSerialNo.trim()) {
-      showToast('Serial number cannot be empty.', 'warning')
-      return
-    }
-    setSubmittingInline(true)
-    try {
-      await serialApi.update(id, {
-        serial_no: editingSerialNo.trim(),
-        status: editingStatus,
-        is_active: editingIsActive,
-      })
-      showToast('Serial number updated successfully.', 'success')
-      setEditingId(null)
-      fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
-    } catch (err) {
-      showToast(err.message || 'Failed to update serial number.', 'danger')
-    } finally {
-      setSubmittingInline(false)
-    }
-  }
+  const pagination = useMemo(() => {
+    if (!data || Array.isArray(data)) return EMPTY_PAGINATION;
+    return {
+      currentPage: data.current_page ?? page,
+      totalPage: data.total_pages ?? 1,
+      previousPage: data.previous ?? null,
+      nextPage: data.next ?? null,
+      totalRecords: data.count ?? serials.length,
+    };
+  }, [data, page, serials.length]);
 
-  // Delete Serial confirmation
-  const handleDeleteSerial = async () => {
-    if (!selectedSerial?.id) return
-    setSubmitting(true)
-    try {
-      await serialApi.delete(selectedSerial.id)
-      showToast('Serial number deleted successfully.', 'success')
-      deleteConfirmModal.hide()
-      setSelectedSerial(null)
-      fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
-    } catch (err) {
-      showToast(err.message || 'Failed to delete serial number.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  const invalidate = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['item-serials', companyId, itemId] }),
+    [companyId, itemId, queryClient]
+  );
 
-  const { columns, actions, searchPlaceholder } = useSerialTableConfig({
-    hideItemColumn: true,
-    statusOptions,
-    editingId,
-    setEditingId,
-    editingSerialNo,
-    setEditingSerialNo,
-    editingStatus,
-    setEditingStatus,
-    editingIsActive,
-    setEditingIsActive,
-    onSaveInline: handleSaveInline,
-    submittingInline,
-    onEdit: (row) => {
-      setSelectedSerial(row)
-      editModal.show()
+  const recordActions = useRecordActions({
+    modelName: 'Serial Number',
+    basePath: '/inventory-management/serial',
+    selectedCompany: companyId,
+    deleteApiFn: serialApi.delete,
+    historyApiFn: serialApi.getHistory,
+    modelHistoryApiFn: serialApi.getModelHistory,
+    recordLabel: (row) => row?.serial_no || `Serial #${row?.id ?? ''}`,
+    onDeleteSuccess: invalidate,
+  });
+
+  const { columns } = useSerialTableConfig({ hideItemColumn: true });
+
+  const actions = useMemo(
+    () => [
+      {
+        key: 'edit',
+        onClick: (row) => {
+          setSelectedSerial(row);
+          editModal.show();
+        },
+      },
+      { key: 'delete', onClick: recordActions.deleteConfirmModal.show },
+      { key: 'history', onClick: recordActions.recordHistoryModal.show },
+    ],
+    [editModal, recordActions]
+  );
+
+  const handleCreateSerial = useCallback(
+    async (payload, form) => {
+      setSubmitting(true);
+      try {
+        await serialApi.create(payload);
+        showToast('Serial number created successfully.', 'success');
+        createModal.hide();
+        await invalidate();
+      } catch (err) {
+        const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+        if (!mapped) {
+          showToast(err?.message || 'Failed to create serial number.', 'danger');
+        }
+      } finally {
+        setSubmitting(false);
+      }
     },
-    onHistory: (row) => {
-      setSelectedSerial(row)
-      recordHistoryModal.show()
+    [createModal, invalidate]
+  );
+
+  const handleUpdateSerial = useCallback(
+    async (payload, form) => {
+      if (!selectedSerial?.id) return;
+      setSubmitting(true);
+      try {
+        await serialApi.update(selectedSerial.id, payload);
+        showToast('Serial number updated successfully.', 'success');
+        editModal.hide();
+        setSelectedSerial(null);
+        await invalidate();
+      } catch (err) {
+        const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+        if (!mapped) {
+          showToast(err?.message || 'Failed to update serial number.', 'danger');
+        }
+      } finally {
+        setSubmitting(false);
+      }
     },
-    onDelete: (row) => {
-      setSelectedSerial(row)
-      deleteConfirmModal.show()
-    },
-  })
+    [selectedSerial, editModal, invalidate]
+  );
 
   if (permissionsLoading) {
     return (
       <div className="p-4 text-center">
         <span className="spinner-border spinner-border-sm me-2" role="status" />
-        Checking Serial Permissions...
+        Checking Serial Permissions…
       </div>
-    )
+    );
   }
 
-  if (!can.view) {
-    return <AccessDeniedView tabName="Serial Number" onBack={() => {}} />
+  if (!can?.view) {
+    return <AccessDeniedView tabName="Serial Number" onBack={() => {}} />;
   }
 
   const tableSearchActions = (
     <div className="d-flex align-items-center gap-2">
-      {can.create && (
+      {can?.create && (
         <AppButton
           variant="soft-primary"
           size="sm"
           onClick={createModal.show}
           className="d-inline-flex align-items-center gap-1"
           style={{ height: 32 }}
-          disabled={!companyId || !itemId}>
+          disabled={!companyId || !itemId}
+        >
           <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
           Create Serial
         </AppButton>
       )}
-      {can.auditViewModel && (
+      {can?.auditViewModel && (
         <AppButton
           variant="soft-secondary"
           size="sm"
-          onClick={modelHistoryModal.show}
+          onClick={recordActions.modelHistoryModal.show}
           className="d-inline-flex align-items-center gap-1"
           style={{ height: 32 }}
-          disabled={!companyId}>
+          disabled={!companyId}
+        >
           <IconifyIcon icon="solar:history-broken" className="fs-16" />
           History
         </AppButton>
       )}
     </div>
-  )
+  );
 
   return (
     <>
@@ -239,14 +203,17 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
         columns={columns}
         actions={actions}
         can={can}
-        searchPlaceholder={searchPlaceholder}
+        searchPlaceholder="Search by serial number or status…"
         pagination={pagination}
-        tableLoading={tableLoading}
+        tableLoading={isLoading}
         searchText={searchText}
         onSearchChange={setSearchText}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-        onPageChange={(p) => patchUrl({ page: String(p) })}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(1);
+        }}
+        onPageChange={setPage}
         company={companyId}
         emptyText="No Serial Numbers Found."
         selectCompanyText="No Company Selected."
@@ -256,54 +223,28 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
       <CreateSerialModal
         show={createModal.open}
         onHide={createModal.hide}
-        onSubmit={handleCreateSerial}
+        companyId={companyId}
         fixedItemId={itemId}
+        onSubmit={handleCreateSerial}
         submitting={submitting}
       />
 
-      <UpdateSerialModal
+      <CreateSerialModal
         show={editModal.open}
         onHide={() => {
-          editModal.hide()
-          setSelectedSerial(null)
+          editModal.hide();
+          setSelectedSerial(null);
         }}
+        record={selectedSerial}
+        companyId={companyId}
+        fixedItemId={itemId}
         onSubmit={handleUpdateSerial}
-        serial={selectedSerial}
         submitting={submitting}
       />
 
-      <ActionConfirmModal
-        show={deleteConfirmModal.open}
-        onHide={() => {
-          deleteConfirmModal.hide()
-          setSelectedSerial(null)
-        }}
-        onConfirm={handleDeleteSerial}
-        actionName="Delete"
-        variant="danger"
-        icon="solar:trash-bin-trash-broken"
-        message="Are you sure you want to delete this serial number?"
-        itemName={selectedSerial?.serial_no}
-        submitting={submitting}
-      />
-
-      <HistoryViewModal
-        show={modelHistoryModal.open}
-        onHide={modelHistoryModal.hide}
-        fetchData={serialApi.getModelHistory}
-      />
-
-      <RecordHistoryModal
-        show={recordHistoryModal.open}
-        onHide={() => {
-          recordHistoryModal.hide()
-          setSelectedSerial(null)
-        }}
-        fetchData={() => serialApi.getHistory(selectedSerial?.id)}
-        modelName={`Serial Number: ${selectedSerial?.serial_no}`}
-      />
+      <ModuleActionModals recordActions={recordActions} />
     </>
-  )
-}
+  );
+};
 
-export default ItemSerialsTab
+export default ItemSerialsTab;

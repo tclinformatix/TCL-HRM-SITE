@@ -1,739 +1,662 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import ModalActions from '@/components/modals/ModalActions'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import CreatableSearchSelect from '@/components/form/CreatableSearchSelect'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { itemApi } from '../utils/itemApi'
-import CreateCategoryModal from '../../item-category/modals/CreateCategoryModal'
+import { useEffect, useState } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  CrudModal,
+  FEATURE_KEYS,
+  IconifyIcon,
+  RHFCompanyField,
+  RHFDropdown,
+  RHFNumberInput,
+  RHFSwitch,
+  RHFTextInput,
+  RHFTextarea,
+  showToast,
+  useDropdownSource,
+  useFeaturePermissions,
+} from '@/core';
+import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
+import { itemCategoryApi } from '../../item-category/utils/itemCategoryApi';
+import { itemSubcategoryApi } from '../../item-sub-category/utils/itemSubcategoryApi';
+import CreateCategoryModal from '../../item-category/modals/CreateCategoryModal';
+import { itemApi } from '../utils/itemApi';
+import {
+  itemCreateSchema,
+  itemEditSchema,
+  getDefaultItemValues,
+  normalizeItemPayload,
+} from '../config/form.config';
 
-const CHECKBOX_TYPE_FLAG_OPTIONS = [
-  { key: 'is_producible', label: 'Producible' },
-  { key: 'is_tool', label: 'Tool' },
-]
-
-const CreateItemModal = ({
+export default function CreateItemModal({
   show,
   onHide,
-  onSubmit,
-  company,
-  categoryOptions = [],
-  uomOptions = [],
-  valuationMethodOptions = [],
-  warehouseOptions = [],
-  taxCodeOptions = [],
-  submitting = false,
+  record = null,
+  company = '',
+  companyId = '',
   initialFilters = {},
-  canCreateCategory = false,
-  canCreateSubCategory = false,
-  categoryAccountOptions = [],
-  onCreateCategory,
-  onCreateSubCategory,
-  creatingCategory = false,
-}) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    category: '',
-    sub_category: '',
-    base_uom: '',
-    purchase_uom: '',
-    sale_uom: '',
-    is_stock_item: false,
-    is_consumable: false,
-    is_service: false,
-    is_producible: false,
-    is_tool: false,
-    min_stock_level: '0.000',
-    reorder_qty: '0.000',
-    is_batch_tracked: false,
-    is_serial_tracked: false,
-    barcode: '',
-    description: '',
-    specification: '',
-    brand: '',
-    manufacturer: '',
-    weight: '',
-    weight_uom: '',
-    length: '',
-    width: '',
-    height: '',
-    hs_code: '',
-    default_tax_code: '',
-    image_url: '',
-    default_warehouse: '',
-    valuation_method_override: '',
-  })
+  onSubmit,
+  submitting = false,
+  guideId,
+}) {
+  const isEdit = Boolean(record?.id);
+  const resolvedCompanyId = companyId || company || '';
+  const queryClient = useQueryClient();
 
-  const [subCategoryList, setSubCategoryList] = useState([])
-  const [loadingSubCategories, setLoadingSubCategories] = useState(false)
-  const [createdCategoryOptions, setCreatedCategoryOptions] = useState([])
+  const { can: categoryPerm } = useFeaturePermissions(FEATURE_KEYS.ITEM_CATEGORY, ['create']);
+  const { can: subCategoryPerm } = useFeaturePermissions(FEATURE_KEYS.ITEM_SUB_CATEGORY, ['create']);
 
-  useEffect(() => {
-    const fetchSubCategories = async () => {
-      if (!company || !formData.category) {
-        setSubCategoryList([])
-        return
-      }
-      setLoadingSubCategories(true)
-      try {
-        const utils = await itemApi.getUtils(company, formData.category)
-        setSubCategoryList(Array.isArray(utils?.sub_categories) ? utils.sub_categories : [])
-      } catch (err) {
-        console.error('Failed to load sub-categories:', err)
-      } finally {
-        setLoadingSubCategories(false)
-      }
-    }
+  const [creatingCategory, setCreatingCategory] = useState(false);
 
-    fetchSubCategories()
-  }, [company, formData.category])
+  const form = useForm({
+    resolver: zodResolver(isEdit ? itemEditSchema : itemCreateSchema),
+    defaultValues: getDefaultItemValues(record, resolvedCompanyId, initialFilters),
+  });
 
-  useEffect(() => {
-    if (!show) {
-      setSubCategoryList([])
-      setCreatedCategoryOptions([])
-    }
-  }, [show])
+  const { control, watch, setValue, formState: { errors } } = form;
 
-  const mergedCategoryOptions = React.useMemo(() => {
-    const seen = new Set()
-    return [...createdCategoryOptions, ...categoryOptions].filter((option) => {
-      const value = String(option?.value ?? '')
-      if (!value || seen.has(value)) return false
-      seen.add(value)
-      return true
-    })
-  }, [categoryOptions, createdCategoryOptions])
-  const filteredSubCategories = React.useMemo(() => {
-    return subCategoryList.map((item) => ({
-      value: String(item.id),
-      label: item.name,
-    }))
-  }, [subCategoryList])
+  const watchedCompany = watch('company');
+  const watchedCategory = watch('category');
+  const watchedStock = watch('is_stock_item');
+  const watchedService = watch('is_service');
+  const watchedProducible = watch('is_producible');
+  const watchedTool = watch('is_tool');
+  const watchedConsumable = watch('is_consumable');
+
+  const activeCompanyId = watchedCompany || resolvedCompanyId;
 
   useEffect(() => {
     if (show) {
-      setFormData({
-        name: '',
-        category: initialFilters?.category_id || '',
-        sub_category: initialFilters?.sub_category_id || '',
-        base_uom: '',
-        purchase_uom: '',
-        sale_uom: '',
-        is_stock_item: initialFilters?.is_stock_item === 'true',
-        is_consumable: false,
-        is_service: initialFilters?.is_stock_item !== 'true' && initialFilters?.is_service === 'true',
-        is_producible: initialFilters?.is_producible === 'true',
-        is_tool: initialFilters?.is_tool === 'true',
-        min_stock_level: '0.000',
-        reorder_qty: '0.000',
-        is_batch_tracked: false,
-        is_serial_tracked: false,
-        barcode: '',
-        description: '',
-        specification: '',
-        brand: '',
-        manufacturer: '',
-        weight: '',
-        weight_uom: '',
-        length: '',
-        width: '',
-        height: '',
-        hs_code: '',
-        default_tax_code: '',
-        image_url: '',
-        default_warehouse: '',
-        valuation_method_override: '',
-      })
+      form.reset(getDefaultItemValues(record, resolvedCompanyId, initialFilters));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show])
+  }, [show, record, resolvedCompanyId, initialFilters, form]);
 
-  const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
+  const categorySource = useDropdownSource('erp_inv_item_category', {
+    utilsApi: itemApi.getUtils,
+    companyId: activeCompanyId,
+    enabled: Boolean(show && activeCompanyId),
+  });
 
-  const handleItemTypeChange = (type) => {
-    setFormData((prev) => ({
-      ...prev,
-      is_stock_item: type === 'stock',
-      is_service: type === 'service',
-    }))
-  }
+  const subCategorySource = useDropdownSource('erp_inv_item_sub_category', {
+    utilsApi: itemApi.getUtils,
+    companyId: activeCompanyId,
+    dependencies: { category_id: watchedCategory },
+    enabled: Boolean(show && activeCompanyId && watchedCategory),
+  });
 
-  const toCategoryOption = (item) => {
-    const id = item?.id ?? item?.pk
-    if (id === undefined || id === null) return null
-    return {
-      value: String(id),
-      label: item?.code ? `${item.name} (${item.code})` : item?.name || String(id),
-    }
-  }
+  const hasTypeFlag = Boolean(
+    watchedStock || watchedService || watchedProducible || watchedTool || watchedConsumable
+  );
 
-  const toSubCategoryItem = (item, fallback = {}) => {
-    const id = item?.id ?? item?.pk
-    if (id === undefined || id === null) return null
-    return {
-      ...item,
-      id,
-      name: item?.name || fallback.name || String(id),
-      category: item?.category ?? fallback.category,
-    }
-  }
+  const handleItemTypeRadio = (type) => {
+    setValue('is_stock_item', type === 'stock', { shouldValidate: true, shouldDirty: true });
+    setValue('is_service', type === 'service', { shouldValidate: true, shouldDirty: true });
+  };
 
   const handleCategoryCreated = async (payload, onCreated) => {
-    if (typeof onCreateCategory !== 'function') return
-    const created = await onCreateCategory(payload)
-    const option = toCategoryOption(created)
-    if (!option) return
-
-    setCreatedCategoryOptions((prev) => [option, ...prev.filter((item) => item.value !== option.value)])
-    setSubCategoryList([])
-    setFormData((prev) => ({
-      ...prev,
-      category: option.value,
-      sub_category: '',
-    }))
-    onCreated(option.value)
-  }
+    setCreatingCategory(true);
+    try {
+      const created = await itemCategoryApi.create(payload);
+      const createdId = created?.id ?? created?.pk;
+      if (createdId !== undefined && createdId !== null) {
+        const idStr = String(createdId);
+        await queryClient.invalidateQueries({ queryKey: ['dropdown'] });
+        setValue('category', idStr, { shouldValidate: true, shouldDirty: true });
+        setValue('sub_category', '', { shouldValidate: false, shouldDirty: true });
+        onCreated?.(idStr);
+        showToast('Item category created successfully.', 'success');
+      }
+    } catch (err) {
+      showToast(err?.message || 'Failed to create item category.', 'danger');
+    } finally {
+      setCreatingCategory(false);
+    }
+  };
 
   const handleSubCategoryCreated = async ({ name }) => {
-    if (typeof onCreateSubCategory !== 'function') return null
-    const payload = {
-      category: formData.category,
-      name,
+    if (!watchedCategory) {
+      throw new Error('Select a category first.');
     }
-    const created = await onCreateSubCategory(payload)
-    const item = toSubCategoryItem(created, payload)
-    if (!item) throw new Error('Failed to create item subcategory.')
-
-    const subCategoryId = String(item.id)
-    const categoryId = String(item?.category?.id ?? item?.category ?? payload.category ?? formData.category ?? '')
-
-    if (categoryId === String(formData.category)) {
-      setSubCategoryList((prev) => [item, ...prev.filter((subCategory) => String(subCategory.id) !== subCategoryId)])
-    } else {
-      setSubCategoryList([item])
+    const created = await itemSubcategoryApi.create({
+      category: Number(watchedCategory) || watchedCategory,
+      name: String(name || '').trim(),
+    });
+    const createdId = created?.id ?? created?.pk;
+    if (createdId === undefined || createdId === null) {
+      throw new Error('Failed to create item subcategory.');
     }
+    const idStr = String(createdId);
+    await queryClient.invalidateQueries({ queryKey: ['dropdown'] });
+    setValue('sub_category', idStr, { shouldValidate: true, shouldDirty: true });
+    showToast('Item subcategory created successfully.', 'success');
+    return idStr;
+  };
 
-    setFormData((prev) => ({
-      ...prev,
-      category: categoryId || prev.category,
-      sub_category: subCategoryId,
-    }))
-    return subCategoryId
-  }
-
-  const hasTypeFlag =
-    formData.is_stock_item ||
-    formData.is_service ||
-    CHECKBOX_TYPE_FLAG_OPTIONS.some(({ key }) => formData[key])
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    onSubmit({
-      company,
-      name: formData.name.trim(),
-      sub_category: formData.sub_category || null,
-      base_uom: formData.base_uom || null,
-      purchase_uom: formData.purchase_uom || null,
-      sale_uom: formData.sale_uom || null,
-      is_stock_item: formData.is_stock_item,
-      is_consumable: formData.is_consumable,
-      is_service: formData.is_service,
-      is_producible: formData.is_producible,
-      is_tool: formData.is_tool,
-      min_stock_level: String(formData.min_stock_level || '0.000'),
-      reorder_qty: String(formData.reorder_qty || '0.000'),
-      is_batch_tracked: formData.is_batch_tracked,
-      is_serial_tracked: formData.is_serial_tracked,
-      barcode: formData.barcode.trim() || null,
-      description: formData.description.trim() || null,
-      specification: formData.specification.trim() || null,
-      brand: formData.brand.trim() || null,
-      manufacturer: formData.manufacturer.trim() || null,
-      weight: formData.weight.trim() ? String(formData.weight) : null,
-      weight_uom: formData.weight_uom || null,
-      length: formData.length.trim() ? String(formData.length) : null,
-      width: formData.width.trim() ? String(formData.width) : null,
-      height: formData.height.trim() ? String(formData.height) : null,
-      hs_code: formData.hs_code.trim() || null,
-      default_tax_code: formData.default_tax_code || null,
-      image_url: formData.image_url.trim() || null,
-      default_warehouse: formData.default_warehouse || null,
-      valuation_method_override: formData.valuation_method_override || null,
-    })
-  }
+  const handleValidSubmit = (values) => {
+    const payload = normalizeItemPayload(values, { isEdit });
+    onSubmit?.(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg" scrollable>
-      <Modal.Header closeButton>
-        <Modal.Title>Create Item</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body style={{ maxHeight: 'calc(100vh - 200px)' }}>
-          <Row className="g-3">
-            {/* Core Info */}
-            <Col md={12}>
-              <h6 className="text-primary border-bottom">Core Information</h6>
-            </Col>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Item' : 'Create Item'}
+      icon={isEdit ? 'solar:pen-broken' : 'solar:box-broken'}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create Item'}
+      size="lg"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <h6 className="text-primary border-bottom pb-1 mb-0">Core Information</h6>
+        </Col>
 
-            <Col lg={6}>
-              <CreatableSearchSelect
-                label="Category"
-                required
-                name="category"
-                options={mergedCategoryOptions}
-                value={formData.category}
-                onChange={(e) => {
-                  const catId = e.target.value
-                  handleChange('category', catId)
-                  handleChange('sub_category', '')
-                }}
-                placeholder="Select category..."
-                showIcon={false}
-                canCreate={canCreateCategory}
-                createTitle="New Item Category"
-                addButtonTitle="Create category"
-                entityLabel="category"
-                renderCreateModal={({ show: showCategory, onClose, onCreated }) => (
-                  <>
-                    <div
-                      aria-hidden="true"
-                      style={{
-                        position: 'fixed',
-                        inset: 0,
-                        zIndex: 1054,
-                        background: 'rgba(0, 0, 0, 0.38)',
-                        pointerEvents: 'none',
-                      }}
-                    />
+        {isEdit ? (
+          <RHFCompanyField
+            name="company"
+            col={12}
+            isEdit={true}
+            record={record}
+            companyName={record?.company_name || record?.company?.company_name}
+            utilsApi={itemApi.getUtils}
+          />
+        ) : (
+          <RHFCompanyField
+            name="company"
+            col={12}
+            utilsApi={itemApi.getUtils}
+            required
+            disabled={submitting}
+            resetFieldsOnChange={[
+              'category',
+              'sub_category',
+              'base_uom',
+              'purchase_uom',
+              'sale_uom',
+              'weight_uom',
+              'default_warehouse',
+              'default_tax_code',
+            ]}
+          />
+        )}
+
+        {/* Category (Creatable) */}
+        <Col lg={6}>
+          <Controller
+            name="category"
+            control={control}
+            render={({ field, fieldState: { error } }) => (
+              <Form.Group>
+                <CreatableSearchSelect
+                  label="Category"
+                  required={!isEdit}
+                  name="category"
+                  options={categorySource.options}
+                  fetchOptions={categorySource.fetchOptions}
+                  hasMore={categorySource.hasMore}
+                  nextUrl={categorySource.nextUrl}
+                  loading={categorySource.isLoading}
+                  value={field.value || ''}
+                  onChange={(e) => {
+                    const val = e?.target ? e.target.value : e;
+                    field.onChange(val);
+                    setValue('sub_category', '', { shouldValidate: false, shouldDirty: true });
+                  }}
+                  disabled={submitting || !activeCompanyId}
+                  placeholder="Select category…"
+                  showIcon={false}
+                  canCreate={Boolean(categoryPerm?.create && activeCompanyId)}
+                  createTitle="New Item Category"
+                  addButtonTitle="Create category"
+                  entityLabel="category"
+                  renderCreateModal={({ show: showCategory, onClose, onCreated }) => (
                     <CreateCategoryModal
                       show={showCategory}
                       onHide={onClose}
-                      onSubmit={(payload) => handleCategoryCreated(payload, onCreated)}
-                      company={company}
-                      parentCategoryOptions={mergedCategoryOptions}
-                      valuationMethodOptions={valuationMethodOptions}
-                      accountOptions={categoryAccountOptions}
+                      companyId={activeCompanyId}
                       submitting={creatingCategory}
+                      onSubmit={(payload) => handleCategoryCreated(payload, onCreated)}
                     />
-                  </>
-                )}
-              />
-            </Col>
-
-            <Col lg={6}>
-              <CreatableSearchSelect
-                label="Sub Category"
-                required
-                name="sub_category"
-                options={filteredSubCategories}
-                value={formData.sub_category}
-                onChange={(e) => {
-                  handleChange('sub_category', e.target.value)
-                }}
-                placeholder="Select sub category..."
-                showIcon={false}
-                loading={loadingSubCategories}
-                disabled={!formData.category}
-                canCreate={canCreateSubCategory}
-                createTitle="New Item Subcategory"
-                addButtonTitle="Create subcategory"
-                entityLabel="subcategory"
-                fields={[{ name: 'name', label: 'Name', placeholder: 'e.g. Raw Materials', required: true }]}
-                onCreate={handleSubCategoryCreated}
-              />
-            </Col>
-
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>
-                  Item Name <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="e.g. 10mm Steel Rod"
-                  required
+                  )}
                 />
+                {error?.message && <div className="text-danger small mt-1">{error.message}</div>}
               </Form.Group>
-            </Col>
-
-            <Col lg={4}>
-              <UniversalSearchableDropdown
-                label="Base UOM"
-                required
-                options={uomOptions}
-                value={formData.base_uom}
-                onChange={(e) => {
-                  const val = e.target.value
-                  handleChange('base_uom', val)
-                  // Auto fill other UOMs if empty
-                  if (!formData.purchase_uom) handleChange('purchase_uom', val)
-                  if (!formData.sale_uom) handleChange('sale_uom', val)
-                }}
-                placeholder="Select base UOM..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col lg={4}>
-              <UniversalSearchableDropdown
-                label="Purchase UOM"
-                required
-                options={uomOptions}
-                value={formData.purchase_uom}
-                onChange={(e) => handleChange('purchase_uom', e.target.value)}
-                placeholder="Select purchase UOM..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col lg={4}>
-              <UniversalSearchableDropdown
-                label="Sale UOM"
-                required
-                options={uomOptions}
-                value={formData.sale_uom}
-                onChange={(e) => handleChange('sale_uom', e.target.value)}
-                placeholder="Select sale UOM..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col lg={4}>
-              <UniversalSearchableDropdown
-                label="Valuation Method Override"
-                options={valuationMethodOptions}
-                value={formData.valuation_method_override}
-                onChange={(e) => handleChange('valuation_method_override', e.target.value)}
-                placeholder="System Default"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col lg={4}>
-              <UniversalSearchableDropdown
-                label="Default Warehouse"
-                options={warehouseOptions}
-                value={formData.default_warehouse}
-                onChange={(e) => handleChange('default_warehouse', e.target.value)}
-                placeholder="Select warehouse..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col lg={4} className="d-flex align-items-center">
-              <Form.Group className="w-100">
-                <Form.Label className="d-block mb-1">&nbsp;</Form.Label>
-                <Form.Check
-                  type="switch"
-                  id="create-is-consumable"
-                  label="Consumable"
-                  checked={formData.is_consumable}
-                  onChange={(e) => handleChange('is_consumable', e.target.checked)}
-                />
-              </Form.Group>
-            </Col>
-
-            {/* Type Flags */}
-            <Col md={12} lg={7} className="mt-4">
-              <h6 className="text-primary border-bottom mt-1">
-                Type Flags <span className="text-danger">*</span>
-              </h6>
-
-              <div className={`rounded-3 p-3 mt-2 border ${hasTypeFlag ? 'bg-light' : 'bg-danger-subtle'}`}>
-                <div className="d-flex flex-wrap align-items-start gap-5">
-                  <div className="d-flex flex-column gap-2" role="radiogroup" aria-label="Item type">
-                    <Form.Check
-                      type="radio"
-                      name="create-item-type"
-                      id="create-is-stock-item"
-                      label="Stock Item"
-                      className="mb-0"
-                      checked={formData.is_stock_item}
-                      readOnly
-                      onClick={() => handleItemTypeChange(formData.is_stock_item ? null : 'stock')}
-                    />
-                    <Form.Check
-                      type="radio"
-                      name="create-item-type"
-                      id="create-is-service"
-                      label="Service"
-                      className="mb-0"
-                      checked={formData.is_service}
-                      readOnly
-                      onClick={() => handleItemTypeChange(formData.is_service ? null : 'service')}
-                    />
-                  </div>
-
-                  <div className="d-flex flex-column gap-2">
-                    {CHECKBOX_TYPE_FLAG_OPTIONS.map(({ key, label }) => {
-                      const checked = formData[key]
-                      return (
-                        <Form.Check
-                          key={key}
-                          type="checkbox"
-                          id={`create-${key.replaceAll('_', '-')}`}
-                          label={label}
-                          className="mb-0"
-                          checked={checked}
-                          onChange={(e) => handleChange(key, e.target.checked)}
-                          aria-label={label}
-                        />
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {!hasTypeFlag && (
-                  <div className="d-flex align-items-end gap-2 text-danger small fw-semibold mt-3">
-                    <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
-                    <span>Choose at least one type flag before creating the item.</span>
-                  </div>
-                )}
-              </div>
-            </Col>
-
-            {/* Tracking */}
-            <Col md={12} lg={5} className="mt-4">
-              <h6 className="text-primary border-bottom pb-1">Tracking</h6>
-
-              <div className="bg-light border rounded-3 p-3 mt-2 d-flex flex-column gap-2">
-                <Form.Group>
-                  <Form.Check
-                    type="checkbox"
-                    id="create-is-batch-tracked"
-                    label="Is Batch Tracked"
-                    checked={formData.is_batch_tracked}
-                    onChange={(e) => handleChange('is_batch_tracked', e.target.checked)}
-                  />
-                </Form.Group>
-
-                <Form.Group>
-                  <Form.Check
-                    type="checkbox"
-                    id="create-is-serial-tracked"
-                    label="Is Serial Tracked"
-                    checked={formData.is_serial_tracked}
-                    onChange={(e) => handleChange('is_serial_tracked', e.target.checked)}
-                  />
-                </Form.Group>
-              </div>
-            </Col>
-
-
-
-            {/* Stock Control */}
-            <Col md={12} className="mt-4">
-              <h6 className="text-primary border-bottom">Stock Control & Tax</h6>
-            </Col>
-
-            <Col lg={4}>
-              <Form.Group>
-                <Form.Label>Min Stock Level</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  value={formData.min_stock_level}
-                  onChange={(e) => handleChange('min_stock_level', e.target.value)}
-                />
-              </Form.Group>
-            </Col>
-
-            <Col lg={4}>
-              <Form.Group>
-                <Form.Label>Reorder Quantity</Form.Label>
-                <Form.Control type="number" step="0.001" value={formData.reorder_qty} onChange={(e) => handleChange('reorder_qty', e.target.value)} />
-              </Form.Group>
-            </Col>
-
-            <Col lg={4}>
-              <UniversalSearchableDropdown
-                label="Default Tax Code"
-                options={taxCodeOptions}
-                value={formData.default_tax_code}
-                onChange={(e) => handleChange('default_tax_code', e.target.value)}
-                placeholder="Select tax code..."
-                showIcon={false}
-              />
-            </Col>
-
-            {/* Catalogue Details */}
-            <Col md={12} className="mt-4">
-              <h6 className="text-primary border-bottom">Rich Catalogue (Optional)</h6>
-            </Col>
-
-            <Col lg={4}>
-              <Form.Group>
-                <Form.Label>Brand</Form.Label>
-                <Form.Control type="text" value={formData.brand} onChange={(e) => handleChange('brand', e.target.value)} placeholder="e.g. Samsung" />
-              </Form.Group>
-            </Col>
-
-            <Col lg={4}>
-              <Form.Group>
-                <Form.Label>Manufacturer</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.manufacturer}
-                  onChange={(e) => handleChange('manufacturer', e.target.value)}
-                  placeholder="e.g. Samsung Electronics"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col lg={4}>
-              <Form.Group>
-                <Form.Label>Barcode</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.barcode}
-                  onChange={(e) => handleChange('barcode', e.target.value)}
-                  placeholder="e.g. 880608..."
-                />
-              </Form.Group>
-            </Col>
-
-            <Col lg={4}>
-              <Form.Group>
-                <Form.Label>Weight</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  value={formData.weight}
-                  onChange={(e) => handleChange('weight', e.target.value)}
-                  placeholder="e.g. 1.500"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col lg={4}>
-              <UniversalSearchableDropdown
-                label="Weight UOM"
-                options={uomOptions}
-                value={formData.weight_uom}
-                onChange={(e) => handleChange('weight_uom', e.target.value)}
-                placeholder="Select weight UOM..."
-                showIcon={false}
-              />
-            </Col>
-
-            <Col lg={4}>
-              <Form.Group>
-                <Form.Label>Length</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  value={formData.length}
-                  onChange={(e) => handleChange('length', e.target.value)}
-                  placeholder="e.g. 10.000"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col lg={4}>
-              <Form.Group>
-                <Form.Label>Width</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  value={formData.width}
-                  onChange={(e) => handleChange('width', e.target.value)}
-                  placeholder="e.g. 5.000"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col lg={4}>
-              <Form.Group>
-                <Form.Label>Height</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  value={formData.height}
-                  onChange={(e) => handleChange('height', e.target.value)}
-                  placeholder="e.g. 3.000"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col lg={4}>
-              <Form.Group>
-                <Form.Label>HS Code</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.hs_code}
-                  onChange={(e) => handleChange('hs_code', e.target.value)}
-                  placeholder="e.g. 84714900"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col lg={12}>
-              <Form.Group>
-                <Form.Label>Image URL</Form.Label>
-                <Form.Control
-                  type="url"
-                  value={formData.image_url}
-                  onChange={(e) => handleChange('image_url', e.target.value)}
-                  placeholder="e.g. https://example.com/image.jpg"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>Description</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={formData.description}
-                  onChange={(e) => handleChange('description', e.target.value)}
-                  placeholder="Enter item description..."
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>Specification</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={formData.specification}
-                  onChange={(e) => handleChange('specification', e.target.value)}
-                  placeholder="Enter item specifications..."
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer>
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel="Create Item"
-            primaryLoading={submitting}
-            primaryDisabled={
-              submitting ||
-              !formData.name ||
-              !formData.sub_category ||
-              !formData.base_uom ||
-              !formData.purchase_uom ||
-              !formData.sale_uom ||
-              !hasTypeFlag
-            }
+            )}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+        </Col>
 
-export default CreateItemModal
+        {/* Sub-Category (Creatable) */}
+        <Col lg={6}>
+          <Controller
+            name="sub_category"
+            control={control}
+            render={({ field, fieldState: { error } }) => (
+              <Form.Group>
+                <CreatableSearchSelect
+                  label="Sub-Category"
+                  required
+                  name="sub_category"
+                  options={subCategorySource.options}
+                  fetchOptions={subCategorySource.fetchOptions}
+                  hasMore={subCategorySource.hasMore}
+                  nextUrl={subCategorySource.nextUrl}
+                  loading={subCategorySource.isLoading}
+                  value={field.value || ''}
+                  onChange={(e) => {
+                    const val = e?.target ? e.target.value : e;
+                    field.onChange(val);
+                  }}
+                  disabled={submitting || !activeCompanyId || !watchedCategory}
+                  placeholder="Select sub-category…"
+                  showIcon={false}
+                  canCreate={Boolean(subCategoryPerm?.create && watchedCategory)}
+                  createTitle="New Item Subcategory"
+                  addButtonTitle="Create subcategory"
+                  entityLabel="subcategory"
+                  fields={[
+                    { name: 'name', label: 'Name', placeholder: 'e.g. Raw Materials', required: true },
+                  ]}
+                  onCreate={handleSubCategoryCreated}
+                />
+                {error?.message && <div className="text-danger small mt-1">{error.message}</div>}
+              </Form.Group>
+            )}
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFTextInput
+            control={control}
+            name="name"
+            label="Item Name"
+            required
+            placeholder="e.g. 10mm Steel Rod"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFDropdown
+            name="base_uom"
+            type="erp_inv_uom"
+            label="Base UOM"
+            required
+            utilsApi={itemApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+            onValueChange={(val) => {
+              if (val && !form.getValues('purchase_uom')) {
+                setValue('purchase_uom', val, { shouldValidate: true });
+              }
+              if (val && !form.getValues('sale_uom')) {
+                setValue('sale_uom', val, { shouldValidate: true });
+              }
+            }}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFDropdown
+            name="purchase_uom"
+            type="erp_inv_uom"
+            label="Purchase UOM"
+            required
+            utilsApi={itemApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFDropdown
+            name="sale_uom"
+            type="erp_inv_uom"
+            label="Sale UOM"
+            required
+            utilsApi={itemApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFDropdown
+            name="valuation_method_override"
+            type="erp_inv_valuation_method"
+            label="Valuation Method Override"
+            placeholder="System Default"
+            utilsApi={itemApi.getUtils}
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFDropdown
+            name="default_warehouse"
+            type="erp_inv_warehouse"
+            label="Default Warehouse"
+            placeholder="Select warehouse…"
+            utilsApi={itemApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        <Col lg={4} className="d-flex align-items-end pb-1">
+          <RHFSwitch
+            control={control}
+            name="is_consumable"
+            label="Consumable"
+            disabled={submitting}
+          />
+        </Col>
+
+        {/* Type Flags */}
+        <Col lg={7} className="mt-3">
+          <h6 className="text-primary border-bottom pb-1">
+            Type Flags <span className="text-danger">*</span>
+          </h6>
+          <div className={`rounded-3 p-3 mt-2 border ${hasTypeFlag ? 'bg-light' : 'bg-danger-subtle'}`}>
+            <div className="d-flex flex-wrap align-items-start gap-5">
+              <div className="d-flex flex-column gap-2" role="radiogroup" aria-label="Item type">
+                <Form.Check
+                  type="radio"
+                  name="item-modal-type"
+                  id="item-modal-is-stock-item"
+                  label="Stock Item"
+                  className="mb-0"
+                  checked={Boolean(watchedStock)}
+                  readOnly
+                  onClick={() => handleItemTypeRadio(watchedStock ? null : 'stock')}
+                  disabled={submitting}
+                />
+                <Form.Check
+                  type="radio"
+                  name="item-modal-type"
+                  id="item-modal-is-service"
+                  label="Service"
+                  className="mb-0"
+                  checked={Boolean(watchedService)}
+                  readOnly
+                  onClick={() => handleItemTypeRadio(watchedService ? null : 'service')}
+                  disabled={submitting}
+                />
+              </div>
+              <div className="d-flex flex-column gap-2">
+                <Controller
+                  name="is_producible"
+                  control={control}
+                  render={({ field }) => (
+                    <Form.Check
+                      type="checkbox"
+                      id="item-modal-is-producible"
+                      label="Producible"
+                      className="mb-0"
+                      checked={Boolean(field.value)}
+                      onChange={(e) => field.onChange(e.target.checked)}
+                      disabled={submitting}
+                    />
+                  )}
+                />
+                <Controller
+                  name="is_tool"
+                  control={control}
+                  render={({ field }) => (
+                    <Form.Check
+                      type="checkbox"
+                      id="item-modal-is-tool"
+                      label="Tool"
+                      className="mb-0"
+                      checked={Boolean(field.value)}
+                      onChange={(e) => field.onChange(e.target.checked)}
+                      disabled={submitting}
+                    />
+                  )}
+                />
+              </div>
+            </div>
+
+            {(!hasTypeFlag || errors.is_stock_item?.message) && (
+              <div className="d-flex align-items-center gap-2 text-danger small fw-semibold mt-2">
+                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
+                <span>
+                  {errors.is_stock_item?.message ||
+                    'Choose at least one type flag before saving the item.'}
+                </span>
+              </div>
+            )}
+          </div>
+        </Col>
+
+        {/* Tracking */}
+        <Col lg={5} className="mt-3">
+          <h6 className="text-primary border-bottom pb-1">Tracking &amp; Status</h6>
+          <div className="bg-light border rounded-3 p-3 mt-2 d-flex flex-column gap-2">
+            <Controller
+              name="is_batch_tracked"
+              control={control}
+              render={({ field }) => (
+                <Form.Check
+                  type="checkbox"
+                  id="item-modal-is-batch-tracked"
+                  label="Is Batch Tracked"
+                  checked={Boolean(field.value)}
+                  onChange={(e) => field.onChange(e.target.checked)}
+                  disabled={submitting}
+                />
+              )}
+            />
+            <Controller
+              name="is_serial_tracked"
+              control={control}
+              render={({ field }) => (
+                <Form.Check
+                  type="checkbox"
+                  id="item-modal-is-serial-tracked"
+                  label="Is Serial Tracked"
+                  checked={Boolean(field.value)}
+                  onChange={(e) => field.onChange(e.target.checked)}
+                  disabled={submitting}
+                />
+              )}
+            />
+            {isEdit && (
+              <RHFSwitch
+                control={control}
+                name="is_active"
+                label="Is Active"
+                disabled={submitting}
+              />
+            )}
+          </div>
+        </Col>
+
+        {/* Stock Control & Tax */}
+        <Col md={12} className="mt-3">
+          <h6 className="text-primary border-bottom pb-1 mb-0">Stock Control &amp; Tax</h6>
+        </Col>
+
+        <Col lg={4}>
+          <RHFNumberInput
+            control={control}
+            name="min_stock_level"
+            label="Min Stock Level"
+            min={0}
+            step="0.001"
+            placeholder="0.000"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFNumberInput
+            control={control}
+            name="reorder_qty"
+            label="Reorder Quantity"
+            min={0}
+            step="0.001"
+            placeholder="0.000"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFDropdown
+            name="default_tax_code"
+            type="erp_inv_tax_code"
+            label="Default Tax Code"
+            placeholder="Select tax code…"
+            utilsApi={itemApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        {/* Rich Catalogue */}
+        <Col md={12} className="mt-3">
+          <h6 className="text-primary border-bottom pb-1 mb-0">Rich Catalogue (Optional)</h6>
+        </Col>
+
+        <Col lg={4}>
+          <RHFTextInput
+            control={control}
+            name="brand"
+            label="Brand"
+            placeholder="e.g. Samsung"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFTextInput
+            control={control}
+            name="manufacturer"
+            label="Manufacturer"
+            placeholder="e.g. Samsung Electronics"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFTextInput
+            control={control}
+            name="barcode"
+            label="Barcode"
+            placeholder="e.g. 880608…"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFNumberInput
+            control={control}
+            name="weight"
+            label="Weight"
+            min={0}
+            step="0.001"
+            placeholder="e.g. 1.500"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFDropdown
+            name="weight_uom"
+            type="erp_inv_uom"
+            label="Weight UOM"
+            placeholder="Select weight UOM…"
+            utilsApi={itemApi.getUtils}
+            companyId={activeCompanyId}
+            disabled={submitting || !activeCompanyId}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFTextInput
+            control={control}
+            name="hs_code"
+            label="HS Code"
+            placeholder="e.g. 84714900"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFNumberInput
+            control={control}
+            name="length"
+            label="Length"
+            min={0}
+            step="0.001"
+            placeholder="e.g. 10.000"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFNumberInput
+            control={control}
+            name="width"
+            label="Width"
+            min={0}
+            step="0.001"
+            placeholder="e.g. 5.000"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={4}>
+          <RHFNumberInput
+            control={control}
+            name="height"
+            label="Height"
+            min={0}
+            step="0.001"
+            placeholder="e.g. 3.000"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col lg={12}>
+          <RHFTextInput
+            control={control}
+            name="image_url"
+            label="Image URL"
+            type="url"
+            placeholder="e.g. https://example.com/image.jpg"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFTextarea
+            control={control}
+            name="description"
+            label="Description"
+            rows={2}
+            placeholder="Enter item description…"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFTextarea
+            control={control}
+            name="specification"
+            label="Specification"
+            rows={2}
+            placeholder="Enter item specifications…"
+            disabled={submitting}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import { useMemo } from 'react';
+import { AppBadge, StatusBadge } from '@/core';
 
-export const useItemCategoryTableConfig = ({ onView, onDelete, onHistory }) => {
+export const useItemCategoryTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -9,8 +9,11 @@ export const useItemCategoryTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Category Code',
         width: 120,
         copyable: true,
-        render: (value, record) => (
-          <div className="text-secondary text-wrap fw-semibold font-monospace fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+        render: (_, record) => (
+          <div
+            className="text-secondary text-wrap fw-semibold font-monospace fs-13"
+            style={{ whiteSpace: 'normal', minWidth: '100px' }}
+          >
             {record.code || '—'}
           </div>
         ),
@@ -21,37 +24,36 @@ export const useItemCategoryTableConfig = ({ onView, onDelete, onHistory }) => {
         underlineOnHover: true,
         width: 180,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div
+            className="text-wrap fw-semibold text-dark fs-13"
+            style={{ whiteSpace: 'normal', minWidth: '180px' }}
+          >
             {value || '—'}
           </div>
         ),
       },
-      // {
-      //   key: 'parent_name',
-      //   label: 'Parent Category',
-      //   width: 120,
-      //   render: (value) => (
-      //     <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
-      //       {value || '—'}
-      //     </div>
-      //   ),
-      // },
       {
         key: 'valuation_method_display',
         label: 'Valuation Method',
-        width: 110,
-        render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '110px' }}>
-            {value || '—'}
+        width: 120,
+        render: (value, row) => (
+          <div
+            className="text-wrap text-muted"
+            style={{ whiteSpace: 'normal', minWidth: '110px' }}
+          >
+            {value || row.valuation_method || '—'}
           </div>
         ),
       },
       {
         key: 'inventory_account_name',
         label: 'Inventory Account',
-        width: 140,
+        width: 150,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div
+            className="text-wrap text-muted"
+            style={{ whiteSpace: 'normal', minWidth: '140px' }}
+          >
             {value || '—'}
           </div>
         ),
@@ -59,9 +61,12 @@ export const useItemCategoryTableConfig = ({ onView, onDelete, onHistory }) => {
       {
         key: 'cogs_account_name',
         label: 'COGS Account',
-        width: 140,
+        width: 150,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div
+            className="text-wrap text-muted"
+            style={{ whiteSpace: 'normal', minWidth: '140px' }}
+          >
             {value || '—'}
           </div>
         ),
@@ -69,9 +74,12 @@ export const useItemCategoryTableConfig = ({ onView, onDelete, onHistory }) => {
       {
         key: 'adjustment_account_name',
         label: 'Adjustment Account',
-        width: 140,
+        width: 150,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div
+            className="text-wrap text-muted"
+            style={{ whiteSpace: 'normal', minWidth: '140px' }}
+          >
             {value || '—'}
           </div>
         ),
@@ -80,52 +88,25 @@ export const useItemCategoryTableConfig = ({ onView, onDelete, onHistory }) => {
         key: 'category_priority',
         label: 'Priority',
         align: 'center',
-        width: 70,
+        width: 80,
         render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
+          <AppBadge variant="light" size="sm" className="text-dark border font-monospace">
             {value ?? 0}
-          </Badge>
+          </AppBadge>
         ),
       },
-      // {
-      //   key: 'children_count',
-      //   label: 'Children Count',
-      //   align: 'center',
-      //   width: 90,
-      //   render: (value) => (
-      //     <Badge bg="light" className="text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
-      //       {value ?? 0}
-      //     </Badge>
-      //   ),
-      // },
       {
         key: 'is_active',
         label: 'Status',
         align: 'center',
-        width: 80,
+        width: 90,
+        render: (value) => <StatusBadge value={value ? 'Active' : 'Inactive'} />,
       },
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
+  return { columns };
+};
 
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onDelete, onHistory],
-  )
-
-  return { columns, actions, searchPlaceholder: 'search by category name...' }
-}
+export default useItemCategoryTableConfig;

@@ -1,162 +1,135 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import ModalActions from '@/components/modals/ModalActions'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { useEffect } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CrudModal,
+  RHFDropdown,
+  RHFSwitch,
+  RHFTextInput,
+  RHFTextarea,
+} from '@/core';
+import { warehouseApi } from '../utils/warehouseApi';
+import {
+  warehouseSchema,
+  getDefaultWarehouseValues,
+  normalizeWarehousePayload,
+} from '../config/form.config';
 
-const CreateWarehouseModal = ({
+export default function CreateWarehouseModal({
   show,
   onHide,
-  onSubmit,
-  warehouseTypeOptions = [],
-  projectOptions = [],
-  costCenterOptions = [],
-  submitting = false,
+  record = null,
+  company = '',
+  companyId = '',
   initialFilters = {},
-}) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    warehouse_type: '',
-    project: '',
-    cost_center: '',
-    address: '',
-    is_active: true,
-  })
+  onSubmit,
+  submitting = false,
+  guideId,
+}) {
+  const isEdit = Boolean(record?.id);
+  const resolvedCompanyId =
+    companyId || company || record?.company?.id || record?.company || '';
+
+  const form = useForm({
+    resolver: zodResolver(warehouseSchema),
+    defaultValues: getDefaultWarehouseValues(record, initialFilters),
+  });
 
   useEffect(() => {
     if (show) {
-      setFormData({
-        name: '',
-        warehouse_type: initialFilters?.warehouse_type || '',
-        project: initialFilters?.project_id || '',
-        cost_center: initialFilters?.cost_center_id || '',
-        address: '',
-        is_active: initialFilters?.is_active !== 'false',
-      })
+      form.reset(getDefaultWarehouseValues(record, initialFilters));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show])
+  }, [show, record, initialFilters, form]);
 
-  const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (!formData.name.trim() || !formData.warehouse_type || !formData.project || !formData.address.trim()) {
-      return
-    }
-
-    const payload = {
-      name: formData.name.trim(),
-      warehouse_type: formData.warehouse_type,
-      project: formData.project,
-      cost_center: formData.cost_center || null,
-      address: formData.address.trim(),
-      is_active: formData.is_active,
-    }
-    onSubmit(payload)
-  }
+  const handleValidSubmit = (values) => {
+    const payload = normalizeWarehousePayload(values);
+    onSubmit?.(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="md">
-      <Modal.Header closeButton>
-        <Modal.Title>Create Warehouse</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>
-                  Warehouse Name <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="e.g. Main Warehouse"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                label="Warehouse Type"
-                required
-                options={warehouseTypeOptions}
-                value={formData.warehouse_type}
-                onChange={(e) => handleChange('warehouse_type', e.target.value)}
-                placeholder="Select Warehouse Type"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                label="Project"
-                required
-                options={projectOptions}
-                value={formData.project}
-                onChange={(e) => handleChange('project', e.target.value)}
-                placeholder="Select Project"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                label="Cost Center"
-                options={costCenterOptions}
-                value={formData.cost_center}
-                onChange={(e) => handleChange('cost_center', e.target.value)}
-                placeholder="Select Cost Center"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>
-                  Address <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={3}
-                  value={formData.address}
-                  onChange={(e) => handleChange('address', e.target.value)}
-                  placeholder="Enter warehouse address..."
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={12}>
-              <Form.Check
-                type="checkbox"
-                id="warehouse-active-checkbox"
-                label="Is Active"
-                checked={formData.is_active}
-                onChange={(e) => handleChange('is_active', e.target.checked)}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer>
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel="Create Warehouse"
-            primaryLoading={submitting}
-            primaryDisabled={submitting || !formData.name.trim() || !formData.warehouse_type || !formData.project || !formData.address.trim()}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Warehouse' : 'Create Warehouse'}
+      icon={isEdit ? 'solar:pen-broken' : 'solar:buildings-2-broken'}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create Warehouse'}
+      size="md"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextInput
+            control={form.control}
+            name="name"
+            label="Warehouse Name"
+            required
+            placeholder="e.g. Main Warehouse"
+            disabled={submitting}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+        </Col>
 
-export default CreateWarehouseModal
+        <Col md={12}>
+          <RHFDropdown
+            name="warehouse_type"
+            type="erp_inv_warehouse_type"
+            label="Warehouse Type"
+            required
+            utilsApi={warehouseApi.getUtils}
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFDropdown
+            name="project"
+            type="erp_inv_warehouse_project"
+            label="Project"
+            required
+            utilsApi={warehouseApi.getUtils}
+            companyId={resolvedCompanyId}
+            disabled={submitting || !resolvedCompanyId}
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFDropdown
+            name="cost_center"
+            type="erp_inv_warehouse_cost_center"
+            label="Cost Center"
+            placeholder="Select Cost Center (optional)…"
+            utilsApi={warehouseApi.getUtils}
+            companyId={resolvedCompanyId}
+            disabled={submitting || !resolvedCompanyId}
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFTextarea
+            control={form.control}
+            name="address"
+            label="Address"
+            required
+            rows={3}
+            placeholder="Enter warehouse address…"
+            disabled={submitting}
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFSwitch
+            control={form.control}
+            name="is_active"
+            label="Is Active"
+            disabled={submitting}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

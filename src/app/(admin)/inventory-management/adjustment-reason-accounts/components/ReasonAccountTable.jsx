@@ -1,33 +1,35 @@
-'use client'
+'use client';
 
-import { Badge, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { reasonVariant } from '../../stock-adjustment/hooks/useStockAdjustmentTableConfig'
+import { Table } from 'react-bootstrap';
+import { AppBadge, AppButton, IconifyIcon, StatusBadge } from '@/core';
+import { reasonVariant } from '../../stock-adjustment/hooks/useStockAdjustmentTableConfig';
 
 /**
- * One row per reason code — mapped or not. Showing the unmapped reasons (with their
- * fallback spelled out) is the point: the alternative is a config screen that looks empty
- * while adjustments quietly post to the item category account.
+ * One row per reason code — mapped or not. Unmapped reasons display their fallback
+ * to the item category adjustment account.
  */
-const ReasonAccountTable = ({ rows = [], canUpdate = false, onEdit, onRemove }) => (
+const ReasonAccountTable = ({ rows = [], canUpdate = false, canDelete = false, onEdit, onRemove }) => (
   <div className="table-responsive">
     <Table className="align-middle mb-0" hover>
       <thead className="table-light">
         <tr>
           <th style={{ minWidth: 200 }}>Reason</th>
           <th style={{ minWidth: 260 }}>Gain / Loss Account</th>
-          <th className="text-center" style={{ minWidth: 100 }}>Status</th>
-          <th className="text-end" style={{ minWidth: 150 }}>Actions</th>
+          <th className="text-center" style={{ minWidth: 100 }}>
+            Status
+          </th>
+          <th className="text-end" style={{ minWidth: 150 }}>
+            Actions
+          </th>
         </tr>
       </thead>
       <tbody>
         {rows.map((row) => (
           <tr key={row.reason_code}>
             <td>
-              <Badge bg={reasonVariant(row.reason_code)} className="fw-semibold">
+              <AppBadge variant={reasonVariant(row.reason_code)} size="sm">
                 {row.reason_code_display}
-              </Badge>
+              </AppBadge>
             </td>
             <td>
               {row.gl_account ? (
@@ -42,20 +44,18 @@ const ReasonAccountTable = ({ rows = [], canUpdate = false, onEdit, onRemove }) 
             </td>
             <td className="text-center">
               {row.gl_account ? (
-                <Badge bg={row.is_active ? 'success' : 'secondary'} className="fw-semibold">
-                  {row.is_active ? 'Active' : 'Inactive'}
-                </Badge>
+                <StatusBadge value={row.is_active ? 'Active' : 'Inactive'} />
               ) : (
                 <span className="text-muted">—</span>
               )}
             </td>
             <td className="text-end">
-              {canUpdate && (
-                <div className="d-inline-flex gap-1">
+              <div className="d-inline-flex gap-1">
+                {canUpdate && (
                   <AppButton
                     size="sm"
                     variant={row.id ? 'soft-info' : 'soft-primary'}
-                    onClick={() => onEdit(row)}
+                    onClick={() => onEdit?.(row)}
                     className="d-inline-flex align-items-center gap-1"
                   >
                     <IconifyIcon
@@ -64,19 +64,19 @@ const ReasonAccountTable = ({ rows = [], canUpdate = false, onEdit, onRemove }) 
                     />
                     {row.id ? 'Edit' : 'Map'}
                   </AppButton>
-                  {row.id && (
-                    <AppButton
-                      size="sm"
-                      variant="soft-danger"
-                      onClick={() => onRemove(row)}
-                      className="d-inline-flex align-items-center"
-                      title="Remove mapping (reverts to the item category account)"
-                    >
-                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-14" />
-                    </AppButton>
-                  )}
-                </div>
-              )}
+                )}
+                {canDelete && row.id && (
+                  <AppButton
+                    size="sm"
+                    variant="soft-danger"
+                    onClick={() => onRemove?.(row)}
+                    className="d-inline-flex align-items-center"
+                    title="Remove mapping (reverts to the item category account)"
+                  >
+                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-14" />
+                  </AppButton>
+                )}
+              </div>
             </td>
           </tr>
         ))}
@@ -90,6 +90,6 @@ const ReasonAccountTable = ({ rows = [], canUpdate = false, onEdit, onRemove }) 
       </tbody>
     </Table>
   </div>
-)
+);
 
-export default ReasonAccountTable
+export default ReasonAccountTable;

@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo } from 'react';
+import { StatusBadge } from '@/core';
 
-export const useUomConversionTableConfig = ({ onView, onDelete, onHistory }) => {
+export const useUomConversionTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -34,33 +35,42 @@ export const useUomConversionTableConfig = ({ onView, onDelete, onHistory }) => 
         key: 'conversion_type_display',
         label: 'Conversion Type',
         width: 140,
-        render: (value) => (
+        render: (value, row) => (
           <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
-            {value || '—'}
+            {value || row.conversion_type || '—'}
           </div>
         ),
       },
       {
         key: 'details',
         label: 'Factor / Formula Details',
-        width: 250,
+        width: 260,
         render: (_, row) => {
           if (row.conversion_type === 'FACTOR') {
-            const numFactor = parseFloat(row.factor)
+            const numFactor = parseFloat(row.factor);
             return (
-              <div className="text-wrap text-dark fw-medium" style={{ whiteSpace: 'normal', minWidth: '250px' }}>
-                Factor: <span className="font-monospace text-primary">{isNaN(numFactor) ? row.factor : numFactor}</span>
+              <div className="text-wrap text-dark fw-medium" style={{ whiteSpace: 'normal', minWidth: '240px' }}>
+                Factor:{' '}
+                <span className="font-monospace text-primary">
+                  {Number.isNaN(numFactor) ? row.factor : numFactor}
+                </span>
               </div>
-            )
-          } else if (row.conversion_type === 'FORMULA') {
-            return (
-              <div className="text-wrap fs-13 text-muted" style={{ whiteSpace: 'normal', minWidth: '250px' }}>
-                <div>Formula: <span className="font-monospace text-dark fw-medium">{row.formula || '—'}</span></div>
-                <div>Inverse: <span className="font-monospace text-dark fw-medium">{row.inverse_formula || '—'}</span></div>
-              </div>
-            )
+            );
           }
-          return <span className="text-muted">—</span>
+          if (row.conversion_type === 'FORMULA') {
+            return (
+              <div className="text-wrap fs-13 text-muted" style={{ whiteSpace: 'normal', minWidth: '240px' }}>
+                <div>
+                  Formula: <span className="font-monospace text-dark fw-medium">{row.formula || '—'}</span>
+                </div>
+                <div>
+                  Inverse:{' '}
+                  <span className="font-monospace text-dark fw-medium">{row.inverse_formula || '—'}</span>
+                </div>
+              </div>
+            );
+          }
+          return <span className="text-muted">—</span>;
         },
       },
       {
@@ -68,28 +78,13 @@ export const useUomConversionTableConfig = ({ onView, onDelete, onHistory }) => 
         label: 'Status',
         align: 'center',
         width: 100,
+        render: (value) => <StatusBadge value={value ? 'Active' : 'Inactive'} />,
       },
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onDelete, onHistory],
-  )
+  return { columns };
+};
 
-  return { columns, actions, searchPlaceholder: 'search by uom name...' }
-}
+export default useUomConversionTableConfig;
