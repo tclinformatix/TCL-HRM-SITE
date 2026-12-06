@@ -302,6 +302,7 @@ export const BOOK = {
       chapters: [
         'vendor-types',
         'vendors',
+        'vendors/detail',
         'terms-and-conditions',
         'requisition-list',
         'requisition-list/detail',

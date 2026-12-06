@@ -1,36 +1,63 @@
-'use client'
+'use client';
 
-import { Suspense } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import VendorManagement from './components/VendorManagement'
-import { usePageSetup } from './utils/usePageSetup'
+import { Suspense, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { CrudListPage, useCrudList } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import { vendorCrudApi, withCompanyScope } from './utils/vendorApi';
+import { VENDORS_CONFIG } from './config/module.config';
+import { useVendorTableConfig } from './hooks/useVendorTableConfig';
+import VendorModal from './modals/VendorModal';
 
-const FEATURE_NAME = 'supplier'
+function VendorsContent() {
+  const searchParams = useSearchParams();
+  const urlCompany = searchParams.get('company') || searchParams.get('company_id') || '';
 
-const VendorsPage = () => {
-  const { uiPermissions, permissionsLoading } = usePageSetup(FEATURE_NAME)
+  const scopedApi = useMemo(
+    () => withCompanyScope(vendorCrudApi, urlCompany),
+    [urlCompany]
+  );
+
+  const crud = useCrudList(VENDORS_CONFIG, scopedApi);
+  const { columns } = useVendorTableConfig();
+
+  const modalProps = useMemo(
+    () => ({ companyId: crud.company }),
+    [crud.company]
+  );
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      {permissionsLoading ? (
-        <LoadingComponent subName="Vendor Management" title="Vendors" message="Loading details…" />
-      ) : (
-        <>
-          <PageTitle title="Vendors" subName="Vendor Management" />
-          <Row>
-            <Col xl={12}>
-              <Suspense fallback={<LoadingComponent subName="Vendor Management" title="Vendors" message="Loading details…" />}>
-                <VendorManagement uiPermissions={uiPermissions} />
-              </Suspense>
-            </Col>
-          </Row>
-        </>
-      )}
-    </PageAccessGuard>
-  )
+    <CrudListPage
+      config={VENDORS_CONFIG}
+      crud={crud}
+      columns={columns}
+      CreateModal={VendorModal}
+      EditModal={VendorModal}
+      createModalProps={modalProps}
+      editModalProps={modalProps}
+      createLabel="Add Vendor"
+      titleIcon="solar:buildings-2-broken"
+      tableTitle="All Vendors"
+      tableProps={{
+        rowClassName: 'entity-list-row cursor-pointer',
+        selectCompanyText: 'Select A Company To Load Vendors.',
+      }}
+    />
+  );
 }
 
-export default VendorsPage
+export default function VendorsPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Vendor Management"
+          title="Vendors"
+          message="Loading vendors..."
+        />
+      }
+    >
+      <VendorsContent />
+    </Suspense>
+  );
+}

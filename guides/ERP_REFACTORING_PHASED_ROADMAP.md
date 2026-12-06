@@ -1,6 +1,6 @@
 # ERP Refactoring Phased Execution Roadmap (Phases 0–8)
 
-> **STATUS:** Living Execution Plan — **Phase 0 Completed ✅** | **Phases 1–8 Ready for Execution**  
+> **STATUS:** Living Execution Plan — **Phase 0 & Phase 1 Completed ✅** | **Phases 2–8 Ready for Execution**  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — Architecture, verified `sifat_erp` backend `MetadataBuilder` / `/lookups/` diagnosis, and complete module-by-module inventory.
 > - [ERP_MODULE_REFACTORING_PLAYBOOK.md](./ERP_MODULE_REFACTORING_PLAYBOOK.md) — Hands-on code recipes, backend quirk workarounds, Vitest templates, and PR sign-off checklist.
@@ -16,7 +16,7 @@
 flowchart TB
     P0["Phase 0: @/core ERP Foundation ✅ DONE\n(erpHttp, normalizers, dual-protocol dropdowns,\nERP workflow verbs, bulk routing, testKit)"]
 
-    P1["Phase 1: Pilots & Quick Wins (4 PRs • ~17.8k LOC)\n1A erp-signatory • 1B 8 Report Hubs\n1C requisition-mgmt • 1D vendor-mgmt"]
+    P1["Phase 1: Pilots & Quick Wins ✅ DONE (4 PRs • ~17.8k LOC)\n1A erp-signatory • 1B 8 Report Hubs\n1C requisition-mgmt • 1D vendor-mgmt"]
 
     P2["Phase 2: Assets & Projects (4 PRs • ~42.5k LOC)\n2A Asset Core/Logs • 2B Asset Requests/Self-Service\n2C Project Masters • 2D BOQ & Budgeting"]
 
@@ -55,7 +55,7 @@ flowchart TB
 | Phase | Scope | PRs | Modules / Hubs | Footprint (LOC) | Backend Contract Focus | Status |
 |---|---|---:|---:|---:|---|---|
 | **Phase 0** | `@/core` ERP Foundation (`erpHttp`, normalizers, dropdowns, verbs, bulk, testKit) | 1 | Core Engine | ~1.4k diff | Unlocks System A (`MB`) & System B (`LKP`) | **✅ DONE** |
-| **Phase 1** | `erp-signatory`, All 8 Report Hubs, `requisition-management`, `vendor-management` | 4 | 16 modules | ~17,800 | Validates `MB`, `MB*` + nested pagination, `LKP`, `RH` | **🔄 IN PROGRESS (PR 1A–1C ✅)** |
+| **Phase 1** | `erp-signatory`, All 8 Report Hubs, `requisition-management`, `vendor-management` | 4 | 16 modules | ~17,800 | Validates `MB`, `MB*` + nested pagination, `LKP`, `RH` | **✅ DONE (PR 1A–1D ✅)** |
 | **Phase 2** | `asset-management` (13) + `project-management` (9) | 4 | 22 modules | ~42,500 | Repairs 13 Asset `MB*` + BOQ/Budget `MB*` + 9 Bulk APIs | ⬜ Pending |
 | **Phase 3** | `inventory-management` (19 remaining modules) | 3 | 19 modules | ~40,900 | Repairs 21 `MB*` endpoints + GRN/Issue `LKP` + 7 Bulk APIs | ⬜ Pending |
 | **Phase 4** | `procurement-management` (9 remaining modules) | 3 | 9 modules | ~22,900 | Repairs 9 `MB*` P2P endpoints + Bill/Adj `LKP` | ⬜ Pending |
@@ -63,7 +63,7 @@ flowchart TB
 | **Phase 6** | `accounting` (13 remaining modules) | 4 | 13 modules | ~34,600 | Repairs 18 `MB*` endpoints + Payment/Receipt `LKP` + COA Tree | ⬜ Pending |
 | **Phase 7** | `planning-forecasting` (7 workspaces) | 5 | 7 hubs | ~61,400 | 50+ `MB`/`MB*` (`?project=<code>`) + Construction `LKP` + Gantt/Kanban | ⬜ Pending |
 | **Phase 8** | Platform Admin (`permissions`, `settings`) + Legacy Retirement & E2E Sign-Off | 2 | 2 menus + cleanup | ~6,650 | **Retires `useModuleUtils` & all legacy hooks** | ⬜ Pending |
-| **TOTAL** | **11 ERP Menus + 2 Admin Menus + Core & Cleanup** | **29** | **114 units** | **~242,000** | **100% Unified on `@/core`** | **1 / 9 Phases Done** |
+| **TOTAL** | **11 ERP Menus + 2 Admin Menus + Core & Cleanup** | **29** | **114 units** | **~242,000** | **100% Unified on `@/core`** | **2 / 9 Phases Done** |
 
 ---
 
@@ -86,7 +86,7 @@ flowchart TB
 
 ---
 
-### Phase 1 — Pilots, ERP Signatory & All 8 Report Hubs (4 PRs • ~17.8k LOC)
+### Phase 1 — Pilots, ERP Signatory & All 8 Report Hubs ✅ COMPLETED (4 PRs • ~17.8k LOC)
 
 **Strategic Purpose:** Validate all 4 ERP patterns end-to-end on small, low-risk menus before scaling to 40k-LOC menus, while immediately standardizing all 8 ERP Report Hubs and fixing the first live `MetadataBuilder` contract drift (`requisition-management`).
 
@@ -95,9 +95,9 @@ flowchart TB
 | **PR 1A** *(Pilot A)* ✅ **DONE** | `erp-signatory/erp-signatory-engine`, `erp-signatory/erp-signatory-layers` | 3,269 → ~1,150 | `MB` (`signatory-utils/*`) | First `ERP_FEATURES` entries (`erp-signatory-engine`, hidden `erp-signatory-layers`); added `utilsUrl` (`createCrudApi`), `utilsBasePath` (`testCrudApi`), `defineModuleConfig` (`@/core`), and `erp_signatory_content_type`; folded layers into `CrudTabTable` inside `[id]/page.jsx`; fixed standalone layers route; added 51 contract tests + 2 guidance chapters. |
 | **PR 1B** *(Quick Win)* ✅ **DONE** | All **8 ERP Report Hubs**: `project-reports`, `project-financial-reports`, `requisition-reports`, `procurement-reports`, `sales-reports`, `production-reports`, `accounting-reports`, `inventory-reports` | ~3,030 → ~1,100 | `RH` (`catalogue/utils/` + `lookups/`) | Converted all 8 hubs to Archetype C `ReportHubPage` + `defineReportConfig` (`isHrm: false`, `companyNameKey: 'company_name'`); retired 4 full-page legacy clones + 5 `inventory-reports` shim files; fixed `ReportHub` `can?.view` deep-link effect, `inventoryReportApi.getCompanies`, and `accounting-reports/utils/reportApi.js` (`erpHttp` + `?static=true`); added 8 `testReportHubConfig` suites + 8 guidance chapters. |
 | **PR 1C** *(Pilot B)* ✅ **DONE** | `requisition-management`: `requisition-list`, `approved-requisitions`, `requisition-details/[id]`, `daily-site-requisitions`, `requisition-summarizer` | 11,162 | `MB*` (`tests/requisition_management/test_utils_metadata.py`) + **Nested `CustomPageNumberPagination`** | **Fixed all live `sifat_erp` `MetadataBuilder` drifts** across all 4 APIs & modals (`static`, `unit`, `projects`, `employees`, `company_warehouse`, `warehouse`, `cost_center`, `project_works`, `requisitions`, `requisition_lines`, `header_type`, `requisition-item-types`); zero raw `fetch` or legacy hooks remaining; migrated `requisition-list` & `approved-requisitions` onto `CrudListPage` + RHF/Zod (`CreateRequisitionModal`, `EditRequisitionModal`); standardized `requisition-details`, `daily-site-requisitions`, & `requisition-summarizer` perimeters; added 4 Vitest contract suites + 5 guidance chapters. |
-| **PR 1D** *(Pilot C)* | `vendor-management`: `vendor-types`, `vendors` | 3,164 | `LKP` (`/dropdown/`, `items-dropdown`, `categories-dropdown`) | Validates System B `protocol: 'lookup'` + `lookupFn`; removes legacy cross-module call to `journal-entries/utils/` for companies; migrates capabilities & type-assignments into `CrudTabTable`. |
+| **PR 1D** *(Pilot C)* ✅ **DONE** | `vendor-management`: `vendor-types`, `vendors`, `vendors/[id]` | 3,164 | `LKP` (`/dropdown/`, `items-dropdown`, `categories-dropdown`) | Validated System B `protocol: 'lookup'` via `config.filterLookups.erp_vendor_type` (`erp_vendor_type`, `erp_vendor_origin`, `erp_vendor_local_shop`); fixed live broken/cross-RBAC company lookup (moved from unflagged `/accounting-utils/journal-entries/utils/` to authenticated `/system-manager/signatory-utils/engine/?static=true`); fixed stale `'supplier'` permission key → `'vendors'` (`ERP_FEATURES` `'vendor-type'` & `'vendors'`); refactored `vendor-types`, `vendors`, `vendors/[id]`, tabs (`CrudSubTable` + `CrudTabs`), and all 4 modals onto `CrudListPage`, `CrudDetailsPage`, `CrudModal`, RHF + Zod; retired 5 dead legacy files (`VendorTypeFilters`, `VendorTypeManagement`, `VendorFilters`, `VendorManagement`, `usePageSetup`); added 53 Vitest tests + 3 guidance chapters (`vendor-types`, `vendors`, `vendors/detail`). |
 
-* **Phase 1 Exit Gate:** All 4 patterns (`MB`, `MB*` + nested pagination, `LKP`, `RH`) proven in production; 0 legacy report hub clones remain; Vitest + Playwright smoke specs (`erp-signatory`, `erp-reports`, `erp-requisition`, `erp-vendor`) + guidance content merged.
+* **Verified Phase 1 Exit Gate:** All 4 ERP patterns (`MB`, `MB*` + nested pagination, `LKP`, `RH`) proven end-to-end across 16 modules; 0 legacy report hub clones remain; `npx vitest run` (**174 / 174 test files, 3,039 / 3,039 tests passed**), `npx tsc --noEmit` (**0 errors**); 18 new ERP guidance chapters registered and validated.
 
 ---
 

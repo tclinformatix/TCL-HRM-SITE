@@ -1,65 +1,89 @@
-'use client'
+'use client';
 
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import { useEffect } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CrudModal,
+  RHFTextInput,
+  RHFTextarea,
+  RHFSwitch,
+  subAnchor,
+} from '@/core';
+import {
+  VENDOR_TYPE_DEFAULTS,
+  vendorTypeSchema,
+  normalizeVendorTypePayload,
+} from '../config/form.config';
 
 const VendorTypeModal = ({
   show = false,
-  onHide = () => {},
-  onSubmit = () => {},
-  form,
-  setForm,
-  editing = false,
+  onHide,
+  record = null,
+  onSubmit,
   submitting = false,
-}) => (
-  <Modal show={show} onHide={onHide} centered>
-    <Form onSubmit={onSubmit}>
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16">{editing ? 'Edit Vendor Type' : 'Create Vendor Type'}</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <Row className="g-3">
-          <Col md={12}>
-            <Form.Label>
-              Name <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              value={form.name}
-              onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-              placeholder="E.G. Raw Material Supplier"
-              required
-            />
-          </Col>
-          <Col md={12}>
-            <Form.Label>Description</Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={2}
-              value={form.description}
-              onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-              placeholder="E.G. Supplies raw materials"
-            />
-          </Col>
-          <Col md={12}>
-            <Form.Check
-              type="switch"
-              label="Active"
-              checked={Boolean(form.is_active)}
-              onChange={(event) => setForm((current) => ({ ...current, is_active: event.target.checked }))}
-            />
-          </Col>
-        </Row>
-      </Modal.Body>
-      <Modal.Footer>
-        <AppButton variant="light" onClick={onHide} disabled={submitting}>
-          Cancel
-        </AppButton>
-        <AppButton variant="primary" type="submit" loading={submitting}>
-          {editing ? 'Save' : 'Create'}
-        </AppButton>
-      </Modal.Footer>
-    </Form>
-  </Modal>
-)
+  guideId,
+}) => {
+  const isEdit = Boolean(record);
 
-export default VendorTypeModal
+  const form = useForm({
+    resolver: zodResolver(vendorTypeSchema),
+    defaultValues: VENDOR_TYPE_DEFAULTS,
+  });
+
+  useEffect(() => {
+    if (!show) return;
+    if (record) {
+      form.reset({
+        name: record.name || '',
+        description: record.description || '',
+        is_active: record.is_active !== false,
+      });
+    } else {
+      form.reset(VENDOR_TYPE_DEFAULTS);
+    }
+  }, [show, record, form]);
+
+  const handleValidSubmit = (values) => {
+    onSubmit?.(normalizeVendorTypePayload(values), form);
+  };
+
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Vendor Type' : 'Create Vendor Type'}
+      size="md"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create Vendor Type'}
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <Col md={12} {...subAnchor(guideId, 'field.name')}>
+          <RHFTextInput
+            name="name"
+            label="Name"
+            placeholder="e.g. Raw Material Supplier"
+            required
+          />
+        </Col>
+        <Col md={12} {...subAnchor(guideId, 'field.description')}>
+          <RHFTextarea
+            name="description"
+            label="Description"
+            rows={2}
+            placeholder="e.g. Supplies raw materials"
+          />
+        </Col>
+        <Col md={12} {...subAnchor(guideId, 'field.is_active')}>
+          <RHFSwitch name="is_active" label="Active" />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
+
+export default VendorTypeModal;

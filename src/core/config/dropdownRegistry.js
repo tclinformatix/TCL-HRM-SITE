@@ -1020,6 +1020,40 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select PO Status...',
     filterPlaceholder: 'All PO',
   },
+
+  // ─── ERP Vendor Management Lookups (System B /dropdown/) ────────────────────
+  erp_vendor_type: {
+    protocol: 'lookup',
+    queryParamKey: 'type_code',
+    valueKey: 'code',
+    labelKey: (item) => item?.name || item?.code || '',
+    requiresCompany: true,
+    label: 'Vendor Type',
+    placeholder: 'Select Vendor Type...',
+    filterPlaceholder: 'All Vendor Types',
+  },
+  erp_vendor_origin: {
+    isStatic: true,
+    queryParamKey: 'is_foreign',
+    label: 'Origin',
+    placeholder: 'Select Origin...',
+    filterPlaceholder: 'All Origins',
+    options: [
+      { value: 'false', label: 'Local' },
+      { value: 'true', label: 'Foreign' },
+    ],
+  },
+  erp_vendor_local_shop: {
+    isStatic: true,
+    queryParamKey: 'is_local_shop',
+    label: 'Vendor Kind',
+    placeholder: 'Select Vendor Kind...',
+    filterPlaceholder: 'All Vendors',
+    options: [
+      { value: 'true', label: 'Local shops' },
+      { value: 'false', label: 'Full suppliers' },
+    ],
+  },
 };
 
 export function getDropdownConfig(type) {

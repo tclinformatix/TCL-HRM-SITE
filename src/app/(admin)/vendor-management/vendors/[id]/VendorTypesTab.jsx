@@ -1,91 +1,152 @@
-'use client'
+'use client';
 
-import { useState, useCallback, useMemo } from 'react'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import TypeAssignModal from '../modals/TypeAssignModal'
-import { useVendorTypeAssignmentTableConfig } from '../hooks/useVendorTypeAssignmentTableConfig'
-import { vendorApi } from '../utils/vendorApi'
+import { useCallback, useMemo, useState } from 'react';
+import {
+  ActionConfirmModal,
+  AppButton,
+  CrudSubTable,
+  showToast,
+  useModal,
+} from '@/core';
+import TypeAssignModal from '../modals/TypeAssignModal';
+import { useVendorTypeAssignmentTableConfig } from '../hooks/useVendorTypeAssignmentTableConfig';
+import { VENDOR_TYPES_TAB_CONFIG } from '../config/module.config';
+import { vendorCrudApi } from '../utils/vendorApi';
 
-const VendorTypesTab = ({ vendorId, companyId, assignments, can, onChanged }) => {
-  const [selected, setSelected] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
+const VendorTypesTab = ({
+  vendorId,
+  companyId = '',
+  assignments = [],
+  can = {},
+  onChanged,
+}) => {
+  const [selected, setSelected] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const assignModal = useModal()
-  const removeConfirm = useModal()
+  const assignModal = useModal();
+  const removeConfirm = useModal();
 
-  const onEdit = useCallback((record) => {
-    setSelected(record)
-    assignModal.show()
-  }, [assignModal])
+  const canManage = Boolean(can?.update);
 
-  const onDelete = useCallback((record) => {
-    setSelected(record)
-    removeConfirm.show()
-  }, [removeConfirm])
+  const handleEdit = useCallback(
+    (record) => {
+      setSelected(record);
+      assignModal.show();
+    },
+    [assignModal]
+  );
 
-  const onRemoveConfirm = async () => {
-    setSubmitting(true)
+  const handleDeleteRequest = useCallback(
+    (record) => {
+      setSelected(record);
+      removeConfirm.show();
+    },
+    [removeConfirm]
+  );
+
+  const handleRemoveConfirm = async () => {
+    if (!selected?.id) return;
+    setSubmitting(true);
     try {
-      await vendorApi.vendors.removeType(vendorId, companyId, selected.id)
-      showToast('Vendor type unassigned', 'success')
-      removeConfirm.hide()
-      onChanged?.()
+      await vendorCrudApi.removeType(vendorId, companyId, selected.id);
+      showToast('Vendor type unassigned', 'success');
+      removeConfirm.hide();
+      setSelected(null);
+      onChanged?.();
     } catch (err) {
-      showToast(err.message || 'Remove failed', 'danger')
+      showToast(err.message || 'Failed to remove vendor type', 'danger');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
-  const { columns, actions } = useVendorTypeAssignmentTableConfig({ can, onEdit, onDelete })
+  const { columns } = useVendorTypeAssignmentTableConfig();
 
-  const searchActions = useMemo(
-    () => (
-      <AppButton
-        variant="soft-primary"
-        icon="solar:add-circle-broken"
-        disabled={!can.canUpdate}
-        onClick={() => { setSelected(null); assignModal.show() }}
-      >
-        Assign Type
-      </AppButton>
-    ),
-    [can.canUpdate, assignModal],
-  )
+  const rowActions = useMemo(
+    () =>
+      canManage
+        ? [
+            {
+              key: 'edit',
+              label: 'Edit Attributes',
+              icon: 'solar:pen-2-broken',
+              variant: 'soft-warning',
+              onClick: handleEdit,
+            },
+            {
+              key: 'delete',
+              label: 'Unassign Type',
+              icon: 'solar:trash-bin-trash-broken',
+              variant: 'soft-danger',
+              onClick: handleDeleteRequest,
+            },
+          ]
+        : [],
+    [canManage, handleEdit, handleDeleteRequest]
+  );
+
+  const headerActions = useMemo(
+    () =>
+      canManage ? (
+        <AppButton
+          variant="soft-primary"
+          size="sm"
+          icon="solar:add-circle-broken"
+          onClick={() => {
+            setSelected(null);
+            assignModal.show();
+          }}
+        >
+          Assign Type
+        </AppButton>
+      ) : null,
+    [canManage, assignModal]
+  );
 
   return (
     <>
-      <SmartTableSection
+      <CrudSubTable
+        tableKey="vendor_type_assignments"
+        title="Assigned Vendor Types"
+        titleIcon={VENDOR_TYPES_TAB_CONFIG.icon}
         data={assignments}
         columns={columns}
-        actions={actions}
-        company={companyId || vendorId}
-        label="Vendor Types"
-        titleIcon="solar:tag-broken"
-        recordCount={assignments.length}
-        showSerial={false}
-        bordered
-        searchActions={searchActions}
-        emptyText="No vendor types assigned."
+        rowActions={rowActions}
+        headerActions={headerActions}
+        searchable={VENDOR_TYPES_TAB_CONFIG.searchable}
+        searchPlaceholder={VENDOR_TYPES_TAB_CONFIG.searchPlaceholder}
+        searchKeys={VENDOR_TYPES_TAB_CONFIG.searchKeys}
+        defaultPageSize={VENDOR_TYPES_TAB_CONFIG.defaultPageSize}
+        showIndex={false}
+        syncUrl={false}
+        colProps={false}
+        emptyText={VENDOR_TYPES_TAB_CONFIG.emptyText}
+        guideId="vendors/detail.types-table"
       />
 
       <TypeAssignModal
         show={assignModal.open}
-        onHide={assignModal.hide}
+        onHide={() => {
+          assignModal.hide();
+          setSelected(null);
+        }}
         vendorId={vendorId}
         companyId={companyId}
         assignment={selected}
-        onSaved={() => { assignModal.hide(); onChanged?.() }}
+        onSaved={() => {
+          assignModal.hide();
+          setSelected(null);
+          onChanged?.();
+        }}
       />
 
       <ActionConfirmModal
         show={removeConfirm.open}
-        onHide={removeConfirm.hide}
-        onConfirm={onRemoveConfirm}
+        onHide={() => {
+          removeConfirm.hide();
+          setSelected(null);
+        }}
+        onConfirm={handleRemoveConfirm}
         actionName="Unassign"
         variant="danger"
         icon="solar:close-circle-broken"
@@ -94,7 +155,7 @@ const VendorTypesTab = ({ vendorId, companyId, assignments, can, onChanged }) =>
         submitting={submitting}
       />
     </>
-  )
-}
+  );
+};
 
-export default VendorTypesTab
+export default VendorTypesTab;

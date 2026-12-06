@@ -1,115 +1,218 @@
-'use client'
+'use client';
 
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { DATA_TYPES } from '../../vendors/utils/helper'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { FormProvider, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  AppButton,
+  AppModal,
+  CrudSubTable,
+  IconifyIcon,
+  RHFCheckbox,
+  RHFSearchableDropdown,
+  RHFTextInput,
+  showToast,
+  subAnchor,
+} from '@/core';
+import { DATA_TYPES } from '../../vendors/utils/helper';
+import { vendorTypeApi } from '../../vendors/utils/vendorApi';
+import { useVendorTypeAttributeTableConfig } from '../hooks/useVendorTypeTableConfig';
+import {
+  VENDOR_TYPE_ATTRIBUTE_DEFAULTS,
+  vendorTypeAttributeSchema,
+  normalizeVendorTypeAttributePayload,
+} from '../config/form.config';
 
 const VendorTypeAttributesModal = ({
   show = false,
-  onHide = () => {},
-  vendorType,
-  company = '',
-  columns = [],
-  actions = [],
-  form,
-  setForm,
-  onSubmit = () => {},
-  submitting = false,
+  onHide,
+  vendorTypeId = null,
+  companyId = '',
+  canUpdate = false,
+  onChanged,
+  guideId = 'vendor-types.attributes',
 }) => {
-  const isSelectLike = ['SELECT', 'MULTISELECT'].includes(form.data_type)
+  const [vendorType, setVendorType] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(vendorTypeAttributeSchema),
+    defaultValues: VENDOR_TYPE_ATTRIBUTE_DEFAULTS,
+  });
+
+  const dataType = form.watch('data_type');
+  const isSelectLike = ['SELECT', 'MULTISELECT'].includes(dataType);
+
+  const loadDetail = useCallback(async () => {
+    if (!vendorTypeId || !companyId) return;
+    setLoading(true);
+    try {
+      const detail = await vendorTypeApi.getById(vendorTypeId, { company_id: companyId });
+      setVendorType(detail);
+    } catch (err) {
+      showToast(err.message || 'Failed to load vendor type attributes', 'danger');
+    } finally {
+      setLoading(false);
+    }
+  }, [vendorTypeId, companyId]);
+
+  useEffect(() => {
+    if (!show) return;
+    form.reset(VENDOR_TYPE_ATTRIBUTE_DEFAULTS);
+    loadDetail();
+  }, [show, loadDetail, form]);
+
+  const handleAddAttribute = async (values) => {
+    if (!vendorType?.id) return;
+    setSubmitting(true);
+    try {
+      await vendorTypeApi.upsertAttribute(
+        vendorType.id,
+        companyId,
+        normalizeVendorTypeAttributePayload(values)
+      );
+      showToast('Attribute saved', 'success');
+      form.reset(VENDOR_TYPE_ATTRIBUTE_DEFAULTS);
+      await loadDetail();
+      onChanged?.();
+    } catch (err) {
+      showToast(err.message || 'Failed to save attribute', 'danger');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteAttribute = useCallback(
+    async (attribute) => {
+      if (!vendorType?.id) return;
+      try {
+        await vendorTypeApi.deleteAttribute(vendorType.id, companyId, attribute.id);
+        showToast('Attribute deleted', 'success');
+        await loadDetail();
+        onChanged?.();
+      } catch (err) {
+        showToast(err.message || 'Failed to delete attribute', 'danger');
+      }
+    },
+    [vendorType?.id, companyId, loadDetail, onChanged]
+  );
+
+  const { columns } = useVendorTypeAttributeTableConfig();
+
+  const rowActions = useMemo(
+    () =>
+      canUpdate
+        ? [
+            {
+              key: 'delete',
+              label: 'Delete',
+              icon: 'solar:trash-bin-trash-broken',
+              variant: 'soft-danger',
+              onClick: handleDeleteAttribute,
+            },
+          ]
+        : [],
+    [canUpdate, handleDeleteAttribute]
+  );
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered>
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16">Attributes — {vendorType?.name}</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <SmartTableSection
-          data={vendorType?.attributes || []}
-          columns={columns}
-          actions={actions}
-          company={company}
-          showSerial={false}
-          hideSubHeader
-          emptyText="No attributes yet."
-        />
+    <AppModal
+      show={show}
+      onHide={onHide}
+      title={`Attributes — ${vendorType?.name || 'Vendor Type'}`}
+      size="lg"
+      showSubmit={false}
+      cancelLabel="Close"
+      loading={loading && !vendorType}
+      loadingMessage="Loading attributes..."
+      guideId={guideId}
+    >
+      <CrudSubTable
+        tableKey="vendor_type_attributes"
+        title="Defined Attributes"
+        titleIcon="solar:list-broken"
+        data={vendorType?.attributes || []}
+        columns={columns}
+        rowActions={rowActions}
+        showIndex={false}
+        pagination={false}
+        syncUrl={false}
+        colProps={false}
+        loading={loading}
+        emptyText="No attributes defined yet."
+        className="border shadow-none mb-3"
+      />
 
-        <Form onSubmit={onSubmit} className="border-top pt-3">
-          <Row className="g-2 align-items-end">
-            <Col md={3}>
-              <Form.Label className="fs-12">
-                Key <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                className="font-monospace"
-                value={form.key}
-                onChange={(event) => setForm((current) => ({ ...current, key: event.target.value }))}
-                placeholder="trade_license"
-                required
-              />
-            </Col>
-            <Col md={3}>
-              <Form.Label className="fs-12">
-                Label <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                value={form.label}
-                onChange={(event) => setForm((current) => ({ ...current, label: event.target.value }))}
-                required
-              />
-            </Col>
-            <Col md={2}>
-              <Form.Label className="fs-12">Type</Form.Label>
-              <Form.Select
-                value={form.data_type}
-                onChange={(event) => setForm((current) => ({ ...current, data_type: event.target.value }))}
+      {canUpdate && (
+        <FormProvider {...form}>
+          <Form
+            onSubmit={form.handleSubmit(handleAddAttribute, (errors) => {
+              const first = Object.values(errors)[0];
+              if (first?.message) showToast(first.message, 'danger');
+            })}
+            className="border-top pt-3"
+            noValidate
+          >
+            <Row className="g-2 align-items-start">
+              <Col md={3} {...subAnchor(guideId, 'field.key')}>
+                <RHFTextInput
+                  name="key"
+                  label="Key"
+                  placeholder="trade_license"
+                  className="font-monospace"
+                  required
+                />
+              </Col>
+              <Col md={3} {...subAnchor(guideId, 'field.label')}>
+                <RHFTextInput
+                  name="label"
+                  label="Label"
+                  placeholder="Trade License"
+                  required
+                />
+              </Col>
+              <Col md={2} {...subAnchor(guideId, 'field.data_type')}>
+                <RHFSearchableDropdown
+                  name="data_type"
+                  label="Type"
+                  options={DATA_TYPES}
+                  isClearable={false}
+                />
+              </Col>
+              <Col md={3} {...subAnchor(guideId, 'field.options')}>
+                <RHFTextInput
+                  name="options"
+                  label="Options (comma-separated)"
+                  placeholder={isSelectLike ? 'A, B, C' : '—'}
+                  disabled={!isSelectLike}
+                />
+              </Col>
+              <Col md={1} className="pt-4">
+                <RHFCheckbox name="is_required" label="Req" />
+              </Col>
+            </Row>
+            <div className="mt-2 text-end">
+              <AppButton
+                variant="primary"
+                type="submit"
+                icon="solar:add-circle-broken"
+                loading={submitting}
               >
-                {DATA_TYPES.map((dataType) => (
-                  <option key={dataType.value} value={dataType.value}>
-                    {dataType.label}
-                  </option>
-                ))}
-              </Form.Select>
-            </Col>
-            <Col md={3}>
-              <Form.Label className="fs-12">Options (comma-separated)</Form.Label>
-              <Form.Control
-                value={form.options}
-                onChange={(event) => setForm((current) => ({ ...current, options: event.target.value }))}
-                disabled={!isSelectLike}
-                placeholder={isSelectLike ? 'A, B, C' : '—'}
-              />
-            </Col>
-            <Col md={1}>
-              <Form.Check
-                className="mb-2"
-                label="Req"
-                checked={form.is_required}
-                onChange={(event) => setForm((current) => ({ ...current, is_required: event.target.checked }))}
-              />
-            </Col>
-          </Row>
-          <div className="mt-2 text-end">
-            <AppButton variant="primary" type="submit" icon="solar:add-circle-broken" loading={submitting}>
-              Add Attribute
-            </AppButton>
-          </div>
-        </Form>
+                Add Attribute
+              </AppButton>
+            </div>
+          </Form>
+        </FormProvider>
+      )}
 
-        <div className="mt-3 d-flex align-items-center gap-1 text-muted fs-12">
-          <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
-          These become the fields shown when this type is selected on a vendor.
-        </div>
-      </Modal.Body>
-      <Modal.Footer>
-        <AppButton variant="light" onClick={onHide}>
-          Close
-        </AppButton>
-      </Modal.Footer>
-    </Modal>
-  )
-}
+      <div className="mt-3 d-flex align-items-center gap-1 text-muted fs-12">
+        <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
+        These become the fields shown when this type is selected on a vendor.
+      </div>
+    </AppModal>
+  );
+};
 
-export default VendorTypeAttributesModal
+export default VendorTypeAttributesModal;

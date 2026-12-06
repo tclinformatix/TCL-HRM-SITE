@@ -1,69 +1,91 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import StatusBadge from '@/components/ui/StatusBadge'
-import { Badge } from 'react-bootstrap'
+import { useMemo } from 'react';
+import {
+  AppBadge,
+  makeCodeColumn,
+  makeStatusColumn,
+} from '@/core';
 
-/** Columns + icon actions for the per-type attribute schema list (in-modal). */
-export const useVendorTypeAttributeTableConfig = ({ can, onDelete }) => {
+/**
+ * Pure column schema for the per-type dynamic attribute list (rendered in CrudSubTable).
+ */
+export const useVendorTypeAttributeTableConfig = () => {
   const columns = useMemo(
     () => [
-      { key: 'key', label: 'Key', width: 150, render: (v) => <code>{v}</code> },
-      { key: 'label', label: 'Label', width: 150 },
-      { key: 'data_type', label: 'Type', width: 120, render: (v) => <span className="fs-12">{v}</span> },
+      {
+        key: 'key',
+        label: 'Key',
+        width: 150,
+        render: (v) => <code>{v}</code>,
+      },
+      {
+        key: 'label',
+        label: 'Label',
+        width: 160,
+      },
+      {
+        key: 'data_type',
+        label: 'Type',
+        width: 120,
+        render: (v) => <span className="fs-12 fw-medium">{v}</span>,
+      },
       {
         key: 'is_required',
         label: 'Required',
-        width: 90,
+        width: 95,
         align: 'center',
-        render: (v) => (v ? <Badge bg="soft-warning" className="text-warning">Required</Badge> : <span className="text-muted">—</span>),
+        render: (v) =>
+          v ? (
+            <AppBadge variant="warning" size="sm">
+              Required
+            </AppBadge>
+          ) : (
+            <span className="text-muted">—</span>
+          ),
       },
       {
         key: 'options',
         label: 'Options',
         whiteSpace: 'normal',
-        render: (v) => ((v || []).length ? <span className="fs-12">{v.join(', ')}</span> : <span className="text-muted">—</span>),
+        render: (v) =>
+          Array.isArray(v) && v.length > 0 ? (
+            <span className="fs-12">{v.join(', ')}</span>
+          ) : (
+            <span className="text-muted">—</span>
+          ),
       },
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.canUpdate,
-        onClick: (record) => onDelete(record),
-      },
-    ],
-    [can.canUpdate, onDelete],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
-
-export const useVendorTypeTableConfig = ({ can, onAttributes, onEdit, onDelete }) => {
+/**
+ * Pure column schema for the Vendor Types list (`CrudListPage`).
+ * Actions are declared on the page via `CrudListPage` so column hooks stay pure.
+ */
+export const useVendorTypeTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'code',
         label: 'Code',
         width: 170,
         copyable: true,
-        render: (value) => <span className="text-secondary font-monospace">{value}</span>,
-      },
+      }),
       {
         key: 'name',
         label: 'Name',
-        width: 200,
+        width: 220,
         underlineOnHover: true,
         render: (value, record) => (
           <div>
             <div className="fw-semibold text-dark">{value}</div>
-            {record.description && <div className="text-muted fs-12">{record.description}</div>}
+            {record.description && (
+              <div className="text-muted fs-12">{record.description}</div>
+            )}
           </div>
         ),
       },
@@ -73,64 +95,35 @@ export const useVendorTypeTableConfig = ({ can, onAttributes, onEdit, onDelete }
         width: 100,
         align: 'center',
         render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2 font-monospace fs-12 fw-semibold">
+          <AppBadge variant="secondary" size="sm" className="font-monospace">
             {value ?? 0}
-          </Badge>
+          </AppBadge>
         ),
       },
       {
         key: 'is_system',
         label: 'System',
-        width: 90,
+        width: 95,
         align: 'center',
-        render: (value) => (value ? <Badge bg="soft-info" className="text-info">System</Badge> : <span className="text-muted">—</span>),
+        render: (value) =>
+          value ? (
+            <AppBadge variant="info" size="sm">
+              System
+            </AppBadge>
+          ) : (
+            <span className="text-muted">—</span>
+          ),
       },
-      {
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         width: 100,
-        align: 'center',
-        render: (value) => <StatusBadge value={value} />,
-      },
+      }),
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'attributes',
-        label: 'Attributes',
-        icon: 'solar:list-broken',
-        variant: 'soft-info',
-        title: 'Manage attributes',
-        visible: () => can.canView,
-        onClick: (record) => onAttributes(record),
-      },
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: () => can.canUpdate,
-        onClick: (record) => onEdit(record),
-      },
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.canDelete,
-        // system types cannot be deleted (backend enforces this too)
-        disabled: (record) => record.is_system,
-        title: (record) => (record.is_system ? 'System types cannot be deleted' : 'Delete'),
-        onClick: (record) => onDelete(record),
-      },
-    ],
-    [can.canView, can.canUpdate, can.canDelete, onAttributes, onEdit, onDelete],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
-
-export default useVendorTypeTableConfig
+export default useVendorTypeTableConfig;

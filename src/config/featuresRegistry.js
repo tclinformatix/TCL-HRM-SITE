@@ -155,6 +155,10 @@ export const FEATURE_KEYS = {
   DAILY_SITE_REQUISITIONS: 'daily-site-requisitions',
   REQUISITION_SUMMARIZER: 'requisition-summarizer',
   TOP_SHEET: 'top-sheet',
+
+  // ─── Vendor Management Group (ERP) ──────────────────────────────────────────
+  VENDOR_TYPES: 'vendor-type',
+  VENDORS: 'vendors',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -1485,6 +1489,28 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     icon: 'solar:document-text-broken',
     keywords: ['top sheet', 'daily top sheet', 'summary header', 'requisition summarizer'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel_export'],
+  },
+
+  // ─── Vendor Management Group
+  [FEATURE_KEYS.VENDOR_TYPES]: {
+    key: FEATURE_KEYS.VENDOR_TYPES,
+    label: 'Vendor Types',
+    url: '/vendor-management/vendor-types',
+    category: 'Vendor Management',
+    parentKey: 'vendor-management',
+    icon: 'solar:tag-broken',
+    keywords: ['vendor types', 'supplier types', 'vendor categories', 'dynamic attributes', 'vendor schema'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.VENDORS]: {
+    key: FEATURE_KEYS.VENDORS,
+    label: 'Vendors',
+    url: '/vendor-management/vendors',
+    category: 'Vendor Management',
+    parentKey: 'vendor-management',
+    icon: 'solar:buildings-2-broken',
+    keywords: ['vendors', 'suppliers', 'local shops', 'vendor capabilities', 'vendor directory'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 });
 

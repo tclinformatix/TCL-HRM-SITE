@@ -1,120 +1,191 @@
-'use client'
+'use client';
 
-import { useState, useCallback } from 'react'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import CapabilityMetaModal from '../modals/CapabilityMetaModal'
-import { useVendorCapabilityTableConfig } from '../hooks/useVendorCapabilityTableConfig'
-import { vendorApi } from '../utils/vendorApi'
+import { useCallback, useMemo, useState } from 'react';
+import {
+  ActionConfirmModal,
+  AppButton,
+  CrudSubTable,
+  IconifyIcon,
+  showToast,
+  useModal,
+} from '@/core';
+import CapabilityMetaModal from '../modals/CapabilityMetaModal';
+import { useVendorCapabilityTableConfig } from '../hooks/useVendorCapabilityTableConfig';
+import { VENDOR_CAPABILITIES_TAB_CONFIG } from '../config/module.config';
+import { vendorCrudApi } from '../utils/vendorApi';
 
 /**
- * Capabilities are *tagged* from the vendor form; this tab is where their
- * sourcing metadata (price / lead time / preferred / notes) is maintained.
+ * Capabilities are tagged from `VendorModal`; this tab maintains each link's
+ * sourcing metadata (price, lead time, preferred supplier flag, notes).
  */
-const VendorCapabilitiesTab = ({ vendorId, companyId, capabilities, can, onChanged, onEditTags }) => {
-  const [selected, setSelected] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
+const VendorCapabilitiesTab = ({
+  vendorId,
+  companyId = '',
+  capabilities = [],
+  can = {},
+  onChanged,
+  onEditTags,
+}) => {
+  const [selected, setSelected] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const metaModal = useModal()
-  const removeConfirm = useModal()
+  const metaModal = useModal();
+  const removeConfirm = useModal();
 
-  const onEdit = useCallback((record) => {
-    setSelected(record)
-    metaModal.show()
-  }, [metaModal])
+  const canManage = Boolean(can?.update);
 
-  const onDelete = useCallback((record) => {
-    setSelected(record)
-    removeConfirm.show()
-  }, [removeConfirm])
+  const handleEdit = useCallback(
+    (record) => {
+      setSelected(record);
+      metaModal.show();
+    },
+    [metaModal]
+  );
 
-  const onTogglePreferred = useCallback(async (record) => {
+  const handleDeleteRequest = useCallback(
+    (record) => {
+      setSelected(record);
+      removeConfirm.show();
+    },
+    [removeConfirm]
+  );
+
+  const handleTogglePreferred = useCallback(
+    async (record) => {
+      try {
+        await vendorCrudApi.updateCapability(vendorId, companyId, {
+          capability_id: record.id,
+          capability_type: record.capability_type,
+          is_preferred: !record.is_preferred,
+        });
+        onChanged?.();
+      } catch (err) {
+        showToast(err.message || 'Update failed', 'danger');
+      }
+    },
+    [vendorId, companyId, onChanged]
+  );
+
+  const handleRemoveConfirm = async () => {
+    if (!selected?.id) return;
+    setSubmitting(true);
     try {
-      await vendorApi.vendors.updateCapability(vendorId, companyId, {
-        capability_id: record.id,
-        capability_type: record.capability_type,
-        is_preferred: !record.is_preferred,
-      })
-      onChanged?.()
+      await vendorCrudApi.removeCapability(vendorId, companyId, selected.id);
+      showToast('Capability removed', 'success');
+      removeConfirm.hide();
+      setSelected(null);
+      onChanged?.();
     } catch (err) {
-      showToast(err.message || 'Update failed', 'danger')
-    }
-  }, [vendorId, companyId, onChanged])
-
-  const onRemoveConfirm = async () => {
-    setSubmitting(true)
-    try {
-      await vendorApi.vendors.removeCapability(vendorId, companyId, selected.id)
-      showToast('Capability removed', 'success')
-      removeConfirm.hide()
-      onChanged?.()
-    } catch (err) {
-      showToast(err.message || 'Remove failed', 'danger')
+      showToast(err.message || 'Remove failed', 'danger');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
-  const { columns, actions } = useVendorCapabilityTableConfig({
-    can, onEdit, onDelete, onTogglePreferred,
-  })
+  const { columns } = useVendorCapabilityTableConfig({
+    canUpdate: canManage,
+    onTogglePreferred: handleTogglePreferred,
+  });
+
+  const rowActions = useMemo(
+    () =>
+      canManage
+        ? [
+            {
+              key: 'edit',
+              label: 'Edit',
+              icon: 'solar:pen-2-broken',
+              variant: 'soft-warning',
+              onClick: handleEdit,
+            },
+            {
+              key: 'delete',
+              label: 'Remove',
+              icon: 'solar:trash-bin-trash-broken',
+              variant: 'soft-danger',
+              onClick: handleDeleteRequest,
+            },
+          ]
+        : [],
+    [canManage, handleEdit, handleDeleteRequest]
+  );
+
+  const headerActions = useMemo(
+    () =>
+      canManage && onEditTags ? (
+        <AppButton
+          variant="soft-primary"
+          size="sm"
+          icon="solar:pen-2-broken"
+          onClick={onEditTags}
+        >
+          Edit Capabilities
+        </AppButton>
+      ) : null,
+    [canManage, onEditTags]
+  );
 
   return (
     <>
-      <div className="d-flex align-items-center gap-1 px-3 pt-2 text-muted fs-12">
+      <div className="d-flex align-items-center gap-1 mb-2 text-muted fs-12">
         <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
-        Add or remove what this vendor delivers from
-        <span
-          role="button"
-          className="text-primary fw-semibold text-decoration-underline"
-          onClick={onEditTags}
-        >
-          Edit Vendor
-        </span>
-        . Set price and lead time here.
-      </div>
-
-      <SmartTableSection
-        data={capabilities}
-        columns={columns}
-        actions={actions}
-        company={companyId || vendorId}
-        label="Vendor Capabilities"
-        titleIcon="solar:box-broken"
-        recordCount={capabilities.length}
-        showSerial={false}
-        bordered
-        searchActions={
-          <AppButton
-            variant="soft-primary"
-            size="sm"
-            icon="solar:pen-2-broken"
-            disabled={!can.canUpdate}
+        <span>Add or remove what this vendor delivers from</span>
+        {canManage && onEditTags ? (
+          <span
+            role="button"
+            className="text-primary fw-semibold text-decoration-underline"
             onClick={onEditTags}
           >
-            Edit Capabilities
-          </AppButton>
-        }
-        emptyText="Nothing tagged yet — tag items from Edit Vendor."
+            Edit Vendor
+          </span>
+        ) : (
+          <span className="fw-semibold">Edit Vendor</span>
+        )}
+        <span>. Set price and lead time here.</span>
+      </div>
+
+      <CrudSubTable
+        tableKey="vendor_capabilities"
+        title="Vendor Capabilities"
+        titleIcon={VENDOR_CAPABILITIES_TAB_CONFIG.icon}
+        data={capabilities}
+        columns={columns}
+        rowActions={rowActions}
+        headerActions={headerActions}
+        searchable={VENDOR_CAPABILITIES_TAB_CONFIG.searchable}
+        searchPlaceholder={VENDOR_CAPABILITIES_TAB_CONFIG.searchPlaceholder}
+        searchKeys={VENDOR_CAPABILITIES_TAB_CONFIG.searchKeys}
+        defaultPageSize={VENDOR_CAPABILITIES_TAB_CONFIG.defaultPageSize}
+        showIndex={false}
+        syncUrl={false}
+        colProps={false}
+        emptyText={VENDOR_CAPABILITIES_TAB_CONFIG.emptyText}
+        guideId="vendors/detail.capabilities-table"
       />
 
       <CapabilityMetaModal
         show={metaModal.open}
-        onHide={metaModal.hide}
+        onHide={() => {
+          metaModal.hide();
+          setSelected(null);
+        }}
         vendorId={vendorId}
         companyId={companyId}
         capability={selected}
-        onSaved={() => { metaModal.hide(); onChanged?.() }}
+        onSaved={() => {
+          metaModal.hide();
+          setSelected(null);
+          onChanged?.();
+        }}
       />
 
       <ActionConfirmModal
         show={removeConfirm.open}
-        onHide={removeConfirm.hide}
-        onConfirm={onRemoveConfirm}
+        onHide={() => {
+          removeConfirm.hide();
+          setSelected(null);
+        }}
+        onConfirm={handleRemoveConfirm}
         actionName="Remove"
         variant="danger"
         icon="solar:close-circle-broken"
@@ -123,7 +194,7 @@ const VendorCapabilitiesTab = ({ vendorId, companyId, capabilities, can, onChang
         submitting={submitting}
       />
     </>
-  )
-}
+  );
+};
 
-export default VendorCapabilitiesTab
+export default VendorCapabilitiesTab;
