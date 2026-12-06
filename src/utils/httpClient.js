@@ -1,4 +1,4 @@
-import BaseURL from '@/components/utils/BaseURL';
+import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
 
@@ -76,82 +76,75 @@ export const serializeParams = (params = {}) => {
 };
 
 /**
- * Core authenticated HTTP request dispatcher.
- * Prepends BaseURL, passes through authenticatedFetch (with silent token refresh),
- * and processes responses via handleApiError.
+ * Factory for an authenticated HTTP client bound to a backend service base URL.
+ * Uses `authenticatedFetch` (silent JWT refresh) and `handleApiError`.
+ *
+ * @param {string} baseUrl - Service base URL (e.g. BaseURL for HRM, ERP_BASE_URL for ERP)
  */
-const request = async (urlPath, options = {}) => {
-  const fullUrl = urlPath.startsWith('http') ? urlPath : `${BaseURL}${urlPath}`;
-  const response = await authenticatedFetch(fullUrl, options);
-  return handleApiError(response);
+export const createHttpClient = (baseUrl) => {
+  const resolveUrl = (urlPath) =>
+    urlPath.startsWith('http') ? urlPath : `${baseUrl}${urlPath}`;
+
+  const dispatch = async (urlPath, options = {}) => {
+    const response = await authenticatedFetch(resolveUrl(urlPath), options);
+    return handleApiError(response);
+  };
+
+  const withBody = (method) => (url, body, { params, headers = {} } = {}) => {
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+    const resolvedHeaders = isFormData
+      ? headers
+      : { 'Content-Type': 'application/json', ...headers };
+
+    return dispatch(`${url}${serializeParams(params)}`, {
+      method,
+      headers: resolvedHeaders,
+      body: isFormData ? body : JSON.stringify(body ?? {}),
+    });
+  };
+
+  return {
+    baseUrl,
+
+    get: (url, { params, headers } = {}) =>
+      dispatch(`${url}${serializeParams(params)}`, {
+        method: 'GET',
+        headers,
+      }),
+
+    post: withBody('POST'),
+    put: withBody('PUT'),
+    patch: withBody('PATCH'),
+
+    delete: (url, { params, headers } = {}) =>
+      dispatch(`${url}${serializeParams(params)}`, {
+        method: 'DELETE',
+        headers,
+      }),
+
+    /**
+     * Helper for file/blob downloads (PDF, Excel, CSV)
+     */
+    blob: async (url, { params, headers } = {}) => {
+      const response = await authenticatedFetch(
+        `${resolveUrl(url)}${serializeParams(params)}`,
+        {
+          method: 'GET',
+          headers,
+        }
+      );
+      if (!response.ok) {
+        await handleApiError(response);
+      }
+      return response.blob();
+    },
+  };
 };
 
-export const http = {
-  get: (url, { params, headers } = {}) =>
-    request(`${url}${serializeParams(params)}`, {
-      method: 'GET',
-      headers,
-    }),
+/** Default HRM HTTP client (targets BaseURL / port 8000). */
+export const http = createHttpClient(BaseURL);
 
-  post: (url, body, { params, headers = {} } = {}) => {
-    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
-    const resolvedHeaders = isFormData
-      ? headers
-      : { 'Content-Type': 'application/json', ...headers };
-
-    return request(`${url}${serializeParams(params)}`, {
-      method: 'POST',
-      headers: resolvedHeaders,
-      body: isFormData ? body : JSON.stringify(body ?? {}),
-    });
-  },
-
-  put: (url, body, { params, headers = {} } = {}) => {
-    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
-    const resolvedHeaders = isFormData
-      ? headers
-      : { 'Content-Type': 'application/json', ...headers };
-
-    return request(`${url}${serializeParams(params)}`, {
-      method: 'PUT',
-      headers: resolvedHeaders,
-      body: isFormData ? body : JSON.stringify(body ?? {}),
-    });
-  },
-
-  patch: (url, body, { params, headers = {} } = {}) => {
-    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
-    const resolvedHeaders = isFormData
-      ? headers
-      : { 'Content-Type': 'application/json', ...headers };
-
-    return request(`${url}${serializeParams(params)}`, {
-      method: 'PATCH',
-      headers: resolvedHeaders,
-      body: isFormData ? body : JSON.stringify(body ?? {}),
-    });
-  },
-
-  delete: (url, { params, headers } = {}) =>
-    request(`${url}${serializeParams(params)}`, {
-      method: 'DELETE',
-      headers,
-    }),
-
-  /**
-   * Helper for file/blob downloads (PDF, Excel, CSV)
-   */
-  blob: async (url, { params, headers } = {}) => {
-    const fullUrl = url.startsWith('http') ? url : `${BaseURL}${url}`;
-    const response = await authenticatedFetch(`${fullUrl}${serializeParams(params)}`, {
-      method: 'GET',
-      headers,
-    });
-    if (!response.ok) {
-      await handleApiError(response);
-    }
-    return response.blob();
-  },
-};
+/** ERP HTTP client (targets ERP_BASE_URL / port 4000). */
+export const erpHttp = createHttpClient(ERP_BASE_URL);
 
 export default http;

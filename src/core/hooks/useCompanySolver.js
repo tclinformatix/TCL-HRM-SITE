@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import useUrlFilter from './useUrlFilter';
+import { normalizeCompanies } from '../utils/normalizeErpData';
 
 /**
  * Resolves the active company ID from an explicit prop, URL params, or a company list.
@@ -119,10 +120,10 @@ export function useCompanySolver(arg1, arg2 = {}) {
 
   // 1. Local state
   const [companies, setCompanies] = useState(() =>
-    Array.isArray(propCompanies) ? propCompanies : []
+    propCompanies ? normalizeCompanies(propCompanies) : []
   );
   const [companyId, setCompanyId] = useState(() =>
-    resolveCompanyIdFromList(Array.isArray(propCompanies) ? propCompanies : [], '', {
+    resolveCompanyIdFromList(propCompanies ? normalizeCompanies(propCompanies) : [], '', {
       propCompanyId,
       urlId: searchParams?.get?.(urlKey) || searchParams?.get?.('company_id') || '',
       autoSelectSingle,
@@ -136,7 +137,7 @@ export function useCompanySolver(arg1, arg2 = {}) {
   // Sync prop companies if provided externally
   useEffect(() => {
     if (Array.isArray(propCompanies)) {
-      setCompanies(propCompanies);
+      setCompanies(normalizeCompanies(propCompanies));
     }
   }, [propCompanies]);
 
@@ -178,7 +179,7 @@ export function useCompanySolver(arg1, arg2 = {}) {
 
     // A. Pre-supplied companies list (e.g. from TanStack Query utils)
     if (Array.isArray(propCompanies)) {
-      applyResolvedFromList(propCompanies);
+      applyResolvedFromList(normalizeCompanies(propCompanies));
       return;
     }
 
@@ -190,8 +191,7 @@ export function useCompanySolver(arg1, arg2 = {}) {
       Promise.resolve(utilsApi({ static: 'true' }))
         .then((res) => {
           if (cancelled) return;
-          const raw = res?.companies || res?.data?.companies || (Array.isArray(res) ? res : []);
-          const list = Array.isArray(raw) ? raw : [];
+          const list = normalizeCompanies(res);
           setCompanies(list);
           applyResolvedFromList(list);
         })

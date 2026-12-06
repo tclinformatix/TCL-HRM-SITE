@@ -30,6 +30,7 @@ export function useRecordActions(options = {}) {
   const {
     modelName = 'Record',
     basePath,
+    rowKey,
     selectedCompany,
     urlCompanyKey = 'company',
     deleteApiFn,
@@ -58,11 +59,20 @@ export function useRecordActions(options = {}) {
   const onDeleteSuccessRef = useRef(onDeleteSuccess)
   onDeleteSuccessRef.current = onDeleteSuccess
 
+  const getRowId = useCallback(
+    (rec) => {
+      if (rec === undefined || rec === null) return undefined
+      if (typeof rec !== 'object') return rec
+      return (rowKey ? rec[rowKey] : undefined) ?? rec.id ?? rec.pk
+    },
+    [rowKey]
+  )
+
   const handleConfirmDelete = useCallback(async () => {
     if (!selectedRecord || !deleteApiFnRef.current) return
     setDeleteSubmitting(true)
     try {
-      await deleteApiFnRef.current(selectedRecord.id)
+      await deleteApiFnRef.current(getRowId(selectedRecord))
       showToast(successMessage, 'success')
       const deletedRecord = selectedRecord
       deleteConfirmModal.hide()
@@ -73,15 +83,16 @@ export function useRecordActions(options = {}) {
     } finally {
       setDeleteSubmitting(false)
     }
-  }, [selectedRecord, successMessage, errorMessage])
+  }, [selectedRecord, getRowId, successMessage, errorMessage])
 
   const openHistory = useCallback((record) => {
     const candidate = record !== undefined && record !== null ? record : optionsRecord
     if (candidate !== undefined && candidate !== null) {
       let normalizedRecord = candidate
       if (typeof candidate === 'object') {
-        if (!candidate.id && candidate.pk) {
-          normalizedRecord = { ...candidate, id: candidate.pk }
+        const resolvedId = getRowId(candidate)
+        if (!candidate.id && resolvedId !== undefined) {
+          normalizedRecord = { ...candidate, id: resolvedId }
         }
       } else {
         normalizedRecord = { id: candidate, pk: candidate }
@@ -89,15 +100,16 @@ export function useRecordActions(options = {}) {
       setSelectedRecord(normalizedRecord)
     }
     recordHistoryModal.show()
-  }, [recordHistoryModal, optionsRecord])
+  }, [recordHistoryModal, optionsRecord, getRowId])
 
   const openDelete = useCallback((record) => {
     const candidate = record !== undefined && record !== null ? record : optionsRecord
     if (candidate !== undefined && candidate !== null) {
       let normalizedRecord = candidate
       if (typeof candidate === 'object') {
-        if (!candidate.id && candidate.pk) {
-          normalizedRecord = { ...candidate, id: candidate.pk }
+        const resolvedId = getRowId(candidate)
+        if (!candidate.id && resolvedId !== undefined) {
+          normalizedRecord = { ...candidate, id: resolvedId }
         }
       } else {
         normalizedRecord = { id: candidate, pk: candidate }
@@ -105,7 +117,7 @@ export function useRecordActions(options = {}) {
       setSelectedRecord(normalizedRecord)
     }
     deleteConfirmModal.show()
-  }, [deleteConfirmModal, optionsRecord])
+  }, [deleteConfirmModal, optionsRecord, getRowId])
 
   const closeHistory = useCallback(() => {
     recordHistoryModal.hide()
@@ -119,8 +131,8 @@ export function useRecordActions(options = {}) {
 
   // Generic navigation handler to detail pages
   const handleView = useCallback((row) => {
-    if (!row || (!row.id && !row.pk) || !basePath) return
-    const rowId = row.id || row.pk
+    const rowId = getRowId(row)
+    if (!row || !rowId || !basePath) return
     const companyQuery = selectedCompany
       ? `?${urlCompanyKey}=${selectedCompany}`
       : ''
@@ -128,7 +140,7 @@ export function useRecordActions(options = {}) {
       NProgress?.start?.();
     } catch (_) {}
     router.push(`${basePath}/${rowId}${companyQuery}`)
-  }, [router, basePath, selectedCompany, urlCompanyKey])
+  }, [router, basePath, selectedCompany, urlCompanyKey, getRowId])
 
   return {
     selectedRecord,

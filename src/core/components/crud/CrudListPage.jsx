@@ -201,6 +201,13 @@ export default function CrudListPage({
     err?.message ||
     fallback;
 
+  const rowKey = config?.rowKey;
+  const companyParamKey = config?.companyParamKey || 'company_id';
+  const getRecordId = useCallback(
+    (rec) => (rowKey ? rec?.[rowKey] : undefined) ?? rec?.id ?? rec?.pk,
+    [rowKey]
+  );
+
   const hasDetailsPage =
     config?.hasDetailsPage !== false &&
     config?.isNavigation !== false &&
@@ -230,7 +237,11 @@ export default function CrudListPage({
       if (moduleQueryKey) {
         queryClient.invalidateQueries({ queryKey: [moduleQueryKey] });
       }
-      const newId = res?.id || res?.data?.id || res?.pk;
+      const newId =
+        (rowKey ? res?.[rowKey] ?? res?.data?.[rowKey] : undefined) ??
+        res?.id ??
+        res?.data?.id ??
+        res?.pk;
       if (newId && hasDetailsPage) {
         setRedirectMeta({
           title: `Opening ${config.modelName || 'Record'} Details`,
@@ -240,7 +251,7 @@ export default function CrudListPage({
         try {
           NProgress?.start?.();
         } catch (_) {}
-        const companyQuery = crud?.company ? `?company_id=${crud.company}` : '';
+        const companyQuery = crud?.company ? `?${companyParamKey}=${crud.company}` : '';
         router.push(`${config.basePath}/${newId}${companyQuery}`);
       } else {
         crud.refetch();
@@ -286,7 +297,7 @@ export default function CrudListPage({
       if (typeof crud?.api?.update !== 'function') {
         throw new Error('API update method is not defined on crud.api');
       }
-      const id = explicitId || editingRecord?.id || editingRecord?.pk || payload?.id || payload?.pk;
+      const id = explicitId || getRecordId(editingRecord) || getRecordId(payload);
       await crud.api.update(id, payload);
       showToast(`${config.modelName || 'Record'} updated successfully.`, 'success');
       editModal.hide();
@@ -325,7 +336,7 @@ export default function CrudListPage({
   // Details navigation handler with redirect overlay feedback
   const handleViewNavigation = useCallback(
     (row, e) => {
-      const rowId = row?.id || row?.pk;
+      const rowId = getRecordId(row);
       if (hasDetailsPage && rowId) {
         setRedirectMeta({
           title: `Opening ${config.modelName || 'Record'} Details`,
@@ -344,12 +355,12 @@ export default function CrudListPage({
         return crud.handleView(row);
       }
     },
-    [hasDetailsPage, config.modelName, propOnRowClick, crud]
+    [hasDetailsPage, config.modelName, propOnRowClick, crud, getRecordId]
   );
 
   const handleViewAction = useCallback(
     (row) => {
-      const rowId = row?.id || row?.pk;
+      const rowId = getRecordId(row);
       if (hasDetailsPage && rowId) {
         setRedirectMeta({
           title: `Opening ${config.modelName || 'Record'} Details`,
@@ -371,7 +382,7 @@ export default function CrudListPage({
         return crud.handleView(row);
       }
     },
-    [hasDetailsPage, config.modelName, propOnView, crud]
+    [hasDetailsPage, config.modelName, propOnView, crud, getRecordId]
   );
 
   const tableProps = {
@@ -529,7 +540,7 @@ export default function CrudListPage({
             setEditingRecord(null);
           }}
           record={editingRecord}
-          recordId={editingRecord?.id ?? editingRecord?.pk}
+          recordId={getRecordId(editingRecord)}
           onSubmit={handleEdit}
           submitting={submitting}
           guideId={config?.formGuideId || (resolvedGuideId ? `${resolvedGuideId}.edit` : undefined)}

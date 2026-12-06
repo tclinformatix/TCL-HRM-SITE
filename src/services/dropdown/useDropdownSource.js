@@ -25,27 +25,77 @@ function getUtilsApiScope(utilsApi) {
 /**
  * Cached, reactive dropdown data hook powered by TanStack Query.
  *
- * @param {string} type - Key from DROPDOWN_REGISTRY (e.g. 'employee', 'status', 'location')
+ * Supports both:
+ * - `protocol: 'flag'` (default) — HRM & ERP `MetadataBuilder` `/utils/` endpoints
+ *   (`?static=true` or `?<apiKey>=true&<companyParamKey>=X&<searchParam>=Q&<pageParam>=N`).
+ * - `protocol: 'lookup'` — ERP System B dedicated `/lookups/<entity>/` and `/dropdown/`
+ *   endpoints via `lookupFn` (`{ [companyParamKey]: X, search, page }`).
+ *
+ * @param {string} type - Key from DROPDOWN_REGISTRY (e.g. 'employee', 'status', 'company')
  * @param {object} options
- * @param {Function} options.utilsApi - The module's utils fetching function (e.g. resignationApi.getUtils)
- * @param {string|number} [options.companyId] - Active company ID
- * @param {Record<string, any>} [options.dependencies] - Dependent values (e.g. { locationId: '12' })
- * @param {string} [options.search] - Server search term
- * @param {boolean} [options.enabled] - Manual toggle to enable/disable query
- * @param {Array} [options.options] - Pre-supplied static options (bypasses fetching if provided)
  */
 export function useDropdownSource(type, {
   utilsApi,
+  lookupFn,
+  protocol: protocolOverride,
   companyId,
+  companyParamKey: companyParamKeyOverride,
   dependencies = {},
+  extraParams,
   search = '',
   enabled = true,
   options: directOptions = null,
   requiresCompany: requiresCompanyOverride,
+  // Per-call MetadataBuilder / registry overrides
+  apiKey: apiKeyOverride,
+  responseKey: responseKeyOverride,
+  searchParam: searchParamOverride,
+  pageParam: pageParamOverride,
+  valueKey: valueKeyOverride,
+  labelKey: labelKeyOverride,
+  isStatic: isStaticOverride,
+  optionalDependencies: optionalDependenciesOverride,
+  requiredDependencies: requiredDependenciesOverride,
 } = {}) {
-  const config = useMemo(() => getDropdownConfig(type) || {}, [type]);
+  const baseConfig = useMemo(() => getDropdownConfig(type) || {}, [type]);
 
-  const isStatic = Boolean(config.isStatic);
+  const config = useMemo(() => {
+    const merged = { ...baseConfig };
+    if (apiKeyOverride !== undefined) merged.apiKey = apiKeyOverride;
+    if (responseKeyOverride !== undefined) merged.responseKey = responseKeyOverride;
+    if (searchParamOverride !== undefined) merged.searchParam = searchParamOverride;
+    if (pageParamOverride !== undefined) merged.pageParam = pageParamOverride;
+    if (valueKeyOverride !== undefined) merged.valueKey = valueKeyOverride;
+    if (labelKeyOverride !== undefined) merged.labelKey = labelKeyOverride;
+    if (isStaticOverride !== undefined) merged.isStatic = isStaticOverride;
+    if (optionalDependenciesOverride !== undefined) {
+      merged.optionalDependencies = optionalDependenciesOverride;
+    }
+    if (requiredDependenciesOverride !== undefined) {
+      merged.requiredDependencies = requiredDependenciesOverride;
+    }
+    return merged;
+  }, [
+    baseConfig,
+    apiKeyOverride,
+    responseKeyOverride,
+    searchParamOverride,
+    pageParamOverride,
+    valueKeyOverride,
+    labelKeyOverride,
+    isStaticOverride,
+    optionalDependenciesOverride,
+    requiredDependenciesOverride,
+  ]);
+
+  const protocol =
+    protocolOverride ||
+    (typeof lookupFn === 'function' ? 'lookup' : config.protocol || 'flag');
+  const isLookupProtocol = protocol === 'lookup';
+  const effectiveFetcher = isLookupProtocol ? lookupFn || utilsApi : utilsApi;
+  const companyParamKey = companyParamKeyOverride || config.companyParamKey || 'company_id';
+
+  const isStatic = !isLookupProtocol && Boolean(config.isStatic);
   const requiresCompany =
     requiresCompanyOverride !== undefined
       ? Boolean(requiresCompanyOverride)
@@ -55,7 +105,7 @@ export function useDropdownSource(type, {
   const effectiveDirectOptions = directOptions || config.options;
   const hasDirectOptions = Array.isArray(effectiveDirectOptions) && effectiveDirectOptions.length > 0;
 
-  // Block fetching until any declared requiredDependencies (e.g. payrollRunId) are populated
+  // Block fetching until any declared requiredDependencies (e.g. payrollRunId, project_code) are populated
   const hasMissingRequiredDependency = useMemo(() => {
     const reqs = config.requiredDependencies;
     if (!Array.isArray(reqs) || reqs.length === 0) return false;
@@ -69,9 +119,42 @@ export function useDropdownSource(type, {
   const queryEnabled = Boolean(
     enabled &&
     !hasDirectOptions &&
-    typeof utilsApi === 'function' &&
+    typeof effectiveFetcher === 'function' &&
     (!requiresCompany || Boolean(companyId)) &&
     !hasMissingRequiredDependency
+  );
+
+  const attachDependencies = useCallback(
+    (targetParams) => {
+      if (!dependencies || typeof dependencies !== 'object') return;
+      if (config.optionalDependencies) {
+        Object.entries(config.optionalDependencies).forEach(([depKey, paramKey]) => {
+          const val = dependencies[depKey];
+          if (val !== undefined && val !== null && val !== '') {
+            targetParams[paramKey] = val;
+          }
+        });
+      } else {
+        Object.entries(dependencies).forEach(([depKey, val]) => {
+          if (val !== undefined && val !== null && val !== '') {
+            targetParams[depKey] = val;
+          }
+        });
+      }
+    },
+    [config.optionalDependencies, dependencies]
+  );
+
+  const attachExtraParams = useCallback(
+    (targetParams) => {
+      if (!extraParams || typeof extraParams !== 'object') return;
+      Object.entries(extraParams).forEach(([k, val]) => {
+        if (val !== undefined && val !== null && val !== '') {
+          targetParams[k] = val;
+        }
+      });
+    },
+    [extraParams]
   );
 
   // Prepare query parameters
@@ -83,45 +166,80 @@ export function useDropdownSource(type, {
     }
 
     const params = {};
-    if (config.apiKey) {
+    if (!isLookupProtocol && config.apiKey) {
       params[config.apiKey] = 'true';
     }
     if (companyId) {
-      params.company_id = companyId;
-    }
-    if (config.searchParam && search?.trim()) {
-      params[config.searchParam] = search.trim();
+      params[companyParamKey] = companyId;
     }
 
-    // Attach optional dependencies (e.g., locationId -> location_id)
-    if (config.optionalDependencies && dependencies) {
-      Object.entries(config.optionalDependencies).forEach(([depKey, apiKey]) => {
-        const val = dependencies[depKey];
-        if (val !== undefined && val !== null && val !== '') {
-          params[apiKey] = val;
-        }
-      });
+    const activeSearchParam = isLookupProtocol
+      ? config.searchParam || 'search'
+      : config.searchParam || (config.apiKey ? `${config.apiKey}_search` : undefined);
+    if (activeSearchParam && search?.trim()) {
+      params[activeSearchParam] = search.trim();
     }
+
+    attachDependencies(params);
+    attachExtraParams(params);
 
     return params;
-  }, [queryEnabled, isStatic, config, companyId, search, dependencies]);
+  }, [
+    queryEnabled,
+    isStatic,
+    isLookupProtocol,
+    config.apiKey,
+    config.searchParam,
+    companyId,
+    companyParamKey,
+    search,
+    attachDependencies,
+    attachExtraParams,
+  ]);
 
-  const apiScope = useMemo(() => getUtilsApiScope(utilsApi), [utilsApi]);
+  const apiScope = useMemo(() => getUtilsApiScope(effectiveFetcher), [effectiveFetcher]);
 
-  // Construct stable TanStack Query cache key scoped by utilsApi
+  // Construct stable TanStack Query cache key scoped by fetcher & protocol
   const queryKey = useMemo(() => {
     if (isStatic) {
       return ['utils', 'static', apiScope, config.responseKey || type];
+    }
+    if (isLookupProtocol) {
+      return [
+        'lookup',
+        apiScope,
+        type,
+        companyParamKey,
+        companyId || 'no-company',
+        dependencies,
+        extraParams || null,
+        search || '',
+      ];
     }
     return [
       'utils',
       apiScope,
       type,
+      config.apiKey || '',
+      companyParamKey,
       companyId || 'no-company',
       dependencies,
+      extraParams || null,
       search || '',
     ];
-  }, [isStatic, apiScope, config.responseKey, type, companyId, dependencies, search]);
+  }, [
+    isStatic,
+    isLookupProtocol,
+    apiScope,
+    config.responseKey,
+    config.apiKey,
+    type,
+    companyParamKey,
+    companyId,
+    dependencies,
+    extraParams,
+    search,
+  ]);
 
   const {
     data: rawData,
@@ -132,8 +250,8 @@ export function useDropdownSource(type, {
   } = useQuery({
     queryKey,
     queryFn: async () => {
-      if (!queryParams || !utilsApi) return null;
-      return utilsApi(queryParams);
+      if (!queryParams || !effectiveFetcher) return null;
+      return effectiveFetcher(queryParams);
     },
     enabled: queryEnabled,
     staleTime: isStatic ? Infinity : 60 * 1000,
@@ -198,7 +316,7 @@ export function useDropdownSource(type, {
   // Pagination fetcher function compatible with UniversalSearchableDropdown
   const fetchOptions = useCallback(
     async (searchTerm, page, currentNextUrl) => {
-      if (!utilsApi) {
+      if (!effectiveFetcher) {
         return { results: [], next: null, hasMore: false };
       }
 
@@ -211,20 +329,14 @@ export function useDropdownSource(type, {
       }
 
       const params = {};
-      if (config.apiKey) {
+      if (!isLookupProtocol && config.apiKey) {
         params[config.apiKey] = 'true';
       }
       if (companyId) {
-        params.company_id = companyId;
+        params[companyParamKey] = companyId;
       }
-      if (config.optionalDependencies && dependencies) {
-        Object.entries(config.optionalDependencies).forEach(([depKey, apiKey]) => {
-          const val = dependencies[depKey];
-          if (val !== undefined && val !== null && val !== '') {
-            params[apiKey] = val;
-          }
-        });
-      }
+      attachDependencies(params);
+      attachExtraParams(params);
 
       // If currentNextUrl is provided as a valid URL string, extract query parameters to preserve exact backend pagination
       const hasValidNextUrl = typeof currentNextUrl === 'string' && currentNextUrl.trim().length > 0;
@@ -237,18 +349,27 @@ export function useDropdownSource(type, {
         } catch (_) { }
       }
 
-      const searchParamKey = config.searchParam || (config.apiKey ? `${config.apiKey}_search` : 'search');
+      const searchParamKey = isLookupProtocol
+        ? config.searchParam || 'search'
+        : config.searchParam || (config.apiKey ? `${config.apiKey}_search` : 'search');
       if (searchTerm && searchParamKey) {
         params[searchParamKey] = searchTerm.trim();
       }
 
-      const pageParamKey = config.pageParam || (config.apiKey ? `${config.apiKey}s_page` : 'page');
+      // Smart default page param: MetadataBuilder plural keys (e.g. 'categories') use '<key>_page',
+      // while HRM singular keys (e.g. 'employee') keep '<key>s_page'.
+      const defaultFlagPageParam = config.apiKey
+        ? (config.apiKey.endsWith('s') ? `${config.apiKey}_page` : `${config.apiKey}s_page`)
+        : 'page';
+      const pageParamKey = isLookupProtocol
+        ? config.pageParam || 'page'
+        : config.pageParam || defaultFlagPageParam;
       if (page && pageParamKey && (!hasValidNextUrl || !params[pageParamKey])) {
         params[pageParamKey] = page;
       }
 
       try {
-        const res = await utilsApi(params);
+        const res = await effectiveFetcher(params);
         const parsedResults = parseDropdownOptions(res, config);
         const resTarget = (config.responseKey && res?.[config.responseKey]) || res;
         const newNext = resTarget?.next || res?.next || null;
@@ -290,7 +411,19 @@ export function useDropdownSource(type, {
         };
       }
     },
-    [utilsApi, isStatic, config, companyId, dependencies, type, formattedOptions, totalCount]
+    [
+      effectiveFetcher,
+      isStatic,
+      isLookupProtocol,
+      config,
+      companyId,
+      companyParamKey,
+      attachDependencies,
+      attachExtraParams,
+      type,
+      formattedOptions,
+      totalCount,
+    ]
   );
 
   return {
@@ -299,7 +432,7 @@ export function useDropdownSource(type, {
     hasMore,
     nextUrl,
     totalCount,
-    fetchOptions: (!isStatic && !hasDirectOptions && typeof utilsApi === 'function') ? fetchOptions : null,
+    fetchOptions: (!isStatic && !hasDirectOptions && typeof effectiveFetcher === 'function') ? fetchOptions : null,
     isLoading: queryEnabled ? queryLoading : false,
     isFetching,
     error,

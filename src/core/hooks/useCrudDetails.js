@@ -54,8 +54,23 @@ export function useCrudDetails({
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  // 1. Resolve Record ID
-  const id = recordId !== undefined ? recordId : params?.id;
+  // 1. Resolve Record ID (explicit recordId -> config.idParam -> params.id -> params.pk -> single dynamic route param)
+  const explicitIdParam = config?.idParam || dConfig?.idParam;
+  const id = useMemo(() => {
+    if (recordId !== undefined) return recordId;
+    if (explicitIdParam && params?.[explicitIdParam] !== undefined) {
+      return params[explicitIdParam];
+    }
+    if (params?.id !== undefined) return params.id;
+    if (params?.pk !== undefined) return params.pk;
+    if (params && typeof params === 'object') {
+      const dynamicValues = Object.values(params).filter(
+        (val) => val !== undefined && val !== null && val !== ''
+      );
+      if (dynamicValues.length === 1) return dynamicValues[0];
+    }
+    return undefined;
+  }, [recordId, explicitIdParam, params]);
 
   // 2. Declarative RBAC Permissions (Details Page)
   const detailsActions = config?.detailsPermissions || config?.actions;
@@ -196,6 +211,13 @@ export function useCrudDetails({
       'finalize',
       'markAsPaid',
       'mark_as_paid',
+      // Canonical ERP document lifecycle verbs
+      'post',
+      'release',
+      'resubmit',
+      'reopen',
+      'revise',
+      'archive',
     ];
 
     workflowActions.forEach((act) => {

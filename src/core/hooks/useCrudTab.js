@@ -8,6 +8,7 @@ import { useModal } from './useModalView';
 import { useRecordActions } from './useRecordActions';
 import { useSubTableState } from './useSubTableState';
 import { showToast } from '../utils/toast';
+import { normalizePaginatedResponse } from '../utils/normalizeErpData';
 
 /**
  * Universal Tab Sub-Module Hook: useCrudTab
@@ -43,6 +44,8 @@ export function useCrudTab(config, api, options = {}) {
 
   // 1. Parent Context & Keys
   const parentKey = config?.parentKey || 'header_id';
+  const companyParamKey = config?.companyParamKey || 'company_id';
+  const rowKey = config?.rowKey;
   const headerPk = parentRecord?.id ?? parentRecord?.pk;
   const companyId =
     parentRecord?.company_id ??
@@ -163,7 +166,7 @@ export function useCrudTab(config, api, options = {}) {
         page: subTableState.currentPage,
         page_size: subTableState.pageSize,
         ...(subTableState.searchText ? { search: subTableState.searchText } : {}),
-        ...(companyId ? { company_id: companyId } : {}),
+        ...(companyId ? { [companyParamKey]: companyId } : {}),
         ...extraFilters,
       };
       return api.get(params);
@@ -172,20 +175,17 @@ export function useCrudTab(config, api, options = {}) {
     ...queryOptions,
   });
 
-  // 5. Normalized Records & Counts
-  const records = useMemo(() => {
-    const list =
-      rawData?.results ??
-      rawData?.data?.results ??
-      (Array.isArray(rawData) ? rawData : rawData?.data);
-    return Array.isArray(list) ? list : [];
-  }, [rawData]);
-
-  const totalRecords =
-    rawData?.count ??
-    rawData?.data?.count ??
-    rawData?.total ??
-    records.length;
+  // 5. Normalized Records & Counts (supports both flat DRF & nested ERP pagination envelopes)
+  const normalizedTabPage = useMemo(
+    () =>
+      normalizePaginatedResponse(rawData, {
+        page: subTableState.currentPage,
+        pageSize: subTableState.pageSize,
+      }),
+    [rawData, subTableState.currentPage, subTableState.pageSize]
+  );
+  const records = normalizedTabPage.results;
+  const totalRecords = normalizedTabPage.count;
 
   // 6. Modals Management
   const createModal = useModal();
@@ -198,6 +198,7 @@ export function useCrudTab(config, api, options = {}) {
   // Record Actions (Delete confirmation & Row History)
   const recordActions = useRecordActions({
     modelName: config?.modelName || 'Record',
+    rowKey,
     deleteApiFn: api?.delete,
     historyApiFn: api?.getHistory,
     onDeleteSuccess: async () => {
@@ -234,7 +235,7 @@ export function useCrudTab(config, api, options = {}) {
     if (!api?.update || !selectedRecord) return;
     setSubmitting(true);
     try {
-      const targetId = selectedRecord.id ?? selectedRecord.pk;
+      const targetId = (rowKey ? selectedRecord[rowKey] : undefined) ?? selectedRecord.id ?? selectedRecord.pk;
       await api.update(targetId, payload);
       showToast(`${config?.modelName || 'Record'} updated successfully.`, 'success');
       editModal.hide();

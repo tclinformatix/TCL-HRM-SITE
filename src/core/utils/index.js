@@ -2,6 +2,7 @@ export { default as zodResolver, zodResolver as namedZodResolver } from './zodRe
 export { applyServerErrors } from './applyServerErrors';
 export { showToast } from './toast';
 export { createCrudApi } from './createCrudApi';
+export { normalizeCompanies, normalizePaginatedResponse } from './normalizeErpData';
 export {
   toRequiredId,
   toRequiredNumber,
@@ -12,7 +13,14 @@ export {
   zOptionalNumber,
   zNonNegativeNumber,
 } from './zodHelpers';
-export { normalizeParams, DEFAULT_PARAM_KEY_MAP, serializeParams } from '@/utils/httpClient';
+export {
+  http,
+  erpHttp,
+  createHttpClient,
+  normalizeParams,
+  DEFAULT_PARAM_KEY_MAP,
+  serializeParams,
+} from '@/utils/httpClient';
 
 // Core Presentation Formatters & Download Helpers
 export {

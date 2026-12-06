@@ -32,7 +32,9 @@ const BaseURL = followPageHost(
 
 export default BaseURL;
 
-export const ERP_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_ERP_API_URL || process.env.BACKEND_ERP_API_URL || 'http://192.168.11.93:4000'; 
+export const ERP_BASE_URL = followPageHost(
+  process.env.NEXT_PUBLIC_BACKEND_ERP_API_URL || process.env.BACKEND_ERP_API_URL || 'http://192.168.11.93:4000',
+);
 
 // Nexora AI is a separate microservice on its own port, deployed and scaled
 // independently, so the browser has to be told where to find it. A pinned

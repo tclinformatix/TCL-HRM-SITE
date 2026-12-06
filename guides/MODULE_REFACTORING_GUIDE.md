@@ -151,25 +151,28 @@ All refactored code must import core elements exclusively from `@/core`:
 | **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
 | **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter`, `useLastWorkingDay` |
 | **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `EmployeeCell`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton`, `UniversalSearchableDropdown`, `guideAnchor` |
-| **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay`, `resolvePropertyPath` |
+| **Utilities & Toast** | `http`, `erpHttp`, `createHttpClient`, `createCrudApi`, `normalizeParams`, `normalizeCompanies`, `normalizePaginatedResponse`, `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay`, `resolvePropertyPath` |
 | **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS`, `FEATURE_KEYS`, `FEATURES` |
 
 ### 3.3 Global Filter & Dropdown Registry (`src/core/config/dropdownRegistry.js`)
 Configures all standard filter controls (dropdowns and date pickers) across the ERP:
 * **Static lookups:** `status`, `year`, `fiscal_year`, `is_active`, `industry_type`, `resignation_reason`, `termination_type`, etc.
-* **Dynamic endpoints:** `company` (`/api/company/`), `employee` (`/api/employee/`), `department`, `designation`, `mess_fooding`, `leave_policy`.
+* **Dynamic endpoints:** `company` (resolves `company_name || name || label` for both ERP and HRM), `employee`, `department`, `designation`, `mess_fooding`, `leave_policy`, plus per-call `MetadataBuilder` overrides (`apiKey`, `responseKey`, `searchParam`, `pageParam`, `valueKey`, `labelKey`, `companyParamKey`, `extraParams`) and System B `protocol: 'lookup'` + `lookupFn` support in `useDropdownSource` / `GlobalDropdown` / `RHFDropdown`.
 * **Standard Date Filters (Globalized):** `start_date`, `end_date`, `date_from`, `date_to`, `from_date`, `to_date`, `bonus_date_from`, `bonus_date_to`. Declaratively adding these keys into `filterKeys` automatically renders `UniversalDatePicker` in `CrudFilterPanel` with cross-date constraints (`min`/`max`), company gating, and active filter badges without requiring manual `extraFilters` in `page.jsx`.
-* **Utility helpers:** `parseDropdownOptions(data)`, `smartHumanizeLabel(str)`, `getDropdownConfig(type)`.
+* **Utility helpers:** `parseDropdownOptions(data)` (supports paginated `{ results }`, System B `{ data }`, and defensive 2D object-array unwrapping), `smartHumanizeLabel(str)`, `getDropdownConfig(type)`.
 
-### 3.4 HTTP Client & Token Manager (`src/utils/httpClient.js`)
-* `http.get(url, { params })`, `http.post(url, data)`, `http.put(url, data)`, `http.patch(url, data)`, `http.delete(url)`.
-* Automatic silent JWT refresh and centralized error bubbling.
+### 3.4 Dual-Backend HTTP Client & Bulk Routing (`src/utils/httpClient.js`, `src/components/bulk/bulkUploadApi.js`)
+* `createHttpClient(baseUrl)`: Factory exporting **`http`** (HRM `BaseURL` port 8000) and **`erpHttp`** (ERP `ERP_BASE_URL` port 4000) — both re-exported from `@/core` with `.get`, `.post`, `.put`, `.patch`, `.delete`, `.blob`, automatic silent JWT refresh (`authenticatedFetch`), and centralized error bubbling.
+* `createCrudApi(basePath, { client, service, companyParamKey, ... })`: Supports `{ client: erpHttp }` or `{ service: 'erp' }` and `companyParamKey` (`'company_id'`, `'company'`, `'company_uuid'`).
+* `ERP_PATH_PREFIXES` in `bulkUploadApi.js` routes all 17 ERP prefixes (including `/api/customer-management`, `/api/sales`, `/api/production`, `/api/asset-management`, `/api/system-manager`, `/api/supplier-management`) to `ERP_BASE_URL`.
+* `normalizeCompanies(res)` and `normalizePaginatedResponse(data)` in `src/core/utils/normalizeErpData.js` normalize HRM flat DRF and ERP nested `pagination` / System B `/lookups/companies/` envelopes across `useCrudList`, `useCrudTab`, and `useCompanySolver`.
 
 ### 3.5 Action & Permission Constants (`src/core/constants/index.js`)
-* `PERMISSIONS`: `VIEW`, `CREATE`, `UPDATE`, `DELETE`, `AUDIT_VIEW`, `AUDIT_VIEW_MODEL`, `SUBMIT`, `APPROVE`, `REJECT`, `CANCEL`, `REVERSE`, `EXPORT`, `EXCEL_EXPORT`, `DISBURSE`, `PUBLISH`, `MARK_AS_PAID`, `FINALIZE`, `BULK_UPLOAD`, `BULK_UPLOAD_EXCEL`, `BULK_UPLOAD_CSV`, `BULK_UPLOAD_JSON`, `BULK_SUBMIT`.
+* `PERMISSIONS`: `VIEW`, `CREATE`, `UPDATE`, `DELETE`, `AUDIT_VIEW`, `AUDIT_VIEW_MODEL`, `SUBMIT`, `APPROVE`, `REJECT`, `CANCEL`, `REVERSE`, `EXPORT`, `EXCEL_EXPORT`, `DISBURSE`, `PUBLISH`, `MARK_AS_PAID`, `FINALIZE`, `POST`, `RELEASE`, `RESUBMIT`, `REOPEN`, `REVISE`, `ARCHIVE`, `BULK_UPLOAD`, `BULK_UPLOAD_EXCEL`, `BULK_UPLOAD_CSV`, `BULK_UPLOAD_JSON`, `BULK_SUBMIT`.
 * `HEADER_ACTIONS`: `CREATE`, `BULK_UPLOAD`, `BULK_SUBMIT`, `EXPORT`, `EXCEL_EXPORT`, `MODEL_HISTORY`.
 * `LIST_ACTIONS`: `VIEW`, `EDIT`, `DELETE`, `HISTORY`, `CLONE`.
-* `DETAILS_ACTIONS`: `EDIT`, `DELETE`, `SUBMIT`, `FINALIZE`, `CANCEL`, `APPROVE`, `REJECT`, `REVERSE`, `HISTORY`.
+* `DETAILS_ACTIONS`: `EDIT`, `DELETE`, `SUBMIT`, `FINALIZE`, `POST`, `RELEASE`, `RESUBMIT`, `CANCEL`, `APPROVE`, `REJECT`, `REVERSE`, `REOPEN`, `REVISE`, `ARCHIVE`, `HISTORY`.
+* **ERP Testing Kit (`src/__tests__/testKit/`):** `testCrudApi(api, { basePath, client, updateMethod, methods })` and `testReportHubConfig(config, reportApi, { isHrm, sampleSlug })`.
 
 ---
 
@@ -290,7 +293,9 @@ The master dropdown component connected to `DROPDOWN_REGISTRY`. Automatically re
   * `type`: Registry key (e.g. `'company'`, `'employee'`, `'status'`, `'resignation_reason'`).
   * `companyId`: Current company ID for tenant-filtered dropdowns.
   * `resetFieldsOnChange`: Array of field names to clear when this value changes (e.g. `['employee']`).
-  * `utilsApi`: Module API function returning `/utils/` payload.
+  * `utilsApi`: Module API function returning `/utils/` payload (`MetadataBuilder` / HRM `?static=true` + `?<flag>=true`).
+  * `protocol` & `lookupFn`: Set `protocol="lookup"` with a dedicated `lookupFn` for ERP System B `/lookups/<entity>/` or `/dropdown/` endpoints.
+  * `companyParamKey`, `extraParams`, `apiKey`, `responseKey`, `searchParam`, `pageParam`, `valueKey`, `labelKey`: Optional per-field overrides for ERP `MetadataBuilder` endpoints with plural keys, `pk` primary keys, or `?project=<code>` scoping.
   * `onValueChange`: Optional callback `(val, opt) => ...`.
 * **Dynamic Pagination:** Automatically computes total items and remaining count on the infinite pagination button: `Load More (X remaining)...`.
 

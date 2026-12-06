@@ -165,7 +165,6 @@ export default function CrudFilterPanel({
             value={company}
             onChange={(e) => onCompanyChange?.(e.target.value)}
             valueKey="id"
-            labelKey="name"
             placeholder="Select Company"
           />
         </Col>
@@ -271,7 +270,10 @@ export default function CrudFilterPanel({
             <GlobalDropdown
               type={typeKey}
               utilsApi={utilsApi}
+              lookupFn={config?.filterLookups?.[typeKey]}
+              protocol={config?.filterLookups?.[typeKey] ? 'lookup' : config?.utilsMode}
               companyId={company}
+              companyParamKey={config?.companyParamKey}
               dependencies={resolvedDependencies}
               value={currentValue}
               onChange={(newVal, opt) => {

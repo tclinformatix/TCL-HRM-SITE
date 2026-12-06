@@ -48,6 +48,12 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.PERMISSIONS.CREATE).toBe('create');
     expect(CoreExports.PERMISSIONS.UPDATE).toBe('update');
     expect(CoreExports.PERMISSIONS.DELETE).toBe('delete');
+    expect(CoreExports.PERMISSIONS.POST).toBe('post');
+    expect(CoreExports.PERMISSIONS.RELEASE).toBe('release');
+    expect(CoreExports.PERMISSIONS.RESUBMIT).toBe('resubmit');
+    expect(CoreExports.PERMISSIONS.REOPEN).toBe('reopen');
+    expect(CoreExports.PERMISSIONS.REVISE).toBe('revise');
+    expect(CoreExports.PERMISSIONS.ARCHIVE).toBe('archive');
     expect(CoreExports.PERMISSIONS.BULK_UPLOAD).toBe('bulk_upload');
 
     expect(CoreExports.HEADER_ACTIONS).toBeDefined();
@@ -63,6 +69,12 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.DETAILS_ACTIONS.EDIT).toBe('edit');
     expect(CoreExports.DETAILS_ACTIONS.DELETE).toBe('delete');
     expect(CoreExports.DETAILS_ACTIONS.SUBMIT).toBe('submit');
+    expect(CoreExports.DETAILS_ACTIONS.POST).toBe('post');
+    expect(CoreExports.DETAILS_ACTIONS.RELEASE).toBe('release');
+    expect(CoreExports.DETAILS_ACTIONS.RESUBMIT).toBe('resubmit');
+    expect(CoreExports.DETAILS_ACTIONS.REOPEN).toBe('reopen');
+    expect(CoreExports.DETAILS_ACTIONS.REVISE).toBe('revise');
+    expect(CoreExports.DETAILS_ACTIONS.ARCHIVE).toBe('archive');
 
     expect(CoreExports.ACTIONS).toBeDefined();
     expect(CoreExports.ACTIONS.PERMISSIONS).toBe(CoreExports.PERMISSIONS);
@@ -93,6 +105,11 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.showToast).toBeDefined();
     expect(CoreExports.zodResolver).toBeDefined();
     expect(CoreExports.createCrudApi).toBeDefined();
+    expect(CoreExports.http).toBeDefined();
+    expect(CoreExports.erpHttp).toBeDefined();
+    expect(CoreExports.createHttpClient).toBeDefined();
+    expect(CoreExports.normalizeCompanies).toBeDefined();
+    expect(CoreExports.normalizePaginatedResponse).toBeDefined();
     expect(CoreExports.zRequiredId).toBeDefined();
     expect(CoreExports.zOptionalId).toBeDefined();
     expect(CoreExports.zRequiredNumber).toBeDefined();

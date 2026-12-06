@@ -101,20 +101,24 @@ export default function RHFCompanyField({
     }
   }, [hasMultipleCompanies, isEdit]);
 
-  // 3. Resolve display company name in Edit mode
+  // 3. Resolve display company name in Edit mode (supports both ERP company_name and HRM name)
   const resolvedCompanyName = useMemo(() => {
     if (propCompanyName) return propCompanyName;
     if (record) {
       return (
+        record?.company_details?.company_name ||
         record?.company_details?.name ||
         record?.company_name ||
+        (typeof record?.company === 'object'
+          ? record.company?.company_name || record.company?.name || record.company?.label
+          : '') ||
         (record?.company ? `Company #${record.company}` : '')
       );
     }
     const formVal = form?.getValues?.(name);
     if (formVal && Array.isArray(companies)) {
       const match = companies.find((c) => String(c.id) === String(formVal));
-      if (match) return match.name || match.company_name;
+      if (match) return match.company_name || match.name || match.label;
     }
     return '';
   }, [propCompanyName, record, form, name, companies]);

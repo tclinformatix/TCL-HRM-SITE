@@ -98,7 +98,9 @@ export default function DetailsHeader({
     isHrm !== undefined ? isHrm : Boolean(config?.isHrm ?? record?.is_hrm ?? true);
   const resolvedSignatoryObjectId =
     signatoryObjectId ||
-    (resolvedIsHrm ? resolvedSignatoryDetails?.task_object_id : null) ||
+    (resolvedIsHrm
+      ? resolvedSignatoryDetails?.task_object_id
+      : (record?.boq_budget_latest_version_pk || resolvedSignatoryDetails?.task_object_id)) ||
     record?.id ||
     record?.pk;
   const resolvedSignatoryTaskId =
@@ -112,7 +114,10 @@ export default function DetailsHeader({
   const resolvedSignatoryStatus =
     signatoryStatus || record?.status_display || record?.status || '';
   const resolvedTaskType =
-    taskType || (resolvedIsHrm ? resolvedSignatoryDetails?.task_type : undefined);
+    taskType ||
+    (resolvedIsHrm
+      ? resolvedSignatoryDetails?.task_type
+      : (resolvedSignatoryDetails?.task_type_id ?? resolvedSignatoryDetails?.task_type));
 
   const hasSignatories = showSignatory && hasSignatoryData(resolvedSignatoryDetails);
 

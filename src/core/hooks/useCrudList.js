@@ -8,7 +8,7 @@ import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useUrlFilter from './useUrlFilter';
 import { useRecordActions } from './useRecordActions';
 import { getDropdownConfig } from '../config/dropdownRegistry';
-import { showToast } from '../utils';
+import { showToast, normalizeCompanies, normalizePaginatedResponse } from '../utils';
 
 /**
  * Universal Hook for CRUD Listing Pages.
@@ -32,6 +32,8 @@ export function useCrudList(config, api, options = {}) {
   const queryClient = useQueryClient();
 
   const defaultPageSize = options.defaultPageSize || config?.defaultPageSize || 20;
+  const companyParamKey = options.companyParamKey || config?.companyParamKey || 'company_id';
+  const rowKey = options.rowKey || config?.rowKey;
   const requireCompany =
     options.requireCompany !== undefined
       ? Boolean(options.requireCompany)
@@ -64,7 +66,7 @@ export function useCrudList(config, api, options = {}) {
     if (!requireCompany) return [];
     if (typeof api?.getUtils === 'function') {
       const res = await api.getUtils({ static: 'true' }).catch(() => null);
-      return res?.companies || [];
+      return normalizeCompanies(res);
     }
     return [];
   });
@@ -104,7 +106,7 @@ export function useCrudList(config, api, options = {}) {
     queryKey: [config.queryKey, 'list', company, pageNo, pageSize, searchText, filterValues],
     queryFn: () => {
       const fetchParams = {
-        ...(requireCompany && company ? { company_id: company } : {}),
+        ...(requireCompany && company ? { [companyParamKey]: company } : {}),
         page: pageNo,
         page_size: pageSize,
         search: searchText,
@@ -117,12 +119,13 @@ export function useCrudList(config, api, options = {}) {
     staleTime: 30 * 1000,
   });
 
-  const records = listData?.results || (Array.isArray(listData) ? listData : []);
-  const totalRecords = listData?.count ?? records.length;
-  const totalPages = listData?.total_pages ?? Math.max(1, Math.ceil(totalRecords / pageSize));
-  const currentPage = listData?.current_page ?? pageNo;
-  const previousPage = listData?.previous ?? (currentPage > 1 ? currentPage - 1 : null);
-  const nextPage = listData?.next ?? (currentPage < totalPages ? currentPage + 1 : null);
+  const normalizedPage = normalizePaginatedResponse(listData, { page: pageNo, pageSize });
+  const records = normalizedPage.results;
+  const totalRecords = normalizedPage.count;
+  const totalPages = normalizedPage.totalPages;
+  const currentPage = normalizedPage.currentPage;
+  const previousPage = normalizedPage.previous;
+  const nextPage = normalizedPage.next;
 
   const pagination = useMemo(
     () => ({
@@ -226,8 +229,9 @@ export function useCrudList(config, api, options = {}) {
   const defaultRecordActions = useRecordActions({
     modelName: config?.modelName || 'Record',
     basePath: config?.basePath,
+    rowKey,
     selectedCompany: requireCompany ? company : undefined,
-    urlCompanyKey: 'company_id',
+    urlCompanyKey: companyParamKey,
     deleteApiFn: api?.delete,
     historyApiFn: api?.getHistory,
     modelHistoryApiFn: api?.getModelHistory,
@@ -284,7 +288,7 @@ export function useCrudList(config, api, options = {}) {
 
   const getRowUrl = useCallback(
     (record) => {
-      const rowId = record?.id || record?.pk;
+      const rowId = (rowKey ? record?.[rowKey] : undefined) ?? record?.id ?? record?.pk;
       if (
         config?.hasDetailsPage === false ||
         config?.isNavigation === false ||
@@ -294,10 +298,10 @@ export function useCrudList(config, api, options = {}) {
         return null;
       }
       const cleanBasePath = config.basePath.replace(/\/$/, '');
-      const companyQuery = requireCompany && company ? `?company_id=${company}` : '';
+      const companyQuery = requireCompany && company ? `?${companyParamKey}=${company}` : '';
       return `${cleanBasePath}/${rowId}${companyQuery}`;
     },
-    [config?.hasDetailsPage, config?.isNavigation, config?.basePath, requireCompany, company]
+    [rowKey, config?.hasDetailsPage, config?.isNavigation, config?.basePath, requireCompany, company, companyParamKey]
   );
 
   const getActions = useCallback(
@@ -345,7 +349,7 @@ export function useCrudList(config, api, options = {}) {
       setExportFormat(format);
       try {
         const params = {
-          ...(requireCompany && company ? { company_id: company } : {}),
+          ...(requireCompany && company ? { [companyParamKey]: company } : {}),
           ...(filterValues || {}),
           search: searchText || '',
         };

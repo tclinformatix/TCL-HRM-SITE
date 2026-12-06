@@ -32,6 +32,25 @@ describe('Bulk Upload Routing (HRM vs ERP Dual-Backend)', () => {
 
       const projUrl = resolveBulkBaseUrl('/api/project-management/projects/bulk');
       expect(projUrl).toBe(ERP_BASE_URL);
+
+      const customerUrl = resolveBulkBaseUrl('/api/customer-management/customers/bulk');
+      expect(customerUrl).toBe(ERP_BASE_URL);
+      expect(isErpPath('/api/customer-management/customers/bulk')).toBe(true);
+
+      const salesUrl = resolveBulkBaseUrl('/api/sales/quotations/bulk');
+      expect(salesUrl).toBe(ERP_BASE_URL);
+
+      const prodUrl = resolveBulkBaseUrl('/api/production/bom/bulk');
+      expect(prodUrl).toBe(ERP_BASE_URL);
+
+      const assetUrl = resolveBulkBaseUrl('/api/asset-management/asset/bulk');
+      expect(assetUrl).toBe(ERP_BASE_URL);
+
+      const sysUrl = resolveBulkBaseUrl('/api/system-manager/signatory/bulk');
+      expect(sysUrl).toBe(ERP_BASE_URL);
+
+      const supplierUrl = resolveBulkBaseUrl('/api/supplier-management/vendors/bulk');
+      expect(supplierUrl).toBe(ERP_BASE_URL);
     });
 
     it('honors explicitly passed string baseUrl', () => {

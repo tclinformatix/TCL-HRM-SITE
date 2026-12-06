@@ -28,7 +28,7 @@ export const DROPDOWN_REGISTRY = {
     isStatic: true,
     responseKey: 'companies',
     valueKey: 'id',
-    labelKey: 'name',
+    labelKey: (c) => c?.company_name || c?.name || c?.label || '',
     label: 'Company',
     placeholder: 'Select Company...',
     queryParamKey: 'company_id',
@@ -1027,9 +1027,26 @@ export function parseDropdownOptions(rawData, config = {}) {
     data = rawData[config.responseKey.slice(0, -1)];
   }
 
-  // 2. If it's a paginated wrapper ({ results: [...], count: ... }), unwrap .results
-  if (data && typeof data === 'object' && Array.isArray(data.results)) {
-    data = data.results;
+  // 2. Unwrap paginated wrapper ({ results: [...] }) or System B /dropdown/ wrapper ({ data: [...] })
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    if (Array.isArray(data.results)) {
+      data = data.results;
+    } else if (Array.isArray(data.data)) {
+      data = data.data;
+    } else if (data.data && typeof data.data === 'object' && Array.isArray(data.data.results)) {
+      data = data.data.results;
+    }
+  }
+
+  // 2b. Defensively unwrap legacy 2D object arrays (e.g. companies: [[{ id, company_name }]]),
+  // while leaving Django 2-tuple choices ([['DRAFT', 'Draft'], ...]) untouched.
+  if (
+    Array.isArray(data) &&
+    data.length === 1 &&
+    Array.isArray(data[0]) &&
+    (data[0].length === 0 || (typeof data[0][0] === 'object' && data[0][0] !== null && !Array.isArray(data[0][0])))
+  ) {
+    data = data[0];
   }
 
   // 3. If it's a key-value dictionary (e.g. { draft: "Draft", approved: "Approved" } or { increment: "INCREMENT" })
@@ -1054,7 +1071,7 @@ export function parseDropdownOptions(rawData, config = {}) {
       } else if (item && typeof item === 'object' && item[valueKey] !== undefined) {
         value = item[valueKey];
       } else if (item && typeof item === 'object') {
-        value = item.value ?? item.id ?? '';
+        value = item.value ?? item.id ?? item.pk ?? '';
       } else {
         value = item;
       }
@@ -1067,7 +1084,7 @@ export function parseDropdownOptions(rawData, config = {}) {
       } else if (item && typeof item === 'object' && item[labelKey] !== undefined) {
         label = item[labelKey];
       } else if (item && typeof item === 'object') {
-        label = item.label ?? item.name ?? item.title ?? String(value);
+        label = item.label ?? item.company_name ?? item.name ?? item.title ?? String(value);
       } else {
         label = String(item ?? value);
       }

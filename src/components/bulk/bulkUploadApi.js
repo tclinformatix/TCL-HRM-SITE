@@ -19,15 +19,19 @@ import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { downloadBlobResponse } from '@/utils/downloadBlob'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
-const jsonHeaders = () => ({
-  Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-  'Content-Type': 'application/json',
-})
+const jsonHeaders = () => {
+  const token = secureTokenManager.getToken('access_token')
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    'Content-Type': 'application/json',
+  }
+}
 
 /** Multipart: no Content-Type, so the browser supplies the boundary. */
-const authOnlyHeaders = () => ({
-  Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-})
+const authOnlyHeaders = () => {
+  const token = secureTokenManager.getToken('access_token')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
 
 const handleApiError = async (response) => {
   if (!response.ok) {
@@ -74,6 +78,12 @@ export const ERP_PATH_PREFIXES = [
   '/api/project-management',
   '/api/accounting',
   '/api/vendor-management',
+  '/api/supplier-management',
+  '/api/customer-management',
+  '/api/sales',
+  '/api/production',
+  '/api/asset-management',
+  '/api/system-manager',
   '/api/planning-forecasting',
   '/api/pos',
   '/api/budget',

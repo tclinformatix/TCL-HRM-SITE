@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { normalizeParams, serializeParams, http } from '@/utils/httpClient';
-import { normalizeParams as coreNormalizeParams } from '@/core';
+import { normalizeParams, serializeParams, http, erpHttp, createHttpClient } from '@/utils/httpClient';
+import {
+  normalizeParams as coreNormalizeParams,
+  http as coreHttp,
+  erpHttp as coreErpHttp,
+  createHttpClient as coreCreateHttpClient,
+  createCrudApi,
+} from '@/core';
 import * as secureTokenManager from '@/utils/secureTokenManager';
 
 describe('httpClient: normalizeParams', () => {
@@ -152,5 +158,95 @@ describe('httpClient: request methods', () => {
       expect.objectContaining({ method: 'DELETE' })
     );
     expect(res).toBeNull();
+  });
+});
+
+describe('httpClient: dual-backend erpHttp & createHttpClient', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('re-exports http, erpHttp, and createHttpClient from @/core', () => {
+    expect(coreHttp).toBe(http);
+    expect(coreErpHttp).toBe(erpHttp);
+    expect(coreCreateHttpClient).toBe(createHttpClient);
+  });
+
+  it('erpHttp targets ERP_BASE_URL (http://erp.test) while http targets HRM BaseURL (http://hrm.test)', async () => {
+    const fetchSpy = vi.spyOn(secureTokenManager, 'authenticatedFetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ results: [] }),
+      headers: new Headers({ 'content-type': 'application/json' }),
+    });
+
+    await erpHttp.get('/api/inventory-management/item/fetch-items/', { params: { page: 1 } });
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      'http://erp.test/api/inventory-management/item/fetch-items/?page=1',
+      expect.objectContaining({ method: 'GET' })
+    );
+
+    await http.get('/api/employee/fetch/', { params: { page: 1 } });
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      'http://hrm.test/api/employee/fetch/?page=1',
+      expect.objectContaining({ method: 'GET' })
+    );
+  });
+
+  it('erpHttp.blob targets ERP_BASE_URL and returns Blob', async () => {
+    const fakeBlob = new Blob(['pdf'], { type: 'application/pdf' });
+    const fetchSpy = vi.spyOn(secureTokenManager, 'authenticatedFetch').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      blob: async () => fakeBlob,
+      headers: new Headers({ 'content-type': 'application/pdf' }),
+    });
+
+    const blob = await erpHttp.blob('/api/procurement/po/1/pdf/', { params: { preview: 1 } });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://erp.test/api/procurement/po/1/pdf/?preview=1',
+      expect.objectContaining({ method: 'GET' })
+    );
+    expect(blob).toBe(fakeBlob);
+  });
+
+  it('createCrudApi supports client: erpHttp and companyParamKey overrides', async () => {
+    const erpGetSpy = vi.spyOn(erpHttp, 'get').mockResolvedValue({ results: [], count: 0 });
+    const hrmGetSpy = vi.spyOn(http, 'get');
+
+    const salesOrderApi = createCrudApi('/api/sales/sales-orders', {
+      client: erpHttp,
+      companyParamKey: 'company',
+      listPath: '/list/',
+      detailPath: '/detail/',
+    });
+
+    await salesOrderApi.get({ companyId: 'comp-uuid-1', page: 2 });
+    expect(erpGetSpy).toHaveBeenCalledWith('/api/sales/sales-orders/list/', {
+      params: { company: 'comp-uuid-1', page: 2 },
+    });
+    expect(hrmGetSpy).not.toHaveBeenCalled();
+
+    await salesOrderApi.getUtils({ static: 'true' });
+    expect(erpGetSpy).toHaveBeenCalledWith('/api/sales/sales-orders/utils/', {
+      params: { static: 'true' },
+    });
+  });
+
+  it('createCrudApi supports service: "erp" shorthand', async () => {
+    const erpPostSpy = vi.spyOn(erpHttp, 'post').mockResolvedValueOnce({ id: 'new-1' });
+
+    const uomApi = createCrudApi('/api/inventory-management/uom', {
+      service: 'erp',
+      createPath: '/create-uom/',
+    });
+
+    await uomApi.create({ name: 'Kilogram', symbol: 'kg' });
+    expect(erpPostSpy).toHaveBeenCalledWith('/api/inventory-management/uom/create-uom/', {
+      name: 'Kilogram',
+      symbol: 'kg',
+    });
   });
 });

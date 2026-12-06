@@ -1,17 +1,21 @@
-import { http, normalizeParams } from '@/utils/httpClient';
+import { http, erpHttp, normalizeParams } from '@/utils/httpClient';
 
 /**
  * Creates a standardized CRUD API client backed by `httpClient` (`authenticatedFetch`).
- * Handles parameter normalization (`companyId` -> `company_id`, `pageSize` -> `page_size`,
+ * Supports both HRM (`http`, default) and ERP (`client: erpHttp` or `service: 'erp'`).
+ * Handles parameter normalization (`companyId` -> `companyParamKey`, `pageSize` -> `page_size`,
  * `startDate` -> `start_date`, empty-string stripping), positional/object `.get()` signatures,
  * nested `filters`, and configurable endpoint suffixes.
  *
- * @param {string} basePath - API base route (e.g. '/api/service_payroll/loan')
+ * @param {string} basePath - API base route (e.g. '/api/service_payroll/loan' or '/api/inventory-management/item')
  * @param {object} [options]
  */
 export function createCrudApi(
   basePath,
   {
+    client,
+    service = 'hrm',
+    companyParamKey = 'company_id',
     listPath = '/fetch/',
     detailPath = '/detail/',
     utilsPath = '/utils/',
@@ -31,8 +35,14 @@ export function createCrudApi(
     custom,
   } = {}
 ) {
+  const resolvedClient = client || (service === 'erp' ? erpHttp : http);
   const BASE = String(basePath || '').replace(/\/$/, '');
-  const resolvedKeyMap = { company: 'company_id', ...paramKeyMap };
+  const resolvedKeyMap = {
+    company: companyParamKey,
+    companyId: companyParamKey,
+    company_id: companyParamKey,
+    ...paramKeyMap,
+  };
 
   const resolveListParams = (companyIdOrParams = {}, page = 1, pageSize, search = '', filters = {}) => {
     let rawParams;
@@ -44,7 +54,7 @@ export function createCrudApi(
       };
     } else {
       rawParams = {
-        company_id: companyIdOrParams,
+        [companyParamKey]: companyIdOrParams,
         page,
         page_size: pageSize ?? defaultPageSize,
         search,
@@ -77,10 +87,11 @@ export function createCrudApi(
 
   const api = {
     basePath: BASE,
+    client: resolvedClient,
 
     get: (companyIdOrParams = {}, page = 1, pageSize, search = '', filters = {}) => {
       const params = resolveListParams(companyIdOrParams, page, pageSize, search, filters);
-      return http.get(`${BASE}${listPath}`, { params });
+      return resolvedClient.get(`${BASE}${listPath}`, { params });
     },
 
     getById: (id, paramsOrOptions = {}) => {
@@ -100,26 +111,28 @@ export function createCrudApi(
             params: normalizeParams(paramsOrOptions, { keyMap: resolvedKeyMap }),
           };
 
-      return http.get(`${BASE}/${id}${detailPath}`, resolvedOptions);
+      return resolvedClient.get(`${BASE}/${id}${detailPath}`, resolvedOptions);
     },
 
-    create: (payload) => http.post(`${BASE}${createPath}`, payload),
+    create: (payload) => resolvedClient.post(`${BASE}${createPath}`, payload),
 
     update: (id, payload) => {
-      const methodFn = http[String(updateMethod || 'patch').toLowerCase()] || http.patch;
+      const methodFn = resolvedClient[String(updateMethod || 'patch').toLowerCase()] || resolvedClient.patch;
       return methodFn(`${BASE}/${id}${updatePath}`, payload);
     },
   };
 
   if (includeDelete) {
-    api.delete = (id) => http.delete(`${BASE}/${id}${deletePath}`);
+    api.delete = (id) => resolvedClient.delete(`${BASE}/${id}${deletePath}`);
   }
 
   if (includeUtils) {
-    api.getUtils = (params = {}) =>
-      http.get(`${BASE}${utilsPath}`, {
+    const getUtils = (params = {}) =>
+      resolvedClient.get(`${BASE}${utilsPath}`, {
         params: normalizeParams(params, { keyMap: resolvedKeyMap }),
       });
+    getUtils._scopeKey = `${resolvedClient.baseUrl || ''}${BASE}${utilsPath}`;
+    api.getUtils = getUtils;
   }
 
   if (includeHistory) {
@@ -128,18 +141,25 @@ export function createCrudApi(
       const url = hasId ? `${BASE}/${id}${historyPath}` : `${BASE}${modelHistoryPath}`;
       const normalized = normalizeParams(params, { keyMap: resolvedKeyMap });
       return Object.keys(normalized).length > 0
-        ? http.get(url, { params: normalized })
-        : http.get(url);
+        ? resolvedClient.get(url, { params: normalized })
+        : resolvedClient.get(url);
     };
 
     api.getModelHistory = (params = {}) =>
-      http.get(`${BASE}${modelHistoryPath}`, {
+      resolvedClient.get(`${BASE}${modelHistoryPath}`, {
         params: normalizeParams(params, { keyMap: resolvedKeyMap }),
       });
   }
 
   if (typeof custom === 'function') {
-    Object.assign(api, custom({ base: BASE, http, normalizeParams: (p) => normalizeParams(p, { keyMap: resolvedKeyMap }) }));
+    Object.assign(
+      api,
+      custom({
+        base: BASE,
+        http: resolvedClient,
+        normalizeParams: (p) => normalizeParams(p, { keyMap: resolvedKeyMap }),
+      })
+    );
   } else if (custom && typeof custom === 'object') {
     Object.assign(api, custom);
   }

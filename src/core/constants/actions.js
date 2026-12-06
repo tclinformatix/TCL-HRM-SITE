@@ -25,6 +25,13 @@ export const PERMISSIONS = Object.freeze({
   PUBLISH: 'publish',
   MARK_AS_PAID: 'mark-as-paid',
   FINALIZE: 'finalize',
+  // ERP document lifecycle verbs
+  POST: 'post',
+  RELEASE: 'release',
+  RESUBMIT: 'resubmit',
+  REOPEN: 'reopen',
+  REVISE: 'revise',
+  ARCHIVE: 'archive',
   BULK_UPLOAD: 'bulk_upload',
   BULK_UPLOAD_EXCEL: 'bulkUploadExcel',
   BULK_UPLOAD_CSV: 'bulkUploadCsv',
@@ -66,10 +73,16 @@ export const DETAILS_ACTIONS = Object.freeze({
   DISBURSE: 'disburse',
   PUBLISH: 'publish',
   FINALIZE: 'finalize',
+  POST: 'post',
+  RELEASE: 'release',
+  RESUBMIT: 'resubmit',
 
   // Secondary Workflow
   CANCEL: 'cancel',
   REVERSE: 'reverse',
+  REOPEN: 'reopen',
+  REVISE: 'revise',
+  ARCHIVE: 'archive',
 
   // Exports ('export' for PDF export, 'excel_export' for Excel export)
   EXPORT: 'export',
