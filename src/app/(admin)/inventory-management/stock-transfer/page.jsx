@@ -1,209 +1,109 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useCallback } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
-import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useOpt from '@/hooks/useOpt'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import { openPdfPreview } from '@/utils/openPdfPreview'
-import { showToast } from '@/utils/toast'
+import { Suspense, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { CrudListPage, applyServerErrors, showToast, useCrudList } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import { openPdfPreview } from '@/utils/openPdfPreview';
+import { stockTransferApi } from './utils/stockTransferApi';
+import { STOCK_TRANSFER_CONFIG } from './config/module.config';
+import { useStockTransferTableConfig } from './hooks/useStockTransferTableConfig';
+import StockTransferCreateModal from './components/StockTransferCreateModal';
 
-import { stockTransferApi } from './utils/stockTransferApi'
-import StockTransferFilters from './components/StockTransferFilters'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { useStockTransferTableConfig } from './hooks/useStockTransferTableConfig'
-import StockTransferCreateModal from './components/StockTransferCreateModal'
+function StockTransferListContent() {
+  const router = useRouter();
+  const crud = useCrudList(STOCK_TRANSFER_CONFIG, stockTransferApi);
+  const { columns } = useStockTransferTableConfig();
 
-const StockTransferPage = () => {
-  const searchParams = useSearchParams()
-
-  // Permission settings
-  const { loading: permissionsLoading, can } = useModulePermissions('stock-transfer', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse', 'export'
-  ])
-
-  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
-
-  const {
-    initLoading,
-    companies,
-    statuses,
-    warehouses,
-  } = useModuleUtils(
-    stockTransferApi.getUtils,
-    {
-      companies: [],
-      statuses: { default: {}, key: 'stock_transfer_status' },
-      warehouses: { default: [], deps: [selectedCompany] },
-    },
-    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
-  )
-
-  // Filters and URL state using global hook
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-    handleFilterChange,
-    handleClearFilters,
-    handleCompanyChange,
-  } = useModuleFilters({
-    selectedCompany,
-    setSelectedCompany,
-    filterKeys: ['status', 'source_warehouse', 'destination_warehouse', 'date_from', 'date_to', 'is_reversed'],
-  })
-
-  // Data List, Pagination, Loading & Fetch using global hook
-  const {
-    dataList,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    setApiError,
-    fetchList,
-  } = useFetchList(stockTransferApi.list, {
-    errorMessage: 'Failed to fetch stock transfer records.',
-  })
-
-  // Creation modal
-  const [showCreateModal, setShowCreateModal] = useState(false)
-
-  // Row actions using global hook
-  const recordActions = useRecordActions({
-    modelName: 'Stock Transfer',
-    basePath: '/inventory-management/stock-transfer',
-    selectedCompany,
-    deleteApiFn: stockTransferApi.deleteTransfer,
-    historyApiFn: stockTransferApi.getHistory,
-    modelHistoryApiFn: stockTransferApi.getModelHistory,
-    onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
-  })
-
-  // Open the receipt PDF in a new tab, via the same proxy the details page uses
-  // so the tab has a real URL and the download keeps the backend's filename.
-  const [exportingId, setExportingId] = useState(null)
   const handleExportPdf = useCallback((row) => {
-    if (!row?.id) return
-    setExportingId(row.id)
+    if (!row?.id) return;
     try {
-      openPdfPreview({ source: stockTransferApi.pdfPreviewSource, id: row.id })
-      showToast('Stock transfer note opened in a new tab.', 'success')
+      openPdfPreview({ source: stockTransferApi.pdfPreviewSource, id: row.id });
+      showToast('Stock transfer note opened in a new tab.', 'success');
     } catch (err) {
-      showToast(err.message || 'Failed to export the stock transfer note to PDF.', 'danger')
-    } finally {
-      setExportingId(null)
+      showToast(err?.message || 'Failed to export the stock transfer note.', 'danger');
     }
-  }, [])
+  }, []);
 
+  const handleCreateSubmit = useCallback(
+    async (payload, { createModal, setIsRedirecting, setSubmitting, form }) => {
+      setSubmitting(true);
+      try {
+        const res = payload?.requisition_id
+          ? await stockTransferApi.createFromRequisition(payload)
+          : await stockTransferApi.create(payload);
+        showToast(res?.message || 'Stock Transfer created successfully.', 'success');
+        createModal.hide();
+        crud.refetch();
+        const newId = res?.data?.id || res?.id;
+        if (newId) {
+          setIsRedirecting(true);
+          router.push(
+            `/inventory-management/stock-transfer/${newId}${
+              crud.company ? `?company_id=${encodeURIComponent(crud.company)}` : ''
+            }`
+          );
+        }
+      } catch (err) {
+        applyServerErrors(err, form?.setError, 'Failed to create Stock Transfer.');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [crud, router]
+  );
 
-
-
-
-
-
-
-
-
-  useEffect(() => {
-    if (selectedCompany) {
-      fetchList(selectedCompany, pageNo, pageSize, activeFilters)
-    }
-  }, [selectedCompany, pageNo, pageSize, activeFilters, fetchList])
-
-
-
-
-
-  // Mapping options for dropdown components
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-  const statusOptions = useOpt(statuses)
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-
-
-
-  const { columns, actions, searchPlaceholder } = useStockTransferTableConfig({
-    onView: recordActions.handleView,
-    onHistory: recordActions.recordHistoryModal.show,
-    onDelete: recordActions.deleteConfirmModal.show,
-    onExportPdf: handleExportPdf,
-    canExport: can.export,
-    exportingId,
-  })
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      {
+        key: 'delete',
+        visibleWhen: (row) => row?.status === 'DRAFT',
+      },
+      {
+        key: 'export',
+        label: 'Transfer Note PDF',
+        icon: 'solar:file-download-broken',
+        variant: 'soft-success',
+        onClick: handleExportPdf,
+      },
+      { key: 'history' },
+    ],
+    [handleExportPdf]
+  );
 
   return (
-    <PageAccessGuard featureName="stock-transfer" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Inventory"
-        title="Stock Transfer"
-        message="Initializing module…"
-      >
-        <PageTitle title="Stock Transfer" />
-
-      <Row>
-        <Col xl={12}>
-          <div className="d-flex flex-column gap-3">
-            <StockTransferFilters
-              filters={activeFilters}
-              onFilterChange={handleFilterChange}
-              onClearFilters={handleClearFilters}
-              company={selectedCompany}
-              companyOptions={companyOptions}
-              onCompanyChange={handleCompanyChange}
-              warehouseOptions={warehouseOptions}
-              statusOptions={statusOptions}
-              canCreate={can.create}
-              onCreateClick={() => setShowCreateModal(true)}
-              canAuditViewModel={can.auditViewModel}
-              onOpenHistory={recordActions.modelHistoryModal.show}
-            />
-
-            <SmartTableSection
-              data={dataList}
-              columns={columns}
-              actions={actions}
-              can={can}
-              searchPlaceholder={searchPlaceholder}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-              onPageChange={(p) => patchUrl({ page: String(p) })}
-              company={selectedCompany}
-              onRowClick={recordActions.handleView}
-              emptyText="No Stock Transfers Found."
-              selectCompanyText="Select A Company To Load Stock Transfers."
-            />
-          </div>
-        </Col>
-      </Row>
-
-      {/* Reusable Action Modals (Delete / History / Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
-
-      {/* Create Modal */}
-      <StockTransferCreateModal
-        show={showCreateModal}
-        onHide={() => setShowCreateModal(false)}
-        companyId={selectedCompany}
-      />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+    <CrudListPage
+      config={STOCK_TRANSFER_CONFIG}
+      crud={crud}
+      columns={columns}
+      actions={actions}
+      CreateModal={StockTransferCreateModal}
+      createModalProps={{ companyId: crud.company }}
+      onCreateSubmit={handleCreateSubmit}
+      createLabel="New Stock Transfer"
+      titleIcon="solar:transfer-horizontal-broken"
+      tableTitle="All Stock Transfers"
+      tableProps={{
+        rowClassName: 'entity-list-row cursor-pointer',
+        selectCompanyText: 'Select A Company To Load Stock Transfers.',
+      }}
+    />
+  );
 }
 
-export default StockTransferPage
+export default function StockTransferPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Inventory Management"
+          title="Stock Transfer"
+          message="Loading stock transfers…"
+        />
+      }
+    >
+      <StockTransferListContent />
+    </Suspense>
+  );
+}

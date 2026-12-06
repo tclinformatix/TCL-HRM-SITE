@@ -1,256 +1,234 @@
+'use client';
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import React, { useState, useEffect, useMemo } from 'react'
-import { Modal, Form, Row, Col } from 'react-bootstrap'
-import { useRouter } from 'next/navigation'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
-import { stockTransferApi } from '../utils/stockTransferApi'
-import ModalActions from '@/components/modals/ModalActions'
+import { useEffect, useMemo, useState } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFTextInput,
+  RHFTextarea,
+  applyServerErrors,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { stockTransferApi } from '../utils/stockTransferApi';
+import {
+  STOCK_TRANSFER_CREATE_SCHEMA,
+  STOCK_TRANSFER_EDIT_SCHEMA,
+  getStockTransferDefaultValues,
+} from '../config/form.config';
 
-export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
-  const router = useRouter()
-  const [submitting, setSubmitting] = useState(false)
+export function StockTransferCreateModal({
+  show = true,
+  onHide,
+  onClose,
+  onSubmit,
+  onSubmitSuccess,
+  companyId = '',
+  record = null,
+  submitting: externalSubmitting = false,
+  guideId,
+}) {
+  const router = useRouter();
+  const [internalSubmitting, setInternalSubmitting] = useState(false);
+  const submitting = externalSubmitting || internalSubmitting;
+  const isEdit = Boolean(record);
+  const effectiveCompanyId = companyId || record?.company || '';
+  const handleClose = onHide || onClose || (() => {});
 
-  // Dropdowns options
-  const [warehouses, setWarehouses] = useState([])
-  const [requisitions, setRequisitions] = useState([])
+  const defaultValues = useMemo(() => getStockTransferDefaultValues(record), [record]);
 
-  // Form states
-  const [sourceWarehouse, setSourceWarehouse] = useState('')
-  const [destinationWarehouse, setDestinationWarehouse] = useState('')
-  const [requisitionId, setRequisitionId] = useState('')
-  const [transferDate, setTransferDate] = useState(() => new Date().toISOString().split('T')[0])
-  const [reason, setReason] = useState('')
-  const [remarks, setRemarks] = useState('')
+  const form = useForm({
+    resolver: zodResolver(isEdit ? STOCK_TRANSFER_EDIT_SCHEMA : STOCK_TRANSFER_CREATE_SCHEMA),
+    defaultValues,
+  });
 
-  // Reset states on open
+  const { reset, setValue, watch } = form;
+  const watchedDestWh = watch('destination_warehouse_id');
+  const watchedSrcWh = watch('source_warehouse_id');
+  const watchedIsProjectStore = watch('is_project_store');
+  const watchedReqId = watch('requisition_id');
+
+  const reqDeps = useMemo(
+    () => (watchedDestWh ? { destination_warehouse_id: watchedDestWh } : {}),
+    [watchedDestWh]
+  );
+
   useEffect(() => {
     if (show) {
-      setSourceWarehouse('')
-      setDestinationWarehouse('')
-      setRequisitionId('')
-      setRequisitions([])
-      setTransferDate(new Date().toISOString().split('T')[0])
-      setReason('')
-      setRemarks('')
+      reset(getStockTransferDefaultValues(record));
     }
-  }, [show])
+  }, [show, record, reset]);
 
-  // Fetch warehouses filtered by company
-  useEffect(() => {
-    if (!show || !companyId) {
-      setWarehouses([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(companyId)
-        setWarehouses(utils?.warehouses || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load warehouses', 'danger')
-      }
-    })()
-  }, [show, companyId])
+  const isSameWarehouse =
+    watchedSrcWh && watchedDestWh && String(watchedSrcWh) === String(watchedDestWh);
 
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
+  const handleFormSubmit = async (values) => {
+    const isRequisitionTransfer = !isEdit && Boolean(values.is_project_store && values.requisition_id);
+    const payload = isRequisitionTransfer
+      ? {
+          requisition_id: values.requisition_id,
+          transfer_date: values.transfer_date || undefined,
+          reason: values.reason?.trim() || undefined,
+          remarks: values.remarks?.trim() || undefined,
+        }
+      : {
+          source_warehouse_id: values.source_warehouse_id,
+          destination_warehouse_id: values.destination_warehouse_id,
+          transfer_date: values.transfer_date || undefined,
+          reason: values.reason?.trim() || undefined,
+          remarks: values.remarks?.trim() || undefined,
+          ...(isEdit ? {} : { lines: [] }),
+        };
 
-  // A destination warehouse that belongs to a project requires an approved requisition.
-  const destProjectId = useMemo(() => {
-    const wh = warehouses.find((w) => String(w.id) === String(destinationWarehouse))
-    return wh?.project_id || null
-  }, [warehouses, destinationWarehouse])
-
-  // Load fulfillable requisitions once a project destination is chosen.
-  useEffect(() => {
-    setRequisitionId('')
-    setRequisitions([])
-    if (!show || !companyId || !destinationWarehouse || !destProjectId) return
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(companyId, '', '', {
-          destinationWarehouseId: destinationWarehouse,
-        })
-        setRequisitions(utils?.requisitions || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load requisitions for the destination.', 'danger')
-      }
-    })()
-  }, [show, companyId, destinationWarehouse, destProjectId])
-
-  const requisitionOptions = useOpt(requisitions, 'id', (r) => r.requisition_no)
-
-  // A picked requisition dictates the source store (its from_store).
-  useEffect(() => {
-    if (!requisitionId) return
-    const req = requisitions.find((r) => String(r.id) === String(requisitionId))
-    if (req?.from_store_id) setSourceWarehouse(String(req.from_store_id))
-  }, [requisitionId, requisitions])
-
-  const isSameWarehouse = sourceWarehouse && destinationWarehouse && String(sourceWarehouse) === String(destinationWarehouse)
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-
-    if (!destinationWarehouse) {
-      showToast('Destination Warehouse is required.', 'warning')
-      return
-    }
-    if (destProjectId && !requisitionId) {
-      showToast('This destination is a project store — an approved requisition is required.', 'warning')
-      return
-    }
-    if (!sourceWarehouse) {
-      showToast('Source Warehouse is required.', 'warning')
-      return
-    }
-    if (isSameWarehouse) {
-      showToast('Source and Destination Warehouses must differ.', 'warning')
-      return
+    if (typeof onSubmit === 'function') {
+      await onSubmit(payload, form);
+      return;
     }
 
-    setSubmitting(true)
+    setInternalSubmitting(true);
     try {
-      let res
-      if (destProjectId && requisitionId) {
-        // Governed path: source/dest/lines are seeded from the requisition server-side.
-        res = await stockTransferApi.createFromRequisition({
-          requisition_id: requisitionId,
-          transfer_date: transferDate || undefined,
-          reason: reason || undefined,
-          remarks: remarks || undefined,
-        })
-      } else {
-        res = await stockTransferApi.create({
-          source_warehouse_id: sourceWarehouse,
-          destination_warehouse_id: destinationWarehouse,
-          transfer_date: transferDate || undefined,
-          reason: reason || undefined,
-          remarks: remarks || undefined,
-          lines: [],
-        })
-      }
-      // Surface the backend message so any "not in stock (skipped)" / "limited to
-      // available stock" notes from the requisition seeding are shown to the user.
-      showToast(res?.message || 'Stock Transfer created successfully.', 'success')
-      onHide()
-      const newId = res?.data?.id || res?.id
-      if (newId) {
-        router.push(`/inventory-management/stock-transfer/${newId}?company=${companyId}`)
+      const res = isRequisitionTransfer
+        ? await stockTransferApi.createFromRequisition(payload)
+        : await stockTransferApi.create(payload);
+      showToast(res?.message || 'Stock Transfer created successfully.', 'success');
+      const newId = res?.data?.id || res?.id;
+      handleClose();
+      if (onSubmitSuccess) {
+        onSubmitSuccess(newId);
+      } else if (newId) {
+        router.push(`/inventory-management/stock-transfer/${newId}?company=${effectiveCompanyId}`);
       }
     } catch (err) {
-      showToast(err.message || 'Failed to create Stock Transfer.', 'danger')
+      applyServerErrors(err, form.setError, 'Failed to create Stock Transfer.');
     } finally {
-      setSubmitting(false)
+      setInternalSubmitting(false);
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={() => !submitting && onHide()} backdrop="static" centered>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Header closeButton={!submitting}>
-          <Modal.Title className="fs-16 fw-semibold">Create Stock Transfer</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="py-3">
-          <Row className="gy-3">
-            <Col xs={12}>
-              <UniversalSearchableDropdown
-                options={warehouseOptions}
-                value={destinationWarehouse}
-                onChange={(e) => setDestinationWarehouse(e.target.value)}
-                label="Destination Warehouse"
-                placeholder="Select Destination Warehouse"
-                showIcon={false}
-                required
-              />
-            </Col>
-
-            {destProjectId && (
-              <Col xs={12}>
-                <UniversalSearchableDropdown
-                  options={requisitionOptions}
-                  value={requisitionId}
-                  onChange={(e) => setRequisitionId(e.target.value)}
-                  label="Approved Requisition"
-                  placeholder={requisitions.length ? 'Select Requisition' : 'No open requisition for this store'}
-                  showIcon={false}
-                  required
-                />
-                <div className="text-muted fs-11 mt-1">
-                  This destination belongs to a project, so the transfer must fulfil an approved
-                  requisition. Source store and items are taken from the requisition.
-                </div>
-              </Col>
-            )}
-
-            <Col xs={12}>
-              <UniversalSearchableDropdown
-                options={warehouseOptions}
-                value={sourceWarehouse}
-                onChange={(e) => setSourceWarehouse(e.target.value)}
-                label="Source Warehouse"
-                placeholder="Select Source Warehouse"
-                showIcon={false}
-                required
-                disabled={!!(destProjectId && requisitionId)}
-              />
-              {isSameWarehouse && (
-                <div className="text-danger fs-11 mt-1">
-                  Destination warehouse must be different from source warehouse.
-                </div>
-              )}
-            </Col>
-
-            <Col xs={12}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Transfer Date</Form.Label>
-                <UniversalDatePicker
-                  type="date"
-                  value={transferDate}
-                  onChange={(e) => setTransferDate(e.target.value)}
-                  required
-                  max={new Date().toISOString().split('T')[0]}
-                />
-              </Form.Group>
-            </Col>
-            <Col xs={12}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Reason</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Enter reason for stock transfer"
-                />
-              </Form.Group>
-            </Col>
-            <Col xs={12}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Remarks</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Enter comments/remarks"
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="py-2">
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel={submitting ? 'Creating...' : 'Create'}
-            primaryDisabled={submitting || isSameWarehouse || !destinationWarehouse || (destProjectId && !requisitionId) || !sourceWarehouse}
+    <CrudModal
+      show={show}
+      onHide={() => !submitting && handleClose()}
+      title={isEdit ? 'Edit Stock Transfer Header' : 'Create Stock Transfer'}
+      size="md"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create'}
+      submittingLabel={isEdit ? 'Saving…' : 'Creating…'}
+      guideId={guideId}
+    >
+      <Row className="gy-3">
+        <Col xs={12}>
+          <RHFDropdown
+            name="destination_warehouse_id"
+            type="erp_inv_transfer_dest_wh"
+            utilsApi={stockTransferApi.getUtils}
+            companyId={effectiveCompanyId}
+            label="Destination Warehouse"
+            required
+            disabled={!effectiveCompanyId}
+            resetFieldsOnChange={isEdit ? [] : ['requisition_id']}
+            initialLabel={
+              record?.destination_warehouse_name
+                ? record?.destination_warehouse_code
+                  ? `${record.destination_warehouse_code} — ${record.destination_warehouse_name}`
+                  : record.destination_warehouse_name
+                : ''
+            }
+            onValueChange={(_, opt) => {
+              if (isEdit) return;
+              const isProject = Boolean(opt?.raw?.project_id);
+              setValue('is_project_store', isProject, { shouldValidate: false });
+              if (!isProject) {
+                setValue('requisition_id', '', { shouldValidate: false });
+              }
+            }}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+        </Col>
+
+        {!isEdit && watchedIsProjectStore && (
+          <Col xs={12}>
+            <RHFDropdown
+              name="requisition_id"
+              type="erp_inv_transfer_req"
+              utilsApi={stockTransferApi.getUtils}
+              companyId={effectiveCompanyId}
+              dependencies={reqDeps}
+              label="Approved Requisition"
+              required
+              disabled={!effectiveCompanyId || !watchedDestWh}
+              onValueChange={(_, opt) => {
+                if (opt?.raw?.from_store_id) {
+                  setValue('source_warehouse_id', String(opt.raw.from_store_id), {
+                    shouldValidate: true,
+                  });
+                }
+              }}
+            />
+            <div className="text-muted fs-11 mt-1">
+              This destination belongs to a project store, so the transfer must fulfil an approved
+              requisition. Source store and items are taken from the requisition.
+            </div>
+          </Col>
+        )}
+
+        <Col xs={12}>
+          <RHFDropdown
+            name="source_warehouse_id"
+            type="erp_inv_transfer_src_wh"
+            utilsApi={stockTransferApi.getUtils}
+            companyId={effectiveCompanyId}
+            label="Source Warehouse"
+            required
+            disabled={!effectiveCompanyId || (!isEdit && Boolean(watchedIsProjectStore && watchedReqId))}
+            initialLabel={
+              record?.source_warehouse_name
+                ? record?.source_warehouse_code
+                  ? `${record.source_warehouse_code} — ${record.source_warehouse_name}`
+                  : record.source_warehouse_name
+                : ''
+            }
+          />
+          {isSameWarehouse && (
+            <div className="text-danger fs-11 mt-1">
+              Destination warehouse must differ from source warehouse.
+            </div>
+          )}
+        </Col>
+
+        <Col xs={12}>
+          <RHFDatePicker
+            name="transfer_date"
+            label="Transfer Date"
+            required
+            max={new Date().toISOString().split('T')[0]}
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFTextInput
+            name="reason"
+            label="Reason"
+            placeholder="Enter reason for stock transfer"
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFTextarea
+            name="remarks"
+            label="Remarks"
+            rows={2}
+            placeholder="Enter comments or remarks"
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
 
-export default StockTransferCreateModal
+export default StockTransferCreateModal;

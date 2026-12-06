@@ -223,6 +223,22 @@ export const GUIDE_LOADERS = {
   'debit-note/detail': () => import('./content/inventory/debit-note.detail.guide.js'),
   'material-issue': () => import('./content/inventory/material-issue.guide.js'),
   'material-issue/detail': () => import('./content/inventory/material-issue.detail.guide.js'),
+  'stock-adjustment': () => import('./content/inventory/stock-adjustment.guide.js'),
+  'stock-adjustment/detail': () => import('./content/inventory/stock-adjustment.detail.guide.js'),
+  'physical-count': () => import('./content/inventory/physical-count.guide.js'),
+  'physical-count/detail': () => import('./content/inventory/physical-count.detail.guide.js'),
+  'stock-transfer': () => import('./content/inventory/stock-transfer.guide.js'),
+  'stock-transfer/detail': () => import('./content/inventory/stock-transfer.detail.guide.js'),
+  'stock-management': () => import('./content/inventory/stock-management.guide.js'),
+  'warehouse-stock-balance': () =>
+    import('./content/inventory/warehouse-stock-balance.guide.js'),
+  'inventory-stock-ledger': () =>
+    import('./content/inventory/inventory-stock-ledger.guide.js'),
+  'stock-analytics': () => import('./content/inventory/stock-analytics.guide.js'),
+  'inventory-gl-reconciliation': () =>
+    import('./content/inventory/inventory-gl-reconciliation.guide.js'),
+  'inventory-gl-reconciliation/detail': () =>
+    import('./content/inventory/inventory-gl-reconciliation.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

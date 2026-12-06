@@ -1,129 +1,120 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useState } from 'react';
+import { Alert, Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFTextarea,
+  zodResolver,
+} from '@/core';
+import { glReconciliationApi } from '../utils/glReconciliationApi';
+import {
+  GL_RECONCILIATION_CREATE_SCHEMA,
+  getCreateReconDefaultValues,
+} from '../config/form.config';
 
-import { useEffect, useMemo, useState } from 'react'
-import { Modal, Row, Col, Form, Alert } from 'react-bootstrap'
-import ModalActions from '@/components/modals/ModalActions'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
-import { glReconciliationApi } from '../utils/glReconciliationApi'
+export function CreateReconciliationModal({
+  show,
+  onHide,
+  onSubmit,
+  companyId = '',
+  submitting = false,
+  guideId,
+}) {
+  const [selectedPeriodRaw, setSelectedPeriodRaw] = useState(null);
 
-/**
- * Opens a reconciliation for a fiscal period. The as-of date defaults to the period
- * END, not today — a month-end reconciliation must keep reporting the same position
- * when it is re-opened three weeks later.
- */
-const CreateReconciliationModal = ({ show, onHide, companyId, periods = [], onCreated }) => {
-  const [periodId, setPeriodId] = useState('')
-  const [asOf, setAsOf] = useState('')
-  const [remarks, setRemarks] = useState('')
-  const [saving, setSaving] = useState(false)
+  const form = useForm({
+    resolver: zodResolver(GL_RECONCILIATION_CREATE_SCHEMA),
+    defaultValues: getCreateReconDefaultValues(),
+  });
 
-  const periodOptions = useOpt(periods, 'id', (p) => `${p.name} (${p.start_date} → ${p.end_date})${p.status === 'OPEN' ? '' : ` · ${p.status}`}`)
-  const selectedPeriod = useMemo(() => periods.find((p) => String(p.id) === String(periodId)), [periods, periodId])
+  const { reset, setValue } = form;
 
   useEffect(() => {
-    if (!show) {
-      setPeriodId('')
-      setAsOf('')
-      setRemarks('')
+    if (show) {
+      reset(getCreateReconDefaultValues());
+      setSelectedPeriodRaw(null);
     }
-  }, [show])
+  }, [show, reset]);
 
-  useEffect(() => {
-    if (selectedPeriod) setAsOf(selectedPeriod.end_date)
-  }, [selectedPeriod])
-
-  const submit = async () => {
-    if (!periodId) {
-      showToast('Select a fiscal period.', 'warning')
-      return
-    }
-    setSaving(true)
-    try {
-      const res = await glReconciliationApi.create({
-        company_id: companyId,
-        period_id: periodId,
-        as_of_date: asOf || null,
-        remarks: remarks || null,
-      })
-      showToast('Reconciliation opened and decomposed.', 'success')
-      onCreated?.(res?.data)
-      onHide?.()
-    } catch (e) {
-      showToast(e.message || 'Failed to open the reconciliation.', 'danger')
-    } finally {
-      setSaving(false)
-    }
-  }
+  const handleFormSubmit = async (values) => {
+    const payload = {
+      company_id: companyId,
+      period_id: values.period_id,
+      as_of_date: values.as_of_date || null,
+      remarks: values.remarks?.trim() || null,
+    };
+    await onSubmit?.(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-bold d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:scale-broken" className="fs-20 text-primary" />
-          Open Inventory GL Reconciliation
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <Alert variant="soft-info" className="border-0 fs-12 d-flex gap-2">
-          <IconifyIcon icon="solar:info-circle-bold" className="fs-16 flex-shrink-0 mt-1" />
-          <span>
-            Both sides are rebuilt as at the cut-off date, so this reconciliation keeps reporting the same position no matter when it is re-opened. It
-            explains the gap and links to the documents that fix it — it never posts a balancing entry.
-          </span>
-        </Alert>
-        <Row className="g-3">
-          <Col md={12}>
-            <UniversalSearchableDropdown
-              className="w-100"
-              label="Fiscal Period"
-              required
-              options={periodOptions}
-              value={periodId}
-              onChange={(e) => setPeriodId(e.target.value)}
-              placeholder="Select the period to reconcile…"
-              showIcon={false}
-            />
-          </Col>
-          <Col md={6}>
-            <Form.Label className="fs-13 fw-semibold">Cut-off date</Form.Label>
-            <UniversalDatePicker
-              type="date"
-              value={asOf}
-              onChange={(e) => setAsOf(e.target.value)}
-              min={selectedPeriod?.start_date}
-              max={selectedPeriod?.end_date}
-            />
-            <Form.Text className="text-muted fs-11">Defaults to the period end. Must fall inside the period.</Form.Text>
-          </Col>
-          <Col md={6}>
-            <Form.Label className="fs-13 fw-semibold">Remarks</Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={2}
-              value={remarks}
-              onChange={(e) => setRemarks(e.target.value)}
-              placeholder="Optional context for the reviewer…"
-            />
-          </Col>
-        </Row>
-      </Modal.Body>
-      <Modal.Footer>
-        <ModalActions
-          onCancel={onHide}
-          cancelDisabled={saving}
-          primaryType="button"
-          onPrimarySubmit={submit}
-          primaryLabel={saving ? 'Running…' : 'Open & Run'}
-          primaryDisabled={saving || !periodId}
-        />
-      </Modal.Footer>
-    </Modal>
-  )
+    <CrudModal
+      show={show}
+      onHide={() => !submitting && onHide?.()}
+      title="Open Inventory GL Reconciliation"
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Open & Run"
+      submittingLabel="Running…"
+      guideId={guideId}
+    >
+      <Alert variant="soft-info" className="border-0 fs-12 d-flex gap-2">
+        <IconifyIcon icon="solar:info-circle-bold" className="fs-16 flex-shrink-0 mt-1" />
+        <span>
+          Both sides are rebuilt as at the cut-off date, so this reconciliation keeps reporting the
+          same position no matter when it is re-opened. It explains the gap and links to the
+          documents that fix it — it never posts a balancing entry.
+        </span>
+      </Alert>
+
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFDropdown
+            name="period_id"
+            type="erp_inv_gl_period"
+            utilsApi={glReconciliationApi.getUtils}
+            companyId={companyId}
+            label="Fiscal Period"
+            required
+            disabled={!companyId}
+            placeholder="Select the period to reconcile…"
+            onValueChange={(_, opt) => {
+              const raw = opt?.raw || null;
+              setSelectedPeriodRaw(raw);
+              if (raw?.end_date) {
+                setValue('as_of_date', raw.end_date, { shouldValidate: true });
+              }
+            }}
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDatePicker
+            name="as_of_date"
+            label="Cut-off date"
+            min={selectedPeriodRaw?.start_date}
+            max={selectedPeriodRaw?.end_date}
+            helpText="Defaults to the period end. Must fall inside the period."
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFTextarea
+            name="remarks"
+            label="Remarks"
+            rows={2}
+            placeholder="Optional context for the reviewer…"
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
 
-export default CreateReconciliationModal
+export default CreateReconciliationModal;

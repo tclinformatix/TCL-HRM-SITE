@@ -1,20 +1,22 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
-
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import dynamic from 'next/dynamic'
-import { Row, Col, Card, CardBody, Badge, Table, Form, Alert, Nav, Tab } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatNumber } from '@/utils/numberFormatter'
-import { stockManagementApi } from '../utils/stock-managementApi'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import FilterContainer from '@/components/ui/FilterContainer'
-import useOpt from '@/hooks/useOpt'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import { useStockAnalyticsTableConfig } from '../hooks/useStockAnalyticsTableConfig'
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
+import { Row, Col, Card, CardBody, Badge, Table, Form, Alert, Nav, Tab } from 'react-bootstrap';
+import {
+  AppButton as Button,
+  GlobalDropdown,
+  IconifyIcon,
+  SmartTableSection,
+  UniversalDatePicker,
+  showToast,
+  useCompanySolver,
+} from '@/core';
+import { formatNumber } from '@/utils/numberFormatter';
+import { stockAnalyticsApi, stockManagementApi } from '../utils/stock-managementApi';
+import FilterContainer from '@/components/ui/FilterContainer';
+import { useStockAnalyticsTableConfig } from '../hooks/useStockAnalyticsTableConfig';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
@@ -44,8 +46,46 @@ const useThemeMode = () => {
   return theme
 }
 
-const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, showAlert, onInvestigate }) => {
-  const company = companyId
+const StockAnalyticsTab = ({
+  companyId: propCompanyId,
+  showAlert: propShowAlert,
+  onInvestigate: propOnInvestigate,
+} = {}) => {
+  const router = useRouter();
+  const showAlert = useCallback(
+    (msg, variant = 'danger') => {
+      if (typeof propShowAlert === 'function') {
+        propShowAlert(msg, variant);
+      } else {
+        showToast(msg, variant);
+      }
+    },
+    [propShowAlert]
+  );
+
+  const { companyId: solvedCompanyId, handleCompanyChange } = useCompanySolver(
+    stockAnalyticsApi.getUtils,
+    {
+      companyId: propCompanyId,
+      autoSelectFirst: true,
+      syncUrl: true,
+      urlKey: 'company_id',
+    }
+  );
+  const company = solvedCompanyId;
+
+  const onInvestigate = useCallback(() => {
+    if (typeof propOnInvestigate === 'function') {
+      propOnInvestigate();
+      return;
+    }
+    const qs = new URLSearchParams({ tab: 'ledger', page: '1' });
+    if (company) qs.set('company_id', company);
+    router.push(`/inventory-management/stock-management?${qs.toString()}`);
+  }, [propOnInvestigate, company, router]);
+
+  const [warehouseLabel, setWarehouseLabel] = useState('');
+  const [statusLabel, setStatusLabel] = useState('');
   const themeMode = useThemeMode()
   const isDark = themeMode === 'dark'
 
@@ -85,9 +125,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   // Loading States
   const [loading, setLoading] = useState(false)
 
-  // Options
-  const [warehouses, setWarehouses] = useState([])
-  const [statuses, setStatuses] = useState({})
+  // Dropdown options are resolved via GlobalDropdown + TanStack Query.
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -149,36 +187,11 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     }
   }), [isDark])
 
-  const loadOptions = useCallback(async (companyId) => {
-    if (!companyId) return
-    try {
-      const utils = await stockManagementApi.getAnalyticsUtils(companyId)
-      setWarehouses(Array.isArray(utils?.warehouses) ? utils.warehouses : [])
-      setStatuses(utils?.stock_statuses || {})
-    } catch (err) {
-      showAlert(err.message || 'Failed to load options.', 'danger')
-    }
-  }, [showAlert])
-
   useEffect(() => {
-    if (company) {
-      loadOptions(company)
-    }
-  }, [company, loadOptions])
-
-  useEffect(() => {
-    setValuationPage(1)
-    setValuationSearchText('')
-    setValuationSearch('')
-  }, [company])
-
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const statusOptions = useMemo(() => {
-    return Object.entries(statuses || {}).map(([key, value]) => ({
-      value: key,
-      label: value,
-    }))
-  }, [statuses])
+    setValuationPage(1);
+    setValuationSearchText('');
+    setValuationSearch('');
+  }, [company]);
 
   const fetchValuation = useCallback(async () => {
     if (!company) return
@@ -289,31 +302,31 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
       applied.push({
         key: 'warehouse',
         label: 'Warehouse',
-        value: warehouseOptions.find((o) => String(o.value) === String(warehouse))?.label ?? warehouse,
-      })
+        value: warehouseLabel || warehouse,
+      });
     }
     if (subTab === 'valuation') {
       if (stockStatus) {
         applied.push({
           key: 'stock_status',
           label: 'Stock Status',
-          value: statusOptions.find((o) => String(o.value) === String(stockStatus))?.label ?? stockStatus,
-        })
+          value: statusLabel || stockStatus,
+        });
       }
       if (hasStock === 'true') {
         applied.push({
           key: 'has_stock',
           label: 'In Stock Only',
           value: hasStockOptions.find((o) => o.value === hasStock)?.label ?? hasStock,
-        })
+        });
       }
     }
     if (subTab === 'abc') {
-      if (dateFrom) applied.push({ key: 'date_from', label: 'Date From', value: dateFrom })
-      if (dateTo) applied.push({ key: 'date_to', label: 'Date To', value: dateTo })
+      if (dateFrom) applied.push({ key: 'date_from', label: 'Date From', value: dateFrom });
+      if (dateTo) applied.push({ key: 'date_to', label: 'Date To', value: dateTo });
     }
-    return applied
-  }, [warehouse, stockStatus, hasStock, dateFrom, dateTo, subTab, warehouseOptions, statusOptions])
+    return applied;
+  }, [warehouse, stockStatus, hasStock, dateFrom, dateTo, subTab, warehouseLabel, statusLabel]);
 
   const handleRemoveFilter = (key) => {
     if (key === 'warehouse') setWarehouse('')
@@ -818,25 +831,36 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
       <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
         <Row className="g-2 align-items-end">
           <Col xs={12} sm={6} md={3} className="d-flex">
-            <CompanyFilter
-              options={companyOptions}
+            <GlobalDropdown
+              className="w-100"
+              type="company"
+              utilsApi={stockAnalyticsApi.getUtils}
               value={company}
-              onChange={(e) => onCompanyChange(e.target.value)}
+              onChange={(e) => {
+                setWarehouse('');
+                setWarehouseLabel('');
+                handleCompanyChange(e.target.value);
+              }}
+              label="Company"
+              placeholder="Select Company…"
             />
           </Col>
 
           <Col xs={12} sm={6} md={3}>
-            <UniversalSearchableDropdown
+            <GlobalDropdown
               className="w-100"
-              options={warehouseOptions}
+              type="erp_inv_stock_warehouse"
+              utilsApi={stockAnalyticsApi.getUtils}
+              companyId={company}
               value={warehouse}
               label="Warehouse"
               onChange={(e) => {
-                setValuationPage(1)
-                setWarehouse(e.target.value)
+                setValuationPage(1);
+                setWarehouse(e.target.value);
+                if (!e.target.value) setWarehouseLabel('');
               }}
-              placeholder="Select Warehouse"
-              showIcon={false}
+              onOptionResolved={(opt) => setWarehouseLabel(opt?.label || '')}
+              placeholder="All Warehouses"
               disabled={!company}
             />
           </Col>
@@ -844,17 +868,20 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
           {subTab === 'valuation' && (
             <>
               <Col xs={12} sm={6} md={2}>
-                <UniversalSearchableDropdown
+                <GlobalDropdown
                   className="w-100"
-                  options={statusOptions}
+                  type="erp_inv_stock_status"
+                  utilsApi={stockAnalyticsApi.getUtils}
+                  companyId={company}
                   value={stockStatus}
                   label="Stock Status"
                   onChange={(e) => {
-                    setValuationPage(1)
-                    setStockStatus(e.target.value)
+                    setValuationPage(1);
+                    setStockStatus(e.target.value);
+                    if (!e.target.value) setStatusLabel('');
                   }}
-                  placeholder="Select Status"
-                  showIcon={false}
+                  onOptionResolved={(opt) => setStatusLabel(opt?.label || '')}
+                  placeholder="All Statuses"
                   disabled={!company}
                 />
               </Col>

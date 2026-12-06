@@ -1,94 +1,136 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AppButton,
+  GlobalDropdown,
+  IconifyIcon,
+  UniversalDatePicker,
+  applyServerErrors,
+  showToast,
+  useCompanySolver,
+  useFeaturePermissions,
+  useModal,
+} from '@/core';
+import FilterContainer from '@/components/ui/FilterContainer';
+import { glReconciliationApi } from '../utils/glReconciliationApi';
+import { GL_RECONCILIATION_CONFIG } from '../config/module.config';
+import CreateReconciliationModal from './CreateReconciliationModal';
+import ThreeWayBridge from './ThreeWayBridge';
+import VarianceWaterfall from './VarianceWaterfall';
 
-import { useCallback, useEffect, useState } from 'react'
-import { Row, Col, Button, Form } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import FilterContainer from '@/components/ui/FilterContainer'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import { glReconciliationApi } from '../utils/glReconciliationApi'
-import ThreeWayBridge from './ThreeWayBridge'
-import VarianceWaterfall from './VarianceWaterfall'
+export function PreviewTab() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { can } = useFeaturePermissions(GL_RECONCILIATION_CONFIG, ['view', 'create']);
+  const { companyId, handleCompanyChange } = useCompanySolver(glReconciliationApi.getUtils, {
+    autoSelectFirst: true,
+    syncUrl: true,
+    urlKey: 'company_id',
+  });
 
-/**
- * PreviewTab — the live decomposition with no document behind it.
- *
- * This is the "why don't these match?" screen. It answers the question before anyone
- * commits to opening a period reconciliation, which is what makes the dashboard
- * banner actionable rather than merely alarming.
- */
-const PreviewTab = ({ companyId, companyOptions = [], onCompanyChange, warehouses = [], onStartReconciliation, canCreate }) => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [asOf, setAsOf] = useState('')
-  const [warehouse, setWarehouse] = useState('')
+  const [asOf, setAsOf] = useState('');
+  const [warehouse, setWarehouse] = useState('');
+  const [creating, setCreating] = useState(false);
+  const createModal = useModal();
 
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => (w.code ? `${w.code} - ${w.name}` : w.name))
+  const { data, isLoading, isFetching, refetch } = useQuery({
+    queryKey: ['gl-recon-preview', companyId, asOf, warehouse],
+    queryFn: () =>
+      glReconciliationApi.preview(companyId, {
+        asOf: asOf || undefined,
+        warehouse: warehouse || undefined,
+      }),
+    enabled: Boolean(companyId),
+  });
 
-  const load = useCallback(async () => {
-    if (!companyId) {
-      setData(null)
-      return
-    }
-    setLoading(true)
+  const handleCreateSubmit = async (payload, form) => {
+    setCreating(true);
     try {
-      setData(await glReconciliationApi.preview(companyId, { asOf: asOf || undefined, warehouse: warehouse || undefined }))
-    } catch (e) {
-      showToast(e.message || 'Failed to load the reconciliation preview.', 'danger')
-      setData(null)
+      const res = await glReconciliationApi.create(payload);
+      showToast('Reconciliation opened and decomposed.', 'success');
+      createModal.hide();
+      await queryClient.invalidateQueries({ queryKey: [GL_RECONCILIATION_CONFIG.featureName] });
+      const createdId = res?.data?.id || res?.id;
+      if (createdId) {
+        router.push(
+          `/inventory-management/gl-reconciliation/${createdId}${
+            companyId ? `?company_id=${encodeURIComponent(companyId)}` : ''
+          }`
+        );
+      }
+    } catch (err) {
+      applyServerErrors(err, form?.setError, 'Failed to open the reconciliation.');
     } finally {
-      setLoading(false)
+      setCreating(false);
     }
-  }, [companyId, asOf, warehouse])
-
-  useEffect(() => {
-    load()
-  }, [load])
+  };
 
   return (
     <div className="px-3 pb-3">
       <FilterContainer activeFilterCount={0} appliedFilters={[]} onRemoveFilter={() => {}}>
         <Row className="g-2 align-items-end">
           <Col xs={12} sm={6} md={4} className="d-flex">
-            <CompanyFilter
+            <GlobalDropdown
               className="w-100"
-              options={companyOptions}
+              type="company"
+              utilsApi={glReconciliationApi.getUtils}
               value={companyId}
-              onChange={(e) => onCompanyChange(e.target.value)}
+              onChange={(e) => {
+                setWarehouse('');
+                handleCompanyChange(e.target.value);
+              }}
+              label="Company"
               placeholder="Select company…"
             />
           </Col>
+
           <Col xs={12} sm={6} md={3}>
             <Form.Label className="fs-13 fw-semibold">Cut-off date</Form.Label>
-            <UniversalDatePicker type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+            <UniversalDatePicker
+              type="date"
+              value={asOf}
+              onChange={(e) => setAsOf(e.target.value)}
+              disabled={!companyId}
+            />
           </Col>
+
           <Col xs={12} sm={6} md={3}>
-            <UniversalSearchableDropdown
+            <GlobalDropdown
               className="w-100"
-              options={warehouseOptions}
+              type="erp_inv_adj_warehouse"
+              utilsApi={glReconciliationApi.getUtils}
+              companyId={companyId}
               value={warehouse}
               label="Warehouse"
               onChange={(e) => setWarehouse(e.target.value)}
               placeholder="All warehouses"
-              showIcon={false}
+              disabled={!companyId}
             />
           </Col>
+
           <Col xs={12} sm={6} md={2} className="d-flex gap-2">
-            <Button variant="soft-secondary" className="rounded-3 w-100" onClick={load} disabled={loading}>
+            <AppButton
+              variant="soft-secondary"
+              className="rounded-3 w-100"
+              onClick={() => refetch()}
+              disabled={!companyId || isFetching}
+            >
               <IconifyIcon icon="solar:refresh-broken" className="fs-16 me-1" />
               Refresh
-            </Button>
+            </AppButton>
           </Col>
         </Row>
       </FilterContainer>
 
       {!companyId ? (
-        <div className="text-center py-5 text-muted">Select a company to run the reconciliation preview.</div>
-      ) : loading && !data ? (
+        <div className="text-center py-5 text-muted">
+          Select a company to run the reconciliation preview.
+        </div>
+      ) : isLoading && !data ? (
         <div className="text-center py-5 text-muted">
           <div className="spinner-border spinner-border-sm me-2" /> Rebuilding both sides…
         </div>
@@ -96,22 +138,34 @@ const PreviewTab = ({ companyId, companyOptions = [], onCompanyChange, warehouse
         <div className="d-flex flex-column gap-3">
           <ThreeWayBridge figures={data.figures} />
 
-          {canCreate && (
+          {can?.create && (
             <div className="d-flex justify-content-end">
-              <Button variant="primary" className="rounded-3" onClick={onStartReconciliation}>
+              <AppButton variant="primary" className="rounded-3" onClick={createModal.show}>
                 <IconifyIcon icon="solar:scale-broken" className="fs-16 me-1" />
                 Open a period reconciliation
-              </Button>
+              </AppButton>
             </div>
           )}
 
-          <VarianceWaterfall buckets={data.buckets} figures={data.figures} companyId={companyId} />
+          <VarianceWaterfall
+            buckets={data.buckets}
+            figures={data.figures}
+            companyId={companyId}
+          />
         </div>
       ) : (
         <div className="text-center py-5 text-muted">No data.</div>
       )}
+
+      <CreateReconciliationModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        onSubmit={handleCreateSubmit}
+        companyId={companyId}
+        submitting={creating}
+      />
     </div>
-  )
+  );
 }
 
-export default PreviewTab
+export default PreviewTab;

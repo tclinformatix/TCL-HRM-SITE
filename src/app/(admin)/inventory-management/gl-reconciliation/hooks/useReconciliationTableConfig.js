@@ -1,15 +1,10 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { fmtMoney, isMaterial, STATUS_VARIANT } from '../components/reconHelpers'
+import { useMemo } from 'react';
+import { AppBadge } from '@/core';
+import { fmtMoney, isMaterial, STATUS_VARIANT } from '../components/reconHelpers';
 
-/**
- * Columns for the reconciliation register. The two columns that matter are RESIDUAL
- * and DRIFT — the gross variance on its own says nothing about whether anyone needs
- * to act, because a fully-explained gap is a normal month-end position.
- */
-export const useReconciliationTableConfig = ({ can, onView, onHistory } = {}) => {
+export const useReconciliationTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -19,7 +14,10 @@ export const useReconciliationTableConfig = ({ can, onView, onHistory } = {}) =>
         width: 180,
         copyable: true,
         render: (value) => (
-          <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '170px' }}>
+          <div
+            className="text-wrap text-secondary font-monospace"
+            style={{ whiteSpace: 'normal', minWidth: '170px' }}
+          >
             {value || '—'}
           </div>
         ),
@@ -31,7 +29,9 @@ export const useReconciliationTableConfig = ({ can, onView, onHistory } = {}) =>
         render: (value, row) => (
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
             <div className="text-dark">{value || '—'}</div>
-            <small className="text-muted font-monospace">as at {row?.as_of_date ? new Date(row.as_of_date).toLocaleDateString('en-GB') : '—'}</small>
+            <small className="text-muted font-monospace">
+              as at {row?.as_of_date ? new Date(row.as_of_date).toLocaleDateString('en-GB') : '—'}
+            </small>
           </div>
         ),
       },
@@ -41,9 +41,9 @@ export const useReconciliationTableConfig = ({ can, onView, onHistory } = {}) =>
         align: 'center',
         width: 140,
         render: (value, row) => (
-          <Badge bg={STATUS_VARIANT[value] || 'secondary'} className="fw-semibold">
+          <AppBadge variant={STATUS_VARIANT[value] || 'secondary'} size="sm">
             {row?.status_display || value || '—'}
-          </Badge>
+          </AppBadge>
         ),
       },
       {
@@ -63,7 +63,10 @@ export const useReconciliationTableConfig = ({ can, onView, onHistory } = {}) =>
         align: 'end',
         width: 150,
         render: (value) => (
-          <div className={`text-end font-monospace fw-bold ${isMaterial(value) ? 'text-danger' : 'text-success'}`} style={{ minWidth: '130px' }}>
+          <div
+            className={`text-end font-monospace fw-bold ${isMaterial(value) ? 'text-danger' : 'text-success'}`}
+            style={{ minWidth: '130px' }}
+          >
             {fmtMoney(value)}
           </div>
         ),
@@ -74,7 +77,10 @@ export const useReconciliationTableConfig = ({ can, onView, onHistory } = {}) =>
         align: 'end',
         width: 150,
         render: (value) => (
-          <div className={`text-end font-monospace ${isMaterial(value) ? 'text-danger fw-bold' : 'text-muted'}`} style={{ minWidth: '130px' }}>
+          <div
+            className={`text-end font-monospace ${isMaterial(value) ? 'text-danger fw-bold' : 'text-muted'}`}
+            style={{ minWidth: '130px' }}
+          >
             {fmtMoney(value)}
           </div>
         ),
@@ -85,25 +91,16 @@ export const useReconciliationTableConfig = ({ can, onView, onHistory } = {}) =>
         align: 'center',
         width: 110,
         render: (value) => (
-          <Badge bg={value ? 'soft-success' : 'soft-danger'} text={value ? 'success' : 'danger'} className="fw-semibold">
+          <AppBadge variant={value ? 'soft-success' : 'soft-danger'} size="sm">
             {value ? 'Clean' : 'Open'}
-          </Badge>
+          </AppBadge>
         ),
       },
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(() => {
-    const list = []
-    if (can?.view && onView) {
-      list.push({ key: 'view', label: 'View', icon: 'solar:eye-broken', onClick: onView })
-    }
-    if (can?.auditViewModel && onHistory) {
-      list.push({ key: 'history', label: 'History', icon: 'solar:history-broken', onClick: onHistory })
-    }
-    return list
-  }, [can, onView, onHistory])
+  return { columns };
+};
 
-  return { columns, actions, searchPlaceholder: 'Search by reconciliation no or period…' }
-}
+export default useReconciliationTableConfig;

@@ -1,204 +1,185 @@
+'use client';
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import React, { useState, useEffect, useMemo } from 'react'
-import { Modal, Form, Row, Col } from 'react-bootstrap'
-import { useRouter } from 'next/navigation'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
-import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
-import ModalActions from '@/components/modals/ModalActions'
+import { useEffect, useMemo, useState } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFTextInput,
+  RHFTextarea,
+  applyServerErrors,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { stockAdjustmentApi } from '../utils/stockAdjustmentApi';
+import {
+  STOCK_ADJUSTMENT_SCHEMA,
+  getStockAdjustmentDefaultValues,
+} from '../config/form.config';
 
-export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
-  const router = useRouter()
-  const [submitting, setSubmitting] = useState(false)
+export function StockAdjustmentCreateModal({
+  show = true,
+  onHide,
+  onClose,
+  onSubmit,
+  onSubmitSuccess,
+  companyId = '',
+  record = null,
+  submitting: externalSubmitting = false,
+  guideId,
+}) {
+  const router = useRouter();
+  const [internalSubmitting, setInternalSubmitting] = useState(false);
+  const submitting = externalSubmitting || internalSubmitting;
+  const isEdit = Boolean(record);
+  const effectiveCompanyId = companyId || record?.company || '';
+  const handleClose = onHide || onClose || (() => {});
 
-  // Dropdown options
-  const [warehouses, setWarehouses] = useState([])
-  const [costCenters, setCostCenters] = useState([])
-  const [reasonChoices, setReasonChoices] = useState({})
+  const defaultValues = useMemo(() => getStockAdjustmentDefaultValues(record), [record]);
 
-  // Form states
-  const [warehouse, setWarehouse] = useState('')
-  const [costCenter, setCostCenter] = useState('')
-  const [adjustmentDate, setAdjustmentDate] = useState(() => new Date().toISOString().split('T')[0])
-  const [reasonCode, setReasonCode] = useState('')
-  const [reason, setReason] = useState('')
-  const [remarks, setRemarks] = useState('')
+  const form = useForm({
+    resolver: zodResolver(STOCK_ADJUSTMENT_SCHEMA),
+    defaultValues,
+  });
 
-  // Reset states on open
+  const { reset } = form;
+
   useEffect(() => {
     if (show) {
-      setWarehouse('')
-      setCostCenter('')
-      setAdjustmentDate(new Date().toISOString().split('T')[0])
-      setReasonCode('')
-      setReason('')
-      setRemarks('')
+      reset(getStockAdjustmentDefaultValues(record));
     }
-  }, [show])
+  }, [show, record, reset]);
 
-  // Fetch warehouses/cost centers filtered by company
-  useEffect(() => {
-    if (!show || !companyId) {
-      setWarehouses([])
-      setCostCenters([])
-      setReasonChoices({})
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockAdjustmentApi.getUtils(companyId)
-        setWarehouses(utils?.warehouses || [])
-        setCostCenters(utils?.cost_centers || [])
-        setReasonChoices(utils?.stock_adjustment_reason || {})
-      } catch (err) {
-        showToast(err.message || 'Failed to load configuration data', 'danger')
-      }
-    })()
-  }, [show, companyId])
+  const handleFormSubmit = async (values) => {
+    const payload = {
+      warehouse_id: values.warehouse_id,
+      cost_center_id: values.cost_center_id || undefined,
+      adjustment_date: values.adjustment_date || undefined,
+      reason_code: values.reason_code,
+      reason: values.reason.trim(),
+      remarks: values.remarks?.trim() || undefined,
+      ...(isEdit ? {} : { lines: [] }),
+    };
 
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
-  const reasonOptions = useMemo(
-    () => Object.entries(reasonChoices).map(([value, label]) => ({ value, label })),
-    [reasonChoices]
-  )
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-
-    if (!warehouse) {
-      showToast('Warehouse is required.', 'warning')
-      return
-    }
-    if (!reasonCode) {
-      showToast('Reason category is required.', 'warning')
-      return
-    }
-    if (!reason) {
-      showToast('Reason details are required.', 'warning')
-      return
+    if (typeof onSubmit === 'function') {
+      await onSubmit(payload, form);
+      return;
     }
 
-    setSubmitting(true)
+    setInternalSubmitting(true);
     try {
-      const payload = {
-        warehouse_id: warehouse,
-        cost_center_id: costCenter || undefined,
-        adjustment_date: adjustmentDate || undefined,
-        reason_code: reasonCode,
-        reason: reason,
-        remarks: remarks || undefined,
-        lines: [],
-      }
-      const res = await stockAdjustmentApi.create(payload)
-      showToast('Stock Adjustment created successfully.', 'success')
-      onHide()
-      if (res?.data?.id || res?.id) {
-        router.push(`/inventory-management/stock-adjustment/${res?.data?.id || res?.id}?company=${companyId}`)
+      const res = await stockAdjustmentApi.create(payload);
+      showToast('Stock Adjustment created successfully.', 'success');
+      const newId = res?.data?.id || res?.id;
+      handleClose();
+      if (onSubmitSuccess) {
+        onSubmitSuccess(newId);
+      } else if (newId) {
+        router.push(
+          `/inventory-management/stock-adjustment/${newId}?company=${effectiveCompanyId}`
+        );
       }
     } catch (err) {
-      showToast(err.message || 'Failed to create Stock Adjustment.', 'danger')
+      applyServerErrors(err, form.setError, 'Failed to create Stock Adjustment.');
     } finally {
-      setSubmitting(false)
+      setInternalSubmitting(false);
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={() => !submitting && onHide()} backdrop="static" centered>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Header closeButton={!submitting}>
-          <Modal.Title className="fs-16 fw-semibold">Create Stock Adjustment</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="py-3">
-          <Row className="gy-3">
-            <Col xs={12}>
-              <UniversalSearchableDropdown
-                options={warehouseOptions}
-                value={warehouse}
-                onChange={(e) => setWarehouse(e.target.value)}
-                label="Warehouse"
-                placeholder="Select Warehouse"
-                showIcon={false}
-                required
-              />
-            </Col>
-            <Col xs={12}>
-              <UniversalSearchableDropdown
-                options={costCenterOptions}
-                value={costCenter}
-                onChange={(e) => setCostCenter(e.target.value)}
-                label="Cost Center (Optional initially)"
-                placeholder="Select Cost Center"
-                showIcon={false}
-              />
-            </Col>
-            <Col xs={12}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Adjustment Date <span className="text-danger">*</span></Form.Label>
-                <UniversalDatePicker
-                  type="date"
-                  value={adjustmentDate}
-                  onChange={(e) => setAdjustmentDate(e.target.value)}
-                  required
-                  max={new Date().toISOString().split('T')[0]}
-                />
-              </Form.Group>
-            </Col>
-            <Col xs={12}>
-              <UniversalSearchableDropdown
-                options={reasonOptions}
-                value={reasonCode}
-                onChange={(e) => setReasonCode(e.target.value)}
-                label="Reason Category"
-                placeholder="Select Reason Category"
-                showIcon={false}
-                required
-              />
-              <div className="fs-11 text-muted mt-1">
-                Drives the loss/gain account this adjustment posts to. Loss reasons (theft,
-                damage, expiry…) may only write stock off.
-              </div>
-            </Col>
-            <Col xs={12}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Reason Details <span className="text-danger">*</span></Form.Label>
-                <Form.Control
-                  type="text"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="What happened? e.g. pilferage detected during night shift"
-                  required
-                />
-              </Form.Group>
-            </Col>
-            <Col xs={12}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Remarks</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Enter comments/remarks"
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="py-2">
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel={submitting ? 'Creating...' : 'Create'}
-            primaryDisabled={submitting || !warehouse || !reason}
+    <CrudModal
+      show={show}
+      onHide={() => !submitting && handleClose()}
+      title={isEdit ? 'Edit Stock Adjustment Header' : 'Create Stock Adjustment'}
+      size="md"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create'}
+      submittingLabel={isEdit ? 'Saving…' : 'Creating…'}
+      guideId={guideId}
+    >
+      <Row className="gy-3">
+        <Col xs={12}>
+          <RHFDropdown
+            name="warehouse_id"
+            type="erp_inv_adj_warehouse"
+            utilsApi={stockAdjustmentApi.getUtils}
+            companyId={effectiveCompanyId}
+            label="Warehouse"
+            required
+            initialLabel={
+              record?.warehouse_name
+                ? record?.warehouse_code
+                  ? `${record.warehouse_code} — ${record.warehouse_name}`
+                  : record.warehouse_name
+                : ''
+            }
+            disabled={!effectiveCompanyId}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+        </Col>
+
+        <Col xs={12}>
+          <RHFDropdown
+            name="cost_center_id"
+            type="erp_inv_warehouse_cost_center"
+            utilsApi={stockAdjustmentApi.getUtils}
+            companyId={effectiveCompanyId}
+            label="Cost Center (Optional initially)"
+            initialLabel={record?.cost_center_name || ''}
+            disabled={!effectiveCompanyId}
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFDatePicker
+            name="adjustment_date"
+            label="Adjustment Date"
+            required
+            max={new Date().toISOString().split('T')[0]}
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFDropdown
+            name="reason_code"
+            type="erp_inv_adj_reason"
+            utilsApi={stockAdjustmentApi.getUtils}
+            companyId={effectiveCompanyId}
+            label="Reason Category"
+            required
+            initialLabel={record?.reason_code_display || ''}
+            disabled={!effectiveCompanyId}
+          />
+          <div className="fs-11 text-muted mt-1">
+            Drives the loss/gain account this adjustment posts to. Loss reasons (theft, damage,
+            expiry…) may only write stock off.
+          </div>
+        </Col>
+
+        <Col xs={12}>
+          <RHFTextInput
+            name="reason"
+            label="Reason Details"
+            required
+            placeholder="What happened? e.g. pilferage detected during night shift"
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFTextarea
+            name="remarks"
+            label="Remarks"
+            rows={2}
+            placeholder="Enter comments or remarks"
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
 
-export default StockAdjustmentCreateModal
+export default StockAdjustmentCreateModal;
