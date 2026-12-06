@@ -1,189 +1,142 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { assetSubCategoryApi } from '../utils/assetSubCategoryApi'
+import { useEffect, useMemo } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CrudModal,
+  RHFDropdown,
+  RHFSearchableDropdown,
+  RHFTextInput,
+  RHFTextarea,
+  subAnchor,
+} from '@/core';
+import { assetSubCategoryApi } from '../utils/assetSubCategoryApi';
+import {
+  ASSET_SUB_CATEGORY_DEFAULTS,
+  assetSubCategorySchema,
+  normalizeAssetSubCategoryPayload,
+} from '../config/form.config';
 
-const EMPTY_FORM = {
-  category: '',
-  name: '',
-  description: '',
-}
+const AssetSubCategoryModal = ({
+  show = false,
+  onHide,
+  record = null,
+  companyId = '',
+  company = '',
+  initialCategoryId = '',
+  categories = null,
+  onSubmit,
+  submitting = false,
+  guideId,
+}) => {
+  const isEdit = Boolean(record?.id);
+  const activeCompany = companyId || company || record?.company || '';
 
-const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCategoryId = '', onHide, onSave, submitting }) => {
-  const [formData, setFormData] = useState(EMPTY_FORM)
-  const [loading, setLoading] = useState(false)
+  const form = useForm({
+    resolver: zodResolver(assetSubCategorySchema),
+    defaultValues: ASSET_SUB_CATEGORY_DEFAULTS,
+  });
 
   useEffect(() => {
-    if (!show) {
-      setLoading(false)
-      return
-    }
-
-    if (mode === 'create') {
-      setFormData({
-        ...EMPTY_FORM,
+    if (!show) return;
+    if (record) {
+      form.reset({
+        category: String(record.category || record.category_id || ''),
+        name: record.name || '',
+        description: record.description || '',
+      });
+    } else {
+      form.reset({
+        ...ASSET_SUB_CATEGORY_DEFAULTS,
         category: String(initialCategoryId || ''),
-      })
-      return
+      });
     }
+  }, [show, record, initialCategoryId, form]);
 
-    setFormData({
-      category: item?.category ? String(item.category) : '',
-      name: item?.name ?? '',
-      description: item?.description ?? '',
-    })
+  const directCategoryOptions = useMemo(() => {
+    if (!Array.isArray(categories) || categories.length === 0) return null;
+    return categories.map((c) => ({ value: String(c.id), label: c.name }));
+  }, [categories]);
 
-    if (item?.id) {
-      ;(async () => {
-        setLoading(true)
-        try {
-          const details = await assetSubCategoryApi.getById(item.id)
-          setFormData({
-            category: details?.category ? String(details.category) : item?.category ? String(item.category) : '',
-            name: details?.name ?? item?.name ?? '',
-            description: details?.description ?? item?.description ?? '',
-          })
-        } catch {
-          // Keep list data as fallback if detail endpoint is unavailable.
-        } finally {
-          setLoading(false)
-        }
-      })()
-    }
-  }, [show, mode, item, initialCategoryId])
-
-  const titleMap = {
-    create: { icon: 'solar:add-circle-broken', label: 'Create Asset Sub Category' },
-    edit: { icon: 'solar:pen-2-broken', label: 'Edit Asset Sub Category' },
-    view: { icon: 'solar:eye-broken', label: 'View Asset Sub Category' },
-  }
-
-  const { icon, label } = titleMap[mode] ?? titleMap.view
-  const isView = mode === 'view'
-  const isCreate = mode === 'create'
-
-  const categoryOptions = useMemo(() => categories.map((c) => ({ value: String(c.id), label: c.name })), [categories])
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-
-    if (isCreate) {
-      onSave({
-        category: Number(formData.category),
-        name: formData.name.trim(),
-        description: formData.description.trim(),
-      })
-      return
-    }
-
-    const payload = {}
-    const initialName = item?.name ?? ''
-    const initialDescription = item?.description ?? ''
-
-    if (formData.name.trim() !== initialName) payload.name = formData.name.trim()
-    if (formData.description.trim() !== initialDescription) payload.description = formData.description.trim()
-
-    onSave(payload)
-  }
+  const handleValidSubmit = (values) => {
+    onSubmit?.(
+      normalizeAssetSubCategoryPayload(values, {
+        companyId: activeCompany,
+        isCreate: !isEdit,
+      }),
+      form
+    );
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title>
-          <IconifyIcon icon={icon} className="me-2" />
-          {label}
-        </Modal.Title>
-      </Modal.Header>
-
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          {loading && (
-            <div className="d-flex align-items-center text-muted mb-3">
-              <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm me-2" />
-              Loading latest details...
-            </div>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Asset Sub Category' : 'Create Asset Sub Category'}
+      size="md"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create Sub-Category'}
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <Col md={12} {...subAnchor(guideId, 'field.category')}>
+          {directCategoryOptions ? (
+            <RHFSearchableDropdown
+              name="category"
+              label="Asset Category"
+              options={directCategoryOptions}
+              placeholder="Select asset category..."
+              disabled={isEdit || Boolean(initialCategoryId)}
+              required
+            />
+          ) : (
+            <RHFDropdown
+              name="category"
+              type="erp_asset_category"
+              label="Asset Category"
+              utilsApi={assetSubCategoryApi.getUtils}
+              companyId={activeCompany}
+              placeholder="Select asset category..."
+              disabled={isEdit || Boolean(initialCategoryId)}
+              required
+            />
           )}
+        </Col>
 
-          <Row className="g-3">
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                label="Asset Category"
-                required={isCreate}
-                options={categoryOptions}
-                value={formData.category}
-                onChange={(e) => setFormData((f) => ({ ...f, category: e.target.value }))}
-                placeholder="Select asset category..."
-                showIcon={false}
-                disabled={!isCreate || isView || Boolean(initialCategoryId)}
-              />
-            </Col>
+        {isEdit && record?.code_prefix && (
+          <Col md={12}>
+            <Form.Group>
+              <Form.Label className="fs-13 fw-semibold">Code Prefix</Form.Label>
+              <Form.Control value={record.code_prefix} disabled className="font-monospace" />
+              <Form.Text className="text-muted">Auto-generated by the system.</Form.Text>
+            </Form.Group>
+          </Col>
+        )}
 
-            {!isCreate && item?.code_prefix && (
-              <Col md={12}>
-                <Form.Group>
-                  <Form.Label>Code Prefix</Form.Label>
-                  <Form.Control value={item.code_prefix} disabled />
-                  <Form.Text className="text-muted">Auto-generated by the system.</Form.Text>
-                </Form.Group>
-              </Col>
-            )}
+        <Col md={12} {...subAnchor(guideId, 'field.name')}>
+          <RHFTextInput
+            name="name"
+            label="Sub-Category Name"
+            placeholder="e.g. Laptop"
+            required
+          />
+        </Col>
 
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>Name {!isView && <span className="text-danger">*</span>}</Form.Label>
-                <Form.Control
-                  value={formData.name}
-                  onChange={(e) => setFormData((f) => ({ ...f, name: e.target.value }))}
-                  placeholder="e.g. Laptop"
-                  required={!isView}
-                  disabled={isView}
-                />
-              </Form.Group>
-            </Col>
+        <Col md={12} {...subAnchor(guideId, 'field.description')}>
+          <RHFTextarea
+            name="description"
+            label="Description"
+            rows={2}
+            placeholder="Optional description"
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
 
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>Description</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={formData.description}
-                  onChange={(e) => setFormData((f) => ({ ...f, description: e.target.value }))}
-                  placeholder="Optional description"
-                  disabled={isView}
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-
-        <Modal.Footer>
-          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
-            {isView ? 'Close' : 'Cancel'}
-          </AppButton>
-          {!isView && (
-            <AppButton variant="primary" type="submit" disabled={loading || submitting || (isCreate && !formData.category)}>
-              {submitting ? (
-                <>
-                  <IconifyIcon icon="solar:refresh-broken" className="" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:diskette-broken" className="" />
-                  {mode === 'edit' ? 'Save Changes' : 'Create'}
-                </>
-              )}
-            </AppButton>
-          )}
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
-
-export default AssetSubCategoryModal
+export default AssetSubCategoryModal;

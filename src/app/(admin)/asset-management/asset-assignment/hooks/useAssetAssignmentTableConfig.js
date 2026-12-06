@@ -1,14 +1,22 @@
-import { useMemo } from 'react'
-import { truncateText } from '@/utils/text'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { useMemo } from 'react';
+import { StatusBadge } from '@/core';
+import { truncateText } from '@/utils/text';
 
-export const useAssetAssignmentTableConfig = ({
-  company,
-  removeModal,
-  recordHistoryModal,
-  setSelected,
-  setRemoveError,
-}) => {
+const resolveVariant = (value) => {
+  const upper = String(value || '').toUpperCase();
+  if (upper.includes('ACTIVE') || upper.includes('ASSIGNED')) return 'success';
+  if (upper.includes('RETURN') || upper.includes('COMPLETED') || upper.includes('REMOV'))
+    return 'secondary';
+  return 'primary';
+};
+
+const formatDate = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-GB');
+};
+
+export const useAssetAssignmentTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -17,8 +25,8 @@ export const useAssetAssignmentTableConfig = ({
         underlineOnHover: true,
         render: (value, record) => (
           <div>
-            <div className="fw-semibold text-dark">{truncateText(value, 25)}</div>
-            <small className="text-muted">{record?.asset_code || '—'}</small>
+            <div className="fw-semibold text-dark">{truncateText(value || '—', 28)}</div>
+            <small className="text-muted font-monospace">{record?.asset_code || '—'}</small>
           </div>
         ),
       },
@@ -26,66 +34,37 @@ export const useAssetAssignmentTableConfig = ({
         key: 'assigned_from',
         label: 'Assigned From',
         align: 'center',
-        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
+        render: formatDate,
       },
       {
         key: 'assigned_to',
         label: 'Assigned To',
         align: 'center',
-        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
+        render: formatDate,
       },
       {
         key: 'operator_information',
         label: 'Operator',
-        render: (_, record) => truncateText(record?.operator_information?.employee_full_name || record?.operator_information?.employee_id, 20),
+        render: (_, record) =>
+          truncateText(
+            record?.operator_information?.employee_full_name ||
+              record?.operator_information?.employee_id ||
+              '—',
+            22
+          ),
       },
       {
         key: 'asset_assignment_status',
         label: 'Status',
         align: 'center',
-        render: (value) => {
-          if (!value) return '—'
-          let bg = 'primary'
-          const valUpper = value.toUpperCase()
-          if (valUpper === 'ACTIVE' || valUpper === 'ASSIGNED') bg = 'success'
-          else if (valUpper === 'RETURNED' || valUpper === 'COMPLETED') bg = 'secondary'
-          return (
-            <StatusBadge value={value} variant={bg} />
-          )
-        },
+        render: (value) =>
+          value ? <StatusBadge value={value} variant={resolveVariant(value)} /> : '—',
       },
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: (row) => window.location.assign(`/asset-management/asset-assignment/${row.pk}?company=${company}`),
-      },
-      {
-        key: 'delete',
-        label: 'Remove',
-        icon: 'solar:minus-circle-broken',
-        variant: 'soft-danger',
-        visibleWhen: (row) => row.can_remove_assignment,
-        onClick: (row) => {
-          setSelected(row)
-          setRemoveError('')
-          removeModal.show()
-        },
-      },
-      {
-        key: 'history',
-        onClick: (row) => {
-          setSelected(row)
-          recordHistoryModal.show()
-        },
-      },
-    ],
-    [company, removeModal, recordHistoryModal, setSelected, setRemoveError],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default useAssetAssignmentTableConfig;

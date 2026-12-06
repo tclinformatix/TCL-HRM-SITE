@@ -1,333 +1,243 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
-import { assetCategoryApi } from '../utils/assetCategoryApi'
+import { useEffect, useMemo, useState } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFSearchableDropdown,
+  RHFSwitch,
+  RHFTextInput,
+  RHFTextarea,
+  subAnchor,
+} from '@/core';
+import { assetCategoryApi } from '../utils/assetCategoryApi';
+import {
+  ASSET_CATEGORY_DEFAULTS,
+  DEPRECIATION_CONVENTION_LABELS,
+  DEPRECIATION_METHOD_LABELS,
+  RATE_REQUIRED_METHODS,
+  assetCategorySchema,
+  normalizeAssetCategoryPayload,
+} from '../config/form.config';
 
-// ─── Fallback map used when utils haven't loaded yet ─────────────────────────
-const FALLBACK_METHODS = {
-  STRAIGHT_LINE: 'Straight Line',
-  REDUCING_BALANCE: 'Reducing Balance',
-  FIXED_PERCENTAGE: 'Fixed Percentage on Original Cost',
-  UNITS_OF_PRODUCTION: 'Units of Production',
-}
-
-const FALLBACK_CONVENTIONS = {
-  FULL_MONTH: 'Full Month',
-  HALF_MONTH: 'Half Month',
-  DAILY_PRORATA: 'Daily Pro-Rata',
-}
-
-const EMPTY_FORM = {
-  name: '',
-  description: '',
-  default_is_depreciable: true,
-  default_depreciation_method: 'STRAIGHT_LINE',
-  default_useful_life_months: 60,
-  default_residual_percent: 10,
-  default_depreciation_rate: '',
-  default_convention: 'FULL_MONTH',
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 const AssetCategoryModal = ({
-  show,
-  mode, // 'create' | 'edit' | 'view'
-  item, // row from list (has id, name, code_prefix, depreciation_method)
+  show = false,
   onHide,
-  onSave,
-  submitting,
-  depreciationMethods = {}, // { STRAIGHT_LINE: 'Straight Line', … }
-  conventionChoices = {}, // { FULL_MONTH: 'Full Month', … }
-  company, // company id (required for create)
+  record = null,
+  company = '',
+  companyId = '',
+  onSubmit,
+  submitting = false,
+  guideId,
 }) => {
-  const [formData, setFormData] = useState(EMPTY_FORM)
-  const [loading, setLoading] = useState(false)
+  const isEdit = Boolean(record?.id);
+  const activeCompany = companyId || company || record?.company || '';
 
-  const methods = Object.keys(depreciationMethods).length > 0 ? depreciationMethods : FALLBACK_METHODS
-  const conventions = Object.keys(conventionChoices).length > 0 ? conventionChoices : FALLBACK_CONVENTIONS
+  const [methodsMap, setMethodsMap] = useState(DEPRECIATION_METHOD_LABELS);
+  const [conventionsMap, setConventionsMap] = useState(DEPRECIATION_CONVENTION_LABELS);
 
-  const isRateRequired = formData.default_depreciation_method === 'REDUCING_BALANCE' || formData.default_depreciation_method === 'FIXED_PERCENTAGE'
+  const form = useForm({
+    resolver: zodResolver(assetCategorySchema),
+    defaultValues: ASSET_CATEGORY_DEFAULTS,
+  });
 
-  // ── Seed form on open ─────────────────────────────────────────────────────
+  const selectedMethod = form.watch('default_depreciation_method');
+  const isRateRequired = RATE_REQUIRED_METHODS.includes(selectedMethod);
+
   useEffect(() => {
-    if (!show) {
-      return
-    }
+    if (!show) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await assetCategoryApi.getUtils({ static: 'true' });
+        if (!active || !res) return;
+        if (res.asset_depreciation_method && Object.keys(res.asset_depreciation_method).length > 0) {
+          setMethodsMap(res.asset_depreciation_method);
+        }
+        if (
+          res.asset_depreciation_convention &&
+          Object.keys(res.asset_depreciation_convention).length > 0
+        ) {
+          setConventionsMap(res.asset_depreciation_convention);
+        }
+      } catch {
+        // Fallback labels remain active
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [show]);
 
-    if (mode === 'create') {
-      setFormData(EMPTY_FORM)
-      return
-    }
-
-    if (item?.id) loadDetails(item.id)
-  }, [show, mode, item]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Clear rate if method changes to one that doesn't require it ───────────
   useEffect(() => {
-    if (!isRateRequired && formData.default_depreciation_rate !== '') {
-      set('default_depreciation_rate', '')
-    }
-  }, [formData.default_depreciation_method]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const loadDetails = async (id) => {
-    setLoading(true)
-    try {
-      const data = await assetCategoryApi.getById(id)
-      setFormData({
-        name: data.name ?? '',
-        description: data.description ?? '',
-        default_is_depreciable: data.default_is_depreciable ?? true,
-        default_depreciation_method: data.default_depreciation_method || 'STRAIGHT_LINE',
-        default_useful_life_months: data.default_useful_life_months ?? 60,
-        default_residual_percent: data.default_residual_percent ?? 10,
-        default_depreciation_rate: data.default_depreciation_rate ?? '',
-        default_convention: data.default_convention || 'FULL_MONTH',
-      })
-    } catch (err) {
-      showToast(err.message || 'Failed to load category details.', 'danger')
-      onHide()
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const set = (key, val) => setFormData((f) => ({ ...f, [key]: val }))
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    const payload = {
-      name: formData.name.trim(),
-      description: formData.description.trim(),
-      default_is_depreciable: formData.default_is_depreciable,
-      default_depreciation_method: formData.default_depreciation_method,
-      default_convention: formData.default_convention,
-    }
-    if (formData.default_useful_life_months !== '') payload.default_useful_life_months = Number(formData.default_useful_life_months)
-    if (formData.default_residual_percent !== '') payload.default_residual_percent = Number(formData.default_residual_percent)
-    if (isRateRequired && formData.default_depreciation_rate !== '') {
-      payload.default_depreciation_rate = Number(formData.default_depreciation_rate)
+    if (!show) return;
+    if (record) {
+      form.reset({
+        name: record.name || '',
+        description: record.description || '',
+        default_is_depreciable: record.default_is_depreciable ?? true,
+        default_depreciation_method: record.default_depreciation_method || 'STRAIGHT_LINE',
+        default_useful_life_months:
+          record.default_useful_life_months !== null &&
+          record.default_useful_life_months !== undefined
+            ? String(record.default_useful_life_months)
+            : '',
+        default_residual_percent:
+          record.default_residual_percent !== null && record.default_residual_percent !== undefined
+            ? String(record.default_residual_percent)
+            : '0',
+        default_depreciation_rate:
+          record.default_depreciation_rate !== null &&
+          record.default_depreciation_rate !== undefined
+            ? String(record.default_depreciation_rate)
+            : '',
+        default_convention: record.default_convention || 'FULL_MONTH',
+      });
     } else {
-      payload.default_depreciation_rate = null
+      form.reset(ASSET_CATEGORY_DEFAULTS);
     }
-    if (mode === 'create') payload.company = company
-    onSave(payload)
-  }
+  }, [show, record, form]);
 
-  const isView = mode === 'view'
-  const isEdit = mode === 'edit'
-  const isCreate = mode === 'create'
+  useEffect(() => {
+    if (!isRateRequired) {
+      form.setValue('default_depreciation_rate', '');
+    }
+  }, [isRateRequired, form]);
 
-  const TITLE = {
-    create: { icon: 'solar:add-circle-broken', label: 'Create Asset Category' },
-    edit: { icon: 'solar:pen-2-broken', label: 'Edit Asset Category' },
-    view: { icon: 'solar:eye-broken', label: 'View Asset Category' },
-  }
-  const { icon, label } = TITLE[mode] ?? TITLE.view
+  const methodOptions = useMemo(
+    () => Object.entries(methodsMap).map(([value, label]) => ({ value, label })),
+    [methodsMap]
+  );
 
-  // ─────────────────────────────────────────────────────────────────────────
+  const conventionOptions = useMemo(
+    () => Object.entries(conventionsMap).map(([value, label]) => ({ value, label })),
+    [conventionsMap]
+  );
+
+  const handleValidSubmit = (values) => {
+    onSubmit?.(
+      normalizeAssetCategoryPayload(values, {
+        companyId: activeCompany,
+        isCreate: !isEdit,
+      }),
+      form
+    );
+  };
+
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title>
-          <IconifyIcon icon={icon} className="me-2" />
-          {label}
-        </Modal.Title>
-      </Modal.Header>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Asset Category' : 'Create Asset Category'}
+      size="lg"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create Category'}
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        {isEdit && record?.code_prefix && (
+          <Col md={6}>
+            <Form.Group>
+              <Form.Label className="fs-13 fw-semibold">Code Prefix</Form.Label>
+              <Form.Control value={record.code_prefix} disabled className="font-monospace" />
+              <Form.Text className="text-muted">Auto-generated, cannot be changed.</Form.Text>
+            </Form.Group>
+          </Col>
+        )}
 
-      {/* Loading state */}
-      {loading && (
-        <Modal.Body className="text-center py-5">
-          <Spinner animation="border" variant="primary" />
-          <p className="mt-3 text-muted">Loading details…</p>
-        </Modal.Body>
+        <Col md={isEdit && record?.code_prefix ? 6 : 12} {...subAnchor(guideId, 'field.name')}>
+          <RHFTextInput
+            name="name"
+            label="Category Name"
+            placeholder="e.g. Heavy Equipment"
+            required
+          />
+        </Col>
+
+        <Col md={12} {...subAnchor(guideId, 'field.description')}>
+          <RHFTextarea
+            name="description"
+            label="Description"
+            rows={2}
+            placeholder="Optional description"
+          />
+        </Col>
+
+        <Col md={12} {...subAnchor(guideId, 'field.default_is_depreciable')}>
+          <RHFSwitch name="default_is_depreciable" label="Default Is Depreciable" />
+        </Col>
+
+        <Col md={6} {...subAnchor(guideId, 'field.default_useful_life_months')}>
+          <RHFTextInput
+            name="default_useful_life_months"
+            label="Default Useful Life (months)"
+            type="number"
+            min={1}
+            placeholder="e.g. 60"
+          />
+        </Col>
+
+        <Col md={6} {...subAnchor(guideId, 'field.default_residual_percent')}>
+          <RHFTextInput
+            name="default_residual_percent"
+            label="Default Residual Percent (%)"
+            type="number"
+            min={0}
+            max={100}
+            step="0.01"
+            placeholder="e.g. 10"
+            required
+          />
+        </Col>
+
+        <Col md={6} {...subAnchor(guideId, 'field.default_depreciation_method')}>
+          <RHFSearchableDropdown
+            name="default_depreciation_method"
+            label="Depreciation Method"
+            options={methodOptions}
+            isClearable={false}
+          />
+        </Col>
+
+        <Col md={6} {...subAnchor(guideId, 'field.default_depreciation_rate')}>
+          <RHFTextInput
+            name="default_depreciation_rate"
+            label="Depreciation Rate (%)"
+            type="number"
+            min={0}
+            max={100}
+            step="0.01"
+            placeholder={isRateRequired ? 'e.g. 10' : 'N/A'}
+            disabled={!isRateRequired}
+            required={isRateRequired}
+          />
+        </Col>
+
+        <Col md={6} {...subAnchor(guideId, 'field.default_convention')}>
+          <RHFSearchableDropdown
+            name="default_convention"
+            label="Default Convention"
+            options={conventionOptions}
+            isClearable={false}
+          />
+        </Col>
+      </Row>
+
+      {!isEdit && (
+        <div className="d-flex align-items-center text-info mb-0 mt-3 p-2 bg-info bg-opacity-10 rounded fs-12">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16" />
+          <span>
+            <strong>Note:</strong> Category code prefix is auto-generated by the system.
+          </span>
+        </div>
       )}
+    </CrudModal>
+  );
+};
 
-      {/* Form */}
-      {!loading && (
-        <Form onSubmit={handleSubmit}>
-          <Modal.Body>
-            <Row className="g-3">
-              {/* Code Prefix — view / edit only (auto-generated) */}
-              {!isCreate && item?.code_prefix && (
-                <Col md={6}>
-                  <Form.Group>
-                    <Form.Label>Code Prefix</Form.Label>
-                    <Form.Control value={item.code_prefix} disabled />
-                    <Form.Text className="text-muted">Auto-generated, cannot be changed.</Form.Text>
-                  </Form.Group>
-                </Col>
-              )}
-
-              {/* Name */}
-              <Col md={isCreate ? 12 : 6}>
-                <Form.Group>
-                  <Form.Label>Name {!isView && <span className="text-danger">*</span>}</Form.Label>
-                  <Form.Control
-                    value={formData.name}
-                    onChange={(e) => set('name', e.target.value)}
-                    placeholder="e.g. Heavy Equipment"
-                    required={!isView}
-                    disabled={isView}
-                  />
-                </Form.Group>
-              </Col>
-
-              {/* Description */}
-              <Col md={12}>
-                <Form.Group>
-                  <Form.Label>Description</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={2}
-                    value={formData.description}
-                    onChange={(e) => set('description', e.target.value)}
-                    placeholder="Optional description"
-                    disabled={isView}
-                  />
-                </Form.Group>
-              </Col>
-
-              {/* Is Depreciable */}
-              <Col md={12}>
-                <Form.Check
-                  type="switch"
-                  id="default-is-depreciable"
-                  label="Default Is Depreciable"
-                  checked={formData.default_is_depreciable}
-                  onChange={(e) => set('default_is_depreciable', e.target.checked)}
-                  disabled={isView}
-                />
-              </Col>
-
-              {/* Default Useful Life */}
-              <Col md={6}>
-                <Form.Group>
-                  <Form.Label>Default Useful Life (months)</Form.Label>
-                  <Form.Control
-                    type="number"
-                    min={1}
-                    value={formData.default_useful_life_months}
-                    onChange={(e) => set('default_useful_life_months', e.target.value)}
-                    placeholder="e.g. 60"
-                    disabled={isView}
-                  />
-                </Form.Group>
-              </Col>
-
-              {/* Default Residual Percent */}
-              <Col md={6}>
-                <Form.Group>
-                  <Form.Label>Default Residual Percent (%)</Form.Label>
-                  <Form.Control
-                    type="number"
-                    min={0}
-                    max={100}
-                    step="0.01"
-                    value={formData.default_residual_percent}
-                    onChange={(e) => set('default_residual_percent', e.target.value)}
-                    placeholder="e.g. 10"
-                    disabled={isView}
-                    required={!isView}
-                  />
-                </Form.Group>
-              </Col>
-
-              {/* Depreciation Method */}
-              <Col md={6}>
-                <Form.Group>
-                  <Form.Label>Depreciation Method</Form.Label>
-                  {isView ? (
-                    <Form.Control value={methods[formData.default_depreciation_method] ?? formData.default_depreciation_method ?? '—'} disabled />
-                  ) : (
-                    <Form.Select
-                      value={formData.default_depreciation_method}
-                      onChange={(e) => set('default_depreciation_method', e.target.value)}
-                    >
-                      {Object.entries(methods).map(([key, display]) => (
-                        <option key={key} value={key}>
-                          {display}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  )}
-                </Form.Group>
-              </Col>
-
-              {/* Depreciation Rate */}
-              <Col md={6}>
-                <Form.Group>
-                  <Form.Label>Depreciation Rate (%)</Form.Label>
-                  <Form.Control
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={formData.default_depreciation_rate}
-                    onChange={(e) => set('default_depreciation_rate', e.target.value)}
-                    placeholder={isRateRequired ? "e.g. 10" : "N/A"}
-                    disabled={isView || !isRateRequired}
-                    required={!isView && isRateRequired}
-                  />
-                </Form.Group>
-              </Col>
-
-              {/* Default Convention */}
-              <Col md={6}>
-                <Form.Group>
-                  <Form.Label>Default Convention</Form.Label>
-                  {isView ? (
-                    <Form.Control value={conventions[formData.default_convention] ?? formData.default_convention ?? '—'} disabled />
-                  ) : (
-                    <Form.Select value={formData.default_convention} onChange={(e) => set('default_convention', e.target.value)}>
-                      {Object.entries(conventions).map(([key, display]) => (
-                        <option key={key} value={key}>
-                          {display}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  )}
-                </Form.Group>
-              </Col>
-            </Row>
-
-            {isCreate && (
-              <div className="d-flex align-items-center text-info mb-0 mt-3 p-2 bg-info bg-opacity-10 rounded">
-                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                <small>
-                  <strong>Note:</strong> Category code prefix is auto-generated by the system.
-                </small>
-              </div>
-            )}
-          </Modal.Body>
-
-          <Modal.Footer>
-            <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
-              {isView ? 'Close' : 'Cancel'}
-            </AppButton>
-            {!isView && (
-              <AppButton variant="primary" type="submit" disabled={submitting}>
-                {submitting ? (
-                  <>
-                    <IconifyIcon icon="solar:refresh-broken" className="" />
-                    Saving…
-                  </>
-                ) : (
-                  <>
-                    <IconifyIcon icon="solar:diskette-broken" className="" />
-                    {isEdit ? 'Save Changes' : 'Create'}
-                  </>
-                )}
-              </AppButton>
-            )}
-          </Modal.Footer>
-        </Form>
-      )}
-
-    </Modal>
-  )
-}
-
-export default AssetCategoryModal
+export default AssetCategoryModal;

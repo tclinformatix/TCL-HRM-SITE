@@ -1,61 +1,49 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import { useMemo } from 'react';
+import { AppBadge } from '@/core';
 
-export const useAssetMeterReadingTableConfig = ({
-  assets = [],
-  onView,
-  onDelete,
-  onHistory,
-}) => {
-  const assetMap = useMemo(() => {
-    const map = new Map()
-    assets.forEach((asset) => {
-      map.set(asset.id, asset)
-    })
-    return map
-  }, [assets])
+const formatMeterType = (value) => {
+  if (!value) return '—';
+  return String(value)
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+};
 
+export const useAssetMeterReadingTableConfig = () => {
   const columns = useMemo(
     () => [
       {
         key: 'asset',
         label: 'Asset Details',
         underlineOnHover: true,
-        render: (value, record) => {
-          return (
-            <div className="d-flex flex-column gap-1">
-              <span className="fw-semibold text-dark">
-                {record.asset_name || '—'}
-              </span>
-              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace align-self-start">
-                {record.asset_code ?? '—'}
-              </Badge>
-            </div>
-          )
-        },
+        render: (_, record) => (
+          <div className="d-flex flex-column gap-1">
+            <span className="fw-semibold text-dark">{record?.asset_name || '—'}</span>
+            <AppBadge variant="secondary" size="sm" className="font-monospace align-self-start">
+              {record?.asset_code ?? '—'}
+            </AppBadge>
+          </div>
+        ),
       },
       {
         key: 'meter_type',
         label: 'Meter Type',
-        render: (value) => {
-          if (!value) return '—'
-          return String(value)
-            .replace(/_/g, ' ')
-            .toLowerCase()
-            .replace(/\b\w/g, (char) => char.toUpperCase())
-        },
+        render: formatMeterType,
       },
       {
         key: 'reading_value',
         label: 'Reading Value',
         align: 'end',
         render: (value) => {
-          if (value === null || value === undefined || value === '') return '—'
+          if (value === null || value === undefined || value === '') return '—';
           return (
             <span className="font-monospace text-dark">
-              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)}
+              {new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 3,
+                maximumFractionDigits: 3,
+              }).format(value)}
             </span>
-          )
+          );
         },
       },
       {
@@ -63,38 +51,28 @@ export const useAssetMeterReadingTableConfig = ({
         label: 'Reading At',
         align: 'center',
         render: (value) => {
-          if (!value) return '—'
-          const date = new Date(value)
+          if (!value) return '—';
+          const date = new Date(value);
+          if (Number.isNaN(date.getTime())) return String(value);
           return (
             <div className="d-flex flex-column align-items-center">
               <span className="text-dark">{date.toLocaleDateString('en-GB')}</span>
-              <small className="text-muted">{date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</small>
+              <small className="text-muted">
+                {date.toLocaleTimeString('en-US', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                })}
+              </small>
             </div>
-          )
+          );
         },
       },
     ],
-    [assetMap],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'delete',
-        visibleWhen: (reading) => reading?.can_delete === true,
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onDelete, onHistory],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default useAssetMeterReadingTableConfig;

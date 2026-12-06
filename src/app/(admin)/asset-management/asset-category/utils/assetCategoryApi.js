@@ -1,162 +1,61 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createCrudApi, normalizeParams } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const ASSET_CATEGORY_BASE_PATH = '/api/asset-management/category';
+export const ASSET_CATEGORY_UTILS_URL = '/api/asset-management/utils/category/utils/';
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
+export const assetCategoryApi = createCrudApi(ASSET_CATEGORY_BASE_PATH, {
+  service: 'erp',
+  listPath: '/list/',
+  detailPath: '/detail/',
+  createPath: '/create/',
+  updatePath: '/update/',
+  deletePath: '/delete/',
+  updateMethod: 'put',
+  historyPath: '/get-asset-category-history/',
+  modelHistoryPath: '/get-asset-category-model-history/',
+  utilsUrl: ASSET_CATEGORY_UTILS_URL,
+  defaultPageSize: 20,
+  custom: ({ base, http }) => ({
+    setFieldRequirement: (categoryId, data) =>
+      http.post(`${base}/${categoryId}/field-requirement/set/`, data),
 
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    console.error(error)
-    const message = error.error || error.detail || 'API request failed'
-    const nonFieldMatch = message.match(/non_field_errors.*?string='([^']+)'/)
-    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-  }
-  if (response.status === 204 || response.headers.get('content-length') === '0') return null
-  return response.json()
-}
+    updateFieldRequirement: (categoryId, fieldRequirementId, data) =>
+      http.patch(`${base}/${categoryId}/field-requirement/${fieldRequirementId}/update/`, data),
 
-export const assetCategoryApi = {
-  getUtils: async (companyId) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/category/utils${companyId ? `?company_id=${companyId}` : ''}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
+    deleteFieldRequirement: (categoryId, fieldRequirementId) =>
+      http.delete(`${base}/${categoryId}/field-requirement/${fieldRequirementId}/delete/`),
 
-  get: async (compId, pageSize, page = 1, search) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/asset-management/category/list/?company_id=${compId}&page_size=${pageSize}&page=${page}${search ? `&search=${search}` : ''}`,
-      { headers: getHeaders() },
-    )
-    return handleApiError(response)
-  },
+    getFieldRequirementHistory: (categoryId, fieldRequirementId) =>
+      http.get(
+        `${base}/${categoryId}/field-requirement/${fieldRequirementId}/get-asset-field-requirement-history/`
+      ),
 
-  getById: async (categoryId) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${categoryId}/detail`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
+    getFieldRequirements: (categoryId) =>
+      http.get(`${base}/${categoryId}/field-requirements/`),
 
-  create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/create/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
+    getAssetFields: (categoryId) =>
+      http.get(`${base}/${categoryId}/asset-fields/`),
 
-  update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${id}/update/`, {
-      method: 'PUT',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
+    getSubCategoriesByCategory: (companyId, categoryId, { pageSize = 20, page = 1, filters = {} } = {}) =>
+      http.get(`${base}/${categoryId}/list-sub-categories/`, {
+        params: normalizeParams({
+          company_id: companyId,
+          page_size: pageSize,
+          page,
+          ...filters,
+        }),
+      }),
 
-  delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${id}/delete/`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
+    getAssetsByCategory: (companyId, categoryId, { pageSize = 20, page = 1, filters = {} } = {}) =>
+      http.get(`${base}/${categoryId}/list-asset/`, {
+        params: normalizeParams({
+          company_id: companyId,
+          page_size: pageSize,
+          page,
+          ...filters,
+        }),
+      }),
+  }),
+});
 
-  getHistory: async (id = null) => {
-    const url = id
-      ? `${API_BASE_URL}/api/asset-management/category/${id}/get-asset-category-history/`
-      : `${API_BASE_URL}/api/asset-management/category/get-asset-category-model-history/`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiError(response)
-  },
-
-  setFieldRequirement: async (categoryId, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${categoryId}/field-requirement/set/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  updateFieldRequirement: async (categoryId, fieldRequirementId, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${categoryId}/field-requirement/${fieldRequirementId}/update/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  deleteFieldRequirement: async (categoryId, fieldRequirementId) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${categoryId}/field-requirement/${fieldRequirementId}/delete/`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getFieldRequirementHistory: async (categoryId, fieldRequirementId) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/asset-management/category/${categoryId}/field-requirement/${fieldRequirementId}/get-asset-field-requirement-history/`,
-      {
-        headers: getHeaders(),
-      },
-    )
-    return handleApiError(response)
-  },
-
-  getFieldRequirements: async (categoryId) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${categoryId}/field-requirements/`, { headers: getHeaders() })
-    return handleApiError(response)
-  },
-
-  getAssetFields: async (categoryId) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${categoryId}/asset-fields/`, { headers: getHeaders() })
-    return handleApiError(response)
-  },
-
-  getSubCategoriesByCategory: async (companyId, categoryId, { pageSize, page, filters }) => {
-    const params = new URLSearchParams({
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-    const response = await fetch(
-      `${API_BASE_URL}/api/asset-management/category/${categoryId}/list-sub-categories?${companyId ? `company_id=${companyId}&` : ''}${params.toString()}`,
-      { headers: getHeaders() },
-    )
-    return handleApiError(response)
-  },
-
-  getAssetsByCategory: async (companyId, categoryId, { pageSize, page, filters }) => {
-    const params = new URLSearchParams({
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-    const response = await fetch(
-      `${API_BASE_URL}/api/asset-management/category/${categoryId}/list-asset?${companyId ? `company_id=${companyId}&` : ''}${params.toString()}`,
-      { headers: getHeaders() },
-    )
-    return handleApiError(response)
-  },
-}
+export default assetCategoryApi;
