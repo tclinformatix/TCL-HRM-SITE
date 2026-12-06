@@ -1,301 +1,151 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useModal } from '@/hooks/useModalView'
-import { allAssetRequestApi } from '../utils/allAssetRequestApi'
-import { showToast } from '@/utils/toast'
-import useTimedState from '@/hooks/useTimedState'
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
-import AssetAssignModal from '../modals/AssetAssignModal'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import { toText, formatDate, toStatusLabel } from '@/utils/text'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { Suspense, useCallback, useMemo, useState } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
+import { ActionConfirmModal, CrudDetailsPage, useModal, useToast } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import { allAssetRequestApi } from '../utils/allAssetRequestApi';
+import { ALL_ASSET_REQUESTS_CONFIG } from '../config/module.config';
+import { ALL_ASSET_REQUESTS_DETAIL_CONFIG } from '../config/detail.config';
+import AssetAssignModal from '../modals/AssetAssignModal';
 
-const getStatusBadgeVariant = (status) => {
-  const s = String(status || '').toUpperCase()
-  if (s === 'APPROVED') return 'success'
-  if (s === 'REJECTED') return 'danger'
-  if (s === 'PENDING') return 'warning'
-  if (s === 'SUBMITTED') return 'info'
-  if (s === 'DRAFT') return 'secondary'
-  if (s === 'MODIFICATION_REQUESTED') return 'primary'
-  return 'dark'
-}
+function AllAssetRequestDetailContent() {
+  const { id } = useParams();
+  const searchParams = useSearchParams();
+  const urlCompany = searchParams.get('company_id') || searchParams.get('company') || '';
+  const { showToast } = useToast();
 
-const AllAssetRequestDetailsPage = () => {
-  const params = useParams()
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const requestId = params?.id
-  const recordHistory = useModal()
-  const assignModal = useModal()
-  const deleteModal = useModal()
+  const assignModal = useModal();
+  const removeModal = useModal();
+  const [submitting, setSubmitting] = useState(false);
 
-  const { loading: permissionsLoading, can: moduleCan } = useModulePermissions('all-asset-requests', ['view', 'assign', 'remove', 'audit-view'])
+  const detailConfig = useMemo(() => {
+    const qs = searchParams.toString();
+    return {
+      ...ALL_ASSET_REQUESTS_DETAIL_CONFIG,
+      fallbackUrl: qs
+        ? `/asset-management/all-asset-requests?${qs}`
+        : '/asset-management/all-asset-requests',
+    };
+  }, [searchParams]);
 
-  const can = useMemo(
+  const actions = useMemo(
+    () => [
+      {
+        key: 'assign',
+        label: 'Assign Asset',
+        icon: 'solar:box-broken',
+        variant: 'primary',
+        permission: 'assign',
+        visibleWhen: (record) =>
+          String(record?.status || '').toUpperCase() === 'APPROVED' &&
+          String(record?.asset_assignment?.status || '').toUpperCase() === 'WAITING FOR STOCK',
+      },
+      {
+        key: 'removeAssignment',
+        label: 'Remove Assignment',
+        icon: 'solar:trash-bin-trash-broken',
+        variant: 'outline-danger',
+        permission: 'delete',
+        visibleWhen: (record) => record?.can_remove_assignment === true,
+      },
+      { key: 'history' },
+    ],
+    []
+  );
+
+  const customHandlers = useMemo(
     () => ({
-      assign: moduleCan.assign,
-      removeAssignment: moduleCan.remove,
+      assign: assignModal.show,
+      removeAssignment: removeModal.show,
     }),
-    [moduleCan],
-  )
+    [assignModal.show, removeModal.show]
+  );
 
-  const [request, setRequest] = useState(null)
-  const [pageLoading, setPageLoading] = useState(true)
-  const [assigning, setAssigning] = useState(false)
-  const [actionLoading, setActionLoading] = useState(false)
-  const [assignError, setAssignError] = useTimedState('')
-  const [, setError] = useTimedState('')
-
-  // Options for Assignment
-  const [assetOptions, setAssetOptions] = useState([])
-  const [locationOptions, setLocationOptions] = useState([])
-
-  const loadRequest = useCallback(async () => {
-    if (!requestId) return
-
-    setPageLoading(true)
-    setError('')
-    try {
-      const details = await allAssetRequestApi.getDetails(requestId)
-      setRequest(details)
-
-      // Load Assignment Utils if it's approved and not assigned
-      const companyId = details?.company_information?.company_pk || details?.company || searchParams.get('company')
-      const categoryId = details?.sub_category?.category?.id || details?.category || details?.category_id
-      const subCategoryId = details?.sub_category?.id
-      if (companyId) {
-        const utils = await allAssetRequestApi.getUtils(companyId, categoryId, subCategoryId)
-        setAssetOptions(Array.isArray(utils?.assets) ? utils.assets : [])
-        setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
+  const handleAssignSubmit = useCallback(
+    async (record, payload, reload) => {
+      setSubmitting(true);
+      try {
+        await allAssetRequestApi.assign(record?.id || id, payload);
+        showToast('Asset assigned to request successfully.', 'success');
+        assignModal.hide();
+        await reload?.();
+      } catch (err) {
+        showToast(err?.message || 'Failed to assign asset.', 'danger');
+      } finally {
+        setSubmitting(false);
       }
-    } catch (err) {
-      setError(err?.message || 'Failed to load asset request details.')
-      showToast(err.message || 'Failed to load asset request details.', 'danger')
-    } finally {
-      setPageLoading(false)
-    }
-  }, [requestId, searchParams])
+    },
+    [assignModal, id, showToast]
+  );
 
-  useEffect(() => {
-    loadRequest()
-  }, [loadRequest])
-
-  const handleAssign = async (data) => {
-    setAssigning(true)
-    setAssignError('')
-    try {
-      await allAssetRequestApi.assign(requestId, data)
-      showToast('Asset assigned successfully.', 'success')
-      assignModal.hide()
-      await loadRequest()
-    } catch (err) {
-      setAssignError(err.message || 'Failed to assign asset.')
-    } finally {
-      setAssigning(false)
-    }
-  }
-
-  const handleRemoveAssignment = async () => {
-    if (!request?.can_remove_assignment) return
-
-    setActionLoading(true)
-    try {
-      await allAssetRequestApi.remove(request.asset_assignment.assignment_id)
-      showToast('Assignment removed successfully.', 'success')
-      deleteModal.hide()
-      await loadRequest()
-    } catch (err) {
-      showToast(err.message || 'Failed to remove assignment.', 'danger')
-    } finally {
-      setActionLoading(false)
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
-        subName="Asset Management"
-        title="Asset Request Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  const canAssign = can.assign && (request?.asset_assignment?.status || '').toUpperCase() === 'WAITING FOR STOCK'
+  const handleRemoveAssignment = useCallback(
+    async (record, reload) => {
+      const assignmentId = record?.asset_assignment?.assignment_id;
+      if (!assignmentId) return;
+      setSubmitting(true);
+      try {
+        await allAssetRequestApi.remove(assignmentId);
+        showToast('Asset assignment removed successfully.', 'success');
+        removeModal.hide();
+        await reload?.();
+      } catch (err) {
+        showToast(err?.message || 'Failed to remove asset assignment.', 'danger');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [removeModal, showToast]
+  );
 
   return (
-    <PageAccessGuard featureName="all-asset-requests" requiredAction="view">
-      <>
-        <PageTitle title="Asset Request Details" />
+    <CrudDetailsPage
+      config={ALL_ASSET_REQUESTS_CONFIG}
+      detailConfig={detailConfig}
+      api={allAssetRequestApi}
+      recordId={id}
+      actions={actions}
+      customHandlers={customHandlers}
+      extraModals={({ record, reload }) => (
+        <>
+          <AssetAssignModal
+            show={assignModal.open}
+            onHide={() => !submitting && assignModal.hide()}
+            record={record}
+            companyId={record?.company_information?.company_pk || urlCompany}
+            onSubmit={(payload) => handleAssignSubmit(record, payload, reload)}
+            submitting={submitting}
+            guideId="all-asset-requests/detail.assign"
+          />
 
-        <DetailsPageHeader
-          record={request}
-          title={`By: ${request?.requester?.employee_name} (${request?.requester?.employee_id})`}
-          subTitle={`Category: ${request?.sub_category?.category?.name} | Sub-Category: ${request?.sub_category?.name}`}
-          can={{
-            ...moduleCan,
-            auditView: moduleCan.auditView,
-          }}
-          api={allAssetRequestApi}
-          modelName="Asset Request"
-          onBack={() => router.push('/asset-management/all-asset-requests')}
-          isEditing={false}
-          canUpdate={false}
-          canDelete={false}
-          showHistory={true}
-          historyFetchData={() => allAssetRequestApi.getHistory(requestId)}
-          historyModelName={`Asset Request #${request?.request_code || request?.id || requestId}`}
-          extraActions={
-            canAssign && request?.status === 'APPROVED' && (
-              <AppButton
-                variant="primary"
-                size="sm"
-                className="d-inline-flex align-items-center text-nowrap"
-                onClick={assignModal.show}
-                icon="solar:user-plus-broken"
-              >
-                Assign Asset
-              </AppButton>
-            )
-          }
-        />
-
-        <Row className="g-3">
-          <Col xl={12}>
-            <DetailsCard title="Request Information">
-              <DetailsField label="Company" value={request?.company_information?.company_name} />
-              <DetailsField label="Requester">
-                <div className="d-flex align-items-center">
-                  <span className="fw-semibold text-primary fs-13">{toText(request?.requester?.employee_name)}</span>
-                  <small className="text-muted ms-2">({toText(request?.requester?.employee_id)})</small>
-                </div>
-              </DetailsField>
-              <DetailsField label="Request Type" value={request?.request_type_display || toStatusLabel(request?.request_type)} />
-              {request?.request_type === 'PROJECT' && (
-                <DetailsField label="Project" value={request?.project?.project_name || request?.project_name} />
-              )}
-              <DetailsField label="Category" value={request?.sub_category?.category?.name || request?.category_name} />
-              <DetailsField label="Sub Category" value={request?.sub_category?.name || request?.sub_category_name} />
-              <DetailsField label="Quantity" value={request?.quantity} />
-              <DetailsField label="Required Date" value={formatDate(request?.required_date)} />
-              <DetailsField label="Duration Type" value={request?.duration_type_display || toStatusLabel(request?.duration_type)} />
-              {request?.duration_type === 'TEMPORARY' && (
-                <DetailsField label="Duration (Months)" value={request?.duration_months} />
-              )}
-
-              {/* Workflow Status Fields */}
-              <DetailsField label="Status">
-                <StatusBadge value={request?.status} status_display={request?.status_display} />
-              </DetailsField>
-              <DetailsField label="Assignment Status">
-                <StatusBadge value={request?.asset_assignment?.status || 'Pending'} />
-              </DetailsField>
-              <DetailsField label="Requested At" value={formatDate(request?.created_at)} />
-              {request?.submitted_at && (
-                <DetailsField label="Submitted At" value={formatDate(request?.submitted_at)} />
-              )}
-
-              {/* Assigned Asset Fields */}
-              {request?.asset_assignment && request?.asset_assignment?.status === 'Assigned' && (
-                <>
-                  <DetailsField label="Assigned Asset">
-                    <div className="d-flex align-items-center justify-content-between">
-                      <span
-                        className="fw-semibold text-primary cursor-pointer hover-underline fs-13"
-                        onClick={() => router.push(`/asset-management/asset/${request.asset_assignment.asset_id}`)}>
-                        {toText(request.asset_assignment.asset_name)}
-                      </span>
-                      {request?.can_remove_assignment && can.removeAssignment && (
-                        <AppButton
-                          variant="link"
-                          size="sm"
-                          className="p-0 text-danger text-decoration-none d-inline-flex align-items-center ms-2"
-                          onClick={deleteModal.show}
-                          disabled={actionLoading}
-                          icon="solar:trash-bin-trash-broken"
-                          loading={actionLoading}
-                        >
-                          Remove
-                        </AppButton>
-                      )}
-                    </div>
-                  </DetailsField>
-                  <DetailsField label="Assigned Asset Category" value={toText(request.asset_assignment.asset_category)} />
-                  <DetailsField label="Assigned Asset Sub Category" value={toText(request.asset_assignment.asset_sub_category)} />
-                </>
-              )}
-
-              <DetailsField label="Description" xl={12} lg={12} md={12} sm={12}>
-                <p className="fw-semibold mb-0 bg-light p-2 rounded text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
-                  {toText(request?.description)}
-                </p>
-              </DetailsField>
-              <DetailsField label="Justification" xl={12} lg={12} md={12} sm={12}>
-                <p className="fw-semibold mb-0 bg-light p-2 rounded text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
-                  {toText(request?.justification)}
-                </p>
-              </DetailsField>
-
-              <Col xs={12}>
-                <hr className="my-2" />
-                <div className="d-flex justify-content-end">
-                  <SignatoryApprovalButton
-                    signatory_details={request?.signatory_details}
-                    signatory_history={request?.signatory_history}
-                    objectId={request?.id}
-                    modelName="assetrequest"
-                    status={request?.status}
-                    onActionSuccess={loadRequest}
-                  />
-                </div>
-              </Col>
-            </DetailsCard>
-          </Col>
-        </Row>
-
-        <AssetAssignModal
-          show={assignModal.open}
-          onHide={assignModal.hide}
-          onAssign={handleAssign}
-          company={request?.company_information?.company_pk}
-          assetOptions={assetOptions}
-          locationOptions={locationOptions}
-          submitting={assigning}
-          error={assignError}
-          requiredDate={request?.required_date}
-        />
-
-        <RecordHistoryModal
-          show={recordHistory.open}
-          onHide={recordHistory.hide}
-          fetchData={() => allAssetRequestApi.getHistory(requestId)}
-          modelName={`Asset Request #${request?.request_code || request?.id || requestId}`}
-        />
-
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={deleteModal.hide}
-          onConfirm={handleRemoveAssignment}
-          submitting={actionLoading}
-          title="Remove Assignment"
-          message="Are you sure you want to remove this asset assignment?"
-          itemName={request?.asset_assignment?.asset_name}
-        />
-      </>
-    </PageAccessGuard>
-  )
+          <ActionConfirmModal
+            show={removeModal.open}
+            onHide={() => !submitting && removeModal.hide()}
+            onConfirm={() => handleRemoveAssignment(record, reload)}
+            title="Remove Asset Assignment"
+            variant="danger"
+            confirmLabel="Remove Assignment"
+            loading={submitting}
+            message={`Are you sure you want to remove "${record?.asset_assignment?.asset_name || 'this assigned asset'}" from this request? The asset will become idle and available in stock again.`}
+          />
+        </>
+      )}
+    />
+  );
 }
 
-export default AllAssetRequestDetailsPage
+export default function AllAssetRequestDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Asset Management"
+          title="Asset Request Details"
+          message="Loading asset request details..."
+        />
+      }
+    >
+      <AllAssetRequestDetailContent />
+    </Suspense>
+  );
+}

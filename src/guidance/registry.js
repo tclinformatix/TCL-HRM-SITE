@@ -159,6 +159,16 @@ export const GUIDE_LOADERS = {
   'asset-subcategory-signatory/detail': () => import('./content/asset/asset-subcategory-signatory.detail.guide.js'),
   asset: () => import('./content/asset/asset.guide.js'),
   'asset/detail': () => import('./content/asset/asset.detail.guide.js'),
+  'all-asset-requests': () => import('./content/asset/all-asset-requests.guide.js'),
+  'all-asset-requests/detail': () => import('./content/asset/all-asset-requests.detail.guide.js'),
+  'all-asset-return-requests': () => import('./content/asset/all-asset-return-requests.guide.js'),
+  'all-asset-return-requests/detail': () =>
+    import('./content/asset/all-asset-return-requests.detail.guide.js'),
+  'my-asset-requests': () => import('./content/asset/my-asset-requests.guide.js'),
+  'my-asset-requests/detail': () => import('./content/asset/my-asset-requests.detail.guide.js'),
+  'my-asset-return-requests': () => import('./content/asset/my-asset-return-requests.guide.js'),
+  'my-asset-return-requests/detail': () =>
+    import('./content/asset/my-asset-return-requests.detail.guide.js'),
   'asset-assignment': () => import('./content/asset/asset-assignment.guide.js'),
   'asset-assignment/detail': () => import('./content/asset/asset-assignment.detail.guide.js'),
   'asset-meter-reading': () => import('./content/asset/asset-meter-reading.guide.js'),

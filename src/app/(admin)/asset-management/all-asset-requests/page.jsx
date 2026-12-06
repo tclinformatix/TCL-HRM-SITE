@@ -1,305 +1,123 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import { useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import { useModal } from '@/hooks/useModalView'
-import { useModulePermissions } from '@/hooks/useModulePermissions'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useOpt from '@/hooks/useOpt'
-import useTimedState from '@/hooks/useTimedState'
-import { showToast } from '@/utils/toast'
+import { Suspense, useCallback, useMemo, useState } from 'react';
+import { CrudListPage, useCrudList, useModal, useToast } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import { allAssetRequestApi } from './utils/allAssetRequestApi';
+import { ALL_ASSET_REQUESTS_CONFIG } from './config/module.config';
+import { useAllAssetRequestTableConfig } from './hooks/useAllAssetRequestTableConfig';
+import AssetAssignModal from './modals/AssetAssignModal';
 
-import { allAssetRequestApi } from './utils/allAssetRequestApi'
-import AllAssetRequestFilters from './components/AllAssetRequestFilters'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { useAllAssetRequestTableConfig } from './hooks/useAllAssetRequestTableConfig'
-import AssetAssignModal from './modals/AssetAssignModal'
+function AllAssetRequestsContent() {
+  const crud = useCrudList(ALL_ASSET_REQUESTS_CONFIG, allAssetRequestApi);
+  const { columns } = useAllAssetRequestTableConfig();
+  const { showToast } = useToast();
 
-const FEATURE_NAME = 'all-asset-requests'
+  const assignModal = useModal();
+  const [assignTarget, setAssignTarget] = useState(null);
+  const [assigning, setAssigning] = useState(false);
 
-const toStatusLabel = (value) =>
-  String(value || '')
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase())
+  const handleOpenAssign = useCallback(
+    async (row) => {
+      setAssignTarget(row);
+      assignModal.show();
 
-const toStatusOptionsFromUtils = (utils) => {
-  const raw = utils?.asset_status || utils?.asset_statuses || utils?.status || utils?.statuses || utils?.asset_status_options || utils?.status_options
-
-  if (!raw) return []
-
-  if (Array.isArray(raw)) {
-    return raw
-      .map((item) => {
-        if (!item) return null
-        if (typeof item === 'string') return { value: item, label: toStatusLabel(item) }
-        if (typeof item === 'object' && item.value) return { value: String(item.value), label: item.label || toStatusLabel(item.value) }
-        return null
-      })
-      .filter(Boolean)
-  }
-
-  if (typeof raw === 'object') {
-    return Object.entries(raw).map(([value, label]) => ({ value: String(value), label: String(label || toStatusLabel(value)) }))
-  }
-
-  return []
-}
-
-const AllAssetRequestsPage = () => {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-
-  // 1. Permissions
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'assign', 'audit-view-model'
-  ])
-
-  // 2. Utils Loader
-  const [company, setCompany] = useState('')
-  const categoryId = searchParams.get('category_id') || ''
-
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await allAssetRequestApi.getUtils(companyId, categoryId || null)
-    return response
-  }, [categoryId])
-
-  const {
-    initLoading,
-    companies = [],
-    categories = [],
-    projects = [],
-    employees = [],
-    sub_categories = [],
-    status = {},
-  } = useModuleUtils(
-    fetchUtils,
-    {
-      companies: [],
-      status: {},
-      categories: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
-      employees: { default: [], deps: [company] },
-      sub_categories: { default: [], deps: [company, categoryId] },
+      if (row?.id && !row?.sub_category?.id) {
+        try {
+          const detail = await allAssetRequestApi.getById(row.id, { company_id: crud.company });
+          if (detail) setAssignTarget(detail);
+        } catch {
+          // Non-fatal: modal still works with list row context
+        }
+      }
     },
-    {
-      companyId: company,
-      setCompanyId: setCompany,
-      urlKey: 'company',
-      errorMessage: 'Failed to load asset request options',
-    }
-  )
+    [assignModal, crud.company]
+  );
 
-  // Options mapping
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-  const statusFilterOptions = useMemo(
-    () => toStatusOptionsFromUtils({ status }),
-    [status],
-  )
-  const filterCategoryOptions = useOpt(categories, 'id', 'name')
-  const filterSubCategoryOptions = useOpt(sub_categories, 'id', 'sub_category_name')
-  const filterProjectOptions = useOpt(projects, 'project_code', 'project_name')
-  const filterEmployeeOptions = useOpt(employees, 'employee_id', (emp) => `${emp.employee_full_name} (${emp.employee_id})`)
-  const requestTypeOptions = [
-    { value: 'PERSONAL', label: 'Personal' },
-    { value: 'PROJECT', label: 'Project' },
-  ]
+  const handleCloseAssign = useCallback(() => {
+    if (assigning) return;
+    assignModal.hide();
+    setAssignTarget(null);
+  }, [assignModal, assigning]);
 
-  // 3. Filters setup
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-    activeFilterCount,
-    handleFilterChange: baseHandleFilterChange,
-    handleClearFilters,
-    handleCompanyChange,
-  } = useModuleFilters({
-    selectedCompany: company,
-    setSelectedCompany: setCompany,
-    filterKeys: ['status', 'category_id', 'sub_category_id', 'request_type', 'project_code', 'employee_id'],
-    defaultPageSize: 10,
-    urlCompanyKey: 'company',
-  })
-
-  // Override to handle sub_category clearing when category changes
-  const handleFilterChange = useCallback((key, value) => {
-    if (key === 'category_id') {
-      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
-    } else {
-      baseHandleFilterChange(key, value)
-    }
-  }, [baseHandleFilterChange, patchUrl])
-
-  // 4. Fetch Paginated List
-  const fetchListFn = useCallback(async (companyId, size, pageNum, filters) => {
-    return allAssetRequestApi.list(companyId, size, pageNum, filters)
-  }, [])
-
-  const {
-    dataList: requests,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    setApiError,
-    fetchList: fetchRequests,
-  } = useFetchList(fetchListFn, {
-    errorMessage: 'Failed to fetch asset requests.',
-  })
-
-  useEffect(() => {
-    if (company && !initLoading) {
-      fetchRequests(company, pageNo, pageSize, activeFilters)
-    }
-  }, [company, pageNo, pageSize, activeFilters, fetchRequests, initLoading])
-
-  // Modals & Record Actions Setup
-  const recordActions = useRecordActions({
-    modelName: 'Asset Request',
-    basePath: '/asset-management/all-asset-requests',
-    selectedCompany: company,
-    urlCompanyKey: 'company',
-    historyApiFn: allAssetRequestApi.getHistory,
-    modelHistoryApiFn: allAssetRequestApi.getModelHistory,
-    recordLabel: (row) => `Asset Request #${row?.id}`,
-  })
-
-  // Assign modal state & actions
-  const [assetOptions, setAssetOptions] = useState([])
-  const [locationOptions, setLocationOptions] = useState([])
-  const [assigning, setAssigning] = useState(false)
-  const [assignError, setAssignError] = useTimedState('')
-  const assignModal = useModal()
-
-  const handleAssignOpen = useCallback(async (row) => {
-    recordActions.setSelectedRecord(row)
-    assignModal.show()
-    setAssignError('')
-
-    // Load assets and locations for the selected request's category
-    try {
-      const companyId = company
-      const categoryId = row.category?.id || row.category_id
-      const utils = await allAssetRequestApi.getUtils(companyId, categoryId)
-      setAssetOptions(Array.isArray(utils?.assets) ? utils.assets : [])
-      setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
-    } catch (err) {
-      showToast('Failed to load assignment options.', 'danger')
-    }
-  }, [company, assignModal, recordActions])
-
-  const handleAssign = async (data) => {
-    const selectedRecord = recordActions.selectedRecord
-    if (!selectedRecord?.id) return
-    setAssigning(true)
-    setAssignError('')
-    try {
-      await allAssetRequestApi.assign(selectedRecord.id, data)
-      showToast('Asset assigned successfully.', 'success')
-      assignModal.hide()
-      recordActions.setSelectedRecord(null)
-      fetchRequests(company, pageNo, pageSize, activeFilters)
-    } catch (err) {
-      setAssignError(err.message || 'Failed to assign asset.')
-    } finally {
-      setAssigning(false)
-    }
-  }
-
-  const { columns, actions } = useAllAssetRequestTableConfig({
-    onAssign: handleAssignOpen,
-    onView: recordActions.handleView,
-    onHistory: (row) => {
-      recordActions.setSelectedRecord(row)
-      recordActions.recordHistoryModal.show()
+  const handleAssignSubmit = useCallback(
+    async (payload) => {
+      if (!assignTarget?.id) return;
+      setAssigning(true);
+      try {
+        await allAssetRequestApi.assign(assignTarget.id, payload);
+        showToast('Asset assigned to request successfully.', 'success');
+        assignModal.hide();
+        setAssignTarget(null);
+        crud.refresh();
+      } catch (err) {
+        showToast(err?.message || 'Failed to assign asset.', 'danger');
+      } finally {
+        setAssigning(false);
+      }
     },
-  })
+    [assignModal, assignTarget, crud, showToast]
+  );
+
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      {
+        key: 'assign',
+        label: 'Assign Asset',
+        icon: 'solar:box-broken',
+        variant: 'outline-primary',
+        permission: 'assign',
+        visibleWhen: (row) =>
+          String(row?.status || '').toUpperCase() === 'APPROVED' &&
+          String(row?.asset_assignment_status || '').toUpperCase() !== 'ASSIGNED',
+        onClick: handleOpenAssign,
+      },
+      { key: 'history' },
+    ],
+    [handleOpenAssign]
+  );
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Asset Management"
-        title="All Asset Requests"
-      >
-        <PageTitle title="All Asset Requests" />
+    <>
+      <CrudListPage
+        config={ALL_ASSET_REQUESTS_CONFIG}
+        crud={crud}
+        columns={columns}
+        actions={actions}
+        titleIcon="solar:clipboard-list-broken"
+        tableTitle="Asset Requests"
+        tableProps={{
+          rowClassName: 'entity-list-row cursor-pointer',
+          selectCompanyText: 'Select A Company To Load Asset Requests.',
+        }}
+      />
 
-        <Row>
-          <Col xl={12}>
-            <AllAssetRequestFilters
-              companyOptions={companyOptions}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              statusOptions={statusFilterOptions}
-              categoryOptions={filterCategoryOptions}
-              subCategoryOptions={filterSubCategoryOptions}
-              projectOptions={filterProjectOptions}
-              employeeOptions={filterEmployeeOptions}
-              requestTypeOptions={requestTypeOptions}
-              filters={activeFilters}
-              onFilterChange={handleFilterChange}
-              onResetFilter={handleClearFilters}
-              canResetFilter={activeFilterCount > 0}
-              canCreate={false}
-              canAuditViewModel={can.auditViewModel}
-              onOpenHistory={recordActions.modelHistoryModal.show}
-            />
-
-            <SmartTableSection
-              title="All Asset Requests"
-              titleIcon="solar:clipboard-list-broken"
-              company={company}
-              data={requests}
-              columns={columns}
-              actions={actions}
-              can={can}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchPlaceholder="Search by status, category, sub category, asset code, asset name, location name, project code, custodian name…"
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              onPageChange={(p) => patchUrl({ page: String(p) })}
-              pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-              onRowClick={recordActions.handleView}
-              rowClassName="entity-list-row cursor-pointer"
-              emptyText="No Asset Requests Found."
-              selectCompanyText="Select A Company To Load Asset Requests."
-            />
-          </Col>
-        </Row>
-
-        <AssetAssignModal
-          show={assignModal.open}
-          onHide={() => {
-            assignModal.hide()
-            recordActions.setSelectedRecord(null)
-          }}
-          onAssign={handleAssign}
-          company={company}
-          assetOptions={assetOptions}
-          locationOptions={locationOptions}
-          submitting={assigning}
-          error={assignError}
-          requiredDate={recordActions.selectedRecord?.required_date}
-        />
-
-        <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+      <AssetAssignModal
+        show={assignModal.open}
+        onHide={handleCloseAssign}
+        record={assignTarget}
+        companyId={crud.company}
+        onSubmit={handleAssignSubmit}
+        submitting={assigning}
+        guideId="all-asset-requests.assign"
+      />
+    </>
+  );
 }
 
-export default AllAssetRequestsPage
+export default function AllAssetRequestsPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Asset Management"
+          title="All Asset Requests"
+          message="Loading asset requests..."
+        />
+      }
+    >
+      <AllAssetRequestsContent />
+    </Suspense>
+  );
+}

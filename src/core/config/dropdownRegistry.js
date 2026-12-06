@@ -1377,6 +1377,105 @@ export const DROPDOWN_REGISTRY = {
     minKey: 'assigned_from',
     requiresCompany: true,
   },
+  erp_asset_request_status: {
+    isStatic: true,
+    responseKey: 'status',
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'Select Status...',
+    filterPlaceholder: 'All Statuses',
+  },
+  erp_asset_request_type: {
+    isStatic: true,
+    queryParamKey: 'request_type',
+    label: 'Request Type',
+    placeholder: 'Select Request Type...',
+    filterPlaceholder: 'All Request Types',
+    options: [
+      { value: 'PERSONAL', label: 'Personal' },
+      { value: 'PROJECT', label: 'Project' },
+    ],
+  },
+  erp_asset_duration_type: {
+    isStatic: true,
+    queryParamKey: 'duration_type',
+    label: 'Duration Type',
+    placeholder: 'Select Duration Type...',
+    filterPlaceholder: 'All Durations',
+    options: [
+      { value: 'PERMANENT', label: 'Permanent' },
+      { value: 'TEMPORARY', label: 'Temporary' },
+    ],
+  },
+  erp_asset_request_sub_category: {
+    apiKey: 'sub_categories',
+    responseKey: 'sub_categories',
+    queryParamKey: 'sub_category_id',
+    searchParam: 'sub_categories_search',
+    pageParam: 'sub_categories_page',
+    valueKey: 'id',
+    labelKey: (s) =>
+      s?.sub_category_name || (s?.code_prefix ? `${s.name} (${s.code_prefix})` : s?.name || ''),
+    requiresCompany: true,
+    requiredDependencies: ['category_id'],
+    optionalDependencies: {
+      erp_asset_category: 'category_id',
+      category_id: 'category_id',
+    },
+    label: 'Sub Category',
+    placeholder: 'Select Sub Category...',
+    filterPlaceholder: 'All Sub Categories',
+  },
+  erp_asset_return_status: {
+    isStatic: true,
+    responseKey: 'status',
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'Select Status...',
+    filterPlaceholder: 'All Statuses',
+  },
+  erp_asset_return_sub_category: {
+    apiKey: 'sub_categories',
+    responseKey: 'sub_categories',
+    queryParamKey: 'sub_category_id',
+    searchParam: 'sub_categories_search',
+    pageParam: 'sub_categories_page',
+    valueKey: 'id',
+    labelKey: (s) =>
+      s?.code_prefix ? `${s.name} (${s.code_prefix})` : s?.name || s?.sub_category_name || '',
+    requiresCompany: true,
+    requiredDependencies: ['category_id'],
+    optionalDependencies: {
+      erp_asset_category: 'category_id',
+      category_id: 'category_id',
+    },
+    label: 'Sub Category',
+    placeholder: 'Select Sub Category...',
+    filterPlaceholder: 'All Sub Categories',
+  },
+  erp_asset_return_assignment: {
+    apiKey: 'assignments',
+    responseKey: 'assignments',
+    queryParamKey: 'assignment_id',
+    searchParam: 'assignments_search',
+    pageParam: 'assignments_page',
+    valueKey: (a) => a?.pk ?? a?.id ?? '',
+    labelKey: (a) =>
+      a?.asset_code
+        ? `${a.asset_code} — ${a.asset_name || a.name || ''}`
+        : a?.asset_name || a?.name || (a?.pk ? `Assignment #${a.pk}` : ''),
+    requiresCompany: true,
+    requiredDependencies: ['category_id', 'sub_category_id'],
+    optionalDependencies: {
+      erp_asset_category: 'category_id',
+      erp_asset_return_sub_category: 'sub_category_id',
+      category_id: 'category_id',
+      sub_category_id: 'sub_category_id',
+    },
+    label: 'Asset Assignment',
+    placeholder: 'Select Asset Assignment...',
+    filterPlaceholder: 'All Assignments',
+  },
 };
 
 export function getDropdownConfig(type) {

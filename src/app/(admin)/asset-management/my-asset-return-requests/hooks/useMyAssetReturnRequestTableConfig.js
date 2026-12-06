@@ -1,18 +1,19 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { useMemo } from 'react';
+import { AppBadge, StatusBadge } from '@/core';
 
-const formatDate = (date) => {
-  if (!date) return '—'
-  return new Date(date).toLocaleDateString('en-GB')
-}
+const truncateText = (text, maxLength = 35) => {
+  if (!text) return '—';
+  const str = String(text);
+  return str.length > maxLength ? `${str.slice(0, maxLength)}…` : str;
+};
 
-export const useMyAssetReturnRequestTableConfig = ({
-  onDelete,
-  onView,
-  onHistory,
-}) => {
+const formatDate = (value) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('en-GB');
+};
+
+export const useMyAssetReturnRequestTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -20,9 +21,13 @@ export const useMyAssetReturnRequestTableConfig = ({
         label: 'Asset Details',
         underlineOnHover: true,
         render: (_, row) => (
-          <div style={{ minWidth: '180px' }}>
-            <div className="fw-bold text-dark">{truncateText(row.assignment?.asset_name || '—', 40)}</div>
-            <div className="fs-12 text-muted font-monospace">{row.assignment?.asset_code || '—'}</div>
+          <div className="d-flex flex-column gap-1">
+            <span className="fw-semibold text-dark">
+              {truncateText(row?.assignment?.asset_name, 40)}
+            </span>
+            <AppBadge variant="secondary" size="sm" className="font-monospace align-self-start">
+              {row?.assignment?.asset_code || '—'}
+            </AppBadge>
           </div>
         ),
       },
@@ -30,57 +35,43 @@ export const useMyAssetReturnRequestTableConfig = ({
         key: 'assignment_status',
         label: 'Assignment Status',
         align: 'center',
-        render: (_, row) => <StatusBadge value={row.assignment?.asset_assignment_status} />,
+        render: (_, row) => <StatusBadge value={row?.assignment?.asset_assignment_status} />,
       },
       {
         key: 'assigned_from',
         label: 'Assigned From',
-        align: 'center',
-        render: (_, row) => <span className="fs-13 text-dark">{formatDate(row.assignment?.assigned_from)}</span>,
+        render: (_, row) => (
+          <span className="fs-13 text-dark">{formatDate(row?.assignment?.assigned_from)}</span>
+        ),
       },
       {
         key: 'assigned_to',
         label: 'Assigned To',
-        align: 'center',
-        render: (_, row) => <span className="fs-13 text-dark">{formatDate(row.assignment?.assigned_to)}</span>,
+        render: (_, row) => (
+          <span className="fs-13 text-dark">{formatDate(row?.assignment?.assigned_to)}</span>
+        ),
       },
       {
         key: 'reason',
-        label: 'Reason for Return',
-        render: (value) => <div className="fs-13 text-dark" style={{ minWidth: '150px', whiteSpace: 'normal' }}>{truncateText(value || '—', 100)}</div>,
+        label: 'Reason',
+        render: (value) => truncateText(value, 40),
       },
       {
         key: 'condition',
         label: 'Condition',
-        render: (value) => <div className="fs-13 text-muted" style={{ minWidth: '120px', whiteSpace: 'normal' }}>{truncateText(value || '—', 50)}</div>,
+        render: (value) => truncateText(value, 25),
       },
       {
         key: 'status',
-        label: 'Status',
+        label: 'Return Status',
         align: 'center',
+        render: (value) => <StatusBadge value={value} />,
       },
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'delete',
-        visibleWhen: (row) => row.status?.toUpperCase() === 'PENDING',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onDelete, onView, onHistory],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default useMyAssetReturnRequestTableConfig;

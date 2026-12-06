@@ -1,269 +1,191 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { assetReturnRequestApi } from '../utils/assetReturnRequestApi'
+import { useEffect } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDropdown,
+  RHFTextarea,
+  RHFTextInput,
+} from '@/core';
+import { useCurrentEmployee } from '@/hooks/useCurrentEmployee';
+import { assetReturnRequestApi } from '../utils/assetReturnRequestApi';
+import {
+  assetReturnRequestCreateSchema,
+  assetReturnRequestEditSchema,
+  getDefaultAssetReturnRequestValues,
+  normalizeAssetReturnRequestPayload,
+} from '../config/form.config';
 
-const EMPTY_FORM = {
-  category_id: '',
-  sub_category_id: '',
-  assignment: '',
-  reason: '',
-  condition: '',
-}
-
-
-
-const AssetReturnRequestModal = ({
+export default function AssetReturnRequestModal({
   show,
   onHide,
-  onSave,
-  company,
-  categoryOptions = [],
-  submitting = false,
+  record = null,
   initialData = null,
-}) => {
-  const [formData, setFormData] = useState(EMPTY_FORM)
-  const [assignmentOptions, setAssignmentOptions] = useState([])
-  const [subCategoryOptions, setSubCategoryOptions] = useState([])
-  const [loadingAssignments, setLoadingAssignments] = useState(false)
-  const [loadingSubCategories, setLoadingSubCategories] = useState(false)
+  companyId = '',
+  onSubmit,
+  submitting = false,
+  guideId,
+}) {
+  const isEdit = Boolean(record?.pk || record?.id);
+  const isPrefilled = Boolean(!isEdit && initialData?.assignment);
+  const { companyId: employeeCompanyId, fullName, employeeId } = useCurrentEmployee();
+  const fallbackCompanyId = companyId || initialData?.company || employeeCompanyId || '';
 
-  const isCategoryDisabled = Boolean(initialData?.category_id) || !company
-  const isSubCategoryDisabled = Boolean(initialData?.sub_category_id) || !formData.category_id || loadingSubCategories
-  const isAssignmentDisabled = Boolean(initialData?.assignment) || !formData.sub_category_id || loadingAssignments
+  const form = useForm({
+    resolver: zodResolver(
+      isEdit ? assetReturnRequestEditSchema : assetReturnRequestCreateSchema
+    ),
+    defaultValues: getDefaultAssetReturnRequestValues(record, initialData, fallbackCompanyId),
+  });
 
   useEffect(() => {
     if (show) {
-      setFormData(initialData || EMPTY_FORM)
-      setAssignmentOptions([])
-      setSubCategoryOptions([])
+      form.reset(getDefaultAssetReturnRequestValues(record, initialData, fallbackCompanyId));
     }
-  }, [show, initialData])
+  }, [show, record, initialData, fallbackCompanyId, form]);
 
-  // Load Sub Categories when Category changes
-  useEffect(() => {
-    if (!show || !company || !formData.category_id) {
-      setSubCategoryOptions([])
-      return
-    }
+  const watchedCompany = form.watch('company') || fallbackCompanyId;
+  const watchedCategory = form.watch('category_id');
+  const watchedSubCategory = form.watch('sub_category_id');
 
-    let active = true
-    ;(async () => {
-      setLoadingSubCategories(true)
-      try {
-        const utils = await assetReturnRequestApi.getUtils(company, formData.category_id)
-        if (active) {
-          setSubCategoryOptions(
-            Array.isArray(utils?.sub_categories) 
-              ? utils.sub_categories.map((s) => ({ 
-                  value: String(s.id), 
-                  label: s.name 
-                })) 
-              : []
-          )
-        }
-      } catch (err) {
-        if (active) {
-          setSubCategoryOptions([])
-        }
-      } finally {
-        if (active) setLoadingSubCategories(false)
-      }
-    })()
+  const handleValidSubmit = (values) => {
+    const payload = normalizeAssetReturnRequestPayload(values, { isEdit });
+    onSubmit?.(payload, form);
+  };
 
-    return () => {
-      active = false
-    }
-  }, [show, company, formData.category_id])
-
-  // Load Assignments when Category or Sub Category changes
-  useEffect(() => {
-    if (!show || !company || !formData.category_id || !formData.sub_category_id) {
-      setAssignmentOptions([])
-      return
-    }
-
-    let active = true
-    ;(async () => {
-      setLoadingAssignments(true)
-      try {
-        const utils = await assetReturnRequestApi.getUtils(
-          company, 
-          formData.category_id, 
-          formData.sub_category_id
-        )
-        if (active) {
-          setAssignmentOptions(
-            Array.isArray(utils?.assignments) 
-              ? utils.assignments.map((a) => ({ 
-                  value: String(a.pk), 
-                  label: `${a.asset_name} (${a.asset_code})` 
-                })) 
-              : []
-          )
-        }
-      } catch (err) {
-        if (active) {
-          setAssignmentOptions([])
-        }
-      } finally {
-        if (active) setLoadingAssignments(false)
-      }
-    })()
-
-    return () => {
-      active = false
-    }
-  }, [show, company, formData.category_id, formData.sub_category_id])
-
-  const handleChange = (key, value) => {
-    if (key === 'category_id') {
-      setFormData((prev) => ({ ...prev, category_id: value, sub_category_id: '', assignment: '' }))
-      return
-    }
-    if (key === 'sub_category_id') {
-      setFormData((prev) => ({ ...prev, sub_category_id: value, assignment: '' }))
-      return
-    }
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-
-    if (!formData.category_id) {
-      showToast('Category is required.', 'danger')
-      return
-    }
-    if (!formData.assignment) {
-      showToast('Assignment is required.', 'danger')
-      return
-    }
-    if (!formData.reason.trim()) {
-      showToast('Reason is required.', 'danger')
-      return
-    }
-    if (!formData.condition.trim()) {
-      showToast('Condition is required.', 'danger')
-      return
-    }
-
-    const payload = {
-      assignment: Number(formData.assignment),
-      reason: formData.reason.trim(),
-      condition: formData.condition.trim(),
-    }
-
-    if (formData.sub_category_id) {
-      payload.sub_category = Number(formData.sub_category_id)
-    }
-
-    onSave(payload)
-  }
+  const editAssetInfo = record?.assignment?.asset_information || record?.asset_information || {};
+  const editAssetLabel = editAssetInfo?.asset_name
+    ? editAssetInfo?.asset_code
+      ? `${editAssetInfo.asset_name} (${editAssetInfo.asset_code})`
+      : editAssetInfo.asset_name
+    : record?.assignment?.asset_name || `Assignment #${record?.assignment?.pk ?? record?.pk ?? ''}`;
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title>
-          <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
-          Create Asset Return Request
-        </Modal.Title>
-      </Modal.Header>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Asset Return Request' : 'New Asset Return Request'}
+      icon={isEdit ? 'solar:pen-broken' : 'solar:restart-broken'}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Submit Return Request'}
+      size="lg"
+      guideId={guideId}
+    >
+      {!isEdit && fullName && (
+        <div className="alert alert-light border mb-3 py-2 px-3 fs-13">
+          <strong>Employee:</strong> {fullName}
+          {employeeId ? ` (${employeeId})` : ''}
+        </div>
+      )}
 
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <Row className="g-3">
+      <Row className="g-3">
+        {isEdit ? (
+          <Col md={12}>
+            <Form.Group>
+              <Form.Label className="fw-semibold fs-13">Assigned Asset</Form.Label>
+              <Form.Control value={editAssetLabel} disabled />
+            </Form.Group>
+          </Col>
+        ) : isPrefilled ? (
+          <Col md={12}>
+            <Form.Group>
+              <Form.Label className="fw-semibold fs-13">Assigned Asset</Form.Label>
+              <Form.Control
+                value={initialData?.assetLabel || `Assignment #${initialData.assignment}`}
+                disabled
+              />
+            </Form.Group>
+          </Col>
+        ) : (
+          <>
+            <RHFCompanyField
+              name="company"
+              col={12}
+              utilsApi={assetReturnRequestApi.getUtils}
+              resetFieldsOnChange={['category_id', 'sub_category_id', 'assignment']}
+              disabled={submitting}
+            />
+
             <Col md={6}>
-              <UniversalSearchableDropdown
-                label="Category"
+              <RHFDropdown
+                control={form.control}
+                name="category_id"
+                type="erp_asset_category"
+                label="Asset Category"
                 required
-                options={categoryOptions}
-                value={formData.category_id}
-                onChange={(e) => handleChange('category_id', e.target.value)}
-                placeholder="Select category..."
-                showIcon={false}
-                disabled={isCategoryDisabled}
+                companyId={watchedCompany}
+                utilsApi={assetReturnRequestApi.getUtils}
+                onValueChange={() => {
+                  form.setValue('sub_category_id', '');
+                  form.setValue('assignment', '');
+                }}
+                disabled={submitting}
               />
             </Col>
 
             <Col md={6}>
-              <UniversalSearchableDropdown
+              <RHFDropdown
+                control={form.control}
+                name="sub_category_id"
+                type="erp_asset_return_sub_category"
                 label="Sub Category"
-                options={subCategoryOptions}
-                value={formData.sub_category_id}
-                onChange={(e) => handleChange('sub_category_id', e.target.value)}
-                placeholder={loadingSubCategories ? 'Loading sub categories...' : 'Select sub category...'}
-                showIcon={false}
-                disabled={isSubCategoryDisabled}
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                label="Assignment"
                 required
-                options={assignmentOptions}
-                value={formData.assignment}
-                onChange={(e) => handleChange('assignment', e.target.value)}
-                placeholder={loadingAssignments ? 'Loading assignments...' : 'Select assignment...'}
-                showIcon={false}
-                disabled={isAssignmentDisabled}
+                companyId={watchedCompany}
+                utilsApi={assetReturnRequestApi.getUtils}
+                dependencies={{ category_id: watchedCategory }}
+                onValueChange={() => form.setValue('assignment', '')}
+                disabled={submitting}
               />
             </Col>
 
             <Col md={12}>
-              <Form.Group>
-                <Form.Label>Condition <span className="text-danger">*</span></Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.condition}
-                  onChange={(e) => handleChange('condition', e.target.value)}
-                  placeholder="Asset condition (e.g., Good, Damaged...)"
-                  required
-                />
-              </Form.Group>
+              <RHFDropdown
+                control={form.control}
+                name="assignment"
+                type="erp_asset_return_assignment"
+                label="Asset Assignment"
+                required
+                companyId={watchedCompany}
+                utilsApi={assetReturnRequestApi.getUtils}
+                dependencies={{
+                  category_id: watchedCategory,
+                  sub_category_id: watchedSubCategory,
+                }}
+                disabled={submitting}
+              />
             </Col>
+          </>
+        )}
 
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={3}
-                  value={formData.reason}
-                  onChange={(e) => handleChange('reason', e.target.value)}
-                  placeholder="Reason for returning the asset..."
-                  required
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
+        <Col md={12}>
+          <RHFTextInput
+            control={form.control}
+            name="condition"
+            label="Condition at Return"
+            required
+            placeholder="e.g. Good working condition, minor cosmetic wear"
+            disabled={submitting}
+          />
+        </Col>
 
-        <Modal.Footer>
-          <AppButton variant="soft-secondary" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (
-              <>
-                <IconifyIcon icon="solar:refresh-broken" className="" /> Submitting...
-              </>
-            ) : (
-              <>
-                <IconifyIcon icon="solar:diskette-broken" className="" /> Submit Request
-              </>
-            )}
-          </AppButton>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+        <Col md={12}>
+          <RHFTextarea
+            control={form.control}
+            name="reason"
+            label="Reason for Return"
+            rows={3}
+            required
+            placeholder="Explain why you are returning this assigned asset..."
+            disabled={submitting}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
-
-export default AssetReturnRequestModal
