@@ -21,12 +21,7 @@ import ReportExportBar from '@/components/reports/ReportExportBar'
 
 /**
  * ReportHub — the whole catalogue → filters → preview → export flow for any
- * module served by the section-spec report engine.
- *
- * The four ERP hub pages each carry their own copy of this; they predate the
- * shared component and are left alone deliberately — changing four working
- * pages to prove a refactor is risk with no user-visible payoff. New hubs use
- * this, so the HRM pages are a dozen lines each.
+ * module served by the section-spec report engine (both HRM and ERP).
  *
  * Everything the hub renders comes from the backend registry (`catalogue/list/`)
  * and its filter sources (`catalogue/utils/`), so adding a report never touches
@@ -156,7 +151,7 @@ const ReportHub = ({
       }
     })()
     return () => { cancelled = true }
-  }, [company, dependentSignature]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [company, dependentSignature, can?.view]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const companyOptions = useOpt(companies, 'id', companyNameKey)
 

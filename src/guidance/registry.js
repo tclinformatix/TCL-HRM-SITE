@@ -135,6 +135,14 @@ export const GUIDE_LOADERS = {
   'emergency-advance-payout/detail': () => import('./content/salary-advance/emergency-advance-payout.detail.guide.js'),
   'erp-signatory-engine': () => import('./content/erp-signatory/erp-signatory-engine.guide.js'),
   'erp-signatory-engine/detail': () => import('./content/erp-signatory/erp-signatory-engine.detail.guide.js'),
+  'project-reports': () => import('./content/erp-reports/project-reports.guide.js'),
+  'project-financial-reports': () => import('./content/erp-reports/project-financial-reports.guide.js'),
+  'requisition-reports': () => import('./content/erp-reports/requisition-reports.guide.js'),
+  'procurement-reports': () => import('./content/erp-reports/procurement-reports.guide.js'),
+  'sales-reports': () => import('./content/erp-reports/sales-reports.guide.js'),
+  'production-reports': () => import('./content/erp-reports/production-reports.guide.js'),
+  'accounting-reports': () => import('./content/erp-reports/accounting-reports.guide.js'),
+  'inventory-reports': () => import('./content/erp-reports/inventory-reports.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

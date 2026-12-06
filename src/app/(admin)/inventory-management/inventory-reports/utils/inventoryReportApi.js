@@ -1,39 +1,26 @@
-import { createReportApi, buildReportQuery } from '@/utils/reportApi'
-import { warehouseApi } from '../../warehouse-management/utils/warehouseApi'
-import { stockManagementApi } from '../../stock-management/utils/stock-managementApi'
+import { createReportApi, buildReportQuery } from '@/core';
+import { stockManagementApi } from '../../stock-management/utils/stock-managementApi';
 
 /**
- * inventoryReportApi — the report hub's single import surface.
+ * inventoryReportApi — the inventory report hub's single import surface.
  *
- * The catalogue, each report's filters and each report's data all come from the
- * backend report registry, so adding a report needs no frontend change. The
- * legacy interactive views keep using the existing stock-management services.
- * Built on the shared ``createReportApi`` factory (see ``@/utils/reportApi``),
- * which every report module (inventory, requisition, ...) uses identically.
+ * Spreads the shared `createReportApi` factory (`basePath`, `baseUrl`, `getCatalogue`,
+ * `getFilterOptions`, `getCompanies`, `lookup`, `getPreview`, `downloadExcel`,
+ * `reportPdfPath`) while keeping the three legacy interactive explorer service calls.
  */
+export const REPORTS_BASE_PATH = '/api/inventory-management/reports';
 
-export const REPORTS_BASE_PATH = '/api/inventory-management/reports'
+export { buildReportQuery };
 
-export { buildReportQuery }
-
-const base = createReportApi(REPORTS_BASE_PATH)
+const base = createReportApi(REPORTS_BASE_PATH);
 
 /** Relative path handed to the PDF-preview proxy (whitelisted prefix). */
-export const reportPdfPath = base.reportPdfPath
+export const reportPdfPath = base.reportPdfPath;
 
 export const inventoryReportApi = {
-  // ── hub metadata + one-report endpoints (shared engine) ──────────────────
-  getCatalogue: base.getCatalogue,
-  getFilterOptions: base.getFilterOptions,
-  getPreview: base.getPreview,
-  downloadExcel: base.downloadExcel,
-  reportPdfPath: base.reportPdfPath,
+  ...base,
 
-  // ── legacy interactive views (unchanged services) ────────────────────────
-  getCompanies: async () => {
-    const data = await warehouseApi.getUtils()
-    return data?.companies || []
-  },
+  // ── legacy interactive explorer services ─────────────────────────────────
   getLedgerUtils: (companyId) => stockManagementApi.getLedgerUtils(companyId),
   fetchBalance: (companyId, pageSize, page, filters) =>
     stockManagementApi.fetchBalance(companyId, pageSize, page, filters),
@@ -41,4 +28,6 @@ export const inventoryReportApi = {
     stockManagementApi.fetchLedger(companyId, pageSize, page, filters),
   fetchValuation: (companyId, filters) => stockManagementApi.fetchValuation(companyId, filters),
   fetchGLRecon: (companyId) => stockManagementApi.fetchGLRecon(companyId),
-}
+};
+
+export default inventoryReportApi;

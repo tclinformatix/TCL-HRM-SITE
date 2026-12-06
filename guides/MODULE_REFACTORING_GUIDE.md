@@ -137,7 +137,7 @@ This section indexes all foundational assets in the codebase. **Always check her
 The central registry defining RBAC feature keys, routes, titles, and HRM/ERP domain groupings:
 * `FEATURE_KEYS`: Master dictionary of module identifiers (e.g. `FEATURE_KEYS.COMPANY_SALARY_APPRAISAL_SETTINGS`, `FEATURE_KEYS.MY_LEAVE_REQUESTS`, `FEATURE_KEYS.ERP_SIGNATORY_ENGINE`, `FEATURE_KEYS.ERP_SIGNATORY_LAYERS`).
 * `defineModuleConfig(featureKey, overrides)`: Factory generating the unified configuration with inherited feature metadata (re-exported from `@/core`).
-* `HRM_FEATURES` / `ERP_FEATURES`: Group definitions automatically tagging modules with `isHrm: true` or `isHrm: false`. `ERP_FEATURES` currently includes `erp-signatory-engine` and `erp-signatory-layers`.
+* `HRM_FEATURES` / `ERP_FEATURES`: Group definitions automatically tagging modules with `isHrm: true` or `isHrm: false`. `ERP_FEATURES` currently includes `erp-signatory-engine`, `erp-signatory-layers`, and all 8 ERP Report Hubs (`project-reports`, `project-financial-reports`, `requisition-reports`, `procurement-reports`, `sales-reports`, `production-reports`, `accounting-reports`, `inventory-reports`).
 
 ### 3.2 Master Barrel Exports (`@/core`)
 All refactored code must import core elements exclusively from `@/core`:

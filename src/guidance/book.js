@@ -357,6 +357,14 @@ export const BOOK = {
       ],
     },
     {
+      id: 'sales-production',
+      short: 'Sales & plant',
+      title: 'Sell and manufacture',
+      summary: 'Sales orders, deliveries, invoicing, receivables, and manufacturing orders, WIP, and plant costing reports.',
+      color: '#e11d48',
+      chapters: ['sales-reports', 'production-reports'],
+    },
+    {
       id: 'money',
       short: 'Money',
       title: 'Pay, receive and reconcile',
