@@ -189,6 +189,12 @@ export const GUIDE_LOADERS = {
   'project-signatory': () => import('./content/project/project-signatory.guide.js'),
   project: () => import('./content/project/project.guide.js'),
   'project/detail': () => import('./content/project/project.detail.guide.js'),
+  'boq-management': () => import('./content/project/boq-management.guide.js'),
+  'boq-management/detail': () => import('./content/project/boq-management.detail.guide.js'),
+  'boq-items': () => import('./content/project/boq-items.guide.js'),
+  'budget-management': () => import('./content/project/budget-management.guide.js'),
+  'budget-management/detail': () => import('./content/project/budget-management.detail.guide.js'),
+  'budget-items': () => import('./content/project/budget-items.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

@@ -1,567 +1,377 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { Col, Row } from 'react-bootstrap';
-import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
-import PageTitle from '@/components/ui/PageTitle';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
-import { useModal } from '@/hooks/useModalView';
-import { boqBudgetingApi, boqBudgetingLineApi, boqBudgetingLineBulkApi } from '../utils/budgetApi';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Row, Col } from 'react-bootstrap';
+import {
+  ModuleGuard,
+  PageTitle,
+  CrudHeaderActions,
+  CrudFilterPanel,
+  ModuleActionModals,
+  BulkUploadModal,
+  BulkJobHistoryModal,
+  useCrudList,
+  useModal,
+  useUrlFilter,
+  showToast,
+  applyServerErrors,
+} from '@/core';
+import GroupedSmartTableSection from '@/components/table/GroupedSmartTableSection';
+import ExportButtons from '@/components/ui/ExportButtons';
 import { formatNumber } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
-
+import { projectReportApi } from '../../utils/projectReportApi';
+import {
+  budgetApi,
+  budgetLineApi,
+  boqBudgetingLineBulkApi,
+  parseGroupedBudgetLines,
+  isBudgetLineEditBlocked,
+} from '../utils/budgetApi';
+import { BUDGET_ITEMS_CONFIG } from './config/module.config';
 import BudgetItemsTable from './[budgetHeaderId]/components/BudgetItemsTable';
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import BudgetItemAllModal from './components/BudgetItemAllModal';
-import BudgetItemFilters from './components/BudgetItemFilters';
 import BudgetGrandTotalCard from './components/BudgetGrandTotalCard';
 import BudgetBulkUploadSettings from './components/BudgetBulkUploadSettings';
-import { useBudgetItemTableConfig } from './hooks/useBudgetItemTableConfig';
-import BulkUploadModal from '@/components/bulk/BulkUploadModal';
-import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
-import useModuleFilters from '@/hooks/useModuleFilters';
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
-import useOpt from '@/hooks/useOpt';
-import useModuleUtils from '@/hooks/useModuleUtils';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import GroupedSmartTableSection from '@/components/table/GroupedSmartTableSection';
+const formatQuantity = (value) =>
+  formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const formatCost = (value) =>
+  formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
-const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+export default function BudgetItemsAllPage() {
+  const queryClient = useQueryClient();
+  const patchUrl = useUrlFilter();
+  const crud = useCrudList(BUDGET_ITEMS_CONFIG, budgetLineApi);
 
-// ─────────────────────────────────────────────────────────────────────────────
-const BudgetItemsAllPage = () => {
-    const searchParams = useSearchParams();
-    const [apiError, setApiError] = useState(null);
+  const selectedProjectCode = crud.filterValues?.project_code || '';
+  const selectedBoqHeaderPk = crud.filterValues?.boq_header_pk || '';
+  const selectedBoqItemPk = crud.filterValues?.boq_header_line_item_pk || '';
+  const selectedBudgetHeaderId = crud.filterValues?.boq_budgeting_header_id || '';
+  const selectedVersionId = crud.filterValues?.version_id || '';
 
-    // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, can } = useModulePermissions('budget-items', [
-        'view', 'create', 'update', 'delete',
-        'audit-view', 'audit-view-model',
-        'approve', 'reject', 'override',
-        'submit', 'resubmit', 'export',
-        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
-    ]);
+  // Static item-type label map (`?static=true` -> `boq_item_types`)
+  const { data: staticUtils } = useQuery({
+    queryKey: [BUDGET_ITEMS_CONFIG.queryKey, 'static-utils'],
+    queryFn: () => budgetLineApi.getUtils({ static: 'true' }),
+    staleTime: 5 * 60 * 1000,
+  });
+  const itemTypes = staticUtils?.boq_item_types || {};
 
-    const uiPermissions = useMemo(() => ({
-        canCreate: can.create,
-        canUpdate: can.update,
-        canDelete: can.delete,
-        canAuditView: can.auditView,
-        canAuditViewModel: can.auditViewModel,
-        canApprove: can.approve,
-        canReject: can.reject,
-        canOverride: can.override,
-        canSubmit: can.submit,
-        canResubmit: can.resubmit,
-    }), [can]);
+  // Selected budget header metadata (drives Bulk Upload mode & edit-mode version_id)
+  const { data: budgetHeaderData, refetch: refetchBudgetHeader } = useQuery({
+    queryKey: ['budget-headers', 'detail', selectedBudgetHeaderId],
+    queryFn: () => budgetApi.getById(selectedBudgetHeaderId),
+    enabled: Boolean(selectedBudgetHeaderId),
+    staleTime: 30 * 1000,
+  });
 
-    // ── Filter state & URL sync ───────────────────────────────────────────────
-    const [selectedCompanyId, setSelectedCompanyId] = useState(() => searchParams.get('company') || '');
+  // Bulk upload mode derived from selected budget header status
+  const [bulkMode, setBulkMode] = useState('');
+  useEffect(() => {
+    const status = String(budgetHeaderData?.status_display || '').toLowerCase();
+    if (status === 'draft') setBulkMode('update');
+    else if (status === 'approved') setBulkMode('revision');
+    else setBulkMode('');
+  }, [budgetHeaderData]);
 
-    const {
-        pageNo: page,
-        pageSize,
-        searchText,
-        setSearchText,
-        patchUrl,
-        activeFilters,
-        activeFilterCount,
-        handleClearFilters,
-        handleCompanyChange,
-    } = useModuleFilters({
-        selectedCompany: selectedCompanyId,
-        setSelectedCompany: setSelectedCompanyId,
-        filterKeys: ['project', 'boq_header', 'boq_item', 'budget_header', 'version'],
-    });
-
-    const selectedProjectCode = activeFilters.project || '';
-    const selectedBoqHeaderPk = activeFilters.boq_header || '';
-    const selectedBoqItemPk = activeFilters.boq_item || '';
-    const selectedBudgetHeaderId = activeFilters.budget_header || '';
-    const selectedVersionId = activeFilters.version || '';
-
-    // ── Fetch Utils / drop down list data declaratively ─────────────────────
-    const fetchUtils = useCallback(
-        async (companyId, projectCode, boqHeaderPk, boqHeaderLineItemPk, boqBudgetingHeaderPk) => {
-            return await boqBudgetingLineApi.getUtils({
-                companyId,
-                projectCode,
-                boqHeaderPk,
-                boqHeaderLineItemPk,
-                boqBudgetingHeaderPk,
-            });
-        },
-        []
-    );
-
-    const {
-        initLoading,
-        companies = [],
-        projects = [],
-        boq_headers: filterBoqHeaders = [],
-        boq_header_line_items: filterBoqItems = [],
-        boq_budgeting_headers: filterBudgetHeaders = [],
-        boq_budgeting_versions: filterVersions = [],
-        boq_item_types: itemTypes = {},
-        item_category: itemCategories = [],
-        units = [],
-    } = useModuleUtils(
-        fetchUtils,
-        {
-            companies: [],
-            projects: { default: [], deps: [selectedCompanyId] },
-            boq_headers: { default: [], deps: [selectedProjectCode ? selectedCompanyId : '', selectedProjectCode] },
-            boq_header_line_items: { default: [], deps: [selectedBoqHeaderPk ? selectedCompanyId : '', selectedProjectCode, selectedBoqHeaderPk] },
-            boq_budgeting_headers: { default: [], deps: [selectedBoqItemPk ? selectedCompanyId : '', selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk] },
-            boq_budgeting_versions: { default: [], deps: [selectedBudgetHeaderId ? selectedCompanyId : '', selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk, selectedBudgetHeaderId] },
-            boq_item_types: { default: {}, deps: [selectedCompanyId] },
-            item_category: { default: [], deps: [selectedCompanyId] },
-            units: { default: [], deps: [selectedCompanyId] },
-        },
-        { companyId: selectedCompanyId, setCompanyId: setSelectedCompanyId }
-    );
-
-    // ── Options mappings using useOpt ─────────────────────────────────────────
-    const companyOptions = useOpt(companies, 'id', 'company_name');
-    const projectOptions = useOpt(projects, 'project_code', (p) => `${p.project_name} (${p.project_code})`);
-    const boqHeaderOptions = useOpt(filterBoqHeaders, 'boq_header_pk', (h) => h.boq_header_code + (h.title ? ` — ${h.title}` : ''));
-    const boqItemOptions = useOpt(filterBoqItems, 'boq_header_line_item_pk', 'boq_header_line_item_code');
-    const budgetHeaderOptions = useOpt(filterBudgetHeaders, 'boq_budgeting_header_pk', 'title');
-    const versionOptions = useOpt(filterVersions, 'boq_budget_version_pk', (v) => `Version ${v.version_no}`);
-
-    const finalActiveFilterCount = activeFilterCount + (activeFilters.search ? 1 : 0);
-
-    // ── Budget header data (for signatory) ────────────────────────────────────
-    const [budgetHeaderData, setBudgetHeaderData] = useState(null);
-    const [budgetHeaderLoading, setBudgetHeaderLoading] = useState(false);
-
-    const fetchBudgetHeaderData = useCallback(async () => {
-        if (!selectedBudgetHeaderId) {
-            setBudgetHeaderData(null);
-            return;
-        }
-        setBudgetHeaderLoading(true);
-        try {
-            const data = await boqBudgetingApi.getById(selectedBudgetHeaderId);
-            setBudgetHeaderData(data);
-        } catch { /* silent */ } finally {
-            setBudgetHeaderLoading(false);
-        }
-    }, [selectedBudgetHeaderId]);
-
-    useEffect(() => {
-        fetchBudgetHeaderData();
-    }, [fetchBudgetHeaderData]);
-
-    // Pick the only mode the header's current status allows; the picker still lets
-    // the user confirm/change it before uploading.
-    useEffect(() => {
-        const status = String(budgetHeaderData?.status_display || '').toLowerCase();
-        if (status === 'draft') setBulkMode('update');
-        else if (status === 'approved') setBulkMode('revision');
-        else setBulkMode('');
-    }, [budgetHeaderData]);
-
-    // ── Auto-select latest version ────────────────────────────────────────────
-    useEffect(() => {
-        if (selectedBudgetHeaderId) {
-            if (filterVersions.length > 0) {
-                const hasSelected = filterVersions.some(v => String(v.boq_budget_version_pk) === String(selectedVersionId));
-                if (!selectedVersionId || !hasSelected) {
-                    const latest = filterVersions.reduce((a, b) => (b.version_no > a.version_no ? b : a), filterVersions[0]);
-                    patchUrl({ version: String(latest.boq_budget_version_pk), page: '1' });
-                }
-            }
-        }
-    }, [filterVersions, selectedVersionId, selectedBudgetHeaderId, patchUrl]);
-
-    // ── Table data ────────────────────────────────────────────────────────────
-    const [sections, setSections] = useState({});
-    const [grandTotal, setGrandTotal] = useState(null);
-    const [pageTotal, setPageTotal] = useState(null);
-    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
-    const [tableLoading, setTableLoading] = useState(false);
-
-    const activeBackendSearch = useRef('');
-    const allItemsRef = useRef([]);
-
-    // ── Modal state ───────────────────────────────────────────────────────────
-    const [selected, setSelected] = useState(null);
-    const [modalMode, setModalMode] = useState('create');
-    const [modalError, setModalError] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-    const [loadingItemId, setLoadingItemId] = useState(null);
-    const itemLoading = loadingItemId !== null;
-    const [canUpdateCheck, setCanUpdateCheck] = useState(null);
-
-    const itemModal = useModal();
-    const bulkUploadModal = useModal();
-    const bulkHistoryModal = useModal();
-    const [bulkMode, setBulkMode] = useState('');
-
-    // ── Fetch items ───────────────────────────────────────────────────────────
-    const fetchItems = useCallback(async (pg = 1, search = '', size = DEFAULT_PAGE_SIZE) => {
-        if (!selectedCompanyId) return;
-        setTableLoading(true);
-        setApiError(null);
-        try {
-            const data = await boqBudgetingLineApi.getAllCompany({
-                companyId: selectedCompanyId,
-                projectCode: selectedProjectCode || undefined,
-                boqHeaderPk: selectedBoqHeaderPk || undefined,
-                boqHeaderLineItemPk: selectedBoqItemPk || undefined,
-                boqBudgetingHeaderId: selectedBudgetHeaderId || undefined,
-                versionId: selectedVersionId || undefined,
-                page: pg,
-                pageSize: size,
-                search: search || undefined,
-            });
-
-            const results = data.results || {};
-            const sectionData = {};
-            for (const itemTypeObj of (results.item_types || [])) {
-                const typeKey = Object.keys(itemTypeObj).find(k => k !== 'total_cost' && k !== 'total_quantity');
-                if (!typeKey) continue;
-                const categories = itemTypeObj[typeKey].map(catObj => {
-                    const [catName, catData] = Object.entries(catObj)[0];
-                    return { name: catName, data: catData.data || [], total_cost: catData.total_cost, total_quantity: catData.total_quantity };
-                });
-                sectionData[typeKey] = { categories, total_cost: itemTypeObj.total_cost, total_quantity: itemTypeObj.total_quantity };
-            }
-
-            setSections(sectionData);
-            setGrandTotal(results.grand_total ? {
-                ...results.grand_total,
-                grand_total_before_vat_addition: results.grand_total_before_vat_addition || 0,
-                grand_total_after_vat_addition: results.grand_total_after_vat_addition || 0,
-            } : null);
-            setPageTotal(results.page_total || null);
-            allItemsRef.current = Object.values(sectionData).flatMap(t => t.categories.flatMap(c => c.data));
-
-            setPagination({
-                currentPage: data.current_page ?? 1,
-                totalPage: data.total_pages ?? 1,
-                previousPage: data.previous,
-                nextPage: data.next,
-                totalRecords: data.count ?? 0,
-            });
-        } catch (err) {
-            setApiError(err.message || 'Failed to fetch budget items.');
-            showToast(err.message || 'Failed to fetch budget items.', 'danger');
-        } finally {
-            setTableLoading(false);
-        }
-    }, [selectedCompanyId, selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk, selectedBudgetHeaderId, selectedVersionId]);
-
-    // Re-fetch when filters or page/pageSize change
-    useEffect(() => {
-        if (selectedCompanyId && !initLoading) {
-            activeBackendSearch.current = activeFilters.search || '';
-            fetchItems(page, activeFilters.search || '', pageSize);
-        }
-    }, [fetchItems, page, pageSize, activeFilters, selectedCompanyId, initLoading]);
-
-    // ── Client-side filtered sections ─────────────────────────────────────────
-    const filteredSections = useMemo(() => {
-        const currentSearch = activeFilters.search || '';
-        if (!currentSearch) return sections;
-        const q = currentSearch.toLowerCase();
-        const result = {};
-        Object.entries(sections).forEach(([typeKey, typeData]) => {
-            const filteredCats = typeData.categories.map(cat => ({
-                ...cat,
-                data: cat.data.filter(row => {
-                    if ((row.boq_item?.name ?? '').toLowerCase().includes(q)) return true;
-                    if ((row.boq_item?.sub_category_name ?? '').toLowerCase().includes(q)) return true;
-                    return false;
-                }),
-            })).filter(cat => cat.data.length > 0);
-            if (filteredCats.length > 0) result[typeKey] = { ...typeData, categories: filteredCats };
+  // Clear version_id whenever boq_budgeting_header_id changes
+  const handleFilterChange = useCallback(
+    (key, value) => {
+      if (key === 'boq_budgeting_header_id') {
+        patchUrl({
+          boq_budgeting_header_id: value || undefined,
+          version_id: undefined,
+          page: '1',
         });
-        return Object.keys(result).length > 0 ? result : sections;
-    }, [sections, activeFilters.search]);
+        return;
+      }
+      crud.handleFilterChange(key, value);
+    },
+    [crud, patchUrl]
+  );
 
-    // ── Filter change handlers with proper dependent clears ───────────────────
-    const handleProjectChange = (code) => {
-        patchUrl({ project: code }, ['boq_header', 'boq_item', 'budget_header', 'version', 'page']);
-    };
+  // Parse grouped response from crud.rawData
+  const { sections, grandTotal, pageTotal, pagination } = useMemo(
+    () => parseGroupedBudgetLines(crud.rawData),
+    [crud.rawData]
+  );
 
-    const handleBoqHeaderChange = (pk) => {
-        patchUrl({ boq_header: pk }, ['boq_item', 'budget_header', 'version', 'page']);
-    };
+  // Modals
+  const itemModal = useModal();
+  const bulkUploadModal = useModal();
+  const bulkHistoryModal = useModal();
 
-    const handleBoqItemChange = (pk) => {
-        patchUrl({ boq_item: pk }, ['budget_header', 'version', 'page']);
-    };
+  const [selected, setSelected] = useState(null);
+  const [modalMode, setModalMode] = useState('create');
+  const [submitting, setSubmitting] = useState(false);
+  const [loadingItemId, setLoadingItemId] = useState(null);
+  const [canUpdateCheck, setCanUpdateCheck] = useState(null);
+  const itemLoading = loadingItemId !== null;
 
-    const handleBudgetHeaderChange = (id) => {
-        patchUrl({ budget_header: id }, ['version', 'page']);
-    };
+  const openCreateModal = useCallback(() => {
+    setSelected(null);
+    setModalMode('create');
+    setCanUpdateCheck(null);
+    itemModal.show();
+  }, [itemModal]);
 
-    const handleVersionChange = (v) => {
-        patchUrl({ version: v, page: '1' });
-    };
-
-    // ── Row Actions using recordActions ───────────────────────────────────────
-    const recordActions = useRecordActions({
-        modelName: 'Budget Item',
-        deleteApiFn: boqBudgetingLineApi.delete,
-        historyApiFn: boqBudgetingLineApi.getHistory,
-        modelHistoryApiFn: boqBudgetingLineApi.getHistory,
-        onDeleteSuccess: () => {
-            fetchItems(page, activeBackendSearch.current, pageSize);
-        },
-        recordLabel: (row) => row?.boq_item?.name || `#${row.id}`,
-    });
-
-    // ── Open modals ───────────────────────────────────────────────────────────
-    const openCreateModal = () => {
-        setSelected(null); setModalMode('create'); setModalError(''); setCanUpdateCheck(null);
+  const openEditModal = useCallback(
+    async (row) => {
+      setLoadingItemId(row.id);
+      try {
+        const check = await budgetLineApi.canUpdate(row.id);
+        setCanUpdateCheck(check);
+        if (!isBudgetLineEditBlocked(check)) {
+          const full = await budgetLineApi.getById(row.id);
+          setSelected(full);
+        } else {
+          setSelected(row);
+        }
+        setModalMode('edit');
         itemModal.show();
-    };
+      } catch (err) {
+        showToast(err?.message || 'Failed to load item details.', 'danger');
+      } finally {
+        setLoadingItemId(null);
+      }
+    },
+    [itemModal]
+  );
 
-    const openEditModal = async (row) => {
-        setLoadingItemId(row.id);
-        try {
-            const check = await boqBudgetingLineApi.canUpdate(row.id);
-            setCanUpdateCheck(check);
-            if (check?.can_update !== false) {
-                const full = await boqBudgetingLineApi.getById(row.id);
-                setSelected(full);
-            } else {
-                setSelected(row);
-            }
-            setModalMode('edit'); setModalError('');
-            itemModal.show();
-        } catch (err) {
-            showToast(err.message || 'Failed to load item details.', 'danger');
-        } finally {
-            setLoadingItemId(null);
+  const closeItemModal = useCallback(() => {
+    itemModal.hide();
+    setSelected(null);
+    setCanUpdateCheck(null);
+  }, [itemModal]);
+
+  const handleSave = useCallback(
+    async (payload, context = {}) => {
+      setSubmitting(true);
+      try {
+        if (modalMode === 'create') {
+          const { budgetHeaderPk, versionPk } = context;
+          if (!budgetHeaderPk) {
+            showToast('Please select a Budget Header before saving.', 'warning');
+            return;
+          }
+          await budgetLineApi.create({
+            boq_budgeting_header: String(budgetHeaderPk),
+            consumption: 0,
+            ...(versionPk ? { version_id: String(versionPk) } : {}),
+            ...payload,
+          });
+          showToast('Budget item created successfully.', 'success');
+        } else {
+          const versionPayload = budgetHeaderData?.boq_budget_latest_version_pk
+            ? { version_id: String(budgetHeaderData.boq_budget_latest_version_pk) }
+            : {};
+          await budgetLineApi.update(selected.id, { ...versionPayload, ...payload });
+          showToast('Budget item updated successfully.', 'success');
         }
-    };
-
-    const closeItemModal = () => { itemModal.hide(); setSelected(null); setModalError(''); setCanUpdateCheck(null); };
-
-    // ── Save ──────────────────────────────────────────────────────────────────
-    const handleSave = useCallback(async (payload, context = {}) => {
-        setSubmitting(true); setModalError('');
-        try {
-            if (modalMode === 'create') {
-                const { budgetHeaderPk, versionPk } = context;
-                if (!budgetHeaderPk) {
-                    setModalError('Please select a Budget Header before saving.');
-                    return;
-                }
-                await boqBudgetingLineApi.create({
-                    boq_budgeting_header: String(budgetHeaderPk),
-                    consumption: 0,
-                    ...(versionPk ? { version_id: String(versionPk) } : {}),
-                    ...payload,
-                });
-                showToast('Budget item created successfully.', 'success');
-            } else {
-                const versionPayload = budgetHeaderData?.boq_budget_latest_version_pk
-                    ? { version_id: String(budgetHeaderData.boq_budget_latest_version_pk) }
-                    : {};
-                await boqBudgetingLineApi.update(selected.id, { ...versionPayload, ...payload });
-                showToast('Budget item updated successfully.', 'success');
-            }
-            closeItemModal();
-            fetchItems(page, activeBackendSearch.current, pageSize);
-        } catch (err) {
-            setModalError(err.message || 'Failed to save budget item.');
-        } finally {
-            setSubmitting(false);
+        closeItemModal();
+        queryClient.invalidateQueries({ queryKey: [BUDGET_ITEMS_CONFIG.queryKey] });
+        crud.refetch();
+      } catch (err) {
+        if (!applyServerErrors(context.form, err)) {
+          showToast(err?.message || 'Failed to save budget item.', 'danger');
         }
-    }, [modalMode, selected, budgetHeaderData, page, pageSize, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [modalMode, selected, budgetHeaderData, closeItemModal, queryClient, crud]
+  );
 
-    // ── Table actions ─────────────────────────────────────────────────────────
-    const { actions: tableActions } = useBudgetItemTableConfig({
-        uiPermissions,
-        openEditModal,
-        openDeleteModal: recordActions.deleteConfirmModal.show,
-        openRecordHistory: recordActions.recordHistoryModal.show,
-        itemLoading,
-        loadingItemId,
-    });
+  const tableActions = useMemo(
+    () =>
+      [
+        {
+          key: 'edit',
+          label: 'Edit',
+          icon: 'solar:pen-2-broken',
+          variant: 'soft-warning',
+          visible: Boolean(crud.can?.update),
+          onClick: openEditModal,
+          disabled: itemLoading,
+          loading: (r) => loadingItemId === r.id,
+        },
+        {
+          key: 'delete',
+          label: 'Delete',
+          icon: 'solar:trash-bin-minimalistic-broken',
+          variant: 'soft-danger',
+          visible: Boolean(crud.can?.delete),
+          onClick: crud.onDelete,
+        },
+        {
+          key: 'history',
+          label: 'View History',
+          icon: 'solar:history-broken',
+          variant: 'soft-secondary',
+          visible: Boolean(crud.can?.auditView),
+          onClick: crud.onRowHistory,
+        },
+      ].filter((a) => a.visible),
+    [crud.can, openEditModal, itemLoading, loadingItemId, crud.onDelete, crud.onRowHistory]
+  );
 
-    return (
-        <PageAccessGuard featureName="budget-items" requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Budget Management"
-                title="Budget Items"
-                message={permissionsLoading ? 'Checking Permissions…' : 'Loading…'}
-            >
-                <PageTitle title="Budget Items" />
+  const exportFilters = {
+    project_code: selectedProjectCode || undefined,
+    boq_header_pk: selectedBoqHeaderPk || undefined,
+    boq_header_line_item_pk: selectedBoqItemPk || undefined,
+    boq_budgeting_header_id: selectedBudgetHeaderId || undefined,
+    version_id: selectedVersionId || undefined,
+    search: crud.searchText || undefined,
+  };
 
-                <Row>
-                    <Col xl={12}>
-                        <BudgetItemFilters
-                            companyOptions={companyOptions}
-                            company={selectedCompanyId}
-                            onCompanyChange={handleCompanyChange}
-                            projectOptions={projectOptions}
-                            project={selectedProjectCode}
-                            onProjectChange={handleProjectChange}
-                            boqHeaderOptions={boqHeaderOptions}
-                            boqHeader={selectedBoqHeaderPk}
-                            onBoqHeaderChange={handleBoqHeaderChange}
-                            boqItemOptions={boqItemOptions}
-                            boqItem={selectedBoqItemPk}
-                            onBoqItemChange={handleBoqItemChange}
-                            budgetHeaderOptions={budgetHeaderOptions}
-                            budgetHeader={selectedBudgetHeaderId}
-                            onBudgetHeaderChange={handleBudgetHeaderChange}
-                            versionOptions={versionOptions}
-                            version={selectedVersionId}
-                            onVersionChange={handleVersionChange}
-                            onClearFilters={handleClearFilters}
-                            activeFilterCount={finalActiveFilterCount}
-                            canCreate={uiPermissions.canCreate}
-                            canAuditViewModel={uiPermissions.canAuditViewModel}
-                            onCreateClick={openCreateModal}
-                            onHistoryClick={recordActions.modelHistoryModal.show}
-                            utilsLoading={initLoading}
-                            itemLoading={itemLoading}
-                            can={can}
-                            onBulkUpload={bulkUploadModal.show}
-                            onBulkHistory={bulkHistoryModal.show}
-                            canExport={can.export}
-                            exportFilters={{
-                                project_code: selectedProjectCode || undefined,
-                                boq_header_pk: selectedBoqHeaderPk || undefined,
-                                boq_header_line_item_pk: selectedBoqItemPk || undefined,
-                                boq_budgeting_header_id: selectedBudgetHeaderId || undefined,
-                                version_id: selectedVersionId || undefined,
-                                search: activeFilters.search || undefined,
-                            }}
-                        />
+  return (
+    <ModuleGuard
+      config={BUDGET_ITEMS_CONFIG}
+      can={crud.can}
+      permissionsLoading={crud.permissionsLoading}
+      initLoading={crud.companyLoading}
+      apiError={crud.apiError}
+      onRetry={crud.refetch}
+    >
+      <PageTitle
+        title={BUDGET_ITEMS_CONFIG.title}
+        guideKey={BUDGET_ITEMS_CONFIG.guideId}
+        actions={
+          <CrudHeaderActions
+            config={BUDGET_ITEMS_CONFIG}
+            hasFilters={crud.totalFilterCount > 0}
+            activeFilterCount={crud.activeFilterCount}
+            onResetFilters={crud.handleResetFilters}
+            canCreate={Boolean(crud.can?.create)}
+            onCreateClick={openCreateModal}
+            createLabel="Add Budget Item"
+            canAuditViewModel={Boolean(crud.can?.auditViewModel)}
+            onOpenHistory={crud.onOpenHistory}
+            canBulkUpload={crud.canBulkUpload}
+            bulkCan={crud.can}
+            bulkDisabled={!crud.company || !selectedBudgetHeaderId}
+            onBulkUpload={bulkUploadModal.show}
+            onBulkHistory={bulkHistoryModal.show}
+            guideId={BUDGET_ITEMS_CONFIG.guideId}
+            extraActions={
+              <ExportButtons
+                slug="budget-items"
+                companyId={crud.company}
+                reportApi={projectReportApi}
+                filters={exportFilters}
+                canExport={crud.can?.export}
+                disabled={!crud.company}
+              />
+            }
+          />
+        }
+      />
 
-                        {/* ── Grand Total Summary ───────────────────────── */}
-                        <BudgetGrandTotalCard
-                            grandTotal={grandTotal}
-                            // totalRecords={pagination.totalRecords}
-                            loading={tableLoading}
-                        />
+      <Row>
+        <Col xl={12}>
+          <CrudFilterPanel
+            {...crud.filterProps}
+            onFilterChange={handleFilterChange}
+            guideId={BUDGET_ITEMS_CONFIG.guideId}
+          />
 
-                        {/* ── Grouped Smart Table Section ─────────────────── */}
-                        <GroupedSmartTableSection
-                            sections={filteredSections}
-                            renderSectionTable={(typeKey, typeData) => (
-                                <BudgetItemsTable
-                                    categories={typeData.categories}
-                                    typeTotalCost={typeData.total_cost}
-                                    typeTotalQuantity={typeData.total_quantity}
-                                    actions={tableActions}
-                                />
-                            )}
-                            labelMap={itemTypes}
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchPlaceholder="Search by BOQ item type, item/category/sub-category name..."
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-                            onPageChange={(p) => patchUrl({ page: String(p) })}
-                            company={selectedCompanyId}
-                            emptyText="No budget items found."
-                            selectCompanyText="Select a company to view budget items."
-                            pageTotalComponent={
-                                pageTotal && (
-                                    <div className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light" style={{ fontSize: '0.8rem', letterSpacing: '0.06em' }}>
-                                        <small className="text-uppercase text-muted fw-semibold">
-                                            Page {pagination.currentPage} Total
-                                        </small>
-                                        <span className="text-muted">Quantity: <strong className="text-dark">{formatQuantity(pageTotal.total_quantity)}</strong></span>
-                                        <span className="text-muted">Cost: <strong className="text-primary">{formatCost(pageTotal.total_cost)}</strong></span>
-                                    </div>
-                                )
-                            }
-                        />
+          <BudgetGrandTotalCard grandTotal={grandTotal} loading={crud.tableLoading} />
 
-                        {/* ── Signatory approval (only when a budget header is selected) ── */}
-                        {selectedBudgetHeaderId && !budgetHeaderLoading && (
-                            <div className="d-flex justify-content-end mt-3">
-                                <SignatoryApprovalButton
-                                    signatory_details={budgetHeaderData?.signatory_details ?? {}}
-                                    signatory_history={budgetHeaderData?.signatory_history || {}}
-                                    objectId={budgetHeaderData?.boq_budget_latest_version_pk}
-                                    modelName="boqbudgetversion"
-                                    status={budgetHeaderData?.status_display}
-                                    uiPermissions={uiPermissions}
-                                    onActionSuccess={() => {
-                                        fetchBudgetHeaderData();
-                                        fetchItems(page, activeBackendSearch.current, pageSize);
-                                    }}
-                                />
-                            </div>
-                        )}
+          <GroupedSmartTableSection
+            sections={sections}
+            renderSectionTable={(_typeKey, typeData) => (
+              <BudgetItemsTable
+                categories={typeData.categories}
+                typeTotalCost={typeData.total_cost}
+                typeTotalQuantity={typeData.total_quantity}
+                actions={tableActions}
+              />
+            )}
+            labelMap={itemTypes}
+            pagination={pagination}
+            tableLoading={crud.tableLoading}
+            searchPlaceholder={BUDGET_ITEMS_CONFIG.search.placeholder}
+            searchText={crud.searchText}
+            onSearchChange={crud.onSearchChange}
+            pageSize={crud.pageSize}
+            onPageSizeChange={crud.onPageSizeChange}
+            onPageChange={crud.onPageChange}
+            company={crud.company}
+            emptyText={BUDGET_ITEMS_CONFIG.emptyText}
+            selectCompanyText={BUDGET_ITEMS_CONFIG.selectCompanyText}
+            pageTotalComponent={
+              pageTotal && (
+                <div
+                  className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light"
+                  style={{ fontSize: '0.8rem', letterSpacing: '0.06em' }}
+                >
+                  <small className="text-uppercase text-muted fw-semibold">
+                    Page {pagination.currentPage} Total
+                  </small>
+                  <span className="text-muted">
+                    Quantity:{' '}
+                    <strong className="text-dark">
+                      {formatQuantity(pageTotal.total_quantity)}
+                    </strong>
+                  </span>
+                  <span className="text-muted">
+                    Cost:{' '}
+                    <strong className="text-primary">{formatCost(pageTotal.total_cost)}</strong>
+                  </span>
+                </div>
+              )
+            }
+          />
+        </Col>
+      </Row>
 
-                    </Col>
-                </Row>
+      <BudgetItemAllModal
+        show={itemModal.open}
+        mode={modalMode}
+        record={selected}
+        canUpdateCheck={canUpdateCheck}
+        onHide={closeItemModal}
+        onSave={handleSave}
+        submitting={submitting}
+        companyId={crud.company}
+        initialProjectCode={selectedProjectCode}
+        initialBoqHeaderPk={selectedBoqHeaderPk}
+        initialBoqItemPk={selectedBoqItemPk}
+        initialBudgetHeaderPk={selectedBudgetHeaderId}
+        initialVersionPk={selectedVersionId}
+      />
 
-                {/* ── Modals ────────────────────────────────────────────────── */}
-                <BudgetItemAllModal
-                    show={itemModal.open}
-                    mode={modalMode}
-                    item={selected}
-                    canUpdateCheck={canUpdateCheck}
-                    onHide={closeItemModal}
-                    onSave={handleSave}
-                    submitting={submitting}
-                    error={modalError}
-                    itemTypes={itemTypes}
-                    itemCategories={itemCategories}
-                    units={units}
-                    companyId={selectedCompanyId}
-                    initialProjectCode={selectedProjectCode}
-                    initialBoqHeaderPk={selectedBoqHeaderPk}
-                    initialBoqItemPk={selectedBoqItemPk}
-                    initialBudgetHeaderPk={selectedBudgetHeaderId}
-                    initialVersionPk={selectedVersionId}
-                />
+      <BulkUploadModal
+        show={bulkUploadModal.open}
+        onHide={bulkUploadModal.hide}
+        api={boqBudgetingLineBulkApi}
+        company={crud.company}
+        title="Bulk Upload Budget Items"
+        templateParams={{ budget_header_id: selectedBudgetHeaderId, mode: bulkMode }}
+        settings={
+          <BudgetBulkUploadSettings
+            headerStatus={budgetHeaderData?.status_display}
+            mode={bulkMode}
+            onModeChange={setBulkMode}
+          />
+        }
+        onCompleted={() => {
+          refetchBudgetHeader();
+          queryClient.invalidateQueries({ queryKey: [BUDGET_ITEMS_CONFIG.queryKey] });
+          crud.refetch();
+        }}
+      />
 
-                <BulkUploadModal
-                    show={bulkUploadModal.open}
-                    onHide={bulkUploadModal.hide}
-                    api={boqBudgetingLineBulkApi}
-                    company={selectedCompanyId}
-                    title="Bulk Upload Budget Items"
-                    templateParams={{ budget_header_id: selectedBudgetHeaderId, mode: bulkMode }}
-                    settings={(
-                        <BudgetBulkUploadSettings
-                            headerStatus={budgetHeaderData?.status_display}
-                            mode={bulkMode}
-                            onModeChange={setBulkMode}
-                        />
-                    )}
-                    onCompleted={() => {
-                        fetchBudgetHeaderData();
-                        fetchItems(page, activeBackendSearch.current, pageSize);
-                    }}
-                />
+      <BulkJobHistoryModal
+        show={bulkHistoryModal.open}
+        onHide={bulkHistoryModal.hide}
+        api={boqBudgetingLineBulkApi}
+        company={crud.company}
+        title="Budget Item Bulk Upload History"
+      />
 
-                <BulkJobHistoryModal
-                    show={bulkHistoryModal.open}
-                    onHide={bulkHistoryModal.hide}
-                    api={boqBudgetingLineBulkApi}
-                    company={selectedCompanyId}
-                    title="Budget Item Bulk Upload History"
-                />
-
-                {/* Reusable Action Modals (Delete / History / Model History) */}
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
-    );
-};
-
-export default BudgetItemsAllPage;
+      <ModuleActionModals recordActions={crud.recordActions} />
+    </ModuleGuard>
+  );
+}

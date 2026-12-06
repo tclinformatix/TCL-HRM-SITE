@@ -1,14 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, CardBody, CardHeader, Col, Row, Alert, Spinner, Table, Collapse } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import dynamic from 'next/dynamic';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import { boqBudgetingApi } from '../../../utils/budgetApi';
+import { AppButton, IconifyIcon, UniversalSearchableDropdown, showToast } from '@/core';
+import { budgetApi } from '../../../utils/budgetApi';
 import ComposedAnalysisChart from './ComposedAnalysisChart';
 import ItemAnalysisModal from './ItemAnalysisModal';
-import AppButton from '@/components/ui/AppButton';
 
 const getItemVersionData = (item, versionId) => {
     return (item.versions || []).find(v => String(v.version_id) === String(versionId));
@@ -32,9 +30,6 @@ const getVersionStatusTag = (status) => {
 
 
 const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canExport }) => {
-    const [data, setData] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
     const [selectedChartItem, setSelectedChartItem] = useState(null);
     const [comparisonOpen, setComparisonOpen] = useState(false);
 
@@ -44,10 +39,23 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
 
     const [exporting, setExporting] = useState(false);
 
+    const { data, isLoading: loading, error: queryError } = useQuery({
+        queryKey: ['budget-analysis', budgetHeaderId, selectedItemType, selectedItemName],
+        queryFn: () =>
+            budgetApi.getAnalysis(budgetHeaderId, {
+                item_type: selectedItemType,
+                item_name: selectedItemName,
+            }),
+        enabled: Boolean(budgetHeaderId),
+        staleTime: 30 * 1000,
+    });
+
+    const error = queryError?.message || null;
+
     const handleExportPDF = async () => {
         try {
             setExporting(true);
-            const blob = await boqBudgetingApi.exportPDF(budgetHeaderId);
+            const blob = await budgetApi.exportPDF(budgetHeaderId);
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -57,34 +65,11 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
             window.URL.revokeObjectURL(url);
             document.body.removeChild(a);
         } catch (err) {
-            console.error('Error exporting PDF:', err);
+            showToast(err?.message || 'Failed to export budget breakdown PDF.', 'danger');
         } finally {
             setExporting(false);
         }
     };
-
-    useEffect(() => {
-        const fetchAnalysis = async () => {
-            try {
-                setLoading(true);
-                setError(null);
-                const response = await boqBudgetingApi.getAnalysis(budgetHeaderId, {
-                    item_type: selectedItemType,
-                    item_name: selectedItemName
-                });
-                setData(response);
-            } catch (err) {
-                console.error('Error fetching budget analysis:', err);
-                setError(err.message || 'Failed to load analysis data.');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (budgetHeaderId) {
-            fetchAnalysis();
-        }
-    }, [budgetHeaderId, selectedItemType, selectedItemName]);
 
     const activeFilterCount = useMemo(() => {
         let count = 0;

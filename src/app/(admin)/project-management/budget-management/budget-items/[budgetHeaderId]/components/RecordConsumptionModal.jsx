@@ -1,134 +1,152 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Alert, Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFNumberInput,
+  RHFTextarea,
+  IconifyIcon,
+} from '@/core';
 import { formatCeil3Decimals } from '@/utils/numberFormatter';
+import {
+  recordConsumptionSchema,
+  normalizeConsumptionPayload,
+} from '../../config/form.config';
 
 const fmt = (v) => formatCeil3Decimals(v);
 const toNum = (v) => Number(v) || 0;
 
 /**
- * Record consumption directly against a BOQ budgeting line — a manual budget
- * adjustment independent of the requisition / material-issue flow.
+ * Record manual consumption directly against a BOQ budgeting line.
  * Positive quantity consumes (depletes available); negative releases.
  */
-const RecordConsumptionModal = ({ show, item, onHide, onSave, submitting = false, error = '' }) => {
-    const [quantity, setQuantity] = useState('');
-    const [note, setNote] = useState('');
+export default function RecordConsumptionModal({
+  show,
+  item,
+  onHide,
+  onSave,
+  submitting = false,
+}) {
+  const form = useForm({
+    resolver: zodResolver(recordConsumptionSchema),
+    defaultValues: { quantity: '', note: '' },
+  });
 
-    useEffect(() => {
-        if (show) { setQuantity(''); setNote(''); }
-    }, [show, item?.id]);
+  const { reset, watch } = form;
+  const watchedQuantity = watch('quantity');
 
-    const planned = toNum(item?.planned_quantity);
-    const consumed = toNum(item?.consumption);
-    const currentAvailable = item?.available != null ? toNum(item.available) : planned - consumed;
+  useEffect(() => {
+    if (show) {
+      reset({ quantity: '', note: '' });
+    }
+  }, [show, item?.id, reset]);
 
-    const delta = quantity === '' || quantity === '-' ? 0 : toNum(quantity);
-    const projectedConsumed = Math.max(0, consumed + delta);
-    const projectedAvailable = planned - projectedConsumed;
-    const overBudget = planned > 0 && projectedConsumed > planned;
+  const planned = toNum(item?.planned_quantity);
+  const consumed = toNum(item?.consumption);
+  const currentAvailable =
+    item?.available != null ? toNum(item.available) : planned - consumed;
 
-    const itemName = item?.boq_item?.name || '—';
-    const uom = item?.boq_item?.base_uom_name || '';
+  const parsedDelta =
+    watchedQuantity === '' || watchedQuantity === '-' ? 0 : toNum(watchedQuantity);
+  const hasNonZeroDelta =
+    watchedQuantity !== '' && watchedQuantity !== '-' && parsedDelta !== 0;
 
-    const canSubmit = useMemo(() => quantity !== '' && quantity !== '-' && toNum(quantity) !== 0, [quantity]);
+  const projectedConsumed = Math.max(0, consumed + parsedDelta);
+  const projectedAvailable = planned - projectedConsumed;
+  const overBudget = planned > 0 && projectedConsumed > planned;
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        if (!canSubmit) return;
-        onSave({ quantity: toNum(quantity), note: note.trim() });
-    };
+  const itemName = item?.boq_item?.name || '—';
+  const uom = item?.boq_item?.base_uom_name || '';
 
-    return (
-        <Modal show={show} onHide={onHide} centered backdrop="static">
-            <Modal.Header closeButton>
-                <Modal.Title className="fs-16 fw-semibold text-primary d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:cart-large-minimalistic-broken" /> Record Consumption
-                </Modal.Title>
-            </Modal.Header>
-            <Form onSubmit={handleSubmit}>
-                <Modal.Body>
-                    {error && <Alert variant="danger" className="py-2">{error}</Alert>}
+  const handleFormSubmit = (values) => {
+    return onSave?.(normalizeConsumptionPayload(values), form);
+  };
 
-                    <div className="mb-3">
-                        <div className="fw-semibold">{itemName}</div>
-                        <div className="text-muted small">{uom && `Unit: ${uom}`}</div>
-                    </div>
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Record Consumption"
+      icon="solar:cart-large-minimalistic-broken"
+      size="md"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Record Consumption"
+      submitDisabled={!hasNonZeroDelta}
+    >
+      <div className="mb-3">
+        <div className="fw-semibold">{itemName}</div>
+        {uom && <div className="text-muted small">Unit: {uom}</div>}
+      </div>
 
-                    <Row className="g-2 mb-3 text-center">
-                        <Col xs={4}>
-                            <div className="border rounded p-2">
-                                <div className="text-muted text-uppercase" style={{ fontSize: '0.62rem' }}>Planned</div>
-                                <div className="fw-semibold">{fmt(planned)}</div>
-                            </div>
-                        </Col>
-                        <Col xs={4}>
-                            <div className="border rounded p-2">
-                                <div className="text-muted text-uppercase" style={{ fontSize: '0.62rem' }}>Consumed</div>
-                                <div className="fw-semibold">{fmt(consumed)}</div>
-                            </div>
-                        </Col>
-                        <Col xs={4}>
-                            <div className="border rounded p-2">
-                                <div className="text-muted text-uppercase" style={{ fontSize: '0.62rem' }}>Available</div>
-                                <div className="fw-semibold text-primary">{fmt(currentAvailable)}</div>
-                            </div>
-                        </Col>
-                    </Row>
+      <Row className="g-2 mb-3 text-center">
+        <Col xs={4}>
+          <div className="border rounded p-2">
+            <div className="text-muted text-uppercase" style={{ fontSize: '0.62rem' }}>
+              Planned
+            </div>
+            <div className="fw-semibold">{fmt(planned)}</div>
+          </div>
+        </Col>
+        <Col xs={4}>
+          <div className="border rounded p-2">
+            <div className="text-muted text-uppercase" style={{ fontSize: '0.62rem' }}>
+              Consumed
+            </div>
+            <div className="fw-semibold">{fmt(consumed)}</div>
+          </div>
+        </Col>
+        <Col xs={4}>
+          <div className="border rounded p-2">
+            <div className="text-muted text-uppercase" style={{ fontSize: '0.62rem' }}>
+              Available
+            </div>
+            <div className="fw-semibold text-primary">{fmt(currentAvailable)}</div>
+          </div>
+        </Col>
+      </Row>
 
-                    <Form.Group className="mb-3">
-                        <Form.Label>Consumption Quantity <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
-                            type="number"
-                            step="0.001"
-                            value={quantity}
-                            onChange={(e) => setQuantity(e.target.value)}
-                            placeholder="Positive to consume, negative to release"
-                            autoFocus
-                        />
-                        <Form.Text className="text-muted">
-                            Enter a negative value to release previously recorded consumption.
-                        </Form.Text>
-                    </Form.Group>
+      <div className="mb-3">
+        <RHFNumberInput
+          name="quantity"
+          label="Consumption Quantity"
+          required
+          step="0.001"
+          placeholder="Positive to consume, negative to release"
+          helpText="Enter a negative value to release previously recorded consumption."
+        />
+      </div>
 
-                    <Form.Group className="mb-2">
-                        <Form.Label>Note</Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={2}
-                            value={note}
-                            onChange={(e) => setNote(e.target.value)}
-                            placeholder="Reason for this adjustment (optional)"
-                        />
-                    </Form.Group>
+      <div className="mb-2">
+        <RHFTextarea
+          name="note"
+          label="Note"
+          rows={2}
+          placeholder="Reason for this adjustment (optional)"
+        />
+      </div>
 
-                    {canSubmit && (
-                        <div className="d-flex justify-content-between align-items-center rounded p-2 bg-light">
-                            <span className="text-muted small">Resulting available</span>
-                            <span className={`fw-semibold ${projectedAvailable < 0 ? 'text-danger' : 'text-dark'}`}>
-                                {fmt(projectedAvailable)}
-                            </span>
-                        </div>
-                    )}
+      {hasNonZeroDelta && (
+        <div className="d-flex justify-content-between align-items-center rounded p-2 bg-light mt-2">
+          <span className="text-muted small">Resulting available</span>
+          <span
+            className={`fw-semibold ${projectedAvailable < 0 ? 'text-danger' : 'text-dark'}`}
+          >
+            {fmt(projectedAvailable)}
+          </span>
+        </div>
+      )}
 
-                    {overBudget && (
-                        <Alert variant="warning" className="py-2 mt-2 mb-0 small">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
-                            This exceeds the planned quantity. It will still be recorded (over-budget).
-                        </Alert>
-                    )}
-                </Modal.Body>
-                <Modal.Footer className="bg-light py-2">
-                    <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-                    <Button variant="primary" type="submit" disabled={!canSubmit || submitting}>
-                        {submitting ? 'Recording…' : 'Record Consumption'}
-                    </Button>
-                </Modal.Footer>
-            </Form>
-        </Modal>
-    );
-};
-
-export default RecordConsumptionModal;
+      {overBudget && (
+        <Alert variant="warning" className="py-2 mt-2 mb-0 small">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+          This exceeds the planned quantity. It will still be recorded (over-budget).
+        </Alert>
+      )}
+    </CrudModal>
+  );
+}

@@ -1,590 +1,375 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { boqBudgetingLineApi } from '../../utils/budgetApi';
+import { useEffect, useMemo, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Row, Col, Form, Alert } from 'react-bootstrap';
+import {
+  CrudModal,
+  AppModal,
+  RHFDropdown,
+  RHFNumberInput,
+  IconifyIcon,
+  useDropdownSource,
+} from '@/core';
 import { formatNumber } from '@/utils/numberFormatter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import useOpt from '@/hooks/useOpt';
+import {
+  budgetLineApi,
+  isBudgetLineEditBlocked,
+} from '../../utils/budgetApi';
+import {
+  budgetItemSchema,
+  budgetItemAllCreateSchema,
+  BUDGET_ITEM_ALL_DEFAULT_VALUES,
+  normalizeBudgetItemPayload,
+} from '../config/form.config';
 
-const EMPTY_FORM = {
-    boq_item: '',
-    boq_item_type: '',
-    planned_quantity: '',
-    unit: '',
-    planned_rate: '',
-};
+export default function BudgetItemAllModal({
+  show,
+  mode = 'create',
+  item = null,
+  record = null,
+  canUpdateCheck = null,
+  onHide,
+  onSave,
+  onSubmit,
+  submitting = false,
+  companyId = '',
+  company = '',
+  initialProjectCode = '',
+  initialBoqHeaderPk = '',
+  initialBoqItemPk = '',
+  initialBudgetHeaderPk = '',
+  initialVersionPk = '',
+  guideId,
+}) {
+  const isEdit = mode === 'edit';
+  const activeRecord = record || item;
+  const activeCompany = companyId || company || '';
+  const isBlocked = isEdit && isBudgetLineEditBlocked(canUpdateCheck);
 
-// ─────────────────────────────────────────────────────────────────────────────
-const BudgetItemAllModal = ({
+  const form = useForm({
+    resolver: zodResolver(isEdit ? budgetItemSchema : budgetItemAllCreateSchema),
+    defaultValues: BUDGET_ITEM_ALL_DEFAULT_VALUES,
+  });
+
+  const { reset, watch, setValue } = form;
+  const unitTouchedRef = useRef(false);
+
+  const watchedProject = watch('project_code');
+  const watchedBoqHeader = watch('boq_header_pk');
+  const watchedBoqItem = watch('boq_header_line_item_pk');
+  const watchedBudgetHeader = watch('boq_budgeting_header_id');
+  const watchedVersion = watch('version_id');
+  const watchedCategory = watch('item_category');
+  const watchedSubCategory = watch('item_sub_category');
+  const watchedQty = watch('planned_quantity');
+  const watchedRate = watch('planned_rate');
+
+  // Auto-select latest version when budget header changes in create mode
+  const versionSource = useDropdownSource('erp_budget_line_version', {
+    utilsApi: budgetLineApi.getUtils,
+    companyId: activeCompany,
+    dependencies: { boq_budgeting_header_id: watchedBudgetHeader },
+    enabled: Boolean(show && !isEdit && activeCompany && watchedBudgetHeader),
+  });
+
+  useEffect(() => {
+    if (!show || isEdit || !watchedBudgetHeader || watchedVersion) return;
+    const opts = versionSource.options || [];
+    if (opts.length > 0) {
+      const latest = opts.reduce((best, cur) => {
+        const curNo = cur?.raw?.version_no ?? 0;
+        const bestNo = best?.raw?.version_no ?? 0;
+        return curNo > bestNo ? cur : best;
+      }, opts[0]);
+      if (latest?.value) {
+        setValue('version_id', String(latest.value), { shouldValidate: false });
+      }
+    }
+  }, [show, isEdit, watchedBudgetHeader, watchedVersion, versionSource.options, setValue]);
+
+  useEffect(() => {
+    if (!show) return;
+    unitTouchedRef.current = false;
+
+    if (isEdit && activeRecord) {
+      reset({
+        ...BUDGET_ITEM_ALL_DEFAULT_VALUES,
+        item_category: activeRecord.boq_item?.category?.id
+          ? String(activeRecord.boq_item.category.id)
+          : '',
+        item_sub_category: activeRecord.boq_item?.sub_category_detail?.id
+          ? String(activeRecord.boq_item.sub_category_detail.id)
+          : '',
+        boq_item: activeRecord.boq_item?.id ? String(activeRecord.boq_item.id) : '',
+        boq_item_type: activeRecord.boq_item_type || '',
+        planned_quantity: activeRecord.planned_quantity ?? '',
+        unit: activeRecord.unit?.id ? String(activeRecord.unit.id) : '',
+        planned_rate: activeRecord.planned_rate ?? '',
+      });
+    } else {
+      reset({
+        ...BUDGET_ITEM_ALL_DEFAULT_VALUES,
+        project_code: initialProjectCode || '',
+        boq_header_pk: initialBoqHeaderPk ? String(initialBoqHeaderPk) : '',
+        boq_header_line_item_pk: initialBoqItemPk ? String(initialBoqItemPk) : '',
+        boq_budgeting_header_id: initialBudgetHeaderPk ? String(initialBudgetHeaderPk) : '',
+        version_id: initialVersionPk ? String(initialVersionPk) : '',
+      });
+    }
+  }, [
     show,
-    mode,                   // 'create' | 'edit'
-    item,                   // full item object (edit mode)
-    canUpdateCheck,         // null | { can_update: bool, message: string }
-    onHide,
-    onSave,                 // (itemPayload, { budgetHeaderPk, versionPk }) => void
-    submitting,
-    error,
-    itemTypes,              // { raw_material: "Raw Material", ... }
-    itemCategories,         // item_category list from initial utils call
-    units,                  // units list
-    companyId,
-    // Pre-population from page filter state
+    isEdit,
+    activeRecord,
     initialProjectCode,
     initialBoqHeaderPk,
     initialBoqItemPk,
     initialBudgetHeaderPk,
     initialVersionPk,
-}) => {
-    // ── Item form fields ─────────────────────────────────────────────────────
-    const [formData, setFormData] = useState(EMPTY_FORM);
-    // Selecting an item auto-fills Unit with that item's base UOM, but only until the
-    // user picks a Unit themselves — after that their choice wins and is what gets saved.
-    const unitTouchedRef = useRef(false);
+    reset,
+  ]);
 
-    // ── Cascading item selectors ─────────────────────────────────────────────
-    const [selectedCategory, setSelectedCategory] = useState('');
-    const [selectedSubCategory, setSelectedSubCategory] = useState('');
-    const [subCategories, setSubCategories] = useState([]);
-    const [modalItems, setModalItems] = useState([]);
-    const [subCatLoading, setSubCatLoading] = useState(false);
-    const [itemsLoading, setItemsLoading] = useState(false);
+  const plannedCostText = useMemo(() => {
+    const qty = Number(watchedQty) || 0;
+    const rate = Number(watchedRate) || 0;
+    return formatNumber(qty * rate, {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
+    });
+  }, [watchedQty, watchedRate]);
 
-    // ── Cascading context selectors (Project → BOQ Header → BOQ Item → Budget Header → Version)
-    const [selectedProjectCode, setSelectedProjectCode] = useState('');
-    const [selectedBoqHeaderPk, setSelectedBoqHeaderPk] = useState('');
-    const [selectedBoqItemPk, setSelectedBoqItemPk] = useState('');
-    const [selectedBudgetHeaderPk, setSelectedBudgetHeaderPk] = useState('');
-    const [selectedVersionPk, setSelectedVersionPk] = useState('');
+  const handleInventoryItemChange = (_val, opt) => {
+    if (!unitTouchedRef.current && opt?.raw?.base_uom) {
+      setValue('unit', String(opt.raw.base_uom), { shouldValidate: true });
+    }
+  };
 
-    const [projects, setProjects] = useState([]);
-    const [boqHeaders, setBoqHeaders] = useState([]);
-    const [boqItems, setBoqItems] = useState([]);
-    const [budgetHeaders, setBudgetHeaders] = useState([]);
-    const [versions, setVersions] = useState([]);
-
-    const [projLoading, setProjLoading] = useState(false);
-    const [boqHLoading, setBoqHLoading] = useState(false);
-    const [boqILoading, setBoqILoading] = useState(false);
-    const [budgHLoading, setBudgHLoading] = useState(false);
-    const [verLoading, setVerLoading] = useState(false);
-
-    // ── Derived: planned cost ────────────────────────────────────────────────
-    const plannedCost = useMemo(() => {
-        const qty = parseFloat(formData.planned_quantity) || 0;
-        const rate = parseFloat(formData.planned_rate) || 0;
-        return (qty * rate).toFixed(3);
-    }, [formData.planned_quantity, formData.planned_rate]);
-    const plannedCostText = formatNumber(plannedCost, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-
-    const isEdit = mode === 'edit';
-    const isBlocked = isEdit && canUpdateCheck && canUpdateCheck.can_update === false;
-
-    // ── Load projects when modal opens (create) or on companyId change ───────
-    useEffect(() => {
-        if (!show || !companyId || isEdit) return;
-        setProjLoading(true);
-        boqBudgetingLineApi
-            .getUtils({ companyId })
-            .then(data => setProjects(data.projects || []))
-            .catch(() => setProjects([]))
-            .finally(() => setProjLoading(false));
-    }, [show, companyId, isEdit]);
-
-    // ── Load BOQ headers when project changes ────────────────────────────────
-    useEffect(() => {
-        if (!selectedProjectCode || !companyId || isEdit) { setBoqHeaders([]); return; }
-        setBoqHLoading(true);
-        boqBudgetingLineApi
-            .getUtils({ companyId, projectCode: selectedProjectCode })
-            .then(data => setBoqHeaders(data.boq_headers || []))
-            .catch(() => setBoqHeaders([]))
-            .finally(() => setBoqHLoading(false));
-    }, [selectedProjectCode, companyId, isEdit]);
-
-    // ── Load BOQ line items when BOQ header changes ──────────────────────────
-    useEffect(() => {
-        if (!selectedBoqHeaderPk || !companyId || isEdit) { setBoqItems([]); return; }
-        setBoqILoading(true);
-        boqBudgetingLineApi
-            .getUtils({ companyId, projectCode: selectedProjectCode, boqHeaderPk: selectedBoqHeaderPk })
-            .then(data => setBoqItems(data.boq_header_line_items || []))
-            .catch(() => setBoqItems([]))
-            .finally(() => setBoqILoading(false));
-    }, [selectedBoqHeaderPk, companyId, isEdit]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // ── Load budget headers when BOQ item changes ────────────────────────────
-    useEffect(() => {
-        if (!selectedBoqItemPk || !companyId || isEdit) { setBudgetHeaders([]); return; }
-        setBudgHLoading(true);
-        boqBudgetingLineApi
-            .getUtils({
-                companyId,
-                projectCode: selectedProjectCode,
-                boqHeaderPk: selectedBoqHeaderPk,
-                boqHeaderLineItemPk: selectedBoqItemPk,
-            })
-            .then(data => setBudgetHeaders(data.boq_budgeting_headers || []))
-            .catch(() => setBudgetHeaders([]))
-            .finally(() => setBudgHLoading(false));
-    }, [selectedBoqItemPk, companyId, isEdit]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // ── Load versions when budget header changes ─────────────────────────────
-    useEffect(() => {
-        if (!selectedBudgetHeaderPk || !companyId || isEdit) { setVersions([]); setSelectedVersionPk(''); return; }
-        setVerLoading(true);
-        boqBudgetingLineApi
-            .getUtils({
-                companyId,
-                projectCode: selectedProjectCode,
-                boqHeaderPk: selectedBoqHeaderPk,
-                boqHeaderLineItemPk: selectedBoqItemPk,
-                boqBudgetingHeaderPk: selectedBudgetHeaderPk,
-            })
-            .then(data => {
-                const vers = data.boq_budgeting_versions || [];
-                setVersions(vers);
-                // Auto-select latest (highest version_no)
-                if (vers.length > 0) {
-                    const latest = vers.reduce((a, b) => b.version_no > a.version_no ? b : a, vers[0]);
-                    setSelectedVersionPk(String(latest.boq_budget_version_pk));
-                } else {
-                    setSelectedVersionPk('');
-                }
-            })
-            .catch(() => { setVersions([]); setSelectedVersionPk(''); })
-            .finally(() => setVerLoading(false));
-    }, [selectedBudgetHeaderPk, companyId, isEdit]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // ── Load sub-categories when item category changes ───────────────────────
-    useEffect(() => {
-        if (!selectedCategory || !companyId) { setSubCategories([]); return; }
-        setSubCatLoading(true);
-        boqBudgetingLineApi
-            .getUtils({ companyId, itemCategoryPk: selectedCategory })
-            .then(data => setSubCategories(data.item_sub_category || []))
-            .catch(() => setSubCategories([]))
-            .finally(() => setSubCatLoading(false));
-    }, [selectedCategory, companyId]);
-
-    // ── Load items when sub-category changes ─────────────────────────────────
-    useEffect(() => {
-        if (!selectedSubCategory || !companyId) { setModalItems([]); return; }
-        setItemsLoading(true);
-        boqBudgetingLineApi
-            .getUtils({ companyId, itemCategoryPk: selectedCategory, itemSubcategoryPk: selectedSubCategory })
-            .then(data => setModalItems(data.items || []))
-            .catch(() => setModalItems([]))
-            .finally(() => setItemsLoading(false));
-    }, [selectedSubCategory, companyId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // ── Seed on open ──────────────────────────────────────────────────────────
-    useEffect(() => {
-        if (!show) return;
-        unitTouchedRef.current = false;
-
-        if (mode === 'create') {
-            setFormData(EMPTY_FORM);
-            setSelectedCategory(''); setSelectedSubCategory('');
-            setSubCategories([]); setModalItems([]);
-
-            // Pre-populate context from page filter state
-            setSelectedProjectCode(initialProjectCode || '');
-            setSelectedBoqHeaderPk(initialBoqHeaderPk || '');
-            setSelectedBoqItemPk(initialBoqItemPk || '');
-            setSelectedBudgetHeaderPk(initialBudgetHeaderPk || '');
-            setSelectedVersionPk(initialVersionPk || '');
-
-        } else if (mode === 'edit' && item) {
-            setFormData({
-                boq_item: item.boq_item?.id ?? '',
-                boq_item_type: item.boq_item_type ?? '',
-                planned_quantity: item.planned_quantity ?? '',
-                unit: item.unit?.id ?? '',
-                planned_rate: item.planned_rate ?? '',
-            });
-
-            const categoryId = item.boq_item?.category?.id;
-            const subCategoryId = item.boq_item?.sub_category_detail?.id;
-
-            if (categoryId) setSelectedCategory(categoryId);
-            if (subCategoryId && categoryId) {
-                setSelectedSubCategory(subCategoryId);
-                (async () => {
-                    try {
-                        const data = await boqBudgetingLineApi.getUtils({
-                            companyId,
-                            itemCategoryPk: categoryId,
-                            itemSubcategoryPk: subCategoryId,
-                        });
-                        setSubCategories(data.item_sub_category || []);
-                        setModalItems(data.items || []);
-                    } catch { /* silent */ }
-                })();
-            } else if (categoryId) {
-                (async () => {
-                    try {
-                        const data = await boqBudgetingLineApi.getUtils({ companyId, itemCategoryPk: categoryId });
-                        setSubCategories(data.item_sub_category || []);
-                    } catch { /* silent */ }
-                })();
-            }
-        }
-    }, [show, mode, item, companyId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    useEffect(() => {
-        if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [error]);
-
-    const set = (key, val) => {
-        if (key === 'unit') unitTouchedRef.current = true;
-        setFormData(f => ({ ...f, [key]: val }));
-    };
-
-    // ── Context change handlers ───────────────────────────────────────────────
-    const handleProjectChange = (code) => {
-        setSelectedProjectCode(code);
-        setSelectedBoqHeaderPk(''); setBoqHeaders([]);
-        setSelectedBoqItemPk(''); setBoqItems([]);
-        setSelectedBudgetHeaderPk(''); setBudgetHeaders([]);
-        setSelectedVersionPk(''); setVersions([]);
-    };
-
-    const handleBoqHeaderChange = (pk) => {
-        setSelectedBoqHeaderPk(pk);
-        setSelectedBoqItemPk(''); setBoqItems([]);
-        setSelectedBudgetHeaderPk(''); setBudgetHeaders([]);
-        setSelectedVersionPk(''); setVersions([]);
-    };
-
-    const handleBoqItemChange = (pk) => {
-        setSelectedBoqItemPk(pk);
-        setSelectedBudgetHeaderPk(''); setBudgetHeaders([]);
-        setSelectedVersionPk(''); setVersions([]);
-    };
-
-    const handleBudgetHeaderChange = (pk) => {
-        setSelectedBudgetHeaderPk(pk);
-        setSelectedVersionPk(''); setVersions([]);
-    };
-
-    const handleCategoryChange = (categoryId) => {
-        setSelectedCategory(categoryId);
-        setSelectedSubCategory(''); setSubCategories([]); setModalItems([]);
-        setFormData(f => ({ ...f, boq_item: '' }));
-    };
-
-    const handleSubCategoryChange = (subCatId) => {
-        setSelectedSubCategory(subCatId);
-        setModalItems([]);
-        setFormData(f => ({ ...f, boq_item: '' }));
-    };
-
-    const handleItemChange = (itemId) => {
-        const selectedItem = modalItems.find(i => String(i.id) === String(itemId));
-        setFormData(f => ({
-            ...f,
-            boq_item: itemId,
-            unit: unitTouchedRef.current ? f.unit : (selectedItem?.base_uom ?? f.unit),
-        }));
-    };
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        onSave(
-            {
-                boq_item: formData.boq_item,
-                boq_item_type: formData.boq_item_type,
-                planned_quantity: Number(formData.planned_quantity),
-                unit: formData.unit,
-                planned_rate: Number(formData.planned_rate),
-                planned_cost: Number(plannedCost),
-            },
-            {
-                budgetHeaderPk: selectedBudgetHeaderPk,
-                versionPk: selectedVersionPk,
-            }
-        );
-    };
-
-    const TITLE = {
-        create: { icon: 'solar:add-circle-broken', label: 'Add Budget Item' },
-        edit: { icon: 'solar:pen-2-broken', label: 'Edit Budget Item' },
-    };
-    const { icon, label } = TITLE[mode] ?? TITLE.create;
-
-    const projectOptions = useOpt(projects, 'project_code', p => `${p.project_name} (${p.project_code})`);
-    const boqHeaderOptions = useOpt(boqHeaders, 'boq_header_pk', h => `${h.boq_header_code}${h.title ? ` — ${h.title}` : ''}`);
-    const boqItemOptions = useOpt(boqItems, 'boq_header_line_item_pk', 'boq_header_line_item_code');
-    const budgetHeaderOptions = useOpt(budgetHeaders, 'boq_budgeting_header_pk', 'title');
-    const versionOptions = useOpt(versions, 'boq_budget_version_pk', v => `Version ${v.version_no}`);
-
-    const categoryOptions = useOpt(itemCategories, 'id', c => `${c.name} (${c.code})`);
-    const subCategoryOptions = useOpt(subCategories, 'id', 'name');
-    const itemOptions = useOpt(modalItems, 'id', i => `${i.name} (${i.sku})`);
-    const itemTypeOptions = useOpt(itemTypes);
-    const unitOptions = useOpt(units, 'id', u => `${u.name} (${u.symbol})`);
-
-    // ─────────────────────────────────────────────────────────────────────────
-    return (
-        <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
-            <Modal.Header closeButton>
-                <Modal.Title>
-                    <IconifyIcon icon={icon} className="me-2" />{label}
-                </Modal.Title>
-            </Modal.Header>
-
-            {isBlocked ? (
-                <>
-                    <Modal.Body>
-                        <Alert variant="warning" className="mb-0">
-                            <IconifyIcon icon="solar:lock-broken" className="me-2" />
-                            {canUpdateCheck.message || 'This item cannot be edited at this time.'}
-                        </Alert>
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <AppButton variant="secondary" onClick={onHide}>Close</AppButton>
-                    </Modal.Footer>
-                </>
-            ) : (
-                <Form onSubmit={handleSubmit}>
-                    <Modal.Body>
-                        {error && (
-                            <Alert variant="danger" className="mb-3">
-                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}
-                            </Alert>
-                        )}
-
-                        {/* ── Context selectors (create only) ─────────── */}
-                        {!isEdit && (
-                            <>
-                                <p className="text-muted fw-semibold mb-2" style={{ fontSize: '0.8rem', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                                    Budget Context
-                                </p>
-                                <Row className="g-3 mb-3">
-                                    {/* Project */}
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <UniversalSearchableDropdown
-                                                options={projectOptions}
-                                                value={selectedProjectCode}
-                                                onChange={e => handleProjectChange(e.target.value)}
-                                                placeholder={projLoading ? 'Loading…' : 'Select Project'}
-                                                label="Project"
-                                                required
-                                                disabled={projLoading}
-                                                showIcon={false}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-
-                                    {/* BOQ Header */}
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <UniversalSearchableDropdown
-                                                options={boqHeaderOptions}
-                                                value={selectedBoqHeaderPk}
-                                                onChange={e => handleBoqHeaderChange(e.target.value)}
-                                                placeholder={boqHLoading ? 'Loading…' : 'Select BOQ Header'}
-                                                label="BOQ Header"
-                                                required
-                                                disabled={!selectedProjectCode || boqHLoading}
-                                                showIcon={false}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-
-                                    {/* BOQ Item */}
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <UniversalSearchableDropdown
-                                                options={boqItemOptions}
-                                                value={selectedBoqItemPk}
-                                                onChange={e => handleBoqItemChange(e.target.value)}
-                                                placeholder={boqILoading ? 'Loading…' : 'Select BOQ Item'}
-                                                label="BOQ Item"
-                                                required
-                                                disabled={!selectedBoqHeaderPk || boqILoading}
-                                                showIcon={false}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-
-                                    {/* Budget Header */}
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <UniversalSearchableDropdown
-                                                options={budgetHeaderOptions}
-                                                value={selectedBudgetHeaderPk}
-                                                onChange={e => handleBudgetHeaderChange(e.target.value)}
-                                                placeholder={budgHLoading ? 'Loading…' : 'Select Budget Header'}
-                                                label="Budget Header"
-                                                required
-                                                disabled={!selectedBoqItemPk || budgHLoading}
-                                                showIcon={false}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-
-                                    {/* Version */}
-                                    {versions.length > 0 && (
-                                        <Col md={6}>
-                                            <Form.Group>
-                                                <UniversalSearchableDropdown
-                                                    options={versionOptions}
-                                                    value={selectedVersionPk}
-                                                    onChange={e => setSelectedVersionPk(e.target.value)}
-                                                    placeholder={verLoading ? 'Loading…' : 'Latest version'}
-                                                    label="Version"
-                                                    disabled={verLoading}
-                                                    showIcon={false}
-                                                />
-                                            </Form.Group>
-                                        </Col>
-                                    )}
-                                </Row>
-                                <hr className="my-3" />
-                                <p className="text-muted fw-semibold mb-2" style={{ fontSize: '0.8rem', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                                    Item Details
-                                </p>
-                            </>
-                        )}
-
-                        {/* ── Item fields ──────────────────────────────── */}
-                        <Row className="g-3">
-
-                            {/* Item Category */}
-                            <Col md={6} lg={4}>
-                                <Form.Group>
-                                    <UniversalSearchableDropdown
-                                        options={categoryOptions}
-                                        value={selectedCategory}
-                                        onChange={e => handleCategoryChange(e.target.value)}
-                                        placeholder="Select Category"
-                                        label="Item Category"
-                                        required
-                                        showIcon={false}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            {/* Item Sub-Category */}
-                            <Col md={6} lg={4}>
-                                <Form.Group>
-                                    <UniversalSearchableDropdown
-                                        options={subCategoryOptions}
-                                        value={selectedSubCategory}
-                                        onChange={e => handleSubCategoryChange(e.target.value)}
-                                        placeholder={subCatLoading ? 'Loading…' : 'Select Sub-Category'}
-                                        label="Item Sub-Category"
-                                        required
-                                        disabled={!selectedCategory || subCatLoading}
-                                        showIcon={false}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            {/* BOQ Item (budget item) */}
-                            <Col md={6} lg={4}>
-                                <Form.Group>
-                                    <UniversalSearchableDropdown
-                                        options={itemOptions}
-                                        value={formData.boq_item}
-                                        onChange={e => handleItemChange(e.target.value)}
-                                        placeholder={itemsLoading ? 'Loading…' : 'Select Item'}
-                                        label="Item"
-                                        required
-                                        disabled={!selectedSubCategory || itemsLoading}
-                                        showIcon={false}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            {/* BOQ Item Type */}
-                            <Col md={6} lg={6}>
-                                <Form.Group>
-                                    <UniversalSearchableDropdown
-                                        options={itemTypeOptions}
-                                        value={formData.boq_item_type}
-                                        onChange={e => set('boq_item_type', e.target.value)}
-                                        placeholder="Select BOQ Item Type"
-                                        label="BOQ Item Type"
-                                        required
-                                        showIcon={false}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            {/* Unit */}
-                            <Col md={6} lg={6}>
-                                <Form.Group>
-                                    <UniversalSearchableDropdown
-                                        options={unitOptions}
-                                        value={formData.unit}
-                                        onChange={e => set('unit', e.target.value)}
-                                        placeholder="Select Unit"
-                                        label="Unit"
-                                        required
-                                        showIcon={false}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            {/* Planned Quantity */}
-                            <Col md={6} lg={4}>
-                                <Form.Group>
-                                    <Form.Label>Planned Quantity <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number" min="0" step="any"
-                                        value={formData.planned_quantity}
-                                        onChange={e => set('planned_quantity', e.target.value)}
-                                        required
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            {/* Planned Rate */}
-                            <Col md={6} lg={4}>
-                                <Form.Group>
-                                    <Form.Label>Planned Rate <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number" min="0" step="any"
-                                        value={formData.planned_rate}
-                                        onChange={e => set('planned_rate', e.target.value)}
-                                        required
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            {/* Planned Cost — read-only */}
-                            <Col md={6} lg={4}>
-                                <Form.Group>
-                                    <Form.Label>Planned Cost</Form.Label>
-                                    <Form.Control
-                                        type="text" value={plannedCostText}
-                                        readOnly tabIndex={-1} className="bg-light"
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                        </Row>
-                    </Modal.Body>
-
-                    <Modal.Footer>
-                        <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-                        <AppButton variant="primary" type="submit" disabled={submitting}>
-                            {submitting
-                                ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
-                                : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Add Item'}</>
-                            }
-                        </AppButton>
-                    </Modal.Footer>
-                </Form>
-            )}
-        </Modal>
+  const handleFormSubmit = (values) => {
+    const payload = normalizeBudgetItemPayload(values);
+    const submitFn = onSave || onSubmit;
+    return submitFn?.(
+      payload,
+      {
+        budgetHeaderPk: values.boq_budgeting_header_id,
+        versionPk: values.version_id,
+        form,
+      }
     );
-};
+  };
 
-export default BudgetItemAllModal;
+  if (isBlocked) {
+    return (
+      <AppModal
+        show={show}
+        onHide={onHide}
+        title="Edit Budget Item"
+        size="md"
+        showSubmit={false}
+        cancelLabel="Close"
+      >
+        <Alert variant="warning" className="mb-0">
+          <IconifyIcon icon="solar:lock-broken" className="me-2" />
+          {canUpdateCheck?.message || 'This budget item cannot be edited at this time.'}
+        </Alert>
+      </AppModal>
+    );
+  }
+
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Budget Item' : 'Add Budget Item'}
+      icon={isEdit ? 'solar:pen-2-broken' : 'solar:add-circle-broken'}
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Add Budget Item'}
+      guideId={guideId}
+    >
+      {/* Target Budget Context (Create mode only) */}
+      {!isEdit && (
+        <div className="border rounded p-3 mb-3 bg-light bg-opacity-50">
+          <div className="fw-semibold fs-13 text-primary mb-2 d-flex align-items-center gap-1">
+            <IconifyIcon icon="solar:folder-with-files-broken" />
+            Target Budget Context
+          </div>
+          <Row className="g-3">
+            <Col md={6}>
+              <RHFDropdown
+                name="project_code"
+                type="erp_pm_projects_paged"
+                label="Project"
+                required
+                utilsApi={budgetLineApi.getUtils}
+                companyId={activeCompany}
+                resetFieldsOnChange={[
+                  'boq_header_pk',
+                  'boq_header_line_item_pk',
+                  'boq_budgeting_header_id',
+                  'version_id',
+                ]}
+              />
+            </Col>
+            <Col md={6}>
+              <RHFDropdown
+                name="boq_header_pk"
+                type="erp_budget_line_boq_header"
+                label="BOQ Header"
+                required
+                utilsApi={budgetLineApi.getUtils}
+                companyId={activeCompany}
+                dependencies={{ project_code: watchedProject }}
+                disabled={!watchedProject}
+                disabledPlaceholder="Select project first"
+                resetFieldsOnChange={[
+                  'boq_header_line_item_pk',
+                  'boq_budgeting_header_id',
+                  'version_id',
+                ]}
+              />
+            </Col>
+            <Col md={4}>
+              <RHFDropdown
+                name="boq_header_line_item_pk"
+                type="erp_budget_line_boq_item"
+                label="BOQ Item"
+                required
+                utilsApi={budgetLineApi.getUtils}
+                companyId={activeCompany}
+                dependencies={{ boq_header_pk: watchedBoqHeader }}
+                disabled={!watchedBoqHeader}
+                disabledPlaceholder="Select BOQ header first"
+                resetFieldsOnChange={['boq_budgeting_header_id', 'version_id']}
+              />
+            </Col>
+            <Col md={4}>
+              <RHFDropdown
+                name="boq_budgeting_header_id"
+                type="erp_budget_line_header"
+                label="Budget Header"
+                required
+                utilsApi={budgetLineApi.getUtils}
+                companyId={activeCompany}
+                dependencies={{ boq_header_line_item_pk: watchedBoqItem }}
+                disabled={!watchedBoqItem}
+                disabledPlaceholder="Select BOQ item first"
+                resetFieldsOnChange={['version_id']}
+              />
+            </Col>
+            <Col md={4}>
+              <RHFDropdown
+                name="version_id"
+                type="erp_budget_line_version"
+                label="Version"
+                utilsApi={budgetLineApi.getUtils}
+                companyId={activeCompany}
+                dependencies={{ boq_budgeting_header_id: watchedBudgetHeader }}
+                disabled={!watchedBudgetHeader}
+                disabledPlaceholder="Select budget header first"
+              />
+            </Col>
+          </Row>
+        </div>
+      )}
+
+      {/* Item Details */}
+      <Row className="g-3">
+        <Col md={6}>
+          <RHFDropdown
+            name="boq_item_type"
+            type="erp_budget_item_type"
+            label="Item Type"
+            required
+            utilsApi={budgetLineApi.getUtils}
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDropdown
+            name="item_category"
+            type="erp_budget_item_category"
+            label="Category"
+            utilsApi={budgetLineApi.getUtils}
+            companyId={activeCompany}
+            resetFieldsOnChange={['item_sub_category', 'boq_item']}
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDropdown
+            name="item_sub_category"
+            type="erp_budget_item_sub_category"
+            label="Sub-Category"
+            utilsApi={budgetLineApi.getUtils}
+            companyId={activeCompany}
+            dependencies={{ item_category_pk: watchedCategory }}
+            disabled={!watchedCategory}
+            disabledPlaceholder="Select category first"
+            resetFieldsOnChange={['boq_item']}
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDropdown
+            name="boq_item"
+            type="erp_budget_inventory_item"
+            label="Item"
+            required
+            utilsApi={budgetLineApi.getUtils}
+            companyId={activeCompany}
+            dependencies={{ item_subcategory_pk: watchedSubCategory }}
+            disabled={!watchedSubCategory}
+            disabledPlaceholder="Select sub-category first"
+            onValueChange={handleInventoryItemChange}
+          />
+        </Col>
+
+        <Col md={4}>
+          <RHFNumberInput
+            name="planned_quantity"
+            label="Planned Quantity"
+            required
+            min={0}
+            step="any"
+            placeholder="0.000"
+          />
+        </Col>
+
+        <Col md={4}>
+          <RHFDropdown
+            name="unit"
+            type="erp_budget_unit"
+            label="Unit"
+            required
+            utilsApi={budgetLineApi.getUtils}
+            companyId={activeCompany}
+            onValueChange={() => {
+              unitTouchedRef.current = true;
+            }}
+          />
+        </Col>
+
+        <Col md={4}>
+          <RHFNumberInput
+            name="planned_rate"
+            label="Unit Price"
+            required
+            min={0}
+            step="any"
+            placeholder="0.000"
+          />
+        </Col>
+
+        <Col md={12}>
+          <Form.Group>
+            <Form.Label>Planned Total Cost</Form.Label>
+            <Form.Control type="text" value={plannedCostText} readOnly className="bg-light fw-semibold" />
+          </Form.Group>
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

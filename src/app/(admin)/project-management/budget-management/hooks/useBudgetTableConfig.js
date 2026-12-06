@@ -1,104 +1,78 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
+import { StatusBadge } from '@/core';
 
-const STATUS_BADGE = {
-    draft: { bg: 'secondary', label: 'Draft' },
-    submitted: { bg: 'warning', label: 'Submitted' },
-    approved: { bg: 'success', label: 'Approved' },
-    rejected: { bg: 'danger', label: 'Rejected' },
-    deleted: { bg: 'dark', label: 'Deleted' },
-};
+export function useBudgetTableConfig() {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'title',
+        label: 'Title',
+        underlineOnHover: true,
+        render: (val) => (
+          <div style={{ minWidth: 150, maxWidth: 300, whiteSpace: 'normal' }}>
+            <div className="fw-semibold text-dark">{val || '—'}</div>
+          </div>
+        ),
+      },
+      {
+        key: 'boq_header_project_code',
+        label: 'Project Code',
+        width: 220,
+        copyable: true,
+        render: (v) => (
+          <span
+            className="text-secondary text-wrap d-block fw-normal font-monospace fs-14"
+            style={{ minWidth: 100 }}
+          >
+            {v || '—'}
+          </span>
+        ),
+      },
+      {
+        key: 'boq_header_code',
+        label: 'BOQ Header Code',
+        width: 220,
+        copyable: true,
+        render: (v) => (
+          <span
+            className="text-info text-wrap d-block fw-normal font-monospace fs-14"
+            style={{ minWidth: 120 }}
+          >
+            {v || '—'}
+          </span>
+        ),
+      },
+      {
+        key: 'vat',
+        label: 'VAT (%)',
+        width: 110,
+        render: (val) => (
+          <div style={{ maxWidth: 100 }}>
+            {val !== undefined && val !== null ? (
+              <span className="font-monospace">
+                {Number(val).toLocaleString(undefined, {
+                  minimumFractionDigits: 3,
+                  maximumFractionDigits: 3,
+                })}
+                %
+              </span>
+            ) : (
+              '0.000%'
+            )}
+          </div>
+        ),
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        width: 130,
+        render: (val, row) => <StatusBadge status={row?.status_display || val} />,
+      },
+    ],
+    []
+  );
 
-const getStatusKey = (row) => String(row?.status ?? row?.status_display ?? '').toLowerCase();
+  return { columns };
+}
 
-export const useBudgetTableConfig = ({
-    uiPermissions,
-    selectedCompanyId,
-    onEdit,
-    onDelete,
-    onHistory,
-    router,
-}) => {
-    const columns = useMemo(() => [
-        {
-            key: 'title',
-            label: 'Title',
-            underlineOnHover: true,
-            render: (val) => (
-                <div style={{ minWidth: 150, maxWidth: 300, whiteSpace: 'normal' }}>
-                    <div className="fw-semibold text-dark">
-                        {val || '—'}
-                    </div>
-                </div>
-            )
-        },
-        {
-            key: 'boq_header_project_code',
-            label: 'Project Code',
-            width: 250,
-            copyable: true,
-            render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 100 }}>{v || '—'}</span>,
-        },
-        {
-            key: 'boq_header_code',
-            label: 'BOQ Header Code',
-            width: 250,
-            copyable: true,
-            render: (v) => <span className="text-info text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>{v || '—'}</span>,
-        },
-        {
-            key: 'vat',
-            label: 'VAT (%)',
-            render: val => (
-                <div style={{ maxWidth: 100 }}>
-                    {val !== undefined && val !== null ? (
-                        <span className="font-monospace">
-                            {Number(val).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}%
-                        </span>
-                    ) : '0.000%'}
-                </div>
-            ),
-        },
-        {
-            key: 'status_display',
-            label: 'Status',
-        },
-    ], [selectedCompanyId, router]);
-
-    const actions = useMemo(() => [
-        {
-            key: 'view',
-            label: 'View',
-            icon: 'solar:eye-broken',
-            variant: 'soft-info',
-            visible: true,
-            onClick: row => router.push(`/project-management/budget-management/budget-items/${row.id}?company_id=${selectedCompanyId}`),
-        },
-        {
-            key: 'edit',
-            label: 'Edit',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-warning',
-            visible: uiPermissions.update,
-            onClick: onEdit,
-        },
-        {
-            key: 'delete',
-            label: 'Delete',
-            icon: 'solar:trash-bin-minimalistic-broken',
-            variant: 'soft-danger',
-            visible: row => uiPermissions.delete && getStatusKey(row) !== 'deleted',
-            onClick: onDelete,
-        },
-        {
-            key: 'history',
-            label: 'View History',
-            icon: 'solar:history-broken',
-            variant: 'soft-secondary',
-            visible: uiPermissions.auditView,
-            onClick: onHistory,
-        },
-    ], [uiPermissions, selectedCompanyId, onEdit, onDelete, onHistory, router]);
-
-    return { columns, actions };
-};
+export default useBudgetTableConfig;

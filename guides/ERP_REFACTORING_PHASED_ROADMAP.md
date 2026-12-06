@@ -1,6 +1,6 @@
 # ERP Refactoring Phased Execution Roadmap (Phases 0–8)
 
-> **STATUS:** Living Execution Plan — **Phase 0 ✅ • Phase 1 ✅ • Phase 2 (PR 2A–2C ✅) In Progress** | **PR 2D–Phase 8 Ready for Execution**  
+> **STATUS:** Living Execution Plan — **Phase 0 ✅ • Phase 1 ✅ • Phase 2 ✅ (PR 2A–2D ✅)** | **Phase 3–Phase 8 Ready for Execution**  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — Architecture, verified `sifat_erp` backend `MetadataBuilder` / `/lookups/` diagnosis, and complete module-by-module inventory.
 > - [ERP_MODULE_REFACTORING_PLAYBOOK.md](./ERP_MODULE_REFACTORING_PLAYBOOK.md) — Hands-on code recipes, backend quirk workarounds, Vitest templates, and PR sign-off checklist.
@@ -18,7 +18,7 @@ flowchart TB
 
     P1["Phase 1: Pilots & Quick Wins ✅ DONE (4 PRs • ~17.8k LOC)\n1A erp-signatory • 1B 8 Report Hubs\n1C requisition-mgmt • 1D vendor-mgmt"]
 
-    P2["Phase 2: Assets & Projects (4 PRs • ~42.5k LOC)\n2A Asset Core/Logs • 2B Asset Requests/Self-Service\n2C Project Masters • 2D BOQ & Budgeting"]
+    P2["Phase 2: Assets & Projects ✅ DONE (4 PRs • ~42.5k LOC)\n2A Asset Core/Logs • 2B Asset Requests/Self-Service\n2C Project Masters • 2D BOQ & Budgeting"]
 
     P3["Phase 3: Inventory Management (3 PRs • ~40.9k LOC)\n3A Masters & Warehouses • 3B GRN/QC/Issue\n3C Adjustments/Transfers/Stock Hub/GL Recon"]
 
@@ -56,14 +56,14 @@ flowchart TB
 |---|---|---:|---:|---:|---|---|
 | **Phase 0** | `@/core` ERP Foundation (`erpHttp`, normalizers, dropdowns, verbs, bulk, testKit) | 1 | Core Engine | ~1.4k diff | Unlocks System A (`MB`) & System B (`LKP`) | **✅ DONE** |
 | **Phase 1** | `erp-signatory`, All 8 Report Hubs, `requisition-management`, `vendor-management` | 4 | 16 modules | ~17,800 | Validates `MB`, `MB*` + nested pagination, `LKP`, `RH` | **✅ DONE (PR 1A–1D ✅)** |
-| **Phase 2** | `asset-management` (13) + `project-management` (9) | 4 | 22 modules | ~42,500 | Repairs 13 Asset `MB*` + BOQ/Budget `MB*` + 9 Bulk APIs | **🔄 In Progress (PR 2A–2C ✅)** |
+| **Phase 2** | `asset-management` (13) + `project-management` (9) | 4 | 22 modules | ~42,500 | Repairs 13 Asset `MB*` + BOQ/Budget `MB*` + 9 Bulk APIs | **✅ DONE (PR 2A–2D ✅)** |
 | **Phase 3** | `inventory-management` (19 remaining modules) | 3 | 19 modules | ~40,900 | Repairs 21 `MB*` endpoints + GRN/Issue `LKP` + 7 Bulk APIs | ⬜ Pending |
 | **Phase 4** | `procurement-management` (9 remaining modules) | 3 | 9 modules | ~22,900 | Repairs 9 `MB*` P2P endpoints + Bill/Adj `LKP` | ⬜ Pending |
 | **Phase 5** | `sales-management` (17) + `production-management` (9) | 3 | 26 modules | ~11,600 | System B bundled `/lookups/` + **Retires `SalesDocumentList` & `erpHttp.js`** | ⬜ Pending |
 | **Phase 6** | `accounting` (13 remaining modules) | 4 | 13 modules | ~34,600 | Repairs 18 `MB*` endpoints + Payment/Receipt `LKP` + COA Tree | ⬜ Pending |
 | **Phase 7** | `planning-forecasting` (7 workspaces) | 5 | 7 hubs | ~61,400 | 50+ `MB`/`MB*` (`?project=<code>`) + Construction `LKP` + Gantt/Kanban | ⬜ Pending |
 | **Phase 8** | Platform Admin (`permissions`, `settings`) + Legacy Retirement & E2E Sign-Off | 2 | 2 menus + cleanup | ~6,650 | **Retires `useModuleUtils` & all legacy hooks** | ⬜ Pending |
-| **TOTAL** | **11 ERP Menus + 2 Admin Menus + Core & Cleanup** | **29** | **114 units** | **~242,000** | **100% Unified on `@/core`** | **2 / 9 Phases Done** |
+| **TOTAL** | **11 ERP Menus + 2 Admin Menus + Core & Cleanup** | **29** | **114 units** | **~242,000** | **100% Unified on `@/core`** | **3 / 9 Phases Done** |
 
 ---
 
@@ -101,7 +101,7 @@ flowchart TB
 
 ---
 
-### Phase 2 — Asset Management & Project Management (4 PRs • ~42.5k LOC)
+### Phase 2 — Asset Management & Project Management ✅ COMPLETED (4 PRs • ~42.5k LOC)
 
 **Strategic Purpose:** Both menus are **100% `MetadataBuilder`** on `sifat_erp`. Phase 2 repairs all **13 stale `asset-management` `useModuleUtils` callers** plus BOQ/Budgeting stale utils, and establishes the ERP Bulk Upload standard across **9 `createBulkApi` integrations**.
 
@@ -110,9 +110,9 @@ flowchart TB
 | **PR 2A** ✅ **DONE** | `asset-management` Masters, Asset & Logs (9 modules): `asset-category`, `asset-sub-category`, `asset-subcategory-signatory`, `asset`, `asset-assignment`, `asset-meter-reading`, `asset-fuel-log`, `asset-work-log`, `asset-maintenance-plan` | ~17,340 | `MB*` (`tests/asset_management_test/test_utils_metadata.py`) | Migrated all 9 modules off raw `fetch`/`useModuleUtils`/`DetailsPageHeader` onto `@/core` (`erpHttp`, `CrudListPage`, `CrudDetailsPage`, `CrudModal` + RHF/Zod, `CrudTabs`, `CrudSubTable`); registered 10 Asset `ERP_FEATURES` & 27 `DROPDOWN_REGISTRY` entries; preserved `asset/${companyId}/list/`, `PATCH .../remove/`, `asset-maintainance-plan` spelling, `valueKey: 'pk'` signatory dropdowns, dynamic category/sub-category field requirements, self-contained inline meter/fuel creation inside `AssetWorkLogModal`, and collapsible stats banners; retired 12 dead legacy files; added 9 Vitest suites (+150 tests) + 18 guidance chapters (`183/183` test files, `3,243/3,243` tests, `tsc` 0 errors). |
 | **PR 2B** ✅ **DONE** | `asset-management` Requests & Self-Service (4 modules): `all-asset-requests`, `all-asset-return-requests`, `my-asset-requests`, `my-asset-return-requests` | ~4,824 | `MB*` | Migrated all 4 modules onto `@/core` (`erpHttp`, `CrudListPage`, `CrudDetailsPage`, `CrudModal` + RHF/Zod, `RHFCompanyField`, `useCurrentEmployee()`, ERP Signatory `isHrm: false`); aligned `ALL_ASSET_RETURN_REQUESTS` RBAC key (`'asset-return-request'`) with `idParam: 'pk'`/`rowKey: 'pk'`; fixed `my-asset-requests` `project_code` filter & immutable edit exclusion of `sub_category`/`company`, fixed `my-asset-return-requests` history paths & `PENDING` delete gating, and wired `AssetAssignModal` to serializer fields (`asset`, `location`, `assigned_to`, `condition`, `notes`); registered 4 `ERP_FEATURES` + 7 Asset Request/Return `DROPDOWN_REGISTRY` keys; deleted 6 legacy component files; added 4 Vitest suites + 8 guidance chapters (`guidance.test.js` & `tsc` 0 errors). |
 | **PR 2C** ✅ **DONE** | `project-management` Masters & Core Project (6 modules): `project-types`, `work-type`, `work-breakdown`, `project-works`, `project-signatory`, `project` | ~8,931 | `MB` (`project_management/*/utils.py`) | Migrated all 6 modules onto `@/core` (`erpHttp`, `CrudListPage`, `CrudDetailsPage`, `CrudModal` + RHF/Zod, `RHFCompanyField`/`RHFDropdown`, `createBulkApi`); retired `useDependencyDropdowns`, `useFetchList`, `DetailsPageHeader`, `PageAccessGuard`, raw `fetch`, and 20 dead legacy files; registered 6 Project `ERP_FEATURES` + 10 `erp_pm_*` dropdowns (fixing `projects_page`, `work_breakdown_search`/`work_breakdown_page`, `project_work_search`/`project_works_page`, `employees_page`, and `location`/`manager` query keys); fixed `work-breakdown` PATCH edit bug that detached child nodes (`parent: null`) and aligned `project/[projectId]` RBAC guard (`'project'`); preserved `TreeTableView` lazy expansion, `WorkTypeStatsStrip`/`WorkBreakdownStatsStrip`, inline quick-create Project Type & `CustomerPicker`, BOQ auto-create/view/PDF receipt actions, `ExportButtons`, and all 6 ERP bulk APIs (`projectTypeBulkApi`, `workTypeBulkApi`, `workBreakdownBulkApi`, `projectWorkBulkApi`, `projectBulkApi`, `projectMasterBulkApi`); added 6 Vitest suites (+101 tests) + 10 guidance chapters (`193/193` test files, `3,460/3,460` tests, `tsc` 0 errors). |
-| **PR 2D** | `project-management` BOQ & Budgeting (2 multi-route modules): `boq-management` (`boq-items/[boqHeaderId]`), `budget-management` (`budget-items/[budgetHeaderId]`) | ~11,408 | `MB*` (`tests/project_management/planning_and_forecasting/test_utils_metadata.py`) | Migrate BOQ & Budget off stale `useModuleUtils` onto `MetadataBuilder` (+ `work_breakdown_hierarchy` `add_value`); `idParam: 'boqHeaderId'` / `'budgetHeaderId'`; preserve AI BOQ extraction (`useBoqExtraction`), budget version revisions, `boq_budget_latest_version_pk` signatory, and 3 BOQ/Budget bulk APIs. |
+| **PR 2D** ✅ **DONE** | `project-management` BOQ & Budgeting (2 multi-route modules / 4 menu keys): `boq-management` (`boq-items`, `boq-items/[boqHeaderId]`), `budget-management` (`budget-items`, `budget-items/[budgetHeaderId]`) | ~11,408 | `MB*` (`tests/project_management/planning_and_forecasting/test_utils_metadata.py`) | Migrated all 4 routes + 2 detail workspaces onto `@/core` (`erpHttp`, `CrudListPage`, `CrudDetailsPage`, `CrudModal` + RHF/Zod, `RHFDropdown`/`useDropdownSource`, `useQuery`, `createBulkApi`); registered 4 `ERP_FEATURES` (`boq-management`, `boq-items`, `budget-management`, `budget-items`) + 19 BOQ/Budget `DROPDOWN_REGISTRY` keys (repaired all 4 unflagged `getUtils()` callers); retired 13 dead legacy files (`BoqFilters`, `BoqModal`, `BoqItemFilters`, `CreateBoqItemModal`/`EditBoqItemModal` → unified `BoqItemModal`, `BoqInfoSection`, `boqDetailApi`, `useBoqDetailTableConfig`, `BudgetFilters`, `BudgetingModal`, `BudgetItemFilters`, `BudgetingSignatoryCard`, `BudgetInfoSection`); fixed backend `can-update-boq-budgeting-line` (`"Can Edit"` guard), BOQ/Budget header RBAC guards, and nested `work_breakdown.pk` edit bug; preserved WBS hierarchy tree explorer + inline Work Type/UOM/Category/Sub-Category/Item creation, "Save and Add Another", over-budget confirmation, manual consumption, Budget Versions + ApexCharts Analysis + PNG/PDF downloads, ERP Signatory approvals (`boq_budget_latest_version_pk` + `Budget` → `boqbudgetversion`, `isHrm: false`), `Revise Budget` (`resubmit-after-approved`), Nexora AI `useBulkJobFocus` deep-links, `ExportButtons`, and all 3 ERP bulk APIs (`boqHeaderBulkApi`, `boqLineItemBulkApi`, `boqBudgetingLineBulkApi`); added 4 Vitest suites (+95 tests) + 6 guidance chapters. |
 
-* **Phase 2 Exit Gate:** Zero `useModuleUtils` or `useDependencyDropdowns` imports in `asset-management/` or `project-management/`; all 9 Project bulk uploads verified against `ERP_BASE_URL`.
+* **Verified Phase 2 Exit Gate:** **0** `useModuleUtils` / `useDependencyDropdowns` / legacy hook / raw `fetch` hits across ALL 22 modules in `asset-management/` and `project-management/`; all 9 Project bulk uploads verified on `ERP_BASE_URL`; `npx tsc --noEmit` (**0 errors**); full `npx vitest run` (**197/197 test files, 3,573/3,573 tests passed**).
 
 ---
 

@@ -1,40 +1,26 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Modal, Spinner, Row, Col, Alert } from 'react-bootstrap';
-import { boqBudgetingApi } from '../../../utils/budgetApi';
-import AppButton from '@/components/ui/AppButton';
+import { AppButton, IconifyIcon, showToast } from '@/core';
+import { budgetApi } from '../../../utils/budgetApi';
 import ComposedAnalysisChart from './ComposedAnalysisChart';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
-    const [data, setData] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+    const { data, isLoading: loading, error: queryError } = useQuery({
+        queryKey: ['budget-item-analysis', budgetHeaderId, itemName],
+        queryFn: () =>
+            budgetApi.getAnalysis(budgetHeaderId, {
+                item_name: itemName,
+            }),
+        enabled: Boolean(show && itemName && budgetHeaderId),
+        staleTime: 30 * 1000,
+    });
 
-    useEffect(() => {
-        if (!show || !itemName || !budgetHeaderId) return;
+    const error = queryError?.message || null;
 
-        const fetchItemAnalysis = async () => {
-            try {
-                setLoading(true);
-                setError(null);
-                const response = await boqBudgetingApi.getAnalysis(budgetHeaderId, {
-                    item_name: itemName
-                });
-                setData(response);
-            } catch (err) {
-                console.error('Error fetching item analysis:', err);
-                setError(err.message || 'Failed to load chart data.');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchItemAnalysis();
-    }, [show, itemName, budgetHeaderId]);
-
-    const chartData = React.useMemo(() => {
+    const chartData = useMemo(() => {
         if (!data || !data.versions || !data.item_types) return { qtyData: [], costData: [] };
 
         // Find the specific item we queried for
@@ -126,7 +112,7 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
                 link.click();
             }
         } catch (err) {
-            console.error('Error exporting combined charts image:', err);
+            showToast(err?.message || 'Failed to export combined chart image.', 'danger');
         }
     };
 

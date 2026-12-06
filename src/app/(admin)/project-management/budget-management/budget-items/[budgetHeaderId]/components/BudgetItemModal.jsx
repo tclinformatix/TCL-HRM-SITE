@@ -1,590 +1,584 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { boqBudgetingLineApi } from '../../../utils/budgetApi';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { Form, Alert, Row, Col } from 'react-bootstrap';
+import {
+  CrudModal,
+  AppModal,
+  AppButton,
+  ActionConfirmModal,
+  RHFDropdown,
+  RHFNumberInput,
+  IconifyIcon,
+  useDropdownSource,
+  useFeaturePermissions,
+  showToast,
+} from '@/core';
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
-import useOpt from '@/hooks/useOpt';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import { formatNumber } from '@/utils/numberFormatter';
 import { itemCategoryApi } from '@/app/(admin)/inventory-management/item-category/utils/itemCategoryApi';
 import { itemSubcategoryApi } from '@/app/(admin)/inventory-management/item-sub-category/utils/itemSubcategoryApi';
 import { itemApi } from '@/app/(admin)/inventory-management/item/utils/itemApi';
 import CreateCategoryModal from '@/app/(admin)/inventory-management/item-category/modals/CreateCategoryModal';
 import CreateItemModal from '@/app/(admin)/inventory-management/item/modals/CreateItemModal';
-import { showToast } from '@/utils/toast';
+import {
+  budgetLineApi,
+  isBudgetLineEditBlocked,
+} from '../../../utils/budgetApi';
+import {
+  budgetItemSchema,
+  BUDGET_ITEM_DEFAULT_VALUES,
+  normalizeBudgetItemPayload,
+} from '../../config/form.config';
 
+const SUB_CATEGORY_CREATE_FIELDS = [
+  { name: 'name', label: 'Name', placeholder: 'e.g. Cement', required: true },
+];
 
-const EMPTY_FORM = {
-    boq_item: '',
-    boq_item_type: '',
-    planned_quantity: '',
-    unit: '',
-    planned_rate: '',
-};
+export default function BudgetItemModal({
+  show,
+  mode = 'create',
+  item = null,
+  record = null,
+  canUpdateCheck = null,
+  onHide,
+  onSave,
+  submitting = false,
+  submittingAction = null,
+  resetToken = 0,
+  companyId = '',
+  remainingAmount = 0,
+  canCreateCategory: propCanCreateCategory,
+  canCreateSubCategory: propCanCreateSubCategory,
+  canCreateItem: propCanCreateItem,
+}) {
+  const isEdit = mode === 'edit';
+  const activeRecord = record || item;
+  const isBlocked = isEdit && isBudgetLineEditBlocked(canUpdateCheck);
+  const queryClient = useQueryClient();
 
-// ─────────────────────────────────────────────────────────────────────────────
-const BudgetItemModal = ({
-    show,
-    mode,               // 'create' | 'edit'
-    item,               // full item object (edit mode)
-    canUpdateCheck,     // null | { can_update: bool, message: string } — edit mode guard
-    onHide,
-    onSave,
-    submitting,
-    submittingAction,   // 'save' | 'saveAndNew' | null — which button triggered the current save
-    resetToken,         // bumped by parent after a successful "Save and Add Another" to reset the form
-    error,
-    itemTypes,          // { raw_material: "Raw Material", ... }
-    itemCategories,     // item_category list from initial utils call
-    units,              // units from initial utils call
-    companyId,          // needed for cascading utils fetches
-    remainingAmount,
-    canCreateCategory = false,
-    canCreateSubCategory = false,
-    canCreateItem = false,
-    refreshCategories,  // reloads section-level itemCategories after a category create
-}) => {
-    const [formData, setFormData] = useState(EMPTY_FORM);
-    // Selecting an item auto-fills Unit with that item's base UOM, but only until the
-    // user picks a Unit themselves — after that their choice wins and is what gets saved.
-    const unitTouchedRef = useRef(false);
-    const [showExceedConfirm, setShowExceedConfirm] = useState(false);
-    const [pendingAddNew, setPendingAddNew] = useState(false);
+  const { can: catPerm } = useFeaturePermissions(
+    { featureName: 'item-category', isHrm: false },
+    ['create']
+  );
+  const { can: subCatPerm } = useFeaturePermissions(
+    { featureName: 'item-sub-category', isHrm: false },
+    ['create']
+  );
+  const { can: itemPerm } = useFeaturePermissions(
+    { featureName: 'item', isHrm: false },
+    ['create']
+  );
 
-    // ── Cascading selection state ─────────────────────────────────────────────
-    const [selectedCategory, setSelectedCategory] = useState('');
-    const [selectedSubCategory, setSelectedSubCategory] = useState('');
-    const [subCategories, setSubCategories] = useState([]);
-    const [modalItems, setModalItems] = useState([]);
-    const [subCatLoading, setSubCatLoading] = useState(false);
-    const [itemsLoading, setItemsLoading] = useState(false);
+  const canCreateCategory =
+    propCanCreateCategory !== undefined ? propCanCreateCategory : Boolean(catPerm?.create);
+  const canCreateSubCategory =
+    propCanCreateSubCategory !== undefined
+      ? propCanCreateSubCategory
+      : Boolean(subCatPerm?.create);
+  const canCreateItem =
+    propCanCreateItem !== undefined ? propCanCreateItem : Boolean(itemPerm?.create);
 
-    // ── Inline/modal create support (category / sub-category / item) ──────────
-    const [createUtils, setCreateUtils] = useState(null);   // option lists for the Category/Item create modals
-    const [creatingCategory, setCreatingCategory] = useState(false);
-    const [creatingItem, setCreatingItem] = useState(false);
+  const form = useForm({
+    resolver: zodResolver(budgetItemSchema),
+    defaultValues: BUDGET_ITEM_DEFAULT_VALUES,
+  });
 
-    // Lazily load (once) the option lists the heavy Category/Item create modals need.
-    const ensureCreateUtils = useCallback(async () => {
-        if (!companyId) return null;
-        const [catU, itemU] = await Promise.all([
-            itemCategoryApi.getUtils(companyId),
-            itemApi.getUtils(companyId),
-        ]);
-        const u = {
-            // Category modal
-            valuationMethodOptions: Object.entries(catU?.valuation_method || {}).map(([value, label]) => ({ value, label })),
-            accountOptions: (catU?.accounts || []).map(a => ({ value: String(a.id), label: a.code ? `${a.name} (${a.code})` : a.name })),
-            // Item modal
-            itemCategoryOptions: (itemU?.categories || []).map(c => ({ value: String(c.id), label: c.name })),
-            uomOptions: (itemU?.uom || []).map(x => ({ value: String(x.id), label: `${x.name} (${x.symbol})` })),
-            warehouseOptions: (itemU?.warehouses || []).map(x => ({ value: String(x.id), label: x.name })),
-            taxCodeOptions: (itemU?.tax_codes || []).map(x => ({ value: String(x.id), label: x.name })),
-            itemValuationMethodOptions: Object.entries(itemU?.valuation_method || {}).map(([value, label]) => ({ value, label })),
-        };
-        setCreateUtils(u);
-        return u;
-    }, [companyId]);
+  const { reset, watch, setValue, control } = form;
+  const unitTouchedRef = useRef(false);
 
-    // Prefetch the create-modal option lists when the modal opens (only if allowed).
-    useEffect(() => {
-        if (show && companyId && !createUtils && (canCreateCategory || canCreateItem)) {
-            ensureCreateUtils().catch(() => { });
-        }
-    }, [show, companyId, createUtils, canCreateCategory, canCreateItem, ensureCreateUtils]);
+  const watchedCategory = watch('item_category');
+  const watchedSubCategory = watch('item_sub_category');
+  const watchedItemId = watch('boq_item');
+  const watchedQty = watch('planned_quantity');
+  const watchedRate = watch('planned_rate');
 
-    // ── Derived: planned cost = qty × rate ───────────────────────────────────
-    const plannedCost = useMemo(() => {
-        const qty = parseFloat(formData.planned_quantity) || 0;
-        const rate = parseFloat(formData.planned_rate) || 0;
-        return (qty * rate).toFixed(3);
-    }, [formData.planned_quantity, formData.planned_rate]);
+  const [showExceedConfirm, setShowExceedConfirm] = useState(false);
+  const [pendingValues, setPendingValues] = useState(null);
+  const [pendingAddNew, setPendingAddNew] = useState(false);
 
-    const showLimitWarning = useMemo(() => {
-        const costVal = parseFloat(plannedCost) || 0;
-        const currentItemCost = mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0;
-        const limit = (remainingAmount || 0) + currentItemCost;
-        return costVal > limit;
-    }, [plannedCost, remainingAmount, mode, item]);
+  // Lazy-loaded options for heavy CreateCategoryModal / CreateItemModal
+  const [createUtils, setCreateUtils] = useState(null);
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [creatingItem, setCreatingItem] = useState(false);
 
-    const exceedAmountText = useMemo(() => {
-        const costVal = parseFloat(plannedCost) || 0;
-        const currentItemCost = mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0;
-        const limit = (remainingAmount || 0) + currentItemCost;
-        const diff = costVal - limit;
-        if (diff <= 0) return '0.00';
-        return formatNumber(diff, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-    }, [plannedCost, remainingAmount, mode, item]);
-
-    // ── Fetch sub-categories when category changes ────────────────────────────
-    useEffect(() => {
-        if (!selectedCategory || !companyId) {
-            setSubCategories([]);
-            return;
-        }
-        setSubCatLoading(true);
-        boqBudgetingLineApi
-            .getUtils({ companyId, itemCategoryPk: selectedCategory })
-            .then(data => setSubCategories(data.item_sub_category || []))
-            .catch(() => setSubCategories([]))
-            .finally(() => setSubCatLoading(false));
-    }, [selectedCategory, companyId]);
-
-    // ── Fetch items when sub-category changes ─────────────────────────────────
-    useEffect(() => {
-        if (!selectedSubCategory || !companyId) {
-            setModalItems([]);
-            return;
-        }
-        setItemsLoading(true);
-        boqBudgetingLineApi
-            .getUtils({ companyId, itemCategoryPk: selectedCategory, itemSubcategoryPk: selectedSubCategory })
-            .then(data => setModalItems(data.items || []))
-            .catch(() => setModalItems([]))
-            .finally(() => setItemsLoading(false));
-    }, [selectedSubCategory, companyId]);
-
-    // ── Seed on open ──────────────────────────────────────────────────────────
-    useEffect(() => {
-        if (!show) return;
-        setShowExceedConfirm(false);
-        unitTouchedRef.current = false;
-
-        if (mode === 'create') {
-            setFormData(EMPTY_FORM);
-            setSelectedCategory('');
-            setSelectedSubCategory('');
-            setSubCategories([]);
-            setModalItems([]);
-        } else if (mode === 'edit' && item) {
-            setFormData({
-                boq_item: item.boq_item?.id ?? '',
-                boq_item_type: item.boq_item_type ?? '',
-                planned_quantity: item.planned_quantity ?? '',
-                unit: item.unit?.id ?? '',
-                planned_rate: item.planned_rate ?? '',
-            });
-
-            // Extract IDs from the API response
-            const categoryId = item.boq_item?.category?.id;
-            const subCategoryId = item.boq_item?.sub_category_detail?.id;
-
-            // Set category and sub-category IDs
-            if (categoryId) {
-                setSelectedCategory(categoryId);
-            }
-            if (subCategoryId && categoryId) {
-                setSelectedSubCategory(subCategoryId);
-
-                // Fetch sub-categories and items with both category and sub-category IDs
-                (async () => {
-                    try {
-                        const data = await boqBudgetingLineApi.getUtils({
-                            companyId,
-                            itemCategoryPk: categoryId,
-                            itemSubcategoryPk: subCategoryId,
-                        });
-                        setSubCategories(data.item_sub_category || []);
-                        setModalItems(data.items || []);
-                    } catch (err) {
-                        console.error('Failed to fetch cascading data in edit mode:', err);
-                    }
-                })();
-            } else if (categoryId) {
-                // If only category is present, fetch sub-categories
-                (async () => {
-                    try {
-                        const data = await boqBudgetingLineApi.getUtils({
-                            companyId,
-                            itemCategoryPk: categoryId,
-                        });
-                        setSubCategories(data.item_sub_category || []);
-                    } catch (err) {
-                        console.error('Failed to fetch sub-categories in edit mode:', err);
-                    }
-                })();
-            }
-        }
-    }, [show, mode, item, companyId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // ── Reset form after "Save and Add Another" ─────────────────────────────────
-    useEffect(() => {
-        if (!show || mode !== 'create' || !resetToken) return;
-        setFormData(EMPTY_FORM);
-        unitTouchedRef.current = false;
-        setSelectedCategory('');
-        setSelectedSubCategory('');
-        setSubCategories([]);
-        setModalItems([]);
-        setShowExceedConfirm(false);
-    }, [resetToken]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    useEffect(() => {
-        if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [error]);
-
-    const set = (key, val) => {
-        if (key === 'unit') unitTouchedRef.current = true;
-        setFormData(f => ({ ...f, [key]: val }));
+  const ensureCreateUtils = useCallback(async () => {
+    if (!companyId) return null;
+    const [catU, itemU] = await Promise.all([
+      itemCategoryApi.getUtils(companyId),
+      itemApi.getUtils(companyId),
+    ]);
+    const u = {
+      valuationMethodOptions: Object.entries(catU?.valuation_method || {}).map(
+        ([value, label]) => ({ value, label })
+      ),
+      accountOptions: (catU?.accounts || []).map((a) => ({
+        value: String(a.id),
+        label: a.code ? `${a.name} (${a.code})` : a.name,
+      })),
+      itemCategoryOptions: (itemU?.categories || []).map((c) => ({
+        value: String(c.id),
+        label: c.name,
+      })),
+      uomOptions: (itemU?.uom || []).map((x) => ({
+        value: String(x.id),
+        label: `${x.name} (${x.symbol})`,
+      })),
+      warehouseOptions: (itemU?.warehouses || []).map((x) => ({
+        value: String(x.id),
+        label: x.name,
+      })),
+      taxCodeOptions: (itemU?.tax_codes || []).map((x) => ({
+        value: String(x.id),
+        label: x.name,
+      })),
+      itemValuationMethodOptions: Object.entries(itemU?.valuation_method || {}).map(
+        ([value, label]) => ({ value, label })
+      ),
     };
+    setCreateUtils(u);
+    return u;
+  }, [companyId]);
 
-    // Item's base UOM, unless the user already chose a Unit for this form.
-    const autoUnit = (selectedItem, currentUnit) =>
-        unitTouchedRef.current ? currentUnit : (selectedItem?.base_uom ?? currentUnit);
+  useEffect(() => {
+    if (show && companyId && !createUtils && (canCreateCategory || canCreateItem)) {
+      ensureCreateUtils().catch(() => {});
+    }
+  }, [show, companyId, createUtils, canCreateCategory, canCreateItem, ensureCreateUtils]);
 
-    const handleCategoryChange = (categoryId) => {
-        setSelectedCategory(categoryId);
-        setSelectedSubCategory('');
-        setSubCategories([]);
-        setModalItems([]);
-        setFormData(f => ({ ...f, boq_item: '' }));
+  // Dropdown sources backed by DROPDOWN_REGISTRY (MetadataBuilder flags)
+  const categorySource = useDropdownSource('erp_budget_item_category', {
+    utilsApi: budgetLineApi.getUtils,
+    companyId,
+    enabled: Boolean(show && companyId),
+  });
+
+  const subCategorySource = useDropdownSource('erp_budget_item_sub_category', {
+    utilsApi: budgetLineApi.getUtils,
+    companyId,
+    dependencies: { item_category_pk: watchedCategory },
+    enabled: Boolean(show && companyId && watchedCategory),
+  });
+
+  const itemSource = useDropdownSource('erp_budget_inventory_item', {
+    utilsApi: budgetLineApi.getUtils,
+    companyId,
+    dependencies: { item_subcategory_pk: watchedSubCategory },
+    enabled: Boolean(show && companyId && watchedSubCategory),
+  });
+
+  const unitSource = useDropdownSource('erp_budget_unit', {
+    utilsApi: budgetLineApi.getUtils,
+    companyId,
+    enabled: Boolean(show && companyId && canCreateItem),
+  });
+
+  // Seed on open
+  useEffect(() => {
+    if (!show) {
+      setShowExceedConfirm(false);
+      setPendingValues(null);
+      setPendingAddNew(false);
+      return;
+    }
+
+    unitTouchedRef.current = false;
+    setShowExceedConfirm(false);
+
+    if (isEdit && activeRecord) {
+      reset({
+        item_category: activeRecord.boq_item?.category?.id
+          ? String(activeRecord.boq_item.category.id)
+          : '',
+        item_sub_category: activeRecord.boq_item?.sub_category_detail?.id
+          ? String(activeRecord.boq_item.sub_category_detail.id)
+          : '',
+        boq_item: activeRecord.boq_item?.id ? String(activeRecord.boq_item.id) : '',
+        boq_item_type: activeRecord.boq_item_type || '',
+        planned_quantity: activeRecord.planned_quantity ?? '',
+        unit: activeRecord.unit?.id ? String(activeRecord.unit.id) : '',
+        planned_rate: activeRecord.planned_rate ?? '',
+      });
+    } else {
+      reset(BUDGET_ITEM_DEFAULT_VALUES);
+    }
+  }, [show, isEdit, activeRecord, reset]);
+
+  // Reset after "Save and Add Another"
+  useEffect(() => {
+    if (!show || isEdit || !resetToken) return;
+    reset(BUDGET_ITEM_DEFAULT_VALUES);
+    unitTouchedRef.current = false;
+    setShowExceedConfirm(false);
+    setPendingValues(null);
+    setPendingAddNew(false);
+  }, [resetToken]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const plannedCost = useMemo(() => {
+    const qty = Number(watchedQty) || 0;
+    const rate = Number(watchedRate) || 0;
+    return Number((qty * rate).toFixed(3));
+  }, [watchedQty, watchedRate]);
+
+  const limitInfo = useMemo(() => {
+    const currentItemCost = isEdit ? Number(activeRecord?.planned_cost || 0) : 0;
+    const limit = (Number(remainingAmount) || 0) + currentItemCost;
+    const diff = plannedCost - limit;
+    return {
+      exceeds: plannedCost > limit,
+      exceedText:
+        diff > 0
+          ? formatNumber(diff, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+          : '0.000',
     };
+  }, [plannedCost, remainingAmount, isEdit, activeRecord]);
 
-    const handleSubCategoryChange = (subCatId) => {
-        setSelectedSubCategory(subCatId);
-        setModalItems([]);
-        setFormData(f => ({ ...f, boq_item: '' }));
-    };
+  const applyAutoUnit = useCallback(
+    (selectedItemRaw) => {
+      if (!unitTouchedRef.current && selectedItemRaw?.base_uom) {
+        setValue('unit', String(selectedItemRaw.base_uom), { shouldValidate: true });
+      }
+    },
+    [setValue]
+  );
 
-    // ── Inline create: sub-category (parent = selected category) ──────────────
-    const handleCreateSubCategory = async ({ name }) => {
-        const created = await itemSubcategoryApi.create({ category: selectedCategory, name });
-        const data = await boqBudgetingLineApi.getUtils({ companyId, itemCategoryPk: selectedCategory });
-        setSubCategories(data.item_sub_category || []);
-        return String(created.id ?? created.pk);   // component emits onChange → handleSubCategoryChange
-    };
+  const handleCreateCategory = async (payload, onCreated) => {
+    setCreatingCategory(true);
+    try {
+      const created = await itemCategoryApi.create(payload);
+      await queryClient.invalidateQueries({ queryKey: ['dropdown'] });
+      onCreated(String(created?.id ?? created?.pk ?? ''));
+    } catch (err) {
+      showToast(err?.message || 'Failed to create category.', 'danger');
+    } finally {
+      setCreatingCategory(false);
+    }
+  };
 
-    // ── Modal create: category (reuses CreateCategoryModal) ───────────────────
-    const handleCreateCategory = async (payload, onCreated) => {
-        setCreatingCategory(true);
-        try {
-            const created = await itemCategoryApi.create(payload);
-            if (refreshCategories) await refreshCategories();   // reload section-level itemCategories
-            onCreated(String(created.id ?? created.pk));        // component selects → handleCategoryChange
-        } catch (err) {
-            showToast(err.message || 'Failed to create category.', 'danger');
-        } finally {
-            setCreatingCategory(false);
-        }
-    };
+  const handleCreateSubCategory = async ({ name }) => {
+    const created = await itemSubcategoryApi.create({ category: watchedCategory, name });
+    await queryClient.invalidateQueries({ queryKey: ['dropdown'] });
+    return String(created?.id ?? created?.pk ?? '');
+  };
 
-    // ── Modal create: item (reuses CreateItemModal) ───────────────────────────
-    const handleCreateItem = async (payload, onCreated) => {
-        setCreatingItem(true);
-        try {
-            const created = await itemApi.create(payload);
-            const data = await boqBudgetingLineApi.getUtils({
-                companyId,
-                itemCategoryPk: selectedCategory,
-                itemSubcategoryPk: selectedSubCategory,
-            });
-            setModalItems(data.items || []);
-            const createdId = String(created.id ?? created.pk);
-            const createdItem = (data.items || []).find(i => String(i.id) === createdId) ?? created;
-            setFormData(f => ({ ...f, boq_item: createdId, unit: autoUnit(createdItem, f.unit) }));
-            onCreated(createdId);        // component selects → set('boq_item')
-        } catch (err) {
-            showToast(err.message || 'Failed to create item.', 'danger');
-        } finally {
-            setCreatingItem(false);
-        }
-    };
+  const handleCreateItem = async (payload, onCreated) => {
+    setCreatingItem(true);
+    try {
+      const created = await itemApi.create(payload);
+      await queryClient.invalidateQueries({ queryKey: ['dropdown'] });
+      const createdId = String(created?.id ?? created?.pk ?? '');
+      applyAutoUnit(created);
+      onCreated(createdId);
+    } catch (err) {
+      showToast(err?.message || 'Failed to create item.', 'danger');
+    } finally {
+      setCreatingItem(false);
+    }
+  };
 
-    const handleItemChange = (itemId) => {
-        const selectedItem = modalItems.find(i => String(i.id) === String(itemId));
-        setFormData(f => ({ ...f, boq_item: itemId, unit: autoUnit(selectedItem, f.unit) }));
-    };
+  const executeSave = (values) => {
+    onSave?.(normalizeBudgetItemPayload(values), { addNew: pendingAddNew, form });
+    setShowExceedConfirm(false);
+    setPendingValues(null);
+  };
 
-    const handleConfirmSave = () => {
-        onSave({
-            boq_item: formData.boq_item,
-            boq_item_type: formData.boq_item_type,
-            planned_quantity: Number(formData.planned_quantity),
-            unit: formData.unit,
-            planned_rate: Number(formData.planned_rate),
-            planned_cost: Number(plannedCost),
-        }, { addNew: pendingAddNew });
-        setShowExceedConfirm(false);
-    };
+  const handleFormSubmit = (values) => {
+    if (limitInfo.exceeds) {
+      setPendingValues(values);
+      setShowExceedConfirm(true);
+    } else {
+      executeSave(values);
+    }
+  };
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        if (showLimitWarning) {
-            setShowExceedConfirm(true);
-        } else {
-            handleConfirmSave();
-        }
-    };
-
-    const isEdit = mode === 'edit';
-    const isBlocked = isEdit && canUpdateCheck && canUpdateCheck.can_update === false;
-
-    const TITLE = {
-        create: { icon: 'solar:add-circle-broken', label: 'Add Budget Item' },
-        edit: { icon: 'solar:pen-2-broken', label: 'Edit Budget Item' },
-    };
-    const { icon, label } = TITLE[mode] ?? TITLE.create;
-
-    const categoryOptions = useOpt(itemCategories, 'id', c => `${c.name} (${c.code})`);
-    const subCategoryOptions = useOpt(subCategories, 'id', 'name');
-    const itemOptions = useOpt(modalItems, 'id', i => `${i.name} (${i.sku})`);
-    const itemTypeOptions = useOpt(itemTypes);
-    const unitOptions = useOpt(units, 'id', u => `${u.name} (${u.symbol})`);
-
-    // ─────────────────────────────────────────────────────────────────────────
+  if (isBlocked) {
     return (
-        <>
-            <Modal
-                show={show}
-                onHide={onHide}
-                size="lg"
-                centered
-                backdrop={showExceedConfirm ? false : 'static'}
-                dialogClassName={showExceedConfirm ? 'd-none' : ''}
-            >
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon={icon} className="me-2" />{label}
-                    </Modal.Title>
-                </Modal.Header>
-
-                {isBlocked ? (
-                    <>
-                        <Modal.Body>
-                            <Alert variant="warning" className="mb-0">
-                                <IconifyIcon icon="solar:lock-broken" className="me-2" />
-                                {canUpdateCheck.message || 'This item cannot be edited at this time.'}
-                            </Alert>
-                        </Modal.Body>
-                        <Modal.Footer>
-                            <AppButton variant="secondary" onClick={onHide}>Close</AppButton>
-                        </Modal.Footer>
-                    </>
-                ) : (
-                    <Form onSubmit={handleSubmit}>
-                        <Modal.Body>
-                            {error && (
-                                <Alert variant="danger" className="mb-3">
-                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}
-                                </Alert>
-                            )}
-
-                            <Row className="g-3">
-
-                                {/* Item Category */}
-                                <Col md={6} lg={4}>
-                                    <Form.Group>
-                                        <CreatableSearchSelect
-                                            options={categoryOptions}
-                                            value={selectedCategory}
-                                            onChange={e => handleCategoryChange(e.target.value)}
-                                            name="item_category"
-                                            placeholder="Select Category"
-                                            label="Item Category"
-                                            required
-                                            disabled={submitting}
-                                            showIcon={false}
-                                            canCreate={canCreateCategory}
-                                            createTitle="Category"
-                                            addButtonTitle="Add new category"
-                                            entityLabel="category"
-                                            renderCreateModal={({ show: showCat, onClose, onCreated }) => (
-                                                <CreateCategoryModal
-                                                    show={showCat}
-                                                    onHide={onClose}
-                                                    company={companyId}
-                                                    parentCategoryOptions={categoryOptions}
-                                                    valuationMethodOptions={createUtils?.valuationMethodOptions || []}
-                                                    accountOptions={createUtils?.accountOptions || []}
-                                                    submitting={creatingCategory}
-                                                    onSubmit={payload => handleCreateCategory(payload, onCreated)}
-                                                />
-                                            )}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                {/* Item Sub-Category */}
-                                <Col md={6} lg={4}>
-                                    <Form.Group>
-                                        <CreatableSearchSelect
-                                            options={subCategoryOptions}
-                                            value={selectedSubCategory}
-                                            onChange={e => handleSubCategoryChange(e.target.value)}
-                                            name="item_sub_category"
-                                            placeholder={subCatLoading ? 'Loading…' : 'Select Sub-Category'}
-                                            label="Item Sub-Category"
-                                            required
-                                            disabled={!selectedCategory || subCatLoading || submitting}
-                                            showIcon={false}
-                                            canCreate={canCreateSubCategory}
-                                            createTitle="Sub-category"
-                                            addButtonTitle="Add new sub-category"
-                                            entityLabel="sub-category"
-                                            fields={[{ name: 'name', label: 'Name', placeholder: 'e.g. Cement' }]}
-                                            onCreate={handleCreateSubCategory}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                {/* BOQ Item */}
-                                <Col md={6} lg={4}>
-                                    <Form.Group>
-                                        <CreatableSearchSelect
-                                            options={itemOptions}
-                                            value={formData.boq_item}
-                                            onChange={e => handleItemChange(e.target.value)}
-                                            name="boq_item"
-                                            placeholder={itemsLoading ? 'Loading…' : 'Select Item'}
-                                            label="Item"
-                                            required
-                                            disabled={!selectedSubCategory || itemsLoading || submitting}
-                                            showIcon={false}
-                                            canCreate={canCreateItem}
-                                            createTitle="Item"
-                                            addButtonTitle="Add new item"
-                                            entityLabel="item"
-                                            renderCreateModal={({ show: showItem, onClose, onCreated }) => (
-                                                <CreateItemModal
-                                                    show={showItem}
-                                                    onHide={onClose}
-                                                    company={companyId}
-                                                    categoryOptions={createUtils?.itemCategoryOptions || categoryOptions}
-                                                    uomOptions={createUtils?.uomOptions || unitOptions}
-                                                    warehouseOptions={createUtils?.warehouseOptions || []}
-                                                    taxCodeOptions={createUtils?.taxCodeOptions || []}
-                                                    valuationMethodOptions={createUtils?.itemValuationMethodOptions || []}
-                                                    submitting={creatingItem}
-                                                    initialFilters={{ category_id: selectedCategory, sub_category_id: selectedSubCategory }}
-                                                    onSubmit={payload => handleCreateItem(payload, onCreated)}
-                                                />
-                                            )}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                {/* BOQ Item Type */}
-                                <Col md={6} lg={6}>
-                                    <Form.Group>
-                                        <UniversalSearchableDropdown
-                                            options={itemTypeOptions}
-                                            value={formData.boq_item_type}
-                                            onChange={e => set('boq_item_type', e.target.value)}
-                                            placeholder="Select BOQ Item Type"
-                                            label="BOQ Item Type"
-                                            required
-                                            disabled={submitting}
-                                            showIcon={false}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                {/* Unit */}
-                                <Col md={6} lg={6}>
-                                    <Form.Group>
-                                        <UniversalSearchableDropdown
-                                            options={unitOptions}
-                                            value={formData.unit}
-                                            onChange={e => set('unit', e.target.value)}
-                                            placeholder="Select Unit"
-                                            label="Unit"
-                                            required
-                                            disabled={submitting}
-                                            showIcon={false}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                {/* Planned Quantity */}
-                                <Col md={6} lg={4}>
-                                    <Form.Group>
-                                        <Form.Label>Planned Quantity <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            min="0"
-                                            step="any"
-                                            value={formData.planned_quantity}
-                                            onChange={e => set('planned_quantity', e.target.value)}
-                                            required
-                                            disabled={submitting}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                {/* Planned Rate */}
-                                <Col md={6} lg={4}>
-                                    <Form.Group>
-                                        <Form.Label>Planned Rate <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            min="0"
-                                            step="any"
-                                            value={formData.planned_rate}
-                                            onChange={e => set('planned_rate', e.target.value)}
-                                            required
-                                            disabled={submitting}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                {/* Planned Cost — read-only, auto-calculated */}
-                                <Col md={6} lg={4}>
-                                    <Form.Group>
-                                        <Form.Label>Planned Cost</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            value={plannedCost}
-                                            readOnly
-                                            tabIndex={-1}
-                                            className="bg-light"
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                            </Row>
-                        </Modal.Body>
-
-                        <Modal.Footer>
-                            <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-                            <AppButton variant="primary" type="submit" onClick={() => setPendingAddNew(false)} disabled={submitting}>
-                                {submitting && submittingAction === 'save'
-                                    ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
-                                    : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Save'}</>
-                                }
-                            </AppButton>
-                            {!isEdit && (
-                                <AppButton
-                                    variant="outline-primary"
-                                    type="submit"
-                                    onClick={() => setPendingAddNew(true)}
-                                    disabled={submitting}
-                                >
-                                    {submitting && submittingAction === 'saveAndNew'
-                                        ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
-                                        : <><IconifyIcon icon="solar:diskette-broken" className="" />Save and Add Another</>
-                                    }
-                                </AppButton>
-                            )}
-                        </Modal.Footer>
-                    </Form>
-                )}
-            </Modal>
-
-            <ActionConfirmModal
-                show={showExceedConfirm}
-                onHide={() => setShowExceedConfirm(false)}
-                onConfirm={handleConfirmSave}
-                actionName="Save"
-                variant="danger"
-                message={`It already exceeds the BOQ Estimated Cost by ${exceedAmountText}, are you sure?`}
-                itemName={modalItems.find(i => i.id === formData.boq_item)?.name}
-            />
-        </>
+      <AppModal
+        show={show}
+        onHide={onHide}
+        title="Edit Budget Item"
+        size="md"
+        showSubmit={false}
+        cancelLabel="Close"
+      >
+        <Alert variant="warning" className="mb-0">
+          <IconifyIcon icon="solar:lock-broken" className="me-2" />
+          {canUpdateCheck?.message || 'This budget item cannot be edited at this time.'}
+        </Alert>
+      </AppModal>
     );
-};
+  }
 
-export default BudgetItemModal;
+  const selectedItemLabel =
+    itemSource.options.find((o) => String(o.value) === String(watchedItemId))?.label ||
+    activeRecord?.boq_item?.name;
+
+  return (
+    <>
+      <CrudModal
+        show={show}
+        onHide={onHide}
+        title={isEdit ? 'Edit Budget Item' : 'Add Budget Item'}
+        icon={isEdit ? 'solar:pen-2-broken' : 'solar:add-circle-broken'}
+        size="lg"
+        form={form}
+        onSubmit={handleFormSubmit}
+        submitting={submitting}
+        showSubmit={false}
+        backdrop={showExceedConfirm ? false : 'static'}
+        dialogClassName={showExceedConfirm ? 'd-none' : ''}
+        extraRight={
+          <>
+            <AppButton
+              variant="primary"
+              type="submit"
+              onClick={() => setPendingAddNew(false)}
+              disabled={submitting}
+              loading={submitting && submittingAction === 'save'}
+              icon="solar:diskette-broken"
+            >
+              {isEdit ? 'Save Changes' : 'Save'}
+            </AppButton>
+            {!isEdit && (
+              <AppButton
+                variant="outline-primary"
+                type="submit"
+                onClick={() => setPendingAddNew(true)}
+                disabled={submitting}
+                loading={submitting && submittingAction === 'saveAndNew'}
+                icon="solar:diskette-broken"
+              >
+                Save and Add Another
+              </AppButton>
+            )}
+          </>
+        }
+      >
+        <Row className="g-3">
+          {/* Item Category (with inline modal create) */}
+          <Col md={6} lg={4}>
+            <Controller
+              name="item_category"
+              control={control}
+              render={({ field }) => (
+                <CreatableSearchSelect
+                  options={categorySource.options}
+                  fetchOptions={categorySource.fetchOptions}
+                  hasMore={categorySource.hasMore}
+                  nextUrl={categorySource.nextUrl}
+                  loading={categorySource.isLoading}
+                  value={field.value ?? ''}
+                  onChange={(e) => {
+                    const val = e?.target ? e.target.value : e;
+                    field.onChange(val);
+                    setValue('item_sub_category', '', { shouldValidate: false });
+                    setValue('boq_item', '', { shouldValidate: false });
+                  }}
+                  name="item_category"
+                  placeholder="Select Category"
+                  label="Item Category"
+                  disabled={submitting}
+                  canCreate={canCreateCategory}
+                  createTitle="Category"
+                  addButtonTitle="Add new category"
+                  entityLabel="category"
+                  renderCreateModal={({ show: showCat, onClose, onCreated }) => (
+                    <CreateCategoryModal
+                      show={showCat}
+                      onHide={onClose}
+                      company={companyId}
+                      parentCategoryOptions={categorySource.options}
+                      valuationMethodOptions={createUtils?.valuationMethodOptions || []}
+                      accountOptions={createUtils?.accountOptions || []}
+                      submitting={creatingCategory}
+                      onSubmit={(payload) => handleCreateCategory(payload, onCreated)}
+                    />
+                  )}
+                />
+              )}
+            />
+          </Col>
+
+          {/* Item Sub-Category (with inline quick-create) */}
+          <Col md={6} lg={4}>
+            <Controller
+              name="item_sub_category"
+              control={control}
+              render={({ field }) => (
+                <CreatableSearchSelect
+                  options={subCategorySource.options}
+                  fetchOptions={subCategorySource.fetchOptions}
+                  hasMore={subCategorySource.hasMore}
+                  nextUrl={subCategorySource.nextUrl}
+                  loading={subCategorySource.isLoading}
+                  value={field.value ?? ''}
+                  onChange={(e) => {
+                    const val = e?.target ? e.target.value : e;
+                    field.onChange(val);
+                    setValue('boq_item', '', { shouldValidate: false });
+                  }}
+                  name="item_sub_category"
+                  placeholder="Select Sub-Category"
+                  label="Item Sub-Category"
+                  disabled={!watchedCategory || submitting}
+                  canCreate={canCreateSubCategory}
+                  createTitle="Sub-category"
+                  addButtonTitle="Add new sub-category"
+                  entityLabel="sub-category"
+                  fields={SUB_CATEGORY_CREATE_FIELDS}
+                  onCreate={handleCreateSubCategory}
+                />
+              )}
+            />
+          </Col>
+
+          {/* Inventory Item (with inline modal create) */}
+          <Col md={6} lg={4}>
+            <Controller
+              name="boq_item"
+              control={control}
+              render={({ field, fieldState: { error } }) => (
+                <Form.Group>
+                  <CreatableSearchSelect
+                    options={itemSource.options}
+                    fetchOptions={itemSource.fetchOptions}
+                    hasMore={itemSource.hasMore}
+                    nextUrl={itemSource.nextUrl}
+                    loading={itemSource.isLoading}
+                    value={field.value ?? ''}
+                    onChange={(e) => {
+                      const val = e?.target ? e.target.value : e;
+                      field.onChange(val);
+                      const matched = itemSource.options.find(
+                        (o) => String(o.value) === String(val)
+                      );
+                      applyAutoUnit(matched?.raw);
+                    }}
+                    name="boq_item"
+                    placeholder="Select Item"
+                    label="Item"
+                    required
+                    disabled={!watchedSubCategory || submitting}
+                    canCreate={canCreateItem}
+                    createTitle="Item"
+                    addButtonTitle="Add new item"
+                    entityLabel="item"
+                    renderCreateModal={({ show: showItem, onClose, onCreated }) => (
+                      <CreateItemModal
+                        show={showItem}
+                        onHide={onClose}
+                        company={companyId}
+                        categoryOptions={
+                          createUtils?.itemCategoryOptions || categorySource.options
+                        }
+                        uomOptions={createUtils?.uomOptions || unitSource.options}
+                        warehouseOptions={createUtils?.warehouseOptions || []}
+                        taxCodeOptions={createUtils?.taxCodeOptions || []}
+                        valuationMethodOptions={
+                          createUtils?.itemValuationMethodOptions || []
+                        }
+                        submitting={creatingItem}
+                        initialFilters={{
+                          category_id: watchedCategory,
+                          sub_category_id: watchedSubCategory,
+                        }}
+                        onSubmit={(payload) => handleCreateItem(payload, onCreated)}
+                      />
+                    )}
+                  />
+                  {error?.message && (
+                    <div className="text-danger small mt-1">{error.message}</div>
+                  )}
+                </Form.Group>
+              )}
+            />
+          </Col>
+
+          {/* BOQ Item Type */}
+          <Col md={6}>
+            <RHFDropdown
+              name="boq_item_type"
+              type="erp_budget_item_type"
+              label="BOQ Item Type"
+              required
+              utilsApi={budgetLineApi.getUtils}
+              disabled={submitting}
+            />
+          </Col>
+
+          {/* Unit */}
+          <Col md={6}>
+            <RHFDropdown
+              name="unit"
+              type="erp_budget_unit"
+              label="Unit"
+              required
+              utilsApi={budgetLineApi.getUtils}
+              companyId={companyId}
+              disabled={submitting}
+              onValueChange={() => {
+                unitTouchedRef.current = true;
+              }}
+            />
+          </Col>
+
+          {/* Planned Quantity */}
+          <Col md={4}>
+            <RHFNumberInput
+              name="planned_quantity"
+              label="Planned Quantity"
+              required
+              min={0}
+              step="any"
+              placeholder="0.000"
+              disabled={submitting}
+            />
+          </Col>
+
+          {/* Planned Rate */}
+          <Col md={4}>
+            <RHFNumberInput
+              name="planned_rate"
+              label="Planned Rate"
+              required
+              min={0}
+              step="any"
+              placeholder="0.000"
+              disabled={submitting}
+            />
+          </Col>
+
+          {/* Planned Cost (Read-only) */}
+          <Col md={4}>
+            <Form.Group>
+              <Form.Label>Planned Cost</Form.Label>
+              <Form.Control
+                type="text"
+                value={formatNumber(plannedCost, {
+                  minimumFractionDigits: 3,
+                  maximumFractionDigits: 3,
+                })}
+                readOnly
+                tabIndex={-1}
+                className="bg-light fw-semibold"
+              />
+            </Form.Group>
+          </Col>
+        </Row>
+      </CrudModal>
+
+      <ActionConfirmModal
+        show={showExceedConfirm}
+        onHide={() => setShowExceedConfirm(false)}
+        onConfirm={() => pendingValues && executeSave(pendingValues)}
+        title="Over Budget Warning"
+        confirmLabel="Save Anyway"
+        variant="danger"
+        message={`This item exceeds the remaining BOQ Estimated Cost by ${limitInfo.exceedText}${selectedItemLabel ? ` (${selectedItemLabel})` : ''}. Are you sure you want to continue?`}
+      />
+    </>
+  );
+}
