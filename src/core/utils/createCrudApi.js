@@ -19,6 +19,7 @@ export function createCrudApi(
     listPath = '/fetch/',
     detailPath = '/detail/',
     utilsPath = '/utils/',
+    utilsUrl,
     createPath = '/create/',
     updatePath = '/update/',
     deletePath = '/delete/',
@@ -127,11 +128,12 @@ export function createCrudApi(
   }
 
   if (includeUtils) {
+    const resolvedUtilsUrl = utilsUrl || `${BASE}${utilsPath}`;
     const getUtils = (params = {}) =>
-      resolvedClient.get(`${BASE}${utilsPath}`, {
+      resolvedClient.get(resolvedUtilsUrl, {
         params: normalizeParams(params, { keyMap: resolvedKeyMap }),
       });
-    getUtils._scopeKey = `${resolvedClient.baseUrl || ''}${BASE}${utilsPath}`;
+    getUtils._scopeKey = `${resolvedClient.baseUrl || ''}${resolvedUtilsUrl}`;
     api.getUtils = getUtils;
   }
 

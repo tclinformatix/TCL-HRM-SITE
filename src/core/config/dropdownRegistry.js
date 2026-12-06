@@ -934,6 +934,28 @@ export const DROPDOWN_REGISTRY = {
     minKey: 'fiscal_start_year',
     requiresCompany: true,
   },
+
+  // ─── ERP System Manager & Signatory Lookups ──────────────────────────────────
+  erp_signatory_content_type: {
+    apiKey: 'content_type',
+    responseKey: 'content_type',
+    queryParamKey: 'task_content_type',
+    searchParam: 'content_type_search',
+    pageParam: 'content_type_page',
+    requiresCompany: false,
+    humanize: false,
+    valueKey: (item) => {
+      if (!item || typeof item !== 'object') return String(item ?? '');
+      if (item.task_type_id !== null && item.task_type_id !== undefined && item.task_type_id !== '') {
+        return `tt:${item.id}:${item.task_type_id}`;
+      }
+      return `ct:${item.id}`;
+    },
+    labelKey: (item) => item?.label || item?.model || String(item?.id ?? ''),
+    label: 'Task Type',
+    placeholder: 'Select Task Type...',
+    filterPlaceholder: 'All Task Types',
+  },
 };
 
 export function getDropdownConfig(type) {

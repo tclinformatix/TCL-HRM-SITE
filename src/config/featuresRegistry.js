@@ -134,6 +134,10 @@ export const FEATURE_KEYS = {
   INVENTORY_ANALYTICS: 'inventory-analytics',
   REQUISITION_ANALYTICS: 'requisition-analytics',
   APPROVAL_REPORTS: 'approval-reports',
+
+  // ─── ERP Signatory Group (ERP) ──────────────────────────────────────────────
+  ERP_SIGNATORY_ENGINE: 'erp-signatory-engine',
+  ERP_SIGNATORY_LAYERS: 'erp-signatory-layers',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -1309,7 +1313,29 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
 });
 
 // ─── ERP Modules Group (isHrm = false) ─────────────────────────────────────────
-export const ERP_FEATURES = defineFeatureGroup(false, {});
+export const ERP_FEATURES = defineFeatureGroup(false, {
+  // ─── ERP Signatory Group
+  [FEATURE_KEYS.ERP_SIGNATORY_ENGINE]: {
+    key: FEATURE_KEYS.ERP_SIGNATORY_ENGINE,
+    label: 'Signatory Engine',
+    url: '/erp-signatory/erp-signatory-engine',
+    category: 'ERP Signatory',
+    parentKey: 'erp-signatory',
+    icon: 'solar:shield-keyhole-broken',
+    keywords: ['erp signatory', 'signatory engine', 'approval workflow', 'signatory', 'approval chain'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.ERP_SIGNATORY_LAYERS]: {
+    key: FEATURE_KEYS.ERP_SIGNATORY_LAYERS,
+    label: 'Signatory Layers',
+    url: '/erp-signatory/erp-signatory-layers',
+    category: 'ERP Signatory',
+    parentKey: 'erp-signatory',
+    icon: 'solar:layers-minimalistic-broken',
+    keywords: ['erp signatory layers', 'signatory layers', 'approval layers', 'approvers'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+});
 
 // ─── Master Unified Registry ──────────────────────────────────────────────────
 export const FEATURES_REGISTRY = {

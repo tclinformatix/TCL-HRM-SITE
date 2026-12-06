@@ -70,7 +70,7 @@ export const BOOK = {
       summary:
         'Roles, permissions and approval chains decide what each person sees and who signs off on what. Set them before people start working in the system.',
       color: '#0891b2',
-      chapters: ['role-management', 'default-permissions', 'employee-permissions', 'erp-signatory-engine', 'settings'],
+      chapters: ['role-management', 'default-permissions', 'employee-permissions', 'erp-signatory-engine', 'erp-signatory-engine/detail', 'settings'],
     },
     {
       id: 'pay-foundations',

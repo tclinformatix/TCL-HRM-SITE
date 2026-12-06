@@ -56,7 +56,7 @@ export * from './utils';
 
 // 7. Master Actions & Permissions Constants
 export * from './constants';
-export { defineTabConfig, defineReportConfig, FEATURE_KEYS, FEATURES } from '@/config/featuresRegistry';
+export { defineModuleConfig, defineTabConfig, defineReportConfig, FEATURE_KEYS, FEATURES } from '@/config/featuresRegistry';
 
 // 8. Shared UI Primitives
 export { default as PageTitle } from '@/components/ui/PageTitle';

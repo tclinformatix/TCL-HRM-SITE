@@ -1,56 +1,45 @@
-import { useMemo } from "react";
+'use client';
 
-export const useSignatoryEngineTableConfig = ({
-    onView,
-    onDelete,
-    onHistory,
-}) => {
-    // ── Column definitions ────────────────────────────────────────────────────
-    const columns = useMemo(() => [
-        {
-            key:    "name",
-            label:  "Name",
-            underlineOnHover: true,
-            render: (value) => (
-                <span className="fw-medium text-dark">
-                    {value || "—"}
-                </span>
-            )
-        },
-        {
-            key:   "task_type",
-            label: "Task Type",
-            render: (value) => (
-                <span className="text-dark fw-medium">{value ?? "—"}</span>
-            ),
-        },
-        {
-            key:   "company_name",
-            label: "Company",
-            render: (value) => (
-                <span className="text-muted">{value ?? "All Companies"}</span>
-            ),
-        }
-    ], []);
+import { useMemo } from 'react';
+import {
+  makeEntityLinkColumn,
+  makeBadgeColumn,
+  makeTextColumn,
+  makeDateColumn,
+} from '@/core';
+import { SIGNATORY_ENGINE_CONFIG } from '../config/module.config';
 
-    // ── Action definitions ────────────────────────────────────────────────────
-    const actions = useMemo(() => [
-        {
-            key:     "view",
-            onClick: onView,
-        },
-        {
-            key:     "delete",
-            onClick: onDelete,
-        },
-        {
-            key:     "history",
-            onClick: onHistory,
-        },
-    ], [onView, onDelete, onHistory]);
+export function useSignatoryEngineTableConfig({ companyId } = {}) {
+  const columns = useMemo(
+    () => [
+      makeEntityLinkColumn({
+        key: 'name',
+        label: 'Engine Name',
+        basePath: SIGNATORY_ENGINE_CONFIG.basePath,
+        companyId,
+        getLabel: (row) => row.name,
+        getSubText: (row) => row.location_name || 'All Locations',
+      }),
+      makeBadgeColumn({
+        key: 'task_type',
+        label: 'Task Type',
+        variant: 'primary',
+        align: 'start',
+      }),
+      makeTextColumn({
+        key: 'company_name',
+        label: 'Company',
+        weight: 'medium',
+      }),
+      makeDateColumn({
+        key: 'created_at',
+        label: 'Created',
+      }),
+    ],
+    [companyId]
+  );
 
-    return {
-        columns,
-        actions,
-    };
-};
+  return { columns };
+}
+
+export default useSignatoryEngineTableConfig;

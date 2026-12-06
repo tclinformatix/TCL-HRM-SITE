@@ -7,6 +7,7 @@ import { http } from '@/utils/httpClient';
  * @param {object} apiObject
  * @param {object} options
  * @param {string} options.basePath - Endpoint URL prefix
+ * @param {string} [options.utilsBasePath] - Optional utils endpoint URL prefix when utils live on a sibling route
  * @param {object} [options.client=http] - HTTP client instance (`http` for HRM, `erpHttp` for ERP)
  * @param {string} [options.updateMethod='patch'] - HTTP verb used by `apiObject.update`
  * @param {string[]} [options.methods] - Methods to verify ('get', 'getById', 'create', 'update', 'delete', 'getUtils')
@@ -15,6 +16,7 @@ export function testCrudApi(
   apiObject,
   {
     basePath,
+    utilsBasePath,
     client = http,
     updateMethod = 'patch',
     methods = ['get', 'getById', 'create', 'update'],
@@ -85,7 +87,7 @@ export function testCrudApi(
         const spy = vi.spyOn(client, 'get').mockResolvedValueOnce({ companies: [] });
         await apiObject.getUtils({ static: 'true' });
         expect(spy).toHaveBeenCalledWith(
-          expect.stringContaining(basePath),
+          expect.stringContaining(utilsBasePath || basePath),
           expect.objectContaining({ params: expect.objectContaining({ static: 'true' }) })
         );
       });

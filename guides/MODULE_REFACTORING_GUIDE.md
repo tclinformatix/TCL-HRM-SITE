@@ -135,9 +135,9 @@ This section indexes all foundational assets in the codebase. **Always check her
 
 ### 3.1 Features Registry (`src/config/featuresRegistry.js`)
 The central registry defining RBAC feature keys, routes, titles, and HRM/ERP domain groupings:
-* `FEATURE_KEYS`: Master dictionary of module identifiers (e.g. `FEATURE_KEYS.COMPANY_SALARY_APPRAISAL_SETTINGS`, `FEATURE_KEYS.MY_LEAVE_REQUESTS`, `FEATURE_KEYS.MY_ENCASHMENT_REQUESTS`, `FEATURE_KEYS.HR_ENCASHMENT`).
-* `defineModuleConfig(featureKey, overrides)`: Factory generating the unified configuration with inherited feature metadata.
-* `HRM_FEATURES` / `ERP_FEATURES`: Group definitions automatically tagging modules with `isHrm: true` or `isHrm: false`.
+* `FEATURE_KEYS`: Master dictionary of module identifiers (e.g. `FEATURE_KEYS.COMPANY_SALARY_APPRAISAL_SETTINGS`, `FEATURE_KEYS.MY_LEAVE_REQUESTS`, `FEATURE_KEYS.ERP_SIGNATORY_ENGINE`, `FEATURE_KEYS.ERP_SIGNATORY_LAYERS`).
+* `defineModuleConfig(featureKey, overrides)`: Factory generating the unified configuration with inherited feature metadata (re-exported from `@/core`).
+* `HRM_FEATURES` / `ERP_FEATURES`: Group definitions automatically tagging modules with `isHrm: true` or `isHrm: false`. `ERP_FEATURES` currently includes `erp-signatory-engine` and `erp-signatory-layers`.
 
 ### 3.2 Master Barrel Exports (`@/core`)
 All refactored code must import core elements exclusively from `@/core`:
@@ -152,18 +152,18 @@ All refactored code must import core elements exclusively from `@/core`:
 | **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter`, `useLastWorkingDay` |
 | **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `EmployeeCell`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton`, `UniversalSearchableDropdown`, `guideAnchor` |
 | **Utilities & Toast** | `http`, `erpHttp`, `createHttpClient`, `createCrudApi`, `normalizeParams`, `normalizeCompanies`, `normalizePaginatedResponse`, `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay`, `resolvePropertyPath` |
-| **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS`, `FEATURE_KEYS`, `FEATURES` |
+| **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS`, `FEATURE_KEYS`, `FEATURES`, `defineModuleConfig` |
 
 ### 3.3 Global Filter & Dropdown Registry (`src/core/config/dropdownRegistry.js`)
 Configures all standard filter controls (dropdowns and date pickers) across the ERP:
 * **Static lookups:** `status`, `year`, `fiscal_year`, `is_active`, `industry_type`, `resignation_reason`, `termination_type`, etc.
-* **Dynamic endpoints:** `company` (resolves `company_name || name || label` for both ERP and HRM), `employee`, `department`, `designation`, `mess_fooding`, `leave_policy`, plus per-call `MetadataBuilder` overrides (`apiKey`, `responseKey`, `searchParam`, `pageParam`, `valueKey`, `labelKey`, `companyParamKey`, `extraParams`) and System B `protocol: 'lookup'` + `lookupFn` support in `useDropdownSource` / `GlobalDropdown` / `RHFDropdown`.
+* **Dynamic endpoints:** `company` (resolves `company_name || name || label` for both ERP and HRM), `employee` (supports both HRM and ERP `EmployeeModelSnapshot`), `erp_signatory_content_type` (folds ERP Django ContentTypes and HRM workflows via composite `ct:<id>` / `tt:<id>:<taskTypeId>` keys), `department`, `designation`, `mess_fooding`, `leave_policy`, plus per-call `MetadataBuilder` overrides (`apiKey`, `responseKey`, `searchParam`, `pageParam`, `valueKey`, `labelKey`, `companyParamKey`, `extraParams`) and System B `protocol: 'lookup'` + `lookupFn` support in `useDropdownSource` / `GlobalDropdown` / `RHFDropdown`.
 * **Standard Date Filters (Globalized):** `start_date`, `end_date`, `date_from`, `date_to`, `from_date`, `to_date`, `bonus_date_from`, `bonus_date_to`. Declaratively adding these keys into `filterKeys` automatically renders `UniversalDatePicker` in `CrudFilterPanel` with cross-date constraints (`min`/`max`), company gating, and active filter badges without requiring manual `extraFilters` in `page.jsx`.
 * **Utility helpers:** `parseDropdownOptions(data)` (supports paginated `{ results }`, System B `{ data }`, and defensive 2D object-array unwrapping), `smartHumanizeLabel(str)`, `getDropdownConfig(type)`.
 
 ### 3.4 Dual-Backend HTTP Client & Bulk Routing (`src/utils/httpClient.js`, `src/components/bulk/bulkUploadApi.js`)
 * `createHttpClient(baseUrl)`: Factory exporting **`http`** (HRM `BaseURL` port 8000) and **`erpHttp`** (ERP `ERP_BASE_URL` port 4000) — both re-exported from `@/core` with `.get`, `.post`, `.put`, `.patch`, `.delete`, `.blob`, automatic silent JWT refresh (`authenticatedFetch`), and centralized error bubbling.
-* `createCrudApi(basePath, { client, service, companyParamKey, ... })`: Supports `{ client: erpHttp }` or `{ service: 'erp' }` and `companyParamKey` (`'company_id'`, `'company'`, `'company_uuid'`).
+* `createCrudApi(basePath, { client, service, companyParamKey, utilsUrl, ... })`: Supports `{ client: erpHttp }` or `{ service: 'erp' }`, `companyParamKey` (`'company_id'`, `'company'`, `'company_uuid'`), and `utilsUrl` for ERP modules whose `MetadataBuilder` utils endpoint lives on a sibling route (e.g. `/api/system-manager/signatory-utils/engine/`).
 * `ERP_PATH_PREFIXES` in `bulkUploadApi.js` routes all 17 ERP prefixes (including `/api/customer-management`, `/api/sales`, `/api/production`, `/api/asset-management`, `/api/system-manager`, `/api/supplier-management`) to `ERP_BASE_URL`.
 * `normalizeCompanies(res)` and `normalizePaginatedResponse(data)` in `src/core/utils/normalizeErpData.js` normalize HRM flat DRF and ERP nested `pagination` / System B `/lookups/companies/` envelopes across `useCrudList`, `useCrudTab`, and `useCompanySolver`.
 
@@ -172,7 +172,7 @@ Configures all standard filter controls (dropdowns and date pickers) across the 
 * `HEADER_ACTIONS`: `CREATE`, `BULK_UPLOAD`, `BULK_SUBMIT`, `EXPORT`, `EXCEL_EXPORT`, `MODEL_HISTORY`.
 * `LIST_ACTIONS`: `VIEW`, `EDIT`, `DELETE`, `HISTORY`, `CLONE`.
 * `DETAILS_ACTIONS`: `EDIT`, `DELETE`, `SUBMIT`, `FINALIZE`, `POST`, `RELEASE`, `RESUBMIT`, `CANCEL`, `APPROVE`, `REJECT`, `REVERSE`, `REOPEN`, `REVISE`, `ARCHIVE`, `HISTORY`.
-* **ERP Testing Kit (`src/__tests__/testKit/`):** `testCrudApi(api, { basePath, client, updateMethod, methods })` and `testReportHubConfig(config, reportApi, { isHrm, sampleSlug })`.
+* **ERP Testing Kit (`src/__tests__/testKit/`):** `testCrudApi(api, { basePath, utilsBasePath, client, updateMethod, methods })` and `testReportHubConfig(config, reportApi, { isHrm, sampleSlug })`.
 
 ---
 

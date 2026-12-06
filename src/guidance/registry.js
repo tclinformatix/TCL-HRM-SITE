@@ -133,6 +133,8 @@ export const GUIDE_LOADERS = {
   'employee-payroll-payment-collection-request/detail': () => import('./content/salary-advance/employee-payroll-payment-collection-request.detail.guide.js'),
   'emergency-advance-payout': () => import('./content/salary-advance/emergency-advance-payout.guide.js'),
   'emergency-advance-payout/detail': () => import('./content/salary-advance/emergency-advance-payout.detail.guide.js'),
+  'erp-signatory-engine': () => import('./content/erp-signatory/erp-signatory-engine.guide.js'),
+  'erp-signatory-engine/detail': () => import('./content/erp-signatory/erp-signatory-engine.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

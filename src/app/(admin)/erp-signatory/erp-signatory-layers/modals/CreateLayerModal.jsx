@@ -1,226 +1,125 @@
-'use client'
+'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react'
-import { Col, Form, Row, Spinner } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import { toggleEmployeeId } from '@/utils/employeeToggle'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { signatoryLayerApi } from '../utils/signatoryLayerApi'
+import React, { useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFTextInput,
+  RHFMultiSelectDropdown,
+  RHFSwitch,
+  AppBadge,
+  IconifyIcon,
+  zodResolver,
+  subAnchor,
+} from '@/core';
+import { signatoryLayerApi } from '../utils/signatoryLayerApi';
+import {
+  createLayerSchema,
+  LAYER_DEFAULT_VALUES,
+  buildLayerCreatePayload,
+} from '../config/form.config';
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
-const CreateLayerModal = ({
+export default function CreateLayerModal({
   show,
   onHide,
-  companyId,
-  selectedCompany,
-  selectedEngine,
-  formData,
-  onChange,
-  submitting,
   onSubmit,
-}) => {
-  const { name, layer_number, employee_ids } = formData
+  parentRecord,
+  headerRecord,
+  preselectedCompany,
+  initialHeader,
+  submitting = false,
+  guideId,
+}) {
+  const engine = parentRecord || headerRecord || null;
+  const resolvedEngineId = initialHeader ?? engine?.id ?? null;
+  const resolvedCompanyId =
+    preselectedCompany ??
+    engine?.company_id ??
+    (typeof engine?.company === 'object' ? engine?.company?.id : engine?.company) ??
+    null;
 
-  const effectiveCompanyId = companyId || selectedCompany?.id || ''
+  const form = useForm({
+    resolver: zodResolver(createLayerSchema),
+    defaultValues: LAYER_DEFAULT_VALUES,
+  });
 
-  const {
-    options,
-    hasMoreMap,
-    loading: loadingEmployees,
-    loadingMoreMap,
-    fetchers,
-    handleSearch,
-    handleLoadMore,
-  } = useDependencyDropdowns(signatoryLayerApi.getUtils, {
-    company: {
-      value: show ? effectiveCompanyId : '',
-      queryParamKey: 'company_id',
-    },
-    employee: {
-      dependsOn: 'company',
-      apiKey: 'employee',
-      responseKey: 'employees',
-      valueKey: 'employee_id',
-      searchParam: 'employee_search',
-      labelKey: (item) => item.employee_full_name || item.name || item.employee_id,
-    },
-  }, {
-    syncUrl: false,
-  })
-
-  const allEmployeesRef = useRef(new Map())
-
-  // Cache loaded employees to prevent losing metadata for selected items when search filter changes
   useEffect(() => {
-    const rawList = options.employee || []
-    if (Array.isArray(rawList)) {
-      rawList.forEach((emp) => {
-        const id = String(emp.value || emp.employee_id || emp.id || '')
-        if (id) {
-          allEmployeesRef.current.set(id, {
-            id,
-            name: emp.label || emp.employee_full_name || emp.name || id,
-            subtitle: emp.employee_designation?.title || emp.designation || '',
-          })
-        }
-      })
+    if (show) {
+      form.reset(LAYER_DEFAULT_VALUES);
     }
-  }, [options.employee])
+  }, [show, form]);
 
-  const formattedEmployees = useMemo(() => {
-    const rawList = options.employee || []
-    const list = []
-
-    if (Array.isArray(rawList)) {
-      rawList.forEach((emp) => {
-        list.push({
-          id: String(emp.value || emp.employee_id || emp.id || ''),
-          name: emp.label || emp.employee_full_name || emp.name || String(emp.value || emp.employee_id || emp.id || ''),
-          subtitle: emp.employee_designation?.title || emp.designation || '',
-        })
-      })
-    }
-
-    // Add selected items to list if they aren't in the current list
-    const listIds = new Set(list.map((item) => item.id))
-    employee_ids.forEach((empId) => {
-      const stringId = String(empId)
-      if (stringId && !listIds.has(stringId)) {
-        const cached = allEmployeesRef.current.get(stringId)
-        if (cached) {
-          list.push(cached)
-        } else {
-          list.push({
-            id: stringId,
-            name: stringId,
-            subtitle: '',
-          })
-        }
-      }
-    })
-
-    return list
-  }, [options.employee, employee_ids])
-
-  const toggleEmployee = (empId) => {
-    const updated = toggleEmployeeId(empId, employee_ids)
-    onChange({ employee_ids: updated })
-  }
-
-  const handleSelectAll = (ids, select) => {
-    const stringIds = ids.map(String)
-    const currentStringIds = employee_ids.map(String)
-    if (select) {
-      const newSelection = Array.from(new Set([...currentStringIds, ...stringIds]))
-      onChange({ employee_ids: newSelection })
-    } else {
-      const newSelection = currentStringIds.filter((id) => !stringIds.includes(id))
-      onChange({ employee_ids: newSelection })
-    }
-  }
-
-  const isValid = name?.trim() && layer_number && employee_ids.length > 0
-
-  const handleSubmit = (e) => {
-    if (e && typeof e.preventDefault === 'function') {
-      e.preventDefault()
-    }
-    onSubmit()
-  }
+  const handleValidSubmit = async (values) => {
+    const payload = buildLayerCreatePayload(values, resolvedEngineId);
+    await onSubmit?.(payload, form);
+  };
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
+      title="Add Signatory Layer"
       size="lg"
-      title="Create Signatory Layer"
-      onSubmit={handleSubmit}
-      submitLabel="Create Layer"
-      submitDisabled={!isValid || submitting}
+      form={form}
+      onSubmit={handleValidSubmit}
       submitting={submitting}
+      submitLabel="Create Layer"
+      guideId={guideId}
     >
-      <Row className="mb-3">
-        <Col md={6}>
-          <Form.Group>
-            <Form.Label>Company</Form.Label>
-            <Form.Control value={selectedCompany?.company_name || selectedCompany?.name || ''} disabled readOnly />
-          </Form.Group>
+      {engine && (
+        <div className="bg-light-subtle border rounded p-2 px-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div className="d-flex align-items-center gap-2 min-w-0">
+            <IconifyIcon icon="solar:shield-keyhole-broken" className="text-primary fs-18 flex-shrink-0" />
+            <div className="min-w-0">
+              <div className="fs-13 fw-semibold text-dark text-truncate">
+                {engine.name}
+              </div>
+              <div className="fs-11 text-muted">
+                Layer number is assigned automatically as the next step in the approval chain.
+              </div>
+            </div>
+          </div>
+          {engine.task_type && (
+            <AppBadge variant="primary" size="sm">
+              {engine.task_type}
+            </AppBadge>
+          )}
+        </div>
+      )}
+
+      <Row className="g-3">
+        <Col xs={12} {...subAnchor(guideId, 'field.name')}>
+          <RHFTextInput
+            name="name"
+            label="Layer Name"
+            placeholder="e.g., Department Head Review, Finance Approval"
+            required
+          />
         </Col>
-        <Col md={6}>
-          <Form.Group>
-            <Form.Label>Engine</Form.Label>
-            <Form.Control value={selectedEngine?.name || ''} disabled readOnly />
-          </Form.Group>
+
+        <Col xs={12} {...subAnchor(guideId, 'field.signatories')}>
+          <RHFMultiSelectDropdown
+            name="signatories"
+            type="employee"
+            utilsApi={signatoryLayerApi.getUtils}
+            companyId={resolvedCompanyId}
+            label="Assigned Signatories"
+            placeholder="Search and select employees..."
+            required
+            helperText="Any selected employee can act on behalf of this approval layer."
+          />
+        </Col>
+
+        <Col xs={12} {...subAnchor(guideId, 'field.can_override')}>
+          <RHFSwitch
+            name="can_override"
+            label="Allow Layer Override"
+            description="Permits signatories in this layer to override lower approval layers."
+            className="mb-0"
+          />
         </Col>
       </Row>
-
-      <Row>
-        <Col md={8}>
-          <Form.Group className="mb-3">
-            <Form.Label>
-              Layer Name <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              value={name}
-              onChange={(e) => onChange({ name: e.target.value })}
-              placeholder="e.g. Voucher Signatory Layer 1"
-              disabled={submitting}
-              required
-            />
-          </Form.Group>
-        </Col>
-        <Col md={4}>
-          <Form.Group className="mb-3">
-            <Form.Label>
-              Layer Number <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              type="number"
-              value={layer_number}
-              disabled
-              readOnly
-              required
-            />
-            <Form.Text className="text-muted">Layer 1 approves first.</Form.Text>
-          </Form.Group>
-        </Col>
-      </Row>
-
-      <Row className="mb-3">
-        <Col md={12}>
-          <Form.Group>
-            <Form.Check
-              type="checkbox"
-              id="can-override"
-              label="Can Override"
-              checked={formData.can_override}
-              onChange={(e) => onChange({ can_override: e.target.checked })}
-              disabled={submitting}
-            />
-          </Form.Group>
-        </Col>
-      </Row>
-
-      <SearchableCheckboxList
-        label="Signatories"
-        required
-        items={formattedEmployees}
-        selectedIds={employee_ids.map(String)}
-        onToggle={toggleEmployee}
-        onSelectAll={handleSelectAll}
-        onSearchChange={(val) => handleSearch('employee', val)}
-        placeholder="Search by name or ID…"
-        disabled={submitting}
-        maxHeight="240px"
-        hasMore={Boolean(hasMoreMap.employee)}
-        onLoadMore={() => handleLoadMore('employee')}
-        loadMoreLoading={loadingMoreMap.employee}
-        loading={loadingEmployees}
-      />
-    </AppModal>
-  )
+    </CrudModal>
+  );
 }
-
-export default CreateLayerModal
