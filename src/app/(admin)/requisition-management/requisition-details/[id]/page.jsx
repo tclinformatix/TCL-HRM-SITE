@@ -2,24 +2,27 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Col, Form, Modal, Row, Badge } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import LoadingComponent from '@/components/ui/LoadingComponent'
+import {
+  ModuleGuard,
+  PageTitle,
+  AppButton,
+  DetailsPageHeader,
+  DetailsCard,
+  DetailsField,
+  UniversalSearchableDropdown,
+  useModal,
+  useFeaturePermissions,
+  showToast,
+  formatAmount,
+  guideAnchor,
+} from '@/core'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { useModal } from '@/hooks/useModalView'
 import useTimedState from '@/hooks/useTimedState'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
-
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import { STATUS_COLORS, PRIORITY_COLORS, fmtDate, fmt } from '../../requisition-list/utils/helper'
+import { REQUISITION_LIST_CONFIG } from '../../requisition-list/config/module.config'
+import { PRIORITY_COLORS, fmtDate, fmt } from '../../requisition-list/utils/helper'
 
 import LineItemsSection from './components/LineItemsSection'
 import EditRequisitionModal from './modals/EditRequisitionModal'
@@ -54,17 +57,14 @@ const RequisitionDetailsPage = () => {
   // requisition feature, so they were permanently ungrantable. Submitting is guarded by
   // `('requisition-list', 'update')` on the server (`submit_requisition`), so it keys off
   // update rather than a `submit` action that does not exist.
-  const { loading: reqPermissionsLoading, can: canRequisition } = useModulePermissions('requisition-list', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model',
-    'export',
-    'submit'
-  ])
-  const { loading: raisePermissionsLoading, can: canRaise } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
+  const { loading: reqPermissionsLoading, can: canRequisition } = useFeaturePermissions(
+    REQUISITION_LIST_CONFIG,
+    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'submit']
+  )
+  const { loading: raisePermissionsLoading, can: canRaise } = useFeaturePermissions(
+    'raised-requisitions-for-purchase',
+    ['create']
+  )
 
   const permissionsLoading = reqPermissionsLoading || raisePermissionsLoading
 
@@ -453,26 +453,19 @@ const RequisitionDetailsPage = () => {
 
   const fetchQuantityAdjustments = useCallback(() => detailsApi.getQuantityAdjustments(id), [id])
 
-  // ── Loading gate ───────────────────────────────────────────────────────
-  if (permissionsLoading || loadingDetail) {
-    return (
-      <LoadingComponent
-        subName="Requisition Management"
-        title="Requisition Details"
-        message={permissionsLoading ? 'Checking permissions…' : 'Loading requisition…'}
-      />
-    )
-  }
-
   // ── Render ─────────────────────────────────────────────────────────────
   return (
-    <PageAccessGuard featureName="requisition-list" requiredAction="view">
+    <ModuleGuard
+      config={REQUISITION_LIST_CONFIG}
+      can={canRequisition}
+      loading={permissionsLoading || loadingDetail}
+    >
       <>
-        <PageTitle title="Requisition Details" />
+        <PageTitle title="Requisition Details" subName="Requisition Management" />
 
         {requisition && (
           <Row className="gy-3">
-            <Col xs={12}>
+            <Col xs={12} {...guideAnchor('requisition-list/detail.header')}>
               <DetailsPageHeader
                 record={{
                   ...requisition,
@@ -508,7 +501,7 @@ const RequisitionDetailsPage = () => {
               />
             </Col>
 
-            <Col xs={12}>
+            <Col xs={12} {...guideAnchor('requisition-list/detail.overview')}>
               <DetailsCard title="Overview" titleTrailing={
                 <span className="d-flex align-items-center gap-3">
                   {/* Derived from the line fulfilment axes — distinct from requisition_status,
@@ -689,7 +682,7 @@ const RequisitionDetailsPage = () => {
               </DetailsCard>
             </Col>
 
-            <Col xs={12}>
+            <Col xs={12} {...guideAnchor('requisition-list/detail.items')}>
               <LineItemsSection
                 requisition={requisition}
                 lineItems={filteredLineItems}
@@ -746,7 +739,7 @@ const RequisitionDetailsPage = () => {
             </Col>
 
             {/* Procurement trail — purchase orders raised against this requisition */}
-            <Col xs={12}>
+            <Col xs={12} {...guideAnchor('requisition-list/detail.trails')}>
               <RequisitionPurchaseOrderPanel
                 fetchFn={detailsApi.getPurchaseOrders}
                 recordId={requisition?.id}
@@ -789,6 +782,7 @@ const RequisitionDetailsPage = () => {
           requisition={requisition}
           submitting={submitting}
           error={modalError}
+          guideId="requisition-list/detail.edit"
         />
 
         {/* ── Add Line Item ────────────────────────────────────────────── */}
@@ -953,7 +947,7 @@ const RequisitionDetailsPage = () => {
           error={raiseForPoError}
         />
       </>
-    </PageAccessGuard>
+    </ModuleGuard>
   )
 }
 

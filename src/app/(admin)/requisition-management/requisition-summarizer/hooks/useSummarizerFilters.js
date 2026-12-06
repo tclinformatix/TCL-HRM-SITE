@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import { showToast } from '@/utils/toast'
+import { showToast, normalizeCompanies } from '@/core'
 import { summarizerApi } from '../utils/summarizerApi'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -49,8 +49,8 @@ const useSummarizerFilters = () => {
     const fetchCompanies = async () => {
       setLoadingCompanies(true)
       try {
-        const data = await summarizerApi.getSummaryHeaderUtils()
-        const companyList = data.companies || []
+        const data = await summarizerApi.getSummaryHeaderUtils({ static: 'true' })
+        const companyList = normalizeCompanies(data)
         setCompanies(companyList)
 
         const requested = searchParams.get('company')

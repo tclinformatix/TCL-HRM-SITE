@@ -6,8 +6,6 @@ import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
 import { formatAmount } from '@/utils/numberFormatter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -19,32 +17,10 @@ import { detailsApi } from '../utils/detailsApi'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
-const API_BASE = ERP_BASE_URL
-
 // Shared donut palette (kept in sync with the PDF report palette).
 const CHART_PALETTE = ['#4E79A7', '#59A14F', '#E15759', '#F28E2B', '#B07AA1', '#76B7B2', '#EDC948', '#9C755F', '#FF9DA7']
 
-const getHeaders = () => ({
-  Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-  'Content-Type': 'application/json',
-})
-
-const handleResponse = async (res) => {
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || body.detail || 'API request failed')
-  }
-  return res.json()
-}
-
-const fetchByParams = (params = {}) => {
-  const qs = new URLSearchParams()
-  Object.entries(params).forEach(([k, v]) => { if (v != null && v !== '') qs.set(k, String(v)) })
-  return fetch(
-    `${API_BASE}/api/requisition-management/requisition-management-utils/fetch-by-params/?${qs}`,
-    { headers: getHeaders() },
-  ).then(handleResponse)
-}
+const fetchByParams = (params = {}) => detailsApi.fetchByParams(params)
 
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalData: 0 }
 const EMPTY_SUMMARY = {

@@ -16,6 +16,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import CreateLineItemModal from '../modals/CreateLineItemModal'
 import ExportStudioModal from '../modals/ExportStudioModal'
 import { summarizerApi, SUMMARIZER_ANALYTICS_ENDPOINT } from '../utils/summarizerApi'
+import { unwrapMetadataPage } from '../../requisition-list/utils/requisitionApi'
 import { formatTaka } from '../utils/formatters'
 import { useDailySiteTableConfig } from '../hooks/useDailySiteTableConfig'
 import BulkDeleteBar from './BulkDeleteBar'
@@ -162,13 +163,17 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     )
   }
 
-  // Load lookup options for filters
+  // Load lookup options for filters via MetadataBuilder flags
   const loadFiltersData = useCallback(async () => {
     if (!companyId) return
     try {
-      const data = await summarizerApi.getLineItemUtils(companyId)
-      setLocalProjects(data.projects || [])
-      setHeaderTypeChoices(data.header_type || {})
+      const data = await summarizerApi.getLineItemUtils({
+        company_id: companyId,
+        static: 'true',
+        projects: 'true',
+      })
+      setLocalProjects(unwrapMetadataPage(data?.projects))
+      setHeaderTypeChoices(data?.header_type || {})
     } catch (err) {
       console.error('Failed to load filter choices:', err)
     }

@@ -304,6 +304,7 @@ export const BOOK = {
         'vendors',
         'terms-and-conditions',
         'requisition-list',
+        'requisition-list/detail',
         'daily-site-requisitions',
         'requisition-summarizer',
         'approved-requisitions',

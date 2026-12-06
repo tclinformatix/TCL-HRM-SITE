@@ -4,6 +4,7 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { summarizerApi } from '../utils/summarizerApi'
+import { unwrapMetadataPage } from '../../requisition-list/utils/requisitionApi'
 
 const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoices }) => {
   const [projects, setProjects] = useState([])
@@ -70,8 +71,13 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
       setLoadingLines(true)
       setError('')
       try {
-        const data = await summarizerApi.getLineItemUtils(companyId, selectedProject, selectedRequisition)
-        const lines = data.requisition_lines || []
+        const data = await summarizerApi.getLineItemUtils({
+          company_id: companyId,
+          project_code: selectedProject,
+          requisition_id: selectedRequisition,
+          requisition_lines: 'true',
+        })
+        const lines = data?.requisition_lines || []
         setRequisitionLines(lines)
         const match = lines.find((line) => String(line.id) === String(selectedLine))
         setLineAmount(match ? String(match.amount ?? '') : '')
@@ -105,8 +111,11 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
     setLoadingProjects(true)
     setError('')
     try {
-      const data = await summarizerApi.getLineItemUtils(companyId)
-      setProjects(data.projects || [])
+      const data = await summarizerApi.getLineItemUtils({
+        company_id: companyId,
+        projects: 'true',
+      })
+      setProjects(unwrapMetadataPage(data?.projects))
     } catch (err) {
       setError(err.message || 'Failed to load projects list')
     } finally {
@@ -118,8 +127,12 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
     setLoadingRequisitions(true)
     setError('')
     try {
-      const data = await summarizerApi.getLineItemUtils(companyId, projectCode)
-      setRequisitions(data.requisitions || [])
+      const data = await summarizerApi.getLineItemUtils({
+        company_id: companyId,
+        project_code: projectCode,
+        requisitions: 'true',
+      })
+      setRequisitions(unwrapMetadataPage(data?.requisitions))
     } catch (err) {
       setError(err.message || 'Failed to load requisitions for this project')
     } finally {
@@ -131,8 +144,13 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
     setLoadingLines(true)
     setError('')
     try {
-      const data = await summarizerApi.getLineItemUtils(companyId, selectedProject, reqId)
-      setRequisitionLines(data.requisition_lines || [])
+      const data = await summarizerApi.getLineItemUtils({
+        company_id: companyId,
+        project_code: selectedProject,
+        requisition_id: reqId,
+        requisition_lines: 'true',
+      })
+      setRequisitionLines(data?.requisition_lines || [])
     } catch (err) {
       setError(err.message || 'Failed to load requisition line items')
     } finally {

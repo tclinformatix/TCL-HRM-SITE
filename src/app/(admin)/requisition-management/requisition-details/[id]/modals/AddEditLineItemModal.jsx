@@ -5,6 +5,7 @@ import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { detailsApi } from '../utils/detailsApi'
+import { unwrapMetadataPage } from '../../../requisition-list/utils/requisitionApi'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 // Line-item type now encodes ONLY budget linkage:
@@ -106,12 +107,22 @@ const AddEditLineItemModal = ({
 
     let cancelled = false
     setLoadingBase(true)
-    detailsApi.getManagementUtils(companyId, null, requisition?.project_code)
-      .then((utilsData) => {
+    const utilsParams = {
+      company_id: companyId,
+      unit: 'true',
+      ...(requisition?.project_code
+        ? { project_code: requisition.project_code, project_works: 'true' }
+        : {}),
+    }
+    Promise.all([
+      detailsApi.getItemTypes().catch(() => []),
+      companyId ? detailsApi.getUtils(utilsParams).catch(() => ({})) : Promise.resolve({}),
+    ])
+      .then(([typesRes, utilsData]) => {
         if (cancelled) return
-        setItemTypes(utilsData.requisition_item_types || [])
-        setProjectWorks(utilsData.project_works || [])
-        setUoms(utilsData.unit || utilsData.uoms || [])
+        setItemTypes(Array.isArray(typesRes) ? typesRes : [])
+        setProjectWorks(unwrapMetadataPage(utilsData?.project_works))
+        setUoms(unwrapMetadataPage(utilsData?.unit || utilsData?.uoms))
       })
       .catch(() => { })
       .finally(() => {

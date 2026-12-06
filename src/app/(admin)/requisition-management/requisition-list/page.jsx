@@ -1,323 +1,181 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import { useRouter } from 'next/navigation'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import { useModal } from '@/hooks/useModalView'
-import { useModulePermissions } from '@/hooks/useModulePermissions'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
+import React, { useState, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  CrudListPage,
+  AnalyticsButton,
+  useCrudList,
+  useModal,
+  useFeaturePermissions,
+  showToast,
+  applyServerErrors,
+} from '@/core';
+import { REQUISITION_LIST_CONFIG } from './config/module.config';
+import { requisitionApi } from './utils/requisitionApi';
+import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig';
+import CreateRequisitionModal from './modals/CreateRequisitionModal';
+import ApprovedRequisitionStats from '../approved-requisitions/components/ApprovedRequisitionStats';
+import RaiseForPoModal from '../approved-requisitions/modals/RaiseForPoModal';
+import { raisedRequisitionApi } from '../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi';
 
-import RequisitionFilters from './components/RequisitionFilters'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import CreateRequisitionModal from './modals/CreateRequisitionModal'
-import ApprovedRequisitionStats from '../approved-requisitions/components/ApprovedRequisitionStats'
-import AnalyticsButton from '@/components/ui/AnalyticsButton'
-import { requisitionApi } from './utils/requisitionApi'
-import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig'
-import RaiseForPoModal from '../approved-requisitions/modals/RaiseForPoModal'
-import { raisedRequisitionApi } from '../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
+export default function RequisitionListPage() {
+  const router = useRouter();
+  const crud = useCrudList(REQUISITION_LIST_CONFIG, requisitionApi);
+  const { can: raisePermissions } = useFeaturePermissions('raised-requisitions-for-purchase', ['create']);
 
-const FEATURE_NAME = 'requisition-list'
+  const [showStats, setShowStats] = useState(false);
+  const raiseForPoModal = useModal();
+  const [selectedRecord, setSelectedRecord] = useState(null);
+  const [raisingForPo, setRaisingForPo] = useState(false);
+  const [raiseForPoError, setRaiseForPoError] = useState('');
 
-const RequisitionListPage = () => {
-  const router = useRouter()
+  const { columns } = useRequisitionTableConfig();
 
-  // 1. Permissions
-  // Only the actions the ERP decorators declare for this feature. `approve` and `reject`
-  // were asked for here and no requisition endpoint is guarded by either, so they could
-  // never be granted to anybody and always read as false.
-  const { loading: permissionsLoading, can: reqPermissions } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export'
-  ])
-  const { loading: raisePermLoading, can: raisePermissions } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
-
-  // 2. Utils Loader
-  const [company, setCompany] = useState('')
-  const [showStats, setShowStats] = useState(false)
-
-  const fetchRequisitionUtils = useCallback(async (companyId) => {
-    const response = await requisitionApi.getManagementUtils(companyId)
-    return response
-  }, [])
-
-  const {
-    initLoading,
-    companies = [],
-    requisition_status: rawStatuses = {},
-    requisition_priority: rawPriorities = {},
-    projects = [],
-    employees = [],
-  } = useModuleUtils(
-    fetchRequisitionUtils,
-    {
-      companies: [],
-      requisition_status: {},
-      requisition_priority: {},
-      projects: { default: [], deps: [company] },
-      employees: { default: [], deps: [company] },
+  const handleOpenDetails = useCallback(
+    (row) => {
+      if (row?.id) {
+        router.push(`/requisition-management/requisition-details/${row.id}`);
+      }
     },
-    {
-      companyId: company,
-      setCompanyId: setCompany,
-      urlKey: 'company',
-      errorMessage: 'Failed to load requisition options',
-    }
-  )
-
-  // Dropdown option mapping
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-  const statusOptions = useOpt(rawStatuses)
-  const priorityOptions = useOpt(rawPriorities)
-  const projectOptions = useOpt(projects, 'project_code', (p) => p.project_name || p.project_code)
-  const creatorOptions = useOpt(employees, (e) => String(e.employee_id), (e) => `${e.employee_full_name} (${e.employee_id})`)
-
-  // 3. Filters setup
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-    handleFilterChange,
-    handleClearFilters,
-    handleCompanyChange,
-  } = useModuleFilters({
-    selectedCompany: company,
-    setSelectedCompany: setCompany,
-    filterKeys: ['project', 'status', 'priority', 'created_by', 'date_from', 'date_to'],
-    defaultPageSize: 20,
-  })
-
-  // 4. Fetch Paginated List
-  const fetchRequisitionsList = useCallback(async (companyId, size, pageNum, filters) => {
-    return requisitionApi.getAll({
-      company: companyId,
-      page_size: size,
-      page: pageNum,
-      project: filters?.project || undefined,
-      status: filters?.status || undefined,
-      priority: filters?.priority || undefined,
-      created_by: filters?.created_by || undefined,
-      date_from: filters?.date_from || undefined,
-      date_to: filters?.date_to || undefined,
-      search: filters?.search || undefined,
-    })
-  }, [])
-
-  const [statistics, setStatistics] = useState(null)
-
-  const {
-    dataList: requisitions,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    setApiError,
-    fetchList: fetchRequisitions,
-  } = useFetchList(fetchRequisitionsList, {
-    errorMessage: 'Failed to fetch requisitions.',
-    mapData: (data) => {
-      setStatistics(data?.statistics || null)
-      return data?.results || []
-    }
-  })
-
-  useEffect(() => {
-    if (company && !initLoading) {
-      fetchRequisitions(company, pageNo, pageSize, activeFilters)
-    }
-  }, [company, pageNo, pageSize, activeFilters, fetchRequisitions, initLoading])
-
-  // Modals & Record actions
-  const createModal = useModal()
-  const raiseForPoModal = useModal()
-  const [raisingForPo, setRaisingForPo] = useState(false)
-  const [raiseForPoError, setRaiseForPoError] = useState('')
-  const [selectedRecord, setSelectedRecord] = useState(null)
-
-  const recordActions = useRecordActions({
-    modelName: 'Requisition',
-    basePath: '/requisition-management/requisition-list',
-    selectedCompany: company,
-    deleteApiFn: requisitionApi.delete,
-    historyApiFn: requisitionApi.getHistory,
-    modelHistoryApiFn: requisitionApi.getHistory,
-    recordLabel: (row) => row?.requisition_no || 'Requisition',
-    onDeleteSuccess: () => {
-      fetchRequisitions(company, pageNo, pageSize, activeFilters)
-    },
-  })
+    [router]
+  );
 
   const handleRaiseForPoClick = useCallback(
     (row) => {
-      setSelectedRecord(row)
-      setRaiseForPoError('')
-      raiseForPoModal.show()
+      setSelectedRecord(row);
+      setRaiseForPoError('');
+      raiseForPoModal.show();
     },
     [raiseForPoModal]
-  )
+  );
 
   const handleRaiseForPoSubmit = useCallback(
     async (payload) => {
-      setRaisingForPo(true)
-      setRaiseForPoError('')
+      setRaisingForPo(true);
+      setRaiseForPoError('');
       try {
-        const result = await raisedRequisitionApi.create(payload)
-        raiseForPoModal.hide()
-        setSelectedRecord(null)
-        showToast('Successfully raised requisition for Purchase Order.', 'success')
+        const result = await raisedRequisitionApi.create(payload);
+        raiseForPoModal.hide();
+        setSelectedRecord(null);
+        showToast('Successfully raised requisition for Purchase Order.', 'success');
         if (result?.id) {
-          router.push(`/procurement-management/raised-requisitions-for-purchase/${result.id}?company_id=${company}&from=requisition-list`)
+          router.push(
+            `/procurement-management/raised-requisitions-for-purchase/${result.id}?company_id=${crud.company}&from=requisition-list`
+          );
         } else {
-          fetchRequisitions(company, pageNo, pageSize, activeFilters)
+          crud.refetch();
         }
       } catch (err) {
-        setRaiseForPoError(err.message || 'Failed to raise requisition for Purchase Order.')
+        setRaiseForPoError(err.message || 'Failed to raise requisition for Purchase Order.');
       } finally {
-        setRaisingForPo(false)
+        setRaisingForPo(false);
       }
     },
-    [pageNo, pageSize, activeFilters, fetchRequisitions, raiseForPoModal, router, company]
-  )
+    [crud, raiseForPoModal, router]
+  );
 
-  const can = useMemo(
-    () => ({
-      view: reqPermissions.view,
-      delete: reqPermissions.delete,
-      auditView: reqPermissions.auditView,
-      raiseForPo: raisePermissions.create,
-    }),
-    [reqPermissions, raisePermissions]
-  )
-
-  const { columns, actions } = useRequisitionTableConfig({
-    onView: (row) => {
-      router.push(`/requisition-management/requisition-details/${row.id}`)
+  const handleCreateSubmit = useCallback(
+    async (payload, { createModal, form }) => {
+      try {
+        const created = await requisitionApi.create(payload);
+        showToast('Requisition created successfully.', 'success');
+        createModal.hide();
+        const newId = created?.id || created?.requisition?.id;
+        if (newId) {
+          router.push(`/requisition-management/requisition-details/${newId}`);
+        } else {
+          crud.refetch();
+        }
+      } catch (err) {
+        const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+        if (!mapped) {
+          showToast(err?.message || 'Failed to create requisition.', 'danger');
+        }
+      }
     },
-    onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
-    onRaiseForPo: handleRaiseForPoClick,
-  })
+    [crud, router]
+  );
 
-  const handleRowClick = useCallback((row) => {
-    router.push(`/requisition-management/requisition-details/${row.id}`)
-  }, [router])
+  const mergedCan = useMemo(
+    () => ({
+      ...crud.can,
+      raiseForPo: Boolean(raisePermissions?.create),
+    }),
+    [crud.can, raisePermissions?.create]
+  );
+
+  const rowActions = useMemo(
+    () => [
+      { key: 'view', onClick: handleOpenDetails },
+      {
+        key: 'raiseForPo',
+        disabled: (r) => r?.can_raise_for_po?.can === false,
+        title: (r) =>
+          r?.can_raise_for_po?.can === false ? r.can_raise_for_po?.reason : 'Raise for PO',
+        onClick: handleRaiseForPoClick,
+      },
+      {
+        key: 'delete',
+        visibleWhen: (r) => r?.requisition_status === 'DRAFT',
+        onClick: crud.onDelete,
+      },
+      { key: 'history', onClick: crud.onRowHistory },
+    ],
+    [handleOpenDetails, handleRaiseForPoClick, crud.onDelete, crud.onRowHistory]
+  );
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || raisePermLoading || initLoading}
-        subName="Requisition Management"
-        title="Requisition List"
-      >
-        <PageTitle title="Requisition List" />
+    <>
+      <CrudListPage
+        config={REQUISITION_LIST_CONFIG}
+        crud={crud}
+        columns={columns}
+        actions={rowActions}
+        tableTitle="All Requisitions"
+        titleIcon="solar:clipboard-list-broken"
+        onRowClick={handleOpenDetails}
+        onView={handleOpenDetails}
+        CreateModal={CreateRequisitionModal}
+        onCreateSubmit={handleCreateSubmit}
+        tableProps={{
+          can: mergedCan,
+          searchPlaceholder: REQUISITION_LIST_CONFIG.searchPlaceholder,
+          getRowUrl: (row) =>
+            row?.id ? `/requisition-management/requisition-details/${row.id}` : null,
+        }}
+        preActions={
+          <AnalyticsButton
+            show={showStats}
+            onClick={() => setShowStats((prev) => !prev)}
+          />
+        }
+        beforeTable={
+          <ApprovedRequisitionStats
+            stats={crud.rawData?.statistics || null}
+            isApprovedOnly={false}
+            isOpen={showStats}
+            onClose={() => setShowStats(false)}
+            onProjectClick={(code) => crud.handleFilterChange('project', code)}
+            onStatusClick={(code) => crud.handleFilterChange('status', code)}
+            onPriorityClick={(code) => crud.handleFilterChange('priority', code)}
+          />
+        }
+      />
 
-        <Row>
-          <Col xl={12}>
-            <RequisitionFilters
-              filters={activeFilters}
-              onFilterChange={handleFilterChange}
-              onClearFilters={handleClearFilters}
-              projectOptions={projectOptions}
-              creatorOptions={creatorOptions}
-              canAuditViewModel={reqPermissions.auditViewModel}
-              onOpenHistory={recordActions.modelHistoryModal.show}
-              companyOptions={companyOptions}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              statusOptions={statusOptions}
-              priorityOptions={priorityOptions}
-              canCreate={reqPermissions.create}
-              onCreateRequisition={createModal.show}
-              preActions={
-                <AnalyticsButton
-                  show={showStats}
-                  onClick={() => setShowStats((prev) => !prev)}
-                />
-              }
-            />
-
-            {/* ── Requisition Analytics Summary ─────────────────── */}
-            <ApprovedRequisitionStats
-              stats={statistics}
-              isApprovedOnly={false}
-              isOpen={showStats}
-              onClose={() => setShowStats(false)}
-              onProjectClick={(projectCode) => handleFilterChange('project', projectCode)}
-              onStatusClick={(statusCode) => handleFilterChange('status', statusCode)}
-              onPriorityClick={(priorityCode) => handleFilterChange('priority', priorityCode)}
-            />
-
-            <div className="mb-3 border rounded p-2 bg-light d-flex align-items-center">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-2 text-muted fs-18" />
-              <small className="text-muted">
-                Click on a row to view full requisition details and line items. Use the filters to narrow by project, status, priority, creator, or
-                date range. Search by requisition number or description.
-              </small>
-            </div>
-
-            <SmartTableSection
-              title="All Requisitions"
-              titleIcon="solar:clipboard-list-broken"
-              company={company}
-              data={requisitions}
-              columns={columns}
-              actions={actions}
-              can={can}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchPlaceholder="Search by Requisition No, Description, Project Code…"
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              onPageChange={(p) => patchUrl({ page: String(p) })}
-              pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-              onRowClick={handleRowClick}
-              emptyText="No requisitions found."
-              selectCompanyText="Select a company to view requisitions."
-            />
-          </Col>
-        </Row>
-
-        <CreateRequisitionModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          companyId={company}
-          onCreated={(id) => {
-            createModal.hide()
-            router.push(`/requisition-management/requisition-details/${id}`)
-          }}
-        />
-
-        <RaiseForPoModal
-          show={raiseForPoModal.open}
-          onHide={() => {
-            raiseForPoModal.hide()
-            setSelectedRecord(null)
-            setRaiseForPoError('')
-          }}
-          onSave={handleRaiseForPoSubmit}
-          requisition={selectedRecord}
-          companyId={company}
-          submitting={raisingForPo}
-          error={raiseForPoError}
-        />
-
-        <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+      <RaiseForPoModal
+        show={raiseForPoModal.open}
+        onHide={() => {
+          raiseForPoModal.hide();
+          setSelectedRecord(null);
+          setRaiseForPoError('');
+        }}
+        onSave={handleRaiseForPoSubmit}
+        requisition={selectedRecord}
+        companyId={crud.company}
+        submitting={raisingForPo}
+        error={raiseForPoError}
+      />
+    </>
+  );
 }
-
-export default RequisitionListPage

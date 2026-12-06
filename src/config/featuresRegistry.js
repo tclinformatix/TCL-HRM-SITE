@@ -148,6 +148,13 @@ export const FEATURE_KEYS = {
   PRODUCTION_REPORTS: 'production-reports',
   ACCOUNTING_REPORTS: 'accounting-reports',
   INVENTORY_REPORTS: 'inventory-reports',
+
+  // ─── Requisition Management Group (ERP) ─────────────────────────────────────
+  REQUISITION_LIST: 'requisition-list',
+  APPROVED_REQUISITIONS: 'approved-requisitions',
+  DAILY_SITE_REQUISITIONS: 'daily-site-requisitions',
+  REQUISITION_SUMMARIZER: 'requisition-summarizer',
+  TOP_SHEET: 'top-sheet',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -1426,6 +1433,58 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     icon: 'solar:box-minimalistic-broken',
     keywords: ['inventory reports', 'stock ledger', 'stock valuation', 'warehouse report', 'abc analysis', 'stock ageing'],
     actions: ['view', 'export'],
+  },
+
+  // ─── Requisition Management Group
+  [FEATURE_KEYS.REQUISITION_LIST]: {
+    key: FEATURE_KEYS.REQUISITION_LIST,
+    label: 'Requisition List',
+    url: '/requisition-management/requisition-list',
+    category: 'Requisition Management',
+    parentKey: 'requisition-management',
+    icon: 'solar:clipboard-list-broken',
+    keywords: ['requisition', 'requisition list', 'material request', 'site requisition', 'indent'],
+    actions: ['view', 'create', 'update', 'delete', 'submit', 'audit-view', 'audit-view-model', 'export'],
+  },
+  [FEATURE_KEYS.APPROVED_REQUISITIONS]: {
+    key: FEATURE_KEYS.APPROVED_REQUISITIONS,
+    label: 'Approved Requisitions',
+    url: '/requisition-management/approved-requisitions',
+    category: 'Requisition Management',
+    parentKey: 'requisition-management',
+    icon: 'solar:clipboard-check-broken',
+    keywords: ['approved requisitions', 'raise for po', 'purchase order requisition', 'ready for procurement'],
+    actions: ['view'],
+  },
+  [FEATURE_KEYS.DAILY_SITE_REQUISITIONS]: {
+    key: FEATURE_KEYS.DAILY_SITE_REQUISITIONS,
+    label: 'Daily Site Requisitions',
+    url: '/requisition-management/daily-site-requisitions',
+    category: 'Requisition Management',
+    parentKey: 'requisition-management',
+    icon: 'solar:buildings-bold-duotone',
+    keywords: ['daily site requisitions', 'site summary lines', 'daily demand', 'diesel', 'fooding'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel_export'],
+  },
+  [FEATURE_KEYS.REQUISITION_SUMMARIZER]: {
+    key: FEATURE_KEYS.REQUISITION_SUMMARIZER,
+    label: 'Requisition Summarizer',
+    url: '/requisition-management/requisition-summarizer',
+    category: 'Requisition Management',
+    parentKey: 'requisition-management',
+    icon: 'solar:magic-stick-3-bold-duotone',
+    keywords: ['requisition summarizer', 'top sheet', 'daily summary', 'ai summary'],
+    actions: ['view'],
+  },
+  [FEATURE_KEYS.TOP_SHEET]: {
+    key: FEATURE_KEYS.TOP_SHEET,
+    label: 'Top Sheet',
+    url: '/requisition-management/top-sheet',
+    category: 'Requisition Management',
+    parentKey: 'requisition-management',
+    icon: 'solar:document-text-broken',
+    keywords: ['top sheet', 'daily top sheet', 'summary header', 'requisition summarizer'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel_export'],
   },
 });
 

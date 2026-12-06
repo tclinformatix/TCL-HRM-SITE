@@ -956,6 +956,70 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Task Type...',
     filterPlaceholder: 'All Task Types',
   },
+
+  // ─── ERP Requisition Management Lookups ──────────────────────────────────────
+  erp_requisition_project: {
+    apiKey: 'projects',
+    responseKey: 'projects',
+    queryParamKey: 'project',
+    searchParam: 'projects_search',
+    pageParam: 'projects_page',
+    requiresCompany: true,
+    humanize: false,
+    valueKey: 'project_code',
+    labelKey: (p) =>
+      p?.project_name
+        ? p.short_name
+          ? `${p.project_name} (${p.short_name})`
+          : p.project_name
+        : p?.project_code || '',
+    label: 'Project',
+    placeholder: 'Select Project...',
+    filterPlaceholder: 'All Projects',
+  },
+  erp_requisition_status: {
+    isStatic: true,
+    responseKey: 'requisition_status',
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'Select Status...',
+    filterPlaceholder: 'All Statuses',
+  },
+  erp_requisition_priority: {
+    isStatic: true,
+    responseKey: 'requisition_priority',
+    queryParamKey: 'priority',
+    label: 'Priority',
+    placeholder: 'Select Priority...',
+    filterPlaceholder: 'All Priorities',
+  },
+  erp_requisition_creator: {
+    apiKey: 'employees',
+    responseKey: 'employees',
+    queryParamKey: 'created_by',
+    searchParam: 'employees_search',
+    pageParam: 'employees_page',
+    requiresCompany: true,
+    humanize: false,
+    valueKey: 'employee_id',
+    labelKey: (e) =>
+      e?.employee_full_name
+        ? `${e.employee_full_name} (${e.employee_id})`
+        : e?.employee_id || '',
+    label: 'Created By',
+    placeholder: 'Select Creator...',
+    filterPlaceholder: 'All Creators',
+  },
+  erp_raised_for_po: {
+    options: [
+      { value: 'true', label: 'PO Raised' },
+      { value: 'false', label: 'Pending PO' },
+    ],
+    queryParamKey: 'raised_for_po',
+    label: 'PO Status',
+    placeholder: 'Select PO Status...',
+    filterPlaceholder: 'All PO',
+  },
 };
 
 export function getDropdownConfig(type) {

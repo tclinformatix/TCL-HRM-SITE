@@ -1,51 +1,60 @@
-'use client'
+'use client';
 
-import { useMemo, useCallback } from 'react'
-import Link from 'next/link'
-import AppButton from '@/components/ui/AppButton'
-import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { showToast } from '@/utils/toast'
+import React, { useMemo, useCallback } from 'react';
+import Link from 'next/link';
+import {
+  ModuleGuard,
+  PageTitle,
+  AppButton,
+  useFeaturePermissions,
+  showToast,
+  guideAnchor,
+} from '@/core';
+import { DAILY_SITE_REQUISITIONS_CONFIG } from './config/module.config';
+import { REQUISITION_SUMMARIZER_CONFIG } from '../requisition-summarizer/config/module.config';
+import DailySiteRequisitionsTab from '../requisition-summarizer/components/DailySiteRequisitionsTab';
+import SummarizerFilterBar from '../requisition-summarizer/components/SummarizerFilterBar';
+import useSummarizerFilters, {
+  SUMMARIZER_PATH,
+  summarizerHref,
+} from '../requisition-summarizer/hooks/useSummarizerFilters';
 
-import DailySiteRequisitionsTab from '../requisition-summarizer/components/DailySiteRequisitionsTab'
-import SummarizerFilterBar from '../requisition-summarizer/components/SummarizerFilterBar'
-import useSummarizerFilters, { SUMMARIZER_PATH, summarizerHref } from '../requisition-summarizer/hooks/useSummarizerFilters'
+export default function DailySiteRequisitionsPage() {
+  const filters = useSummarizerFilters();
+  const { companyId, date } = filters;
 
-const DAILY_SITE_ACTIONS = ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel_export']
-const SUMMARIZER_ACTIONS = ['view']
-
-const DailySiteRequisitionsPage = () => {
-  const filters = useSummarizerFilters()
-  const { companyId, date } = filters
-
-  const { loading: permLoading, hasPermission, isSuperUser } = usePagePermissions('daily-site-requisitions', DAILY_SITE_ACTIONS)
-  const { loading: summarizerPermLoading, hasPermission: hasSummarizerPermission } = usePagePermissions('requisition-summarizer', SUMMARIZER_ACTIONS)
+  const {
+    loading: permLoading,
+    can: dsCan,
+    isSuperUser,
+  } = useFeaturePermissions(
+    DAILY_SITE_REQUISITIONS_CONFIG,
+    DAILY_SITE_REQUISITIONS_CONFIG.actions
+  );
+  const { loading: summarizerPermLoading, can: summarizerCan } = useFeaturePermissions(
+    REQUISITION_SUMMARIZER_CONFIG,
+    ['view']
+  );
 
   const permissions = useMemo(
     () => ({
-      canView: hasPermission('view'),
-      canCreate: hasPermission('create'),
-      canUpdate: hasPermission('update'),
-      canDelete: hasPermission('delete'),
-      canAuditView: hasPermission('audit-view'),
-      canAuditViewModel: hasPermission('audit-view-model'),
-      canExport: hasPermission('export') || hasPermission('excel_export'),
-      isSuperUser,
+      canView: Boolean(dsCan?.view),
+      canCreate: Boolean(dsCan?.create),
+      canUpdate: Boolean(dsCan?.update),
+      canDelete: Boolean(dsCan?.delete),
+      canAuditView: Boolean(dsCan?.auditView),
+      canAuditViewModel: Boolean(dsCan?.auditViewModel),
+      canExport: Boolean(dsCan?.export || dsCan?.excelExport || dsCan?.excel_export),
+      isSuperUser: Boolean(isSuperUser),
     }),
-    [hasPermission, isSuperUser],
-  )
+    [dsCan, isSuperUser]
+  );
 
   const showAlert = useCallback((message, type = 'success') => {
-    showToast(message, type)
-  }, [])
+    showToast(message, type);
+  }, []);
 
-  if (permLoading || summarizerPermLoading) {
-    return <LoadingComponent />
-  }
-
-  const summarizerLink = hasSummarizerPermission('view') ? (
+  const summarizerLink = summarizerCan?.view ? (
     <AppButton
       as={Link}
       href={summarizerHref(SUMMARIZER_PATH, { companyId, date })}
@@ -55,17 +64,28 @@ const DailySiteRequisitionsPage = () => {
     >
       Requisition Summarizer
     </AppButton>
-  ) : null
+  ) : null;
 
   return (
-    <PageAccessGuard featureName="daily-site-requisitions" requiredAction="view">
+    <ModuleGuard
+      config={DAILY_SITE_REQUISITIONS_CONFIG}
+      can={dsCan}
+      loading={permLoading || summarizerPermLoading}
+    >
       <div className="container-fluid px-0 requisition-summarizer-page">
-        <PageTitle title="Daily Site Requisitions" />
-        <SummarizerFilterBar filters={filters} aside={summarizerLink} />
-        <DailySiteRequisitionsTab companyId={companyId} date={date} permissions={permissions} showAlert={showAlert} />
+        <PageTitle title={DAILY_SITE_REQUISITIONS_CONFIG.title} />
+        <div {...guideAnchor('daily-site-requisitions.filters')}>
+          <SummarizerFilterBar filters={filters} aside={summarizerLink} />
+        </div>
+        <div {...guideAnchor('daily-site-requisitions.list')}>
+          <DailySiteRequisitionsTab
+            companyId={companyId}
+            date={date}
+            permissions={permissions}
+            showAlert={showAlert}
+          />
+        </div>
       </div>
-    </PageAccessGuard>
-  )
+    </ModuleGuard>
+  );
 }
-
-export default DailySiteRequisitionsPage

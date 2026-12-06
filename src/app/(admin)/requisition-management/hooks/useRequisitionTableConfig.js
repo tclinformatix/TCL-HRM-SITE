@@ -1,138 +1,116 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { fmtDate, fmt, PRIORITY_COLORS, STATUS_COLORS } from '../requisition-list/utils/helper'
-import formatDate from '@/utils/formatDate'
+'use client';
 
-export const useRequisitionTableConfig = ({ onView, onSubmit, onDelete, onHistory, onRaiseForPo }) => {
+import React, { useMemo } from 'react';
+import {
+  defineColumn,
+  makeEntityLinkColumn,
+  makeDateColumn,
+  makeCurrencyColumn,
+  makeBadgeColumn,
+  AppBadge,
+} from '@/core';
+import { PRIORITY_COLORS } from '../requisition-list/utils/helper';
+
+export function useRequisitionTableConfig({ from = null } = {}) {
   const columns = useMemo(
     () => [
-      {
+      makeEntityLinkColumn({
         key: 'requisition_no',
         label: 'Requisition No.',
         width: 170,
-        whiteSpace: 'normal',
-        underlineOnHover: true,
         copyable: true,
-        render: (v) => <span className="text-secondary font-monospace fs-14">{v || '—'}</span>,
-      },
-      {
+        getLabel: (row) => row?.requisition_no,
+        getHref: (row) =>
+          row?.id
+            ? `/requisition-management/requisition-details/${row.id}${from ? `?from=${from}` : ''}`
+            : undefined,
+      }),
+      defineColumn({
         key: 'project_name',
         label: 'Project Name',
-        render: (v, r) => (
+        render: (val, row) => (
           <span>
-            <span className="fw-medium">{v || '—'}</span>
-            {r.project_short_name && <span className="d-block text-muted small">{r.project_short_name}</span>}
+            <span className="fw-medium">{val || '—'}</span>
+            {row?.project_short_name && (
+              <span className="d-block text-muted small">{row.project_short_name}</span>
+            )}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'description',
         label: 'Description',
-        width: 300,
+        width: 280,
         render: (val) => (
           <div
             style={{
               minWidth: 150,
               whiteSpace: 'normal',
               display: '-webkit-box',
-              WebkitLineClamp: 6,
+              WebkitLineClamp: 4,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               fontSize: 13,
             }}
-            title={val}
+            title={val || undefined}
           >
-            {val ?? '—'}
+            {val || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Created On',
-        render: (v) => <small className="text-muted">{formatDate(v)}</small>,
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'required_by_date',
         label: 'Required By',
-        render: (v) => <small className="text-muted">{formatDate(v)}</small>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'created_by_name',
         label: 'Creator',
-        render: (v, r) => (
+        render: (val, row) => (
           <span>
-            <span className="fw-medium">{v || '—'}</span>
-            {r.created_by && <small className="d-block text-muted">{r.created_by}</small>}
+            <span className="fw-medium">{val || '—'}</span>
+            {row?.created_by && (
+              <small className="d-block text-muted font-monospace">{row.created_by}</small>
+            )}
           </span>
-          
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'line_item_count',
         label: 'Items',
+        variant: 'secondary',
+        pill: true,
         align: 'center',
-        render: (v) => (
-          <span className="badge badge-soft-secondary border border-secondary border-opacity-25 font-monospace px-2 py-0.5 rounded fw-semibold">
-            {v ?? 0}
-          </span>
-        ),
-      },
-      {
+        getValue: (row) => String(row?.line_item_count ?? 0),
+      }),
+      makeCurrencyColumn({
         key: 'total_amount',
         label: 'Total Amount',
         align: 'end',
-        render: (v) => fmt(v),
-      },
-      {
+      }),
+      defineColumn({
         key: 'priority_display',
         label: 'Priority',
-        render: (v, r) => {
-          const color = PRIORITY_COLORS[r.priority] ?? 'secondary'
-          return (
-            <span className={`badge badge-soft-${color} border border-${color} border-opacity-25 px-2 py-0.5 rounded fw-medium`}>
-              {v || r.priority || '—'}
-            </span>
-          )
-        },
-      },
+        align: 'center',
+        render: (val, row) => (
+          <AppBadge variant={PRIORITY_COLORS[row?.priority] || 'secondary'} size="sm">
+            {val || row?.priority || '—'}
+          </AppBadge>
+        ),
+      }),
       {
         key: 'status_display',
         label: 'Status',
       },
     ],
-    [],
-  )
+    [from]
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'raiseForPo',
-        disabled: (r) => r.can_raise_for_po?.can === false,
-        title: (r) => r.can_raise_for_po?.can === false ? r.can_raise_for_po?.reason : 'Raise for PO',
-        onClick: onRaiseForPo,
-      },
-      {
-        key: 'submit',
-        visibleWhen: (r) => r.requisition_status === 'DRAFT',
-        onClick: onSubmit,
-      },
-      {
-        key: 'delete',
-        visibleWhen: (r) => r.requisition_status === 'DRAFT',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onSubmit, onDelete, onHistory, onRaiseForPo],
-  )
-
-  return { columns, actions }
+  return { columns };
 }
+
+export default useRequisitionTableConfig;

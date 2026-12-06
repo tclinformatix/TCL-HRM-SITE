@@ -1,297 +1,173 @@
-import { getDownloadFilename } from '@/utils/downloadBlob'
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { erpHttp, normalizeParams } from '@/core';
+import { ERP_BASE_URL } from '@/components/utils/BaseURL';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
+import { getDownloadFilename } from '@/utils/downloadBlob';
+import { REQUISITION_UTILS_URL } from '../../../requisition-list/utils/requisitionApi';
 
-const API_BASE = ERP_BASE_URL
+const REQUISITION_BASE = '/api/requisition-management/requisitions';
+const LINE_ITEM_BASE = '/api/requisition-management/line-items';
+const UTILS_BASE = '/api/requisition-management/requisition-management-utils';
 
-const getHeaders = () => ({
-  Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-  'Content-Type': 'application/json',
-})
-
-const handleResponse = async (res) => {
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ error: 'Unknown error' }))
-    throw new Error(body.error || body.detail || 'API request failed')
+const fetchExportFile = async (relativeUrl, fallbackError) => {
+  const response = await authenticatedFetch(`${ERP_BASE_URL}${relativeUrl}`);
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: fallbackError }));
+    throw new Error(error.error || error.detail || fallbackError);
   }
-  return res.json()
-}
+  return {
+    blob: await response.blob(),
+    filename: getDownloadFilename(response),
+  };
+};
 
-
-
-const getExportFile = async (response) => ({
-  blob: await response.blob(),
-  filename: getDownloadFilename(response),
-})
+const getUtils = (params = {}) =>
+  erpHttp.get(REQUISITION_UTILS_URL, {
+    params: normalizeParams(params),
+  });
+getUtils._scopeKey = `${erpHttp.baseUrl || ''}${REQUISITION_UTILS_URL}`;
 
 export const detailsApi = {
   pdfPreviewSource: 'requisition',
+  getUtils,
 
   // ─── Signatory quantity adjustments ───────────────────────────────────────
-  /** lines: [{ line_id, quantity }] — a signatory lowering quantities during approval. */
   adjustLineQuantities: (id, { lines, reason }) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/adjust-line-quantities/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify({ lines, reason }),
-    }).then(handleResponse),
+    erpHttp.post(`${REQUISITION_BASE}/${id}/adjust-line-quantities/`, { lines, reason }),
 
   getQuantityAdjustments: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/quantity-adjustments/`, {
-      headers: getHeaders(),
-    }).then(handleResponse),
+    erpHttp.get(`${REQUISITION_BASE}/${id}/quantity-adjustments/`),
 
   // ─── Requisition ──────────────────────────────────────────────────────────
-  getRequisition: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/get-requisition/`, {
-      headers: getHeaders(),
-    }).then(handleResponse),
+  getRequisition: (id) => erpHttp.get(`${REQUISITION_BASE}/${id}/get-requisition/`),
 
-  // Material issues raised to fulfil this requisition, plus per-line fulfilment.
-  // Served by the requisition module and gated by `requisition-list:view`, so a
-  // requisition viewer does not also need `material-issue` permissions.
-  getMaterialIssues: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/material-issues/`, {
-      headers: getHeaders(),
-    }).then(handleResponse),
+  getMaterialIssues: (id) => erpHttp.get(`${REQUISITION_BASE}/${id}/material-issues/`),
 
-  // Stock transfers delivering against this requisition (gated by requisition-list:view).
-  getStockTransfers: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/stock-transfers/`, {
-      headers: getHeaders(),
-    }).then(handleResponse),
+  getStockTransfers: (id) => erpHttp.get(`${REQUISITION_BASE}/${id}/stock-transfers/`),
 
-  // Purchase orders raised against this requisition, resolved through the PO lines'
-  // tagged_requisition_line. Served by the requisition module and gated by
-  // `requisition-list:view`, so no `purchase-order` grants are required.
-  getPurchaseOrders: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/purchase-orders/`, {
-      headers: getHeaders(),
-    }).then(handleResponse),
+  getPurchaseOrders: (id) => erpHttp.get(`${REQUISITION_BASE}/${id}/purchase-orders/`),
 
   updateRequisition: (id, data) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/update-requisition/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    }).then(handleResponse),
+    erpHttp.patch(`${REQUISITION_BASE}/${id}/update-requisition/`, data),
 
-  submitRequisition: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/submit-requisition/`, {
-      method: 'POST',
-      headers: getHeaders(),
-    }).then(handleResponse),
+  submitRequisition: (id) => erpHttp.post(`${REQUISITION_BASE}/${id}/submit-requisition/`),
 
-  reopenRequisition: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/reopen-requisition/`, {
-      method: 'POST',
-      headers: getHeaders(),
-    }).then(handleResponse),
+  reopenRequisition: (id) => erpHttp.post(`${REQUISITION_BASE}/${id}/reopen-requisition/`),
 
-  deleteRequisition: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/delete-requisition/`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    }).then(handleResponse),
+  deleteRequisition: (id) => erpHttp.delete(`${REQUISITION_BASE}/${id}/delete-requisition/`),
 
   refreshBudgetSnapshot: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/refresh-budget-snapshot/`, {
-      method: 'POST',
-      headers: getHeaders(),
-    }).then(handleResponse),
+    erpHttp.post(`${REQUISITION_BASE}/${id}/refresh-budget-snapshot/`),
 
-  getHistory: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/get-history/`, {
-      headers: getHeaders(),
-    }).then(handleResponse),
+  getHistory: (id) => erpHttp.get(`${REQUISITION_BASE}/${id}/get-history/`),
 
-  exportPdf: async (requisitionId) => {
-    const response = await fetch(`${API_BASE}/api/requisition-management/requisitions-export/pdf/?requisition_id=${requisitionId}`, {
-      headers: {
-        Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-      },
-    })
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Failed to export PDF' }))
-      throw new Error(error.error || error.detail || 'Failed to export PDF')
-    }
-    return getExportFile(response)
-  },
+  exportPdf: (requisitionId) =>
+    fetchExportFile(
+      `/api/requisition-management/requisitions-export/pdf/?requisition_id=${encodeURIComponent(requisitionId)}`,
+      'Failed to export PDF'
+    ),
 
-  exportExcel: async (requisitionId) => {
-    const response = await fetch(`${API_BASE}/api/requisition-management/requisitions-export/excel/?requisition_id=${requisitionId}`, {
-      headers: {
-        Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-      },
-    })
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Failed to export Excel' }))
-      throw new Error(error.error || error.detail || 'Failed to export Excel')
-    }
-    return getExportFile(response)
-  },
+  exportExcel: (requisitionId) =>
+    fetchExportFile(
+      `/api/requisition-management/requisitions-export/excel/?requisition_id=${encodeURIComponent(requisitionId)}`,
+      'Failed to export Excel'
+    ),
 
   // ─── Item Requisition History ─────────────────────────────────────────────
-  /** Aggregated totals + filter facets for the item history view. */
-  fetchItemHistorySummary: (params = {}) => {
-    const qs = new URLSearchParams()
-    Object.entries(params).forEach(([k, v]) => {
-      if (v != null && v !== '') qs.set(k, String(v))
-    })
-    return fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/item-history-summary/?${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
-  },
+  fetchItemHistorySummary: (params = {}) =>
+    erpHttp.get(`${UTILS_BASE}/item-history-summary/`, {
+      params: normalizeParams(params),
+    }),
 
-  _historyExportUrl: (kind, params = {}) => {
-    const qs = new URLSearchParams()
-    Object.entries(params).forEach(([k, v]) => {
-      if (v != null && v !== '') qs.set(k, String(v))
-    })
-    return `${API_BASE}/api/requisition-management/item-requisition-history-export/${kind}/?${qs}`
-  },
+  fetchByParams: (params = {}) =>
+    erpHttp.get(`${UTILS_BASE}/fetch-by-params/`, {
+      params: normalizeParams(params),
+    }),
 
-  /** PDF blob for the item history report (served inline — caller opens it in a new tab). */
-  exportItemHistoryPdf: async (params = {}) => {
-    const response = await fetch(detailsApi._historyExportUrl('pdf', params), {
-      headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
-    })
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Failed to export PDF' }))
-      throw new Error(error.error || error.detail || 'Failed to export PDF')
-    }
-    return response.blob()
-  },
+  exportItemHistoryPdf: (params = {}) =>
+    erpHttp.blob('/api/requisition-management/item-requisition-history-export/pdf/', {
+      params: normalizeParams(params),
+    }),
 
-  /** Excel blob for the item history report (caller triggers a download). */
-  exportItemHistoryExcel: async (params = {}) => {
-    const response = await fetch(detailsApi._historyExportUrl('excel', params), {
-      headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
-    })
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Failed to export Excel' }))
-      throw new Error(error.error || error.detail || 'Failed to export Excel')
-    }
-    return response.blob()
-  },
+  exportItemHistoryExcel: (params = {}) =>
+    erpHttp.blob('/api/requisition-management/item-requisition-history-export/excel/', {
+      params: normalizeParams(params),
+    }),
 
   // ─── Line Items ───────────────────────────────────────────────────────────
   getLineItems: async (requisitionId) => {
-    const data = await fetch(`${API_BASE}/api/requisition-management/line-items/by-requisition/${requisitionId}/`, { headers: getHeaders() }).then(
-      handleResponse,
-    )
-    // Backend returns { line_items: [...], total_amount, requisition_id, ... }
-    const items = Array.isArray(data) ? data : (data.line_items ?? data.results ?? [])
-    const total = data.total_amount ?? null
-    return { items, total }
+    const data = await erpHttp.get(`${LINE_ITEM_BASE}/by-requisition/${requisitionId}/`);
+    const items = Array.isArray(data) ? data : (data?.line_items ?? data?.results ?? []);
+    const total = data?.total_amount ?? null;
+    return { items, total };
   },
 
-  createLineItem: (data) =>
-    fetch(`${API_BASE}/api/requisition-management/line-items/create-line-item/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    }).then(handleResponse),
+  createLineItem: (data) => erpHttp.post(`${LINE_ITEM_BASE}/create-line-item/`, data),
 
   updateLineItem: (id, data) =>
-    fetch(`${API_BASE}/api/requisition-management/line-items/${id}/update-line-item/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    }).then(handleResponse),
+    erpHttp.patch(`${LINE_ITEM_BASE}/${id}/update-line-item/`, data),
 
-  deleteLineItem: (id) =>
-    fetch(`${API_BASE}/api/requisition-management/line-items/${id}/delete-line-item/`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    }).then(handleResponse),
+  deleteLineItem: (id) => erpHttp.delete(`${LINE_ITEM_BASE}/${id}/delete-line-item/`),
 
-  /** Audit history for a single line item. */
   getLineItemHistory: (lineItemId) =>
-    fetch(`${API_BASE}/api/requisition-management/line-items/${lineItemId}/get-line-item-history/`, { headers: getHeaders() }).then(handleResponse),
+    erpHttp.get(`${LINE_ITEM_BASE}/${lineItemId}/get-line-item-history/`),
 
-  // ─── Lookup / Utility ─────────────────────────────────────────────────────
-  /** Items available for line-item creation (optionally budget-scoped by project_work). */
-  getAvailableItems: (projectWorkId = null) => {
-    const qs = projectWorkId ? `?project_work=${projectWorkId}` : ''
-    return fetch(`${API_BASE}/api/requisition-management/line-items/available-items/${qs}`, {
-      headers: getHeaders(),
-    }).then(handleResponse)
-  },
-  /** Fetch company, status/priority and optional projects/employees using company_id. */
-  getManagementUtils: async (companyId = null, requisitionId = null, projectCode = null) => {
-    let url = `${API_BASE}/api/requisition-management/requisition-management-utils/informations/utils/`
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    if (requisitionId) {
-      params.set('requisition_id', requisitionId)
-    }
-    if (projectCode) {
-      params.set('project_code', projectCode)
-    }
-    const query = params.toString()
-    if (query) {
-      url += `?${query}`
-    }
-    return fetch(url, { headers: getHeaders() }).then(handleResponse)
-  },
+  addMultipleToToday: (payload) =>
+    erpHttp.post(`${LINE_ITEM_BASE}/add-multiple-to-today/`, payload),
 
-  /** BOQ headers for a given project work ID. */
+  // ─── Lookup / MetadataBuilder Utilities ───────────────────────────────────
+  getAvailableItems: (projectWorkId = null) =>
+    erpHttp.get(`${LINE_ITEM_BASE}/available-items/`, {
+      params: normalizeParams({ project_work: projectWorkId }),
+    }),
+
+  getItemTypes: () => erpHttp.get(`${UTILS_BASE}/requisition-item-types/`),
+
+  getManagementUtils: (params = {}) => getUtils(params),
+
   getBoqHeaders: async (projectWorkId = null, companyId = null) => {
-    if (!projectWorkId) return []
-    const params = new URLSearchParams({ project_work_id: projectWorkId })
-    if (companyId) params.set('company_id', companyId)
-    const qs = params.toString()
-    const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/boq-headers/?${qs}`, {
-      headers: getHeaders(),
-    }).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
+    if (!projectWorkId) return [];
+    const data = await erpHttp.get(`${UTILS_BASE}/boq-headers/`, {
+      params: normalizeParams({
+        project_work_id: projectWorkId,
+        company_id: companyId,
+      }),
+    });
+    return Array.isArray(data) ? data : (data?.results ?? []);
   },
 
-  /** BOQ header line items for a given BOQ header ID. */
   getBoqLineItems: async (boqHeaderId = null, companyId = null) => {
-    if (!boqHeaderId) return []
-    const params = new URLSearchParams({ boq_header_id: boqHeaderId })
-    if (companyId) params.set('company_id', companyId)
-    const qs = params.toString()
-    const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/boq-header-line-items/?${qs}`, {
-      headers: getHeaders(),
-    }).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
+    if (!boqHeaderId) return [];
+    const data = await erpHttp.get(`${UTILS_BASE}/boq-header-line-items/`, {
+      params: normalizeParams({
+        boq_header_id: boqHeaderId,
+        company_id: companyId,
+      }),
+    });
+    return Array.isArray(data) ? data : (data?.results ?? []);
   },
 
-  /** Header type lookup for requisition line summary. */
-  getLineHeaderTypes: async () => {
-    return fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/lines/informations/utils/`, {
-      headers: getHeaders(),
-    }).then(handleResponse)
-  },
+  /** Header type lookup for requisition line summary (MetadataBuilder `?static=true`). */
+  getLineHeaderTypes: () =>
+    erpHttp.get(`${UTILS_BASE}/lines/informations/utils/`, {
+      params: { static: 'true' },
+    }),
 
-  /** Add multiple requisition lines to today's summary. */
-  addMultipleToToday: async (payload) => {
-    return fetch(`${API_BASE}/api/requisition-management/line-items/add-multiple-to-today/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(payload),
-    }).then(handleResponse)
+  getItemsByType: async (
+    itemType,
+    projectCode = null,
+    boqHeaderLineItemId = null,
+    companyId = null
+  ) => {
+    const data = await erpHttp.get(`${UTILS_BASE}/items-by-type/`, {
+      params: normalizeParams({
+        item_type: itemType,
+        project_code: projectCode,
+        boq_header_line_item: boqHeaderLineItemId,
+        company_id: companyId,
+      }),
+    });
+    return Array.isArray(data) ? data : (data?.results ?? []);
   },
+};
 
-  /**
-   * Items for a given requisition_item_type, optionally scoped to a project
-   * and a specific BOQ header line item.
-   */
-  getItemsByType: async (itemType, projectCode = null, boqHeaderLineItemId = null, companyId = null) => {
-    const params = new URLSearchParams({ item_type: itemType })
-    if (projectCode) params.set('project_code', projectCode)
-    if (boqHeaderLineItemId) params.set('boq_header_line_item', boqHeaderLineItemId)
-    if (companyId) params.set('company_id', companyId)
-    const qs = params.toString()
-    const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/items-by-type/?${qs}`, {
-      headers: getHeaders(),
-    }).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
-  },
-}
+export default detailsApi;
