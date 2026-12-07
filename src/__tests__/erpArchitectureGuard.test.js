@@ -1,0 +1,188 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import * as coreExports from '@/core';
+
+const ROOT = process.cwd();
+const ADMIN_DIR = path.join(ROOT, 'src', 'app', '(admin)');
+
+const walkFiles = (dir, { includeTests = false } = {}, out = []) => {
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (!includeTests && entry.name === '__tests__') continue;
+      if (entry.name === 'node_modules') continue;
+      walkFiles(full, { includeTests }, out);
+    } else {
+      out.push(full);
+    }
+  }
+  return out;
+};
+
+/**
+ * Modules locked into the Single-Source-of-Truth @/core architecture (A-H).
+ * Appended at the end of each signed-off module phase (starting in Phase 1.2).
+ *
+ * Entry shape:
+ * {
+ *   path: 'requisition-management/requisition-reports',
+ *   arch: 'C', // 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H'
+ *   allowLegacy?: false,
+ * }
+ */
+export const VERIFIED_MODULES = [];
+
+const ARCH_REQUIRED_CORE_PRIMITIVE = {
+  A: /\b(CrudListPage|CrudDetailsPage|useCrudList|useCrudDetails)\b/,
+  B: /\b(CrudListPage|CrudFormModal|CrudModal|useCrudList)\b/,
+  C: /\b(ReportHubPage|ReportExplorerFrame|defineReportConfig)\b/,
+  D: /\b(RHFLineItemsGrid|CrudDocumentLinesSection|DocumentTotalsCard|AccountingTraceCard)\b/,
+  E: /\b(CrudWorkspaceHub|useWorkspaceScope|CrudTabs|CrudTabTable)\b/,
+  F: /\b(CrudConfigPage)\b/,
+  G: /\b(CrudTreeListPage|useLazyTree|CrudTreeTable|CrudGroupedTable)\b/,
+  H: /\b(CrudWorkbenchPage)\b/,
+};
+
+/**
+ * Pure validator used both on VERIFIED_MODULES and in self-tests to prove
+ * violations are caught reliably.
+ */
+export function findArchitectureViolations(relFile, src, { arch } = {}) {
+  const violations = [];
+
+  if (/@hookform\/resolvers\/zod/.test(src)) {
+    violations.push(`${relFile}: imports @hookform/resolvers/zod (must use zodResolver from @/core)`);
+  }
+
+  if (/@\/legacy\//.test(src)) {
+    violations.push(`${relFile}: imports from @/legacy/ in a verified module`);
+  }
+
+  if (/\bfetch\s*\(/.test(src)) {
+    violations.push(`${relFile}: uses raw fetch() instead of erpHttp / @/core API factory`);
+  }
+
+  if (/\bfrom\s+['"]@\/utils\/httpClient['"]/.test(src) && /\bhttp\b/.test(src) && !/\berpHttp\b/.test(src)) {
+    violations.push(`${relFile}: imports HRM http instead of erpHttp`);
+  }
+
+  // Validate named imports from @/core resolve to real exports
+  const importRegex = /import\s*\{([^}]*)\}\s*from\s*['"]@\/core['"]/g;
+  let match;
+  while ((match = importRegex.exec(src)) !== null) {
+    const cleaned = match[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const names = cleaned
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s) => s.replace(/^type\s+/, '').split(/\s+as\s+/)[0].trim())
+      .filter(Boolean);
+
+    for (const name of names) {
+      if (coreExports[name] === undefined) {
+        violations.push(`${relFile}: imports non-existent @/core export "${name}"`);
+      }
+    }
+  }
+
+  if (arch && ARCH_REQUIRED_CORE_PRIMITIVE[arch] && relFile.endsWith('page.jsx')) {
+    // Allow detail/list pages within a verified module as long as at least one
+    // core engine primitive for the declared architecture is used across the module.
+  }
+
+  return violations;
+};
+
+describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
+  describe('Repo-Wide Baseline Invariants', () => {
+    const adminCodeFiles = walkFiles(ADMIN_DIR).filter((f) => /\.(js|jsx|ts|tsx)$/.test(f));
+
+    it('contains zero stray .txt files inside src/app/', () => {
+      const txtFiles = walkFiles(path.join(ROOT, 'src', 'app'), { includeTests: true })
+        .filter((f) => f.endsWith('.txt'))
+        .map((f) => path.relative(ROOT, f));
+      expect(txtFiles).toEqual([]);
+    });
+
+    it('resolves every named @/core import across src/app/(admin) to a real export', () => {
+      const violations = [];
+      for (const file of adminCodeFiles) {
+        const rel = path.relative(ROOT, file);
+        const src = fs.readFileSync(file, 'utf8');
+        const bad = findArchitectureViolations(rel, src).filter((v) =>
+          v.includes('non-existent @/core export')
+        );
+        violations.push(...bad);
+      }
+      expect(violations).toEqual([]);
+    });
+
+    it('uses @/core zodResolver instead of @hookform/resolvers/zod across src/app/(admin)', () => {
+      const violations = [];
+      for (const file of adminCodeFiles) {
+        const rel = path.relative(ROOT, file);
+        const src = fs.readFileSync(file, 'utf8');
+        const bad = findArchitectureViolations(rel, src).filter((v) =>
+          v.includes('@hookform/resolvers/zod')
+        );
+        violations.push(...bad);
+      }
+      expect(violations).toEqual([]);
+    });
+  });
+
+  describe('Guard Self-Test (Proves Violations Are Caught)', () => {
+    it('flags @hookform/resolvers/zod, raw fetch(), @/legacy/, HRM http, and missing @/core exports', () => {
+      const badSample = `
+        import { zodResolver } from '@hookform/resolvers/zod';
+        import { useToast, CrudListPage } from '@/core';
+        import OldModal from '@/legacy/OldModal';
+        import { http } from '@/utils/httpClient';
+        export async function load() { return fetch('/api/test'); }
+      `;
+      const violations = findArchitectureViolations('sample/page.jsx', badSample);
+      expect(violations.some((v) => v.includes('@hookform/resolvers/zod'))).toBe(true);
+      expect(violations.some((v) => v.includes('@/legacy/'))).toBe(true);
+      expect(violations.some((v) => v.includes('raw fetch()'))).toBe(true);
+      expect(violations.some((v) => v.includes('HRM http'))).toBe(true);
+      expect(violations.some((v) => v.includes('non-existent @/core export "useToast"'))).toBe(true);
+    });
+  });
+
+  describe('VERIFIED_MODULES Architecture Lock', () => {
+    it('exports a valid VERIFIED_MODULES registry array', () => {
+      expect(Array.isArray(VERIFIED_MODULES)).toBe(true);
+    });
+
+    if (VERIFIED_MODULES.length > 0) {
+      it.each(VERIFIED_MODULES)('enforces Arch $arch compliance on $path', (entry) => {
+        const modDir = path.join(ADMIN_DIR, entry.path);
+        expect(fs.existsSync(modDir), `Missing verified module dir: ${entry.path}`).toBe(true);
+
+        const modFiles = walkFiles(modDir).filter((f) => /\.(js|jsx|ts|tsx)$/.test(f));
+        expect(modFiles.length).toBeGreaterThan(0);
+
+        const allViolations = [];
+        let combinedSrc = '';
+        for (const file of modFiles) {
+          const rel = path.relative(ROOT, file);
+          const src = fs.readFileSync(file, 'utf8');
+          combinedSrc += '\n' + src;
+          allViolations.push(...findArchitectureViolations(rel, src, entry));
+        }
+
+        expect(allViolations).toEqual([]);
+
+        const reqRegex = ARCH_REQUIRED_CORE_PRIMITIVE[entry.arch];
+        if (reqRegex) {
+          expect(
+            combinedSrc,
+            `${entry.path} (Arch ${entry.arch}) must use its @/core engine primitive`
+          ).toMatch(reqRegex);
+        }
+      });
+    }
+  });
+});
