@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ModuleActionModals,
   SmartTableSection,
-  applyServerErrors,
+  handleFormError,
   showToast,
   useModal,
   useRecordActions,
@@ -122,10 +122,7 @@ const BatchManager = ({
         createModal.hide();
         await invalidate();
       } catch (err) {
-        const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
-        if (!mapped) {
-          showToast(err?.message || 'Failed to create batch record.', 'danger');
-        }
+        handleFormError(err, form, 'Failed to create batch record.');
       } finally {
         setSubmitting(false);
       }
@@ -144,10 +141,7 @@ const BatchManager = ({
         setSelectedBatch(null);
         await invalidate();
       } catch (err) {
-        const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
-        if (!mapped) {
-          showToast(err?.message || 'Failed to update batch record.', 'danger');
-        }
+        handleFormError(err, form, 'Failed to update batch record.');
       } finally {
         setSubmitting(false);
       }
@@ -186,7 +180,6 @@ const BatchManager = ({
       <CreateBatchModal
         show={createModal.open}
         onHide={createModal.hide}
-        companyId={companyId}
         fixedItemId={itemId}
         onSubmit={handleCreateBatch}
         submitting={submitting}
@@ -199,7 +192,6 @@ const BatchManager = ({
           setSelectedBatch(null);
         }}
         record={selectedBatch}
-        companyId={companyId}
         fixedItemId={itemId}
         onSubmit={handleUpdateBatch}
         submitting={submitting}

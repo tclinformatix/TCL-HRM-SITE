@@ -19,7 +19,7 @@ export const CUSTOMER_GROUPS_CONFIG = defineModuleConfig(
     defaultPageSize: 20,
     recordLabel: (row) => row?.name || 'Customer Group',
     headerActions: [HEADER_ACTIONS.CREATE, HEADER_ACTIONS.MODEL_HISTORY],
-    listActions: [LIST_ACTIONS.EDIT, LIST_ACTIONS.DELETE, LIST_ACTIONS.HISTORY],
+    listActions: [LIST_ACTIONS.VIEW, LIST_ACTIONS.EDIT, LIST_ACTIONS.DELETE, LIST_ACTIONS.HISTORY],
     listPermissions: [
       PERMISSIONS.VIEW,
       PERMISSIONS.CREATE,

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { customerGroupsCrudApi } from '../../customers/utils/customerApi';
 
 const optStr = () =>
   z
@@ -7,6 +8,7 @@ const optStr = () =>
     .transform((v) => (v == null ? '' : String(v).trim()));
 
 export const CUSTOMER_GROUP_SCHEMA = z.object({
+  company: optStr(),
   code: z
     .string()
     .trim()
@@ -30,6 +32,7 @@ export const CUSTOMER_GROUP_SCHEMA = z.object({
 export function getCustomerGroupDefaults(record = null) {
   if (!record) {
     return {
+      company: '',
       code: '',
       name: '',
       description: '',
@@ -40,6 +43,7 @@ export function getCustomerGroupDefaults(record = null) {
     };
   }
   return {
+    company: record.company ? String(record.company?.id ?? record.company) : '',
     code: record.code || '',
     name: record.name || '',
     description: record.description || '',
@@ -54,7 +58,7 @@ export function getCustomerGroupDefaults(record = null) {
 
 export function toCustomerGroupPayload(values, companyId) {
   return {
-    company: companyId,
+    company: companyId || values.company || '',
     code: String(values.code || '').trim().toUpperCase(),
     name: String(values.name || '').trim(),
     description: values.description || '',
@@ -64,3 +68,98 @@ export function toCustomerGroupPayload(values, companyId) {
     is_active: Boolean(values.is_active),
   };
 }
+
+const fetchCustomerLookups = async ({ company }) => {
+  if (!company) return null;
+  const res = await customerGroupsCrudApi.getLookups(company);
+  return res?.data ?? res;
+};
+
+export const CUSTOMER_GROUP_FORM_CONFIG = {
+  modelName: 'Customer Group',
+  size: 'lg',
+  schema: CUSTOMER_GROUP_SCHEMA,
+  utilsApi: customerGroupsCrudApi.getUtils,
+  defaultValues: getCustomerGroupDefaults(null),
+  initialValues: (record) => getCustomerGroupDefaults(record),
+  transformSubmit: (values) => toCustomerGroupPayload(values),
+  fields: [
+    {
+      name: 'company',
+      type: 'company',
+      col: 12,
+      editDisabled: true,
+      resetOnChange: ['default_payment_term', 'ar_account'],
+    },
+    {
+      name: 'code',
+      type: 'text',
+      label: 'Code',
+      placeholder: 'e.g. WHOLESALE',
+      required: true,
+      col: 4,
+    },
+    {
+      name: 'name',
+      type: 'text',
+      label: 'Name',
+      placeholder: 'e.g. Wholesale Distributors',
+      required: true,
+      col: 8,
+    },
+    {
+      name: 'default_payment_term',
+      type: 'dropdown',
+      registryType: 'erp_sales_payment_term',
+      lookupFn: fetchCustomerLookups,
+      label: 'Default Payment Term',
+      placeholder: 'None',
+      col: 6,
+      initialOption: (r) =>
+        r?.default_payment_term
+          ? {
+              value: String(r.default_payment_term),
+              label: r.default_payment_term_name || String(r.default_payment_term),
+            }
+          : undefined,
+    },
+    {
+      name: 'ar_account',
+      type: 'dropdown',
+      registryType: 'erp_sales_ar_account',
+      lookupFn: fetchCustomerLookups,
+      label: 'Receivable Account',
+      placeholder: 'Sales configuration',
+      col: 6,
+      initialOption: (r) =>
+        r?.ar_account
+          ? {
+              value: String(r.ar_account),
+              label: r.ar_account_name || String(r.ar_account),
+            }
+          : undefined,
+    },
+    {
+      name: 'default_credit_limit',
+      type: 'number',
+      label: 'Default Credit Limit',
+      min: '0',
+      step: '0.01',
+      col: 6,
+    },
+    {
+      name: 'is_active',
+      type: 'switch',
+      label: 'Active',
+      col: 6,
+    },
+    {
+      name: 'description',
+      type: 'textarea',
+      label: 'Description',
+      placeholder: 'Optional description...',
+      rows: 2,
+      col: 12,
+    },
+  ],
+};

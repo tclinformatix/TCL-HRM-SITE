@@ -5,29 +5,32 @@ import { CrudListPage, useCrudList } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { batchApi } from './utils/batchApi';
 import { BATCH_CONFIG } from './config/module.config';
+import { BATCH_DETAIL_CONFIG } from './config/detail.config';
+import { buildBatchFormConfig } from './config/form.config';
 import { useBatchTableConfig } from './hooks/useBatchTableConfig';
-import CreateBatchModal from './modals/CreateBatchModal';
 
 function BatchListContent() {
   const crud = useCrudList(BATCH_CONFIG, batchApi);
   const { columns } = useBatchTableConfig({ hideItemColumn: false });
 
-  const actions = useMemo(() => [{ key: 'edit' }, { key: 'delete' }, { key: 'history' }], []);
+  const formConfig = useMemo(
+    () => buildBatchFormConfig(crud.activeFilters),
+    [crud.activeFilters]
+  );
 
   return (
     <CrudListPage
       config={BATCH_CONFIG}
       crud={crud}
       columns={columns}
-      actions={actions}
       isNavigation={false}
-      CreateModal={CreateBatchModal}
-      EditModal={CreateBatchModal}
-      createModalProps={{ initialFilters: crud.activeFilters }}
+      formConfig={formConfig}
+      detailConfig={BATCH_DETAIL_CONFIG}
       createLabel="Create Batch"
       titleIcon="solar:box-minimalistic-broken"
       tableTitle="Batches"
       tableProps={{
+        rowClassName: 'entity-list-row cursor-pointer',
         selectCompanyText: 'Select A Company To Load Batch Records.',
       }}
     />

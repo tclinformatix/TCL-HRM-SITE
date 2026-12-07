@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { StatusBadge } from '@/core';
-import formatDate from '@/utils/formatDate';
+import { StatusBadge, formatDateText } from '@/core';
 
 export const useBatchTableConfig = ({ hideItemColumn = false } = {}) => {
   const columns = useMemo(
@@ -39,7 +38,7 @@ export const useBatchTableConfig = ({ hideItemColumn = false } = {}) => {
         width: 150,
         render: (value) => (
           <span className="text-dark font-monospace fs-12">
-            {value ? formatDate(value) : '—'}
+            {value ? formatDateText(value) : '—'}
           </span>
         ),
       },
@@ -50,7 +49,7 @@ export const useBatchTableConfig = ({ hideItemColumn = false } = {}) => {
         width: 150,
         render: (value) => (
           <span className="text-dark font-monospace fs-12">
-            {value ? formatDate(value) : '—'}
+            {value ? formatDateText(value) : '—'}
           </span>
         ),
       },

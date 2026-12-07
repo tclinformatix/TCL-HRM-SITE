@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { paymentTermsCrudApi } from '../../customers/utils/customerApi';
+import PaymentTermInstallmentsField from '../components/PaymentTermInstallmentsField';
 
 const optNum = (fallback = '0') =>
   z
@@ -15,6 +17,7 @@ export const PAYMENT_TERM_INSTALLMENT_SCHEMA = z.object({
 
 export const PAYMENT_TERM_SCHEMA = z
   .object({
+    company: z.string().optional().default(''),
     code: z
       .string()
       .trim()
@@ -48,6 +51,7 @@ export const PAYMENT_TERM_SCHEMA = z
 export function getPaymentTermDefaults(record = null) {
   if (!record) {
     return {
+      company: '',
       code: '',
       name: '',
       description: '',
@@ -59,6 +63,7 @@ export function getPaymentTermDefaults(record = null) {
     };
   }
   return {
+    company: record.company ? String(record.company?.id ?? record.company) : '',
     code: record.code || '',
     name: record.name || '',
     description: record.description || '',
@@ -75,7 +80,7 @@ export function getPaymentTermDefaults(record = null) {
 
 export function toPaymentTermPayload(values, companyId) {
   return {
-    company: companyId,
+    company: companyId || values.company || '',
     code: String(values.code || '').trim().toUpperCase(),
     name: String(values.name || '').trim(),
     description: values.description || '',
@@ -89,3 +94,68 @@ export function toPaymentTermPayload(values, companyId) {
     })),
   };
 }
+
+export const PAYMENT_TERM_FORM_CONFIG = {
+  modelName: 'Payment Term',
+  size: 'lg',
+  schema: PAYMENT_TERM_SCHEMA,
+  utilsApi: paymentTermsCrudApi.getUtils,
+  defaultValues: getPaymentTermDefaults(null),
+  initialValues: (record) => getPaymentTermDefaults(record),
+  transformSubmit: (values) => toPaymentTermPayload(values),
+  afterFields: ({ form }) => <PaymentTermInstallmentsField form={form} />,
+  fields: [
+    {
+      name: 'company',
+      type: 'company',
+      col: 12,
+      editDisabled: true,
+    },
+    {
+      name: 'code',
+      type: 'text',
+      label: 'Code',
+      placeholder: 'e.g. NET30',
+      required: true,
+      col: 4,
+    },
+    {
+      name: 'name',
+      type: 'text',
+      label: 'Name',
+      placeholder: 'e.g. Net 30',
+      required: true,
+      col: 8,
+    },
+    {
+      name: 'due_days',
+      type: 'number',
+      label: 'Due After (days)',
+      min: '0',
+      disabled: (vals) => (vals?.installments?.length || 0) > 0,
+      col: 4,
+    },
+    {
+      name: 'discount_percent',
+      type: 'number',
+      label: 'Early-payment Discount %',
+      min: '0',
+      max: '100',
+      step: '0.01',
+      col: 4,
+    },
+    {
+      name: 'discount_days',
+      type: 'number',
+      label: 'If Paid Within (days)',
+      min: '0',
+      col: 4,
+    },
+    {
+      name: 'is_active',
+      type: 'switch',
+      label: 'Active',
+      col: 12,
+    },
+  ],
+};

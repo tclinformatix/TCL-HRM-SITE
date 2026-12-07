@@ -49,6 +49,14 @@ export const VERIFIED_MODULES = [
   { path: 'vendor-management/vendor-types', arch: 'B' },
   { path: 'project-management/project-works', arch: 'B' },
   { path: 'project-management/project-signatory', arch: 'B' },
+
+  // Phase 1.4 — Arch B (Batch 2): Inventory & Sales Masters
+  { path: 'inventory-management/batch', arch: 'B' },
+  { path: 'inventory-management/serial', arch: 'B' },
+  { path: 'inventory-management/adjustment-reason-accounts', arch: 'B' },
+  { path: 'sales-management/customer-groups', arch: 'B' },
+  { path: 'sales-management/payment-terms', arch: 'B' },
+  { path: 'sales-management/write-offs', arch: 'B', readOnlyWorkflowQueue: true },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -66,7 +74,7 @@ const ARCH_REQUIRED_CORE_PRIMITIVE = {
  * Pure validator used both on VERIFIED_MODULES and in self-tests to prove
  * violations are caught reliably.
  */
-export function findArchitectureViolations(relFile, src, { arch } = {}) {
+export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflowQueue = false } = {}) {
   const violations = [];
 
   if (/@hookform\/resolvers\/zod/.test(src)) {
@@ -89,7 +97,15 @@ export function findArchitectureViolations(relFile, src, { arch } = {}) {
     violations.push(`${relFile}: bare render: formatDateText passes row as 2nd fallback arg (use render: (v) => formatDateText(v))`);
   }
 
-  // Reject companyId prop leaks into CRUD modals (RHFCompanyField handles company autonomously)
+  const normalizedRel = relFile.replace(/\\/g, '/');
+
+  // Prevent hiding RHFCompanyField on edit in form.config.js (breaks company-scoped edit dropdowns)
+  if (arch && normalizedRel.endsWith('/form.config.js')) {
+    const companyFieldBlock = src.match(/\{\s*name:\s*['"]company['"][\s\S]*?\}/);
+    if (companyFieldBlock && /\bhidden\s*:/.test(companyFieldBlock[0])) {
+      violations.push(`${relFile}: company field must use editDisabled: true instead of hidden (so Edit dropdowns retain companyId)`);
+    }
+  }
   if (arch && /\b(?:createModalProps|editModalProps)\s*=\s*\{\{[^}]*\bcompanyId\s*:/.test(src)) {
     violations.push(`${relFile}: passes companyId inside createModalProps/editModalProps`);
   }
@@ -98,7 +114,6 @@ export function findArchitectureViolations(relFile, src, { arch } = {}) {
   }
 
   // Enforce declarative Arch B page contract on module root page.jsx
-  const normalizedRel = relFile.replace(/\\/g, '/');
   if (arch === 'B' && normalizedRel.endsWith('/page.jsx')) {
     if (!/\bCrudListPage\b/.test(src) || !/\buseCrudList\b/.test(src)) {
       violations.push(`${relFile}: Arch B page.jsx must use CrudListPage + useCrudList (no imperative page shell)`);
@@ -111,8 +126,14 @@ export function findArchitectureViolations(relFile, src, { arch } = {}) {
     if (imperativeLeaks.length > 0) {
       violations.push(`${relFile}: Arch B page.jsx must not hand-roll ${imperativeLeaks.join(', ')} (CrudListPage owns these)`);
     }
-    if (!/\bformConfig\s*=/.test(src)) {
+    if (!readOnlyWorkflowQueue && !/\bformConfig\s*=/.test(src)) {
       violations.push(`${relFile}: Arch B page.jsx must pass declarative formConfig={...} to CrudListPage`);
+    }
+    if (readOnlyWorkflowQueue && !/\bdetailConfig\s*=/.test(src)) {
+      violations.push(`${relFile}: Arch B workflow queue page.jsx must pass declarative detailConfig={...} to CrudListPage`);
+    }
+    if (/\b(?:CreateModal|EditModal)\s*=/.test(src)) {
+      violations.push(`${relFile}: Arch B page.jsx must use declarative formConfig={...} instead of CreateModal/EditModal`);
     }
     if (/\bdetailConfig\s*=/.test(src) && /<CrudDetailModal\b/.test(src)) {
       violations.push(`${relFile}: Arch B page.jsx must not render a duplicate <CrudDetailModal> when detailConfig is passed to CrudListPage`);

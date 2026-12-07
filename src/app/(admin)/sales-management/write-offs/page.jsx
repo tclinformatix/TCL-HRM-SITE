@@ -1,29 +1,29 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   CrudListPage,
-  LIST_ACTIONS,
+  WorkflowActionModal,
+  erpMoney,
   showToast,
   useCrudList,
 } from '@/core';
-import { ReasonModal } from '@/components/sales/DocumentParts';
-import { money } from '@/components/sales/salesHelpers';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import { writeOffCrudApi } from '../_shared/salesO2cApi';
 import { WRITE_OFFS_CONFIG } from './config/module.config';
+import { WRITE_OFF_DETAIL_CONFIG } from './config/detail.config';
 import { useWriteOffTableConfig } from './hooks/useWriteOffTableConfig';
 
 /**
- * The write-off queue. Write-offs are raised from Collections; a second person holding
+ * Write-off approval queue. Write-offs are raised from Collections; a second person holding
  * ('write-offs', 'approve') posts them here (Dr Bad debt / Cr Receivable).
  */
-export default function WriteOffsPage() {
+function WriteOffsContent() {
   const router = useRouter();
   const crud = useCrudList(WRITE_OFFS_CONFIG, writeOffCrudApi);
-  const { columns } = useWriteOffTableConfig();
 
   const [confirm, setConfirm] = useState(null);
   const [reverse, setReverse] = useState(null);
@@ -33,10 +33,19 @@ export default function WriteOffsPage() {
     queryKey: ['write-offs-me', crud.company],
     enabled: Boolean(crud.company),
     staleTime: 60_000,
-    queryFn: () =>
-      writeOffCrudApi.getLookups(crud.company).catch(() => null),
+    queryFn: () => writeOffCrudApi.getLookups(crud.company).catch(() => null),
   });
   const me = lookupRes?.data?.employee_id ?? null;
+
+  const handleOpenCustomer = useCallback(
+    (row) => {
+      if (!row?.customer) return;
+      router.push(
+        `/sales-management/collections?company=${crud.company}&customer=${row.customer}`
+      );
+    },
+    [crud.company, router]
+  );
 
   const act = useCallback(
     async (row, path, body) => {
@@ -46,7 +55,7 @@ export default function WriteOffsPage() {
         showToast(res?.message || 'Done', 'success');
         setConfirm(null);
         setReverse(null);
-        await crud.reload();
+        await crud.refetch();
       } catch (err) {
         showToast(err?.message || 'Action failed', 'danger');
       } finally {
@@ -56,42 +65,13 @@ export default function WriteOffsPage() {
     [crud]
   );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        label: 'Customer',
-        visible: () => true,
-        onClick: (row) =>
-          router.push(
-            `/sales-management/collections?company=${crud.company}&customer=${row.customer}`
-          ),
-      },
-      LIST_ACTIONS.HISTORY,
-      {
-        key: 'cancel',
-        label: 'Cancel',
-        visible: (row) => row.status === 'DRAFT' && Boolean(crud.can?.cancel),
-        onClick: (row) => setConfirm({ row, path: 'cancel' }),
-      },
-      {
-        key: 'reverse',
-        label: 'Reverse',
-        visible: (row) => row.status === 'POSTED' && Boolean(crud.can?.reverse),
-        onClick: (row) => setReverse(row),
-      },
-      {
-        key: 'approve',
-        label: 'Post',
-        visible: (row) =>
-          row.status === 'DRAFT' &&
-          Boolean(crud.can?.approve) &&
-          row.created_by_id !== me,
-        onClick: (row) => setConfirm({ row, path: 'post' }),
-      },
-    ],
-    [crud.can, crud.company, me, router]
-  );
+  const { columns, actions } = useWriteOffTableConfig({
+    can: crud.can,
+    currentEmployeeId: me,
+    onOpenCustomer: handleOpenCustomer,
+    onConfirmAction: setConfirm,
+    onReverseAction: setReverse,
+  });
 
   return (
     <>
@@ -100,6 +80,14 @@ export default function WriteOffsPage() {
         crud={crud}
         columns={columns}
         actions={actions}
+        isNavigation={false}
+        detailConfig={WRITE_OFF_DETAIL_CONFIG}
+        titleIcon="solar:document-text-broken"
+        tableTitle="Write-offs"
+        tableProps={{
+          rowClassName: 'entity-list-row cursor-pointer',
+          selectCompanyText: 'Select A Company To Load Write-offs.',
+        }}
       />
 
       <ActionConfirmModal
@@ -107,9 +95,7 @@ export default function WriteOffsPage() {
         onHide={() => !busy && setConfirm(null)}
         onConfirm={() => act(confirm.row, confirm.path)}
         submitting={busy}
-        actionName={
-          confirm?.path === 'post' ? 'Post Write-off' : 'Cancel Write-off'
-        }
+        actionName={confirm?.path === 'post' ? 'Post Write-off' : 'Cancel Write-off'}
         variant={confirm?.path === 'post' ? 'success' : 'danger'}
         icon={
           confirm?.path === 'post'
@@ -119,18 +105,43 @@ export default function WriteOffsPage() {
         itemName={confirm?.row?.document_no}
         message={
           confirm?.path === 'post'
-            ? `Write off ${money(confirm?.row?.amount)} of ${confirm?.row?.target_reference}? Bad debt is charged and the receivable is reduced.`
+            ? `Write off ${erpMoney(confirm?.row?.amount)} of ${confirm?.row?.target_reference}? Bad debt is charged and the receivable is reduced.`
             : 'Drop this draft write-off?'
         }
       />
-      <ReasonModal
+
+      <WorkflowActionModal
         show={Boolean(reverse)}
-        onHide={() => setReverse(null)}
+        onHide={() => !busy && setReverse(null)}
         title="Reverse Write-off"
         submitLabel="Reverse"
+        variant="warning"
+        icon="solar:undo-left-round-broken"
+        irreversible
+        requiresReason
+        reasonLabel="Reversal Reason"
+        reasonPlaceholder="Explain why this write-off voucher is being reversed..."
+        itemName={reverse?.document_no}
         message="The write-off voucher is undone and the item is open again."
-        onSubmit={({ reason: text }) => act(reverse, 'reverse', { reason: text })}
+        submitting={busy}
+        onSubmit={({ reason }) => act(reverse, 'reverse', { reason })}
       />
     </>
+  );
+}
+
+export default function WriteOffsPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Sales Management"
+          title="Write-offs"
+          message="Loading write-offs…"
+        />
+      }
+    >
+      <WriteOffsContent />
+    </Suspense>
   );
 }

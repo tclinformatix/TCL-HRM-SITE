@@ -11,6 +11,7 @@ export const SERIAL_CONFIG = defineModuleConfig(FEATURE_KEYS.SERIAL, {
   subName: 'Inventory Management',
   modelName: 'Serial Number',
   apiBasePath: SERIAL_BASE_PATH,
+  hasDetailsPage: false,
   recordLabel: (row) => row?.serial_no || `Serial #${row?.id ?? ''}`,
   defaultPageSize: 20,
   filterKeys: ['erp_inv_item', 'erp_inv_serial_status'],
@@ -19,9 +20,10 @@ export const SERIAL_CONFIG = defineModuleConfig(FEATURE_KEYS.SERIAL, {
     erp_inv_serial_status: 'status',
   },
   headerActions: [HEADER_ACTIONS.CREATE, HEADER_ACTIONS.MODEL_HISTORY],
-  listActions: [LIST_ACTIONS.EDIT, LIST_ACTIONS.DELETE, LIST_ACTIONS.HISTORY],
+  listActions: [LIST_ACTIONS.VIEW, LIST_ACTIONS.EDIT, LIST_ACTIONS.DELETE, LIST_ACTIONS.HISTORY],
   searchPlaceholder: 'Search by serial number, status, item name, or SKU…',
   emptyText: 'No Serial Numbers Found.',
+  guideId: 'serial',
 });
 
 export default SERIAL_CONFIG;

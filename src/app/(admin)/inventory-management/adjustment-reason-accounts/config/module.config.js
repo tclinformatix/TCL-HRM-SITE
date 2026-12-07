@@ -8,11 +8,16 @@ export const ADJUSTMENT_REASON_ACCOUNTS_CONFIG = defineModuleConfig(
     subName: 'Inventory Management',
     modelName: 'Adjustment Reason Account',
     apiBasePath: REASON_ACCOUNT_BASE_PATH,
+    hasDetailsPage: false,
     recordLabel: (row) => row?.reason_code_display || row?.reason_code || 'Reason Mapping',
+    bulkUpload: false,
     filterKeys: [],
     headerActions: [],
-    listActions: ['edit', 'delete'],
+    listActions: ['view', 'edit', 'delete'],
     extraPermissions: ['create', 'update', 'delete'],
+    deleteMessage:
+      'This reason will fall back to the item category adjustment account. Journals already posted are unaffected.',
+    emptyText: 'No reason codes available.',
     guideId: 'adjustment-reason-accounts',
   }
 );

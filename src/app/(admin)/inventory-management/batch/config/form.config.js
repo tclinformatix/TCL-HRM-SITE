@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { todayDhaka } from '@/utils/dhakaDate';
+import { todayDhaka } from '@/core';
+import { batchApi } from '../utils/batchApi';
 
 const requiredItem = z
   .union([z.string(), z.number()])
@@ -29,6 +30,7 @@ const dateRefinement = (data, ctx) => {
 
 export const batchCreateSchema = z
   .object({
+    company: z.string().optional().default(''),
     item: requiredItem,
     batch_number: z
       .string()
@@ -43,6 +45,7 @@ export const batchCreateSchema = z
 
 export const batchEditSchema = z
   .object({
+    company: z.string().optional().default(''),
     item: z.union([z.string(), z.number()]).optional(),
     batch_number: z.string().optional(),
     manufacture_date: z.string().optional().default(''),
@@ -51,15 +54,19 @@ export const batchEditSchema = z
   })
   .superRefine(dateRefinement);
 
-export function getDefaultBatchValues(record = null, { fixedItemId = null, initialFilters = {} } = {}) {
+export function getDefaultBatchValues(
+  record = null,
+  { fixedItemId = null, initialFilters = {} } = {}
+) {
   const resolvedItem =
     fixedItemId ?? record?.item?.id ?? record?.item ?? initialFilters?.item_id ?? '';
 
   return {
+    company: String(record?.company?.id ?? record?.company ?? ''),
     item: resolvedItem ? String(resolvedItem) : '',
     batch_number: record?.batch_number || '',
-    manufacture_date: record?.manufacture_date || '',
-    expiry_date: record?.expiry_date || '',
+    manufacture_date: record?.manufacture_date ? String(record.manufacture_date).slice(0, 10) : '',
+    expiry_date: record?.expiry_date ? String(record.expiry_date).slice(0, 10) : '',
     is_active: record?.is_active !== undefined ? Boolean(record.is_active) : true,
   };
 }
@@ -83,3 +90,74 @@ export function normalizeBatchPayload(values, { isEdit = false } = {}) {
     ...base,
   };
 }
+
+export function buildBatchFormConfig(initialFilters = {}) {
+  return {
+    modelName: 'Batch',
+    size: 'md',
+    schema: batchCreateSchema,
+    editSchema: batchEditSchema,
+    utilsApi: batchApi.getUtils,
+    defaultValues: getDefaultBatchValues(null, { initialFilters }),
+    initialValues: (record) => getDefaultBatchValues(record, { initialFilters }),
+    transformSubmit: (values, { isEdit }) => normalizeBatchPayload(values, { isEdit }),
+    fields: [
+      {
+        name: 'company',
+        type: 'company',
+        col: 12,
+        editDisabled: true,
+        resetOnChange: ['item'],
+      },
+      {
+        name: 'item',
+        type: 'dropdown',
+        registryType: 'erp_inv_item',
+        label: 'Item',
+        required: true,
+        col: 12,
+        editDisabled: true,
+        initialOption: (record) => {
+          const itemId = record?.item?.id ?? record?.item;
+          if (!itemId) return undefined;
+          return {
+            value: String(itemId),
+            label: record?.item_sku
+              ? `${record.item_sku}${record?.item_name ? ` — ${record.item_name}` : ''}`
+              : record?.item_name || String(itemId),
+          };
+        },
+      },
+      {
+        name: 'batch_number',
+        type: 'text',
+        label: 'Batch Number',
+        placeholder: 'e.g. BATCH-2026-001',
+        required: true,
+        editDisabled: true,
+        col: 12,
+      },
+      {
+        name: 'manufacture_date',
+        type: 'date',
+        label: 'Manufacture Date',
+        maxDate: () => todayDhaka(),
+        col: 6,
+      },
+      {
+        name: 'expiry_date',
+        type: 'date',
+        label: 'Expiry Date',
+        col: 6,
+      },
+      {
+        name: 'is_active',
+        type: 'switch',
+        label: 'Active',
+        col: 12,
+      },
+    ],
+  };
+}
+
+export const BATCH_FORM_CONFIG = buildBatchFormConfig();

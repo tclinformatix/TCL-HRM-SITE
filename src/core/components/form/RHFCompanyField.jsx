@@ -72,11 +72,11 @@ export default function RHFCompanyField({
   const isFieldDirty = Boolean(form?.getFieldState?.(name)?.isDirty);
 
   useEffect(() => {
-    if (isEdit || !form?.setValue) return;
+    if (!form?.setValue) return;
     if (companyId && !currentFormValue && !isFieldDirty) {
       form.setValue(name, companyId, { shouldValidate: false, shouldDirty: false });
     }
-  }, [isEdit, companyId, currentFormValue, isFieldDirty, form, name]);
+  }, [companyId, currentFormValue, isFieldDirty, form, name]);
 
   const hasMultipleCompanies = Boolean(companies && companies.length > 1);
 
@@ -105,23 +105,23 @@ export default function RHFCompanyField({
   const resolvedCompanyName = useMemo(() => {
     if (propCompanyName) return propCompanyName;
     if (record) {
-      return (
+      const fromRecord =
         record?.company_details?.company_name ||
         record?.company_details?.name ||
         record?.company_name ||
         (typeof record?.company === 'object'
           ? record.company?.company_name || record.company?.name || record.company?.label
           : '') ||
-        (record?.company ? `Company #${record.company}` : '')
-      );
+        '';
+      if (fromRecord) return fromRecord;
     }
-    const formVal = form?.getValues?.(name);
+    const formVal = currentFormValue || form?.getValues?.(name);
     if (formVal && Array.isArray(companies)) {
       const match = companies.find((c) => String(c.id) === String(formVal));
       if (match) return match.company_name || match.name || match.label;
     }
-    return '';
-  }, [propCompanyName, record, form, name, companies]);
+    return record?.company ? `Company #${record.company}` : '';
+  }, [propCompanyName, record, currentFormValue, form, name, companies]);
 
   // 4. EDIT MODE RENDERING
   if (isEdit) {
