@@ -1,21 +1,23 @@
-'use client'
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import {
+  StatusBadge,
+  defineColumn,
+  makeCodeColumn,
+  makeCurrencyColumn,
+  makeTextColumn,
+} from '@/core';
+import { balanceText, money } from '../utils/helper';
 
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/ui/StatusBadge'
-import { balanceText, money } from '../utils/helper'
-
-/** Columns + row actions for the customers list (`{ columns, actions }` for SmartTableSection). */
-export const useCustomerTableConfig = ({ can, onView, onEdit, onDelete }) => {
+export function useCustomerTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'customer_code',
         label: 'Code',
         width: 130,
-        render: (value) => <span className="font-monospace">{value}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'customer_name',
         label: 'Customer',
         width: 260,
@@ -24,53 +26,68 @@ export const useCustomerTableConfig = ({ can, onView, onEdit, onDelete }) => {
           <div>
             <div className="fw-semibold text-dark d-flex align-items-center gap-1 flex-wrap">
               {value}
-              {record.credit_hold && <Badge bg="soft-danger" className="text-danger fs-11">Credit hold</Badge>}
+              {record?.credit_hold && (
+                <Badge bg="soft-danger" className="text-danger fs-11">
+                  Credit hold
+                </Badge>
+              )}
             </div>
-            <div className="text-muted fs-12">{record.customer_type_display}{record.customer_group_name ? ` · ${record.customer_group_name}` : ''}</div>
+            <div className="text-muted fs-12">
+              {record?.customer_type_display}
+              {record?.customer_group_name
+                ? ` · ${record.customer_group_name}`
+                : ''}
+            </div>
           </div>
         ),
-      },
-      { key: 'contact_no', label: 'Phone', width: 130 },
-      { key: 'payment_term_name', label: 'Terms', width: 120 },
-      { key: 'salesperson_name', label: 'Salesperson', width: 160 },
-      {
+      }),
+      makeTextColumn({ key: 'contact_no', label: 'Phone', width: 130 }),
+      makeTextColumn({
+        key: 'payment_term_name',
+        label: 'Terms',
+        width: 120,
+      }),
+      makeTextColumn({
+        key: 'salesperson_name',
+        label: 'Salesperson',
+        width: 160,
+      }),
+      makeCurrencyColumn({
         key: 'credit_limit',
         label: 'Credit Limit',
         width: 130,
-        align: 'end',
-        render: (value) => <span className="font-monospace">{money(value)}</span>,
-      },
-      {
+        render: (value) => (
+          <span className="font-monospace">{money(value)}</span>
+        ),
+      }),
+      defineColumn({
         key: 'balance',
         label: 'Balance',
         width: 140,
         align: 'end',
         render: (value, record) => {
-          const over = Number(value || 0) > Number(record.credit_limit || 0)
-          return <span className={`font-monospace ${over ? 'text-danger fw-semibold' : ''}`}>{balanceText(value)}</span>
+          const over = Number(value || 0) > Number(record?.credit_limit || 0);
+          return (
+            <span
+              className={`font-monospace ${over ? 'text-danger fw-semibold' : ''}`}
+            >
+              {balanceText(value)}
+            </span>
+          );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'is_active',
         label: 'Status',
         width: 100,
         align: 'center',
         render: (value) => <StatusBadge value={value} />,
-      },
+      }),
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      { key: 'view', label: 'View', visible: () => can.canView, onClick: onView },
-      { key: 'edit', label: 'Edit', visible: () => can.canUpdate, onClick: onEdit },
-      { key: 'delete', label: 'Delete', visible: () => can.canDelete, onClick: onDelete },
-    ],
-    [can.canView, can.canUpdate, can.canDelete, onView, onEdit, onDelete],
-  )
-
-  return { columns, actions }
+  return { columns };
 }
 
-export default useCustomerTableConfig
+export default useCustomerTableConfig;

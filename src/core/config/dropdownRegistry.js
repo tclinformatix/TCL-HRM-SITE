@@ -3293,6 +3293,78 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Supplier...',
     filterPlaceholder: 'All Suppliers',
   },
+
+  // ─── Sales Setup, Customers & Pricing Lookups (PR 5A — System B Lookups) ──
+  erp_sales_customer_type: {
+    isStatic: true,
+    queryParamKey: 'customer_type',
+    label: 'Type',
+    placeholder: 'All Types',
+    options: [
+      { value: 'COMPANY', label: 'Company' },
+      { value: 'INDIVIDUAL', label: 'Individual' },
+      { value: 'GOVERNMENT', label: 'Government / Public body' },
+      { value: 'INTERCOMPANY', label: 'Sister concern (inter-company)' },
+      { value: 'WALK_IN', label: 'Walk-in / Cash customer' },
+    ],
+  },
+  erp_sales_customer_group: {
+    protocol: 'lookup',
+    queryParamKey: 'customer_group',
+    valueKey: 'id',
+    labelKey: (g) =>
+      g?.name ? (g?.code ? `${g.name} (${g.code})` : g.name) : (g?.label || ''),
+    requiresCompany: true,
+    humanize: false,
+    label: 'Group',
+    placeholder: 'Select Group...',
+    filterPlaceholder: 'All Groups',
+  },
+  erp_sales_credit_hold: {
+    isStatic: true,
+    queryParamKey: 'credit_hold',
+    label: 'Credit',
+    placeholder: 'All Credit States',
+    options: [
+      { value: 'true', label: 'On credit hold' },
+      { value: 'false', label: 'Not on hold' },
+    ],
+  },
+  erp_sales_is_active: {
+    isStatic: true,
+    queryParamKey: 'is_active',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'true', label: 'Active' },
+      { value: 'false', label: 'Inactive' },
+    ],
+  },
+  erp_sales_price_list_kind: {
+    isStatic: true,
+    queryParamKey: 'kind',
+    label: 'Kind',
+    placeholder: 'All Kinds',
+    options: [
+      { value: 'SALES', label: 'Sales' },
+      { value: 'TRANSFER', label: 'Internal transfer (own projects)' },
+      { value: 'INTERCOMPANY', label: 'Inter-company' },
+    ],
+  },
+  erp_sales_price_list_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'DRAFT', label: 'Draft' },
+      { value: 'PENDING_APPROVAL', label: 'Pending approval' },
+      { value: 'APPROVED', label: 'Approved' },
+      { value: 'REJECTED', label: 'Rejected' },
+      { value: 'SUPERSEDED', label: 'Superseded' },
+      { value: 'ARCHIVED', label: 'Archived' },
+    ],
+  },
 };
 
 export function getDropdownConfig(type) {

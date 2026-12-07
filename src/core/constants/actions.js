@@ -33,6 +33,7 @@ export const PERMISSIONS = Object.freeze({
   REVISE: 'revise',
   ARCHIVE: 'archive',
   HOLD: 'hold',
+  CREDIT_HOLD: 'credit-hold',
   BULK_UPLOAD: 'bulk_upload',
   BULK_UPLOAD_EXCEL: 'bulkUploadExcel',
   BULK_UPLOAD_CSV: 'bulkUploadCsv',
