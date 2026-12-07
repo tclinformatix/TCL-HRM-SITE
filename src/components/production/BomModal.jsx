@@ -1,232 +1,721 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { Col, Form, Row, Table } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import AppButton from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { Field, Section } from '@/components/sales/SalesDocumentModal'
-import { showToast } from '@/utils/toast'
-import { bomApi } from './productionApi'
-import { ISSUE_METHODS, OUTPUT_TYPES, grossQuantity, mainCostShare } from './productionHelpers'
+import { useEffect, useMemo, useState } from 'react';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
+import { Col, Form, Row, Table } from 'react-bootstrap';
+import {
+  AppButton,
+  CrudModal,
+  IconifyIcon,
+  RHFDatePicker,
+  UniversalSearchableDropdown,
+  applyServerErrors,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { bomApi } from './productionApi';
+import {
+  ISSUE_METHODS,
+  OUTPUT_TYPES,
+  grossQuantity,
+  mainCostShare,
+} from './productionHelpers';
+import { Field, Section, readDropdownVal } from './ProductionFormParts';
 
-const EMPTY = { name: '', item: '', output_quantity: '1', output_uom: '', routing: '', is_default: true, valid_from: '', remarks: '' }
-const EMPTY_COMPONENT = { item: '', quantity: '', uom: '', scrap_percent: '0', issue_method: 'MANUAL', operation_sequence: '', notes: '' }
-const EMPTY_OUTPUT = { item: '', output_type: 'BY_PRODUCT', quantity: '', uom: '', cost_share_percent: '0', recovery_unit_value: '0' }
+const today = () => new Date().toISOString().slice(0, 10);
+
+const EMPTY = {
+  name: '',
+  item: '',
+  output_quantity: '1',
+  output_uom: '',
+  routing: '',
+  is_default: true,
+  valid_from: '',
+  remarks: '',
+};
+const EMPTY_COMPONENT = {
+  item: '',
+  item_label: '',
+  quantity: '',
+  uom: '',
+  scrap_percent: '0',
+  issue_method: 'MANUAL',
+  operation_sequence: '',
+  notes: '',
+};
+const EMPTY_OUTPUT = {
+  item: '',
+  item_label: '',
+  output_type: 'BY_PRODUCT',
+  quantity: '',
+  uom: '',
+  cost_share_percent: '0',
+  recovery_unit_value: '0',
+};
 
 const toRow = (line) => ({
   ...line,
+  item: line.item ? String(line.item) : '',
   item_label: `${line.item_name} (${line.item_sku})`,
-  ...Object.fromEntries(['quantity', 'scrap_percent', 'cost_share_percent', 'recovery_unit_value'].filter((k) => k in line).map((k) => [k, String(line[k])])),
-  operation_sequence: line.operation_sequence == null ? '' : String(line.operation_sequence),
-})
+  uom: line.uom ? String(line.uom) : '',
+  ...Object.fromEntries(
+    [
+      'quantity',
+      'scrap_percent',
+      'cost_share_percent',
+      'recovery_unit_value',
+    ]
+      .filter((k) => k in line)
+      .map((k) => [k, String(line[k])])
+  ),
+  operation_sequence:
+    line.operation_sequence == null ? '' : String(line.operation_sequence),
+});
+
+export const bomSchema = z
+  .object({
+    name: z
+      .union([z.string(), z.null(), z.undefined()])
+      .transform((v) => String(v ?? '').trim())
+      .refine((v) => v.length > 0, 'Name the BOM.'),
+    item: z
+      .union([z.string(), z.number(), z.null(), z.undefined()])
+      .transform((v) => String(v ?? '').trim())
+      .refine((v) => v.length > 0, 'Choose the item this BOM makes.'),
+    output_quantity: z
+      .union([z.string(), z.number(), z.null(), z.undefined()])
+      .transform((v) => String(v ?? '').trim())
+      .refine(
+        (v) => Number(v) > 0,
+        'The output quantity must be above zero.'
+      ),
+    output_uom: z
+      .union([z.string(), z.number(), z.null(), z.undefined()])
+      .optional()
+      .transform((v) => (v == null ? '' : String(v))),
+    routing: z
+      .union([z.string(), z.number(), z.null(), z.undefined()])
+      .optional()
+      .transform((v) => (v == null ? '' : String(v))),
+    is_default: z.boolean().default(true),
+    valid_from: z
+      .union([z.string(), z.null(), z.undefined()])
+      .transform((v) => String(v ?? '').trim())
+      .refine((v) => v.length > 0, 'Valid From date is required.'),
+    remarks: z
+      .union([z.string(), z.null(), z.undefined()])
+      .optional()
+      .transform((v) => (v == null ? '' : String(v))),
+    components: z.array(z.any()).default([]),
+    outputs: z.array(z.any()).default([]),
+  })
+  .superRefine((vals, ctx) => {
+    const rows = (vals.components || []).filter((c) => c?.item);
+    if (rows.some((c) => !(Number(c.quantity) > 0))) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['components'],
+        message: 'Every component needs a quantity above zero.',
+      });
+    }
+    const outs = (vals.outputs || []).filter((o) => o?.item);
+    if (outs.some((o) => !(Number(o.quantity) > 0))) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['outputs'],
+        message: 'Every co-/by-product needs a quantity above zero.',
+      });
+    }
+    if (mainCostShare(outs) <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['outputs'],
+        message:
+          'Co-product cost shares must leave part of the cost for the main product.',
+      });
+    }
+  });
 
 /** Create / edit a draft BOM: header, components and co-/by-products (both replaced on save). */
-const BomModal = ({ show, onHide, companyId, bomId, onSaved }) => {
-  const isEdit = Boolean(bomId)
-  const [form, setForm] = useState(EMPTY)
-  const [components, setComponents] = useState([])
-  const [outputs, setOutputs] = useState([])
-  const [version, setVersion] = useState(1)
-  const [lookups, setLookups] = useState({})
-  const [items, setItems] = useState([])
-  const [search, setSearch] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
+const BomModal = ({
+  show = false,
+  onHide = () => {},
+  companyId = '',
+  company = '',
+  bomId = null,
+  record = null,
+  recordId = null,
+  onSaved,
+  onSubmit,
+  onSuccess,
+  submitting = false,
+  guideId,
+}) => {
+  const resolvedId = bomId || record?.id || recordId || null;
+  const isEdit = Boolean(resolvedId);
+  const resolvedCompanyId = companyId || company || record?.company || '';
+
+  const [search, setSearch] = useState('');
+  const [items, setItems] = useState([]);
+
+  const form = useForm({
+    resolver: zodResolver(bomSchema),
+    defaultValues: {
+      ...EMPTY,
+      valid_from: today(),
+      components: [{ ...EMPTY_COMPONENT }],
+      outputs: [],
+    },
+    mode: 'onBlur',
+  });
+
+  const {
+    control,
+    reset,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = form;
+
+  const componentsFieldArray = useFieldArray({ control, name: 'components' });
+  const outputsFieldArray = useFieldArray({ control, name: 'outputs' });
+
+  const selectedItem = useWatch({ control, name: 'item' }) || '';
+  const selectedRouting = useWatch({ control, name: 'routing' }) || '';
+  const watchedComponents = useWatch({ control, name: 'components' }) || [];
+  const watchedOutputs = useWatch({ control, name: 'outputs' }) || [];
+
+  const { data: lookupRes, isLoading: loadingLookups } = useQuery({
+    queryKey: ['prod-bom-lookups', resolvedCompanyId],
+    enabled: Boolean(show && resolvedCompanyId),
+    staleTime: 60_000,
+    queryFn: () => bomApi.lookups(resolvedCompanyId),
+  });
+
+  const { data: detailRes, isLoading: loadingDetail } = useQuery({
+    queryKey: ['prod-bom-detail', resolvedId],
+    enabled: Boolean(show && isEdit),
+    queryFn: () => bomApi.detail(resolvedId),
+  });
+
+  const detailDoc = isEdit ? detailRes?.data : null;
+  const version = detailDoc?.version || 1;
+  const fixed = version > 1;
 
   useEffect(() => {
-    if (!show || !companyId) return
-    let cancelled = false
-    ;(async () => {
-      setLoading(true)
-      try {
-        const [lookupRes, detailRes] = await Promise.all([bomApi.lookups(companyId), isEdit ? bomApi.detail(bomId) : null])
-        if (cancelled) return
-        setLookups(lookupRes?.data || {})
-        const doc = detailRes?.data
-        if (doc) {
-          setForm({ ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, doc[k] ?? ''])), output_quantity: String(doc.output_quantity), routing: doc.routing || '' })
-          setVersion(doc.version)
-          setComponents(doc.components.map(toRow))
-          setOutputs(doc.outputs.map(toRow))
-        } else {
-          setForm({ ...EMPTY, valid_from: new Date().toISOString().slice(0, 10) })
-          setVersion(1)
-          setComponents([{ ...EMPTY_COMPONENT }])
-          setOutputs([])
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load BOM', 'danger')
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
-    return () => { cancelled = true }
-  }, [show, companyId, bomId, isEdit])
+    if (!show) return;
+    if (isEdit) {
+      if (!detailDoc || !detailDoc.id) return;
+      reset({
+        ...EMPTY,
+        ...Object.fromEntries(
+          Object.keys(EMPTY).map((k) => {
+            if (k === 'is_default') return [k, detailDoc[k] ?? true];
+            return [k, detailDoc[k] == null ? '' : String(detailDoc[k])];
+          })
+        ),
+        output_quantity: String(detailDoc.output_quantity ?? '1'),
+        routing: detailDoc.routing ? String(detailDoc.routing) : '',
+        components: (detailDoc.components || []).map(toRow),
+        outputs: (detailDoc.outputs || []).map(toRow),
+      });
+    } else {
+      reset({
+        ...EMPTY,
+        valid_from: today(),
+        components: [{ ...EMPTY_COMPONENT }],
+        outputs: [],
+      });
+    }
+  }, [show, isEdit, detailDoc, reset]);
 
   useEffect(() => {
-    if (!show || !companyId) return
-    const timer = setTimeout(() => bomApi.items(companyId, search).then((r) => setItems(r?.data || [])).catch(() => setItems([])), 250)
-    return () => clearTimeout(timer)
-  }, [show, companyId, search])
+    if (!show || !resolvedCompanyId) return;
+    const timer = setTimeout(() => {
+      bomApi
+        .items(resolvedCompanyId, search)
+        .then((r) => setItems(r?.data || []))
+        .catch(() => setItems([]));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [show, resolvedCompanyId, search]);
 
   const itemOptions = useMemo(() => {
-    const list = items.map((i) => ({ value: i.id, label: `${i.name} (${i.sku})`, uom: i.base_uom }))
-    ;[...components, ...outputs].forEach((l) => { if (l.item && !list.some((o) => o.value === l.item)) list.push({ value: l.item, label: l.item_label || l.item, uom: l.uom }) })
-    return list
-  }, [items, components, outputs])
-  const uoms = (lookups.uoms || []).map((u) => ({ value: String(u.id), label: u.symbol }))
-  const producible = (lookups.producible_items || []).map((i) => ({ value: i.id, label: `${i.name} (${i.sku})`, uom: i.base_uom }))
-  const routings = (lookups.routings || []).filter((r) => !r.item || r.item === form.item)
-  const sequences = (routings.find((r) => r.id === form.routing)?.operations || []).map((o) => ({ value: String(o.sequence), label: `${o.sequence} · ${o.name}` }))
-  const share = mainCostShare(outputs)
-  const fixed = version > 1
+    const list = items.map((i) => ({
+      value: String(i.id),
+      label: `${i.name} (${i.sku})`,
+      uom: i.base_uom ? String(i.base_uom) : '',
+    }));
+    [...watchedComponents, ...watchedOutputs].forEach((l) => {
+      if (l?.item && !list.some((o) => o.value === String(l.item))) {
+        list.push({
+          value: String(l.item),
+          label: l.item_label || String(l.item),
+          uom: l.uom ? String(l.uom) : '',
+        });
+      }
+    });
+    return list;
+  }, [items, watchedComponents, watchedOutputs]);
 
-  const editor = (setList) => (index, patch) => setList((list) => list.map((l, i) => (i === index ? { ...l, ...patch } : l)))
-  const setComponent = editor(setComponents)
-  const setOutput = editor(setOutputs)
-  const pickItem = (setLine, index) => (e) => {
-    const option = itemOptions.find((o) => o.value === e.target.value)
-    setLine(index, { item: e.target.value, item_label: option?.label, uom: option?.uom || '' })
-    setSearch('')
-  }
+  const lookups = lookupRes?.data || {};
+  const uoms = (lookups.uoms || []).map((u) => ({
+    value: String(u.id),
+    label: u.symbol,
+  }));
+  const producible = (lookups.producible_items || []).map((i) => ({
+    value: String(i.id),
+    label: `${i.name} (${i.sku})`,
+    uom: i.base_uom ? String(i.base_uom) : '',
+  }));
+  const routings = (lookups.routings || []).filter(
+    (r) => !r.item || String(r.item) === String(selectedItem)
+  );
+  const sequences = (
+    routings.find((r) => String(r.id) === String(selectedRouting))?.operations ||
+    []
+  ).map((o) => ({
+    value: String(o.sequence),
+    label: `${o.sequence} · ${o.name}`,
+  }));
 
-  const handleSubmit = async () => {
-    if (!form.name.trim()) return showToast('Name the BOM.', 'warning')
-    if (!form.item) return showToast('Choose the item this BOM makes.', 'warning')
-    if (!(Number(form.output_quantity) > 0)) return showToast('The output quantity must be above zero.', 'warning')
-    const rows = components.filter((c) => c.item)
-    if (rows.some((c) => !(Number(c.quantity) > 0))) return showToast('Every component needs a quantity above zero.', 'warning')
-    const outs = outputs.filter((o) => o.item)
-    if (outs.some((o) => !(Number(o.quantity) > 0))) return showToast('Every co-/by-product needs a quantity above zero.', 'warning')
-    if (share <= 0) return showToast('Co-product cost shares must leave part of the cost for the main product.', 'warning')
+  const share = mainCostShare(watchedOutputs);
+
+  const pickItem = (fieldName, index) => (e) => {
+    const nextVal = readDropdownVal(e);
+    const option = itemOptions.find((o) => o.value === nextVal);
+    setValue(`${fieldName}.${index}.item`, nextVal);
+    setValue(`${fieldName}.${index}.item_label`, option?.label || '');
+    setValue(`${fieldName}.${index}.uom`, option?.uom || '');
+    setSearch('');
+  };
+
+  const handleValidSubmit = async (vals) => {
+    const rows = (vals.components || []).filter((c) => c?.item);
+    const outs = (vals.outputs || []).filter((o) => o?.item);
     const payload = {
-      company: companyId,
-      name: form.name,
-      output_quantity: form.output_quantity,
-      output_uom: form.output_uom || undefined,
-      routing: form.routing || null,
-      is_default: form.is_default,
-      valid_from: form.valid_from,
-      remarks: form.remarks,
-      components: rows.map(({ item, quantity, uom, scrap_percent, issue_method, operation_sequence, notes }) => ({
-        item,
-        quantity,
-        uom: uom || undefined,
-        scrap_percent: scrap_percent || 0,
-        issue_method,
-        operation_sequence: operation_sequence === '' ? null : Number(operation_sequence),
-        notes: notes || '',
-      })),
-      outputs: outs.map(({ item, output_type, quantity, uom, cost_share_percent, recovery_unit_value }) => ({
-        item, output_type, quantity, uom: uom || undefined, cost_share_percent: cost_share_percent || 0, recovery_unit_value: recovery_unit_value || 0,
-      })),
-    }
-    if (!fixed) payload.item = form.item
-    setSubmitting(true)
-    try {
-      const res = isEdit ? await bomApi.update(bomId, payload) : await bomApi.create(payload)
-      showToast(res?.message || 'Saved', 'success')
-      onSaved?.(res?.data)
-    } catch (err) {
-      showToast(err.message || 'Save failed', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+      company: resolvedCompanyId,
+      name: vals.name,
+      output_quantity: vals.output_quantity,
+      output_uom: vals.output_uom || undefined,
+      routing: vals.routing || null,
+      is_default: vals.is_default,
+      valid_from: vals.valid_from,
+      remarks: vals.remarks,
+      components: rows.map(
+        ({
+          item,
+          quantity,
+          uom,
+          scrap_percent,
+          issue_method,
+          operation_sequence,
+          notes,
+        }) => ({
+          item,
+          quantity,
+          uom: uom || undefined,
+          scrap_percent: scrap_percent || 0,
+          issue_method,
+          operation_sequence:
+            operation_sequence === '' || operation_sequence == null
+              ? null
+              : Number(operation_sequence),
+          notes: notes || '',
+        })
+      ),
+      outputs: outs.map(
+        ({
+          item,
+          output_type,
+          quantity,
+          uom,
+          cost_share_percent,
+          recovery_unit_value,
+        }) => ({
+          item,
+          output_type,
+          quantity,
+          uom: uom || undefined,
+          cost_share_percent: cost_share_percent || 0,
+          recovery_unit_value: recovery_unit_value || 0,
+        })
+      ),
+    };
+    if (!fixed) payload.item = vals.item;
 
-  const remove = (setList, i, label) => (
-    <button type="button" className="btn btn-link text-danger p-0" aria-label={label} onClick={() => setList((l) => l.filter((_, idx) => idx !== i))}>
-      <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-    </button>
-  )
-  const num = (value, onChange, props = {}) => <Form.Control size="sm" type="number" min="0" step="0.001" value={value} onChange={(e) => onChange(e.target.value)} {...props} />
-  const pick = (options, value, onChange, placeholder, props = {}) => (
-    <UniversalSearchableDropdown options={options} value={value ? String(value) : ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} showIcon={false} {...props} />
-  )
+    try {
+      if (onSubmit) {
+        await onSubmit(payload, form);
+        return;
+      }
+      const res = isEdit
+        ? await bomApi.update(resolvedId, payload)
+        : await bomApi.create(payload);
+      showToast(res?.message || 'Saved', 'success');
+      onSaved?.(res?.data);
+      onSuccess?.();
+      onHide?.();
+    } catch (err) {
+      const mapped = applyServerErrors(err, form.setError);
+      if (!mapped) showToast(err?.message || 'Save failed', 'danger');
+    }
+  };
+
+  const renderDropdown = (name, options, placeholder, extraProps = {}) => (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <UniversalSearchableDropdown
+          options={options}
+          value={field.value ? String(field.value) : ''}
+          onChange={(e) => {
+            const val = readDropdownVal(e);
+            field.onChange(val);
+            extraProps.onSelectValue?.(val);
+          }}
+          placeholder={placeholder}
+          showIcon={false}
+          disabled={extraProps.disabled}
+          onSearchChange={extraProps.onSearchChange}
+        />
+      )}
+    />
+  );
+
+  const renderNumber = (name, extraProps = {}) => (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <Form.Control
+          size="sm"
+          type="number"
+          min="0"
+          step={extraProps.step || '0.001'}
+          max={extraProps.max}
+          disabled={extraProps.disabled}
+          value={field.value ?? ''}
+          onChange={field.onChange}
+        />
+      )}
+    />
+  );
 
   return (
-    <AppModal show={show} onHide={onHide} title={isEdit ? `Edit BOM${fixed ? ` — v${version}` : ''}` : 'New BOM'} size="xl"
-      onSubmit={handleSubmit} submitLabel={isEdit ? 'Save Changes' : 'Create BOM'} submitting={submitting} loading={loading}>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? `Edit BOM${fixed ? ` — v${version}` : ''}` : 'New BOM'}
+      size="xl"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitLabel={isEdit ? 'Save Changes' : 'Create BOM'}
+      submitting={submitting || isSubmitting}
+      loading={loadingLookups || loadingDetail}
+      guideId={guideId}
+    >
       <Row className="g-3">
         <Section title="Bill of Material" icon="solar:layers-minimalistic-broken" />
-        <Field label="Name" required md={4}><Form.Control size="sm" value={form.name} onChange={(e) => set('name', e.target.value)} /></Field>
-        <Field label="Makes" required md={4} hint={fixed ? 'Fixed for later versions.' : 'Only items marked producible.'}>
-          {pick(producible, form.item, (v) => { set('item', v); set('output_uom', producible.find((p) => p.value === v)?.uom || ''); set('routing', '') }, 'Select item', { disabled: fixed })}
+        <Field label="Name" required md={4} error={errors.name?.message}>
+          <Controller
+            control={control}
+            name="name"
+            render={({ field }) => (
+              <Form.Control
+                size="sm"
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                isInvalid={Boolean(errors.name)}
+              />
+            )}
+          />
         </Field>
-        <Field label="Batch Output" required md={2}>{num(form.output_quantity, (v) => set('output_quantity', v))}</Field>
-        <Field label="Unit" md={2}>{pick(uoms, form.output_uom, (v) => set('output_uom', v), 'Base unit')}</Field>
-        <Field label="Routing" md={4} hint="Operations and work centers the batch passes through.">
-          {pick(routings.map((r) => ({ value: r.id, label: `${r.name} (${r.code})` })), form.routing, (v) => set('routing', v), 'No routing', { disabled: !form.item })}
+        <Field
+          label="Makes"
+          required
+          md={4}
+          error={errors.item?.message}
+          hint={fixed ? 'Fixed for later versions.' : 'Only items marked producible.'}
+        >
+          {renderDropdown('item', producible, 'Select item', {
+            disabled: fixed,
+            onSelectValue: (v) => {
+              const found = producible.find((p) => p.value === v);
+              setValue('output_uom', found?.uom || '');
+              setValue('routing', '');
+            },
+          })}
         </Field>
-        <Field label="Valid From" required md={2}><Form.Control size="sm" type="date" value={form.valid_from} onChange={(e) => set('valid_from', e.target.value)} /></Field>
+        <Field
+          label="Batch Output"
+          required
+          md={2}
+          error={errors.output_quantity?.message}
+        >
+          {renderNumber('output_quantity')}
+        </Field>
+        <Field label="Unit" md={2}>
+          {renderDropdown('output_uom', uoms, 'Base unit')}
+        </Field>
+        <Field
+          label="Routing"
+          md={4}
+          hint="Operations and work centers the batch passes through."
+        >
+          {renderDropdown(
+            'routing',
+            routings.map((r) => ({
+              value: String(r.id),
+              label: `${r.name} (${r.code})`,
+            })),
+            'No routing',
+            { disabled: !selectedItem }
+          )}
+        </Field>
+        <Field label="Valid From" required md={2} error={errors.valid_from?.message}>
+          <RHFDatePicker control={control} name="valid_from" />
+        </Field>
         <Field label="Default" md={2} hint="Production uses the default BOM.">
-          <Form.Check type="switch" id="bom-default" label={form.is_default ? 'Default' : 'Alternate'} checked={form.is_default} onChange={(e) => set('is_default', e.target.checked)} />
+          <Controller
+            control={control}
+            name="is_default"
+            render={({ field }) => (
+              <Form.Check
+                type="switch"
+                id="bom-default"
+                label={field.value ? 'Default' : 'Alternate'}
+                checked={Boolean(field.value)}
+                onChange={(e) => field.onChange(e.target.checked)}
+              />
+            )}
+          />
         </Field>
-        <Field label="Remarks" md={4}><Form.Control size="sm" value={form.remarks} onChange={(e) => set('remarks', e.target.value)} /></Field>
+        <Field label="Remarks" md={4}>
+          <Controller
+            control={control}
+            name="remarks"
+            render={({ field }) => (
+              <Form.Control
+                size="sm"
+                value={field.value ?? ''}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        </Field>
 
         <Section title="Components" icon="solar:box-broken" />
         <Col xs={12}>
           <div className="table-responsive">
             <Table bordered size="sm" className="align-middle fs-13 mb-2">
               <thead className="table-light">
-                <tr><th style={{ minWidth: 240 }}>Item</th><th style={{ width: 120 }}>Quantity</th><th style={{ width: 110 }}>Unit</th><th style={{ width: 100 }}>Scrap %</th><th style={{ width: 110 }} className="text-end">Gross</th><th style={{ minWidth: 170 }}>Issue</th><th style={{ minWidth: 160 }}>At Operation</th><th style={{ width: 40 }} /></tr>
+                <tr>
+                  <th style={{ minWidth: 240 }}>Item</th>
+                  <th style={{ width: 120 }}>Quantity</th>
+                  <th style={{ width: 110 }}>Unit</th>
+                  <th style={{ width: 100 }}>Scrap %</th>
+                  <th style={{ width: 110 }} className="text-end">
+                    Gross
+                  </th>
+                  <th style={{ minWidth: 170 }}>Issue</th>
+                  <th style={{ minWidth: 160 }}>At Operation</th>
+                  <th style={{ width: 40 }} />
+                </tr>
               </thead>
               <tbody>
-                {components.map((c, i) => (
-                  <tr key={i}>
-                    <td>{pick(itemOptions, c.item, () => {}, 'Search item', { onSearchChange: setSearch, onChange: pickItem(setComponent, i) })}</td>
-                    <td>{num(c.quantity, (v) => setComponent(i, { quantity: v }))}</td>
-                    <td>{pick(uoms, c.uom, (v) => setComponent(i, { uom: v }), 'Base')}</td>
-                    <td>{num(c.scrap_percent, (v) => setComponent(i, { scrap_percent: v }), { max: 99, step: '0.01' })}</td>
-                    <td className="text-end font-monospace">{grossQuantity(c.quantity, c.scrap_percent).toFixed(3)}</td>
-                    <td>{pick(ISSUE_METHODS, c.issue_method, (v) => setComponent(i, { issue_method: v }), 'Issue')}</td>
-                    <td>{pick(sequences, c.operation_sequence, (v) => setComponent(i, { operation_sequence: v }), 'Start', { disabled: !sequences.length })}</td>
-                    <td className="text-center">{remove(setComponents, i, 'Remove component')}</td>
-                  </tr>
-                ))}
+                {componentsFieldArray.fields.map((row, i) => {
+                  const comp = watchedComponents[i] || row;
+                  return (
+                    <tr key={row.id}>
+                      <td>
+                        <Controller
+                          control={control}
+                          name={`components.${i}.item`}
+                          render={({ field }) => (
+                            <UniversalSearchableDropdown
+                              options={itemOptions}
+                              value={field.value ? String(field.value) : ''}
+                              onSearchChange={setSearch}
+                              onChange={pickItem('components', i)}
+                              placeholder="Search item"
+                              showIcon={false}
+                            />
+                          )}
+                        />
+                      </td>
+                      <td>{renderNumber(`components.${i}.quantity`)}</td>
+                      <td>
+                        {renderDropdown(`components.${i}.uom`, uoms, 'Base')}
+                      </td>
+                      <td>
+                        {renderNumber(`components.${i}.scrap_percent`, {
+                          max: 99,
+                          step: '0.01',
+                        })}
+                      </td>
+                      <td className="text-end font-monospace">
+                        {grossQuantity(comp?.quantity, comp?.scrap_percent).toFixed(
+                          3
+                        )}
+                      </td>
+                      <td>
+                        {renderDropdown(
+                          `components.${i}.issue_method`,
+                          ISSUE_METHODS,
+                          'Issue'
+                        )}
+                      </td>
+                      <td>
+                        {renderDropdown(
+                          `components.${i}.operation_sequence`,
+                          sequences,
+                          'Start',
+                          { disabled: !sequences.length }
+                        )}
+                      </td>
+                      <td className="text-center">
+                        <button
+                          type="button"
+                          className="btn btn-link text-danger p-0"
+                          aria-label="Remove component"
+                          onClick={() => componentsFieldArray.remove(i)}
+                        >
+                          <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </Table>
           </div>
-          <AppButton size="sm" variant="soft-primary" icon="solar:add-circle-broken" onClick={() => setComponents((l) => [...l, { ...EMPTY_COMPONENT }])}>Add Component</AppButton>
-          <div className="text-muted fs-12 mt-2">Quantities are per batch output. A producible component is made from its own default BOM.</div>
+          {errors.components?.message && (
+            <div className="text-danger fs-12 mb-2">
+              {errors.components.message}
+            </div>
+          )}
+          <AppButton
+            size="sm"
+            variant="soft-primary"
+            icon="solar:add-circle-broken"
+            onClick={() => componentsFieldArray.append({ ...EMPTY_COMPONENT })}
+          >
+            Add Component
+          </AppButton>
+          <div className="text-muted fs-12 mt-2">
+            Quantities are per batch output. A producible component is made from
+            its own default BOM.
+          </div>
         </Col>
 
-        <Section title="Co-products & By-products" icon="solar:share-circle-broken" />
+        <Section
+          title="Co-products & By-products"
+          icon="solar:share-circle-broken"
+        />
         <Col xs={12}>
-          {outputs.length > 0 && (
+          {outputsFieldArray.fields.length > 0 && (
             <div className="table-responsive">
               <Table bordered size="sm" className="align-middle fs-13 mb-2">
                 <thead className="table-light">
-                  <tr><th style={{ minWidth: 240 }}>Item</th><th style={{ minWidth: 150 }}>Type</th><th style={{ width: 120 }}>Quantity</th><th style={{ width: 110 }}>Unit</th><th style={{ width: 140 }}>Cost Share %</th><th style={{ width: 150 }}>Recovery / unit</th><th style={{ width: 40 }} /></tr>
+                  <tr>
+                    <th style={{ minWidth: 240 }}>Item</th>
+                    <th style={{ minWidth: 150 }}>Type</th>
+                    <th style={{ width: 120 }}>Quantity</th>
+                    <th style={{ width: 110 }}>Unit</th>
+                    <th style={{ width: 140 }}>Cost Share %</th>
+                    <th style={{ width: 150 }}>Recovery / unit</th>
+                    <th style={{ width: 40 }} />
+                  </tr>
                 </thead>
                 <tbody>
-                  {outputs.map((o, i) => (
-                    <tr key={i}>
-                      <td>{pick(itemOptions, o.item, () => {}, 'Search item', { onSearchChange: setSearch, onChange: pickItem(setOutput, i) })}</td>
-                      <td>{pick(OUTPUT_TYPES, o.output_type, (v) => setOutput(i, { output_type: v }), 'Type')}</td>
-                      <td>{num(o.quantity, (v) => setOutput(i, { quantity: v }))}</td>
-                      <td>{pick(uoms, o.uom, (v) => setOutput(i, { uom: v }), 'Base')}</td>
-                      <td>{num(o.cost_share_percent, (v) => setOutput(i, { cost_share_percent: v }), { disabled: o.output_type !== 'CO_PRODUCT', max: 100, step: '0.01' })}</td>
-                      <td>{num(o.recovery_unit_value, (v) => setOutput(i, { recovery_unit_value: v }), { disabled: o.output_type !== 'BY_PRODUCT' })}</td>
-                      <td className="text-center">{remove(setOutputs, i, 'Remove output')}</td>
-                    </tr>
-                  ))}
+                  {outputsFieldArray.fields.map((row, i) => {
+                    const out = watchedOutputs[i] || row;
+                    return (
+                      <tr key={row.id}>
+                        <td>
+                          <Controller
+                            control={control}
+                            name={`outputs.${i}.item`}
+                            render={({ field }) => (
+                              <UniversalSearchableDropdown
+                                options={itemOptions}
+                                value={field.value ? String(field.value) : ''}
+                                onSearchChange={setSearch}
+                                onChange={pickItem('outputs', i)}
+                                placeholder="Search item"
+                                showIcon={false}
+                              />
+                            )}
+                          />
+                        </td>
+                        <td>
+                          {renderDropdown(
+                            `outputs.${i}.output_type`,
+                            OUTPUT_TYPES,
+                            'Type'
+                          )}
+                        </td>
+                        <td>{renderNumber(`outputs.${i}.quantity`)}</td>
+                        <td>{renderDropdown(`outputs.${i}.uom`, uoms, 'Base')}</td>
+                        <td>
+                          {renderNumber(`outputs.${i}.cost_share_percent`, {
+                            disabled: out?.output_type !== 'CO_PRODUCT',
+                            max: 100,
+                            step: '0.01',
+                          })}
+                        </td>
+                        <td>
+                          {renderNumber(`outputs.${i}.recovery_unit_value`, {
+                            disabled: out?.output_type !== 'BY_PRODUCT',
+                          })}
+                        </td>
+                        <td className="text-center">
+                          <button
+                            type="button"
+                            className="btn btn-link text-danger p-0"
+                            aria-label="Remove output"
+                            onClick={() => outputsFieldArray.remove(i)}
+                          >
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </Table>
             </div>
           )}
+          {errors.outputs?.message && (
+            <div className="text-danger fs-12 mb-2">
+              {errors.outputs.message}
+            </div>
+          )}
           <div className="d-flex align-items-center gap-3">
-            <AppButton size="sm" variant="soft-primary" icon="solar:add-circle-broken" onClick={() => setOutputs((l) => [...l, { ...EMPTY_OUTPUT }])}>Add Output</AppButton>
-            <span className={`fs-12 ${share > 0 ? 'text-muted' : 'text-danger'}`}>Main product carries {share.toFixed(2)}% of the batch cost.</span>
+            <AppButton
+              size="sm"
+              variant="soft-primary"
+              icon="solar:add-circle-broken"
+              onClick={() => outputsFieldArray.append({ ...EMPTY_OUTPUT })}
+            >
+              Add Output
+            </AppButton>
+            <span className={`fs-12 ${share > 0 ? 'text-muted' : 'text-danger'}`}>
+              Main product carries {share.toFixed(2)}% of the batch cost.
+            </span>
           </div>
-          <div className="text-muted fs-12 mt-2">Co-products share the batch cost by their %. By-products are valued at their recovery value, which is taken off the batch cost.</div>
+          <div className="text-muted fs-12 mt-2">
+            Co-products share the batch cost by their %. By-products are valued at
+            their recovery value, which is taken off the batch cost.
+          </div>
         </Col>
       </Row>
-    </AppModal>
-  )
-}
+    </CrudModal>
+  );
+};
 
-export default BomModal
+export default BomModal;

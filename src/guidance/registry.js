@@ -327,6 +327,32 @@ export const GUIDE_LOADERS = {
     import('./content/sales/revenue.guide.js'),
   collections: () =>
     import('./content/sales/collections.guide.js'),
+  'production-configuration': () =>
+    import('./content/production/production-configuration.guide.js'),
+  'work-centers': () => import('./content/production/work-centers.guide.js'),
+  'work-centers/detail': () =>
+    import('./content/production/work-centers.detail.guide.js'),
+  routings: () => import('./content/production/routings.guide.js'),
+  'routings/detail': () => import('./content/production/routings.detail.guide.js'),
+  bom: () => import('./content/production/bom.guide.js'),
+  'bom/detail': () => import('./content/production/bom.detail.guide.js'),
+  'production-orders': () =>
+    import('./content/production/production-orders.guide.js'),
+  'production-orders/detail': () =>
+    import('./content/production/production-orders.detail.guide.js'),
+  'production-execution': () =>
+    import('./content/production/production-execution.guide.js'),
+  'production-execution/detail': () =>
+    import('./content/production/production-execution.detail.guide.js'),
+  'production-costing': () =>
+    import('./content/production/production-costing.guide.js'),
+  'production-overhead': () =>
+    import('./content/production/production-overhead.guide.js'),
+  'production-overhead/detail': () =>
+    import('./content/production/production-overhead.detail.guide.js'),
+  'production-mrp': () => import('./content/production/production-mrp.guide.js'),
+  'production-mrp/detail': () =>
+    import('./content/production/production-mrp.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

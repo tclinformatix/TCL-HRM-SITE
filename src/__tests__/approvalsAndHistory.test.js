@@ -8,10 +8,14 @@ vi.mock('@/utils/erpHttp', () => ({
   erpPage: vi.fn(() => Promise.resolve({})),
   erpUrl: vi.fn(),
 }))
-vi.mock('@/utils/secureTokenManager', () => ({ secureTokenManager: {} }))
+vi.mock('@/utils/secureTokenManager', () => ({
+  secureTokenManager: {},
+  authenticatedFetch: vi.fn(),
+}))
 vi.mock('@/components/dashboard/workspace/ApprovalCenterPanel', () => ({ default: () => null }))
 
 const { erpGet } = await import('@/utils/erpHttp')
+const { erpHttp } = await import('@/core')
 const { MODULE_GROUP_FILTERS } = await import('@/components/dashboard/workspace/ModuleApprovalsBand')
 const sales = await import('@/components/sales/salesApi')
 const production = await import('@/components/production/productionApi')
@@ -31,7 +35,10 @@ describe('module approval bands (Phase 8b)', () => {
 })
 
 describe('history endpoints (Phase 8b)', () => {
-  beforeEach(() => erpGet.mockClear())
+  beforeEach(() => {
+    erpGet.mockClear()
+    vi.restoreAllMocks()
+  })
 
   it.each([
     [() => sales.collectionsApi.history('S1'), 'sales/collections/S1/get-history/'],
@@ -42,11 +49,18 @@ describe('history endpoints (Phase 8b)', () => {
     [() => sales.receivablesApi.modelHistory(), 'sales/receivables/get-model-history/'],
     [() => sales.revenueApi.runHistory('R1'), 'sales/revenue/runs/R1/get-history/'],
     [() => sales.revenueApi.modelHistory(), 'sales/revenue/get-model-history/'],
-    [() => production.productionCostingApi.history('O1'), 'production/production-costing/O1/get-history/'],
-    [() => production.productionCostingApi.modelHistory(), 'production/production-costing/get-model-history/'],
-    [() => production.mrpApi.history('M1'), 'production/production-mrp/M1/get-history/'],
   ])('%#: calls %s', (call, path) => {
     call()
     expect(erpGet).toHaveBeenCalledWith(path)
+  })
+
+  it.each([
+    [() => production.productionCostingApi.history('O1'), '/api/production/production-costing/O1/get-history/'],
+    [() => production.productionCostingApi.modelHistory(), '/api/production/production-costing/get-model-history/'],
+    [() => production.mrpApi.history('M1'), '/api/production/production-mrp/M1/get-history/'],
+  ])('production %#: calls erpHttp.get %s', (call, path) => {
+    const spy = vi.spyOn(erpHttp, 'get').mockResolvedValueOnce({})
+    call()
+    expect(spy).toHaveBeenCalledWith(path)
   })
 })

@@ -38,6 +38,8 @@ export const PERMISSIONS = Object.freeze({
   OVERRIDE_CREDIT: 'override-credit',
   CLOSE: 'close',
   DISPATCH: 'dispatch',
+  COMPLETE: 'complete',
+  QC: 'qc',
   ALLOCATE: 'allocate',
   CERTIFICATE: 'certificate',
   POST_CERTIFICATE: 'post-certificate',
