@@ -101,10 +101,10 @@ export default defineGuide({
       anchor: 'leave-policy.create.field.max_carry_forward_days',
       group: 'Basic Information',
       label: 'Max Carry Forward',
-      meaning: 'The most unused days an employee can bring into next year. Anything above this is lost when the year is carried forward.',
+      meaning: 'The most unused days an employee can bring into next year. What carries is what is still available less days in pending requests, up to this number; anything above it is lost. Set 0 for no carry-forward.',
       format: 'Whole number, 0 or more.',
       example: '5',
-      rules: 'Locked at 0 for earned and special leave. Carry-forward is run from **Leave Balance**.',
+      rules: 'Locked at 0 for special leave. For earned leave the carry also stops at Max Balance. Carry-forward runs automatically at 11:59 PM on 31 December and can also be run from **Leave Balance**.',
     },
     {
       anchor: 'leave-policy.create.field.is_paid',
@@ -154,7 +154,7 @@ export default defineGuide({
       group: 'Earned Leave & Encashment',
       label: 'Enable Earned Leave',
       meaning: 'Makes this the company’s earned leave: days are credited every day from attendance rather than given up front, and employees may encash them.',
-      rules: 'Only one active earned policy per company. Turning it on sets Days Per Year and Max Carry Forward to 0 and turns Special Leave off.',
+      rules: 'Only one active earned policy per company. Turning it on sets Days Per Year to 0 and turns Special Leave off; Max Carry Forward stays editable.',
     },
     {
       anchor: 'leave-policy.create.field.employee_eligibilty',
@@ -299,7 +299,7 @@ export default defineGuide({
           anchor: 'leave-policy.create.field.include_earned_leave',
           title: 'Switch on earned leave',
           text: 'Turn on **Enable Earned Leave** in the **Earned Leave & Encashment Settings** card.',
-          result: 'Days Per Year and Max Carry Forward are set to 0 and the earned-leave fields open.',
+          result: 'Days Per Year is set to 0 and the earned-leave fields open.',
           next: 'click',
         },
         {

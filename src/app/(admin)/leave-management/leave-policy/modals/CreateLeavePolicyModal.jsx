@@ -68,12 +68,11 @@ const CreateLeavePolicyModal = ({
                 [name]: finalValue,
             };
 
-            // Rule 1: Enabling Earned Leave disables & zeros out Days Per Year and Max Carry Forward, and disables Special Leave
+            // Rule 1: Enabling Earned Leave disables & zeros out Days Per Year and disables Special Leave (Max Carry Forward stays editable)
             if (name === 'include_earned_leave') {
                 next.include_earned_leave = checked;
                 if (checked) {
                     next.leave_days_per_year = 0;
-                    next.max_carry_forward_days = 0;
                     next.is_special_leave = false;
                 } else {
                     next.employee_eligibilty = '';
@@ -125,7 +124,7 @@ const CreateLeavePolicyModal = ({
             company: Number(formData.company),
             leave_type: formData.leave_type.trim(),
             leave_days_per_year: formData.include_earned_leave ? 0 : (Number(formData.leave_days_per_year) || 0),
-            max_carry_forward_days: (formData.include_earned_leave || formData.is_special_leave) ? 0 : (Number(formData.max_carry_forward_days) || 0),
+            max_carry_forward_days: formData.is_special_leave ? 0 : (Number(formData.max_carry_forward_days) || 0),
             is_paid: Boolean(formData.is_paid),
             terms_and_conditions: formData.terms_and_conditions || '',
             include_holidays: Boolean(formData.include_holidays),
@@ -247,7 +246,7 @@ const CreateLeavePolicyModal = ({
                                         name="max_carry_forward_days"
                                         value={formData.max_carry_forward_days}
                                         onChange={handleChange}
-                                        disabled={Boolean(formData.include_earned_leave || formData.is_special_leave)}
+                                        disabled={Boolean(formData.is_special_leave)}
                                     />
                                 </Form.Group>
                             </Col>
