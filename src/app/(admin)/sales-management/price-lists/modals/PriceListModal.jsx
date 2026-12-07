@@ -9,7 +9,7 @@ import {
   AppButton,
   CrudModal,
   IconifyIcon,
-  RHFDateInput,
+  RHFDatePicker,
   RHFNumberInput,
   RHFTextInput,
   RHFTextarea,
@@ -190,8 +190,9 @@ export default function PriceListModal({
         <UniversalSearchableDropdown
           options={options}
           value={field.value ? String(field.value) : ''}
-          onChange={(val) => {
-            const next = val ? String(val) : '';
+          onChange={(e) => {
+            const raw = e && typeof e === 'object' && 'target' in e ? e.target?.value : e;
+            const next = raw != null && raw !== '' ? String(raw) : '';
             field.onChange(next);
             onSelect?.(next);
           }}
@@ -330,11 +331,11 @@ export default function PriceListModal({
           </Col>
 
           <Col md={3}>
-            <RHFDateInput name="valid_from" label="Valid From" required />
+            <RHFDatePicker name="valid_from" label="Valid From" required />
           </Col>
 
           <Col md={3}>
-            <RHFDateInput name="valid_to" label="Valid To (optional)" />
+            <RHFDatePicker name="valid_to" label="Valid To (optional)" />
           </Col>
 
           <Col md={6}>
@@ -436,8 +437,9 @@ export default function PriceListModal({
                             <UniversalSearchableDropdown
                               options={rowOptions}
                               value={field.value ? String(field.value) : ''}
-                              onChange={(val) => {
-                                const next = val ? String(val) : '';
+                              onChange={(e) => {
+                                const raw = e && typeof e === 'object' && 'target' in e ? e.target?.value : e;
+                                const next = raw != null && raw !== '' ? String(raw) : '';
                                 field.onChange(next);
                                 const picked = itemsById.get(next);
                                 if (picked) {

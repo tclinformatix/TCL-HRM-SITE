@@ -287,6 +287,46 @@ export const GUIDE_LOADERS = {
     import('./content/sales/price-lists.guide.js'),
   'price-lists/detail': () =>
     import('./content/sales/price-lists.detail.guide.js'),
+  quotations: () =>
+    import('./content/sales/quotations.guide.js'),
+  'quotations/detail': () =>
+    import('./content/sales/quotations.detail.guide.js'),
+  'sales-orders': () =>
+    import('./content/sales/sales-orders.guide.js'),
+  'sales-orders/detail': () =>
+    import('./content/sales/sales-orders.detail.guide.js'),
+  deliveries: () =>
+    import('./content/sales/deliveries.guide.js'),
+  'deliveries/detail': () =>
+    import('./content/sales/deliveries.detail.guide.js'),
+  'sales-invoices': () =>
+    import('./content/sales/sales-invoices.guide.js'),
+  'sales-invoices/detail': () =>
+    import('./content/sales/sales-invoices.detail.guide.js'),
+  'sales-returns': () =>
+    import('./content/sales/sales-returns.guide.js'),
+  'sales-returns/detail': () =>
+    import('./content/sales/sales-returns.detail.guide.js'),
+  'credit-notes': () =>
+    import('./content/sales/credit-notes.guide.js'),
+  'credit-notes/detail': () =>
+    import('./content/sales/credit-notes.detail.guide.js'),
+  'debit-notes': () =>
+    import('./content/sales/debit-notes.guide.js'),
+  'debit-notes/detail': () =>
+    import('./content/sales/debit-notes.detail.guide.js'),
+  'write-offs': () =>
+    import('./content/sales/write-offs.guide.js'),
+  intercompany: () =>
+    import('./content/sales/intercompany.guide.js'),
+  'intercompany/detail': () =>
+    import('./content/sales/intercompany.detail.guide.js'),
+  receivables: () =>
+    import('./content/sales/receivables.guide.js'),
+  revenue: () =>
+    import('./content/sales/revenue.guide.js'),
+  collections: () =>
+    import('./content/sales/collections.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))
