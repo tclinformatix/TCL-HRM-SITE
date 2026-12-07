@@ -1,13 +1,12 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { Modal, Form, Row, Col, Alert } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/table/TableView'
-import { bankApi } from '../utils/bankApi'
-import { toArray } from '../utils/helper'
-import { useBranchesTableConfig } from '../hooks/useBranchesTableConfig'
+import { useState, useEffect, useCallback } from 'react';
+import { Modal, Form, Row, Col, Alert } from 'react-bootstrap';
+import { AppButton, IconifyIcon } from '@/core';
+import TableView from '@/components/table/TableView';
+import { bankApi } from '../utils/bankApi';
+import { toArray } from '../utils/helper';
+import { useBranchesTableConfig } from '../hooks/useBranchesTableConfig';
 
 const EMPTY = { branch_code: '', branch_name: '', bank_routing: '', address: '', contact_information: '' }
 

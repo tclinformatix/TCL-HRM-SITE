@@ -1,11 +1,11 @@
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import { UniversalDatePicker } from '@/core'
 import { useMemo } from 'react'
 import { Form, Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import Button from '@/components/ui/AppButton'
+import { AppButton as Button, IconifyIcon, StatusBadge } from '@/core'
+
 import { formatAmount } from '@/utils/numberFormatter'
-import StatusBadge from '@/components/ui/StatusBadge'
+
 
 export const useManualReconciliationTableConfig = ({
   selected,

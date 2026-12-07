@@ -1,195 +1,117 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { erpHttp, normalizeParams } from '@/core';
+import { ACCOUNT_BASE_PATH, ACCOUNT_UTILS_URL } from '../config/module.config';
 
-const API_BASE_URL = ERP_BASE_URL;
+const BASE = ACCOUNT_BASE_PATH;
 
-/**
- * Get authorization headers
- */
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
-};
-
-/**
- * Handle API errors
- */
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        throw new Error(error.error || error.detail || 'API request failed');
-    }
-    return response.json();
-};
-
-// ==================== ACCOUNT (CHART OF ACCOUNTS) ====================
+const buildQueryParams = (baseParams = {}, extraFilters = {}) =>
+  normalizeParams({ ...baseParams, ...extraFilters });
 
 export const accountApi = {
-    /**
-     * Get all accounts (full tree, non-lazy). Kept as a fallback only.
-     */
-    getAll: async (companyId = null) => {
-        const url = companyId
-            ? `${API_BASE_URL}/api/accounting/account/get-accounts/?company_uuid=${companyId}`
-            : `${API_BASE_URL}/api/accounting/account/get-accounts/`;
-        const response = await fetch(url, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  basePath: BASE,
 
-    /**
-     * Lazy load: get only the root accounts (top of every tree).
-     * Returns { mother_coa: [...], entity_coa: { <reference_id>: [...] } },
-     * each node carrying a `has_children` flag.
-     */
-    getRoots: async (companyId = null, extraFilters = {}) => {
-        const params = new URLSearchParams({ lazy: 'true' });
-        if (companyId) params.set('company_uuid', companyId);
-        Object.entries(extraFilters).forEach(([k, v]) => params.set(k, String(v)));
-        const response = await fetch(
-            `${API_BASE_URL}/api/accounting/account/get-accounts/?${params.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  get: (params = {}) =>
+    erpHttp.get(`${BASE}/get-accounts/`, {
+      params: normalizeParams(params, {
+        keyMap: { company: 'company_uuid', companyId: 'company_uuid', company_id: 'company_uuid' },
+      }),
+    }),
 
-    /**
-     * Get expanded accounts: get all accounts recursively in a single call.
-     */
-    getExpandedAll: async (companyId = null, extraFilters = {}) => {
-        const params = new URLSearchParams({ expand_all: 'true' });
-        if (companyId) params.set('company_uuid', companyId);
-        Object.entries(extraFilters).forEach(([k, v]) => params.set(k, String(v)));
-        const response = await fetch(
-            `${API_BASE_URL}/api/accounting/account/get-accounts/?${params.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  getAll: (companyId = null, extraFilters = {}) =>
+    erpHttp.get(`${BASE}/get-accounts/`, {
+      params: buildQueryParams(
+        companyId ? { company_uuid: companyId } : {},
+        extraFilters
+      ),
+    }),
 
-    /**
-     * Lazy load: get the direct children of a node. Returns a flat array.
-     */
-    getChildren: async (companyId, parentId, extraFilters = {}) => {
-        const params = new URLSearchParams({ lazy: 'true', parent_id: parentId });
-        if (companyId) params.set('company_uuid', companyId);
-        Object.entries(extraFilters).forEach(([k, v]) => params.set(k, String(v)));
-        const response = await fetch(
-            `${API_BASE_URL}/api/accounting/account/get-accounts/?${params.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  getRoots: (companyId = null, extraFilters = {}) =>
+    erpHttp.get(`${BASE}/get-accounts/`, {
+      params: buildQueryParams(
+        { lazy: 'true', ...(companyId ? { company_uuid: companyId } : {}) },
+        extraFilters
+      ),
+    }),
 
-    /**
-     * Server-side search. Returns a flat array of matches plus their ancestors,
-     * each match flagged with `is_match`, so the tree can expand to reveal them.
-     */
-    searchAccounts: async (companyId, q) => {
-        const params = new URLSearchParams({ q });
-        if (companyId) params.set('company_uuid', companyId);
-        const response = await fetch(
-            `${API_BASE_URL}/api/accounting/account/search-accounts/?${params.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  getExpandedAll: (companyId = null, extraFilters = {}) =>
+    erpHttp.get(`${BASE}/get-accounts/`, {
+      params: buildQueryParams(
+        { expand_all: 'true', ...(companyId ? { company_uuid: companyId } : {}) },
+        extraFilters
+      ),
+    }),
 
-    /**
-     * Get utility information (companies, account types, etc.)
-     * @param {string} companyId - Optional company ID to get COA type info
-     */
-    getUtils: async (companyId = null) => {
-        const url = companyId
-            ? `${API_BASE_URL}/api/accounting/accounting-utils/account/utils/?company_uuid=${companyId}`
-            : `${API_BASE_URL}/api/accounting/accounting-utils/account/utils/`;
-        const response = await fetch(url, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  getChildren: (companyId, parentId, extraFilters = {}) =>
+    erpHttp.get(`${BASE}/get-accounts/`, {
+      params: buildQueryParams(
+        {
+          lazy: 'true',
+          parent_id: parentId,
+          ...(companyId ? { company_uuid: companyId } : {}),
+        },
+        extraFilters
+      ),
+    }),
 
-    /**
-     * Get COA Entity IDs based on entity type
-     * @param {string} companyId - Company ID
-     * @param {string} entityType - COA Entity Type (e.g., 'branch', 'department', etc.)
-     */
-    getCoaEntityIds: async (companyId, entityType) => {
-        const url = `${API_BASE_URL}/api/accounting/account/get-entity/?company_uuid=${companyId}&entity_type=${entityType}`;
-        const response = await fetch(url, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  getById: (id, params = {}) =>
+    erpHttp.get(`${BASE}/${id}/get-account/`, {
+      params: normalizeParams(params),
+    }),
 
-    /**
-     * Create account
-     */
-    create: async (data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/account/create-account/`, {
-            method: 'POST',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  searchAccounts: (companyId, q) =>
+    erpHttp.get(`${BASE}/search-accounts/`, {
+      params: buildQueryParams({
+        q,
+        ...(companyId ? { company_uuid: companyId } : {}),
+      }),
+    }),
 
-    /**
-     * Update account
-     */
-    update: async (id, data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/account/${id}/update-account/`, {
-            method: 'PUT',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  getUtils: (companyIdOrParams = null) => {
+    if (
+      companyIdOrParams &&
+      typeof companyIdOrParams === 'object' &&
+      !Array.isArray(companyIdOrParams)
+    ) {
+      return erpHttp.get(ACCOUNT_UTILS_URL, {
+        params: normalizeParams(companyIdOrParams),
+      });
+    }
+    if (!companyIdOrParams) {
+      return erpHttp.get(ACCOUNT_UTILS_URL, { params: { static: 'true' } });
+    }
+    return erpHttp.get(ACCOUNT_UTILS_URL, {
+      params: {
+        static: 'true',
+        accouting_configuration_info: 'true',
+        account_count_per_company: 'true',
+        company_id: companyIdOrParams,
+      },
+    });
+  },
 
-    /**
-     * Delete account
-     */
-    delete: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/account/${id}/delete-account/`, {
-            method: 'DELETE',
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  getCoaEntityIds: (companyId, entityType) =>
+    erpHttp.get(`${BASE}/get-entity/`, {
+      params: { company_uuid: companyId, entity_type: entityType },
+    }),
 
-    /**
-     * Get account history
-     */
-    getHistory: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/account/${id}/get-account-history/`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  create: (data) => erpHttp.post(`${BASE}/create-account/`, data),
 
-    /**
-     * Get model history
-     */
-    getModelHistory: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/account/get-account-model-history/`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  update: (id, data) => erpHttp.put(`${BASE}/${id}/update-account/`, data),
 
-    /**
-     * Sync Chart of Accounts
-     */
-    syncCOA: async (data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/account/sync-coa/`, {
-            method: 'POST',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  delete: (id) => erpHttp.delete(`${BASE}/${id}/delete-account/`),
+
+  getHistory: (id = null) =>
+    id
+      ? erpHttp.get(`${BASE}/${id}/get-account-history/`)
+      : erpHttp.get(`${BASE}/get-account-model-history/`),
+
+  getModelHistory: () => erpHttp.get(`${BASE}/get-account-model-history/`),
+
+  syncCOA: (data) => erpHttp.post(`${BASE}/resync-coa-for-entity/`, data),
+
+  getCoaSyncStatus: (params = {}) =>
+    erpHttp.get(`${BASE}/coa-sync-status/`, { params: normalizeParams(params) }),
 };
+
+accountApi.getUtils._scopeKey = ACCOUNT_UTILS_URL;
+
+export default accountApi;

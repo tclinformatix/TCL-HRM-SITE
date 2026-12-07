@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Spinner, Alert } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useOpt from '@/hooks/useOpt'
+import { AppButton, IconifyIcon, UniversalSearchableDropdown, showToast } from '@/core'
+
+
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
 import { toArray } from '../utils/helper'
-import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
+
+
 
 /** Reprint a previously-printed cheque. A reason is mandatory and audit-logged. */
 const ChequeReprintModal = ({ cheque, companyId, onHide, onReprinted, showAlert }) => {
@@ -15,10 +15,13 @@ const ChequeReprintModal = ({ cheque, companyId, onHide, onReprinted, showAlert 
   const [templateId, setTemplateId] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const baseOptions = useOpt(
-    templates,
-    'id',
-    (t) => `${t.name}${t.is_default ? ' (default)' : ''}`
+  const baseOptions = useMemo(
+    () =>
+      (templates || []).map((t) => ({
+        value: String(t.id),
+        label: `${t.name}${t.is_default ? ' (default)' : ''}`,
+      })),
+    [templates]
   )
 
   const templateOptions = useMemo(() => {

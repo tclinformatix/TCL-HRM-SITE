@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback, Fragment } from 'react'
 import { Modal, Spinner, Badge, Table, Row, Col } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { AppButton as Button, IconifyIcon, showToast, unwrapUtilsList as toArray } from '@/core'
+
 import { formatAmount } from '@/utils/numberFormatter'
 import { reconciliationApi, LINE_MATCH_COLORS, STATEMENT_STATUS_COLORS } from '../utils/reconciliationApi'
-import { toArray } from '../../accounting-configuration/shared/normalize'
-import { showToast } from '@/utils/toast'
+
+
 
 /**
  * Matching workbench for a single statement: auto-match the whole statement, or

@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useOpt from '@/hooks/useOpt'
+import { AppButton, IconifyIcon, UniversalSearchableDropdown, showToast } from '@/core'
+
+import { toArray } from '../utils/helper'
 import { chequeApi } from '../utils/chequeApi'
-import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
+
+
 
 const empty = (bankAccount = '') => ({
   bank_account: bankAccount || '',
@@ -25,11 +25,10 @@ const ChequeBookModal = ({ show, book = null, bankAccounts = [], defaultBankAcco
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
-  const bankAccountOptions = useOpt(
-    bankAccounts,
-    'id',
-    (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`
-  )
+  const bankAccountOptions = (bankAccounts || []).map((a) => ({
+    value: String(a.id),
+    label: `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`,
+  }))
 
   useEffect(() => {
     if (!show) return

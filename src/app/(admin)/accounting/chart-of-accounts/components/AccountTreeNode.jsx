@@ -1,8 +1,10 @@
 import { memo } from 'react';
 import { Spinner } from 'react-bootstrap';
-import Button from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import StatusBadge from '@/components/ui/StatusBadge';
+import {
+    AppButton as Button,
+    IconifyIcon,
+    StatusBadge,
+} from '@/core';
 
 /**
  * Store-driven tree row. Expansion + children come from the lazy tree store

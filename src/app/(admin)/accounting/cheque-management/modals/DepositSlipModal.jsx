@@ -1,118 +1,133 @@
+'use client';
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import { useState, useEffect } from 'react'
-import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useOpt from '@/hooks/useOpt'
-import { chequeApi } from '../utils/chequeApi'
-import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
+import React, { useEffect, useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFDatePicker,
+  RHFSearchableDropdown,
+  RHFTextInput,
+  RHFTextarea,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { chequeApi } from '../utils/chequeApi';
 
-const empty = (bankAccount = '') => ({
-  bank_account: bankAccount || '',
-  slip_number: '',
-  deposit_date: new Date().toISOString().slice(0, 10),
-  remarks: '',
-})
+export const depositSlipSchema = z.object({
+  bank_account: z.string().min(1, 'Required'),
+  slip_number: z.string().trim().min(1, 'Required'),
+  deposit_date: z.string().min(1, 'Required'),
+  remarks: z.string().optional().default(''),
+});
 
-const DepositSlipModal = ({ show, companyId, bankAccounts = [], defaultBankAccount = '', onHide, onSaved, showAlert }) => {
-  const [form, setForm] = useState(empty(defaultBankAccount))
-  const [errors, setErrors] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+const todayIso = () => new Date().toISOString().slice(0, 10);
 
-  const bankAccountOptions = useOpt(
-    bankAccounts,
-    'id',
-    (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`
-  )
+const DepositSlipModal = ({
+  show,
+  companyId,
+  bankAccounts = [],
+  defaultBankAccount = '',
+  onHide,
+  onSaved,
+  showAlert,
+}) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(depositSlipSchema),
+    defaultValues: {
+      bank_account: defaultBankAccount ? String(defaultBankAccount) : '',
+      slip_number: '',
+      deposit_date: todayIso(),
+      remarks: '',
+    },
+  });
+
+  const { reset } = form;
 
   useEffect(() => {
-    if (show) { setForm(empty(defaultBankAccount)); setErrors({}) }
-  }, [show, defaultBankAccount])
+    if (!show) return;
+    reset({
+      bank_account: defaultBankAccount ? String(defaultBankAccount) : '',
+      slip_number: '',
+      deposit_date: todayIso(),
+      remarks: '',
+    });
+  }, [show, defaultBankAccount, reset]);
 
-  const change = (f, v) => {
-    setForm((p) => ({ ...p, [f]: v }))
-    if (errors[f]) setErrors((p) => { const n = { ...p }; delete n[f]; return n })
-  }
+  const bankAccountOptions = useMemo(
+    () =>
+      (bankAccounts || []).map((a) => ({
+        value: String(a.id),
+        label: `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`,
+      })),
+    [bankAccounts]
+  );
 
-  const validate = () => {
-    const e = {}
-    if (!form.bank_account) e.bank_account = 'Required'
-    if (!form.slip_number.trim()) e.slip_number = 'Required'
-    if (!form.deposit_date) e.deposit_date = 'Required'
-    setErrors(e)
-    return Object.keys(e).length === 0
-  }
-
-  const submit = async (ev) => {
-    ev.preventDefault()
-    if (!validate()) return
+  const handleValidatedSubmit = async (values) => {
     try {
-      setSubmitting(true)
-      await chequeApi.slips.create({ company: companyId, ...form })
-      showAlert?.('Deposit slip created', 'success')
-      onSaved?.()
+      setSubmitting(true);
+      await chequeApi.slips.create({ company: companyId, ...values });
+      if (showAlert) {
+        showAlert('Deposit slip created', 'success');
+      } else {
+        showToast('Deposit slip created', 'success');
+      }
+      onSaved?.();
     } catch (e) {
-      showToast(e.message || 'An error occurred', 'danger')
+      showToast(e?.message || 'An error occurred', 'danger');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered>
-      <Modal.Header closeButton>
-        <Modal.Title><IconifyIcon icon="solar:bill-check-broken" className="me-2" />New Deposit Slip</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Form.Group className="mb-3">
-            <UniversalSearchableDropdown
-              label="Bank Account"
-              required
-              options={bankAccountOptions}
-              value={form.bank_account}
-              onChange={(e) => change('bank_account', e.target.value)}
-              isInvalid={!!errors.bank_account}
-              placeholder="Select bank account..."
-              showIcon={false}
-            />
-            {errors.bank_account && (
-              <div className="text-danger small mt-1">{errors.bank_account}</div>
-            )}
-          </Form.Group>
-          <Row>
-            <Col md={6}>
-              <Form.Group className="mb-3">
-                <Form.Label>Slip Number <span className="text-danger">*</span></Form.Label>
-                <Form.Control value={form.slip_number} onChange={(e) => change('slip_number', e.target.value)} isInvalid={!!errors.slip_number} />
-                <Form.Control.Feedback type="invalid">{errors.slip_number}</Form.Control.Feedback>
-              </Form.Group>
-            </Col>
-            <Col md={6}>
-              <Form.Group className="mb-3">
-                <Form.Label>Deposit Date <span className="text-danger">*</span></Form.Label>
-                <UniversalDatePicker type="date" value={form.deposit_date} onChange={(e) => change('deposit_date', e.target.value)} isInvalid={!!errors.deposit_date} />
-                <Form.Control.Feedback type="invalid">{errors.deposit_date}</Form.Control.Feedback>
-              </Form.Group>
-            </Col>
-          </Row>
-          <Form.Group>
-            <Form.Label>Remarks</Form.Label>
-            <Form.Control as="textarea" rows={2} value={form.remarks} onChange={(e) => change('remarks', e.target.value)} />
-          </Form.Group>
-          <Form.Text className="text-muted">After creating the slip, add received cheques to it from the “Cheques” action.</Form.Text>
-        </Modal.Body>
-        <Modal.Footer>
-          <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-          <AppButton variant="primary" type="submit" disabled={submitting}>
-            {submitting ? <><Spinner animation="border" size="sm" className="" />Saving…</> : 'Create'}
-          </AppButton>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="md"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={submitting}
+      submitLabel="Create"
+      title={
+        <span className="d-flex align-items-center">
+          <IconifyIcon icon="solar:bill-check-broken" className="me-2" />
+          New Deposit Slip
+        </span>
+      }
+    >
+      <div className="mb-3">
+        <RHFSearchableDropdown
+          name="bank_account"
+          label="Bank Account"
+          required
+          options={bankAccountOptions}
+          placeholder="Select bank account..."
+          showIcon={false}
+        />
+      </div>
+      <Row>
+        <Col md={6}>
+          <div className="mb-3">
+            <RHFTextInput name="slip_number" label="Slip Number" required />
+          </div>
+        </Col>
+        <Col md={6}>
+          <div className="mb-3">
+            <RHFDatePicker name="deposit_date" label="Deposit Date" required />
+          </div>
+        </Col>
+      </Row>
+      <RHFTextarea name="remarks" label="Remarks" rows={2} />
+      <Form.Text className="text-muted d-block mt-2">
+        After creating the slip, add received cheques to it from the “Cheques” action.
+      </Form.Text>
+    </CrudModal>
+  );
+};
 
-export default DepositSlipModal
+export default DepositSlipModal;

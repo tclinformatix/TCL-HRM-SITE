@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { fmt } from '../utils/helper'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { StatusBadge } from '@/core'
 
 export const useChequeTableConfig = ({
+  canCreate,
   canUpdate,
+  canPost,
+  canCancel,
   canPrint,
   canAuditView,
   actionLoading,
@@ -116,7 +119,7 @@ export const useChequeTableConfig = ({
         label: 'Issue',
         icon: 'solar:arrow-right-up-broken',
         variant: 'soft-primary',
-        visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && r.status === 'DRAFT',
+        visibleWhen: (r) => (canCreate ?? canUpdate) && r.direction === 'ISSUED' && r.status === 'DRAFT',
         onClick: (r) => handleAction(r, { key: 'issue', label: 'Issue' }),
       },
       {
@@ -124,7 +127,7 @@ export const useChequeTableConfig = ({
         label: 'Cancel',
         icon: 'solar:close-circle-broken',
         variant: 'soft-secondary',
-        visibleWhen: (r) => canUpdate && ((r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')),
+        visibleWhen: (r) => (canCancel ?? canUpdate) && ((r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')),
         onClick: (r) => handleAction(r, { key: 'cancel', label: 'Cancel', needs: 'reason' }),
       },
       {
@@ -148,7 +151,7 @@ export const useChequeTableConfig = ({
         label: 'Post PDC',
         icon: 'solar:calendar-mark-broken',
         variant: 'soft-primary',
-        visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && r.is_post_dated && ['DRAFT', 'ISSUED'].includes(r.status),
+        visibleWhen: (r) => (canPost ?? canUpdate) && r.direction === 'ISSUED' && r.is_post_dated && ['DRAFT', 'ISSUED'].includes(r.status),
         onClick: (r) => handleAction(r, { key: 'postDuePdc', label: 'Post PDC' }),
       },
       {
@@ -164,7 +167,7 @@ export const useChequeTableConfig = ({
         label: 'Post Receipt',
         icon: 'solar:bill-check-broken',
         variant: 'soft-primary',
-        visibleWhen: (r) => canUpdate && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
+        visibleWhen: (r) => (canPost ?? canUpdate) && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
         onClick: (r) => handleAction(r, { key: 'receivePost', label: 'Post Receipt' }),
       },
       {
@@ -188,7 +191,7 @@ export const useChequeTableConfig = ({
         onClick: (r) => handleShowRecordHistory(r),
       },
     ],
-    [canUpdate, canPrint, canAuditView, setDetailId, openPrint, openEdit, isEditable, handleAction, handleShowRecordHistory]
+    [canCreate, canUpdate, canPost, canCancel, canPrint, canAuditView, setDetailId, openPrint, openEdit, isEditable, handleAction, handleShowRecordHistory]
   )
 
   const actions = useMemo(() => {

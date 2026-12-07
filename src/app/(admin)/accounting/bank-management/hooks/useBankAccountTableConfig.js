@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { useMemo } from 'react';
+import { StatusBadge } from '@/core';
 
 export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeStatus, canUpdate }) => {
   const columns = useMemo(

@@ -3698,6 +3698,156 @@ export const DROPDOWN_REGISTRY = {
       { value: 'ARCHIVED', label: 'Archived' },
     ],
   },
+
+  // ─── Accounting Masters & Electronic Banking ──────────────────────────────
+  erp_acc_eft_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'GENERATED', label: 'Generated' },
+      { value: 'TRANSMITTED', label: 'Transmitted' },
+      { value: 'ACKED', label: 'Acknowledged' },
+      { value: 'SETTLED', label: 'Settled' },
+      { value: 'REJECTED', label: 'Rejected' },
+    ],
+  },
+  erp_acc_eft_channel: {
+    isStatic: true,
+    queryParamKey: 'channel',
+    label: 'Channel',
+    placeholder: 'Select channel...',
+    options: [
+      { value: 'BEFTN', label: 'BEFTN' },
+      { value: 'RTGS', label: 'RTGS' },
+      { value: 'ACH', label: 'ACH' },
+      { value: 'SWIFT', label: 'SWIFT' },
+      { value: 'WIRE', label: 'Wire Transfer' },
+    ],
+  },
+  erp_acc_eft_format: {
+    isStatic: true,
+    queryParamKey: 'format',
+    label: 'File Format',
+    placeholder: 'Select format...',
+    options: [
+      { value: 'BEFTN_CSV', label: 'BEFTN CSV' },
+      { value: 'NACHA', label: 'NACHA (ACH)' },
+      { value: 'MT103', label: 'SWIFT MT103' },
+    ],
+  },
+  erp_acc_coa_type: {
+    isStatic: true,
+    queryParamKey: 'account_type',
+    label: 'Account Type',
+    placeholder: 'All Account Types',
+    options: [
+      { value: 'ASSET', label: 'Asset' },
+      { value: 'LIABILITY', label: 'Liability' },
+      { value: 'EQUITY', label: 'Equity' },
+      { value: 'REVENUE', label: 'Revenue' },
+      { value: 'EXPENSE', label: 'Expense' },
+    ],
+  },
+
+  // ─── Accounting Banking, Reconciliation & Cheque Hubs ───────────────────────
+  erp_acc_bank_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'ACTIVE', label: 'Active' },
+      { value: 'INACTIVE', label: 'Inactive' },
+    ],
+  },
+  erp_acc_bank_account_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'ACTIVE', label: 'Active' },
+      { value: 'DORMANT', label: 'Dormant' },
+      { value: 'FROZEN', label: 'Frozen' },
+      { value: 'CLOSED', label: 'Closed' },
+    ],
+  },
+  erp_acc_statement_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'IMPORTED', label: 'Imported' },
+      { value: 'IN_PROGRESS', label: 'In Progress' },
+      { value: 'RECONCILED', label: 'Reconciled' },
+    ],
+  },
+  erp_acc_recon_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'PENDING', label: 'Pending' },
+      { value: 'PARTIALLY_MATCHED', label: 'Partially Matched' },
+      { value: 'MATCHED', label: 'Matched' },
+      { value: 'EXCEPTION', label: 'Exception' },
+      { value: 'CLOSED', label: 'Closed' },
+    ],
+  },
+  erp_acc_statement_format: {
+    isStatic: true,
+    queryParamKey: 'source_format',
+    label: 'Format',
+    placeholder: 'Select format...',
+    options: [
+      { value: 'CSV', label: 'CSV' },
+      { value: 'EXCEL', label: 'Excel' },
+      { value: 'MT940', label: 'SWIFT MT940' },
+      { value: 'CAMT053', label: 'ISO 20022 CAMT.053' },
+      { value: 'OFX', label: 'OFX' },
+    ],
+  },
+  erp_acc_cheque_book_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'ACTIVE', label: 'Active' },
+      { value: 'CLOSED', label: 'Closed' },
+    ],
+  },
+  erp_acc_cheque_direction: {
+    isStatic: true,
+    queryParamKey: 'direction',
+    label: 'Direction',
+    placeholder: 'All Directions',
+    options: [
+      { value: 'ISSUED', label: 'Issued (outgoing)' },
+      { value: 'RECEIVED', label: 'Received (incoming)' },
+    ],
+  },
+  erp_acc_cheque_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'DRAFT', label: 'Draft' },
+      { value: 'ISSUED', label: 'Issued' },
+      { value: 'PRESENTED', label: 'Presented' },
+      { value: 'CLEARED', label: 'Cleared' },
+      { value: 'BOUNCED', label: 'Bounced' },
+      { value: 'STOPPED', label: 'Stopped' },
+      { value: 'RECEIVED', label: 'Received' },
+      { value: 'DEPOSITED', label: 'Deposited' },
+      { value: 'CANCELLED', label: 'Cancelled' },
+    ],
+  },
 };
 
 export function getDropdownConfig(type) {

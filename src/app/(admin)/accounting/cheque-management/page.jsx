@@ -1,121 +1,148 @@
-'use client'
+'use client';
 
-import { Suspense, useMemo, useCallback } from 'react'
-import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/ui/PageTitle'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import ChequeManagement from './components/ChequeManagement'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
+import React, { Suspense, useMemo } from 'react';
+import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import { ModuleGuard, PageTitle, showToast, useFeaturePermissions } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import ChequeManagement from './components/ChequeManagement';
+import {
+  CHEQUE_BOOK_CONFIG,
+  CHEQUE_MANAGEMENT_CONFIG,
+  DEPOSIT_SLIP_CONFIG,
+  PDC_REGISTER_CONFIG,
+  PRINT_TEMPLATES_CONFIG,
+} from './config/module.config';
 
 const ChequeManagementPage = () => {
-  const { loading: regLoading, can: canReg } = useModulePermissions('cheque-management', [
-    'view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'
-  ])
-  const { loading: pdcLoading, can: canPdc } = useModulePermissions('pdc-register', [
-    'view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'
-  ])
-  const { loading: bookLoading, can: canBook } = useModulePermissions('cheque-book', [
-    'view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'
-  ])
-  const { loading: slipLoading, can: canSlip } = useModulePermissions('deposit-slip', [
-    'view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'
-  ])
-  const { loading: tempLoading, can: canTemp } = useModulePermissions('print-templates', [
-    'view', 'create', 'update', 'delete', 'export'
-  ])
+  const { loading: regLoading, can: canReg } = useFeaturePermissions(
+    CHEQUE_MANAGEMENT_CONFIG,
+    CHEQUE_MANAGEMENT_CONFIG.listPermissions
+  );
+  const { loading: pdcLoading, can: canPdc } = useFeaturePermissions(
+    PDC_REGISTER_CONFIG,
+    PDC_REGISTER_CONFIG.listPermissions
+  );
+  const { loading: bookLoading, can: canBook } = useFeaturePermissions(
+    CHEQUE_BOOK_CONFIG,
+    CHEQUE_BOOK_CONFIG.listPermissions
+  );
+  const { loading: slipLoading, can: canSlip } = useFeaturePermissions(
+    DEPOSIT_SLIP_CONFIG,
+    DEPOSIT_SLIP_CONFIG.listPermissions
+  );
+  const { loading: tempLoading, can: canTemp } = useFeaturePermissions(
+    PRINT_TEMPLATES_CONFIG,
+    PRINT_TEMPLATES_CONFIG.listPermissions
+  );
 
-  const permissionsLoading = regLoading || pdcLoading || bookLoading || slipLoading || tempLoading
+  const permissionsLoading =
+    regLoading || pdcLoading || bookLoading || slipLoading || tempLoading;
 
   const uiPermissions = useMemo(() => {
-    // Print/reprint endpoints check cheque-management "create" — on the PDC tab too.
-    const canPrint = !!canReg.create
+    const canPrint = Boolean(canReg.create);
     return {
       register: {
-        canView: canReg.view,
-        canCreate: canReg.create,
-        canUpdate: canReg.update,
-        canDelete: canReg.delete,
-        canExport: canReg.export,
+        canView: Boolean(canReg.view),
+        canCreate: Boolean(canReg.create),
+        canUpdate: Boolean(canReg.update),
+        canDelete: Boolean(canReg.delete),
+        canPost: Boolean(canReg.post || canReg.update),
+        canCancel: Boolean(canReg.cancel || canReg.update),
+        canExport: Boolean(canReg.export),
         canPrint,
-        canAuditView: canReg['audit-view'],
-        canAuditViewModel: canReg['audit-view-model'],
+        canAuditView: Boolean(canReg.auditView),
+        canAuditViewModel: Boolean(canReg.auditViewModel),
       },
       pdc: {
-        canView: canPdc.view,
-        canCreate: canPdc.create,
-        canUpdate: canPdc.update,
-        canDelete: canPdc.delete,
-        canExport: canPdc.export,
+        canView: Boolean(canPdc.view),
+        canCreate: Boolean(canPdc.create),
+        canUpdate: Boolean(canPdc.update),
+        canDelete: Boolean(canPdc.delete),
+        canPost: Boolean(canPdc.post || canReg.post || canPdc.update),
+        canCancel: Boolean(canPdc.cancel || canReg.cancel || canPdc.update),
+        canExport: Boolean(canPdc.export),
         canPrint,
-        canAuditView: canPdc['audit-view'],
-        canAuditViewModel: canPdc['audit-view-model'],
+        canAuditView: Boolean(canPdc.auditView),
+        canAuditViewModel: Boolean(canPdc.auditViewModel),
       },
       books: {
-        canView: canBook.view,
-        canCreate: canBook.create,
-        canUpdate: canBook.update,
-        canDelete: canBook.delete,
-        canExport: canBook.export,
-        canAuditView: canBook['audit-view'],
-        canAuditViewModel: canBook['audit-view-model'],
+        canView: Boolean(canBook.view),
+        canCreate: Boolean(canBook.create),
+        canUpdate: Boolean(canBook.update),
+        canDelete: Boolean(canBook.delete),
+        canExport: Boolean(canBook.export),
+        canAuditView: Boolean(canBook.auditView),
+        canAuditViewModel: Boolean(canBook.auditViewModel),
       },
       slips: {
-        canView: canSlip.view,
-        canCreate: canSlip.create,
-        canUpdate: canSlip.update,
-        canDelete: canSlip.delete,
-        canExport: canSlip.export,
-        canAuditView: canSlip['audit-view'],
-        canAuditViewModel: canSlip['audit-view-model'],
+        canView: Boolean(canSlip.view),
+        canCreate: Boolean(canSlip.create),
+        canUpdate: Boolean(canSlip.update),
+        canDelete: Boolean(canSlip.delete),
+        canExport: Boolean(canSlip.export),
+        canAuditView: Boolean(canSlip.auditView),
+        canAuditViewModel: Boolean(canSlip.auditViewModel),
       },
       templates: {
-        canView: canTemp.view,
-        canCreate: canTemp.create,
-        canUpdate: canTemp.update,
-        canDelete: canTemp.delete,
-        canExport: canTemp.export,
+        canView: Boolean(canTemp.view),
+        canCreate: Boolean(canTemp.create),
+        canUpdate: Boolean(canTemp.update),
+        canDelete: Boolean(canTemp.delete),
+        canExport: Boolean(canTemp.export),
+        canAuditView: Boolean(canTemp.auditView),
+        canAuditViewModel: Boolean(canTemp.auditViewModel),
       },
-    }
-  }, [canReg, canPdc, canBook, canSlip, canTemp])
-
-  const showAlert = useCallback((message, type = 'success') => {
-    showToast(message, type)
-  }, [])
+    };
+  }, [canReg, canPdc, canBook, canSlip, canTemp]);
 
   if (permissionsLoading) {
-    return <LoadingComponent subName="Accounting" title="Cheque Management" message="Checking permissions..." />
+    return (
+      <LoadingComponent
+        subName={CHEQUE_MANAGEMENT_CONFIG.subName}
+        title={CHEQUE_MANAGEMENT_CONFIG.title}
+        message="Checking permissions..."
+      />
+    );
   }
 
-  const hasAnyView =
+  const hasAnyView = Boolean(
     uiPermissions.register.canView ||
-    uiPermissions.pdc.canView ||
-    uiPermissions.books.canView ||
-    uiPermissions.slips.canView ||
-    uiPermissions.templates.canView
-
-  if (!hasAnyView) {
-    return <AccessDeniedView featureName="Cheque Management" card />
-  }
+      uiPermissions.pdc.canView ||
+      uiPermissions.books.canView ||
+      uiPermissions.slips.canView ||
+      uiPermissions.templates.canView
+  );
 
   return (
-    <>
-      <PageTitle title="Cheque Management" />
-
+    <ModuleGuard config={CHEQUE_MANAGEMENT_CONFIG} can={{ view: hasAnyView }}>
+      <PageTitle
+        subName={CHEQUE_MANAGEMENT_CONFIG.subName}
+        title={CHEQUE_MANAGEMENT_CONFIG.title}
+      />
       <Row>
         <Col xl={12}>
-          <Card>
+          <Card className="border shadow-sm">
             <CardBody className="p-0">
-              <Suspense fallback={<LoadingComponent subName="Accounting" title="Cheque Management" message="Loading…" />}>
-                <ChequeManagement uiPermissions={uiPermissions} showAlert={showAlert} />
+              <Suspense
+                fallback={
+                  <LoadingComponent
+                    subName={CHEQUE_MANAGEMENT_CONFIG.subName}
+                    title={CHEQUE_MANAGEMENT_CONFIG.title}
+                    message="Loading…"
+                  />
+                }
+              >
+                <ChequeManagement
+                  uiPermissions={uiPermissions}
+                  showAlert={(msg, type = 'success') => showToast(msg, type)}
+                />
               </Suspense>
             </CardBody>
           </Card>
         </Col>
       </Row>
-    </>
-  )
-}
+    </ModuleGuard>
+  );
+};
 
-export default ChequeManagementPage
+export default ChequeManagementPage;

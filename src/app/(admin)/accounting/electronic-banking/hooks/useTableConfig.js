@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatAmount } from '@/utils/numberFormatter'
 import { EFT_STATUS_COLORS } from '../utils/eftApi'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { StatusBadge } from '@/core'
 
 const EFT_STATUS_DISPLAY = {
   GENERATED: 'Generated',
@@ -14,6 +14,7 @@ const EFT_STATUS_DISPLAY = {
 
 export const useTableConfig = ({
   canUpdate,
+  canReject,
   canAuditView,
   onView,
   onAction,
@@ -115,7 +116,7 @@ export const useTableConfig = ({
         label: 'Reject',
         icon: 'solar:close-circle-broken',
         variant: 'soft-danger',
-        visible: canUpdate,
+        visible: canReject ?? canUpdate,
         visibleWhen: (r) => ['GENERATED', 'TRANSMITTED', 'ACKED'].includes(r.status),
         disabled: busy,
         onClick: (r) => onAction(r, { key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reason' }),
@@ -126,7 +127,7 @@ export const useTableConfig = ({
         onClick: (r) => onHistory(r),
       },
     ],
-    [canUpdate, canAuditView, onView, onAction, onHistory, busy],
+    [canUpdate, canReject, canAuditView, onView, onAction, onHistory, busy],
   )
 
   return { columns, actions }

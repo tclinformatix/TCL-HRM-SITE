@@ -1,188 +1,187 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useCallback } from 'react'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import BankFilters from './BankFilters'
-import BankAccountModal from '../modals/BankAccountModal'
-import ChangeStatusModal from '../modals/ChangeStatusModal'
-import AccountDetailsModal from '../modals/AccountDetailsModal'
-import { bankApi } from '../utils/bankApi'
-import useOpt from '@/hooks/useOpt'
-import { useBankAccountTableConfig } from '../hooks/useBankAccountTableConfig'
+import React, { useCallback, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  IconifyIcon,
+  SmartTableSection,
+  getDropdownConfig,
+  normalizePaginatedResponse,
+  parseDropdownOptions,
+  showToast,
+  useModal,
+  useUrlFilter,
+} from '@/core';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import BankFilters from './BankFilters';
+import BankAccountModal from '../modals/BankAccountModal';
+import ChangeStatusModal from '../modals/ChangeStatusModal';
+import AccountDetailsModal from '../modals/AccountDetailsModal';
+import { bankApi } from '../utils/bankApi';
+import { useBankAccountTableConfig } from '../hooks/useBankAccountTableConfig';
 
-const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
-  // ── Utils Loader ──────────────────────────────────────────────────────────
-  const fetchUtils = useCallback(async (companyUUID) => {
-    const response = await bankApi.getBankAccountUtils(companyUUID || '')
-    return response
-  }, [])
+const BankAccountTab = ({ companyId, companies = [], onCompanyChange, uiPermissions }) => {
+  const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
 
-  const {
-    initLoading: utilsLoading,
-    banks: utilsBanks = [],
-    status: assetStatus = {},
-  } = useModuleUtils(
-    fetchUtils,
-    {
-      banks: { default: [], deps: [companyId] },
-      // Same dependency array as `banks`, so the hook groups them into one
-      // request. As a plain mount field it resolved against the hook's zero-arg
-      // mount call — which `fetchUtils` short-circuits to `{}` — and the Status
-      // dropdown came up empty.
-      status: { default: {}, deps: [companyId] },
-    },
-    {
-      companyId: companyId,
-      setCompanyId: () => {},
-      errorMessage: 'Failed to load bank account options',
-    }
-  )
+  const pageNo = parseInt(searchParams.get('page') || '1', 10);
+  const pageSize = parseInt(searchParams.get('page_size') || '10', 10);
+  const searchText = searchParams.get('search') || '';
+  const bankFilter = searchParams.get('bank') || '';
+  const statusFilter = searchParams.get('status') || '';
 
-  const bankOptions = useOpt(utilsBanks, 'id', 'name')
-  const statusOptions = useOpt(assetStatus)
+  const { data: utilsRes } = useQuery({
+    queryKey: ['bank-account-utils', companyId],
+    enabled: Boolean(companyId),
+    staleTime: 60_000,
+    queryFn: () => bankApi.getBankAccountUtils(companyId),
+  });
 
-  // ── URL Filters sync ──────────────────────────────────────────────────────
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-    handleFilterChange,
-    handleClearFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
-    filterKeys: ['bank', 'status'],
-    defaultPageSize: 10,
-    urlCompanyKey: 'company',
-  })
+  const bankOptions = useMemo(
+    () =>
+      (utilsRes?.banks || []).map((b) => ({
+        value: String(b.id),
+        label: b.name,
+      })),
+    [utilsRes?.banks]
+  );
 
-  // ── Fetch paginated list ──────────────────────────────────────────────────
-  const fetchListFn = useCallback(async (companyUUID, size, pageNum, filters) => {
-    const data = await bankApi.accounts.fetch({
-      company: companyUUID,
-      bank: filters.bank || '',
-      status: filters.status || '',
-      page: pageNum,
-      pageSize: size,
-      search: filters.search || '',
-    })
-    return data
-  }, [])
+  const statusOptions = useMemo(() => {
+    const parsed = parseDropdownOptions(utilsRes?.status);
+    return parsed.length
+      ? parsed
+      : getDropdownConfig('erp_acc_bank_account_status')?.options || [];
+  }, [utilsRes?.status]);
 
   const {
-    dataList: accounts,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    setApiError,
-    fetchList: fetchAccountsList,
-  } = useFetchList(fetchListFn, {
-    errorMessage: 'Failed to fetch bank accounts.',
-  })
+    data: listRes,
+    isLoading: tableLoading,
+    refetch,
+  } = useQuery({
+    queryKey: [
+      'bank-management-accounts',
+      companyId,
+      pageNo,
+      pageSize,
+      searchText,
+      bankFilter,
+      statusFilter,
+    ],
+    enabled: Boolean(companyId),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: () =>
+      bankApi.accounts.fetch({
+        company: companyId,
+        bank: bankFilter,
+        status: statusFilter,
+        page: pageNo,
+        pageSize,
+        search: searchText,
+      }),
+  });
 
-  useEffect(() => {
-    if (companyId) {
-      fetchAccountsList(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchAccountsList])
+  const normalized = normalizePaginatedResponse(listRes, { page: pageNo, pageSize });
+  const accounts = normalized.results;
+  const pagination = {
+    currentPage: normalized.currentPage,
+    totalPage: normalized.totalPages,
+    previousPage: normalized.previous,
+    nextPage: normalized.next,
+    totalRecords: normalized.count,
+  };
 
-  // ── Modals & Actions ──────────────────────────────────────────────────────
-  const [selected, setSelected] = useState(null)
-  const [mode, setMode] = useState('create')
-  const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useState('')
-  const [showAccountModal, setShowAccountModal] = useState(false)
-  const [showStatusModal, setShowStatusModal] = useState(false)
-  const [showDetailsModal, setShowDetailsModal] = useState(false)
+  const accountModal = useModal();
+  const statusModal = useModal();
+  const detailsModal = useModal();
+  const historyModal = useModal();
+
+  const [selected, setSelected] = useState(null);
+  const [mode, setMode] = useState('create');
+  const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState('');
 
   const openCreate = useCallback(() => {
-    setSelected(null)
-    setMode('create')
-    setModalError('')
-    setShowAccountModal(true)
-  }, [])
+    setSelected(null);
+    setMode('create');
+    setModalError('');
+    accountModal.show();
+  }, [accountModal]);
 
   const openEdit = useCallback(
     async (row) => {
-      setModalError('')
-      setMode('edit')
+      setModalError('');
+      setMode('edit');
       try {
-        const detail = await bankApi.accounts.get(row.id)
-        setSelected(detail)
-        setShowAccountModal(true)
+        const detail = await bankApi.accounts.get(row.id);
+        setSelected(detail);
+        accountModal.show();
       } catch (err) {
-        showAlert(err.message || 'Failed to load account', 'danger')
+        showToast(err?.message || 'Failed to load account', 'danger');
       }
     },
-    [showAlert],
-  )
+    [accountModal]
+  );
 
   const handleSave = async (payload) => {
-    setSubmitting(true)
-    setModalError('')
+    setSubmitting(true);
+    setModalError('');
     try {
       if (mode === 'create') {
-        await bankApi.accounts.create(payload)
-        showAlert('Bank account created', 'success')
+        await bankApi.accounts.create(payload);
+        showToast('Bank account created', 'success');
       } else {
-        await bankApi.accounts.update(selected.id, payload)
-        showAlert('Bank account updated', 'success')
+        await bankApi.accounts.update(selected.id, payload);
+        showToast('Bank account updated', 'success');
       }
-      setShowAccountModal(false)
-      fetchAccountsList(companyId, pageNo, pageSize, activeFilters)
+      accountModal.hide();
+      refetch();
     } catch (err) {
-      setModalError(err.message || 'Failed to save bank account')
+      setModalError(err?.message || 'Failed to save bank account');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   const handleStatusChange = async ({ status: to, note }) => {
-    setSubmitting(true)
-    setModalError('')
+    setSubmitting(true);
+    setModalError('');
     try {
-      await bankApi.accounts.changeStatus(selected.id, { status: to, note })
-      showAlert('Status updated', 'success')
-      setShowStatusModal(false)
-      fetchAccountsList(companyId, pageNo, pageSize, activeFilters)
+      await bankApi.accounts.changeStatus(selected.id, { status: to, note });
+      showToast('Status updated', 'success');
+      statusModal.hide();
+      refetch();
     } catch (err) {
-      setModalError(err.message || 'Failed to change status')
+      setModalError(err?.message || 'Failed to change status');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   const onViewDetails = useCallback(
     (row) => {
-      setSelected(row)
-      setShowDetailsModal(true)
+      setSelected(row);
+      detailsModal.show();
     },
-    [],
-  )
+    [detailsModal]
+  );
 
   const onChangeStatus = useCallback(
     (row) => {
-      setSelected(row)
-      setModalError('')
-      setShowStatusModal(true)
+      setSelected(row);
+      setModalError('');
+      statusModal.show();
     },
-    [],
-  )
+    [statusModal]
+  );
 
   const { columns, actions } = useBankAccountTableConfig({
     openEdit,
     onViewDetails,
     onChangeStatus,
     canUpdate: uiPermissions.canUpdate,
-  })
+  });
 
   const tablePermissions = {
     view: uiPermissions.canView,
@@ -190,96 +189,93 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
     delete: uiPermissions.canDelete,
     auditView: uiPermissions.canAuditView,
     auditViewModel: uiPermissions.canAuditViewModel,
-  }
+  };
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={utilsLoading}
-      subName="Accounting"
-      title="Bank Accounts"
-    >
-      <div className="p-3 pt-2">
-        <BankFilters
-          companyOptions={companyOptions}
-          company={companyId}
-          onCompanyChange={(id) => {
-            onCompanyChange(id)
-          }}
-          bankOptions={bankOptions}
-          bank={activeFilters.bank || ''}
-          onBankChange={(val) => {
-            handleFilterChange('bank', val)
-          }}
-          statusOptions={statusOptions}
-          status={activeFilters.status || ''}
-          onStatusChange={(val) => {
-            handleFilterChange('status', val)
-          }}
-          onResetFilters={handleClearFilters}
-          createLabel="Add Bank Account"
-          onCreate={openCreate}
-          canCreate={uiPermissions.canCreate}
-        />
+    <div className="p-3 pt-2">
+      <BankFilters
+        companies={companies}
+        company={companyId}
+        onCompanyChange={onCompanyChange}
+        bankOptions={bankOptions}
+        bank={bankFilter}
+        onBankChange={(val) => patchUrl({ bank: val, page: '1' })}
+        statusOptions={statusOptions}
+        status={statusFilter}
+        onStatusChange={(val) => patchUrl({ status: val, page: '1' })}
+        onResetFilters={() => patchUrl({ bank: '', status: '', search: '', page: '1' })}
+        createLabel="Add Bank Account"
+        onCreate={openCreate}
+        canCreate={uiPermissions.canCreate}
+        canAuditViewModel={uiPermissions.canAuditViewModel}
+        onOpenHistory={historyModal.show}
+        guideId="bank-management"
+      />
 
-        {!companyId && (
-          <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
-            <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
-            <span>Select a company to view and manage its bank accounts.</span>
-          </div>
-        )}
+      {!companyId && (
+        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
+          <span>Select a company to view and manage its bank accounts.</span>
+        </div>
+      )}
 
-        <SmartTableSection
-          title="Bank Accounts"
-          titleIcon="solar:card-2-broken"
-          company={companyId}
-          data={accounts}
-          columns={columns}
-          actions={actions}
-          can={tablePermissions}
-          pagination={pagination}
-          tableLoading={tableLoading}
-          searchPlaceholder="Search by Name, Short Name, Country, Status…"
-          searchText={searchText}
-          onSearchChange={setSearchText}
-          pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-          onPageChange={(p) => patchUrl({ page: String(p) })}
-          onRowClick={onViewDetails}
-          rowClassName="entity-list-row cursor-pointer"
-        />
+      <SmartTableSection
+        title="Bank Accounts"
+        titleIcon="solar:card-2-broken"
+        company={companyId}
+        data={accounts}
+        columns={columns}
+        actions={actions}
+        can={tablePermissions}
+        pagination={pagination}
+        tableLoading={tableLoading}
+        searchPlaceholder="Search by Account Name, Number, Branch, Status…"
+        searchText={searchText}
+        onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        onRowClick={onViewDetails}
+        rowClassName="entity-list-row cursor-pointer"
+        guideId="bank-management.accounts"
+      />
 
-        <BankAccountModal
-          show={showAccountModal}
-          mode={mode}
-          account={selected}
-          companyId={companyId}
-          onHide={() => setShowAccountModal(false)}
-          onSave={handleSave}
-          submitting={submitting}
-          error={modalError}
-          showAlert={showAlert}
-        />
+      <BankAccountModal
+        show={accountModal.open}
+        mode={mode}
+        account={selected}
+        companyId={companyId}
+        onHide={accountModal.hide}
+        onSave={handleSave}
+        submitting={submitting}
+        error={modalError}
+        showAlert={showToast}
+      />
 
-        <ChangeStatusModal
-          show={showStatusModal}
-          account={selected}
-          onHide={() => setShowStatusModal(false)}
-          onConfirm={handleStatusChange}
-          submitting={submitting}
-          error={modalError}
-        />
+      <ChangeStatusModal
+        show={statusModal.open}
+        account={selected}
+        onHide={statusModal.hide}
+        onConfirm={handleStatusChange}
+        submitting={submitting}
+        error={modalError}
+      />
 
-        <AccountDetailsModal
-          show={showDetailsModal}
-          account={selected}
-          onHide={() => setShowDetailsModal(false)}
-          showAlert={showAlert}
-        />
-      </div>
-    </ModuleStateGuard>
-  )
-}
+      <AccountDetailsModal
+        show={detailsModal.open}
+        account={selected}
+        onHide={detailsModal.hide}
+        showAlert={showToast}
+      />
 
-export default BankAccountTab
+      <HistoryViewModal
+        show={historyModal.open}
+        fetchData={() => bankApi.accounts.getModelHistory()}
+        onHide={historyModal.hide}
+        modelName="Bank Account"
+      />
+    </div>
+  );
+};
+
+export default BankAccountTab;

@@ -1,11 +1,11 @@
 'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import { UniversalDatePicker } from '@/core'
 
 
 import { useState, useEffect, useCallback } from 'react'
 import { Modal, Form, Row, Col, Alert } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { AppButton, IconifyIcon } from '@/core'
+
 import AssetAccountPicker from '../components/AssetAccountPicker'
 import QuickAccountForm from '../components/QuickAccountForm'
 import { bankApi } from '../utils/bankApi'

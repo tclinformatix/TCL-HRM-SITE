@@ -123,14 +123,22 @@ export const createHttpClient = (baseUrl) => {
       }),
 
     /**
-     * Helper for file/blob downloads (PDF, Excel, CSV)
+     * Helper for file/blob downloads (PDF, Excel, CSV). Supports GET and POST (with optional JSON body).
      */
-    blob: async (url, { params, headers } = {}) => {
+    blob: async (url, { method = 'GET', body, params, headers = {} } = {}) => {
+      const upperMethod = String(method || 'GET').toUpperCase();
+      const hasBody = body !== undefined && upperMethod !== 'GET' && upperMethod !== 'HEAD';
+      const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+      const resolvedHeaders = hasBody && !isFormData
+        ? { 'Content-Type': 'application/json', ...headers }
+        : headers;
+
       const response = await authenticatedFetch(
         `${resolveUrl(url)}${serializeParams(params)}`,
         {
-          method: 'GET',
-          headers,
+          method: upperMethod,
+          headers: resolvedHeaders,
+          ...(hasBody ? { body: isFormData ? body : JSON.stringify(body) } : {}),
         }
       );
       if (!response.ok) {

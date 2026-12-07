@@ -1,134 +1,133 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import { useSearchParams } from 'next/navigation'
-import { Row, Col } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import FilterContainer from '@/components/ui/FilterContainer'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import ResetButton from '@/components/ui/buttons/ResetButton'
-import AppButton from '@/components/ui/AppButton'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import useOpt from '@/hooks/useOpt'
-import ImportStatementModal from '../modals/ImportStatementModal'
-import StatementDetailModal from '../modals/StatementDetailModal'
-import { reconciliationApi } from '../utils/reconciliationApi'
-import { useStatementTableConfig } from '../hooks/useStatementTableConfig'
-import { showToast } from '@/utils/toast'
+import React, { useCallback, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Col, Row } from 'react-bootstrap';
+import {
+  AppButton,
+  GlobalDropdown,
+  IconifyIcon,
+  SmartTableSection,
+  UniversalSearchableDropdown,
+  getDropdownConfig,
+  normalizePaginatedResponse,
+  parseDropdownOptions,
+  useModal,
+  useUrlFilter,
+} from '@/core';
+import FilterContainer from '@/components/ui/FilterContainer';
+import ResetButton from '@/components/ui/buttons/ResetButton';
+import ImportStatementModal from '../modals/ImportStatementModal';
+import StatementDetailModal from '../modals/StatementDetailModal';
+import { reconciliationApi } from '../utils/reconciliationApi';
+import { useStatementTableConfig } from '../hooks/useStatementTableConfig';
+import { readDropdownVal } from '../../_shared/accountingApiUtils';
 
-/** Bank statements: import (file upload), list, and open the matching workbench. */
 const StatementTableSection = ({
   companyId,
-  companyOptions,
+  companies = [],
   onCompany,
   bankAccount,
-  bankAccounts,
-  bankAccountOptions,
+  bankAccounts = [],
+  bankAccountOptions = [],
   onBank,
   bankStatementStatuses,
   uiPermissions,
 }) => {
-  const can = uiPermissions.bankStatements
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
 
-  const [showImport, setShowImport] = useState(false)
-  const [detailId, setDetailId] = useState(null)
+  const can = uiPermissions.bankStatements || {};
+  const canImport = Boolean(
+    can.import || can.create || uiPermissions.parent?.import || uiPermissions.parent?.create
+  );
 
-  const statusOptions = useOpt(bankStatementStatuses)
+  const pageNo = parseInt(searchParams.get('page') || '1', 10);
+  const pageSize = parseInt(searchParams.get('page_size') || '10', 10);
+  const statusFilter = searchParams.get('status') || '';
+  const searchText = searchParams.get('search') || '';
 
-  // ── URL Filters sync ──────────────────────────────────────────────────────
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-    handleFilterChange,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
-    filterKeys: ['status'],
-    defaultPageSize: 10,
-    urlCompanyKey: 'company',
-  })
+  const importModal = useModal();
+  const [detailId, setDetailId] = useState(null);
 
-  // ── Fetch paginated list ──────────────────────────────────────────────────
-  const fetchListFn = useCallback(async (companyUUID, size, pageNum, filters) => {
-    const res = await reconciliationApi.statements.fetch({
-      companyId: companyUUID || undefined,
-      bankAccount: bankAccount || undefined,
-      status: filters.status || undefined,
-      page: pageNum,
-      pageSize: size,
-    })
-    return res
-  }, [bankAccount])
+  const statusOptions = useMemo(() => {
+    const parsed = parseDropdownOptions(bankStatementStatuses);
+    return parsed.length
+      ? parsed
+      : getDropdownConfig('erp_acc_statement_status')?.options || [];
+  }, [bankStatementStatuses]);
 
   const {
-    dataList: items,
-    pagination,
-    loading,
-    apiError,
-    setApiError,
-    fetchList: fetchStatements,
-  } = useFetchList(fetchListFn, {
-    errorMessage: 'Failed to load bank statements.',
-  })
+    data: listRes,
+    isLoading: loading,
+    refetch,
+  } = useQuery({
+    queryKey: ['bank-recon-statements', companyId, bankAccount, statusFilter, pageNo, pageSize],
+    enabled: Boolean(companyId && (can.view || uiPermissions.parent?.view)),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: () =>
+      reconciliationApi.statements.fetch({
+        companyId: companyId || undefined,
+        bankAccount: bankAccount || undefined,
+        status: statusFilter || undefined,
+        page: pageNo,
+        pageSize,
+      }),
+  });
 
-  useEffect(() => {
-    if (companyId && can.view) {
-      fetchStatements(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchStatements, can.view])
-
-  const fetchData = useCallback(() => {
-    if (companyId) {
-      fetchStatements(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchStatements])
+  const normalized = normalizePaginatedResponse(listRes, { page: pageNo, pageSize });
+  const items = normalized.results;
+  const pagination = {
+    currentPage: normalized.currentPage,
+    totalPage: normalized.totalPages,
+    previousPage: normalized.previous,
+    nextPage: normalized.next,
+    totalRecords: normalized.count,
+  };
 
   const filtered = searchText.trim()
-    ? items.filter((s) => [s.bank_account_number, s.import_ref].some((v) => v?.toLowerCase?.().includes(searchText.trim().toLowerCase())))
-    : items
+    ? items.filter((s) =>
+        [s.bank_account_number, s.import_ref].some((v) =>
+          v?.toLowerCase?.().includes(searchText.trim().toLowerCase())
+        )
+      )
+    : items;
 
-  const { columns, actions } = useStatementTableConfig({ setDetailId })
+  const { columns, actions } = useStatementTableConfig({ setDetailId });
 
   const appliedFilters = useMemo(() => {
-    const list = []
+    const list = [];
     if (bankAccount) {
       list.push({
         key: 'bank',
         label: 'Bank Account',
-        value: bankAccountOptions?.find((o) => String(o.value) === String(bankAccount))?.label ?? bankAccount,
-      })
+        value:
+          bankAccountOptions.find((o) => String(o.value) === String(bankAccount))?.label ??
+          bankAccount,
+      });
     }
-    if (activeFilters.status) {
+    if (statusFilter) {
       list.push({
         key: 'status',
         label: 'Status',
-        value: statusOptions.find((o) => String(o.value) === String(activeFilters.status))?.label ?? activeFilters.status,
-      })
+        value:
+          statusOptions.find((o) => String(o.value) === String(statusFilter))?.label ??
+          statusFilter,
+      });
     }
-    return list
-  }, [bankAccount, bankAccountOptions, activeFilters.status, statusOptions])
+    return list;
+  }, [bankAccount, bankAccountOptions, statusFilter, statusOptions]);
 
   const handleRemoveFilter = (key) => {
-    if (key === 'bank') {
-      onBank?.('')
-    } else {
-      handleFilterChange(key, '')
-    }
-  }
+    if (key === 'bank') onBank?.('');
+    else patchUrl({ [key]: '', page: '1' });
+  };
 
   const handleClearFilters = useCallback(() => {
-    setSearchText('')
-    patchUrl({ bank: '', status: '', search: '', page: '1' })
-  }, [patchUrl, setSearchText])
+    patchUrl({ bank: '', status: '', search: '', page: '1' });
+  }, [patchUrl]);
 
   if (!companyId) {
     return (
@@ -138,17 +137,11 @@ const StatementTableSection = ({
           <span>Select a company to view bank statements.</span>
         </div>
       </div>
-    )
+    );
   }
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={false}
-      subName="Accounting"
-      title="Bank Statements"
-    >
+    <>
       <div className="px-3 pt-2">
         <FilterContainer
           sticky={false}
@@ -159,11 +152,12 @@ const StatementTableSection = ({
         >
           <Row className="g-2 align-items-end">
             <Col md={4}>
-              <CompanyFilter
-                options={companyOptions}
+              <GlobalDropdown
+                dropdownKey="company"
+                staticOptions={companies}
                 value={companyId}
-                onChange={(e) => onCompany?.(e.target.value)}
-                placeholder="Select company..."
+                isHrm={false}
+                onChange={(e) => onCompany?.(readDropdownVal(e))}
               />
             </Col>
             <Col md={4}>
@@ -171,7 +165,7 @@ const StatementTableSection = ({
                 label="Bank Account"
                 options={bankAccountOptions}
                 value={bankAccount}
-                onChange={(e) => onBank?.(e.target.value)}
+                onChange={(e) => onBank?.(readDropdownVal(e))}
                 placeholder="All bank accounts"
                 showIcon={false}
               />
@@ -180,8 +174,8 @@ const StatementTableSection = ({
               <UniversalSearchableDropdown
                 label="Status"
                 options={statusOptions}
-                value={activeFilters.status || ''}
-                onChange={(e) => handleFilterChange('status', e.target.value)}
+                value={statusFilter}
+                onChange={(e) => patchUrl({ status: readDropdownVal(e), page: '1' })}
                 placeholder="All statuses"
                 showIcon={false}
               />
@@ -193,12 +187,12 @@ const StatementTableSection = ({
                 onClick={handleClearFilters}
                 disabled={appliedFilters.length === 0}
               />
-              {can.create && (
+              {canImport && (
                 <AppButton
                   pill
                   variant="primary"
                   size="sm"
-                  onClick={() => setShowImport(true)}
+                  onClick={importModal.show}
                   icon="solar:upload-broken"
                 >
                   Import Statement
@@ -220,32 +214,34 @@ const StatementTableSection = ({
           pagination={pagination}
           tableLoading={loading}
           searchText={searchText}
-          onSearchChange={setSearchText}
+          onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
           searchPlaceholder="Search by Bank A/C or Import Ref..."
           pageSize={pageSize}
           onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           emptyText="No bank statements found for the selected filters."
+          guideId="bank-reconciliation.statements"
         />
 
         <ImportStatementModal
-          show={showImport}
+          show={importModal.open}
           bankAccounts={bankAccounts}
           defaultBankAccount={bankAccount}
-          onHide={() => setShowImport(false)}
-          onSaved={() => { setShowImport(false); fetchData() }}
-          showAlert={showToast}
+          onHide={importModal.hide}
+          onSaved={() => {
+            importModal.hide();
+            refetch();
+          }}
         />
 
         <StatementDetailModal
           statementId={detailId}
           onHide={() => setDetailId(null)}
-          onChanged={fetchData}
-          showAlert={showToast}
+          onChanged={refetch}
         />
       </div>
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default StatementTableSection
+export default StatementTableSection;

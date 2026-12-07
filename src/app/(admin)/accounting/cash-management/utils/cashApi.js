@@ -1,36 +1,52 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { createCrudApi, erpHttp } from '@/core';
+import { CASH_MANAGEMENT_BASE_PATH } from '../config/module.config';
+import { unwrapUtilsList } from '../../_shared/accountingApiUtils';
 
-const ACC = `${ERP_BASE_URL}/api/accounting`;
+export const cashApi = createCrudApi(CASH_MANAGEMENT_BASE_PATH, {
+  client: erpHttp,
+  companyParamKey: 'company_id',
+  listPath: '/company-position/',
+  utilsPath: '/utils/',
+  createPath: '/restrict/',
+  historyPath: '/get-cash-history/',
+  modelHistoryPath: '/get-cash-model-history/',
+  includeDelete: false,
+  custom: ({ base, http }) => ({
+    companyPosition: (companyId, params = {}) =>
+      http.get(`${base}/company-position/`, {
+        params: { company_id: companyId, ...params },
+      }),
 
-const getHeaders = () => ({
-    Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-    'Content-Type': 'application/json',
+    bankPosition: (bankAccountId, params = {}) =>
+      http.get(`${base}/bank-position/`, {
+        params: { bank_account: bankAccountId, ...params },
+      }),
+
+    groupPosition: (companies = [], params = {}) => {
+      const ids = Array.isArray(companies) ? companies.join(',') : String(companies || '');
+      return http.get(`${base}/group-position/`, {
+        params: { ...(ids ? { companies: ids } : {}), ...params },
+      });
+    },
+
+    concentration: (companyId, params = {}) =>
+      http.get(`${base}/concentration/`, {
+        params: { company: companyId, ...params },
+      }),
+
+    restrict: (payload) => http.post(`${base}/restrict/`, payload),
+
+    releaseRestriction: (id) =>
+      http.post(`${base}/${id}/release-restriction/`, {}),
+
+    getBankAccounts: async (companyId) => {
+      if (!companyId) return [];
+      const res = await http.get(`${base}/utils/`, {
+        params: { bank_accounts: 'true', company_id: companyId },
+      });
+      return unwrapUtilsList(res?.bank_accounts);
+    },
+  }),
 });
 
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        const err = new Error(error.error || error.detail || 'API request failed');
-        err.status = response.status;
-        throw err;
-    }
-    return response.json();
-};
-
-const buildQuery = (params = {}) => {
-    const qs = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.append(k, v); });
-    return qs.toString();
-};
-
-const get = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError);
-const post = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
-
-export const cashApi = {
-    utils: (companyId) => get(`${ACC}/cash-management/utils/${companyId ? `?company_id=${companyId}` : ''}`),
-    companyPosition: (params) => get(`${ACC}/cash-management/company-position/?${buildQuery(params)}`),
-    restrict: (data) => post(`${ACC}/cash-management/restrict/`, data),
-    getHistory: (id) => get(`${ACC}/cash-management/${id}/get-cash-history/`),
-    getModelHistory: () => get(`${ACC}/cash-management/get-cash-model-history/`),
-};
+export default cashApi;

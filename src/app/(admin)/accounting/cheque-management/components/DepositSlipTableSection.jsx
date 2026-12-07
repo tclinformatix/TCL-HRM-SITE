@@ -1,131 +1,114 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useCallback } from 'react'
-import { Row, Col } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import FilterContainer from '@/components/ui/FilterContainer'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import FilterActionButtons from '@/components/ui/FilterActionButtons'
-import ResetButton from '@/components/ui/buttons/ResetButton'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import { useDepositSlipTableConfig } from '../hooks/useDepositSlipTableConfig'
-import DepositSlipModal from '../modals/DepositSlipModal'
-import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
-import { chequeApi } from '../utils/chequeApi'
+import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Col, Row } from 'react-bootstrap';
+import {
+  AppButton,
+  GlobalDropdown,
+  ModuleActionModals,
+  SmartTableSection,
+  UniversalSearchableDropdown,
+  normalizePaginatedResponse,
+  useRecordActions,
+  useUrlFilter,
+} from '@/core';
+import FilterContainer from '@/components/ui/FilterContainer';
+import ResetButton from '@/components/ui/buttons/ResetButton';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import { useDepositSlipTableConfig } from '../hooks/useDepositSlipTableConfig';
+import DepositSlipModal from '../modals/DepositSlipModal';
+import DepositSlipChequesModal from '../modals/DepositSlipChequesModal';
+import { chequeApi } from '../utils/chequeApi';
+import { readDropdownVal } from '../../_shared/accountingApiUtils';
 
 const DepositSlipTableSection = ({
   companyId,
-  companyOptions,
+  companies = [],
   onCompany,
   bankAccount,
-  bankAccounts,
-  bankAccountOptions,
+  bankAccounts = [],
+  bankAccountOptions = [],
   onBank,
   uiPermissions,
   showAlert,
 }) => {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
 
-  const [showModal, setShowModal] = useState(false)
-  const [chequesSlip, setChequesSlip] = useState(null)
+  const pageNo = parseInt(searchParams.get('page') || '1', 10);
+  const pageSize = parseInt(searchParams.get('page_size') || '20', 10);
+  const searchText = searchParams.get('search') || '';
 
-  // ── URL Filters sync ──────────────────────────────────────────────────────
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
-    filterKeys: [],
-    defaultPageSize: 20,
-    urlCompanyKey: 'company',
-  })
-
-  // ── Fetch paginated list ──────────────────────────────────────────────────
-  const fetchListFn = useCallback(async (companyUUID, size, pageNum, filters) => {
-    const res = await chequeApi.slips.fetch({
-      company: companyUUID,
-      page: pageNum,
-      page_size: size,
-      search: filters.search || undefined,
-    })
-    return res
-  }, [])
+  const [showModal, setShowModal] = useState(false);
+  const [chequesSlip, setChequesSlip] = useState(null);
 
   const {
-    dataList: items,
-    pagination,
-    loading,
-    apiError,
-    setApiError,
-    fetchList: fetchDepositSlips,
-  } = useFetchList(fetchListFn, {
-    errorMessage: 'Failed to fetch deposit slips.',
-  })
+    data: listRes,
+    isLoading: loading,
+    refetch,
+  } = useQuery({
+    queryKey: ['cheque-mgmt-slips', companyId, searchText, pageNo, pageSize],
+    enabled: Boolean(companyId),
+    placeholderData: keepPreviousData,
+    staleTime: 20_000,
+    queryFn: () =>
+      chequeApi.slips.fetch({
+        company: companyId,
+        page: pageNo,
+        page_size: pageSize,
+        search: searchText || undefined,
+      }),
+  });
 
-  useEffect(() => {
-    if (companyId) {
-      fetchDepositSlips(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchDepositSlips])
-
-  const fetchData = useCallback(() => {
-    if (companyId) {
-      fetchDepositSlips(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchDepositSlips])
+  const normalized = normalizePaginatedResponse(listRes, { page: pageNo, pageSize });
+  const items = normalized.results;
+  const pagination = {
+    currentPage: normalized.currentPage,
+    totalPage: normalized.totalPages,
+    previousPage: normalized.previous,
+    nextPage: normalized.next,
+    totalRecords: normalized.count,
+  };
 
   useEffect(() => {
     if (searchParams.get('openDeposit') === 'true') {
-      setShowModal(true)
-      patchUrl({ openDeposit: '' })
+      setShowModal(true);
+      patchUrl({ openDeposit: '' });
     }
-  }, [searchParams, patchUrl])
+  }, [searchParams, patchUrl]);
 
   useEffect(() => {
-    const slipId = searchParams.get('openDepositSlipId')
+    const slipId = searchParams.get('openDepositSlipId');
     if (slipId) {
-      ;(async () => {
+      (async () => {
         try {
-          const res = await chequeApi.slips.get(slipId)
-          const slipObj = res?.data ?? res
-          setChequesSlip(slipObj)
+          const res = await chequeApi.slips.get(slipId);
+          setChequesSlip(res?.data ?? res);
         } catch (e) {
-          showAlert?.(`Failed to fetch deposit slip: ${e.message}`, 'danger')
+          showAlert?.(`Failed to fetch deposit slip: ${e?.message || 'Error'}`, 'danger');
         } finally {
-          patchUrl({ openDepositSlipId: '' })
+          patchUrl({ openDepositSlipId: '' });
         }
-      })()
+      })();
     }
-  }, [searchParams, patchUrl, showAlert])
+  }, [searchParams, patchUrl, showAlert]);
 
-  // ── Record actions setup ──────────────────────────────────────────────────
   const recordActions = useRecordActions({
     modelName: 'Deposit Slip',
     selectedCompany: companyId,
     urlCompanyKey: 'company',
     historyApiFn: chequeApi.slips.getHistory,
     modelHistoryApiFn: chequeApi.slips.getModelHistory,
-  })
+  });
 
   const { columns, actions } = useDepositSlipTableConfig({
     canUpdate: uiPermissions.canUpdate,
     canAuditView: uiPermissions.canAuditView,
     setChequesSlip,
     handleShowRecordHistory: recordActions.recordHistoryModal.show,
-  })
+  });
 
   const tablePermissions = {
     view: uiPermissions.canView,
@@ -133,21 +116,14 @@ const DepositSlipTableSection = ({
     delete: uiPermissions.canDelete,
     auditView: uiPermissions.canAuditView,
     auditViewModel: uiPermissions.canAuditViewModel,
-  }
+  };
 
   const handleClearFilters = useCallback(() => {
-    setSearchText('')
-    patchUrl({ bank: '', search: '', page: '1' })
-  }, [patchUrl, setSearchText])
+    patchUrl({ bank: '', search: '', page: '1' });
+  }, [patchUrl]);
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={false}
-      subName="Accounting"
-      title="Deposit Slips"
-    >
+    <>
       <div className="px-3 pt-2">
         <FilterContainer
           sticky={false}
@@ -158,7 +134,9 @@ const DepositSlipTableSection = ({
                   {
                     key: 'bank',
                     label: 'Bank Account',
-                    value: bankAccountOptions?.find((o) => String(o.value) === String(bankAccount))?.label ?? bankAccount,
+                    value:
+                      bankAccountOptions.find((o) => String(o.value) === String(bankAccount))
+                        ?.label ?? bankAccount,
                   },
                 ]
               : []
@@ -168,11 +146,12 @@ const DepositSlipTableSection = ({
         >
           <Row className="g-2 align-items-end">
             <Col md={4}>
-              <CompanyFilter
-                options={companyOptions}
+              <GlobalDropdown
+                dropdownKey="company"
+                staticOptions={companies}
                 value={companyId}
-                onChange={(e) => onCompany?.(e.target.value)}
-                placeholder="Select company..."
+                isHrm={false}
+                onChange={(e) => onCompany?.(readDropdownVal(e))}
               />
             </Col>
             <Col md={4}>
@@ -180,7 +159,7 @@ const DepositSlipTableSection = ({
                 label="Bank Account"
                 options={bankAccountOptions}
                 value={bankAccount}
-                onChange={(e) => onBank?.(e.target.value)}
+                onChange={(e) => onBank?.(readDropdownVal(e))}
                 placeholder="All bank accounts"
                 showIcon={false}
               />
@@ -224,13 +203,14 @@ const DepositSlipTableSection = ({
           pagination={pagination}
           tableLoading={loading}
           searchText={searchText}
-          onSearchChange={setSearchText}
+          onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
           pageSize={pageSize}
           onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           onRowClick={(r) => uiPermissions.canUpdate && setChequesSlip(r)}
           rowClassName={uiPermissions.canUpdate ? 'cursor-pointer' : ''}
           emptyText="No deposit slips found."
+          guideId="cheque-management.slips"
         />
       </div>
 
@@ -240,7 +220,10 @@ const DepositSlipTableSection = ({
         bankAccounts={bankAccounts}
         defaultBankAccount={bankAccount}
         onHide={() => setShowModal(false)}
-        onSaved={() => { setShowModal(false); fetchData() }}
+        onSaved={() => {
+          setShowModal(false);
+          refetch();
+        }}
         showAlert={showAlert}
       />
 
@@ -249,20 +232,20 @@ const DepositSlipTableSection = ({
         companyId={companyId}
         autoSelectChequeId={searchParams.get('autoSelectChequeId')}
         onHide={() => {
-          setChequesSlip(null)
-          patchUrl({ autoSelectChequeId: '' })
+          setChequesSlip(null);
+          patchUrl({ autoSelectChequeId: '' });
         }}
         onSaved={() => {
-          setChequesSlip(null)
-          patchUrl({ autoSelectChequeId: '' })
-          fetchData()
+          setChequesSlip(null);
+          patchUrl({ autoSelectChequeId: '' });
+          refetch();
         }}
         showAlert={showAlert}
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default DepositSlipTableSection
+export default DepositSlipTableSection;

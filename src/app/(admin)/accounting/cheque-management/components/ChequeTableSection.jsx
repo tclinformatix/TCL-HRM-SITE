@@ -1,199 +1,221 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
-import { useSearchParams } from 'next/navigation'
-import { Row, Col, Dropdown } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import FilterContainer from '@/components/ui/FilterContainer'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import FilterActionButtons from '@/components/ui/FilterActionButtons'
-import ResetButton from '@/components/ui/buttons/ResetButton'
-import { useChequeTableConfig } from '../hooks/useChequeTableConfig'
-import ChequeModal from '../modals/ChequeModal'
-import LifecycleActionModal from '@/components/modals/LifecycleActionModal'
-import ChequeDetailModal from '../modals/ChequeDetailModal'
-import ChequePrintModal from '../modals/ChequePrintModal'
-import ChequeReprintModal from '../modals/ChequeReprintModal'
-import DepositChoiceModal from '../modals/DepositChoiceModal'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import RichActionDropdown from '@/components/ui/RichActionDropdown'
-import { chequeApi } from '../utils/chequeApi'
-import { DIRECTIONS, CHEQUE_STATUSES, getChequeLifecycleModalProps } from '../utils/helper'
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Col, Row } from 'react-bootstrap';
+import {
+  AppButton,
+  GlobalDropdown,
+  ModuleActionModals,
+  SmartTableSection,
+  UniversalSearchableDropdown,
+  getDropdownConfig,
+  guideAnchor,
+  normalizePaginatedResponse,
+  showToast,
+  useRecordActions,
+  useUrlFilter,
+} from '@/core';
+import FilterContainer from '@/components/ui/FilterContainer';
+import ResetButton from '@/components/ui/buttons/ResetButton';
+import LifecycleActionModal from '@/components/modals/LifecycleActionModal';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import RichActionDropdown from '@/components/ui/RichActionDropdown';
+import { useChequeTableConfig } from '../hooks/useChequeTableConfig';
+import ChequeModal from '../modals/ChequeModal';
+import ChequeDetailModal from '../modals/ChequeDetailModal';
+import ChequePrintModal from '../modals/ChequePrintModal';
+import ChequeReprintModal from '../modals/ChequeReprintModal';
+import DepositChoiceModal from '../modals/DepositChoiceModal';
+import { chequeApi } from '../utils/chequeApi';
+import {
+  CHEQUE_STATUSES,
+  DIRECTIONS,
+  getChequeLifecycleModalProps,
+} from '../utils/helper';
+import { readDropdownVal } from '../../_shared/accountingApiUtils';
 
-const CHEQUE_LIFECYCLE_MODAL_PROPS = getChequeLifecycleModalProps(chequeApi)
+const CHEQUE_LIFECYCLE_MODAL_PROPS = getChequeLifecycleModalProps(chequeApi);
 
 const ChequeTableSection = ({
   mode = 'register',
   companyId,
-  companyOptions,
+  companies = [],
   onCompany,
   bankAccount,
-  bankAccounts,
-  bankAccountOptions,
+  bankAccounts = [],
+  bankAccountOptions = [],
   onBank,
   uiPermissions,
-  showAlert,
+  showAlert = showToast,
 }) => {
-  const isPdc = mode === 'pdc'
-  const searchParams = useSearchParams()
+  const isPdc = mode === 'pdc';
+  const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
 
-  const [showModal, setShowModal] = useState(false)
-  const [createDirection, setCreateDirection] = useState('ISSUED')
-  const [editCheque, setEditCheque] = useState(null)
+  const pageNo = parseInt(searchParams.get('page') || '1', 10);
+  const pageSize = parseInt(searchParams.get('page_size') || '20', 10);
+  const searchText = searchParams.get('search') || '';
+  const directionFilter = searchParams.get('direction') || '';
+  const statusFilter = searchParams.get('status') || '';
 
-  const [action, setAction] = useState(null)
-  const [detailId, setDetailId] = useState(null)
-  const [printCheque, setPrintCheque] = useState(null)
-  const [reprintCheque, setReprintCheque] = useState(null)
-  const [actionLoading, setActionLoading] = useState(null)
-  const [depositChoiceCheque, setDepositChoiceCheque] = useState(null)
+  const [showModal, setShowModal] = useState(false);
+  const [createDirection, setCreateDirection] = useState('ISSUED');
+  const [editCheque, setEditCheque] = useState(null);
+  const [action, setAction] = useState(null);
+  const [detailId, setDetailId] = useState(null);
+  const [printCheque, setPrintCheque] = useState(null);
+  const [reprintCheque, setReprintCheque] = useState(null);
+  const [actionLoading, setActionLoading] = useState(null);
+  const [depositChoiceCheque, setDepositChoiceCheque] = useState(null);
 
-  // ── URL Filters sync ──────────────────────────────────────────────────────
-  const filterKeys = useMemo(() => {
-    return isPdc ? ['direction'] : ['direction', 'status']
-  }, [isPdc])
-
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-    handleFilterChange,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
-    filterKeys: filterKeys,
-    defaultPageSize: 20,
-    urlCompanyKey: 'company',
-  })
-
-  // ── Fetch paginated list ──────────────────────────────────────────────────
-  const fetchListFn = useCallback(async (companyUUID, size, pageNum, filters) => {
-    if (isPdc) {
-      const res = await chequeApi.cheques.pdcRegister({
-        company_id: companyUUID,
-        direction: filters.direction || '',
-        search: filters.search || '',
-        page: pageNum,
-        pageSize: size
-      })
-      return res
-    } else {
-      const res = await chequeApi.cheques.fetch({
-        company_id: companyUUID,
-        direction: filters.direction || '',
-        status: filters.status || '',
-        bank_account: bankAccount,
-        search: filters.search || '',
-        page: pageNum,
-        pageSize: size
-      })
-      return res
-    }
-  }, [isPdc, bankAccount])
+  const directionOptions = useMemo(
+    () => getDropdownConfig('erp_acc_cheque_direction')?.options || DIRECTIONS,
+    []
+  );
+  const statusOptions = useMemo(
+    () => getDropdownConfig('erp_acc_cheque_status')?.options || CHEQUE_STATUSES,
+    []
+  );
 
   const {
-    dataList: items,
-    pagination,
-    loading,
-    apiError,
-    setApiError,
-    fetchList: fetchCheques,
-  } = useFetchList(fetchListFn, {
-    errorMessage: 'Failed to fetch cheques.',
-  })
+    data: listRes,
+    isLoading: loading,
+    refetch,
+  } = useQuery({
+    queryKey: [
+      'cheque-mgmt-cheques',
+      mode,
+      companyId,
+      bankAccount,
+      directionFilter,
+      statusFilter,
+      searchText,
+      pageNo,
+      pageSize,
+    ],
+    enabled: Boolean(companyId),
+    placeholderData: keepPreviousData,
+    staleTime: 20_000,
+    queryFn: () =>
+      isPdc
+        ? chequeApi.cheques.pdcRegister({
+            company_id: companyId,
+            direction: directionFilter,
+            search: searchText,
+            page: pageNo,
+            pageSize,
+          })
+        : chequeApi.cheques.fetch({
+            company_id: companyId,
+            direction: directionFilter,
+            status: statusFilter,
+            bank_account: bankAccount,
+            search: searchText,
+            page: pageNo,
+            pageSize,
+          }),
+  });
+
+  const normalized = normalizePaginatedResponse(listRes, { page: pageNo, pageSize });
+  const items = normalized.results;
+  const pagination = {
+    currentPage: normalized.currentPage,
+    totalPage: normalized.totalPages,
+    previousPage: normalized.previous,
+    nextPage: normalized.next,
+    totalRecords: normalized.count,
+  };
 
   useEffect(() => {
-    if (companyId) {
-      fetchCheques(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchCheques])
-
-  const fetchData = useCallback(() => {
-    if (companyId) {
-      fetchCheques(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchCheques])
-
-  // Deep link from a voucher's Related Documents chip: open the cheque's detail modal
-  // (mirrors `openDepositSlipId` on the deposit-slip tab).
-  useEffect(() => {
-    const chequeId = searchParams.get('openChequeId')
+    const chequeId = searchParams.get('openChequeId');
     if (chequeId) {
-      setDetailId(chequeId)
-      patchUrl({ openChequeId: '' })
+      setDetailId(chequeId);
+      patchUrl({ openChequeId: '' });
     }
-  }, [searchParams, patchUrl])
+  }, [searchParams, patchUrl]);
 
-  // ── Record actions setup ──────────────────────────────────────────────────
   const recordActions = useRecordActions({
     modelName: isPdc ? 'PDC Register' : 'Cheque Register',
     selectedCompany: companyId,
     urlCompanyKey: 'company',
     historyApiFn: chequeApi.cheques.getHistory,
     modelHistoryApiFn: chequeApi.cheques.getModelHistory,
-  })
+  });
 
   const openPrint = (cheque) => {
-    if ((cheque.print_count || 0) > 0) setReprintCheque(cheque)
-    else setPrintCheque(cheque)
-  }
+    if ((cheque.print_count || 0) > 0) setReprintCheque(cheque);
+    else setPrintCheque(cheque);
+  };
 
-  const isEditable = (r) => (r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')
+  const isEditable = useCallback(
+    (r) =>
+      (r.direction === 'ISSUED' && r.status === 'DRAFT') ||
+      (r.direction === 'RECEIVED' && r.status === 'RECEIVED'),
+    []
+  );
 
-  const openEdit = async (r) => {
-    if (!uiPermissions.canUpdate) return showAlert('You do not have permission to edit cheques', 'warning')
-    try {
-      setActionLoading({ id: r.id, key: 'edit' })
-      const detail = await chequeApi.cheques.get(r.id)
-      setEditCheque(detail?.data ?? detail)
-    } catch (e) {
-      showAlert(e.message, 'danger')
-    } finally {
-      setActionLoading(null)
-    }
-  }
+  const openEdit = useCallback(
+    async (r) => {
+      if (!uiPermissions.canUpdate) {
+        return showAlert('You do not have permission to edit cheques', 'warning');
+      }
+      try {
+        setActionLoading({ id: r.id, key: 'edit' });
+        const detail = await chequeApi.cheques.get(r.id);
+        setEditCheque(detail?.data ?? detail);
+      } catch (e) {
+        showAlert(e?.message || 'Failed to load cheque', 'danger');
+      } finally {
+        setActionLoading(null);
+      }
+    },
+    [uiPermissions.canUpdate, showAlert]
+  );
 
   const openCreate = (dir) => {
-    if (!uiPermissions.canCreate) return showAlert('You do not have permission to create cheques', 'warning')
-    setCreateDirection(dir)
-    setShowModal(true)
-  }
-
-  const runSimpleAction = async (cheque, key) => {
-    try {
-      setActionLoading({ id: cheque.id, key })
-      await chequeApi.cheques[key](cheque.id)
-      showAlert('Done', 'success')
-      fetchData()
-    } catch (e) {
-      showAlert(e.message, 'danger')
-    } finally {
-      setActionLoading(null)
+    if (!uiPermissions.canCreate) {
+      return showAlert('You do not have permission to create cheques', 'warning');
     }
-  }
+    setCreateDirection(dir);
+    setShowModal(true);
+  };
 
-  const handleAction = (cheque, act) => {
-    if (act.key === 'deposit') {
-      setDepositChoiceCheque(cheque)
-    } else if (act.needs) {
-      setAction({ cheque, ...act })
-    } else {
-      runSimpleAction(cheque, act.key)
-    }
-  }
+  const runSimpleAction = useCallback(
+    async (cheque, key) => {
+      try {
+        setActionLoading({ id: cheque.id, key });
+        await chequeApi.cheques[key](cheque.id);
+        showAlert('Done', 'success');
+        refetch();
+      } catch (e) {
+        showAlert(e?.message || 'Action failed', 'danger');
+      } finally {
+        setActionLoading(null);
+      }
+    },
+    [refetch, showAlert]
+  );
+
+  const handleAction = useCallback(
+    (cheque, act) => {
+      if (act.key === 'deposit') {
+        setDepositChoiceCheque(cheque);
+      } else if (act.needs) {
+        setAction({ cheque, ...act });
+      } else {
+        runSimpleAction(cheque, act.key);
+      }
+    },
+    [runSimpleAction]
+  );
 
   const { columns, actions } = useChequeTableConfig({
+    canCreate: uiPermissions.canCreate,
     canUpdate: uiPermissions.canUpdate,
+    canPost: uiPermissions.canPost ?? uiPermissions.canUpdate,
+    canCancel: uiPermissions.canCancel ?? uiPermissions.canUpdate,
     canPrint: uiPermissions.canPrint,
     canAuditView: uiPermissions.canAuditView,
     actionLoading,
@@ -203,7 +225,7 @@ const ChequeTableSection = ({
     isEditable,
     handleAction,
     handleShowRecordHistory: recordActions.recordHistoryModal.show,
-  })
+  });
 
   const tablePermissions = {
     view: uiPermissions.canView,
@@ -211,76 +233,75 @@ const ChequeTableSection = ({
     delete: uiPermissions.canDelete,
     auditView: uiPermissions.canAuditView,
     auditViewModel: uiPermissions.canAuditViewModel,
-  }
-
-  const filterFieldMeta = useMemo(() => {
-    return isPdc
-      ? [{ key: 'direction', label: 'Direction', options: DIRECTIONS }]
-      : [
-          { key: 'direction', label: 'Direction', options: DIRECTIONS },
-          { key: 'status', label: 'Status', options: CHEQUE_STATUSES },
-        ]
-  }, [isPdc])
+  };
 
   const appliedFilters = useMemo(() => {
-    const list = []
+    const list = [];
     if (bankAccount) {
       list.push({
         key: 'bank',
         label: 'Bank Account',
-        value: bankAccountOptions?.find((o) => String(o.value) === String(bankAccount))?.label ?? bankAccount,
-      })
+        value:
+          bankAccountOptions.find((o) => String(o.value) === String(bankAccount))?.label ??
+          bankAccount,
+      });
     }
-    filterFieldMeta
-      .filter(({ key }) => activeFilters[key] !== '' && activeFilters[key] !== null && activeFilters[key] !== undefined)
-      .forEach(({ key, label, options }) => {
-        list.push({
-          key,
-          label,
-          value: options.find((o) => String(o.value) === String(activeFilters[key]))?.label ?? activeFilters[key],
-        })
-      })
-    return list
-  }, [activeFilters, filterFieldMeta, bankAccount, bankAccountOptions])
-
-  const activeFilterCount = appliedFilters.length
+    if (directionFilter) {
+      list.push({
+        key: 'direction',
+        label: 'Direction',
+        value:
+          directionOptions.find((o) => String(o.value) === String(directionFilter))?.label ??
+          directionFilter,
+      });
+    }
+    if (!isPdc && statusFilter) {
+      list.push({
+        key: 'status',
+        label: 'Status',
+        value:
+          statusOptions.find((o) => String(o.value) === String(statusFilter))?.label ??
+          statusFilter,
+      });
+    }
+    return list;
+  }, [
+    bankAccount,
+    bankAccountOptions,
+    directionFilter,
+    directionOptions,
+    isPdc,
+    statusFilter,
+    statusOptions,
+  ]);
 
   const handleRemoveFilter = (key) => {
-    if (key === 'bank') {
-      onBank?.('')
-    } else {
-      handleFilterChange(key, '')
-    }
-  }
+    if (key === 'bank') onBank?.('');
+    else patchUrl({ [key]: '', page: '1' });
+  };
 
   const handleClearFilters = useCallback(() => {
-    setSearchText('')
-    patchUrl({ bank: '', direction: '', status: '', search: '', page: '1' })
-  }, [patchUrl, setSearchText])
+    patchUrl({ bank: '', direction: '', status: '', search: '', page: '1' });
+  }, [patchUrl]);
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={false}
-      subName="Accounting"
-      title={isPdc ? 'PDC Register' : 'Cheque Register'}
-    >
-      <div className="px-3 pt-2">
+    <>
+      <div className="px-3 pt-2" {...guideAnchor('cheque-management.filters')}>
         <FilterContainer
           sticky={false}
-          activeFilterCount={activeFilterCount}
+          activeFilterCount={appliedFilters.length}
           appliedFilters={appliedFilters}
           onRemoveFilter={handleRemoveFilter}
           onClearFilters={handleClearFilters}
         >
           <Row className="g-2 align-items-end">
-            <Col md={isPdc ? 4 : 3}>
-              <CompanyFilter
-                options={companyOptions}
+            <Col md={isPdc ? 4 : 3} {...guideAnchor('cheque-management.filters.company')}>
+              <GlobalDropdown
+                dropdownKey="company"
+                staticOptions={companies}
                 value={companyId}
-                onChange={(e) => onCompany?.(e.target.value)}
-                placeholder="Select company..."
+                isHrm={false}
+                onChange={(e) => onCompany?.(readDropdownVal(e))}
               />
             </Col>
             <Col md={isPdc ? 4 : 3}>
@@ -288,7 +309,7 @@ const ChequeTableSection = ({
                 label="Bank Account"
                 options={bankAccountOptions}
                 value={bankAccount}
-                onChange={(e) => onBank?.(e.target.value)}
+                onChange={(e) => onBank?.(readDropdownVal(e))}
                 placeholder="All bank accounts"
                 showIcon={false}
               />
@@ -296,9 +317,9 @@ const ChequeTableSection = ({
             <Col md={isPdc ? 4 : 3}>
               <UniversalSearchableDropdown
                 label="Direction"
-                options={DIRECTIONS}
-                value={activeFilters.direction || ''}
-                onChange={(e) => handleFilterChange('direction', e.target.value)}
+                options={directionOptions}
+                value={directionFilter}
+                onChange={(e) => patchUrl({ direction: readDropdownVal(e), page: '1' })}
                 placeholder="All Directions"
                 showIcon={false}
               />
@@ -307,9 +328,9 @@ const ChequeTableSection = ({
               <Col md={3}>
                 <UniversalSearchableDropdown
                   label="Status"
-                  options={CHEQUE_STATUSES}
-                  value={activeFilters.status || ''}
-                  onChange={(e) => handleFilterChange('status', e.target.value)}
+                  options={statusOptions}
+                  value={statusFilter}
+                  onChange={(e) => patchUrl({ status: readDropdownVal(e), page: '1' })}
                   placeholder="All statuses"
                   showIcon={false}
                 />
@@ -320,7 +341,7 @@ const ChequeTableSection = ({
             <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
               <ResetButton
                 onClick={handleClearFilters}
-                disabled={activeFilterCount === 0}
+                disabled={appliedFilters.length === 0}
               />
               <ModelHistoryButton
                 show={uiPermissions.canAuditViewModel}
@@ -344,7 +365,7 @@ const ChequeTableSection = ({
                       label: 'Received (incoming)',
                       icon: 'solar:arrow-left-down-broken',
                       onClick: () => openCreate('RECEIVED'),
-                    }
+                    },
                   ]}
                 />
               )}
@@ -365,32 +386,43 @@ const ChequeTableSection = ({
           pagination={pagination}
           tableLoading={loading}
           searchText={searchText}
-          onSearchChange={setSearchText}
+          onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
           pageSize={pageSize}
           onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           onRowClick={(r) => setDetailId(r.id)}
           rowClassName="entity-list-row cursor-pointer"
           emptyText={isPdc ? 'No post-dated cheques' : 'No cheques'}
+          guideId="cheque-management.list"
         />
       </div>
 
       <ChequeModal
-        show={showModal || !!editCheque}
+        show={showModal || Boolean(editCheque)}
         direction={editCheque ? editCheque.direction : createDirection}
         cheque={editCheque}
         companyId={companyId}
         bankAccounts={bankAccounts}
         defaultBankAccount={bankAccount}
-        onHide={() => { setShowModal(false); setEditCheque(null) }}
-        onSaved={() => { setShowModal(false); setEditCheque(null); fetchData() }}
+        onHide={() => {
+          setShowModal(false);
+          setEditCheque(null);
+        }}
+        onSaved={() => {
+          setShowModal(false);
+          setEditCheque(null);
+          refetch();
+        }}
         showAlert={showAlert}
       />
 
       <LifecycleActionModal
         action={action}
         onHide={() => setAction(null)}
-        onDone={() => { setAction(null); fetchData() }}
+        onDone={() => {
+          setAction(null);
+          refetch();
+        }}
         showAlert={showAlert}
         {...CHEQUE_LIFECYCLE_MODAL_PROPS}
       />
@@ -400,14 +432,20 @@ const ChequeTableSection = ({
         onHide={() => setDetailId(null)}
         showAlert={showAlert}
         canPrint={uiPermissions.canPrint}
-        onPrint={(cheque) => { setDetailId(null); openPrint(cheque) }}
+        onPrint={(cheque) => {
+          setDetailId(null);
+          openPrint(cheque);
+        }}
       />
 
       <ChequePrintModal
         cheque={printCheque}
         companyId={companyId}
         onHide={() => setPrintCheque(null)}
-        onPrinted={() => { setPrintCheque(null); fetchData() }}
+        onPrinted={() => {
+          setPrintCheque(null);
+          refetch();
+        }}
         showAlert={showAlert}
       />
 
@@ -415,20 +453,23 @@ const ChequeTableSection = ({
         cheque={reprintCheque}
         companyId={companyId}
         onHide={() => setReprintCheque(null)}
-        onReprinted={() => { setReprintCheque(null); fetchData() }}
+        onReprinted={() => {
+          setReprintCheque(null);
+          refetch();
+        }}
         showAlert={showAlert}
       />
 
       <DepositChoiceModal
-        show={!!depositChoiceCheque}
+        show={Boolean(depositChoiceCheque)}
         cheque={depositChoiceCheque}
         companyId={companyId}
         onHide={() => setDepositChoiceCheque(null)}
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default ChequeTableSection
+export default ChequeTableSection;

@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { useMemo } from 'react';
+import { StatusBadge } from '@/core';
 
 /**
  * Columns and row actions for the Banks table.

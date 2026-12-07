@@ -1,11 +1,10 @@
 'use client'
 
-import { useState } from 'react'
-import { Form, Row, Col, Alert } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AssetAccountPicker from './AssetAccountPicker'
-import { accountApi } from '../../chart-of-accounts/utils/accountApi'
+import { useState } from 'react';
+import { Form, Row, Col, Alert } from 'react-bootstrap';
+import { AppButton, IconifyIcon } from '@/core';
+import AssetAccountPicker from './AssetAccountPicker';
+import { accountApi } from '../../chart-of-accounts/utils/accountApi';
 
 /**
  * Inline (non-modal) soft-create of a cash/ledger ASSET account, rendered inside

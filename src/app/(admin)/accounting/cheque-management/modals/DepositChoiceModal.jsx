@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AppButton from '@/components/ui/AppButton'
+import { AppButton, IconifyIcon, UniversalSearchableDropdown, showToast, useUrlFilter } from '@/core'
+import { toArray, fmt } from '../utils/helper'
+
 import { chequeApi } from '../utils/chequeApi'
-import { fmt } from '../utils/helper'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import { showToast } from '@/utils/toast'
+
+
+
 
 const DepositChoiceModal = ({ show, cheque, companyId, onHide }) => {
   const patchUrl = useUrlFilter()
@@ -30,8 +30,8 @@ const DepositChoiceModal = ({ show, cheque, companyId, onHide }) => {
       ;(async () => {
         try {
           setLoading(true)
-          const res = await chequeApi.lookups.chequeUtils({ company_id: companyId })
-          setSlips(res?.deposit_slips || [])
+          const res = await chequeApi.lookups.chequeUtils({ company_id: companyId, deposit_slips: 'true' })
+          setSlips(toArray(res?.deposit_slips))
         } catch (err) {
           showToast(err.message || 'Failed to load deposit slips', 'danger')
         } finally {

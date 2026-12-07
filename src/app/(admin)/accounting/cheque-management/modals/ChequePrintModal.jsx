@@ -1,13 +1,13 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Spinner, Alert, Row, Col } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useOpt from '@/hooks/useOpt'
+import { AppButton, IconifyIcon, UniversalSearchableDropdown, showToast } from '@/core'
+
+
 import ChequePreview from '../components/ChequePreview'
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
 import { toArray } from '../utils/helper'
-import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
+
+
 
 /**
  * Preview + first print of a cheque. Shows the overlay fields positioned on a
@@ -20,10 +20,13 @@ const ChequePrintModal = ({ cheque, companyId, onHide, onPrinted, showAlert }) =
   const [loading, setLoading] = useState(false)
   const [printing, setPrinting] = useState(false)
 
-  const baseOptions = useOpt(
-    templates,
-    'id',
-    (t) => `${t.name}${t.is_default ? ' (default)' : ''}${t.bank_name ? ` — ${t.bank_name}` : ''}`
+  const baseOptions = useMemo(
+    () =>
+      (templates || []).map((t) => ({
+        value: String(t.id),
+        label: `${t.name}${t.is_default ? ' (default)' : ''}${t.bank_name ? ` — ${t.bank_name}` : ''}`,
+      })),
+    [templates]
   )
 
   const templateOptions = useMemo(() => {

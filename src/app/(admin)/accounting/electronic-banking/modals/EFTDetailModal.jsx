@@ -1,10 +1,8 @@
-import { useState, useEffect } from 'react'
 import { Modal, Spinner, Badge, Row, Col, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { useQuery } from '@tanstack/react-query'
+import { AppButton, IconifyIcon, StatusBadge } from '@/core'
 import { formatAmount } from '@/utils/numberFormatter'
-import { toArray } from '../../accounting-configuration/shared/normalize'
+import { unwrapUtilsList as toArray } from '../../_shared/accountingApiUtils'
 import { eftApi, EFT_STATUS_COLORS } from '../utils/eftApi'
 
 const EFT_STATUS_DISPLAY = {
@@ -15,17 +13,13 @@ const EFT_STATUS_DISPLAY = {
   REJECTED: 'Rejected',
 }
 
-const EFTDetailModal = ({ eftId, onHide, showAlert }) => {
-  const [eft, setEft] = useState(null)
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    if (!eftId) { setEft(null); return }
-    ;(async () => {
-      try { setLoading(true); setEft(await eftApi.get(eftId)) }
-      catch (e) { showAlert?.(e.message, 'danger') } finally { setLoading(false) }
-    })()
-  }, [eftId]) // eslint-disable-line react-hooks/exhaustive-deps
+const EFTDetailModal = ({ eftId, onHide }) => {
+  const { data: eft = null, isFetching: loading } = useQuery({
+    queryKey: ['eft-detail', eftId],
+    enabled: Boolean(eftId),
+    staleTime: 15_000,
+    queryFn: () => eftApi.getById(eftId),
+  })
 
   return (
     <Modal show={!!eftId} onHide={onHide} size="lg" centered scrollable>

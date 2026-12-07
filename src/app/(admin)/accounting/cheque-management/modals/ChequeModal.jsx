@@ -1,13 +1,13 @@
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import { useState, useEffect } from 'react'
+import { AppModal, IconifyIcon, UniversalDatePicker, UniversalSearchableDropdown, showToast } from '@/core'
+import { useState, useEffect, useMemo } from 'react'
 import { Form, Row, Col, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useOpt from '@/hooks/useOpt'
+
+
+
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, flattenAccounts } from '../utils/helper'
-import { showToast } from '@/utils/toast'
-import AppModal from '@/components/ui/AppModal'
+
+
 
 const emptyForm = (bankAccount = '') => ({
   bank_account: bankAccount || '',
@@ -102,6 +102,12 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
           company_id: companyId,
           create: true,
           bank_account_pk: form.bank_account,
+          cheque_books: 'true',
+          accounts: 'true',
+          journals: 'true',
+          cost_center: 'true',
+          project: 'true',
+          subsidiary: 'true',
         })
         setBooks(toArray(res?.cheque_books).filter((b) => !b.status || b.status === 'ACTIVE'))
         setLookups({
@@ -134,6 +140,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
           create: true,
           bank_account_pk: form.bank_account,
           cheque_book_id: form.cheque_book,
+          cheque_leafs: 'true',
         })
         const leafList = toArray(res?.cheque_leafs)
         setLeaves(leafList)
@@ -211,23 +218,72 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
     }
   }
 
-  const bankAccountOpts = useOpt(bankAccounts, 'id', (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`)
-  const bookOpts = useOpt(
-    books,
-    'id',
-    (b) =>
-      `${b.cheque_book_no}${b.cheque_book_name ? ` — ${b.cheque_book_name}` : ''}${b.available_count !== undefined && b.available_count !== null ? ` (${b.available_count} left)` : ''}`,
+  const bankAccountOpts = useMemo(
+    () =>
+      (bankAccounts || []).map((a) => ({
+        value: String(a.id),
+        label: `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`,
+      })),
+    [bankAccounts]
   )
-  const leafOpts = useOpt(leaves, 'cheque_page_number', (l) => `${l.cheque_page_number} (#${l.numeric_number})`)
-  const accountOpts = useOpt(lookups.accounts, 'id', (a) => `${a.code ? `${a.code} — ` : ''}${a.name}`)
-  const journalOpts = useOpt(lookups.journals, 'id', (j) => `${j.code ? `${j.code} — ` : ''}${j.name}`)
-  const costCenterOpts = useOpt(lookups.costCenters, 'id', 'cost_center_name')
-  const projectOpts = useOpt(
-    lookups.projects,
-    (p) => p.project_code || p.id,
-    (p) => p.project_name || p.name || p.project_code || p.id,
+  const bookOpts = useMemo(
+    () =>
+      (books || []).map((b) => ({
+        value: String(b.id),
+        label: `${b.cheque_book_no}${b.cheque_book_name ? ` — ${b.cheque_book_name}` : ''}${
+          b.available_count !== undefined && b.available_count !== null ? ` (${b.available_count} left)` : ''
+        }`,
+      })),
+    [books]
   )
-  const subsidiaryOpts = useOpt(lookups.subsidiaries, 'id', (s) => s.display_name || s.code || s.id)
+  const leafOpts = useMemo(
+    () =>
+      (leaves || []).map((l) => ({
+        value: String(l.cheque_page_number),
+        label: `${l.cheque_page_number} (#${l.numeric_number})`,
+      })),
+    [leaves]
+  )
+  const accountOpts = useMemo(
+    () =>
+      (lookups.accounts || []).map((a) => ({
+        value: String(a.id),
+        label: `${a.code ? `${a.code} — ` : ''}${a.name}`,
+      })),
+    [lookups.accounts]
+  )
+  const journalOpts = useMemo(
+    () =>
+      (lookups.journals || []).map((j) => ({
+        value: String(j.id),
+        label: `${j.code ? `${j.code} — ` : ''}${j.name}`,
+      })),
+    [lookups.journals]
+  )
+  const costCenterOpts = useMemo(
+    () =>
+      (lookups.costCenters || []).map((c) => ({
+        value: String(c.id),
+        label: c.cost_center_name,
+      })),
+    [lookups.costCenters]
+  )
+  const projectOpts = useMemo(
+    () =>
+      (lookups.projects || []).map((p) => ({
+        value: String(p.project_code || p.id),
+        label: p.project_name || p.name || p.project_code || p.id,
+      })),
+    [lookups.projects]
+  )
+  const subsidiaryOpts = useMemo(
+    () =>
+      (lookups.subsidiaries || []).map((s) => ({
+        value: String(s.id),
+        label: s.display_name || s.code || s.id,
+      })),
+    [lookups.subsidiaries]
+  )
 
   return (
     <AppModal

@@ -1,48 +1,91 @@
-'use client'
+'use client';
 
-import { Suspense, useMemo } from 'react'
-import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import ReconciliationManagement from './components/ReconciliationManagement'
-import { useModulePermissions } from '@/hooks/useModulePermissions'
+import React, { Suspense, useMemo } from 'react';
+import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import { ModuleGuard, PageTitle, useFeaturePermissions } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import ReconciliationManagement from './components/ReconciliationManagement';
+import {
+  BANK_RECONCILIATION_CONFIG,
+  BANK_STATEMENTS_CONFIG,
+  RECONCILE_ENTRY_CONFIG,
+  RECONCILIATIONS_CONFIG,
+} from './config/module.config';
 
 const BankReconciliationPage = () => {
-  const { loading: loading1, can: reconcileEntry } = useModulePermissions('reconcile-entry', ['view', 'create', 'update', 'delete'])
-  const { loading: loading2, can: bankStatements } = useModulePermissions('bank-statements', ['view', 'create', 'update', 'delete'])
-  const { loading: loading3, can: reconciliations } = useModulePermissions('reconciliations', ['view', 'create', 'update', 'delete'])
+  const { loading: l0, can: parentCan } = useFeaturePermissions(
+    BANK_RECONCILIATION_CONFIG,
+    BANK_RECONCILIATION_CONFIG.listPermissions
+  );
+  const { loading: l1, can: reconcileEntry } = useFeaturePermissions(
+    RECONCILE_ENTRY_CONFIG,
+    RECONCILE_ENTRY_CONFIG.listPermissions
+  );
+  const { loading: l2, can: bankStatements } = useFeaturePermissions(
+    BANK_STATEMENTS_CONFIG,
+    BANK_STATEMENTS_CONFIG.listPermissions
+  );
+  const { loading: l3, can: reconciliations } = useFeaturePermissions(
+    RECONCILIATIONS_CONFIG,
+    RECONCILIATIONS_CONFIG.listPermissions
+  );
 
-  const permissionsLoading = loading1 || loading2 || loading3
+  const permissionsLoading = l0 || l1 || l2 || l3;
 
-  const uiPermissions = useMemo(() => ({
-    reconcileEntry,
-    bankStatements,
-    reconciliations,
-  }), [reconcileEntry, bankStatements, reconciliations])
+  const uiPermissions = useMemo(
+    () => ({
+      parent: parentCan,
+      reconcileEntry,
+      bankStatements,
+      reconciliations,
+    }),
+    [parentCan, reconcileEntry, bankStatements, reconciliations]
+  );
 
   if (permissionsLoading) {
-    return <LoadingComponent subName="Accounting" title="Bank Reconciliation" message="Checking permissions..." />
+    return (
+      <LoadingComponent
+        subName={BANK_RECONCILIATION_CONFIG.subName}
+        title={BANK_RECONCILIATION_CONFIG.title}
+        message="Checking permissions..."
+      />
+    );
   }
 
-  return (
-    <PageAccessGuard featureName="bank-reconciliation" requiredAction="view">
-      <>
-        <PageTitle title="Bank Reconciliation" />
-        <Row>
-          <Col xl={12}>
-            <Card>
-              <CardBody className="p-0">
-                <Suspense fallback={<LoadingComponent subName="Accounting" title="Bank Reconciliation" message="Loading…" />}>
-                  <ReconciliationManagement uiPermissions={uiPermissions} />
-                </Suspense>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-      </>
-    </PageAccessGuard>
-  )
-}
+  const hasAnyView = Boolean(
+    parentCan.view ||
+      reconcileEntry.view ||
+      bankStatements.view ||
+      reconciliations.view
+  );
 
-export default BankReconciliationPage
+  return (
+    <ModuleGuard config={BANK_RECONCILIATION_CONFIG} can={{ view: hasAnyView }}>
+      <PageTitle
+        subName={BANK_RECONCILIATION_CONFIG.subName}
+        title={BANK_RECONCILIATION_CONFIG.title}
+      />
+      <Row>
+        <Col xl={12}>
+          <Card className="border shadow-sm">
+            <CardBody className="p-0">
+              <Suspense
+                fallback={
+                  <LoadingComponent
+                    subName={BANK_RECONCILIATION_CONFIG.subName}
+                    title={BANK_RECONCILIATION_CONFIG.title}
+                    message="Loading…"
+                  />
+                }
+              >
+                <ReconciliationManagement uiPermissions={uiPermissions} />
+              </Suspense>
+            </CardBody>
+          </Card>
+        </Col>
+      </Row>
+    </ModuleGuard>
+  );
+};
+
+export default BankReconciliationPage;

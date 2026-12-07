@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Form, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import { showToast } from '@/utils/toast'
+import {
+  AppButton,
+  IconifyIcon,
+  ActionConfirmModal,
+  showToast,
+} from '@/core'
 import { payrollComponentMapApi, hrmComponentCatalogueApi } from '../utils/payrollMapApi'
 
 /**
@@ -59,8 +60,7 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
   const [draft, setDraft] = useState({})
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
-
-  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false)
 
   const activeKind = KINDS.find((k) => k.value === kind)
 
@@ -183,15 +183,11 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
     }
   }
 
-  const confirmSave = () => {
-    triggerConfirm({
-      actionName: 'Save Mappings',
-      variant: 'primary',
-      message: `Apply ${dirtyRefs.length} change${dirtyRefs.length === 1 ? '' : 's'} to how `
-        + `${activeKind.label.toLowerCase()} post to the ledger? This affects payroll runs `
-        + 'posted from now on; vouchers already posted are not changed.',
-      onConfirm: save,
-    })
+  const confirmSave = () => setConfirmSaveOpen(true)
+
+  const handleConfirmSave = async () => {
+    setConfirmSaveOpen(false)
+    await save()
   }
 
   return (
@@ -347,7 +343,16 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
         </div>
       )}
 
-      <ActionConfirmModal {...confirmModalProps} irreversible={false} />
+      <ActionConfirmModal
+        show={confirmSaveOpen}
+        onHide={() => setConfirmSaveOpen(false)}
+        onConfirm={handleConfirmSave}
+        actionName="Save Mappings"
+        variant="primary"
+        submitting={saving}
+        irreversible={false}
+        message={`Apply ${dirtyRefs.length} change${dirtyRefs.length === 1 ? '' : 's'} to how ${activeKind.label.toLowerCase()} post to the ledger? This affects payroll runs posted from now on; vouchers already posted are not changed.`}
+      />
     </>
   )
 }

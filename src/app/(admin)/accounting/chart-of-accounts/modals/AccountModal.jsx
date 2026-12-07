@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppModal from '@/components/ui/AppModal';
+import { IconifyIcon, AppModal } from '@/core';
 import { accountApi } from '../utils/accountApi';
 
 

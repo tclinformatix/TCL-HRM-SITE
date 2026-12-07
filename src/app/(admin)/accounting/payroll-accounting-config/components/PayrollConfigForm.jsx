@@ -1,9 +1,12 @@
-﻿'use client';
+'use client';
 
 import { Card, CardBody, Col, Form, Row } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import {
+  AppButton,
+  IconifyIcon,
+  UniversalSearchableDropdown,
+  guideAnchor,
+} from '@/core';
 
 /**
  * The GL accounts every payroll voucher is built from.

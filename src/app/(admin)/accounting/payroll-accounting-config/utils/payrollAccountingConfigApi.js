@@ -1,83 +1,95 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { erpHttp, normalizeParams } from '@/core';
+import { PAYROLL_ACCOUNTING_BASE_PATH } from '../config/module.config';
+import {
+  filterRealRecords,
+  hasUnconfiguredPlaceholder,
+  unwrapUtilsList,
+} from '../../_shared/accountingApiUtils';
 
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
+const BASE = PAYROLL_ACCOUNTING_BASE_PATH;
+
+const notFoundToNull = (err) => {
+  if (err?.status === 404) return null;
+  return Promise.reject(err);
 };
 
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        throw new Error(error.error || error.detail || error.message || 'API request failed');
-    }
-    if (response.status === 204 || response.headers.get('content-length') === '0') return null;
-    return response.json();
-};
-
-const BASE = `${ERP_BASE_URL}/api/accounting/payroll-accounting-config`;
-
-/**
- * Payroll Accounting Config — the GL accounts every payroll voucher is built from.
- *
- * ERP-side, so it goes to ERP_BASE_URL rather than the HRM API this app usually talks to.
- * The company here is the ERP company uuid, which is what `utils` returns alongside the
- * account and journal lists.
- */
 export const payrollAccountingConfigApi = {
-    /** Companies, accounts, journals, bank accounts and cost centres for the dropdowns. */
-    getUtils: async (params = {}) => {
-        const query = new URLSearchParams();
-        Object.entries(params).forEach(([key, value]) => {
-            if (value !== undefined && value !== null && value !== '') query.append(key, value);
-        });
-        const response = await fetch(`${BASE}/utils/?${query.toString()}`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  basePath: BASE,
 
-    getConfig: async (companyId) => {
-        const response = await fetch(`${BASE}/get-config/?company_id=${companyId}`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  getCompanies: () => erpHttp.get(`${BASE}/utils/`, { params: { static: 'true' } }),
 
-    /**
-     * Readiness: what is still missing, and which employees have no cost centre.
-     *
-     * The same answer HRM's preflight gets, so the config screen and the payroll screen
-     * cannot disagree about whether a company can post.
-     */
-    getConfigStatus: async (companyId) => {
-        const response = await fetch(`${BASE}/config-status/?company_id=${companyId}`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  getUtils: async (companyIdOrParams = {}, options = {}) => {
+    const isParamsObj =
+      companyIdOrParams &&
+      typeof companyIdOrParams === 'object' &&
+      !Array.isArray(companyIdOrParams);
 
-    setConfig: async (payload) => {
-        const response = await fetch(`${BASE}/set-config/`, {
-            method: 'POST', headers: getHeaders(), body: JSON.stringify(payload),
-        });
-        return handleApiError(response);
-    },
+    if (isParamsObj) {
+      const normalized = normalizeParams(companyIdOrParams);
+      if (normalized.static && !normalized.company_id) {
+        return erpHttp.get(`${BASE}/utils/`, { params: normalized });
+      }
+      const res = await erpHttp.get(`${BASE}/utils/`, { params: normalized });
+      return {
+        ...res,
+        accountsPlaceholder: hasUnconfiguredPlaceholder(res?.accounts),
+        accounts: filterRealRecords(res?.accounts),
+        journal: unwrapUtilsList(res?.journal),
+        bank_accounts: unwrapUtilsList(res?.bank_accounts),
+        cost_centers: unwrapUtilsList(res?.cost_centers),
+        locations: unwrapUtilsList(res?.locations),
+      };
+    }
 
-    getModelHistory: async () => {
-        const response = await fetch(
-            `${BASE}/get-payroll-accounting-config-model-history/`, { headers: getHeaders() },
-        );
-        return handleApiError(response);
-    },
+    const companyId = companyIdOrParams;
+    if (!companyId) {
+      return payrollAccountingConfigApi.getCompanies();
+    }
 
-    getHistory: async (id) => {
-        const response = await fetch(
-            `${BASE}/${id}/get-payroll-accounting-config-history/`, { headers: getHeaders() },
-        );
-        return handleApiError(response);
-    },
+    const params = {
+      accounts: 'true',
+      journal: 'true',
+      bank_accounts: 'true',
+      company_id: companyId,
+      ...(options.costCenters ? { cost_centers: 'true' } : {}),
+      ...(options.locations ? { locations: 'true' } : {}),
+    };
+
+    const res = await erpHttp.get(`${BASE}/utils/`, { params });
+    return {
+      ...res,
+      accountsPlaceholder: hasUnconfiguredPlaceholder(res?.accounts),
+      accounts: filterRealRecords(res?.accounts),
+      journal: unwrapUtilsList(res?.journal),
+      bank_accounts: unwrapUtilsList(res?.bank_accounts),
+      cost_centers: unwrapUtilsList(res?.cost_centers),
+      locations: unwrapUtilsList(res?.locations),
+    };
+  },
+
+  getConfig: (companyId) =>
+    erpHttp
+      .get(`${BASE}/get-config/`, { params: { company_id: companyId } })
+      .catch(notFoundToNull),
+
+  getConfigStatus: (companyId) =>
+    erpHttp
+      .get(`${BASE}/config-status/`, { params: { company_id: companyId } })
+      .catch(notFoundToNull),
+
+  setConfig: (payload) => erpHttp.post(`${BASE}/set-config/`, payload),
+
+  getModelHistory: () =>
+    erpHttp.get(`${BASE}/get-payroll-accounting-config-model-history/`),
+
+  getHistory: (id = null) =>
+    id
+      ? erpHttp.get(`${BASE}/${id}/get-payroll-accounting-config-history/`)
+      : payrollAccountingConfigApi.getModelHistory(),
 };
+
+if (payrollAccountingConfigApi.getUtils) {
+  payrollAccountingConfigApi.getUtils._scopeKey = BASE;
+}
+
+export default payrollAccountingConfigApi;

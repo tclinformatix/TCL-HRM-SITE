@@ -1,114 +1,110 @@
-import { useState, useEffect, useCallback } from 'react'
-import { Row, Col } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import FilterContainer from '@/components/ui/FilterContainer'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import FilterActionButtons from '@/components/ui/FilterActionButtons'
-import AppButton from '@/components/ui/AppButton'
-import { usePrintTemplateTableConfig } from '../hooks/usePrintTemplateTableConfig'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import ChequeTemplateModal from '../modals/ChequeTemplateModal'
-import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
-import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
+'use client';
 
-/** Manage per-bank cheque print templates (positions + calibration). */
+import React, { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Col, Row } from 'react-bootstrap';
+import {
+  ActionConfirmModal,
+  GlobalDropdown,
+  SmartTableSection,
+  normalizePaginatedResponse,
+  useUrlFilter,
+} from '@/core';
+import FilterContainer from '@/components/ui/FilterContainer';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import { usePrintTemplateTableConfig } from '../hooks/usePrintTemplateTableConfig';
+import ChequeTemplateModal from '../modals/ChequeTemplateModal';
+import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi';
+import { readDropdownVal } from '../../_shared/accountingApiUtils';
+
 const PrintTemplatesTab = ({
   companyId,
-  companyOptions,
+  companies = [],
   onCompany,
   uiPermissions,
   showAlert,
 }) => {
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
+  const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
 
-  const page = Number(searchParams.get('page') || '1')
-  const pageSize = Number(searchParams.get('page_size') || '20')
-  const searchParam = searchParams.get('search') || ''
+  const page = parseInt(searchParams.get('page') || '1', 10);
+  const pageSize = parseInt(searchParams.get('page_size') || '20', 10);
+  const searchParam = searchParams.get('search') || '';
 
-  const [loading, setLoading] = useState(true)
-  const [items, setItems] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [searchText, setSearchText] = useState(searchParam)
-  const [showModal, setShowModal] = useState(false)
-  const [editing, setEditing] = useState(null)
-  const [toDelete, setToDelete] = useState(null)
-  const [deleteError, setDeleteError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [showModal, setShowModal] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
+  const validCompany =
+    Boolean(companyId) && companyId !== 'undefined' && companyId !== 'null';
 
-  const fetchData = useCallback(async () => {
-    if (!companyId || companyId === 'undefined' || companyId === 'null') return
-    try {
-      setLoading(true)
-      const res = await chequePrintApi.templates.fetch({
+  const {
+    data: listRes,
+    isLoading: loading,
+    refetch,
+  } = useQuery({
+    queryKey: ['cheque-print-templates', companyId, page, pageSize, searchParam],
+    enabled: Boolean(validCompany && uiPermissions.canView),
+    placeholderData: keepPreviousData,
+    staleTime: 20_000,
+    queryFn: () =>
+      chequePrintApi.templates.fetch({
         company: companyId,
         page,
         page_size: pageSize,
         search: searchParam || undefined,
-      })
-      setItems(toArray(res?.data ?? res?.results ?? res))
-      setPagination(parsePagination(res))
-    } catch (e) {
-      showAlert(`Failed to load templates: ${e.message}`, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId, page, pageSize, searchParam]) // eslint-disable-line react-hooks/exhaustive-deps
+      }),
+  });
 
-  useEffect(() => {
-    if (uiPermissions.canView) fetchData()
-  }, [fetchData, uiPermissions.canView])
-
-  const filtered = items
+  const normalized = normalizePaginatedResponse(listRes, { page, pageSize });
+  const items = normalized.results;
+  const pagination = {
+    currentPage: normalized.currentPage,
+    totalPage: normalized.totalPages,
+    previousPage: normalized.previous,
+    nextPage: normalized.next,
+    totalRecords: normalized.count,
+  };
 
   const setDefault = async (t) => {
     try {
-      setBusy(true)
-      await chequePrintApi.templates.setDefault(t.id, companyId)
-      showAlert('Default set', 'success')
-      await fetchData()
+      setBusy(true);
+      await chequePrintApi.templates.setDefault(t.id, companyId);
+      showAlert('Default set', 'success');
+      refetch();
     } catch (e) {
-      showAlert(e.message, 'danger')
+      showAlert(e?.message || 'Failed to set default', 'danger');
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   const testPrint = async (t) => {
     try {
-      const blob = await chequePrintApi.templates.testPrint(t.id, companyId)
-      openPdfBlob(blob)
+      const blob = await chequePrintApi.templates.testPrint(t.id, companyId);
+      openPdfBlob(blob);
     } catch (e) {
-      showAlert(e.message, 'danger')
+      showAlert(e?.message || 'Test print failed', 'danger');
     }
-  }
+  };
 
   const confirmDelete = async () => {
     try {
-      setBusy(true)
-      setDeleteError('')
-      await chequePrintApi.templates.delete(toDelete.id, companyId)
-      showAlert('Template deleted', 'success')
-      setToDelete(null)
-      await fetchData()
+      setBusy(true);
+      setDeleteError('');
+      await chequePrintApi.templates.delete(toDelete.id, companyId);
+      showAlert('Template deleted', 'success');
+      setToDelete(null);
+      refetch();
     } catch (e) {
-      setDeleteError(e.message)
+      setDeleteError(e?.message || 'Delete failed');
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   const { columns, actions } = usePrintTemplateTableConfig({
     canUpdate: uiPermissions.canUpdate,
@@ -121,7 +117,7 @@ const PrintTemplatesTab = ({
     setDefault,
     setToDelete,
     setDeleteError,
-  })
+  });
 
   const tablePermissions = {
     view: uiPermissions.canView,
@@ -129,7 +125,7 @@ const PrintTemplatesTab = ({
     delete: uiPermissions.canDelete,
     auditView: uiPermissions.canAuditView,
     auditViewModel: uiPermissions.canAuditViewModel,
-  }
+  };
 
   return (
     <>
@@ -137,11 +133,12 @@ const PrintTemplatesTab = ({
         <FilterContainer sticky={false} activeFilterCount={0}>
           <Row className="g-2 align-items-end">
             <Col md={4}>
-              <CompanyFilter
-                options={companyOptions}
+              <GlobalDropdown
+                dropdownKey="company"
+                staticOptions={companies}
                 value={companyId}
-                onChange={(e) => onCompany?.(e.target.value)}
-                placeholder="Select company..."
+                isHrm={false}
+                onChange={(e) => onCompany?.(readDropdownVal(e))}
               />
             </Col>
           </Row>
@@ -150,8 +147,8 @@ const PrintTemplatesTab = ({
               <FilterActionButtons
                 showCreate={uiPermissions.canCreate}
                 onCreate={() => {
-                  setEditing(null)
-                  setShowModal(true)
+                  setEditing(null);
+                  setShowModal(true);
                 }}
                 createLabel="New Template"
                 createIcon="solar:plus-broken"
@@ -166,26 +163,27 @@ const PrintTemplatesTab = ({
           title="Print Templates"
           titleIcon="solar:printer-2-broken"
           company={companyId}
-          data={filtered}
+          data={items}
           columns={columns}
           actions={actions}
           can={tablePermissions}
           pagination={pagination}
           tableLoading={loading}
-          searchText={searchText}
-          onSearchChange={setSearchText}
+          searchText={searchParam}
+          onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
           searchPlaceholder="Search Templates…"
           pageSize={pageSize}
           onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           onRowClick={(r) => {
             if (uiPermissions.canUpdate) {
-              setEditing(r)
-              setShowModal(true)
+              setEditing(r);
+              setShowModal(true);
             }
           }}
           rowClassName={uiPermissions.canUpdate ? 'cursor-pointer' : ''}
           emptyText="No print templates found."
+          guideId="cheque-management.templates"
         />
       </div>
 
@@ -195,19 +193,21 @@ const PrintTemplatesTab = ({
         companyId={companyId}
         onHide={() => setShowModal(false)}
         onSaved={() => {
-          setShowModal(false)
-          fetchData()
+          setShowModal(false);
+          refetch();
         }}
         showAlert={showAlert}
       />
 
-      <DeleteConfirmModal
-        show={!!toDelete}
+      <ActionConfirmModal
+        show={Boolean(toDelete)}
         onHide={() => {
-          setToDelete(null)
-          setDeleteError('')
+          setToDelete(null);
+          setDeleteError('');
         }}
         onConfirm={confirmDelete}
+        variant="danger"
+        actionName="Delete Template"
         title="Delete Print Template"
         message="Delete this cheque print template? Printed cheques keep their audit log."
         itemName={toDelete?.name || ''}
@@ -215,7 +215,7 @@ const PrintTemplatesTab = ({
         error={deleteError}
       />
     </>
-  )
-}
+  );
+};
 
-export default PrintTemplatesTab
+export default PrintTemplatesTab;

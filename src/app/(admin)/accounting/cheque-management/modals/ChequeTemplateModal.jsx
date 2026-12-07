@@ -1,14 +1,14 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Row, Col, Spinner, Table } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useOpt from '@/hooks/useOpt'
+import { AppButton, IconifyIcon, UniversalSearchableDropdown, showToast } from '@/core'
+
+
 import ChequePreview from '../components/ChequePreview'
 import { chequePrintApi, openPdfBlob, PRINT_FIELD_LABELS } from '../utils/chequePrintApi'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray } from '../utils/helper'
-import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
+
+
 
 const FIELD_KEYS = Object.keys(PRINT_FIELD_LABELS)
 
@@ -81,7 +81,14 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
   const [submitting, setSubmitting] = useState(false)
   const [testing, setTesting] = useState(false)
 
-  const baseOptions = useOpt(banks, 'id', 'name')
+  const baseOptions = useMemo(
+    () =>
+      (banks || []).map((b) => ({
+        value: String(b.id),
+        label: b.name,
+      })),
+    [banks]
+  )
 
   const bankOptions = useMemo(() => {
     return [{ value: '', label: 'Company-wide' }, ...baseOptions]
@@ -101,7 +108,7 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
     chequeApi.lookups
       .banks(companyId)
       .then((res) => {
-        setBanks(toArray(res?.results ?? res?.data ?? res))
+        setBanks(toArray(res?.banks ?? res?.results ?? res?.data ?? res))
       })
       .catch(() => {
         setBanks([])

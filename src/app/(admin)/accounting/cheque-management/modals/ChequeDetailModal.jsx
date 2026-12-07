@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Modal, Spinner, Badge, Row, Col, Collapse } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { AppButton, IconifyIcon, StatusBadge, showToast } from '@/core'
 import { chequeApi } from '../utils/chequeApi'
 import { chequePrintApi } from '../utils/chequePrintApi'
 import { toArray, fmt, STATUS_COLORS } from '../utils/helper'
-import AppButton from '@/components/ui/AppButton'
-import StatusBadge from '@/components/ui/StatusBadge'
-import { showToast } from '@/utils/toast'
+
+
+
 
 const Field = ({ label, children }) => (
   <div className="mb-2">
