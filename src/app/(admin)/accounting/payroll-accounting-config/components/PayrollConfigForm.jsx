@@ -117,6 +117,18 @@ const FIELD_GROUPS = [
     },
 ];
 
+export const PAYROLL_CONFIG_FIELDS = FIELD_GROUPS.flatMap((group) =>
+    group.fields.map((field) => field.key)
+);
+
+export const buildInitialPayrollFormData = (data = null) => {
+    const next = {};
+    PAYROLL_CONFIG_FIELDS.forEach((field) => {
+        next[field] = data && data[field] !== undefined && data[field] !== null ? data[field] : '';
+    });
+    return next;
+};
+
 const PayrollConfigForm = ({
     formData,
     config,

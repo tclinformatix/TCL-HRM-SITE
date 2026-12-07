@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { Form, Alert, Row, Col } from 'react-bootstrap';
 import {
@@ -16,6 +15,7 @@ import {
   useDropdownSource,
   useFeaturePermissions,
   showToast,
+  zodResolver,
 } from '@/core';
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
 import { formatNumber } from '@/utils/numberFormatter';

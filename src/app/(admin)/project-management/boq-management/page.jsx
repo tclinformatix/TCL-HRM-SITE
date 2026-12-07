@@ -44,7 +44,7 @@ export default function BoqManagementPage() {
         queryClient.invalidateQueries({ queryKey: [BOQ_MANAGEMENT_CONFIG.queryKey] });
         crud.refetch();
       } catch (err) {
-        if (!applyServerErrors(form, err)) {
+        if (!applyServerErrors(err, form?.setError)) {
           showToast(err?.message || 'Failed to create BOQ Header.', 'danger');
         }
       } finally {

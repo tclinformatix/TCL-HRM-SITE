@@ -3,8 +3,7 @@
 import { useEffect } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { CrudModal, RHFDropdown, RHFTextInput } from '@/core';
+import { CrudModal, RHFCompanyField, RHFDropdown, RHFTextInput, zodResolver } from '@/core';
 import { itemSubcategoryApi } from '../utils/itemSubcategoryApi';
 import {
   itemSubcategoryCreateSchema,
@@ -25,18 +24,21 @@ export default function CreateSubCategoryModal({
   guideId,
 }) {
   const isEdit = Boolean(record?.id);
-  const resolvedCompanyId = companyId || company || '';
+  const propCompany = companyId || company || '';
 
   const form = useForm({
     resolver: zodResolver(isEdit ? itemSubcategoryEditSchema : itemSubcategoryCreateSchema),
-    defaultValues: getDefaultItemSubcategoryValues(record, initialFilters),
+    defaultValues: { ...getDefaultItemSubcategoryValues(record, initialFilters), _company: propCompany },
   });
+
+  const watchedCompany = form.watch('_company');
+  const resolvedCompanyId = propCompany || watchedCompany || '';
 
   useEffect(() => {
     if (show) {
-      form.reset(getDefaultItemSubcategoryValues(record, initialFilters));
+      form.reset({ ...getDefaultItemSubcategoryValues(record, initialFilters), _company: propCompany });
     }
-  }, [show, record, initialFilters, form]);
+  }, [show, record, initialFilters, propCompany, form]);
 
   const handleValidSubmit = (values) => {
     const payload = normalizeItemSubcategoryPayload(values, { isEdit });
@@ -57,6 +59,14 @@ export default function CreateSubCategoryModal({
       guideId={guideId}
     >
       <Row className="g-3">
+        {!isEdit && !propCompany && (
+          <RHFCompanyField
+            name="_company"
+            utilsApi={itemSubcategoryApi.getUtils}
+            resetFieldsOnChange={['category']}
+            required
+          />
+        )}
         <Col md={12}>
           <RHFTextInput
             control={form.control}

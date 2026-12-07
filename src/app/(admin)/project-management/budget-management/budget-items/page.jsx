@@ -173,7 +173,7 @@ export default function BudgetItemsAllPage() {
         queryClient.invalidateQueries({ queryKey: [BUDGET_ITEMS_CONFIG.queryKey] });
         crud.refetch();
       } catch (err) {
-        if (!applyServerErrors(context.form, err)) {
+        if (!applyServerErrors(err, context.form?.setError)) {
           showToast(err?.message || 'Failed to save budget item.', 'danger');
         }
       } finally {

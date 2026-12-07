@@ -277,8 +277,8 @@ function AssetSubCategoryDetailContent() {
                   onDeleteRequirement={(reqId) =>
                     assetSubCategoryApi.deleteFieldRequirement(id, reqId)
                   }
-                  onGetHistory={(ownerId, reqId) =>
-                    assetSubCategoryApi.getFieldRequirementHistory(ownerId, reqId)
+                  onGetHistory={(_ownerId, reqId) =>
+                    assetSubCategoryApi.getFieldRequirementHistory(reqId)
                   }
                   onChanged={reload}
                   guideId="asset-sub-category/detail.field_requirements"

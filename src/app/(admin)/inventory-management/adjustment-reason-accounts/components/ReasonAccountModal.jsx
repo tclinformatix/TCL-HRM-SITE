@@ -3,8 +3,7 @@
 import { useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { CrudModal, RHFDropdown, RHFSwitch } from '@/core';
+import { CrudModal, RHFDropdown, RHFSwitch, zodResolver } from '@/core';
 import { reasonAccountApi } from '../utils/reasonAccountApi';
 import {
   reasonAccountSchema,

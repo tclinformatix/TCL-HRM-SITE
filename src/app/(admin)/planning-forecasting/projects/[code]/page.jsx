@@ -327,7 +327,7 @@ value: panelInsights.length || 0,
             ) : activeTab === 'budget' ? (
               <BudgetTab projectCode={projectCode} />
             ) : activeTab === 'resources' ? (
-              <AllocationTab projectCode={projectCode} can={{ view: true, create: true, update: true, delete: true }} />
+              <AllocationTab projectCode={projectCode} />
             ) : activeTab === 'forecast' ? (
               <ForecastTab projectCode={projectCode} />
             ) : activeTab === 'risk' ? (

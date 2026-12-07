@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useMemo, useState } from 'react';
-import { CrudListPage, useCrudList, useModal, useToast } from '@/core';
+import { CrudListPage, showToast, useCrudList, useModal } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { allAssetRequestApi } from './utils/allAssetRequestApi';
 import { ALL_ASSET_REQUESTS_CONFIG } from './config/module.config';
@@ -11,7 +11,6 @@ import AssetAssignModal from './modals/AssetAssignModal';
 function AllAssetRequestsContent() {
   const crud = useCrudList(ALL_ASSET_REQUESTS_CONFIG, allAssetRequestApi);
   const { columns } = useAllAssetRequestTableConfig();
-  const { showToast } = useToast();
 
   const assignModal = useModal();
   const [assignTarget, setAssignTarget] = useState(null);
@@ -49,14 +48,14 @@ function AllAssetRequestsContent() {
         showToast('Asset assigned to request successfully.', 'success');
         assignModal.hide();
         setAssignTarget(null);
-        crud.refresh();
+        crud.refetch();
       } catch (err) {
         showToast(err?.message || 'Failed to assign asset.', 'danger');
       } finally {
         setAssigning(false);
       }
     },
-    [assignModal, assignTarget, crud, showToast]
+    [assignModal, assignTarget, crud]
   );
 
   const actions = useMemo(

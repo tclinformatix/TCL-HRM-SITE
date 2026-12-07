@@ -53,7 +53,7 @@ export default function BudgetManagementPage() {
           crud.refetch();
         }
       } catch (err) {
-        if (!applyServerErrors(form, err)) {
+        if (!applyServerErrors(err, form?.setError)) {
           showToast(err?.message || 'Failed to create budgeting header.', 'danger');
         }
       } finally {

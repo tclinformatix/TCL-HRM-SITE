@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Row, Col, Form, Alert } from 'react-bootstrap';
 import {
   CrudModal,
@@ -11,6 +10,7 @@ import {
   RHFNumberInput,
   IconifyIcon,
   useDropdownSource,
+  zodResolver,
 } from '@/core';
 import { formatNumber } from '@/utils/numberFormatter';
 import {

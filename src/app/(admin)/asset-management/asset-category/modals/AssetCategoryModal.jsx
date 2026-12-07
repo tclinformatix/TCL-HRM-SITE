@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CrudModal,
   IconifyIcon,
@@ -12,6 +11,7 @@ import {
   RHFTextInput,
   RHFTextarea,
   subAnchor,
+  zodResolver,
 } from '@/core';
 import { assetCategoryApi } from '../utils/assetCategoryApi';
 import {

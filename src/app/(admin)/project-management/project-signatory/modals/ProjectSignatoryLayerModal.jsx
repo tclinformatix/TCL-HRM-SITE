@@ -3,8 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { CrudModal, RHFDropdown, RHFTextInput } from '@/core';
+import { CrudModal, RHFDropdown, RHFTextInput, zodResolver } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
 import { projectSignatoryApi } from '../utils/projectSignatoryApi';
 import {

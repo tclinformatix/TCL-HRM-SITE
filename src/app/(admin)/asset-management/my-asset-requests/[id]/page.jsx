@@ -6,9 +6,9 @@ import {
   CrudDetailsPage,
   DETAILS_ACTIONS,
   FEATURE_KEYS,
+  showToast,
+  useFeaturePermissions,
   useModal,
-  usePermissions,
-  useToast,
 } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { assetRequestApi } from '../utils/assetRequestApi';
@@ -22,8 +22,7 @@ function MyAssetRequestDetailContent() {
   const { id } = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { showToast } = useToast();
-  const { can: returnCan } = usePermissions(FEATURE_KEYS.MY_ASSET_RETURN_REQUESTS);
+  const { can: returnCan } = useFeaturePermissions(FEATURE_KEYS.MY_ASSET_RETURN_REQUESTS, ['create']);
 
   const returnModal = useModal();
   const [creatingReturn, setCreatingReturn] = useState(false);
@@ -95,7 +94,7 @@ function MyAssetRequestDetailContent() {
         setCreatingReturn(false);
       }
     },
-    [returnModal, router, showToast, urlCompany]
+    [returnModal, router, urlCompany]
   );
 
   return (

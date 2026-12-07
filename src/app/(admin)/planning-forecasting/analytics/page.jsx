@@ -3,10 +3,12 @@
 import { useEffect, useMemo } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import CardTabs from '@/components/ui/CardTabs'
 import CompanySelector from '@/components/ui/CompanySelector'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useTabState from '@/hooks/useTabState'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
@@ -29,9 +31,7 @@ const TABS_KEYS = TABS.map((t) => t.eventKey)
 const AnalyticsPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  // TEMP (design review): permission gating bypassed.
-  // const { loading: permissionsLoading } = usePagePermissions('pf-dashboard', ['view'])
-  const permissionsLoading = false
+  const { loading: permissionsLoading } = useModulePermissions('pf-reports', ['view'])
 
   const [activeTab, setActiveTab] = useTabState('tab', 'cockpits', { validTabs: TABS_KEYS })
 
@@ -77,8 +77,7 @@ const AnalyticsPage = () => {
   }
 
   return (
-    /* TEMP: <PageAccessGuard featureName="pf-dashboard" requiredAction="view"> disabled for design review */
-    <>
+    <PageAccessGuard featureName="pf-reports" requiredAction="view">
       <PageTitle title="Dashboards & Reports" />
 
       <CompanySelector options={companyOptions} value={company} onChange={(e) => handleCompanyChange(e.target.value)} />
@@ -91,7 +90,7 @@ const AnalyticsPage = () => {
           {activeTab === 'ai' && <AiView />}
         </CardBody>
       </Card>
-    </>
+    </PageAccessGuard>
   )
 }
 

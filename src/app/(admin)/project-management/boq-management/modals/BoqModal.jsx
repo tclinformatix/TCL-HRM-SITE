@@ -2,13 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Row, Col, Form, Alert } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDropdown,
   RHFTextInput,
   IconifyIcon,
+  zodResolver,
 } from '@/core';
 import { boqApi } from '../utils/boqApi';
 import {
@@ -30,16 +31,18 @@ export default function BoqModal({
   submitting = false,
   guideId,
 }) {
-  const isEdit = mode === 'edit';
   const activeRecord = record || item;
-  const activeCompany = company || companyId || '';
+  const isEdit = mode === 'edit' || Boolean(activeRecord);
+  const propCompany = company || companyId || '';
 
   const form = useForm({
     resolver: zodResolver(isEdit ? boqEditSchema : boqCreateSchema),
-    defaultValues: BOQ_DEFAULT_VALUES,
+    defaultValues: { ...BOQ_DEFAULT_VALUES, _company: propCompany },
   });
 
   const { reset, watch, setValue, getValues } = form;
+  const watchedCompany = watch('_company');
+  const activeCompany = propCompany || watchedCompany || '';
   const watchedProject = watch('project');
 
   // Preserve auto-filling the BOQ title from the selected Project Work
@@ -58,9 +61,9 @@ export default function BoqModal({
         status: activeRecord.status || 'draft',
       });
     } else {
-      reset(BOQ_DEFAULT_VALUES);
+      reset({ ...BOQ_DEFAULT_VALUES, _company: propCompany });
     }
-  }, [show, isEdit, activeRecord, reset]);
+  }, [show, isEdit, activeRecord, propCompany, reset]);
 
   const handleProjectSelect = () => {
     setValue('project_work', '', { shouldValidate: false });
@@ -104,6 +107,14 @@ export default function BoqModal({
       guideId={guideId}
     >
       <Row className="g-3">
+        {!isEdit && !propCompany && (
+          <RHFCompanyField
+            name="_company"
+            utilsApi={boqApi.getUtils}
+            resetFieldsOnChange={['project', 'project_work']}
+            required
+          />
+        )}
         {/* Project */}
         <Col md={6}>
           {isEdit ? (

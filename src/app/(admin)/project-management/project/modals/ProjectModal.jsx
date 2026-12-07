@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { Controller, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AppButton,
   CrudModal,
@@ -13,6 +12,7 @@ import {
   RHFNumberInput,
   RHFTextInput,
   showToast,
+  zodResolver,
 } from '@/core';
 import CustomerPicker from '@/components/form/CustomerPicker';
 import { projectApi } from '../utils/projectApi';

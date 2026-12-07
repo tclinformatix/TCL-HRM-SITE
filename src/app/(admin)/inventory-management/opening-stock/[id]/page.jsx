@@ -7,8 +7,8 @@ import {
   CrudDetailsPage,
   CrudModal,
   RHFTextarea,
+  showToast,
   useModal,
-  useToast,
   zodResolver,
 } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
@@ -62,7 +62,6 @@ function ReverseOpeningStockModal({ show, onHide, onSubmit, submitting, openingN
 function OpeningStockDetailContent() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-  const { showToast } = useToast();
 
   const reverseModal = useModal();
   const [reversing, setReversing] = useState(false);
@@ -131,7 +130,7 @@ function OpeningStockDetailContent() {
         setReversing(false);
       }
     },
-    [id, reverseModal, showToast]
+    [id, reverseModal]
   );
 
   return (

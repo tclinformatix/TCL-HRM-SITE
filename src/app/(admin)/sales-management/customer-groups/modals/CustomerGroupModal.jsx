@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Col, Form, Row } from 'react-bootstrap';
 import {
@@ -13,6 +12,7 @@ import {
   RHFTextarea,
   UniversalSearchableDropdown,
   showToast,
+  zodResolver,
 } from '@/core';
 import { customerGroupsCrudApi } from '../../customers/utils/customerApi';
 import {

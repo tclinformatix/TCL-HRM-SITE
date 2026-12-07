@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { CrudDetailsPage, useModal, useToast } from '@/core';
+import { CrudDetailsPage, showToast, useModal } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { openPdfPreview } from '@/utils/openPdfPreview';
 import { materialIssueApi } from '../utils/materialIssueApi';
@@ -15,7 +15,6 @@ import LineItemsTable from '../components/LineItemsTable';
 function MaterialIssueDetailContent() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-  const { showToast } = useToast();
 
   const reverseModal = useModal();
   const [reversing, setReversing] = useState(false);
@@ -74,7 +73,7 @@ function MaterialIssueDetailContent() {
     } catch (err) {
       showToast(err?.message || 'Failed to export material issue receipt to PDF.', 'danger');
     }
-  }, [id, showToast]);
+  }, [id]);
 
   const handleReverseSubmit = useCallback(
     async (record, values, reload) => {
@@ -92,7 +91,7 @@ function MaterialIssueDetailContent() {
         setReversing(false);
       }
     },
-    [id, reverseModal, showToast]
+    [id, reverseModal]
   );
 
   const customHandlers = useMemo(

@@ -135,11 +135,9 @@ export default function ReceivablesPage() {
             {...guideAnchor('receivables.filters.company')}
           >
             <GlobalDropdown
-              dropdownKey="company"
-              staticOptions={companies}
+              type="company"
+              options={companies}
               value={company}
-              isHrm={false}
-              utilsUrl={ERP_SALES_UTILS_URL}
               onChange={(e) =>
                 patchUrl({ company: readVal(e), customer: '' })
               }

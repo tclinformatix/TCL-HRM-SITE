@@ -10,8 +10,8 @@ import {
   IconifyIcon,
   TableView,
   guideAnchor,
+  showToast,
   useModal,
-  useToast,
 } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
@@ -27,7 +27,6 @@ function PhysicalCountDetailContent() {
   const { id } = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { showToast } = useToast();
 
   const snapshotConfirm = useModal();
   const generateModal = useModal();
@@ -64,7 +63,7 @@ function PhysicalCountDetailContent() {
         setSubmitting(false);
       }
     },
-    [id, snapshotConfirm, showToast]
+    [id, snapshotConfirm]
   );
 
   const handleGenerateAdjustment = useCallback(
@@ -90,7 +89,7 @@ function PhysicalCountDetailContent() {
         setSubmitting(false);
       }
     },
-    [id, generateModal, router, showToast]
+    [id, generateModal, router]
   );
 
   const actions = useMemo(() => [{ key: 'history' }], []);

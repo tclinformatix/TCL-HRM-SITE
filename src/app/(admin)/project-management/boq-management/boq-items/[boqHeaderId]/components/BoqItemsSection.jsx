@@ -216,7 +216,7 @@ export default function BoqItemsSection({
         }
         invalidateItems();
       } catch (err) {
-        if (!applyServerErrors(form, err)) {
+        if (!applyServerErrors(err, form?.setError)) {
           showToast(err?.message || 'Failed to save BOQ item.', 'danger');
         }
       } finally {

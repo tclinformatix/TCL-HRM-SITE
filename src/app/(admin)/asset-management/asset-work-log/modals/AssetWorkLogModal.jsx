@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AppButton,
   CrudModal,
@@ -13,6 +12,7 @@ import {
   RHFNumberInput,
   RHFTextarea,
   showToast,
+  zodResolver,
 } from '@/core';
 import { assetWorkLogApi } from '../utils/assetWorkLogApi';
 import { assetMeterReadingApi } from '../../asset-meter-reading/utils/assetMeterReadingApi';

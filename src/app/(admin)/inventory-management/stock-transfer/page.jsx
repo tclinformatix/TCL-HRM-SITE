@@ -45,7 +45,9 @@ function StockTransferListContent() {
           );
         }
       } catch (err) {
-        applyServerErrors(err, form?.setError, 'Failed to create Stock Transfer.');
+        if (!applyServerErrors(err, form?.setError)) {
+          showToast(err?.message || 'Failed to create Stock Transfer.', 'danger');
+        }
       } finally {
         setSubmitting(false);
       }

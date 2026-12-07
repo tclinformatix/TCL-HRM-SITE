@@ -3,13 +3,13 @@
 import { useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CrudModal,
   RHFTextInput,
   RHFTextarea,
   RHFSwitch,
   subAnchor,
+  zodResolver,
 } from '@/core';
 import {
   VENDOR_TYPE_DEFAULTS,

@@ -119,7 +119,7 @@ export default function BoqItemsAllPage() {
         queryClient.invalidateQueries({ queryKey: [BOQ_ITEMS_CONFIG.queryKey] });
         crud.refetch();
       } catch (err) {
-        if (!applyServerErrors(form, err)) {
+        if (!applyServerErrors(err, form?.setError)) {
           showToast(err?.message || 'Failed to update BOQ item.', 'danger');
         }
       } finally {

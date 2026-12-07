@@ -3,13 +3,13 @@
 import { useEffect } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CrudModal,
   RHFCompanyField,
   RHFDropdown,
   RHFTextarea,
   RHFTextInput,
+  zodResolver,
 } from '@/core';
 import { useCurrentEmployee } from '@/hooks/useCurrentEmployee';
 import { assetReturnRequestApi } from '../utils/assetReturnRequestApi';
@@ -32,8 +32,8 @@ export default function AssetReturnRequestModal({
 }) {
   const isEdit = Boolean(record?.pk || record?.id);
   const isPrefilled = Boolean(!isEdit && initialData?.assignment);
-  const { companyId: employeeCompanyId, fullName, employeeId } = useCurrentEmployee();
-  const fallbackCompanyId = companyId || initialData?.company || employeeCompanyId || '';
+  const { fullName, employeeId } = useCurrentEmployee();
+  const fallbackCompanyId = companyId || initialData?.company || '';
 
   const form = useForm({
     resolver: zodResolver(

@@ -3,11 +3,12 @@
 import { useEffect, useMemo } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-// import PageAccessGuard from '@/components/guards/PageAccessGuard' // TEMP: permission gating disabled for design review
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import CardTabs from '@/components/ui/CardTabs'
 import CompanySelector from '@/components/ui/CompanySelector'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useTabState from '@/hooks/useTabState'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
@@ -35,7 +36,7 @@ const ResourcePoolPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
   const [activeTab, setActiveTab] = useTabState('tab', 'resources', { validTabs: SUB_TABS_KEYS })
-  const can = { view: true, create: true, update: true, delete: true } // TEMP (design review)
+  const { loading: permissionsLoading } = useModulePermissions('resource-planning', ['view'])
 
   const dropdownConfig = useMemo(
     () => ({
@@ -74,25 +75,26 @@ const ResourcePoolPage = () => {
     handleFilterChange('company_id', id)
   }
 
-  if (dropdownsLoading && companyOptions.length === 0) return <LoadingComponent message="Loading resource pool…" />
+  if (permissionsLoading || (dropdownsLoading && companyOptions.length === 0)) {
+    return <LoadingComponent message={permissionsLoading ? 'Checking permissions…' : 'Loading resource pool…'} />
+  }
 
   return (
-    /* TEMP: PageAccessGuard disabled for design review */
-    <>
+    <PageAccessGuard featureName="resource-planning" requiredAction="view">
       <PageTitle title="Resource Pool" />
       <CompanySelector options={companyOptions} value={company} onChange={(e) => handleCompanyChange(e.target.value)} />
 
       <Card className="border">
         <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
         <CardBody>
-          {activeTab === 'resources' && <ResourcesTab companyId={company} can={can} />}
-          {activeTab === 'teams' && <TeamsTab companyId={company} can={can} />}
-          {activeTab === 'skills' && <SkillsTab companyId={company} can={can} />}
-          {activeTab === 'allocation' && <AllocationTab companyId={company} can={can} />}
-          {activeTab === 'optimiser' && <OptimiserTab companyId={company} can={can} />}
+          {activeTab === 'resources' && <ResourcesTab companyId={company} />}
+          {activeTab === 'teams' && <TeamsTab companyId={company} />}
+          {activeTab === 'skills' && <SkillsTab companyId={company} />}
+          {activeTab === 'allocation' && <AllocationTab companyId={company} />}
+          {activeTab === 'optimiser' && <OptimiserTab companyId={company} />}
         </CardBody>
       </Card>
-    </>
+    </PageAccessGuard>
   )
 }
 

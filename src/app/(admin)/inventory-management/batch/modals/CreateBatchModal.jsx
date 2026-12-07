@@ -3,13 +3,14 @@
 import { useEffect } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
   RHFSwitch,
   RHFTextInput,
+  zodResolver,
 } from '@/core';
 import { todayDhaka } from '@/utils/dhakaDate';
 import { batchApi } from '../utils/batchApi';
@@ -35,18 +36,27 @@ export default function CreateBatchModal({
 }) {
   const activeRecord = record || batch;
   const isEdit = Boolean(activeRecord?.id);
-  const resolvedCompanyId = companyId || company || '';
+  const propCompany = companyId || company || '';
 
   const form = useForm({
     resolver: zodResolver(isEdit ? batchEditSchema : batchCreateSchema),
-    defaultValues: getDefaultBatchValues(activeRecord, { fixedItemId, initialFilters }),
+    defaultValues: {
+      ...getDefaultBatchValues(activeRecord, { fixedItemId, initialFilters }),
+      _company: propCompany,
+    },
   });
+
+  const watchedCompany = form.watch('_company');
+  const resolvedCompanyId = propCompany || watchedCompany || '';
 
   useEffect(() => {
     if (show) {
-      form.reset(getDefaultBatchValues(activeRecord, { fixedItemId, initialFilters }));
+      form.reset({
+        ...getDefaultBatchValues(activeRecord, { fixedItemId, initialFilters }),
+        _company: propCompany,
+      });
     }
-  }, [show, activeRecord, fixedItemId, initialFilters, form]);
+  }, [show, activeRecord, fixedItemId, initialFilters, propCompany, form]);
 
   const handleValidSubmit = (values) => {
     const payload = normalizeBatchPayload(values, { isEdit });
@@ -67,6 +77,14 @@ export default function CreateBatchModal({
       guideId={guideId}
     >
       <Row className="g-3">
+        {!isEdit && !fixedItemId && !propCompany && (
+          <RHFCompanyField
+            name="_company"
+            utilsApi={batchApi.getUtils}
+            resetFieldsOnChange={['item']}
+            required
+          />
+        )}
         {!isEdit && !fixedItemId && (
           <Col md={12}>
             <RHFDropdown

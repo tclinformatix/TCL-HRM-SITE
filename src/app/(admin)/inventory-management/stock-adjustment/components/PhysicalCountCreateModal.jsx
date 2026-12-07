@@ -84,7 +84,9 @@ export function PhysicalCountCreateModal({
       handleClose();
       onSubmitSuccess?.(newId);
     } catch (err) {
-      applyServerErrors(err, form.setError, 'Failed to create Physical Count.');
+      if (!applyServerErrors(err, form.setError)) {
+        showToast(err?.message || 'Failed to create Physical Count.', 'danger');
+      }
     } finally {
       setInternalSubmitting(false);
     }

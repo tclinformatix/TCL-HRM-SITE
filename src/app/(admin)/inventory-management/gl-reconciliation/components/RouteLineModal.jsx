@@ -140,7 +140,9 @@ export function RouteLineModal({
       showToast('Correcting document routed.', 'success');
       onRouted?.(res?.data);
     } catch (err) {
-      applyServerErrors(err, form.setError, 'Failed to route this line.');
+      if (!applyServerErrors(err, form.setError)) {
+        showToast(err?.message || 'Failed to route this line.', 'danger');
+      }
     } finally {
       setSaving(false);
     }

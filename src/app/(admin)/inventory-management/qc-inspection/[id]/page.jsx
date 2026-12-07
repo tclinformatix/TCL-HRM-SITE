@@ -7,8 +7,8 @@ import {
   ActionConfirmModal,
   CrudDetailsPage,
   FEATURE_KEYS,
+  showToast,
   useModal,
-  useToast,
 } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { openPdfPreview } from '@/utils/openPdfPreview';
@@ -52,7 +52,6 @@ function QcDetailLinesPanel({
   setSubmitting,
 }) {
   const queryClient = useQueryClient();
-  const { showToast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [lineItemsData, setLineItemsData] = useState(() =>
     normalizeLineRows(record?.line_items || [])
@@ -75,7 +74,7 @@ function QcDetailLinesPanel({
       }
       recordConfirmModal.show();
     },
-    [lineItemsData, recordConfirmModal, showToast]
+    [lineItemsData, recordConfirmModal]
   );
 
   const handleConfirmRecordResult = useCallback(async () => {
@@ -117,7 +116,6 @@ function QcDetailLinesPanel({
     recordConfirmModal,
     reload,
     setSubmitting,
-    showToast,
   ]);
 
   const filteredLineItems = useMemo(() => {
@@ -170,7 +168,6 @@ function QcDetailLinesPanel({
 function QcDetailsContent() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-  const { showToast } = useToast();
 
   const recordConfirmModal = useModal();
   const [submitting, setSubmitting] = useState(false);
@@ -208,7 +205,7 @@ function QcDetailsContent() {
     } catch (err) {
       showToast(err?.message || 'Failed to export QC Inspection report to PDF.', 'danger');
     }
-  }, [id, showToast]);
+  }, [id]);
 
   const actions = useMemo(
     () => [

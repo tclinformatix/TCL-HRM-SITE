@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { Controller, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CrudModal,
@@ -18,6 +17,7 @@ import {
   showToast,
   useDropdownSource,
   useFeaturePermissions,
+  zodResolver,
 } from '@/core';
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
 import { itemCategoryApi } from '../../item-category/utils/itemCategoryApi';

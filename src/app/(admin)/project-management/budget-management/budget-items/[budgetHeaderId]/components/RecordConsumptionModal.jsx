@@ -2,13 +2,13 @@
 
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert, Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   RHFNumberInput,
   RHFTextarea,
   IconifyIcon,
+  zodResolver,
 } from '@/core';
 import { formatCeil3Decimals } from '@/utils/numberFormatter';
 import {

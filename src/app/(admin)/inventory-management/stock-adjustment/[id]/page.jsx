@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { CrudDetailsPage, useModal, useToast } from '@/core';
+import { CrudDetailsPage, showToast, useModal } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { openPdfPreview } from '@/utils/openPdfPreview';
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi';
@@ -15,7 +15,6 @@ import LineItemsTable from '../components/LineItemsTable';
 function StockAdjustmentDetailContent() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-  const { showToast } = useToast();
 
   const reverseModal = useModal();
   const [reversing, setReversing] = useState(false);
@@ -74,7 +73,7 @@ function StockAdjustmentDetailContent() {
     } catch (err) {
       showToast(err?.message || 'Failed to export stock adjustment receipt.', 'danger');
     }
-  }, [id, showToast]);
+  }, [id]);
 
   const handleReverseSubmit = useCallback(
     async (record, reason, reload) => {
@@ -92,7 +91,7 @@ function StockAdjustmentDetailContent() {
         setReversing(false);
       }
     },
-    [id, reverseModal, showToast]
+    [id, reverseModal]
   );
 
   const customHandlers = useMemo(

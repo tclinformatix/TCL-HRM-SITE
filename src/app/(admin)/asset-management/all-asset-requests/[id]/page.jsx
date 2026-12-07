@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ActionConfirmModal, CrudDetailsPage, useModal, useToast } from '@/core';
+import { ActionConfirmModal, CrudDetailsPage, showToast, useModal } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { allAssetRequestApi } from '../utils/allAssetRequestApi';
 import { ALL_ASSET_REQUESTS_CONFIG } from '../config/module.config';
@@ -13,7 +13,6 @@ function AllAssetRequestDetailContent() {
   const { id } = useParams();
   const searchParams = useSearchParams();
   const urlCompany = searchParams.get('company_id') || searchParams.get('company') || '';
-  const { showToast } = useToast();
 
   const assignModal = useModal();
   const removeModal = useModal();
@@ -76,7 +75,7 @@ function AllAssetRequestDetailContent() {
         setSubmitting(false);
       }
     },
-    [assignModal, id, showToast]
+    [assignModal, id]
   );
 
   const handleRemoveAssignment = useCallback(
@@ -95,7 +94,7 @@ function AllAssetRequestDetailContent() {
         setSubmitting(false);
       }
     },
-    [removeModal, showToast]
+    [removeModal]
   );
 
   return (
@@ -124,8 +123,8 @@ function AllAssetRequestDetailContent() {
             onConfirm={() => handleRemoveAssignment(record, reload)}
             title="Remove Asset Assignment"
             variant="danger"
-            confirmLabel="Remove Assignment"
-            loading={submitting}
+            actionName="Remove Assignment"
+            submitting={submitting}
             message={`Are you sure you want to remove "${record?.asset_assignment?.asset_name || 'this assigned asset'}" from this request? The asset will become idle and available in stock again.`}
           />
         </>

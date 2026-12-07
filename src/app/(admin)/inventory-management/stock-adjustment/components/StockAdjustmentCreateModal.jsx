@@ -83,7 +83,9 @@ export function StockAdjustmentCreateModal({
         );
       }
     } catch (err) {
-      applyServerErrors(err, form.setError, 'Failed to create Stock Adjustment.');
+      if (!applyServerErrors(err, form.setError)) {
+        showToast(err?.message || 'Failed to create Stock Adjustment.', 'danger');
+      }
     } finally {
       setInternalSubmitting(false);
     }

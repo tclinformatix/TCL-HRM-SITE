@@ -3,8 +3,7 @@
 import { useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { CrudModal, RHFDropdown, RHFSwitch, RHFTextInput } from '@/core';
+import { CrudModal, RHFCompanyField, RHFDropdown, RHFSwitch, RHFTextInput, zodResolver } from '@/core';
 import { serialApi } from '../utils/serialApi';
 import {
   serialCreateSchema,
@@ -28,18 +27,27 @@ export default function CreateSerialModal({
 }) {
   const activeRecord = record || serial;
   const isEdit = Boolean(activeRecord?.id);
-  const resolvedCompanyId = companyId || company || '';
+  const propCompany = companyId || company || '';
 
   const form = useForm({
     resolver: zodResolver(isEdit ? serialEditSchema : serialCreateSchema),
-    defaultValues: getDefaultSerialValues(activeRecord, { fixedItemId, initialFilters }),
+    defaultValues: {
+      ...getDefaultSerialValues(activeRecord, { fixedItemId, initialFilters }),
+      _company: propCompany,
+    },
   });
+
+  const watchedCompany = form.watch('_company');
+  const resolvedCompanyId = propCompany || watchedCompany || '';
 
   useEffect(() => {
     if (show) {
-      form.reset(getDefaultSerialValues(activeRecord, { fixedItemId, initialFilters }));
+      form.reset({
+        ...getDefaultSerialValues(activeRecord, { fixedItemId, initialFilters }),
+        _company: propCompany,
+      });
     }
-  }, [show, activeRecord, fixedItemId, initialFilters, form]);
+  }, [show, activeRecord, fixedItemId, initialFilters, propCompany, form]);
 
   const handleValidSubmit = (values) => {
     const payload = normalizeSerialPayload(values, { isEdit });
@@ -60,6 +68,14 @@ export default function CreateSerialModal({
       guideId={guideId}
     >
       <Row className="g-3">
+        {!isEdit && !fixedItemId && !propCompany && (
+          <RHFCompanyField
+            name="_company"
+            utilsApi={serialApi.getUtils}
+            resetFieldsOnChange={['item']}
+            required
+          />
+        )}
         {!isEdit && !fixedItemId && (
           <Col md={12}>
             <RHFDropdown

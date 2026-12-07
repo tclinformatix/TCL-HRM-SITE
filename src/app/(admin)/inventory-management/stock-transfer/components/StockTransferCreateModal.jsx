@@ -103,7 +103,9 @@ export function StockTransferCreateModal({
         router.push(`/inventory-management/stock-transfer/${newId}?company=${effectiveCompanyId}`);
       }
     } catch (err) {
-      applyServerErrors(err, form.setError, 'Failed to create Stock Transfer.');
+      if (!applyServerErrors(err, form.setError)) {
+        showToast(err?.message || 'Failed to create Stock Transfer.', 'danger');
+      }
     } finally {
       setInternalSubmitting(false);
     }

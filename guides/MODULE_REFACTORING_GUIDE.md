@@ -150,7 +150,7 @@ All refactored code must import core elements exclusively from `@/core`:
 | **Bulk Operations** | `BulkUploadModal`, `BulkJobHistoryModal`, `BulkSubmitModal`, `BulkActionsDropdown`, `createBulkApi`, `BULK_FORMATS` |
 | **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
 | **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter`, `useLastWorkingDay` |
-| **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `EmployeeCell`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton`, `UniversalSearchableDropdown`, `guideAnchor` |
+| **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `TableSearch`, `TableView`, `EmployeeCell`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `RecordHistoryModal`, `HistoryViewModal`, `RichActionDropdown`, `ModelHistoryButton`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton`, `UniversalSearchableDropdown`, `guideAnchor` |
 | **Utilities & Toast** | `http`, `erpHttp`, `createHttpClient`, `createCrudApi`, `normalizeParams`, `normalizeCompanies`, `normalizePaginatedResponse`, `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay`, `resolvePropertyPath` |
 | **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS`, `FEATURE_KEYS`, `FEATURES`, `defineModuleConfig` |
 

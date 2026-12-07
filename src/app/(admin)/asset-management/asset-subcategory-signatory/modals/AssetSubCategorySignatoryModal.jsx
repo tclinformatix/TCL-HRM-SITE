@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Col, Form, Row, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CrudModal,
   RHFTextInput,
   showToast,
   subAnchor,
+  zodResolver,
 } from '@/core';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { toggleEmployeeId } from '@/utils/employeeToggle';

@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CrudModal,
   RHFCompanyField,
@@ -11,6 +10,7 @@ import {
   RHFDropdown,
   RHFNumberInput,
   RHFTextarea,
+  zodResolver,
 } from '@/core';
 import { useCurrentEmployee } from '@/hooks/useCurrentEmployee';
 import { assetRequestApi } from '../utils/assetRequestApi';
@@ -32,8 +32,8 @@ export default function AssetRequestModal({
   guideId,
 }) {
   const isEdit = Boolean(record?.id);
-  const { companyId: employeeCompanyId, fullName, employeeId } = useCurrentEmployee();
-  const fallbackCompanyId = companyId || employeeCompanyId || '';
+  const { fullName, employeeId } = useCurrentEmployee();
+  const fallbackCompanyId = companyId || '';
 
   const form = useForm({
     resolver: zodResolver(isEdit ? assetRequestUpdateSchema : assetRequestCreateSchema),

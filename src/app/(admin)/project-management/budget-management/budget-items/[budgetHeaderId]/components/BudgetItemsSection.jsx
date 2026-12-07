@@ -242,7 +242,7 @@ export default function BudgetItemsSection({
         }
         invalidateLines();
       } catch (err) {
-        if (!applyServerErrors(meta.form, err)) {
+        if (!applyServerErrors(err, meta.form?.setError)) {
           showToast(err?.message || 'Failed to save budget item.', 'danger');
         }
       } finally {
@@ -285,7 +285,7 @@ export default function BudgetItemsSection({
         setSelected(null);
         invalidateLines();
       } catch (err) {
-        if (!applyServerErrors(form, err)) {
+        if (!applyServerErrors(err, form?.setError)) {
           showToast(err?.message || 'Failed to record consumption.', 'danger');
         }
       } finally {

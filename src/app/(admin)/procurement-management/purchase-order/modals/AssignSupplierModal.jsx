@@ -2,9 +2,8 @@
 
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert } from 'react-bootstrap';
-import { CrudModal, RHFDropdown, showToast } from '@/core';
+import { CrudModal, RHFDropdown, showToast, zodResolver } from '@/core';
 import { ASSIGN_SUPPLIER_SCHEMA } from '../config/form.config';
 import { purchaseOrderApi } from '../utils/purchaseOrderApi';
 

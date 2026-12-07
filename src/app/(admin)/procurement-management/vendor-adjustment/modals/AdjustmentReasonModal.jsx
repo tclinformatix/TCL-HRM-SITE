@@ -2,8 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { CrudModal, RHFDatePicker, RHFTextarea } from '@/core';
+import { CrudModal, RHFDatePicker, RHFTextarea, zodResolver } from '@/core';
 import { todayDhaka } from '@/utils/dhakaDate';
 import { ADJUSTMENT_REASON_SCHEMA } from '../config/form.config';
 

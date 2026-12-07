@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { FormProvider, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AppButton,
   AppModal,
@@ -14,6 +13,7 @@ import {
   RHFTextInput,
   showToast,
   subAnchor,
+  zodResolver,
 } from '@/core';
 import { DATA_TYPES } from '../../vendors/utils/helper';
 import { vendorTypeApi } from '../../vendors/utils/vendorApi';

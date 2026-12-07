@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Row, Col, Card, Form } from 'react-bootstrap';
 import {
@@ -14,6 +13,7 @@ import {
   RHFTextarea,
   UniversalSearchableDropdown,
   showToast,
+  zodResolver,
 } from '@/core';
 import {
   fetchAllPoUtilsBlock,
@@ -32,8 +32,8 @@ import {
   mapSupplierOptions,
   mapTermsOptions,
 } from '../utils/poOptionMappers';
-import PoAdjustmentsEditor from './PoAdjustmentsEditor';
-import PurchaseOrderTermsCard from './PurchaseOrderTermsCard';
+import PoAdjustmentsEditor from '../components/PoAdjustmentsEditor';
+import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard';
 
 const EditPurchaseOrderModal = ({
   show = false,

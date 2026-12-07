@@ -147,7 +147,13 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.makeBooleanColumn).toBeDefined();
     expect(CoreExports.makeProgressColumn).toBeDefined();
     expect(CoreExports.PaginationBar).toBeDefined();
+    expect(CoreExports.TableSearch).toBeDefined();
+    expect(CoreExports.TableView).toBeDefined();
     expect(CoreExports.ActionConfirmModal).toBeDefined();
+    expect(CoreExports.RecordHistoryModal).toBeDefined();
+    expect(CoreExports.HistoryViewModal).toBeDefined();
+    expect(CoreExports.RichActionDropdown).toBeDefined();
+    expect(CoreExports.ModelHistoryButton).toBeDefined();
     expect(CoreExports.IconifyIcon).toBeDefined();
     expect(CoreExports.DocumentDownloadButton).toBeDefined();
   });

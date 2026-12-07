@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap';
 import {
@@ -13,6 +12,7 @@ import {
   RHFTextInput,
   UniversalSearchableDropdown,
   showToast,
+  zodResolver,
 } from '@/core';
 import { vendorBillApi } from '../utils/vendorBillApi';
 import { BILL_TYPES, fmt, toArray, toOpt } from '../utils/helper';

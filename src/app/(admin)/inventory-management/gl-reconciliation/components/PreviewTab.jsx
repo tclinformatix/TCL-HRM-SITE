@@ -63,7 +63,9 @@ export function PreviewTab() {
         );
       }
     } catch (err) {
-      applyServerErrors(err, form?.setError, 'Failed to open the reconciliation.');
+      if (!applyServerErrors(err, form?.setError)) {
+        showToast(err?.message || 'Failed to open the reconciliation.', 'danger');
+      }
     } finally {
       setCreating(false);
     }

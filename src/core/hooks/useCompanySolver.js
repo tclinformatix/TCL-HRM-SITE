@@ -226,7 +226,7 @@ export function useCompanySolver(arg1, arg2 = {}) {
     if (companyId && companyId !== prevSyncedId.current) {
       prevSyncedId.current = companyId;
       if (typeof setValue === 'function') {
-        setValue(name, companyId, { shouldValidate: true, shouldDirty: false });
+        setValue(name, companyId, { shouldValidate: false, shouldDirty: false });
       }
       onCompanySelected?.(companyId);
     }

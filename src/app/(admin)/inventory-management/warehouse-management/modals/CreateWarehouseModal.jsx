@@ -3,13 +3,14 @@
 import { useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDropdown,
   RHFSwitch,
   RHFTextInput,
   RHFTextarea,
+  zodResolver,
 } from '@/core';
 import { warehouseApi } from '../utils/warehouseApi';
 import {
@@ -30,19 +31,21 @@ export default function CreateWarehouseModal({
   guideId,
 }) {
   const isEdit = Boolean(record?.id);
-  const resolvedCompanyId =
-    companyId || company || record?.company?.id || record?.company || '';
+  const propCompany = companyId || company || record?.company?.id || record?.company || '';
 
   const form = useForm({
     resolver: zodResolver(warehouseSchema),
-    defaultValues: getDefaultWarehouseValues(record, initialFilters),
+    defaultValues: { ...getDefaultWarehouseValues(record, initialFilters), _company: propCompany },
   });
+
+  const watchedCompany = form.watch('_company');
+  const resolvedCompanyId = propCompany || watchedCompany || '';
 
   useEffect(() => {
     if (show) {
-      form.reset(getDefaultWarehouseValues(record, initialFilters));
+      form.reset({ ...getDefaultWarehouseValues(record, initialFilters), _company: propCompany });
     }
-  }, [show, record, initialFilters, form]);
+  }, [show, record, initialFilters, propCompany, form]);
 
   const handleValidSubmit = (values) => {
     const payload = normalizeWarehousePayload(values);
@@ -63,6 +66,14 @@ export default function CreateWarehouseModal({
       guideId={guideId}
     >
       <Row className="g-3">
+        {!propCompany && (
+          <RHFCompanyField
+            name="_company"
+            utilsApi={warehouseApi.getUtils}
+            resetFieldsOnChange={['project', 'cost_center']}
+            required
+          />
+        )}
         <Col md={12}>
           <RHFTextInput
             control={form.control}

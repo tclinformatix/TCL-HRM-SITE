@@ -3,7 +3,6 @@
 import { useEffect, useMemo } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CrudModal,
   RHFDatePicker,
@@ -11,6 +10,7 @@ import {
   RHFNumberInput,
   RHFSwitch,
   RHFTextInput,
+  zodResolver,
 } from '@/core';
 import { assetMaintenancePlanApi } from '../utils/assetMaintenancePlanApi';
 import {

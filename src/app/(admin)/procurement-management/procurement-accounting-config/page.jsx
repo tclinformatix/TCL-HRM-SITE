@@ -175,7 +175,7 @@ export default function ProcurementAccountingConfigPage() {
                 <Col md={4} sm={6}>
                   <GlobalDropdown
                     type="company"
-                    companies={companies}
+                    options={companies}
                     value={company}
                     onChange={handleCompanyChange}
                     disabled={isEditing || configLoading}

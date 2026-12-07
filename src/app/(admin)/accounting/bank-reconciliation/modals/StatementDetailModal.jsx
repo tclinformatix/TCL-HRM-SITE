@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, Fragment } from 'react'
 import { Modal, Spinner, Badge, Table, Row, Col } from 'react-bootstrap'
-import { AppButton as Button, IconifyIcon, showToast, unwrapUtilsList as toArray } from '@/core'
+import { AppButton as Button, IconifyIcon, showToast } from '@/core'
+import { unwrapUtilsList as toArray } from '../../_shared/accountingApiUtils'
 
 import { formatAmount } from '@/utils/numberFormatter'
 import { reconciliationApi, LINE_MATCH_COLORS, STATEMENT_STATUS_COLORS } from '../utils/reconciliationApi'

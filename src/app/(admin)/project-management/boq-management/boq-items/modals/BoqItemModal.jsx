@@ -2,11 +2,11 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { Row, Col, Form, Alert } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
@@ -16,6 +16,7 @@ import {
   useDropdownSource,
   useFeaturePermissions,
   FEATURE_KEYS,
+  zodResolver,
 } from '@/core';
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
 import { ceilTo3Decimals, formatCeil3Decimals } from '@/utils/numberFormatter';
@@ -55,9 +56,9 @@ export default function BoqItemModal({
   submittingAction = null,
   guideId,
 }) {
-  const isEdit = mode === 'edit';
   const activeRecord = record || item;
-  const activeCompany = company || companyId || '';
+  const isEdit = mode === 'edit' || Boolean(activeRecord);
+  const propCompany = company || companyId || '';
   const queryClient = useQueryClient();
 
   const { can: workTypePerm } = useFeaturePermissions(FEATURE_KEYS.WORK_TYPE, ['create']);
@@ -78,11 +79,13 @@ export default function BoqItemModal({
 
   const form = useForm({
     resolver: zodResolver(boqItemSchema),
-    defaultValues: BOQ_ITEM_DEFAULT_VALUES,
+    defaultValues: { ...BOQ_ITEM_DEFAULT_VALUES, _company: propCompany },
   });
 
   const { reset, watch, setValue, control, formState: { errors } } = form;
 
+  const watchedCompany = watch('_company');
+  const activeCompany = propCompany || watchedCompany || '';
   const watchedProject = watch('project_code');
   const watchedWorkType = watch('work_type');
   const watchedQuantity = watch('quantity');
@@ -185,6 +188,7 @@ export default function BoqItemModal({
       } else {
         reset({
           ...BOQ_ITEM_DEFAULT_VALUES,
+          _company: propCompany,
           project_code: resolvedPreselectedProject,
           boq_header: preselectedBoqHeaderPk ? String(preselectedBoqHeaderPk) : '',
           work_type: resolvedPreselectedWorkType,
@@ -199,6 +203,7 @@ export default function BoqItemModal({
     show,
     isEdit,
     activeRecord,
+    propCompany,
     resolvedPreselectedProject,
     preselectedBoqHeaderPk,
     resolvedPreselectedWorkType,
@@ -223,6 +228,7 @@ export default function BoqItemModal({
   useEffect(() => {
     if (!show || !resetToken || isEdit) return;
     reset({
+      _company: watchedCompany || propCompany,
       project_code: watchedProject || resolvedPreselectedProject,
       boq_header: form.getValues('boq_header') || (preselectedBoqHeaderPk ? String(preselectedBoqHeaderPk) : ''),
       work_type: resolvedPreselectedWorkType,
@@ -339,6 +345,14 @@ export default function BoqItemModal({
         }
       >
         <Row className="g-3">
+          {!isEdit && !propCompany && (
+            <RHFCompanyField
+              name="_company"
+              utilsApi={boqLineItemApi.getUtils}
+              resetFieldsOnChange={['project_code', 'boq_header', 'work_type', 'work_breakdown']}
+              required
+            />
+          )}
           {/* Project */}
           <Col md={6}>
             <RHFDropdown

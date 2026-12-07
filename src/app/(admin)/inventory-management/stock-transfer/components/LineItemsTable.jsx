@@ -117,7 +117,9 @@ export function LineItemsTable({
       setEditingLine(null);
       await invalidateLinesAndHeader();
     } catch (err) {
-      applyServerErrors(err, form?.setError, 'Failed to save line item.');
+      if (!applyServerErrors(err, form?.setError)) {
+        showToast(err?.message || 'Failed to save line item.', 'danger');
+      }
     } finally {
       setSubmitting(false);
     }

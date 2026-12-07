@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useParams, useSearchParams } from 'next/navigation';
-import { CrudDetailsPage, useModal, useToast } from '@/core';
+import { CrudDetailsPage, showToast, useModal } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel';
 import { openPdfPreview } from '@/utils/openPdfPreview';
@@ -17,7 +17,6 @@ import ReverseGrnModal from '../modals/ReverseGrnModal';
 function GrnDetailContent() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-  const { showToast } = useToast();
 
   const reverseModal = useModal();
   const [reversing, setReversing] = useState(false);
@@ -81,7 +80,7 @@ function GrnDetailContent() {
         showToast(err?.message || 'Failed to export the receipt to PDF.', 'danger');
       }
     },
-    [id, showToast]
+    [id]
   );
 
   const handleReverseSubmit = useCallback(
@@ -100,7 +99,7 @@ function GrnDetailContent() {
         setReversing(false);
       }
     },
-    [id, reverseModal, showToast]
+    [id, reverseModal]
   );
 
   const customHandlers = useMemo(

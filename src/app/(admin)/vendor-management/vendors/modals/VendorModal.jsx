@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AppButton,
   CrudModal,
@@ -15,6 +14,7 @@ import {
   UniversalSearchableDropdown,
   showToast,
   subAnchor,
+  zodResolver,
 } from '@/core';
 import { CapsuleList } from '../components/Capsules';
 import { COUNTRIES_LIST, itemPathLabel } from '../utils/helper';

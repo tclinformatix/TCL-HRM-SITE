@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert, Col, Form, Row, Table } from 'react-bootstrap';
 import {
   AppButton,
@@ -11,6 +10,7 @@ import {
   RHFSwitch,
   RHFTextInput,
   showToast,
+  zodResolver,
 } from '@/core';
 import { paymentTermsCrudApi } from '../../customers/utils/customerApi';
 import {

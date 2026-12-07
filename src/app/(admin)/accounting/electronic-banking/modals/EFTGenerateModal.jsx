@@ -9,7 +9,6 @@ import {
   CrudModal,
   RHFSearchableDropdown,
   getDropdownConfig,
-  unwrapUtilsList,
   zodResolver,
 } from '@/core';
 import { formatAmount } from '@/utils/numberFormatter';

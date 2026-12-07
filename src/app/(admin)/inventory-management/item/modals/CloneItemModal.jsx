@@ -3,8 +3,7 @@
 import { useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { CrudModal, RHFTextInput } from '@/core';
+import { CrudModal, RHFTextInput, zodResolver } from '@/core';
 import { cloneItemSchema } from '../config/form.config';
 
 export default function CloneItemModal({

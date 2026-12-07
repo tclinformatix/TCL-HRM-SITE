@@ -21,7 +21,9 @@ import {
 } from '@/core';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import PayrollConfigForm from './components/PayrollConfigForm';
+import PayrollConfigForm, {
+  buildInitialPayrollFormData as buildInitialFormData,
+} from './components/PayrollConfigForm';
 import PayrollReadinessBanner from './components/PayrollReadinessBanner';
 import ComponentAccountMapTab from './components/ComponentAccountMapTab';
 import { usePayrollComponentCoverage } from './hooks/usePayrollComponentCoverage';
@@ -29,53 +31,6 @@ import { payrollAccountingConfigApi } from './utils/payrollAccountingConfigApi';
 import { payrollComponentMapApi } from './utils/payrollMapApi';
 import { PAYROLL_ACCOUNTING_CONFIG } from './config/module.config';
 import { readDropdownVal } from '../_shared/accountingApiUtils';
-
-const CONFIG_FIELDS = [
-  'payroll_journal',
-  'disbursement_journal',
-  'bank_payment_journal',
-  'cash_payment_journal',
-  'cheque_payment_journal',
-  'basic_salary_expense',
-  'allowance_expense_default',
-  'overtime_expense',
-  'bonus_expense',
-  'salary_payable',
-  'tax_payable',
-  'other_deductions_payable_default',
-  'mess_fooding_payable',
-  'loan_receivable',
-  'advance_receivable',
-  'payroll_clearing',
-  'rounding_account',
-  'default_payroll_bank_account',
-  'default_cash_account',
-  'employee_cost_centers',
-  'default_cost_center',
-  'auto_create_vouchers',
-  'auto_post_vouchers',
-  'track_employee_subledger',
-];
-
-const buildInitialFormData = (data = null) => {
-  const next = {};
-  CONFIG_FIELDS.forEach((field) => {
-    if (data && data[field] !== undefined && data[field] !== null) {
-      next[field] = data[field];
-    } else if (field === 'auto_create_vouchers') {
-      next[field] = true;
-    } else if (
-      field === 'auto_post_vouchers' ||
-      field === 'track_employee_subledger' ||
-      field === 'employee_cost_centers'
-    ) {
-      next[field] = false;
-    } else {
-      next[field] = '';
-    }
-  });
-  return next;
-};
 
 const PayrollAccountingConfigPage = () => {
   const router = useRouter();

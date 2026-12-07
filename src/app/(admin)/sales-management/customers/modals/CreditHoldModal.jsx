@@ -2,8 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { CrudModal, RHFTextarea, showToast } from '@/core';
+import { CrudModal, RHFTextarea, showToast, zodResolver } from '@/core';
 import { CREDIT_HOLD_SCHEMA } from '../config/form.config';
 import { customersCrudApi } from '../utils/customerApi';
 
