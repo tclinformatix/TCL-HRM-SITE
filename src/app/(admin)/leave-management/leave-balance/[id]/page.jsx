@@ -211,10 +211,10 @@ const LeaveBalanceDetailsPage = () => {
                                     </Badge>
                                 </DetailsField>
                                 <DetailsField
-                                    label="Max Carry Forward"
+                                    label="Carry Forward"
                                     value={
-                                        details?.leave_policy?.max_carry_forward_days !== undefined
-                                            ? `${details.leave_policy.max_carry_forward_days} Days`
+                                        details?.leave_policy?.max_carry_forward_percentage !== undefined
+                                            ? `${details.leave_policy.max_carry_forward_percentage}% of unused days`
                                             : '—'
                                     }
                                     xl={3}

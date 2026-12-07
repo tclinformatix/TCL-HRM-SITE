@@ -13,7 +13,7 @@ const INITIAL_FORM_STATE = {
     company: '',
     leave_type: '',
     leave_days_per_year: 0,
-    max_carry_forward_days: 0,
+    max_carry_forward_percentage: 0,
     is_paid: true,
     terms_and_conditions: '',
     include_holidays: false,
@@ -68,7 +68,7 @@ const CreateLeavePolicyModal = ({
                 [name]: finalValue,
             };
 
-            // Rule 1: Enabling Earned Leave disables & zeros out Days Per Year and disables Special Leave (Max Carry Forward stays editable)
+            // Rule 1: Enabling Earned Leave disables & zeros out Days Per Year and disables Special Leave (Carry Forward (%) stays editable)
             if (name === 'include_earned_leave') {
                 next.include_earned_leave = checked;
                 if (checked) {
@@ -83,10 +83,10 @@ const CreateLeavePolicyModal = ({
                     next.max_earned_leave_balance = '';
                 }
             } else if (name === 'is_special_leave') {
-                // Rule 2: Enabling Special Leave disables & zeros out Max Carry Forward, and disables Earned Leave
+                // Rule 2: Enabling Special Leave disables & zeros out Carry Forward (%), and disables Earned Leave
                 next.is_special_leave = checked;
                 if (checked) {
-                    next.max_carry_forward_days = 0;
+                    next.max_carry_forward_percentage = 0;
                     next.include_earned_leave = false;
                     next.employee_eligibilty = '';
                     next.encashment_requests_per_year = 2;
@@ -114,6 +114,12 @@ const CreateLeavePolicyModal = ({
             return;
         }
 
+        const carryPercentage = Number(formData.max_carry_forward_percentage) || 0;
+        if (!formData.is_special_leave && (carryPercentage < 0 || carryPercentage > 100)) {
+            showToast('Carry forward must be a percentage between 0 and 100.', 'danger');
+            return;
+        }
+
         // Validate max_earned_leave_balance if specified
         if (formData.include_earned_leave && formData.max_earned_leave_balance !== '' && Number(formData.max_earned_leave_balance) === 0) {
             showToast('Max earned leave balance cannot be 0. Leave empty for no limit or enter a positive number.', 'danger');
@@ -124,7 +130,7 @@ const CreateLeavePolicyModal = ({
             company: Number(formData.company),
             leave_type: formData.leave_type.trim(),
             leave_days_per_year: formData.include_earned_leave ? 0 : (Number(formData.leave_days_per_year) || 0),
-            max_carry_forward_days: formData.is_special_leave ? 0 : (Number(formData.max_carry_forward_days) || 0),
+            max_carry_forward_percentage: formData.is_special_leave ? 0 : carryPercentage,
             is_paid: Boolean(formData.is_paid),
             terms_and_conditions: formData.terms_and_conditions || '',
             include_holidays: Boolean(formData.include_holidays),
@@ -239,12 +245,13 @@ const CreateLeavePolicyModal = ({
 
                             <Col {...guideAnchor('leave-policy.create.field.max_carry_forward_days')} md={3}>
                                 <Form.Group>
-                                    <Form.Label className="fs-13 fw-semibold">Max Carry Forward</Form.Label>
+                                    <Form.Label className="fs-13 fw-semibold">Carry Forward (%)</Form.Label>
                                     <Form.Control
                                         type="number"
                                         min="0"
-                                        name="max_carry_forward_days"
-                                        value={formData.max_carry_forward_days}
+                                        max="100"
+                                        name="max_carry_forward_percentage"
+                                        value={formData.max_carry_forward_percentage}
                                         onChange={handleChange}
                                         disabled={Boolean(formData.is_special_leave)}
                                     />
