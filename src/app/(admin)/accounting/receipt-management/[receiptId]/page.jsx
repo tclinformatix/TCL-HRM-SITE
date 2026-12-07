@@ -1,36 +1,45 @@
-'use client'
+'use client';
 
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { useCallback } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import { useModulePermissions } from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
-import ReceiptDetail from '../components/ReceiptDetail'
-
-const FEATURE_NAME = 'receipt-management'
+import React, { useCallback } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Col, Row } from 'react-bootstrap';
+import {
+  ModuleGuard,
+  PageTitle,
+  showToast,
+  useFeaturePermissions,
+} from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import { RECEIPT_MANAGEMENT_CONFIG } from '../config/module.config';
+import ReceiptDetail from '../components/ReceiptDetail';
 
 const ReceiptDetailPage = () => {
-  const { receiptId } = useParams()
-  const searchParams = useSearchParams()
-  const company = searchParams.get('company') || ''
-  const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'allocate', 'submit', 'approve', 'reject', 'post', 'cancel', 'reverse', 'audit-view',
-  ])
+  const { receiptId } = useParams();
+  const searchParams = useSearchParams();
+  const company = searchParams.get('company') || '';
+  const router = useRouter();
+
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    RECEIPT_MANAGEMENT_CONFIG,
+    RECEIPT_MANAGEMENT_CONFIG.listPermissions
+  );
 
   const handleBack = useCallback(() => {
-    router.push(`/accounting/receipt-management${company ? `?company=${company}` : ''}`)
-  }, [router, company])
+    router.push(`/accounting/receipt-management${company ? `?company=${company}` : ''}`);
+  }, [router, company]);
 
   if (permissionsLoading) {
-    return <LoadingComponent subName="Accounting" title="Receipt Details" message="Checking permissions..." />
+    return (
+      <LoadingComponent
+        subName={RECEIPT_MANAGEMENT_CONFIG.subName}
+        title="Receipt Details"
+        message="Checking permissions..."
+      />
+    );
   }
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+    <ModuleGuard config={RECEIPT_MANAGEMENT_CONFIG} can={can} isLoading={false}>
       <PageTitle title="Receipt Details" />
       <Row>
         <Col xl={12}>
@@ -42,8 +51,8 @@ const ReceiptDetailPage = () => {
           />
         </Col>
       </Row>
-    </PageAccessGuard>
-  )
-}
+    </ModuleGuard>
+  );
+};
 
-export default ReceiptDetailPage
+export default ReceiptDetailPage;

@@ -43,6 +43,7 @@ export const PERMISSIONS = Object.freeze({
   ALLOCATE: 'allocate',
   GENERATE: 'generate',
   IMPORT: 'import',
+  OVERRIDE: 'override',
   ACCOUNT_CODE_EDIT: 'account-code-edit',
   CERTIFICATE: 'certificate',
   POST_CERTIFICATE: 'post-certificate',

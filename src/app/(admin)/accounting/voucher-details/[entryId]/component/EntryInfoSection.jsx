@@ -1,16 +1,25 @@
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import {
+  DetailsCard,
+  DetailsField,
+  DetailsFormField,
+  IconifyIcon,
+  StatusBadge,
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+  formatDate,
+} from '@/core';
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Badge, Col, Form, Row } from 'react-bootstrap'
-import formatDate from '@/utils/formatDate'
-import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+
+
 import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+
+
 import { voucherApi } from '../../../voucher-management/utils/voucherApi'
 import { useCompanyFormData } from '../../../voucher-management/utils/useCompanyFormData'
-import StatusBadge from '@/components/ui/StatusBadge'
+
 
 const EDIT_FIELDS = [
   'company',

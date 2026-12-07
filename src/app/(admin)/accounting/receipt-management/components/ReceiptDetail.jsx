@@ -1,21 +1,24 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Row, Col, Table, Badge } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import AppModal from '@/components/ui/AppModal'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import StatusBadge from '@/components/ui/StatusBadge'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { useModal } from '@/hooks/useModalView'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import LifecycleActionModal from '@/components/modals/LifecycleActionModal'
-import { receiptApi } from '../utils/receiptApi'
-import { fmt, STATUS_COLORS, allowedActions, getReceiptLifecycleModalProps } from '../utils/helper'
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Row, Col, Table, Badge } from 'react-bootstrap';
+import {
+  ActionConfirmModal,
+  AppButton,
+  AppModal,
+  DetailsCard,
+  DetailsField,
+  DetailsPageHeader,
+  IconifyIcon,
+  StatusBadge,
+  useActionConfirm,
+  useModal,
+} from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import LifecycleActionModal from '@/components/modals/LifecycleActionModal';
+import { receiptApi } from '../utils/receiptApi';
+import { fmt, STATUS_COLORS, allowedActions, getReceiptLifecycleModalProps } from '../utils/helper';
 
 const RECEIPT_LIFECYCLE_MODAL_PROPS = getReceiptLifecycleModalProps(receiptApi)
 

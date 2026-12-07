@@ -354,7 +354,7 @@ export const GUIDE_LOADERS = {
   'production-mrp/detail': () =>
     import('./content/production/production-mrp.detail.guide.js'),
 
-  // Accounting Masters, Payroll Bridge & Banking (PR 6A + PR 6B)
+  // Accounting Masters, Payroll Bridge & Banking (PR 6A + PR 6B + PR 6C)
   'payroll-accounting': () =>
     import('./content/accounting/payroll-accounting.guide.js'),
   'voucher-type-management': () =>
@@ -371,6 +371,12 @@ export const GUIDE_LOADERS = {
     import('./content/accounting/bank-reconciliation.guide.js'),
   'cheque-management': () =>
     import('./content/accounting/cheque-management.guide.js'),
+  'voucher-management': () =>
+    import('./content/accounting/voucher-management.guide.js'),
+  'payment-management': () =>
+    import('./content/accounting/payment-management.guide.js'),
+  'receipt-management': () =>
+    import('./content/accounting/receipt-management.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

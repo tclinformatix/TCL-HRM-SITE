@@ -1,7 +1,7 @@
 'use client'
 
 import { Badge, Form, OverlayTrigger, Table, Tooltip } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon } from '@/core';
 import { fmt } from '../utils/helper'
 
 const num = (v) => parseFloat(v) || 0

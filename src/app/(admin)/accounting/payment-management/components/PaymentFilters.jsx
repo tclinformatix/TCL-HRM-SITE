@@ -1,12 +1,15 @@
-'use client'
+'use client';
 
-import { Row, Col, Form } from 'react-bootstrap'
-import FilterContainer from '@/components/ui/FilterContainer'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import FilterActionButtons from '@/components/ui/FilterActionButtons'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import { PAYMENT_STATUSES, PAYMENT_TYPES } from '../utils/helper'
+import { Row, Col, Form } from 'react-bootstrap';
+import {
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+  guideAnchor,
+} from '@/core';
+import FilterContainer from '@/components/ui/FilterContainer';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import { PAYMENT_STATUSES, PAYMENT_TYPES } from '../utils/helper';
 
 /**
  * Filter + scope bar for the payment register. Company drives every dependent read;
@@ -27,13 +30,14 @@ const PaymentFilters = ({
   onOpenModelHistory,
 }) => {
   return (
-    <FilterContainer
-      activeFilterCount={activeFilterCount}
-      appliedFilters={activeFilters}
-      onRemoveFilter={(key) => onFilterChange(key, '')}
-    >
-      <Row className="g-2 align-items-end">
-        <Col md={3} className="d-flex">
+    <div {...guideAnchor('payment-management.filters')}>
+      <FilterContainer
+        activeFilterCount={activeFilterCount}
+        appliedFilters={activeFilters}
+        onRemoveFilter={(key) => onFilterChange(key, '')}
+      >
+        <Row className="g-2 align-items-end">
+          <Col md={3} className="d-flex" {...guideAnchor('payment-management.filters.company')}>
           <CompanyFilter
             options={companyOptions}
             value={company || ''}
@@ -101,7 +105,8 @@ const PaymentFilters = ({
           />
         </Col>
       </Row>
-    </FilterContainer>
+      </FilterContainer>
+    </div>
   )
 }
 

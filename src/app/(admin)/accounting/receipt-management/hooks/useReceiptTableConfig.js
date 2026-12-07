@@ -1,9 +1,9 @@
 'use client'
 
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/ui/StatusBadge'
-import { fmt } from '../utils/helper'
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import { StatusBadge } from '@/core';
+import { fmt } from '../utils/helper';
 
 /**
  * Column + row-action config for the receipt register (SmartTableSection).

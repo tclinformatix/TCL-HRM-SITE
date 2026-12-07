@@ -1,20 +1,23 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Row, Col, Form } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import { fmt } from '../../../voucher-management/utils/helper'
-import EntryInfoSection from './EntryInfoSection'
-import VoucherAttachmentsSection from './VoucherAttachmentsSection'
-import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import BulkUploadModal from '@/components/ui/BulkUploadModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import ReviseVoucherModal from './ReviseVoucherModal'
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Row, Col, Form } from 'react-bootstrap';
+import {
+  ActionConfirmModal,
+  AppButton as Button,
+  DetailsPageHeader,
+  IconifyIcon,
+  SmartTableSection,
+} from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import BulkUploadModal from '@/components/ui/BulkUploadModal';
+import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi';
+import { fmt } from '../../../voucher-management/utils/helper';
+import { triggerBlobDownload } from '../../../_shared/accountingApiUtils';
+import EntryInfoSection from './EntryInfoSection';
+import VoucherAttachmentsSection from './VoucherAttachmentsSection';
+import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow';
+import ReviseVoucherModal from './ReviseVoucherModal';
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
@@ -87,16 +90,8 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
     if (!entryId) return
     setLoad('downloadTemplate', true)
     try {
-      const blob = await voucherLineApi.downloadTemplate(entryId)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.style.display = 'none'
-      a.href = url
-      a.download = `journal_line_template_${entryId}.xlsx`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
+      const blob = await voucherLineApi.downloadTemplate(entryId);
+      triggerBlobDownload(blob, `journal_line_template_${entryId}.xlsx`);
       showAlert('Template downloaded successfully', 'success')
     } catch (err) {
       showAlert(err.message || 'Failed to download template', 'danger')

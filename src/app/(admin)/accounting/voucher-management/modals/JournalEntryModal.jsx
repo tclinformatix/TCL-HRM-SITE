@@ -1,12 +1,31 @@
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import { z } from 'zod';
+import {
+  AppButton,
+  IconifyIcon,
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+  formatDate,
+} from '@/core';
 import { useState, useEffect, useMemo } from 'react';
 import { toOpt } from '../utils/helper';
 import { Modal, Form, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import formatDate from '@/utils/formatDate';
+
+
+
+export const journalEntryHeaderSchema = z.object({
+  company: z.string().min(1, 'Company is required'),
+  journal: z.string().min(1, 'Voucher type is required'),
+  date: z.string().min(1, 'Voucher date is required'),
+  period: z.string().min(1, 'Period is required'),
+  currency: z.string().min(1, 'Currency is required'),
+  reference: z.string().optional().default(''),
+  narration: z.string().optional().default(''),
+  coa_entity_type: z.string().optional().default(''),
+  coa_entity_id: z.string().optional().default(''),
+  coa_entity_name: z.string().optional().default(''),
+  reference_id: z.string().optional().default(''),
+});
 import { useCompanyFormData } from '../utils/useCompanyFormData';
 import { voucherApi } from '../utils/voucherApi';
 

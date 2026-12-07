@@ -1,11 +1,10 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
-import Button from '@/components/ui/AppButton';
-import { Modal, Form, Spinner, Alert, Badge, Table } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { paymentApi } from '../utils/paymentApi'
-import { toArray, fmt, PAYABLE_STATUS_COLORS } from '../utils/helper'
+import { useState, useEffect, useMemo } from 'react';
+import { Modal, Form, Spinner, Alert, Badge, Table } from 'react-bootstrap';
+import { AppButton as Button, IconifyIcon } from '@/core';
+import { paymentApi } from '../utils/paymentApi';
+import { toArray, fmt, PAYABLE_STATUS_COLORS } from '../utils/helper';
 
 /**
  * Open vendor-bill picker for a supplier payment. A payment settles posted vendor bills — the

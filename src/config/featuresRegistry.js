@@ -280,6 +280,11 @@ export const FEATURE_KEYS = {
   CHEQUE_BOOK: 'cheque-book',
   DEPOSIT_SLIP: 'deposit-slip',
   PRINT_TEMPLATES: 'print-templates',
+
+  // ─── Accounting Financial Transactions (ERP) ───────────────────────────────
+  VOUCHER_MANAGEMENT: 'voucher-management',
+  PAYMENT_MANAGEMENT: 'payment-management',
+  RECEIPT_MANAGEMENT: 'receipt-management',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -3028,6 +3033,38 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     hidden: true,
     keywords: ['cheque print template', 'calibration', 'coordinates', 'offset'],
     actions: ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
+  },
+
+  // ─── Accounting Financial Transactions (ERP) ───────────────────────────────
+  [FEATURE_KEYS.VOUCHER_MANAGEMENT]: {
+    key: FEATURE_KEYS.VOUCHER_MANAGEMENT,
+    label: 'Voucher Management',
+    url: '/accounting/voucher-management',
+    category: 'Accounting',
+    parentKey: 'accounting',
+    icon: 'solar:clipboard-list-broken',
+    keywords: ['voucher', 'journal entry', 'journal lines', 'double entry', 'submit', 'resubmit', 'revise', 'reverse', 'archive'],
+    actions: ['view', 'create', 'update', 'delete', 'submit', 'resubmit', 'approve', 'reject', 'override', 'reverse', 'export', 'excel_export', 'bulk_upload', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.PAYMENT_MANAGEMENT]: {
+    key: FEATURE_KEYS.PAYMENT_MANAGEMENT,
+    label: 'Payments',
+    url: '/accounting/payment-management',
+    category: 'Accounting',
+    parentKey: 'accounting',
+    icon: 'solar:bill-check-broken',
+    keywords: ['payment', 'ap', 'vendor settlement', 'fifo', 'advance', 'ait', 'release', 'post', 'reverse'],
+    actions: ['view', 'create', 'submit', 'approve', 'reject', 'release', 'post', 'cancel', 'reverse', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.RECEIPT_MANAGEMENT]: {
+    key: FEATURE_KEYS.RECEIPT_MANAGEMENT,
+    label: 'Receipts',
+    url: '/accounting/receipt-management',
+    category: 'Accounting',
+    parentKey: 'accounting',
+    icon: 'solar:hand-money-broken',
+    keywords: ['receipt', 'ar', 'collection', 'maker checker', 'allocate', 'post', 'reverse'],
+    actions: ['view', 'create', 'allocate', 'submit', 'approve', 'reject', 'post', 'cancel', 'reverse', 'audit-view', 'audit-view-model'],
   },
 });
 

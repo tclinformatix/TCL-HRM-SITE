@@ -1,13 +1,16 @@
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import { useMemo } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import FilterContainer from '@/components/ui/FilterContainer'
-import FilterActionButtons from '@/components/ui/FilterActionButtons'
-import CompanyFilter from '@/components/ui/CompanyFilter'
+'use client';
+
+import { useMemo } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+  guideAnchor,
+} from '@/core';
+import FilterContainer from '@/components/ui/FilterContainer';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 
 //: Machine-raised vs. hand-keyed. Payroll, GRN and the data migrator flag their vouchers
 //: with `is_system_generated`; anything a person typed carries nothing.
@@ -46,7 +49,7 @@ const VoucherFilters = ({
 
   // The status filter travels as a comma-separated string so the URL, the chip and the query
   // all agree on one representation — the convention ReportFilterPanel already uses. Keeping
-  // it a string is what lets useModuleFilters / useUrlFilter stay untouched.
+  // Keep status as a comma-separated string so URL params, filter chips, and API queries align via useUrlFilter.
   const selectedStatuses = useMemo(
     () => String(filters.status || '').split(',').filter(Boolean),
     [filters.status],
@@ -70,9 +73,10 @@ const VoucherFilters = ({
   const handleRemoveFilter = (key) => onFilterChange(key, '')
 
   return (
-    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
-      <Row className="g-2 align-items-stretch">
-        <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+    <div {...guideAnchor('voucher-management.filters')}>
+      <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
+        <Row className="g-2 align-items-stretch">
+          <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('voucher-management.filters.company')}>
           <CompanyFilter
             options={companyOptions}
             value={company}
@@ -161,7 +165,8 @@ const VoucherFilters = ({
           />
         </Col>
       </Row>
-    </FilterContainer>
+      </FilterContainer>
+    </div>
   )
 }
 

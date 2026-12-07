@@ -1,13 +1,22 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
-import Button from '@/components/ui/AppButton'
-import { Modal, Form, Spinner, Alert, Row, Col, Table, Badge } from 'react-bootstrap'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { receiptApi } from '../utils/receiptApi'
-import { toArray, toOpt, fmt, RECEIPT_TYPES, RECEIPT_METHODS } from '../utils/helper'
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Modal, Form, Spinner, Alert, Row, Col, Table, Badge } from 'react-bootstrap';
+import {
+  AppButton as Button,
+  IconifyIcon,
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+} from '@/core';
+import { receiptApi } from '../utils/receiptApi';
+import {
+  RECEIPT_METHODS,
+  RECEIPT_TYPES,
+  fmt,
+  receiptFormSchema,
+  toArray,
+  toOpt,
+} from '../utils/helper';
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -97,12 +106,27 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
   const amount = parseFloat(form.amount) || 0
 
   const submit = async (e) => {
-    e.preventDefault()
-    setError('')
-    if (!form.bank_account) return setError('Bank account is required.')
-    if (amount <= 0) return setError('Receipt amount must be greater than zero.')
-    if (isCheque && !form.incoming_cheque) return setError('Select a cheque for a cheque receipt.')
-    if (allocTotal > amount + 1e-9) return setError('Allocations exceed the receipt amount.')
+    e.preventDefault();
+    setError('');
+    const cleanAllocations = allocations
+      .filter((a) => (parseFloat(a.allocated_amount) || 0) > 0)
+      .map((a) => ({
+        reference: a.reference,
+        allocated_amount: parseFloat(a.allocated_amount) || 0,
+      }));
+    const parsed = receiptFormSchema.safeParse({
+      receipt_type: form.receipt_type,
+      receipt_method: form.receipt_method,
+      bank_account: form.bank_account,
+      receipt_date: form.receipt_date,
+      incoming_cheque: form.incoming_cheque,
+      amount: form.amount,
+      allocations: cleanAllocations,
+    });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message || 'Check the highlighted fields.');
+      return;
+    }
 
     const payload = {
       receipt_type: form.receipt_type,
@@ -117,10 +141,8 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
       fx_rate: form.fx_rate || 1,
       amount,
       narration: form.narration,
-      allocations: allocations
-        .filter((a) => (parseFloat(a.allocated_amount) || 0) > 0)
-        .map((a) => ({ reference: a.reference, allocated_amount: parseFloat(a.allocated_amount) || 0 })),
-    }
+      allocations: cleanAllocations,
+    };
 
     try {
       setBusy(true)

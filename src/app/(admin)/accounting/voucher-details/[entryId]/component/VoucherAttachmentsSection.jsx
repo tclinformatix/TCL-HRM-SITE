@@ -1,12 +1,14 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Col, Form, Modal, ProgressBar, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import DetailsCard from '@/components/details/DetailsCard'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { voucherAttachmentApi } from '../../../voucher-management/utils/voucherAttachmentApi'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Badge, Col, Form, Modal, ProgressBar, Spinner } from 'react-bootstrap';
+import {
+  ActionConfirmModal,
+  AppButton,
+  DetailsCard,
+  IconifyIcon,
+} from '@/core';
+import { voucherAttachmentApi } from '../../../voucher-management/utils/voucherAttachmentApi';
 
 // Defaults until the server answers with its own limits.
 const DEFAULT_LIMITS = {

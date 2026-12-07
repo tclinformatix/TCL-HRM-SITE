@@ -1,13 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, ButtonGroup, Col, Form, Row, Spinner, ToggleButton } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import BillWaterfall, { WaterfallLegend } from './BillWaterfall'
-import { paymentApi } from '../utils/paymentApi'
-import { fmt } from '../utils/helper'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Badge, ButtonGroup, Col, Form, Row, Spinner, ToggleButton } from 'react-bootstrap';
+import { AppButton, IconifyIcon, UniversalSearchableDropdown } from '@/core';
+import BillWaterfall, { WaterfallLegend } from './BillWaterfall';
+import { paymentApi } from '../utils/paymentApi';
+import { fmt } from '../utils/helper';
 
 const num = (v) => parseFloat(v) || 0
 

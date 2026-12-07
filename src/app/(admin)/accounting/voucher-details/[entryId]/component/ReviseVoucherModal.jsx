@@ -1,15 +1,19 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import Button from '@/components/ui/AppButton'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { voucherApi } from '../../../voucher-management/utils/voucherApi'
-import { useCompanyFormData } from '../../../voucher-management/utils/useCompanyFormData'
-import { fmt } from '../../../voucher-management/utils/helper'
-import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow'
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap';
+import {
+  AppButton as Button,
+  AppModal,
+  IconifyIcon,
+  UniversalDatePicker,
+} from '@/core';
+import { voucherApi } from '../../../voucher-management/utils/voucherApi';
+import { useCompanyFormData } from '../../../voucher-management/utils/useCompanyFormData';
+import { fmt, reviseVoucherSchema } from '../../../voucher-management/utils/helper';
+import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow';
+
+export { reviseVoucherSchema };
 
 /**
  * The pending signatory corrects a submitted voucher before approving it.

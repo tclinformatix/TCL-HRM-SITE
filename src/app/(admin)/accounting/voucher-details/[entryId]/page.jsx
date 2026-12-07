@@ -1,93 +1,84 @@
-'use client'
+'use client';
 
-import { useParams, useSearchParams } from 'next/navigation'
-import { useRouter } from 'next/navigation'
-import { useCallback } from 'react'
-import BackButton from '@/components/ui/BackButton'
-import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
-import { useMemo } from 'react'
-import JournalDetailsTab from './component/JournalDetailsTab'
+import React, { useCallback, useMemo } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import {
+  BackButton,
+  ModuleGuard,
+  PageTitle,
+  showToast,
+  useFeaturePermissions,
+} from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import { VOUCHER_MANAGEMENT_CONFIG } from '../../voucher-management/config/module.config';
+import JournalDetailsTab from './component/JournalDetailsTab';
 
 const JournalDetailsPage = () => {
-  const { entryId } = useParams()
-  const searchParams = useSearchParams()
-  const companyId = searchParams.get('comp') || null
-  const router = useRouter()
+  const { entryId } = useParams();
+  const searchParams = useSearchParams();
+  const companyId = searchParams.get('comp') || null;
+  const router = useRouter();
 
-  const { loading: permissionsLoading, can } = useModulePermissions(
-    'voucher-management',
-    [
-      'view',
-      'create',
-      'update',
-      'delete',
-      'audit-view',
-      'audit-view-model',
-      'approve',
-      'reject',
-      'override',
-      'export',
-      'excel_export',
-      'submit',
-      'resubmit',
-      'bulk_upload',
-    ]
-  )
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    VOUCHER_MANAGEMENT_CONFIG,
+    VOUCHER_MANAGEMENT_CONFIG.listPermissions
+  );
 
-  const resolvedCan = useMemo(() => ({
-    ...can,
-    reverse: can.override,
-    bulkUpload: can.bulk_upload,
-  }), [can])
+  const resolvedCan = useMemo(
+    () => ({
+      ...can,
+      reverse: can.override ?? can.reverse ?? can.update,
+      bulkUpload: can.bulkUpload ?? can.bulk_upload,
+    }),
+    [can]
+  );
 
   const showAlert = useCallback((message, type = 'success') => {
-    showToast(message, type)
-  }, [])
+    showToast(message, type);
+  }, []);
 
   const handleBack = useCallback(() => {
-    const from = searchParams.get('from')
-    const issueId = searchParams.get('issueId')
-    const company = searchParams.get('company') || ''
+    const from = searchParams.get('from');
+    const issueId = searchParams.get('issueId');
+    const company = searchParams.get('company') || '';
     if ((from === 'material-issue' || issueId) && issueId) {
-      router.push(`/inventory-management/material-issue/${issueId}?company=${company}`)
+      router.push(`/inventory-management/material-issue/${issueId}?company=${company}`);
     } else {
-      router.replace(`/accounting/voucher-management`)
+      router.replace('/accounting/voucher-management');
     }
-  }, [router, searchParams])
+  }, [router, searchParams]);
 
-  // Guard: if permissions are loading
   if (permissionsLoading) {
-    return <LoadingComponent subName="Accounting" title="Voucher Details" message="Checking permissions..." />
+    return (
+      <LoadingComponent
+        subName={VOUCHER_MANAGEMENT_CONFIG.subName}
+        title="Voucher Details"
+        message="Checking permissions..."
+      />
+    );
   }
 
-  // Guard: if somehow params are missing
   if (!entryId) {
     return (
       <>
         <BackButton />
         <LoadingComponent subName="Accounting" title="Voucher Details" message="Invalid entry..." />
       </>
-    )
+    );
   }
 
   return (
-    <PageAccessGuard featureName="voucher-management" requiredAction="view">
-      <>
-        <PageTitle title="Voucher Details" />
-        <JournalDetailsTab
-          can={resolvedCan}
-          entryId={entryId}
-          compId={companyId}
-          onBack={handleBack}
-          showAlert={showAlert}
-        />
-      </>
-    </PageAccessGuard>
-  )
-}
+    <ModuleGuard config={VOUCHER_MANAGEMENT_CONFIG} can={can} isLoading={false}>
+      <PageTitle title="Voucher Details" />
+      <JournalDetailsTab
+        can={resolvedCan}
+        entryId={entryId}
+        compId={companyId}
+        onBack={handleBack}
+        showAlert={showAlert}
+      />
+    </ModuleGuard>
+  );
+};
 
-export default JournalDetailsPage
+export default JournalDetailsPage;

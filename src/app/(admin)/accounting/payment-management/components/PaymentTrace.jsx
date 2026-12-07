@@ -1,7 +1,7 @@
 'use client'
 
 import { Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon } from '@/core';
 import { fmt, PAYABLE_STATUS_COLORS } from '../utils/helper'
 
 const Step = ({ icon, label, value, sub }) => {

@@ -1,106 +1,55 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useState } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { useRouter } from 'next/navigation'
+import React, { useCallback, useMemo, useState } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  ActionConfirmModal,
+  IconifyIcon,
+  ModuleActionModals,
+  ModuleGuard,
+  PageTitle,
+  SmartTableSection,
+  guideAnchor,
+  normalizePaginatedResponse,
+  showToast,
+  useCompanySolver,
+  useFeaturePermissions,
+  useModal,
+  useRecordActions,
+  useUrlFilter,
+} from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import { openPdfPreview } from '@/utils/openPdfPreview';
+import { VOUCHER_MANAGEMENT_CONFIG } from './config/module.config';
+import { voucherApi, voucherUtilsApi } from './utils/voucherApi';
+import { unwrapUtilsList } from '../_shared/accountingApiUtils';
+import JournalEntryModal from './modals/JournalEntryModal';
+import VoucherFilters from './components/VoucherFilters';
+import { useVoucherTableConfig } from './hooks/useVoucherTableConfig';
 
-import { voucherApi, voucherUtilsApi } from './utils/voucherApi'
-import JournalEntryModal from './modals/JournalEntryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { useModal } from '@/hooks/useModalView'
-import { useVoucherTableConfig } from './hooks/useVoucherTableConfig'
-import VoucherFilters from './components/VoucherFilters'
-
-import { useModulePermissions } from '@/hooks/useModulePermissions'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
-import { openPdfPreview } from '@/utils/openPdfPreview'
-import SmartTableSection from '@/components/table/SmartTableSection'
-
-const FEATURE_NAME = 'voucher-management'
+const FILTER_KEYS = ['status', 'journal_id', 'start_date', 'end_date', 'is_system_generated'];
 
 const JournalManagementPage = () => {
-  const router = useRouter()
+  const router = useRouter();
 
-  // 1. Permissions
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'override', 'export', 'submit', 'resubmit'
-  ])
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    VOUCHER_MANAGEMENT_CONFIG,
+    VOUCHER_MANAGEMENT_CONFIG.listPermissions
+  );
 
-  // 2. Utils Loader
-  const [company, setCompany] = useState('')
-
-  const fetchVoucherUtils = useCallback(async (companyId) => {
-    const data = await voucherUtilsApi.getJournalUtils()
-    if (data && Array.isArray(data.companies)) {
-      data.companies = data.companies.flat()
-    }
-    
-    let journalsList = []
-    if (companyId) {
-      try {
-        const currencyData = await voucherUtilsApi.getCompanyCurrencies(companyId)
-        journalsList = Array.isArray(currencyData.company_journals) ? currencyData.company_journals : []
-      } catch (err) {
-        // ignore
-      }
-    }
-    
-    return {
-      companies: data.companies || [],
-      // `journal_entry_status_options` is the {value,label} form. The older
-      // `journal_entry_statuses` is labels only and worked because upper-casing a label
-      // happens to land on its value — true for every status today and for none that
-      // contains a space. Kept as the fallback for an older backend.
-      statuses: data.journal_entry_status_options
-        || (data.journal_entry_statuses || []).map((s) => ({ value: String(s).toUpperCase(), label: s })),
-      journals: journalsList,
-    }
-  }, [])
-
+  const fetchStaticUtils = useCallback(() => voucherUtilsApi.getJournalUtils(), []);
   const {
-    initLoading,
-    companies = [],
-    statuses = [],
-    journals = [],
-  } = useModuleUtils(
-    fetchVoucherUtils,
-    {
-      companies: [],
-      statuses: [],
-      journals: {
-        default: [],
-        deps: [company],
-      },
-    },
-    {
-      companyId: company,
-      setCompanyId: setCompany,
-      urlKey: 'company',
-      errorMessage: 'Failed to load Voucher options',
-    }
-  )
+    companies,
+    selectedCompany: company,
+    setCompany,
+    companyOptions,
+    rawUtils: staticUtils,
+    isLoading: companiesLoading,
+    error: utilsError,
+  } = useCompanySolver(fetchStaticUtils, { urlKey: 'company' });
 
-  // Options mapping
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-  // 'All' is not an option any more: clearing the multi-select is what "all" means, and
-  // leaving it in would let someone pick 'All' alongside 'Draft'.
-  const statusOptions = useOpt(
-    (statuses || []).filter((s) => String(s?.value ?? s).toUpperCase() !== 'ALL'),
-    'value',
-    'label',
-  )
-  const journalOptions = useOpt(journals, 'id', (j) => `${j.name} (${j.code})`)
-
-  // 3. Filters Setup
   const {
     pageNo,
     pageSize,
@@ -112,151 +61,182 @@ const JournalManagementPage = () => {
     handleFilterChange,
     handleClearFilters,
     handleCompanyChange,
-  } = useModuleFilters({
+  } = useUrlFilter({
     selectedCompany: company,
     setSelectedCompany: setCompany,
-    filterKeys: ['status', 'journal_id', 'start_date', 'end_date', 'is_system_generated'],
+    filterKeys: FILTER_KEYS,
     defaultPageSize: 20,
     urlCompanyKey: 'company',
-  })
+  });
 
-  // 4. Fetch Paginated List
-  const fetchVouchersList = useCallback(async (companyId, size, pageNum, filters) => {
-    return voucherApi.getAll(companyId, {
-      ...filters,
-      pageNo: pageNum,
-      pageSize: size,
-    })
-  }, [])
+  // Fetch company-scoped journals (MetadataBuilder paged block)
+  const { data: companyUtils } = useQuery({
+    queryKey: ['voucher-company-utils', company],
+    queryFn: () => voucherUtilsApi.getCompanyCurrencies(company),
+    enabled: Boolean(company),
+    staleTime: 60_000,
+  });
 
-  const {
-    dataList: itemsList,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    setApiError,
-    fetchList: fetchItems,
-  } = useFetchList(fetchVouchersList, {
-    errorMessage: 'Failed to fetch voucher entries.',
-  })
+  const statuses = useMemo(() => {
+    const raw =
+      staticUtils?.journal_entry_status_options ||
+      (staticUtils?.journal_entry_statuses || []).map((s) => ({
+        value: String(s).toUpperCase(),
+        label: s,
+      }));
+    return (raw || [])
+      .filter((s) => String(s?.value ?? s).toUpperCase() !== 'ALL')
+      .map((s) => (typeof s === 'object' ? { value: s.value, label: s.label } : { value: s, label: s }));
+  }, [staticUtils]);
 
-  useEffect(() => {
-    if (company && !initLoading) {
-      fetchItems(company, pageNo, pageSize, activeFilters)
-    }
-  }, [company, pageNo, pageSize, activeFilters, fetchItems, initLoading])
+  const journalOptions = useMemo(
+    () =>
+      unwrapUtilsList(companyUtils?.company_journals).map((j) => ({
+        value: j.id,
+        label: `${j.name} (${j.code})`,
+      })),
+    [companyUtils]
+  );
 
-  // Modals & Record Actions Setup
-  const entryModal = useModal()
-  const submitModal = useModal()
-  const resubmitModal = useModal()
+  const listQuery = useQuery({
+    queryKey: ['voucher-entries', company, pageNo, pageSize, searchText, activeFilters],
+    queryFn: () =>
+      voucherApi.getAll(company, {
+        ...activeFilters,
+        search: searchText || undefined,
+        pageNo,
+        pageSize,
+      }),
+    enabled: Boolean(company),
+    placeholderData: keepPreviousData,
+  });
 
-  const [modalMode, setModalMode] = useState('create')
-  const [submitting, setSubmitting] = useState(false)
-  const [exportingId, setExportingId] = useState(null)
+  const { items: itemsList, pagination } = useMemo(
+    () => normalizePaginatedResponse(listQuery.data),
+    [listQuery.data]
+  );
+
+  const refreshList = useCallback(() => {
+    listQuery.refetch();
+  }, [listQuery]);
+
+  const entryModal = useModal();
+  const submitModal = useModal();
+  const resubmitModal = useModal();
+
+  const [modalMode, setModalMode] = useState('create');
+  const [submitting, setSubmitting] = useState(false);
+  const [exportingId, setExportingId] = useState(null);
 
   const recordActions = useRecordActions({
-    modelName: 'Voucher Entry',
+    modelName: VOUCHER_MANAGEMENT_CONFIG.modelName,
     selectedCompany: company,
     urlCompanyKey: 'company',
     deleteApiFn: voucherApi.delete,
     historyApiFn: voucherApi.getHistory,
     modelHistoryApiFn: voucherApi.getHistory,
-    recordLabel: (row) => row?.doc_no || 'Voucher Entry',
-    onDeleteSuccess: () => {
-      fetchItems(company, pageNo, pageSize, activeFilters)
+    recordLabel: VOUCHER_MANAGEMENT_CONFIG.recordLabel,
+    onDeleteSuccess: refreshList,
+  });
+
+  const loadEntryDetails = useCallback(
+    async (entryId) => {
+      try {
+        const details = await voucherApi.get(entryId);
+        recordActions.setSelectedRecord(details);
+      } catch (err) {
+        showToast(err?.message || 'Failed to load entry details', 'danger');
+      }
     },
-  })
+    [recordActions]
+  );
 
-  const loadEntryDetails = useCallback(async (entryId) => {
-    try {
-      const details = await voucherApi.get(entryId)
-      recordActions.setSelectedRecord(details)
-    } catch (err) {
-      showToast(err.message || 'Failed to load entry details', 'danger')
-    }
-  }, [recordActions])
-
-  const openModal = useCallback((mode, row = null) => {
-    setModalMode(mode)
-    if (row) {
-      recordActions.setSelectedRecord(row)
-      loadEntryDetails(row.id)
-    } else {
-      recordActions.setSelectedRecord(null)
-    }
-    entryModal.show()
-  }, [entryModal, recordActions, loadEntryDetails])
+  const openModal = useCallback(
+    (mode, row = null) => {
+      setModalMode(mode);
+      if (row) {
+        recordActions.setSelectedRecord(row);
+        loadEntryDetails(row.id);
+      } else {
+        recordActions.setSelectedRecord(null);
+      }
+      entryModal.show();
+    },
+    [entryModal, recordActions, loadEntryDetails]
+  );
 
   const handleSave = async (data) => {
-    setSubmitting(true)
+    setSubmitting(true);
     try {
       if (modalMode === 'create') {
-        const newVoucher = await voucherApi.create(data)
+        const newVoucher = await voucherApi.create(data);
         if (newVoucher?.id) {
-          router.replace(`/accounting/voucher-details/${newVoucher.id}/?comp=${company}`)
+          router.replace(`/accounting/voucher-details/${newVoucher.id}/?comp=${company}`);
         }
-        showToast('Voucher entry created successfully.')
+        showToast('Voucher entry created successfully.');
       } else {
-        await voucherApi.update(recordActions.selectedRecord.id, data)
-        showToast('Voucher entry updated successfully.')
+        await voucherApi.update(recordActions.selectedRecord.id, data);
+        showToast('Voucher entry updated successfully.');
       }
-      entryModal.hide()
-      fetchItems(company, pageNo, pageSize, activeFilters)
+      entryModal.hide();
+      refreshList();
     } catch (err) {
-      showToast(err.message || 'Failed to save voucher entry', 'danger')
+      showToast(err?.message || 'Failed to save voucher entry', 'danger');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
-  const handleAction = useCallback(async (action) => {
-    const selectedRecord = recordActions.selectedRecord
-    if (!selectedRecord) return
+  const handleAction = useCallback(
+    async (action) => {
+      const selectedRecord = recordActions.selectedRecord;
+      if (!selectedRecord) return;
 
-    const apiCall = {
-      submit: () => voucherApi.submitJournal(selectedRecord.id),
-      resubmit: () => voucherApi.resubmit(selectedRecord.id),
-    }[action]
-    const label = {
-      submit: 'posted',
-      resubmit: 'resubmitted',
-    }[action]
+      const apiCall = {
+        submit: () => voucherApi.submitJournal(selectedRecord.id),
+        resubmit: () => voucherApi.resubmit(selectedRecord.id),
+      }[action];
+      const label = {
+        submit: 'posted',
+        resubmit: 'resubmitted',
+      }[action];
 
-    setSubmitting(true)
-    try {
-      await apiCall()
-      showToast(`Voucher entry ${label} successfully.`, 'success')
-      fetchItems(company, pageNo, pageSize, activeFilters)
-      submitModal.hide()
-      resubmitModal.hide()
-      recordActions.setSelectedRecord(null)
-    } catch (err) {
-      showToast(err.message || `Failed to ${action} voucher entry`, 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }, [company, pageNo, pageSize, activeFilters, recordActions, submitModal, resubmitModal, fetchItems])
+      setSubmitting(true);
+      try {
+        await apiCall();
+        showToast(`Voucher entry ${label} successfully.`, 'success');
+        refreshList();
+        submitModal.hide();
+        resubmitModal.hide();
+        recordActions.setSelectedRecord(null);
+      } catch (err) {
+        showToast(err?.message || `Failed to ${action} voucher entry`, 'danger');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [recordActions, submitModal, resubmitModal, refreshList]
+  );
 
-  const handleExport = (vou) => {
-    if (!vou) return
-    setExportingId(vou.id)
+  const handleExport = useCallback((vou) => {
+    if (!vou) return;
+    setExportingId(vou.id);
     try {
       openPdfPreview({
         source: voucherApi.pdfPreviewSource,
         id: vou.id,
-      })
-      showToast('Voucher report opened in a new tab.', 'success')
+      });
+      showToast('Voucher report opened in a new tab.', 'success');
     } catch (error) {
-      showToast(error?.message || 'Failed to export voucher', 'danger')
+      showToast(error?.message || 'Failed to export voucher', 'danger');
     } finally {
-      setExportingId(null)
+      setExportingId(null);
     }
-  }
+  }, []);
 
   const handleRecordClick = useCallback((entryId, companyId) => {
-    window.open(`/accounting/voucher-details/${entryId}/?comp=${companyId}`, '_blank')
-  }, [])
+    window.open(`/accounting/voucher-details/${entryId}/?comp=${companyId}`, '_blank');
+  }, []);
 
   const { columns, actions } = useVoucherTableConfig({
     canExport: can.export,
@@ -265,107 +245,120 @@ const JournalManagementPage = () => {
     onDelete: recordActions.deleteConfirmModal.show,
     onExport: handleExport,
     onHistory: recordActions.recordHistoryModal.show,
-  })
+  });
+
+  if (permissionsLoading || companiesLoading) {
+    return (
+      <LoadingComponent
+        subName={VOUCHER_MANAGEMENT_CONFIG.subName}
+        title={VOUCHER_MANAGEMENT_CONFIG.title}
+        message="Loading voucher workspace..."
+      />
+    );
+  }
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Accounting"
-        title="Voucher Management"
-      >
-        <PageTitle title="Voucher Management" />
+    <ModuleGuard
+      config={VOUCHER_MANAGEMENT_CONFIG}
+      can={can}
+      apiError={utilsError || listQuery.error}
+      isLoading={false}
+    >
+      <PageTitle title="Voucher Management" />
 
-        <Row>
-          <Col xl={12}>
-            <VoucherFilters
-              company={company}
-              companyOptions={companyOptions}
-              onCompanyChange={handleCompanyChange}
-              filters={activeFilters}
-              onFilterChange={handleFilterChange}
-              journalOptions={journalOptions}
-              statusOptions={statusOptions}
-              onResetFilter={handleClearFilters}
-              canResetFilter={activeFilterCount > 0 || !!searchText}
-              canCreate={can.create}
-              onCreateClick={() => openModal('create')}
-              canAuditViewModel={can.auditViewModel}
-              onOpenHistory={recordActions.modelHistoryModal.show}
-            />
-
-            {/* ── Info Banner ─────────────────────────────────────── */}
-            <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-center animate__animated animate__fadeIn">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16 flex-shrink-0" />
-              <span>
-                Click on a voucher entry to view its lines & details. Use the filters to narrow down entries by company, voucher, date, or status. You can also search by document number or voucher name.
-              </span>
-            </div>
-
-            <SmartTableSection
-              title="All Vouchers"
-              titleIcon="solar:clipboard-list-broken"
-              company={company}
-              data={itemsList}
-              columns={columns}
-              actions={actions}
-              can={can}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchPlaceholder="Search by Doc No, Voucher Name…"
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              onPageChange={(p) => patchUrl({ page: String(p) })}
-              pageSize={pageSize}
-              onPageSizeChange={(size) =>
-                patchUrl({
-                  page_size: String(size),
-                  page: '1',
-                })
-              }
-              onRowClick={(r) => handleRecordClick(r.id, company)}
-              rowClassName="entity-list-row cursor-pointer"
-              emptyText="No Voucher Entries Found."
-              selectCompanyText="Select A Company To Load Voucher Entries."
-            />
-          </Col>
-        </Row>
-
-        {/* ── Modals ────────────────────────────────────────────── */}
-        <JournalEntryModal
-          show={entryModal.open}
-          mode={modalMode}
-          entry={recordActions.selectedRecord}
-          companies={companies}
-          companiesLoading={initLoading}
-          onHide={() => {
-            entryModal.hide()
-            recordActions.setSelectedRecord(null)
-          }}
-          selectedComp={company}
-          onSave={handleSave}
-          submitting={submitting}
-        />
-
-        {(submitModal.open || resubmitModal.open) && (
-          <ActionConfirmModal
-            show={submitModal.open || resubmitModal.open}
-            onHide={() => {
-              submitModal.hide()
-              resubmitModal.hide()
-            }}
-            onConfirm={() => handleAction(submitModal.open ? 'submit' : 'resubmit')}
-            itemName={recordActions.selectedRecord?.doc_no || 'DRAFT'}
-            message={submitModal.open ? `Post voucher "${recordActions.selectedRecord?.doc_no || 'DRAFT'}"?` : `Resubmit voucher "${recordActions.selectedRecord?.doc_no || 'DRAFT'}"?`}
+      <Row>
+        <Col xl={12}>
+          <VoucherFilters
+            company={company}
+            companyOptions={companyOptions}
+            onCompanyChange={handleCompanyChange}
+            filters={activeFilters}
+            onFilterChange={handleFilterChange}
+            journalOptions={journalOptions}
+            statusOptions={statuses}
+            onResetFilter={handleClearFilters}
+            canResetFilter={activeFilterCount > 0 || !!searchText}
+            canCreate={can.create}
+            onCreateClick={() => openModal('create')}
+            canAuditViewModel={can.auditViewModel}
+            onOpenHistory={recordActions.modelHistoryModal.show}
           />
-        )}
 
-        <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
-}
+          <div
+            className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-center"
+            {...guideAnchor('voucher-management.hint')}
+          >
+            <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16 flex-shrink-0" />
+            <span>
+              Click on a voucher entry to view its lines &amp; details. Use the filters to narrow down entries by company, voucher, date, or status. You can also search by document number or voucher name.
+            </span>
+          </div>
 
-export default JournalManagementPage
+          <SmartTableSection
+            title="All Vouchers"
+            titleIcon="solar:clipboard-list-broken"
+            guideId={VOUCHER_MANAGEMENT_CONFIG.guideId}
+            company={company}
+            data={itemsList}
+            columns={columns}
+            actions={actions}
+            can={can}
+            pagination={pagination}
+            tableLoading={listQuery.isFetching}
+            searchPlaceholder="Search by Doc No, Voucher Name…"
+            searchText={searchText}
+            onSearchChange={setSearchText}
+            onPageChange={(p) => patchUrl({ page: String(p) })}
+            pageSize={pageSize}
+            onPageSizeChange={(size) =>
+              patchUrl({
+                page_size: String(size),
+                page: '1',
+              })
+            }
+            onRowClick={(r) => handleRecordClick(r.id, company)}
+            rowClassName="entity-list-row cursor-pointer"
+            emptyText="No Voucher Entries Found."
+            selectCompanyText="Select A Company To Load Voucher Entries."
+          />
+        </Col>
+      </Row>
+
+      <JournalEntryModal
+        show={entryModal.open}
+        mode={modalMode}
+        entry={recordActions.selectedRecord}
+        companies={companies}
+        companiesLoading={companiesLoading}
+        onHide={() => {
+          entryModal.hide();
+          recordActions.setSelectedRecord(null);
+        }}
+        selectedComp={company}
+        onSave={handleSave}
+        submitting={submitting}
+      />
+
+      {(submitModal.open || resubmitModal.open) && (
+        <ActionConfirmModal
+          show={submitModal.open || resubmitModal.open}
+          onHide={() => {
+            submitModal.hide();
+            resubmitModal.hide();
+          }}
+          onConfirm={() => handleAction(submitModal.open ? 'submit' : 'resubmit')}
+          itemName={recordActions.selectedRecord?.doc_no || 'DRAFT'}
+          message={
+            submitModal.open
+              ? `Post voucher "${recordActions.selectedRecord?.doc_no || 'DRAFT'}"?`
+              : `Resubmit voucher "${recordActions.selectedRecord?.doc_no || 'DRAFT'}"?`
+          }
+        />
+      )}
+
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleGuard>
+  );
+};
+
+export default JournalManagementPage;
