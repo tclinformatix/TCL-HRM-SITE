@@ -17,6 +17,7 @@ export const ELECTRONIC_BANKING_CONFIG = defineModuleConfig(
     modelName: 'EFT Instruction',
     basePath: '/accounting/electronic-banking',
     apiBasePath: EFT_BASE_PATH,
+    hasDetailsPage: false,
     companyParamKey: 'company_id',
     defaultPageSize: 20,
     recordLabel: (row) => row?.file_ref || 'EFT Instruction',

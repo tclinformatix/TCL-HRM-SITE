@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  BackButton,
   CrudListPage,
   IconifyIcon,
   guideAnchor,
@@ -17,6 +18,8 @@ import { useVoucherTableConfig } from './hooks/useVoucherTableConfig';
 
 export default function JournalManagementPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const fromVoucherTypes = searchParams.get('from') === 'voucher-types';
   const crud = useCrudList(VOUCHER_MANAGEMENT_CONFIG, voucherCrudApi);
   const [exportingId, setExportingId] = useState(null);
 
@@ -88,6 +91,18 @@ export default function JournalManagementPage() {
     <CrudListPage
       config={VOUCHER_MANAGEMENT_CONFIG}
       crud={crud}
+      leadingActions={
+        fromVoucherTypes ? (
+          <BackButton
+            onClick={() =>
+              router.push(
+                `/accounting/voucher-type-management${crud.company ? `?company=${crud.company}` : ''}`
+              )
+            }
+            text="Back to Voucher Types"
+          />
+        ) : null
+      }
       columns={columns}
       actions={actions}
       tableTitle="All Vouchers"

@@ -73,6 +73,7 @@ export default function CrudListPage({
   tableTitle,
   titleIcon,
   emptyText,
+  leadingActions = null,
   preActions = null,
   extraActions = null,
   secondaryActions = null,
@@ -537,6 +538,7 @@ export default function CrudListPage({
                 bulkGuideId={bulkUpload?.guideId}
                 bulkUploadGuideId={bulkUpload?.uploadGuideId}
                 bulkInDrawer={Boolean(bulkUpload?.inDrawer)}
+                leadingActions={leadingActions}
                 preActions={preActions}
                 extraActions={extraActions}
                 secondaryActions={secondaryActions}

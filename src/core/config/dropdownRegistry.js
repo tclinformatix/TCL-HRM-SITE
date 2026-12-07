@@ -3726,6 +3726,31 @@ export const DROPDOWN_REGISTRY = {
   },
 
   // ─── Accounting Masters & Electronic Banking ──────────────────────────────
+  erp_acc_journal_category: {
+    isStatic: true,
+    responseKey: 'journal_categories',
+    valueKey: (cat) =>
+      typeof cat === 'object' ? cat?.label || cat?.name || cat?.value || '' : String(cat ?? ''),
+    labelKey: (cat) =>
+      typeof cat === 'object' ? cat?.label || cat?.name || cat?.value || '' : String(cat ?? ''),
+    requiresCompany: false,
+    humanize: false,
+    label: 'Type',
+    placeholder: 'Select Type',
+  },
+  erp_acc_journal_currency: {
+    apiKey: 'company_currency',
+    responseKey: 'company_currency',
+    searchParam: '_search',
+    pageParam: '_page',
+    companyParamKey: 'company_id',
+    valueKey: 'id',
+    labelKey: (c) => (c?.code ? `${c.name} (${c.code})` : c?.name || ''),
+    requiresCompany: true,
+    humanize: false,
+    label: 'Default Currency',
+    placeholder: 'Select Currency',
+  },
   erp_acc_eft_status: {
     isStatic: true,
     queryParamKey: 'status',
@@ -3741,6 +3766,7 @@ export const DROPDOWN_REGISTRY = {
   },
   erp_acc_eft_channel: {
     isStatic: true,
+    humanize: false,
     queryParamKey: 'channel',
     label: 'Channel',
     placeholder: 'Select channel...',
@@ -3754,6 +3780,7 @@ export const DROPDOWN_REGISTRY = {
   },
   erp_acc_eft_format: {
     isStatic: true,
+    humanize: false,
     queryParamKey: 'format',
     label: 'File Format',
     placeholder: 'Select format...',
@@ -3762,6 +3789,40 @@ export const DROPDOWN_REGISTRY = {
       { value: 'NACHA', label: 'NACHA (ACH)' },
       { value: 'MT103', label: 'SWIFT MT103' },
     ],
+  },
+  erp_acc_eft_bank_account: {
+    apiKey: 'bank_accounts',
+    responseKey: 'bank_accounts',
+    queryParamKey: 'bank_account',
+    searchParam: 'bank_accounts_search',
+    pageParam: 'bank_accounts_page',
+    companyParamKey: 'company_id',
+    valueKey: 'id',
+    labelKey: (b) =>
+      b?.account_number
+        ? `${b.account_name || b.bank_name || 'Bank'} (${b.account_number})`
+        : b?.account_name || b?.bank_name || String(b?.id ?? ''),
+    requiresCompany: true,
+    humanize: false,
+    label: 'Source Bank Account',
+    placeholder: 'Select Bank Account',
+  },
+  erp_acc_cash_bank_account: {
+    apiKey: 'bank_accounts',
+    responseKey: 'bank_accounts',
+    queryParamKey: 'bank_account',
+    searchParam: 'bank_accounts_search',
+    pageParam: 'bank_accounts_page',
+    companyParamKey: 'company_id',
+    valueKey: 'id',
+    labelKey: (b) =>
+      b?.account_number
+        ? `${b.bank_name || b.account_name || 'Account'} — ${b.account_number}`
+        : b?.bank_name || b?.account_name || String(b?.id ?? ''),
+    requiresCompany: true,
+    humanize: false,
+    label: 'Bank Account',
+    placeholder: 'Select a bank account...',
   },
   erp_acc_coa_type: {
     isStatic: true,

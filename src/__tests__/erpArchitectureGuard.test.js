@@ -57,6 +57,11 @@ export const VERIFIED_MODULES = [
   { path: 'sales-management/customer-groups', arch: 'B' },
   { path: 'sales-management/payment-terms', arch: 'B' },
   { path: 'sales-management/write-offs', arch: 'B', readOnlyWorkflowQueue: true },
+
+  // Phase 1.5 — Arch B (Batch 3): Accounting Masters & Cash/EFT
+  { path: 'accounting/voucher-type-management', arch: 'B' },
+  { path: 'accounting/cash-management', arch: 'B' },
+  { path: 'accounting/electronic-banking', arch: 'B' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -98,6 +103,14 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
   }
 
   const normalizedRel = relFile.replace(/\\/g, '/');
+
+  if (/\berpMoney\s*\(/.test(src)) {
+    violations.push(`${relFile}: erpMoney is an arithmetic object, not a function (use formatAmount from @/core for formatting)`);
+  }
+
+  if (arch && normalizedRel.endsWith('/form.config.js') && /\blookupFn\s*:/.test(src) && !/getLookups/.test(src)) {
+    violations.push(`${relFile}: form.config.js must use /utils/ via DROPDOWN_REGISTRY instead of custom lookupFn (unless System B /lookups/)`);
+  }
 
   // Prevent hiding RHFCompanyField on edit in form.config.js (breaks company-scoped edit dropdowns)
   if (arch && normalizedRel.endsWith('/form.config.js')) {

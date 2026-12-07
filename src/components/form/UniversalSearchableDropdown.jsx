@@ -908,9 +908,9 @@ const UniversalSearchableDropdown = ({
         style={{
           minWidth: 0,
           cursor: disabled ? 'not-allowed' : 'pointer',
-          minHeight: size === 'sm' ? '31px' : compact ? '38px' : '42px',
-          paddingTop: size === 'sm' ? '4px' : compact ? '6px' : '8px',
-          paddingBottom: size === 'sm' ? '4px' : compact ? '6px' : '8px',
+          minHeight: size === 'sm' ? '31px' : '38px',
+          paddingTop: size === 'sm' ? '4px' : '6px',
+          paddingBottom: size === 'sm' ? '4px' : '6px',
           paddingLeft: size === 'sm' ? '8px' : '12px',
           paddingRight: size === 'sm' ? '8px' : '12px',
           fontSize: size === 'sm' ? '0.8125rem' : 'inherit',

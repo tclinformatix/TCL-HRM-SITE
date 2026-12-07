@@ -5,9 +5,9 @@ import {
   readDropdownVal,
   unwrapUtilsList,
 } from '../accountingApiUtils';
-import { journalFormSchema } from '../../voucher-type-management/modals/JournalModal';
-import { restrictCashSchema } from '../../cash-management/modals/RestrictCashModal';
-import { eftGenerateSchema } from '../../electronic-banking/modals/EFTGenerateModal';
+import { journalFormSchema } from '../../voucher-type-management/config/form.config';
+import { restrictCashSchema } from '../../cash-management/config/form.config';
+import { eftGenerateSchema } from '../../electronic-banking/config/form.config';
 import PayrollAccountingConfigPage from '../../payroll-accounting-config/page';
 import VoucherTypeManagementPage from '../../voucher-type-management/page';
 import CashManagementPage from '../../cash-management/page';

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { formatAmount } from '@/utils/numberFormatter';
+import { formatAmount } from '@/core';
 
 export const useTableConfig = () => {
   const columns = useMemo(

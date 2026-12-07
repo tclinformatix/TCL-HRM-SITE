@@ -1,57 +1,21 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CrudListPage, showToast, useCrudList } from '@/core';
-import LifecycleActionModal from '@/components/modals/LifecycleActionModal';
+import { Suspense, useCallback, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { CrudListPage, WorkflowActionModal, showToast, useCrudList } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import { eftApi } from './utils/eftApi';
 import { ELECTRONIC_BANKING_CONFIG } from './config/module.config';
+import { EFT_GENERATE_FORM_CONFIG } from './config/form.config';
+import { EFT_DETAIL_CONFIG } from './config/detail.config';
 import { useTableConfig } from './hooks/useTableConfig';
-import EFTGenerateModal from './modals/EFTGenerateModal';
-import EFTDetailModal from './modals/EFTDetailModal';
 
-const EFT_LIFECYCLE_MODAL_PROPS = {
-  resolveTitle: (act) => `${act.label} · ${act.inst.file_ref || 'EFT file'}`,
-  cancelLabel: 'Cancel',
-  cancelVariant: 'outline-secondary',
-  submitIcon: null,
-  errorDisplay: 'toast',
-  resolveSubmitVariant: (act) => (act.key === 'reject' ? 'danger' : 'primary'),
-  resolveFields: (act) =>
-    act.needs === 'reason'
-      ? [{ name: 'value', label: 'Reason', type: 'textarea', rows: 3, required: true }]
-      : [
-          {
-            name: 'value',
-            label: 'Settlement reference',
-            type: 'text',
-            placeholder: 'Bank settlement ref',
-          },
-        ],
-  onSubmit: async (act, values) => {
-    if (act.key === 'acknowledge') {
-      await eftApi.acknowledge(act.inst.id, values.value);
-    } else if (act.key === 'settle') {
-      await eftApi.settle(act.inst.id, values.value);
-    } else if (act.key === 'reject') {
-      await eftApi.reject(act.inst.id, values.value);
-    }
-  },
-};
-
-export default function ElectronicBankingPage() {
+function ElectronicBankingContent() {
   const queryClient = useQueryClient();
   const crud = useCrudList(ELECTRONIC_BANKING_CONFIG, eftApi);
 
-  const [detailId, setDetailId] = useState(null);
   const [action, setAction] = useState(null);
   const [busy, setBusy] = useState(false);
-
-  const { data: staticUtils } = useQuery({
-    queryKey: ['eft-static-utils'],
-    staleTime: 5 * 60 * 1000,
-    queryFn: () => eftApi.getUtils({ static: 'true' }),
-  });
 
   const runAction = useCallback(
     async (inst, act) => {
@@ -64,7 +28,9 @@ export default function ElectronicBankingPage() {
         if (act.key === 'transmit') {
           await eftApi.transmit(inst.id);
           showToast('EFT instruction transmitted.', 'success');
-          queryClient.invalidateQueries({ queryKey: ['eft-detail', inst.id] });
+          queryClient.invalidateQueries({
+            queryKey: [ELECTRONIC_BANKING_CONFIG.queryKey, 'view-detail', inst.id],
+          });
           crud.refetch();
         }
       } catch (err) {
@@ -76,11 +42,38 @@ export default function ElectronicBankingPage() {
     [crud, queryClient]
   );
 
+  const handleWorkflowSubmit = useCallback(
+    async (values) => {
+      if (!action?.inst?.id) return;
+      setBusy(true);
+      try {
+        if (action.key === 'acknowledge') {
+          await eftApi.acknowledge(action.inst.id, values.value || '');
+        } else if (action.key === 'settle') {
+          await eftApi.settle(action.inst.id, values.value || '');
+        } else if (action.key === 'reject') {
+          await eftApi.reject(action.inst.id, values.reason || '');
+        }
+        showToast(`${action.label} completed.`, 'success');
+        queryClient.invalidateQueries({
+          queryKey: [ELECTRONIC_BANKING_CONFIG.queryKey, 'view-detail', action.inst.id],
+        });
+        setAction(null);
+        crud.refetch();
+      } catch (err) {
+        showToast(err?.message || `${action.label} failed.`, 'danger');
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [action, crud, queryClient]
+  );
+
   const { columns, actions } = useTableConfig({
     canUpdate: Boolean(crud.can?.update),
     canReject: Boolean(crud.can?.reject),
     canAuditView: Boolean(crud.can?.auditView),
-    onView: (id) => setDetailId(id),
     onAction: runAction,
     onHistory: (row) => crud.onRowHistory?.(row),
     busy,
@@ -92,28 +85,59 @@ export default function ElectronicBankingPage() {
       crud={crud}
       columns={columns}
       actions={actions}
+      isNavigation={false}
+      formConfig={EFT_GENERATE_FORM_CONFIG}
+      detailConfig={EFT_DETAIL_CONFIG}
       canCreate={Boolean(crud.can?.generate)}
       createLabel="Generate EFT File"
-      CreateModal={EFTGenerateModal}
-      createModalProps={{
-        companyId: crud.company,
-        channels: staticUtils?.channels || [],
-        formats: staticUtils?.format || [],
+      tableProps={{
+        rowClassName: 'entity-list-row cursor-pointer',
+        selectCompanyText: 'Select A Company To Load EFT Instructions.',
       }}
-      onView={(row) => setDetailId(row?.id || row)}
     >
-      <EFTDetailModal eftId={detailId} onHide={() => setDetailId(null)} />
-
-      <LifecycleActionModal
-        action={action}
+      <WorkflowActionModal
+        show={Boolean(action)}
         onHide={() => setAction(null)}
-        onDone={() => {
-          setAction(null);
-          crud.refetch();
-        }}
-        showAlert={(msg, type) => showToast(msg, type)}
-        {...EFT_LIFECYCLE_MODAL_PROPS}
+        title={action ? `${action.label} · ${action.inst?.file_ref || 'EFT file'}` : 'Confirm'}
+        icon={action?.icon}
+        variant={action?.variant || 'primary'}
+        submitLabel={action?.label || 'Confirm'}
+        irreversible={action?.key === 'reject'}
+        requiresReason={action?.needs === 'reason'}
+        reasonLabel="Rejection Reason"
+        reasonPlaceholder="Explain why this EFT instruction is being rejected..."
+        promptFields={
+          action?.needs === 'ref'
+            ? [
+                {
+                  name: 'value',
+                  type: 'text',
+                  label: 'Settlement Reference',
+                  placeholder: 'Bank settlement ref',
+                  col: 12,
+                },
+              ]
+            : []
+        }
+        submitting={busy}
+        onSubmit={handleWorkflowSubmit}
       />
     </CrudListPage>
+  );
+}
+
+export default function ElectronicBankingPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Accounting"
+          title="Electronic Banking"
+          message="Loading EFT instructions…"
+        />
+      }
+    >
+      <ElectronicBankingContent />
+    </Suspense>
   );
 }

@@ -65,6 +65,7 @@ export default function CrudHeaderActions({
   bulkUploadGuideId,
   bulkInDrawer = false,
   selectedCount = 0,
+  leadingActions = null,
   preActions = null,
   extraActions = null,
   secondaryActions = null,
@@ -182,6 +183,9 @@ export default function CrudHeaderActions({
       style={style}
       {...guideAnchor(guideId)}
     >
+      {/* 0. Left-aligned Leading Actions (e.g. BackButton) */}
+      {leadingActions && <div className="me-auto d-flex align-items-center gap-2">{leadingActions}</div>}
+
       {/* 1. Pre-Actions (e.g. view toggle: board vs table / analytics) */}
       {preActions}
 

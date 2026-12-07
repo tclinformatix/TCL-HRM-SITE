@@ -69,9 +69,10 @@ export function toCustomerGroupPayload(values, companyId) {
   };
 }
 
-const fetchCustomerLookups = async ({ company }) => {
-  if (!company) return null;
-  const res = await customerGroupsCrudApi.getLookups(company);
+const fetchCustomerLookups = async ({ company, company_id } = {}) => {
+  const resolvedCompany = company_id || company;
+  if (!resolvedCompany) return null;
+  const res = await customerGroupsCrudApi.getLookups(resolvedCompany);
   return res?.data ?? res;
 };
 

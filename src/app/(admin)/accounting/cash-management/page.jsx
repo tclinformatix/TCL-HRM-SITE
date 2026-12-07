@@ -1,21 +1,16 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Col, Row } from 'react-bootstrap';
-import {
-  CrudListPage,
-  KpiTile,
-  guideAnchor,
-  useCrudList,
-} from '@/core';
-import { formatAmount } from '@/utils/numberFormatter';
+import { CrudListPage, KpiStrip, formatAmount, useCrudList } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import { cashApi } from './utils/cashApi';
 import { CASH_MANAGEMENT_CONFIG } from './config/module.config';
+import { CASH_FORM_CONFIG } from './config/form.config';
+import { CASH_DETAIL_CONFIG } from './config/detail.config';
 import { useTableConfig } from './hooks/useTableConfig';
-import RestrictCashModal from './modals/RestrictCashModal';
 
-export default function CashManagementPage() {
+function CashManagementContent() {
   const crud = useCrudList(CASH_MANAGEMENT_CONFIG, cashApi);
   const { columns } = useTableConfig();
 
@@ -43,55 +38,81 @@ export default function CashManagementPage() {
 
   const totals = crud.rawData?.totals || null;
 
-  const kpiStrip =
-    crud.company && totals ? (
-      <Row className="g-2 mb-3" {...guideAnchor('cash-management.kpis')}>
-        <Col xs={12} sm={6} md={3}>
-          <KpiTile
-            icon="solar:wallet-money-broken"
-            label="GL Balance"
-            value={formatAmount(totals.gl_balance)}
-            variant="primary"
-          />
-        </Col>
-        <Col xs={12} sm={6} md={3}>
-          <KpiTile
-            icon="solar:lock-keyhole-broken"
-            label="Restricted"
-            value={formatAmount(totals.restricted)}
-            variant="warning"
-          />
-        </Col>
-        <Col xs={12} sm={6} md={3}>
-          <KpiTile
-            icon="solar:bill-list-broken"
-            label="Outstanding Cheques"
-            value={formatAmount(totals.outstanding_cheques)}
-            variant="info"
-          />
-        </Col>
-        <Col xs={12} sm={6} md={3}>
-          <KpiTile
-            icon="solar:hand-money-broken"
-            label="Available"
-            value={formatAmount(totals.available)}
-            variant="success"
-          />
-        </Col>
-      </Row>
-    ) : null;
+  const kpiItems = useMemo(() => {
+    if (!crud.company || !totals) return [];
+    return [
+      {
+        key: 'gl_balance',
+        icon: 'solar:wallet-money-broken',
+        label: 'GL Balance',
+        value: formatAmount(totals.gl_balance),
+        variant: 'primary',
+      },
+      {
+        key: 'restricted',
+        icon: 'solar:lock-keyhole-broken',
+        label: 'Restricted',
+        value: formatAmount(totals.restricted),
+        variant: 'warning',
+      },
+      {
+        key: 'outstanding_cheques',
+        icon: 'solar:bill-list-broken',
+        label: 'Outstanding Cheques',
+        value: formatAmount(totals.outstanding_cheques),
+        variant: 'info',
+      },
+      {
+        key: 'available',
+        icon: 'solar:hand-money-broken',
+        label: 'Available',
+        value: formatAmount(totals.available),
+        variant: 'success',
+      },
+    ];
+  }, [crud.company, totals]);
 
   return (
     <CrudListPage
       config={CASH_MANAGEMENT_CONFIG}
       crud={crud}
       columns={columns}
+      isNavigation={false}
+      formConfig={CASH_FORM_CONFIG}
+      detailConfig={CASH_DETAIL_CONFIG}
       canCreate={Boolean(crud.can?.update)}
       createLabel="Restrict Cash"
-      CreateModal={RestrictCashModal}
-      createModalProps={{ bankAccounts }}
-      beforeTable={kpiStrip}
-      tableProps={{ data: enrichedItems }}
+      beforeTable={
+        kpiItems.length > 0 ? (
+          <KpiStrip
+            items={kpiItems}
+            minWidth={180}
+            className="mb-3"
+            guideId="cash-management.kpis"
+          />
+        ) : null
+      }
+      tableProps={{
+        data: enrichedItems,
+        rowClassName: 'entity-list-row cursor-pointer',
+        selectCompanyText: 'Select A Company To Load Cash Positions.',
+      }}
     />
+  );
+}
+
+export default function CashManagementPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Accounting"
+          title="Cash Management"
+          message="Loading cash positions…"
+        />
+      }
+    >
+      <CashManagementContent />
+    </Suspense>
   );
 }

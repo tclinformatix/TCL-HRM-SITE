@@ -1,54 +1,33 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import { Suspense, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { BackButton, CrudListPage, useCrudList, useModal } from '@/core';
+import { BackButton, CrudListPage, useCrudList } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import { voucherTypeApi } from './utils/voucherTypeApi';
 import { VOUCHER_TYPE_MANAGEMENT_CONFIG } from './config/module.config';
+import { VOUCHER_TYPE_FORM_CONFIG } from './config/form.config';
+import { VOUCHER_TYPE_DETAIL_CONFIG } from './config/detail.config';
 import { useVoucherTypeTableConfig } from './hooks/useVoucherTypeTableConfig';
-import JournalModal from './modals/JournalModal';
 
-export default function VoucherTypeManagementPage() {
+function VoucherTypeManagementContent() {
   const router = useRouter();
   const crud = useCrudList(VOUCHER_TYPE_MANAGEMENT_CONFIG, voucherTypeApi);
-
-  const viewModal = useModal();
-  const [viewRecord, setViewRecord] = useState(null);
-
-  const { data: staticUtils } = useQuery({
-    queryKey: ['voucher-type-static-utils'],
-    staleTime: 5 * 60 * 1000,
-    queryFn: () => voucherTypeApi.getUtils({ static: 'true' }),
-  });
 
   const navigateToVouchers = useCallback(
     (record) => {
       if (!record?.id) return;
       const comp = crud.company || record.company;
       router.push(
-        `/accounting/voucher-management?company=${comp}&journal_id=${record.id}`
+        `/accounting/voucher-management?company=${comp}&journal_id=${record.id}&from=voucher-types`
       );
     },
     [crud.company, router]
   );
 
-  const handleViewRecord = useCallback(
-    (record) => {
-      setViewRecord(record);
-      viewModal.show();
-    },
-    [viewModal]
-  );
-
   const { columns } = useVoucherTypeTableConfig({
     onTypeClick: navigateToVouchers,
   });
-
-  const modalSharedProps = {
-    defaultCompany: crud.company,
-    utilsData: staticUtils,
-  };
 
   return (
     <CrudListPage
@@ -56,13 +35,13 @@ export default function VoucherTypeManagementPage() {
       crud={crud}
       columns={columns}
       isNavigation={false}
+      formConfig={VOUCHER_TYPE_FORM_CONFIG}
+      detailConfig={VOUCHER_TYPE_DETAIL_CONFIG}
       onRowClick={navigateToVouchers}
-      onView={handleViewRecord}
-      CreateModal={JournalModal}
-      createModalProps={{ mode: 'create', ...modalSharedProps }}
-      EditModal={JournalModal}
-      editModalProps={{ mode: 'edit', ...modalSharedProps }}
-      preActions={
+      createLabel="Create Voucher Type"
+      titleIcon="solar:notebook-broken"
+      tableTitle="Voucher Types"
+      leadingActions={
         <BackButton
           onClick={() =>
             router.push(
@@ -74,17 +53,26 @@ export default function VoucherTypeManagementPage() {
           text="Back to Accounting Setup"
         />
       }
+      tableProps={{
+        rowClassName: 'entity-list-row cursor-pointer',
+        selectCompanyText: 'Select A Company To Load Voucher Types.',
+      }}
+    />
+  );
+}
+
+export default function VoucherTypeManagementPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="Accounting"
+          title="Voucher Type Management"
+          message="Loading voucher types…"
+        />
+      }
     >
-      <JournalModal
-        show={viewModal.open}
-        onHide={() => {
-          viewModal.hide();
-          setViewRecord(null);
-        }}
-        mode="view"
-        record={viewRecord}
-        {...modalSharedProps}
-      />
-    </CrudListPage>
+      <VoucherTypeManagementContent />
+    </Suspense>
   );
 }

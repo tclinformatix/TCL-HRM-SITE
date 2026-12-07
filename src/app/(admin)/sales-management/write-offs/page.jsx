@@ -7,7 +7,7 @@ import {
   ActionConfirmModal,
   CrudListPage,
   WorkflowActionModal,
-  erpMoney,
+  formatAmount,
   showToast,
   useCrudList,
 } from '@/core';
@@ -105,7 +105,7 @@ function WriteOffsContent() {
         itemName={confirm?.row?.document_no}
         message={
           confirm?.path === 'post'
-            ? `Write off ${erpMoney(confirm?.row?.amount)} of ${confirm?.row?.target_reference}? Bad debt is charged and the receivable is reduced.`
+            ? `Write off ${formatAmount(confirm?.row?.amount)} of ${confirm?.row?.target_reference}? Bad debt is charged and the receivable is reduced.`
             : 'Drop this draft write-off?'
         }
       />

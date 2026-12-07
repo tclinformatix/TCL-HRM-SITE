@@ -17,6 +17,7 @@ export const VOUCHER_TYPE_MANAGEMENT_CONFIG = defineModuleConfig(
     modelName: 'Voucher Type',
     basePath: '/accounting/voucher-type-management',
     apiBasePath: VOUCHER_TYPE_BASE_PATH,
+    hasDetailsPage: false,
     companyParamKey: 'company_id',
     defaultPageSize: 20,
     recordLabel: (row) => row?.name || 'Voucher Type',

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { LIST_ACTIONS, StatusBadge, defineColumn, erpMoney, formatDateText, makeTextColumn } from '@/core';
+import { LIST_ACTIONS, StatusBadge, defineColumn, formatAmount, formatDateText, makeTextColumn } from '@/core';
 import {
   OPEN_ITEM_KINDS,
   WRITE_OFF_REASONS,
@@ -57,7 +57,7 @@ export function useWriteOffTableConfig({
         label: 'Amount',
         width: 130,
         align: 'end',
-        render: (v) => <span className="font-monospace">{erpMoney(v)}</span>,
+        render: (v) => <span className="font-monospace">{formatAmount(v)}</span>,
       }),
       makeTextColumn({
         key: 'created_by',

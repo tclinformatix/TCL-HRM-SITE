@@ -1,4 +1,4 @@
-import { erpMoney, formatDateText } from '@/core';
+import { formatAmount, formatDateText } from '@/core';
 import {
   OPEN_ITEM_KINDS,
   WRITE_OFF_REASONS,
@@ -48,7 +48,7 @@ export const WRITE_OFF_DETAIL_CONFIG = {
           label: 'Amount',
           key: 'amount',
           type: 'code',
-          value: (r) => (r?.amount != null ? erpMoney(r.amount) : '—'),
+          value: (r) => (r?.amount != null ? formatAmount(r.amount) : '—'),
           md: 6,
         },
         { label: 'Raised By', key: 'created_by', md: 6 },

@@ -16,6 +16,7 @@ export const CASH_MANAGEMENT_CONFIG = defineModuleConfig(
     modelName: 'Restricted Cash Tag',
     basePath: '/accounting/cash-management',
     apiBasePath: CASH_MANAGEMENT_BASE_PATH,
+    hasDetailsPage: false,
     companyParamKey: 'company_id',
     rowKey: 'bank_account',
     defaultPageSize: 20,
@@ -23,7 +24,7 @@ export const CASH_MANAGEMENT_CONFIG = defineModuleConfig(
     bulkUpload: false,
     filterKeys: [],
     headerActions: [HEADER_ACTIONS.CREATE, HEADER_ACTIONS.MODEL_HISTORY],
-    listActions: [LIST_ACTIONS.HISTORY],
+    listActions: [LIST_ACTIONS.VIEW, LIST_ACTIONS.HISTORY],
     listPermissions: [
       PERMISSIONS.VIEW,
       PERMISSIONS.UPDATE,
