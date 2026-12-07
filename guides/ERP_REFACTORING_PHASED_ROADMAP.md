@@ -1,6 +1,6 @@
 # ERP Architecture-Wise Phased Execution Roadmap (37 Phases Across 8 Tracks)
 
-> **STATUS:** Live Execution Tracker — **Phase 1.2 🧪 Ready for Dev Check** (3 / 37 Phases Signed Off; awaiting Developer API check & SQA sign-off before Phase 1.3)  
+> **STATUS:** Live Execution Tracker — **Phase 1.3 🧪 Ready for Dev Check** (4 / 37 Phases Signed Off)  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — The 8 concrete `@/core` architectures (A–H), core engine specs, module-to-architecture matrix, and backend contract specs.
 > - [MODULE_REFACTORING_GUIDE.md](./MODULE_REFACTORING_GUIDE.md) — Core `@/core` Living Catalog and global setup synchronization rules.
@@ -30,7 +30,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Track 5** | Arch D — Multi-Line Documents (~39 docs) | **10** (`5.0–5.9`) | 1 core PR + 3–8 docs/phase | ⬜ Pending |
 | **Track 6** | Arch E — Workspace Hubs (14 hubs) | **6** (`6.0–6.5`) | 1 core PR + 1–3 hubs/phase | ⬜ Pending |
 | **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | ⬜ Pending |
-| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **3 / 37 Done** |
+| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **4 / 37 Done** |
 
 ---
 
@@ -48,8 +48,8 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | Phase | Scope | Exact Deliverables | Developer API & Codebase Check | SQA Handoff Scope | Status |
 |---|---|---|---|---|---|
 | **Phase 1.1** | **`@/core` Upgrade for Arch A, B, C & Shared Primitives** *(Pure `@/core`)* | Fix `CrudFormModal`/`CrudForm`/`CrudFormCard`/`FormFieldRenderer`; build `CrudDetailModal`; build `WorkflowActionModal` & wire `requiresReason`/PDF/export/`visible`/`disabled`/`makerChecker` into `DetailsHeader` + `useCrudDetails`; upgrade `CrudListPage` & `CrudTabTable`; unify `VoucherLink`, `KpiStrip`/`AnalyticsDrawerStrip`, `handleFormError`, `erpMoney`, `todayDhaka()`, `ReportExplorerFrame`; normalize `UniversalSearchableDropdown` `onChange`. | Review `@/core` diff in isolation; full Vitest suite (new `@/core` tests + 88 HRM modules); spot-check 1 HRM Arch A & 1 HRM Arch B screen. | Light regression on 1 HRM list/detail screen + 1 report hub. | ✅ Done |
-| **Phase 1.2** | **Arch C — All 9 ERP Report Hubs & Explorers** | Migrate `accounting-reports` (`explorer/*` + `general-ledger/[accountId]`), `inventory-reports` (3 explorers), and `planning-forecasting/analytics` (`ReportsView` + `AiView`) onto `ReportExplorerFrame` + `useQuery` + `erpHttp`. Lock all 9 Report Hubs into `erpArchitectureGuard`. | Verify `/catalogue/list/`, `/catalogue/utils/`, `/preview/`, PDF/Excel downloads, and drill-down explorer APIs. | Manual check of Accounting Reports (+ explorers/GL), Inventory Reports (+ 3 explorers), Planning Reports. | 🧪 Ready for Dev Check |
-| **Phase 1.3** | **Arch B (Batch 1) — Signatory, Vendor & Project Masters** *(4 modules)* | `erp-signatory-layers`, `vendor-types`, `project-works`, `project-signatory` → Mode A `CrudFormModal` + `CrudDetailModal` + `RHFCompanyField`. | Verify `/utils/` & `/dropdown/` APIs, Create/Edit/View/Delete/History, zero `companyId` leaks. | Manual CRUD + quick-view + permission testing on all 4 screens. | ⬜ Pending |
+| **Phase 1.2** | **Arch C — All 9 ERP Report Hubs & Explorers** | Migrate `accounting-reports` (`explorer/*` + `general-ledger/[accountId]`), `inventory-reports` (3 explorers), and `planning-forecasting/analytics` (`ReportsView` + `AiView`) onto `ReportExplorerFrame` + `useQuery` + `erpHttp`. Lock all 9 Report Hubs into `erpArchitectureGuard`. | Verify `/catalogue/list/`, `/catalogue/utils/`, `/preview/`, PDF/Excel downloads, and drill-down explorer APIs. | Manual check of Accounting Reports (+ explorers/GL), Inventory Reports (+ 3 explorers), Planning Reports. | ✅ Done |
+| **Phase 1.3** | **Arch B (Batch 1) — Signatory, Vendor & Project Masters** *(4 modules)* | `erp-signatory-layers`, `vendor-types`, `project-works`, `project-signatory` → Mode A `CrudFormModal` + `CrudDetailModal` + `RHFCompanyField`. | Verify `/utils/` & `/dropdown/` APIs, Create/Edit/View/Delete/History, zero `companyId` leaks. | Manual CRUD + quick-view + permission testing on all 4 screens. | 🧪 Ready for Dev Check |
 | **Phase 1.4** | **Arch B (Batch 2) — Inventory & Sales Masters** *(6 modules)* | `batch`, `serial`, `adjustment-reason-accounts`, `customer-groups`, `payment-terms`, `write-offs` → `CrudListPage` + `CrudFormModal` + `WorkflowActionModal`. | Verify `MetadataBuilder` & System B `/lookups/` calls, Create/Edit/Delete, write-off workflow APIs. | Manual CRUD + validation testing on all 6 screens. | ⬜ Pending |
 | **Phase 1.5** | **Arch B (Batch 3) — Accounting Masters & Cash/EFT** *(3 modules)* | `voucher-type-management`, `cash-management`, `electronic-banking` → `form.config.js` + `detail.config.js`, `CrudDetailModal`, `WorkflowActionModal`, `make*Column`. | Verify Journal CRUD, Cash restriction & KPI tiles, EFT generate/acknowledge/settle/reject APIs. | Manual CRUD + lifecycle testing on Voucher Types, Cash Management, Electronic Banking. | ⬜ Pending |
 

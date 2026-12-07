@@ -63,10 +63,9 @@ export const useVendorTypeAttributeTableConfig = () => {
 };
 
 /**
- * Pure column schema for the Vendor Types list (`CrudListPage`).
- * Actions are declared on the page via `CrudListPage` so column hooks stay pure.
+ * Column and row-action schema for the Vendor Types list (`CrudListPage`).
  */
-export const useVendorTypeTableConfig = () => {
+export const useVendorTypeTableConfig = ({ can, recordActions, onOpenAttributes } = {}) => {
   const columns = useMemo(
     () => [
       makeCodeColumn({
@@ -123,7 +122,35 @@ export const useVendorTypeTableConfig = () => {
     []
   );
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      'view',
+      {
+        key: 'attributes',
+        label: 'Attributes',
+        icon: 'solar:list-broken',
+        variant: 'soft-info',
+        title: 'Manage attributes',
+        visible: () => Boolean(can?.view),
+        onClick: onOpenAttributes,
+      },
+      'edit',
+      'history',
+      {
+        key: 'delete',
+        label: 'Delete',
+        icon: 'solar:trash-bin-trash-broken',
+        variant: 'soft-danger',
+        visible: () => Boolean(can?.delete),
+        disabled: (record) => Boolean(record?.is_system),
+        title: (record) => (record?.is_system ? 'System types cannot be deleted' : 'Delete'),
+        onClick: (record) => recordActions?.openDelete(record),
+      },
+    ],
+    [can?.view, can?.delete, recordActions, onOpenAttributes]
+  );
+
+  return { columns, actions };
 };
 
 export default useVendorTypeTableConfig;

@@ -2,21 +2,19 @@
 
 import { Suspense, useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CrudListPage, showToast, useCrudList, useFeaturePermissions } from '@/core';
+import { CrudListPage, openPdfPreview, showToast, useCrudList, useFeaturePermissions } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import ExportButtons from '@/components/ui/ExportButtons';
-import { openPdfPreview } from '@/utils/openPdfPreview';
 import { projectReportApi } from '../utils/projectReportApi';
 import { boqApi } from '../boq-management/utils/boqApi';
 import { projectWorkApi, projectWorkBulkApi } from './utils/projectWorkApi';
 import { PROJECT_WORKS_CONFIG } from './config/module.config';
+import { PROJECT_WORKS_FORM_CONFIG } from './config/form.config';
 import { useProjectWorksTableConfig } from './hooks/useProjectWorksTableConfig';
-import ProjectWorkModal from './modals/ProjectWorkModal';
 
 function ProjectWorksContent() {
   const router = useRouter();
   const crud = useCrudList(PROJECT_WORKS_CONFIG, projectWorkApi);
-  const { columns } = useProjectWorksTableConfig();
 
   const { can: boqItemsCan } = useFeaturePermissions('boq-items', ['view']);
   const { can: boqMgmtCan } = useFeaturePermissions('boq-management', ['create']);
@@ -66,41 +64,13 @@ function ProjectWorksContent() {
     });
   }, []);
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'boq-item-view',
-        label: 'BOQ Items',
-        icon: 'solar:document-text-broken',
-        variant: 'soft-info',
-        visible: Boolean(boqItemsCan?.view),
-        visibleWhen: (row) => row?.boq_header_pk != null,
-        onClick: handleOpenBoq,
-      },
-      {
-        key: 'boq-download',
-        label: 'Download BOQ',
-        icon: 'solar:download-minimalistic-broken',
-        variant: 'soft-primary',
-        visible: Boolean(boqItemsCan?.view),
-        visibleWhen: (row) => row?.boq_header_pk != null,
-        onClick: handleDownloadBoq,
-      },
-      {
-        key: 'boq-item-create',
-        label: 'Create BOQ',
-        icon: 'solar:add-square-broken',
-        variant: 'soft-success',
-        visible: Boolean(boqMgmtCan?.create),
-        visibleWhen: (row) => row?.boq_header_pk == null,
-        onClick: handleAutoCreateBoq,
-      },
-      { key: 'edit' },
-      { key: 'delete' },
-      { key: 'history' },
-    ],
-    [boqItemsCan?.view, boqMgmtCan?.create, handleAutoCreateBoq, handleDownloadBoq, handleOpenBoq]
-  );
+  const { columns, actions } = useProjectWorksTableConfig({
+    boqItemsCan,
+    boqMgmtCan,
+    onOpenBoq: handleOpenBoq,
+    onDownloadBoq: handleDownloadBoq,
+    onAutoCreateBoq: handleAutoCreateBoq,
+  });
 
   const bulkUpload = useMemo(
     () => ({
@@ -111,17 +81,13 @@ function ProjectWorksContent() {
     []
   );
 
-  const editModalProps = useMemo(() => ({ companyId: crud.company }), [crud.company]);
-
   return (
     <CrudListPage
       config={PROJECT_WORKS_CONFIG}
       crud={crud}
       columns={columns}
       actions={actions}
-      CreateModal={ProjectWorkModal}
-      EditModal={ProjectWorkModal}
-      editModalProps={editModalProps}
+      formConfig={PROJECT_WORKS_FORM_CONFIG}
       createLabel="Add Work"
       bulkUpload={bulkUpload}
       titleIcon="solar:clipboard-list-broken"

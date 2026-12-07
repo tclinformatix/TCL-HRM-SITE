@@ -87,7 +87,7 @@ export const useProjectSignatoryTableConfig = () => {
         key: 'created_at',
         label: 'Created At',
         align: 'center',
-        render: formatDateText,
+        render: (val) => formatDateText(val),
       },
     ],
     []

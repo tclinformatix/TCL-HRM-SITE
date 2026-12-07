@@ -1,12 +1,8 @@
 import { z } from 'zod';
+import { todayDhaka } from '@/core';
+import { projectWorkApi } from '../utils/projectWorkApi';
 
-export const getTodayDhaka = () => {
-  try {
-    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
-};
+export const getTodayDhaka = todayDhaka;
 
 const workNameSchema = z
   .string()
@@ -95,4 +91,95 @@ export const normalizeProjectWorkPayload = (values, { isEdit = false } = {}) => 
   }
 
   return payload;
+};
+
+export const PROJECT_WORKS_FORM_CONFIG = {
+  modelName: 'Work',
+  size: 'lg',
+  schema: projectWorkCreateSchema,
+  editSchema: projectWorkEditSchema,
+  utilsApi: projectWorkApi.getUtils,
+  defaultValues: getDefaultProjectWorkValues(),
+  initialValues: (record) => getDefaultProjectWorkValues(record),
+  transformSubmit: (values, { isEdit }) => normalizeProjectWorkPayload(values, { isEdit }),
+  fields: [
+    {
+      name: 'company',
+      type: 'company',
+      col: 12,
+      editDisabled: true,
+      resetOnChange: ['project', 'parent_work'],
+    },
+    {
+      name: 'project',
+      type: 'dropdown',
+      registryType: 'erp_pm_project',
+      label: 'Project',
+      required: true,
+      col: 12,
+      editDisabled: true,
+      initialOption: (record) =>
+        record?.project_code
+          ? {
+              value: String(record.project_code),
+              label: record.project_name
+                ? `${record.project_name} (${record.project_code})`
+                : String(record.project_code),
+            }
+          : undefined,
+      onChange: (_val, form) => form?.setValue?.('parent_work', ''),
+    },
+    {
+      name: 'project_work_name',
+      type: 'text',
+      label: 'Work Name',
+      placeholder: 'e.g. Foundation Work Phase 1',
+      required: true,
+      col: (_vals, { isEdit }) => (isEdit ? 4 : 6),
+    },
+    {
+      name: 'expected_delivery_date',
+      type: 'date',
+      label: 'Expected Delivery Date',
+      minDate: (_vals, { isEdit, record }) => {
+        const isDone = ['completed', 'closed'].includes(
+          String(record?.project_work_status || '').toLowerCase()
+        );
+        return isEdit && isDone ? undefined : todayDhaka();
+      },
+      col: (_vals, { isEdit }) => (isEdit ? 4 : 6),
+    },
+    {
+      name: 'project_work_status',
+      type: 'dropdown',
+      registryType: 'erp_pm_project_work_status',
+      label: 'Status',
+      required: true,
+      when: (_vals, { isEdit }) => isEdit,
+      col: 4,
+    },
+    {
+      name: 'parent_work',
+      type: 'dropdown',
+      registryType: 'erp_pm_project_work',
+      label: 'Parent Work',
+      placeholder: 'None (optional)',
+      col: 12,
+      dependencies: (vals, { record }) => ({
+        project_code: vals?.project || record?.project_code || '',
+      }),
+      initialOption: (record) => {
+        const parentId =
+          typeof record?.parent_work === 'object'
+            ? record.parent_work?.project_work_id
+            : record?.parent_work;
+        if (!parentId) return undefined;
+        return {
+          value: String(parentId),
+          label: record?.parent_work_name || String(parentId),
+        };
+      },
+      disabled: (vals, { record }) => !(vals?.project || record?.project_code),
+    },
+  ],
 };

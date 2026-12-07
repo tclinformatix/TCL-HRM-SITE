@@ -95,3 +95,40 @@ export const normalizeVendorTypeAttributePayload = (values) => {
     order: Number.isFinite(Number(values.order)) ? Number(values.order) : 0,
   };
 };
+
+export const VENDOR_TYPE_FORM_CONFIG = {
+  modelName: 'Vendor Type',
+  size: 'md',
+  schema: vendorTypeSchema,
+  defaultValues: VENDOR_TYPE_DEFAULTS,
+  initialValues: (record) => ({
+    name: record?.name || '',
+    description: record?.description || '',
+    is_active: record?.is_active !== false,
+  }),
+  transformSubmit: (values) => normalizeVendorTypePayload(values),
+  fields: [
+    {
+      name: 'name',
+      type: 'text',
+      label: 'Name',
+      placeholder: 'e.g. Raw Material Supplier',
+      required: true,
+      col: 12,
+    },
+    {
+      name: 'description',
+      type: 'textarea',
+      label: 'Description',
+      rows: 2,
+      placeholder: 'e.g. Supplies raw materials',
+      col: 12,
+    },
+    {
+      name: 'is_active',
+      type: 'switch',
+      label: 'Active',
+      col: 12,
+    },
+  ],
+};

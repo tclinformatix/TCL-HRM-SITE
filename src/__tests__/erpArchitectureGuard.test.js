@@ -43,6 +43,12 @@ export const VERIFIED_MODULES = [
   { path: 'accounting/accounting-reports', arch: 'C' },
   { path: 'inventory-management/inventory-reports', arch: 'C' },
   { path: 'planning-forecasting/analytics', arch: 'C' },
+
+  // Phase 1.3 — Arch B (Batch 1): Signatory, Vendor & Project Masters
+  { path: 'erp-signatory/erp-signatory-layers', arch: 'B' },
+  { path: 'vendor-management/vendor-types', arch: 'B' },
+  { path: 'project-management/project-works', arch: 'B' },
+  { path: 'project-management/project-signatory', arch: 'B' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -77,6 +83,43 @@ export function findArchitectureViolations(relFile, src, { arch } = {}) {
 
   if (/\bfrom\s+['"]@\/utils\/httpClient['"]/.test(src) && /\bhttp\b/.test(src) && !/\berpHttp\b/.test(src)) {
     violations.push(`${relFile}: imports HRM http instead of erpHttp`);
+  }
+
+  if (/\brender\s*:\s*formatDateText\b/.test(src)) {
+    violations.push(`${relFile}: bare render: formatDateText passes row as 2nd fallback arg (use render: (v) => formatDateText(v))`);
+  }
+
+  // Reject companyId prop leaks into CRUD modals (RHFCompanyField handles company autonomously)
+  if (arch && /\b(?:createModalProps|editModalProps)\s*=\s*\{\{[^}]*\bcompanyId\s*:/.test(src)) {
+    violations.push(`${relFile}: passes companyId inside createModalProps/editModalProps`);
+  }
+  if (arch && /<(?:Create|Edit)[A-Za-z0-9_]*Modal\b[^>]*\bcompanyId\s*=/.test(src)) {
+    violations.push(`${relFile}: passes companyId={...} to Create/Edit modal instead of autonomous RHFCompanyField`);
+  }
+
+  // Enforce declarative Arch B page contract on module root page.jsx
+  const normalizedRel = relFile.replace(/\\/g, '/');
+  if (arch === 'B' && normalizedRel.endsWith('/page.jsx')) {
+    if (!/\bCrudListPage\b/.test(src) || !/\buseCrudList\b/.test(src)) {
+      violations.push(`${relFile}: Arch B page.jsx must use CrudListPage + useCrudList (no imperative page shell)`);
+    }
+    const imperativeLeaks = ['useCompanySolver', 'ModuleActionModals', 'CrudTabTable', 'ModuleGuard', 'PageTitle']
+      .filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
+    if (/\buseFeaturePermissions\s*\(\s*[A-Z0-9_]+_CONFIG\b/.test(src)) {
+      imperativeLeaks.push('useFeaturePermissions(*_CONFIG)');
+    }
+    if (imperativeLeaks.length > 0) {
+      violations.push(`${relFile}: Arch B page.jsx must not hand-roll ${imperativeLeaks.join(', ')} (CrudListPage owns these)`);
+    }
+    if (!/\bformConfig\s*=/.test(src)) {
+      violations.push(`${relFile}: Arch B page.jsx must pass declarative formConfig={...} to CrudListPage`);
+    }
+    if (/\bdetailConfig\s*=/.test(src) && /<CrudDetailModal\b/.test(src)) {
+      violations.push(`${relFile}: Arch B page.jsx must not render a duplicate <CrudDetailModal> when detailConfig is passed to CrudListPage`);
+    }
+    if (/\bconst\s+actions\s*=\s*useMemo\s*\(/.test(src)) {
+      violations.push(`${relFile}: Arch B page.jsx must keep row actions in config.listActions or use*TableConfig, not inline const actions = useMemo(...)`);
+    }
   }
 
   // Validate named imports from @/core resolve to real exports
@@ -159,6 +202,22 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       expect(violations.some((v) => v.includes('raw fetch()'))).toBe(true);
       expect(violations.some((v) => v.includes('HRM http'))).toBe(true);
       expect(violations.some((v) => v.includes('non-existent @/core export "useToast"'))).toBe(true);
+    });
+
+    it('flags imperative Arch B page shells and companyId prop leaks', () => {
+      const imperativePage = `
+        import { ModuleGuard, CrudTabTable, useFeaturePermissions, useCompanySolver } from '@/core';
+        export default function ImperativePage() {
+          const { can } = useFeaturePermissions();
+          const { companyId } = useCompanySolver();
+          return <ModuleGuard><CrudTabTable editModalProps={{ companyId: crud.company }} /></ModuleGuard>;
+        }
+      `;
+      const violations = findArchitectureViolations('mod/page.jsx', imperativePage, { arch: 'B' });
+      expect(violations.some((v) => v.includes('CrudListPage + useCrudList'))).toBe(true);
+      expect(violations.some((v) => v.includes('must not hand-roll'))).toBe(true);
+      expect(violations.some((v) => v.includes('declarative formConfig'))).toBe(true);
+      expect(violations.some((v) => v.includes('companyId inside createModalProps/editModalProps'))).toBe(true);
     });
   });
 

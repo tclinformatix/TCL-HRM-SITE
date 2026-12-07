@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Row, Col } from 'react-bootstrap';
 import NProgress from 'nprogress';
 import ModuleGuard from '@/components/guards/ModuleGuard';
@@ -330,11 +330,42 @@ export default function CrudListPage({
     }
   };
 
-  // Bind onEdit to editModal when EditModal component or formConfig is present
-  const hasEditModal = Boolean(EditModal || formConfig || config?.formConfig);
-  const hasCreateModal = Boolean(CreateModal || formConfig || config?.formConfig);
+  const resolvedFormConfig = formConfig || config?.formConfig || null;
+  const hasEditModal = Boolean(EditModal || resolvedFormConfig);
+  const hasCreateModal = Boolean(CreateModal || resolvedFormConfig);
   const resolvedDetailConfig = detailConfig || config?.detailConfig || null;
   const hasQuickViewModal = Boolean(!hasDetailsPage && resolvedDetailConfig);
+
+  const viewRecordId = getRecordId(viewingRecord);
+  const shouldFetchViewDetail = Boolean(
+    hasQuickViewModal &&
+      resolvedDetailConfig?.fetchDetail &&
+      viewModal.open &&
+      viewRecordId &&
+      typeof crud?.api?.getById === 'function'
+  );
+
+  const { data: fetchedViewDetail, isLoading: viewDetailLoading } = useQuery({
+    queryKey: [moduleQueryKey || 'crud-list', 'view-detail', viewRecordId],
+    queryFn: () => crud.api.getById(viewRecordId),
+    enabled: shouldFetchViewDetail,
+  });
+
+  const editRecordId = getRecordId(editingRecord);
+  const shouldFetchEditDetail = Boolean(
+    !EditModal &&
+      resolvedFormConfig?.fetchDetail &&
+      editModal.open &&
+      editRecordId &&
+      typeof crud?.api?.getById === 'function'
+  );
+
+  const { data: fetchedEditDetail, isLoading: editDetailLoading } = useQuery({
+    queryKey: [moduleQueryKey || 'crud-list', 'edit-detail', editRecordId],
+    queryFn: () => crud.api.getById(editRecordId),
+    enabled: shouldFetchEditDetail,
+    staleTime: 0,
+  });
   const hasCreateOptions = Array.isArray(createOptions) && createOptions.length > 0;
   const allowsCreateHeaderAction = config.headerActions
     ? config.headerActions.includes('create')
@@ -630,19 +661,24 @@ export default function CrudListPage({
           guideId={config?.formGuideId || (resolvedGuideId ? `${resolvedGuideId}.edit` : undefined)}
           {...(editModalProps || {})}
         />
-      ) : (formConfig || config?.formConfig) ? (
+      ) : resolvedFormConfig ? (
         <CrudFormModal
           show={editModal.open}
           onHide={() => {
             editModal.hide();
             setEditingRecord(null);
           }}
-          formConfig={formConfig || config?.formConfig}
-          record={editingRecord}
+          formConfig={resolvedFormConfig}
+          record={
+            shouldFetchEditDetail
+              ? fetchedEditDetail || (editDetailLoading ? null : editingRecord)
+              : editingRecord
+          }
           isEdit={true}
           title={`Edit ${config?.modelName || 'Record'}`}
           onSubmit={handleEdit}
           submitting={submitting}
+          submitDisabled={shouldFetchEditDetail && editDetailLoading && !fetchedEditDetail}
           submitLabel="Save Changes"
           guideId={resolvedGuideId ? `${resolvedGuideId}.edit` : undefined}
         />
@@ -657,10 +693,11 @@ export default function CrudListPage({
             viewModal.hide();
             setViewingRecord(null);
           }}
-          record={viewingRecord}
+          record={shouldFetchViewDetail ? fetchedViewDetail || viewingRecord : viewingRecord}
           detailConfig={resolvedDetailConfig}
           config={config}
           can={can}
+          loading={shouldFetchViewDetail && viewDetailLoading && !fetchedViewDetail}
           onEdit={
             hasEditModal && can?.update
               ? (rec) => {

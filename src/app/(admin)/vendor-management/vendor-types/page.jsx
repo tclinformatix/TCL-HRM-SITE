@@ -6,8 +6,9 @@ import { CrudListPage, useCrudList, useModal } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { vendorTypeApi, withCompanyScope } from '../vendors/utils/vendorApi';
 import { VENDOR_TYPES_CONFIG } from './config/module.config';
+import { VENDOR_TYPE_FORM_CONFIG } from './config/form.config';
+import { VENDOR_TYPE_DETAIL_CONFIG } from './config/detail.config';
 import { useVendorTypeTableConfig } from './hooks/useVendorTypeTableConfig';
-import VendorTypeModal from './modals/VendorTypeModal';
 import VendorTypeAttributesModal from './modals/VendorTypeAttributesModal';
 
 function VendorTypesContent() {
@@ -21,7 +22,6 @@ function VendorTypesContent() {
   );
 
   const crud = useCrudList(VENDOR_TYPES_CONFIG, scopedApi);
-  const { columns } = useVendorTypeTableConfig();
 
   const [activeTypeId, setActiveTypeId] = useState(null);
   const attrModal = useModal();
@@ -45,32 +45,11 @@ function VendorTypesContent() {
     [crud.company, router]
   );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'attributes',
-        label: 'Attributes',
-        icon: 'solar:list-broken',
-        variant: 'soft-info',
-        title: 'Manage attributes',
-        visible: () => Boolean(crud.can?.view),
-        onClick: handleOpenAttributes,
-      },
-      'edit',
-      'history',
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => Boolean(crud.can?.delete),
-        disabled: (record) => Boolean(record?.is_system),
-        title: (record) => (record?.is_system ? 'System types cannot be deleted' : 'Delete'),
-        onClick: (record) => crud.recordActions.openDelete(record),
-      },
-    ],
-    [crud.can?.view, crud.can?.delete, crud.recordActions, handleOpenAttributes]
-  );
+  const { columns, actions } = useVendorTypeTableConfig({
+    can: crud.can,
+    recordActions: crud.recordActions,
+    onOpenAttributes: handleOpenAttributes,
+  });
 
   return (
     <>
@@ -81,8 +60,8 @@ function VendorTypesContent() {
         actions={actions}
         isNavigation={false}
         onRowClick={handleRowClick}
-        CreateModal={VendorTypeModal}
-        EditModal={VendorTypeModal}
+        formConfig={VENDOR_TYPE_FORM_CONFIG}
+        detailConfig={VENDOR_TYPE_DETAIL_CONFIG}
         createLabel="Create Vendor Type"
         titleIcon="solar:tag-broken"
         tableTitle="All Vendor Types"
@@ -99,7 +78,7 @@ function VendorTypesContent() {
           setActiveTypeId(null);
         }}
         vendorTypeId={activeTypeId}
-        companyId={crud.company}
+        companyId={urlCompany}
         canUpdate={Boolean(crud.can?.update)}
         onChanged={crud.refetch}
         guideId="vendor-types.attributes"

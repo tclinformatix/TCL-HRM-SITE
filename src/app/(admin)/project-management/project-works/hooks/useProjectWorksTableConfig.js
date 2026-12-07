@@ -2,7 +2,14 @@ import { useMemo } from 'react';
 import { formatDateText, StatusBadge } from '@/core';
 import CopyButton from '@/components/ui/CopyButton';
 
-export const useProjectWorksTableConfig = ({ hideProjectColumn = false } = {}) => {
+export const useProjectWorksTableConfig = ({
+  hideProjectColumn = false,
+  boqItemsCan,
+  boqMgmtCan,
+  onOpenBoq,
+  onDownloadBoq,
+  onAutoCreateBoq,
+} = {}) => {
   const columns = useMemo(() => {
     const allColumns = [
       {
@@ -53,13 +60,13 @@ export const useProjectWorksTableConfig = ({ hideProjectColumn = false } = {}) =
         key: 'expected_delivery_date',
         label: 'Expected Delivery',
         align: 'center',
-        render: formatDateText,
+        render: (val) => formatDateText(val),
       },
       {
         key: 'created_at',
         label: 'Created',
         align: 'center',
-        render: formatDateText,
+        render: (val) => formatDateText(val),
       },
       {
         key: 'project_work_status',
@@ -76,7 +83,43 @@ export const useProjectWorksTableConfig = ({ hideProjectColumn = false } = {}) =
       : allColumns;
   }, [hideProjectColumn]);
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      {
+        key: 'boq-item-view',
+        label: 'BOQ Items',
+        icon: 'solar:document-text-broken',
+        variant: 'soft-info',
+        visible: Boolean(boqItemsCan?.view),
+        visibleWhen: (row) => row?.boq_header_pk != null,
+        onClick: onOpenBoq,
+      },
+      {
+        key: 'boq-download',
+        label: 'Download BOQ',
+        icon: 'solar:download-minimalistic-broken',
+        variant: 'soft-primary',
+        visible: Boolean(boqItemsCan?.view),
+        visibleWhen: (row) => row?.boq_header_pk != null,
+        onClick: onDownloadBoq,
+      },
+      {
+        key: 'boq-item-create',
+        label: 'Create BOQ',
+        icon: 'solar:add-square-broken',
+        variant: 'soft-success',
+        visible: Boolean(boqMgmtCan?.create),
+        visibleWhen: (row) => row?.boq_header_pk == null,
+        onClick: onAutoCreateBoq,
+      },
+      { key: 'edit' },
+      { key: 'delete' },
+      { key: 'history' },
+    ],
+    [boqItemsCan?.view, boqMgmtCan?.create, onAutoCreateBoq, onDownloadBoq, onOpenBoq]
+  );
+
+  return { columns, actions };
 };
 
 export default useProjectWorksTableConfig;

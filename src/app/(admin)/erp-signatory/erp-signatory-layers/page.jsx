@@ -1,60 +1,47 @@
 'use client';
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import { Card, Row, Col } from 'react-bootstrap';
+import { Suspense, useEffect, useMemo } from 'react';
+import { Col } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ModuleGuard,
-  PageTitle,
-  CrudTabTable,
-  AppButton,
-  IconifyIcon,
-  GlobalDropdown,
+  CrudListPage,
   UniversalSearchableDropdown,
-  ModuleActionModals,
-  useFeaturePermissions,
-  useCompanySolver,
-  useUrlFilter,
-  useRecordActions,
   normalizePaginatedResponse,
+  useCrudList,
 } from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import InfoAlert from '@/components/ui/InfoAlert';
 import { signatoryEngineApi } from '../erp-signatory-engine/utils/signatoryEngineApi';
-import {
-  SIGNATORY_LAYER_CONFIG,
-  SIGNATORY_LAYER_TAB_CONFIG,
-} from './config/module.config';
 import { signatoryLayerApi } from './utils/signatoryLayerApi';
+import { SIGNATORY_LAYER_CONFIG } from './config/module.config';
+import { SIGNATORY_LAYER_DETAIL_CONFIG } from './config/detail.config';
+import { buildSignatoryLayerFormConfig } from './config/form.config';
 import { useSignatoryLayerTableConfig } from './hooks/useSignatoryLayerTableConfig';
-import CreateLayerModal from './modals/CreateLayerModal';
-import EditLayerModal from './modals/EditLayerModal';
-import ViewLayerModal from './modals/ViewLayerModal';
 
-export default function SignatoryLayersStandalonePage() {
-  const { loading: permissionsLoading, can } = useFeaturePermissions(
-    SIGNATORY_LAYER_CONFIG,
-    SIGNATORY_LAYER_CONFIG.actions
+function SignatoryLayersContent() {
+  const scopedLayerApi = useMemo(
+    () => ({
+      ...signatoryLayerApi,
+      get: (params) => {
+        if (!params?.engine_pk) {
+          return Promise.resolve({ results: [], count: 0 });
+        }
+        return signatoryLayerApi.get(params);
+      },
+    }),
+    []
   );
 
-  const {
-    companies,
-    companyId,
-    handleCompanyChange,
-    loading: companyLoading,
-  } = useCompanySolver({
-    utilsApi: signatoryEngineApi.getUtils,
-    syncUrl: true,
-    autoSelectSingle: true,
-    autoSelectFirst: true,
+  const crud = useCrudList(SIGNATORY_LAYER_CONFIG, scopedLayerApi, {
+    extraFilterKeys: ['engine_pk'],
   });
 
-  const [selectedEngineId, setSelectedEngineId] = useUrlFilter('engine_pk', '');
-  const [viewingLayer, setViewingLayer] = useState(null);
+  const selectedEngineId = crud.filterValues?.engine_pk || '';
 
-  // Fetch available engines for the active company (fixes legacy bug where utils never returned engines)
   const { data: enginesRaw, isLoading: enginesLoading } = useQuery({
-    queryKey: ['erp-signatory-engine', 'standalone-selector', companyId],
-    queryFn: () => signatoryEngineApi.get({ company_id: companyId, page_size: 100 }),
-    enabled: Boolean(companyId && can?.view),
+    queryKey: ['erp-signatory-engine', 'standalone-selector', crud.company],
+    queryFn: () => signatoryEngineApi.get({ company_id: crud.company, page_size: 100 }),
+    enabled: Boolean(crud.company && crud.can?.view),
   });
 
   const engines = useMemo(
@@ -62,15 +49,17 @@ export default function SignatoryLayersStandalonePage() {
     [enginesRaw]
   );
 
+  const handleFilterChange = crud.handleFilterChange;
+
   // Clear stale engine selection if company switches and the engine no longer belongs to it
   useEffect(() => {
     if (!enginesLoading && selectedEngineId && engines.length > 0) {
       const exists = engines.some((e) => String(e.id) === String(selectedEngineId));
       if (!exists) {
-        setSelectedEngineId('');
+        handleFilterChange('engine_pk', '');
       }
     }
-  }, [engines, enginesLoading, selectedEngineId, setSelectedEngineId]);
+  }, [engines, enginesLoading, selectedEngineId, handleFilterChange]);
 
   const selectedEngine = useMemo(() => {
     if (!selectedEngineId) return null;
@@ -78,151 +67,97 @@ export default function SignatoryLayersStandalonePage() {
     if (!found) return null;
     return {
       ...found,
-      company_id: found.company_id || found.company || companyId,
+      company_id: found.company_id || found.company || crud.company,
     };
-  }, [engines, selectedEngineId, companyId]);
+  }, [engines, selectedEngineId, crud.company]);
 
   const engineOptions = useMemo(
     () =>
       engines.map((engine) => ({
         value: String(engine.id),
-        label: engine.task_type
-          ? `${engine.name} — ${engine.task_type}`
-          : engine.name,
+        label: engine.task_type ? `${engine.name} — ${engine.task_type}` : engine.name,
       })),
     [engines]
   );
 
-  const handleViewLayer = useCallback((row) => {
-    setViewingLayer(row);
-  }, []);
-
-  const { columns } = useSignatoryLayerTableConfig({
-    onViewSignatories: handleViewLayer,
-  });
-
-  const buildRowActions = useMemo(
-    () => (defaultActions) => [
-      {
-        key: 'view',
-        label: 'View Signatories',
-        icon: 'solar:eye-broken',
-        variant: 'info',
-        onClick: handleViewLayer,
-      },
-      ...defaultActions,
-    ],
-    [handleViewLayer]
+  const formConfig = useMemo(
+    () =>
+      buildSignatoryLayerFormConfig({
+        companyId: crud.company,
+        engine: selectedEngine,
+        utilsApi: signatoryLayerApi.getUtils,
+      }),
+    [crud.company, selectedEngine]
   );
 
-  const modelHistoryActions = useRecordActions({
-    modelName: SIGNATORY_LAYER_CONFIG.modelName,
-    modelHistoryApiFn: signatoryLayerApi.getModelHistory,
-  });
-
-  const canModelHistory = Boolean(
-    can?.auditViewModel || can?.audit_view_model || can?.['audit-view-model']
-  );
+  const { columns } = useSignatoryLayerTableConfig();
 
   return (
-    <ModuleGuard
+    <CrudListPage
       config={SIGNATORY_LAYER_CONFIG}
-      can={can}
-      permissionsLoading={permissionsLoading}
-    >
-      <PageTitle
-        title={SIGNATORY_LAYER_CONFIG.title}
-        subName={SIGNATORY_LAYER_CONFIG.subName}
-        actions={
-          canModelHistory ? (
-            <AppButton
-              size="sm"
-              variant="outline-secondary"
-              icon="solar:history-broken"
-              onClick={() => modelHistoryActions.openModelHistory()}
-            >
-              Audit History
-            </AppButton>
-          ) : null
-        }
-      />
+      crud={crud}
+      columns={columns}
+      isNavigation={false}
+      formConfig={formConfig}
+      detailConfig={SIGNATORY_LAYER_DETAIL_CONFIG}
+      canCreate={Boolean(crud.can?.create && selectedEngine)}
+      createLabel="Create Layer"
+      titleIcon="solar:layers-minimalistic-broken"
+      tableTitle="Approval Layers"
+      defaultCollapsedFilters={false}
+      extraFilters={
+        <Col xs={12} sm={6} md={5} lg={4}>
+          <UniversalSearchableDropdown
+            label="Signatory Engine"
+            placeholder={
+              !crud.company
+                ? 'Select a company first...'
+                : enginesLoading
+                ? 'Loading signatory engines...'
+                : 'Select a signatory engine...'
+            }
+            options={engineOptions}
+            value={selectedEngineId}
+            onChange={(e) => {
+              const nextVal = e && e.target ? e.target.value : e;
+              handleFilterChange('engine_pk', nextVal || '');
+            }}
+            disabled={!crud.company || enginesLoading}
+            isClearable={true}
+          />
+        </Col>
+      }
+      beforeTable={
+        !selectedEngine ? (
+          <InfoAlert className="mb-3">
+            <strong>Select a Signatory Engine:</strong> Choose an approval engine in the filter
+            above to view and manage its sequential signatory layers.
+          </InfoAlert>
+        ) : null
+      }
+      tableProps={{
+        rowClassName: 'entity-list-row cursor-pointer',
+        emptyText: !selectedEngine
+          ? 'Select a signatory engine to load approval layers.'
+          : SIGNATORY_LAYER_CONFIG.emptyText,
+        selectCompanyText: 'Select A Company To Load Signatory Layers.',
+      }}
+    />
+  );
+}
 
-      <Card className="border shadow-none mb-3">
-        <Card.Body className="p-3">
-          <Row className="g-3 align-items-end">
-            {companies.length > 1 && (
-              <Col md={5} lg={4}>
-                <GlobalDropdown
-                  type="company"
-                  utilsApi={signatoryEngineApi.getUtils}
-                  label="Company"
-                  value={companyId}
-                  onChange={(val) => {
-                    handleCompanyChange(val);
-                    setSelectedEngineId('');
-                  }}
-                  isClearable={false}
-                  disabled={companyLoading}
-                />
-              </Col>
-            )}
-            <Col md={companies.length > 1 ? 7 : 6} lg={companies.length > 1 ? 8 : 6}>
-              <UniversalSearchableDropdown
-                label="Signatory Engine"
-                placeholder={
-                  !companyId
-                    ? 'Select a company first...'
-                    : enginesLoading
-                    ? 'Loading signatory engines...'
-                    : 'Select a signatory engine...'
-                }
-                options={engineOptions}
-                value={selectedEngineId}
-                onChange={(e) => {
-                  const nextVal = e && e.target ? e.target.value : e;
-                  setSelectedEngineId(nextVal || '');
-                }}
-                disabled={!companyId || enginesLoading}
-                isClearable={true}
-              />
-            </Col>
-          </Row>
-        </Card.Body>
-      </Card>
-
-      {selectedEngine ? (
-        <CrudTabTable
-          config={SIGNATORY_LAYER_TAB_CONFIG}
-          api={signatoryLayerApi}
-          parentRecord={selectedEngine}
-          columns={columns}
-          rowActions={buildRowActions}
-          CreateModal={CreateLayerModal}
-          EditModal={EditLayerModal}
-          colProps={false}
+export default function SignatoryLayersStandalonePage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingComponent
+          subName="ERP Signatory"
+          title="ERP Signatory Layers"
+          message="Loading signatory layers..."
         />
-      ) : (
-        <Card className="border shadow-none">
-          <Card.Body className="text-center py-5 text-muted">
-            <IconifyIcon
-              icon="solar:layers-minimalistic-broken"
-              className="fs-36 text-primary opacity-75 mb-2"
-            />
-            <div className="fw-semibold text-dark mb-1">Select a Signatory Engine</div>
-            <div className="fs-13">
-              Choose an approval engine above to view and manage its sequential signatory layers.
-            </div>
-          </Card.Body>
-        </Card>
-      )}
-
-      <ViewLayerModal
-        show={Boolean(viewingLayer)}
-        onHide={() => setViewingLayer(null)}
-        layer={viewingLayer}
-      />
-
-      <ModuleActionModals recordActions={modelHistoryActions} />
-    </ModuleGuard>
+      }
+    >
+      <SignatoryLayersContent />
+    </Suspense>
   );
 }

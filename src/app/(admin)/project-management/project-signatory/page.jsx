@@ -1,15 +1,15 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { CrudListPage, showToast, useCrudList, useModal, useUrlFilter } from '@/core';
+import { CrudListPage, useCrudList, useUrlFilter } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import InfoAlert from '@/components/ui/InfoAlert';
 import { projectSignatoryApi } from './utils/projectSignatoryApi';
 import { PROJECT_SIGNATORY_CONFIG } from './config/module.config';
+import { PROJECT_SIGNATORY_DETAIL_CONFIG } from './config/detail.config';
+import { buildProjectSignatoryFormConfig } from './config/form.config';
 import { useProjectSignatoryTableConfig } from './hooks/useProjectSignatoryTableConfig';
-import ProjectSignatoryLayerModal from './modals/ProjectSignatoryLayerModal';
-import ViewLayerModal from './modals/ViewLayerModal';
 
 function ProjectSignatoryContent() {
   const searchParams = useSearchParams();
@@ -27,101 +27,41 @@ function ProjectSignatoryContent() {
   const crud = useCrudList(PROJECT_SIGNATORY_CONFIG, projectSignatoryApi);
   const { columns } = useProjectSignatoryTableConfig();
 
-  const viewModal = useModal();
-  const [viewDetail, setViewDetail] = useState(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
-
   const selectedProjectCode = crud.filterValues?.project_pk || '';
-
-  const handleOpenView = useCallback(
-    async (row) => {
-      if (!row?.id) return;
-      setViewDetail(row);
-      setLoadingDetail(true);
-      viewModal.show();
-      try {
-        const detail = await projectSignatoryApi.getById(row.id);
-        setViewDetail(detail);
-      } catch (err) {
-        showToast(err?.message || 'Failed to load signatory layer details.', 'danger');
-      } finally {
-        setLoadingDetail(false);
-      }
-    },
-    [viewModal]
-  );
-
-  const actions = useMemo(
-    () => [
-      { key: 'view', onClick: handleOpenView },
-      { key: 'edit' },
-      { key: 'delete' },
-      { key: 'history' },
-    ],
-    [handleOpenView]
-  );
-
-  const createModalProps = useMemo(
-    () => ({
-      companyId: crud.company,
-      projectCode: selectedProjectCode,
-      nextLayerNumber: (crud.pagination?.totalRecords ?? crud.records?.length ?? 0) + 1,
-    }),
-    [crud.company, crud.pagination?.totalRecords, crud.records?.length, selectedProjectCode]
-  );
-
-  const editModalProps = useMemo(
-    () => ({
-      companyId: crud.company,
-      projectCode: selectedProjectCode,
-    }),
-    [crud.company, selectedProjectCode]
+  const formConfig = useMemo(
+    () => buildProjectSignatoryFormConfig(selectedProjectCode),
+    [selectedProjectCode]
   );
 
   return (
-    <>
-      <CrudListPage
-        config={PROJECT_SIGNATORY_CONFIG}
-        crud={crud}
-        columns={columns}
-        actions={actions}
-        CreateModal={ProjectSignatoryLayerModal}
-        EditModal={ProjectSignatoryLayerModal}
-        createModalProps={createModalProps}
-        editModalProps={editModalProps}
-        createLabel="Create Layer"
-        titleIcon="solar:user-speak-broken"
-        tableTitle="Project Signatory Layers"
-        onRowClick={handleOpenView}
-        beforeTable={
-          !selectedProjectCode ? (
-            <InfoAlert className="mb-3">
-              <strong>How project signatory layers work:</strong> Each Project has ordered approval
-              layers. Layer 1 approves first, then Layer 2, and so on. Select a{' '}
-              <strong>Company</strong>, then a <strong>Project</strong> to view and manage its
-              signatory layers.
-            </InfoAlert>
-          ) : null
-        }
-        tableProps={{
-          rowClassName: 'entity-list-row cursor-pointer',
-          emptyText: !selectedProjectCode
-            ? 'Select a Project to load signatory layers.'
-            : 'No Signatory Layers Found.',
-          selectCompanyText: 'Select A Company To Load Project Signatory Layers.',
-        }}
-      />
-
-      <ViewLayerModal
-        show={viewModal.open}
-        onHide={() => {
-          viewModal.hide();
-          setViewDetail(null);
-        }}
-        layer={viewDetail}
-        loading={loadingDetail}
-      />
-    </>
+    <CrudListPage
+      config={PROJECT_SIGNATORY_CONFIG}
+      crud={crud}
+      columns={columns}
+      isNavigation={false}
+      formConfig={formConfig}
+      detailConfig={PROJECT_SIGNATORY_DETAIL_CONFIG}
+      createLabel="Create Layer"
+      titleIcon="solar:user-speak-broken"
+      tableTitle="Project Signatory Layers"
+      beforeTable={
+        !selectedProjectCode ? (
+          <InfoAlert className="mb-3">
+            <strong>How project signatory layers work:</strong> Each Project has ordered approval
+            layers. Layer 1 approves first, then Layer 2, and so on. Select a{' '}
+            <strong>Company</strong>, then a <strong>Project</strong> to view and manage its
+            signatory layers.
+          </InfoAlert>
+        ) : null
+      }
+      tableProps={{
+        rowClassName: 'entity-list-row cursor-pointer',
+        emptyText: !selectedProjectCode
+          ? 'Select a Project to load signatory layers.'
+          : 'No Signatory Layers Found.',
+        selectCompanyText: 'Select A Company To Load Project Signatory Layers.',
+      }}
+    />
   );
 }
 
