@@ -36,13 +36,18 @@ export const ACTION_TYPE_DROPDOWN_CONFIG = {
     isStatic: true,
 };
 
-export const APPLIED_STATUS_DROPDOWN_CONFIG = {
+/** Approval statuses and workflow statuses in one filter. */
+export const APPRAISAL_STATUS_DROPDOWN_CONFIG = {
     apiKey: 'static',
-    queryParamKey: 'is_applied',
+    queryParamKey: 'status',
     label: 'Status',
     isStatic: true,
     options: [
-        { value: 'true', label: 'Applied' },
-        { value: 'false', label: 'Scheduled' },
+        { value: 'draft', label: 'Draft' },
+        { value: 'pending', label: 'Pending' },
+        { value: 'approved', label: 'Approved' },
+        { value: 'rejected', label: 'Rejected' },
+        { value: 'applied', label: 'Applied' },
+        { value: 'scheduled', label: 'Scheduled' },
     ],
 };

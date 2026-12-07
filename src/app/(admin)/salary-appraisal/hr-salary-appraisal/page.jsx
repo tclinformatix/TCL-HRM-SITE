@@ -23,7 +23,7 @@ import {
     EMPLOYEE_DROPDOWN_CONFIG,
     APPRAISAL_TYPE_DROPDOWN_CONFIG,
     ACTION_TYPE_DROPDOWN_CONFIG,
-    APPLIED_STATUS_DROPDOWN_CONFIG,
+    APPRAISAL_STATUS_DROPDOWN_CONFIG,
 } from './utils/dropdownConfigs';
 import { toActionTypeOptions } from './utils/actionTypes';
 
@@ -103,7 +103,7 @@ export default function HrSalaryAppraisalPage() {
                 ...APPRAISAL_TYPE_DROPDOWN_CONFIG,
                 options: staticUtils.appraisalTypeOptions,
             },
-            is_applied: APPLIED_STATUS_DROPDOWN_CONFIG,
+            status: APPRAISAL_STATUS_DROPDOWN_CONFIG,
         }),
         [company, staticUtils.appraisalTypeOptions, staticUtils.actionTypeOptions]
     );
@@ -177,7 +177,7 @@ export default function HrSalaryAppraisalPage() {
         setSubmittingCreate(true);
         try {
             const res = await hrSalaryAppraisalApi.create(payload);
-            showToast('Promotion / appraisal record created successfully.', 'success');
+            showToast('Draft saved. Submit it for approval when ready.', 'success');
             createModal.hide();
             if (res?.id) {
                 router.push(`/salary-appraisal/hr-salary-appraisal/${res.id}`);

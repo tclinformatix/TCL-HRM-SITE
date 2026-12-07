@@ -18,7 +18,7 @@ import formatDateText from '@/utils/formatDateText';
 
 import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
 import EditSalaryAppraisalModal from '../modals/EditSalaryAppraisalModal';
-import { actionTypeMeta, salaryDirectionMeta } from '../utils/actionTypes';
+import { actionTypeMeta, salaryDirectionMeta, workflowStatusVariant } from '../utils/actionTypes';
 
 const FEATURE_NAME = 'hr-salary-appraisal';
 
@@ -40,6 +40,7 @@ export default function HrSalaryAppraisalDetailsPage() {
         'create',
         'update',
         'delete',
+        'submit',
         'audit-view',
         'audit-view-model',
     ]);
@@ -148,19 +149,24 @@ export default function HrSalaryAppraisalDetailsPage() {
                 api={hrSalaryAppraisalApi}
                 modelName="Employee Promotion and Appraisal"
                 title={`${emp.employee_full_name || 'Employee'} (${emp.employee_id || '—'})`}
-                customStatus={details.is_applied ? 'applied' : 'scheduled'}
+                customStatus={details.approval_status || details.workflow_status}
+                isHrm
+                enableWorkflow
+                onWorkflowSuccess={fetchDetails}
+                canSubmit={Boolean(can.submit && details.can_submit)}
+                signatoryStatus={details.approval_status || ''}
                 setIsEditing={editModal.show}
                 onDeleteSuccess={handleDeleteSuccess}
                 historyFetchData={() => hrSalaryAppraisalApi.getHistory(recordId)}
                 fallbackUrl="/salary-appraisal/hr-salary-appraisal"
                 canUpdate={canUpdate}
                 canDelete={canDelete}
-                actions={['history', 'edit', 'delete']}
+                actions={['submit', 'history', 'edit', 'delete']}
             />
 
             {/* Financial Highlights Stat Banner */}
             <Row className="g-3 mb-3">
-                <Col xl={3} lg={6} sm={6}>
+                <Col xl lg={4} sm={6}>
                     <Card className="h-100 border-0 shadow-sm bg-light">
                         <Card.Body className="p-3">
                             <span className="text-muted fs-12 fw-medium d-block mb-1">Current Base Salary</span>
@@ -176,7 +182,7 @@ export default function HrSalaryAppraisalDetailsPage() {
                     </Card>
                 </Col>
 
-                <Col xl={3} lg={6} sm={6}>
+                <Col xl lg={4} sm={6}>
                     <Card className="h-100 border-0 shadow-sm bg-light">
                         <Card.Body className="p-3">
                             <span className="text-muted fs-12 fw-medium d-block mb-1">Salary Adjustment</span>
@@ -223,7 +229,7 @@ export default function HrSalaryAppraisalDetailsPage() {
                     </Card>
                 </Col>
 
-                <Col xl={3} lg={6} sm={6}>
+                <Col xl lg={4} sm={6}>
                     <Card className="h-100 border-0 shadow-sm bg-light">
                         <Card.Body className="p-3">
                             <span className="text-muted fs-12 fw-medium d-block mb-1">Final Salary</span>
@@ -239,13 +245,41 @@ export default function HrSalaryAppraisalDetailsPage() {
                     </Card>
                 </Col>
 
-                <Col xl={3} lg={6} sm={6}>
+                <Col xl lg={4} sm={6}>
+                    <Card className="h-100 border-0 shadow-sm bg-light">
+                        <Card.Body className="p-3">
+                            <span className="text-muted fs-12 fw-medium d-block mb-1">Approval Status</span>
+                            <div className="d-flex align-items-center justify-content-between">
+                                {details.approval_status ? (
+                                    <StatusBadge
+                                        value={details.approval_status}
+                                        status_display={details.approval_status_display}
+                                    />
+                                ) : (
+                                    <span className="text-muted">—</span>
+                                )}
+                                <span className="avatar-sm rounded bg-warning-subtle d-flex align-items-center justify-content-center">
+                                    <IconifyIcon icon="solar:clipboard-check-broken" className="fs-20 text-warning" />
+                                </span>
+                            </div>
+                        </Card.Body>
+                    </Card>
+                </Col>
+
+                <Col xl lg={4} sm={6}>
                     <Card className="h-100 border-0 shadow-sm bg-light">
                         <Card.Body className="p-3">
                             <span className="text-muted fs-12 fw-medium d-block mb-1">Workflow Status</span>
                             <div className="d-flex align-items-center justify-content-between">
                                 <div className="d-flex align-items-center gap-2">
-                                    <StatusBadge value={details.is_applied ? 'applied' : 'scheduled'} />
+                                    {details.workflow_status ? (
+                                        <StatusBadge
+                                            value={details.workflow_status}
+                                            variant={workflowStatusVariant(details.workflow_status)}
+                                        />
+                                    ) : (
+                                        <span className="text-muted">—</span>
+                                    )}
                                 </div>
                                 <span className="avatar-sm rounded bg-info-subtle d-flex align-items-center justify-content-center">
                                     <IconifyIcon icon="solar:shield-check-broken" className="fs-20 text-info" />

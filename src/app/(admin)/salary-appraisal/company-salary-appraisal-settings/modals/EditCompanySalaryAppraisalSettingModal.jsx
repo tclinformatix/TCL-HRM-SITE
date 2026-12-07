@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Badge } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { showToast } from '@/utils/toast';
 import { MONTH_OPTIONS } from '../utils/companySalaryAppraisalSettingsApi';
 
 const EditCompanySalaryAppraisalSettingModal = ({

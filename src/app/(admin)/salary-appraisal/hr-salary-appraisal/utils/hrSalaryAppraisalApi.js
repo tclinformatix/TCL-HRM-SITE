@@ -91,7 +91,7 @@ export const hrSalaryAppraisalApi = {
      * - employee_id
      * - action_type (promotion | demotion | salary_change)
      * - appraisal_type (increment | decrement | no_change)
-     * - is_applied (true = applied, false = scheduled)
+     * - status (draft | pending | approved | rejected | applied | scheduled)
      * - search (name or employee id)
      */
     get: async ({
@@ -237,34 +237,16 @@ export const hrSalaryAppraisalApi = {
     },
 
     /**
-     * Approve salary appraisal record.
-     * POST /api/salary_appraisal/hr-salary-appraisal/{pk}/approve/
+     * Submit a draft appraisal to the signatories.
+     * POST /api/salary_appraisal/hr-salary-appraisal/{pk}/submit/
      */
-    approve: async (id, data = {}) => {
+    submit: async (id) => {
         if (!id) throw new Error('Record ID is required');
         const response = await fetch(
-            `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${id}/approve/`,
+            `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${id}/submit/`,
             {
                 method: 'POST',
                 headers: getHeaders(),
-                body: JSON.stringify(data),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    /**
-     * Reject salary appraisal record.
-     * POST /api/salary_appraisal/hr-salary-appraisal/{pk}/reject/
-     */
-    reject: async (id, data = {}) => {
-        if (!id) throw new Error('Record ID is required');
-        const response = await fetch(
-            `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${id}/reject/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-                body: JSON.stringify(data),
             }
         );
         return handleApiError(response);

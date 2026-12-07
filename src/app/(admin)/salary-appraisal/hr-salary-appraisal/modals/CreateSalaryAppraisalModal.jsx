@@ -370,7 +370,7 @@ const CreateSalaryAppraisalModal = ({
             title="Create Promotion / Appraisal"
             size="lg"
             onSubmit={handleSubmit}
-            submitLabel="Create"
+            submitLabel="Save as Draft"
             submitting={submitting}
             submitDisabled={!isFormValid || submitting}
         >

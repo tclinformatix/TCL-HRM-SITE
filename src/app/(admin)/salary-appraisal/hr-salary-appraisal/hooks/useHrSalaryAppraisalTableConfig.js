@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
+import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
-import { actionTypeMeta, salaryDirectionMeta } from '../utils/actionTypes';
+import { actionTypeMeta, salaryDirectionMeta, workflowStatusVariant } from '../utils/actionTypes';
 
 const formatCurrency = (amount) => {
     if (amount === undefined || amount === null || amount === '') return '—';
@@ -188,26 +189,33 @@ export const useHrSalaryAppraisalTableConfig = ({
                     </div>
                 ),
             },
-
             {
-                key: 'is_applied',
-                label: 'Status',
+                key: 'approval_status',
+                label: 'Approval Status',
                 align: 'center',
                 headerClassName: 'text-center',
                 className: 'text-center',
-                render: (value) => (
-                    <Badge
-                        bg={value ? 'soft-primary' : 'soft-secondary'}
-                        className={`px-2 py-1 fs-11 fw-medium border ${value
-                                ? 'border-primary border-opacity-25 text-primary'
-                                : 'border-secondary border-opacity-25 text-secondary'
-                            }`}
-                    >
-                        {value ? 'Applied' : 'Scheduled'}
-                    </Badge>
-                ),
+                // Empty for records made before approval existed
+                render: (value, row) =>
+                    value ? (
+                        <StatusBadge value={value} status_display={row?.approval_status_display} />
+                    ) : (
+                        <span className="text-muted">—</span>
+                    ),
             },
-
+            {
+                key: 'workflow_status',
+                label: 'Workflow Status',
+                align: 'center',
+                headerClassName: 'text-center',
+                className: 'text-center',
+                render: (value) =>
+                    value ? (
+                        <StatusBadge value={value} variant={workflowStatusVariant(value)} />
+                    ) : (
+                        <span className="text-muted">—</span>
+                    ),
+            },
         ],
         []
     );

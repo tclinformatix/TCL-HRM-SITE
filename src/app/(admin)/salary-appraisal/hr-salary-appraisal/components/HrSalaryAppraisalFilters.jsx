@@ -35,7 +35,7 @@ const HrSalaryAppraisalFilters = ({
     const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
     const appraisalTypeField = fields.find((f) => f.queryParamKey === 'appraisal_type');
     const actionTypeField = fields.find((f) => f.queryParamKey === 'action_type');
-    const appliedStatusField = fields.find((f) => f.queryParamKey === 'is_applied');
+    const statusField = fields.find((f) => f.queryParamKey === 'status');
 
     return (
         <FilterContainer
@@ -117,13 +117,13 @@ const HrSalaryAppraisalFilters = ({
                     />
                 </Col>
 
-                {/* 5. Applied / Scheduled Dropdown */}
+                {/* 5. Status Dropdown (approval and workflow statuses) */}
                 <Col xs={12} xl={2} lg={3} md={6}>
                     <UniversalSearchableDropdown
                         label="Status"
-                        options={appliedStatusField?.options || []}
-                        value={appliedStatusField ? appliedStatusField.value : ''}
-                        onChange={(e, payload) => onFilterChange('is_applied', e.target.value, payload)}
+                        options={statusField?.options || []}
+                        value={statusField ? statusField.value : ''}
+                        onChange={(e, payload) => onFilterChange('status', e.target.value, payload)}
                         placeholder="All Statuses"
                         showIcon={false}
                         disabled={!company}
