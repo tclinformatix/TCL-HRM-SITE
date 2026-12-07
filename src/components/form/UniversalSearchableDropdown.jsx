@@ -10,6 +10,8 @@ const UniversalSearchableDropdown = ({
   options = [],
   value = null,
   onChange,
+  onValueChange = null,
+  emitRawValue = false,
   placeholder = 'Select...',
   name = 'dropdown',
   label = null,
@@ -274,15 +276,23 @@ const UniversalSearchableDropdown = ({
 
   const emitChange = useCallback(
     (nextValue, selectedPayload) => {
+      if (typeof onValueChange === 'function') {
+        onValueChange(nextValue, selectedPayload)
+      }
       if (typeof onChange !== 'function') return
+      if (emitRawValue) {
+        onChange(nextValue, selectedPayload)
+        return
+      }
       onChange({
         target: {
           name,
           value: nextValue
-        }
+        },
+        value: nextValue,
       }, selectedPayload)
     },
-    [onChange, name],
+    [onChange, onValueChange, emitRawValue, name],
   )
 
   // ── Position ───────────────────────────────────────────────────────────

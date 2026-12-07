@@ -1,7 +1,9 @@
 export { default as CrudForm } from './CrudForm';
-export { default as CrudFormModal } from './CrudFormModal';
+export { default as CrudFormModal, flattenFormFields, buildInitialFormValues } from './CrudFormModal';
 export { default as CrudFormCard } from './CrudFormCard';
 export { default as FormFieldRenderer } from './FormFieldRenderer';
+export { default as FormSection } from './FormSection';
+export { default as RHFSearchableCheckboxList } from './RHFSearchableCheckboxList';
 
 export { default as RHFTextInput } from './RHFTextInput';
 export { default as RHFNumberInput } from './RHFNumberInput';

@@ -8,6 +8,7 @@ import { useModal } from './useModalView';
 import { useRecordActions } from './useRecordActions';
 import { useSubTableState } from './useSubTableState';
 import { showToast } from '../utils/toast';
+import { handleFormError } from '../utils/handleFormError';
 import { normalizePaginatedResponse } from '../utils/normalizeErpData';
 
 /**
@@ -190,9 +191,11 @@ export function useCrudTab(config, api, options = {}) {
   // 6. Modals Management
   const createModal = useModal();
   const editModal = useModal();
+  const viewModal = useModal();
   const bulkUploadModal = useModal();
   const bulkHistoryModal = useModal();
   const [selectedRecord, setSelectedRecord] = useState(null);
+  const [viewingRecord, setViewingRecord] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Record Actions (Delete confirmation & Row History)
@@ -208,8 +211,8 @@ export function useCrudTab(config, api, options = {}) {
     },
   });
 
-  // 7. Mutations Handlers
-  const handleCreate = useCallback(async (payload) => {
+  // 7. Mutations Handlers (supports `(payload, form)` for field-level server error mapping)
+  const handleCreate = useCallback(async (payload, formArg = null) => {
     if (!api?.create) return;
     setSubmitting(true);
     try {
@@ -225,17 +228,45 @@ export function useCrudTab(config, api, options = {}) {
       queryClient.invalidateQueries({ queryKey: [tableKey] });
       onMutationSuccess?.();
     } catch (err) {
-      showToast(err?.message || `Failed to create ${config?.modelName?.toLowerCase() || 'record'}.`, 'danger');
+      handleFormError(
+        err,
+        formArg,
+        `Failed to create ${config?.modelName?.toLowerCase() || 'record'}.`
+      );
     } finally {
       setSubmitting(false);
     }
   }, [api, parentKey, headerPk, companyId, config?.modelName, createModal, refetch, queryClient, tableKey, onMutationSuccess]);
 
-  const handleEdit = useCallback(async (payload) => {
-    if (!api?.update || !selectedRecord) return;
+  const handleEdit = useCallback(async (arg1, arg2) => {
+    if (!api?.update) return;
+    const isPrimitiveId = (val) => typeof val === 'string' || typeof val === 'number';
+    let payload = arg1;
+    let explicitId = null;
+    let formArg = null;
+
+    if (arg2 !== undefined) {
+      if (isPrimitiveId(arg1)) {
+        explicitId = arg1;
+        payload = arg2;
+      } else if (isPrimitiveId(arg2)) {
+        payload = arg1;
+        explicitId = arg2;
+      } else {
+        payload = arg1;
+        formArg = arg2;
+      }
+    }
+
+    const targetId =
+      explicitId ??
+      (rowKey ? selectedRecord?.[rowKey] : undefined) ??
+      selectedRecord?.id ??
+      selectedRecord?.pk;
+    if (!targetId) return;
+
     setSubmitting(true);
     try {
-      const targetId = (rowKey ? selectedRecord[rowKey] : undefined) ?? selectedRecord.id ?? selectedRecord.pk;
       await api.update(targetId, payload);
       showToast(`${config?.modelName || 'Record'} updated successfully.`, 'success');
       editModal.hide();
@@ -244,16 +275,33 @@ export function useCrudTab(config, api, options = {}) {
       queryClient.invalidateQueries({ queryKey: [tableKey] });
       onMutationSuccess?.();
     } catch (err) {
-      showToast(err?.message || `Failed to update ${config?.modelName?.toLowerCase() || 'record'}.`, 'danger');
+      handleFormError(
+        err,
+        formArg,
+        `Failed to update ${config?.modelName?.toLowerCase() || 'record'}.`
+      );
     } finally {
       setSubmitting(false);
     }
-  }, [api, selectedRecord, config?.modelName, editModal, refetch, queryClient, tableKey, onMutationSuccess]);
+  }, [api, rowKey, selectedRecord, config?.modelName, editModal, refetch, queryClient, tableKey, onMutationSuccess]);
 
   // 8. Declarative Row Actions for CrudSubTable
   const rowActions = useMemo(() => {
     const actions = [];
     const declared = config?.listActions || ['edit', 'delete', 'history'];
+
+    if (declared.includes('view')) {
+      actions.push({
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'info',
+        onClick: (row) => {
+          setViewingRecord(row);
+          viewModal.show();
+        },
+      });
+    }
 
     if (declared.includes('edit')) {
       actions.push({
@@ -298,7 +346,7 @@ export function useCrudTab(config, api, options = {}) {
     }
 
     return actions;
-  }, [config?.listActions, tabCan, effectiveParentCanEdit, editModal, recordActions]);
+  }, [config?.listActions, tabCan, effectiveParentCanEdit, viewModal, editModal, recordActions]);
 
   // 9. Declarative Header Action Flags
   const canCreate = Boolean(tabCan?.create && effectiveParentCanEdit);
@@ -338,10 +386,13 @@ export function useCrudTab(config, api, options = {}) {
     subTableState,
     createModal,
     editModal,
+    viewModal,
     bulkUploadModal,
     bulkHistoryModal,
     selectedRecord,
     setSelectedRecord,
+    viewingRecord,
+    setViewingRecord,
     submitting,
     recordActions,
     handleCreate,

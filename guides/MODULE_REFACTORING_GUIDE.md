@@ -144,14 +144,14 @@ All refactored code must import core elements exclusively from `@/core`:
 
 | Category | Primary Exports from `@/core` |
 |---|---|
-| **CRUD Engines** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudModal`, `CrudFormModal`, `CrudFormCard`, `CrudRedirectOverlay`, `FormFieldRenderer` |
-| **Report Hub Engine** | `ReportHubPage`, `ReportHub`, `createReportApi`, `buildReportQuery`, `defineReportConfig` |
+| **CRUD Engines** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudDetailModal`, `WorkflowActionModal`, `CrudModal`, `CrudForm`, `CrudFormModal`, `CrudFormCard`, `CrudRedirectOverlay`, `FormFieldRenderer`, `FormSection` |
+| **Report Hub Engine** | `ReportHubPage`, `ReportHub`, `ReportExplorerFrame`, `createReportApi`, `buildReportQuery`, `defineReportConfig` |
 | **Sub-Tables & Tabs** | `CrudSubTable`, `useSubTableState`, `CrudTabs`, `useTabNavigation`, `CrudTabTable`, `useCrudTab`, `defineTabConfig` |
 | **Bulk Operations** | `BulkUploadModal`, `BulkJobHistoryModal`, `BulkSubmitModal`, `BulkActionsDropdown`, `createBulkApi`, `BULK_FORMATS` |
-| **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
+| **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFSearchableCheckboxList`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
 | **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter`, `useLastWorkingDay` |
-| **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `TableSearch`, `TableView`, `EmployeeCell`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `RecordHistoryModal`, `HistoryViewModal`, `RichActionDropdown`, `ModelHistoryButton`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton`, `UniversalSearchableDropdown`, `guideAnchor` |
-| **Utilities & Toast** | `http`, `erpHttp`, `createHttpClient`, `createCrudApi`, `normalizeParams`, `normalizeCompanies`, `normalizePaginatedResponse`, `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay`, `resolvePropertyPath` |
+| **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `TableSearch`, `TableView`, `EmployeeCell`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `RecordHistoryModal`, `HistoryViewModal`, `RichActionDropdown`, `ModelHistoryButton`, `VoucherLink`, `VoucherStatusBadge`, `voucherHref`, `KpiStrip`, `AnalyticsDrawerStrip`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton`, `UniversalSearchableDropdown`, `guideAnchor` |
+| **Utilities & Toast** | `http`, `erpHttp`, `createHttpClient`, `createCrudApi`, `normalizeParams`, `normalizeCompanies`, `normalizePaginatedResponse`, `showToast`, `applyServerErrors`, `handleFormError`, `extractErrorMessage`, `readEventValue`, `erpMoney`, `addMoney`, `subMoney`, `mulMoney`, `divMoney`, `roundMoney`, `percentOf`, `sumMoney`, `computeLineTotal`, `computeDocumentTotals`, `isBalanced`, `todayDhaka`, `shiftDate`, `inclusiveDayCount`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay`, `resolvePropertyPath` |
 | **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS`, `FEATURE_KEYS`, `FEATURES`, `defineModuleConfig` |
 
 ### 3.3 Global Filter & Dropdown Registry (`src/core/config/dropdownRegistry.js`)

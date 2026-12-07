@@ -13,12 +13,17 @@ import CrudRedirectOverlay from './CrudRedirectOverlay';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
+import BulkSubmitModal from '@/components/bulk/BulkSubmitModal';
 import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { FEATURES_REGISTRY } from '@/config/featuresRegistry';
 import { useModal, useFeaturePermissions, ModuleActionModals } from '../../hooks';
-import { showToast, applyServerErrors } from '../../utils';
+import { showToast } from '../../utils';
+import { handleFormError } from '../../utils/handleFormError';
 import CrudFormModal from '../form/CrudFormModal';
+import CrudDetailModal from '../details/CrudDetailModal';
+import KpiStrip from '../ui/KpiStrip';
+import AnalyticsDrawerStrip from '../ui/AnalyticsDrawerStrip';
 
 /**
  * Universal CrudListPage Component
@@ -37,6 +42,7 @@ export default function CrudListPage({
   crud,
   columns = [],
   actions: propActions,
+  extraRowActions = null,
   isNavigation: propIsNavigation,
   onRowClick: propOnRowClick,
   onView: propOnView,
@@ -47,15 +53,20 @@ export default function CrudListPage({
   tableProps: propTableProps,
   extraFilters = null,
   formConfig,
+  detailConfig,
   CreateModal,
   EditModal,
   createModalProps,
   editModalProps,
   canCreate: propCanCreate,
   createLabel: propCreateLabel,
+  createOptions = null,
   onCreateClick: propOnCreateClick,
   canExport: propCanExport,
+  reportExport = null,
   bulkUpload,
+  bulkSubmit = null,
+  statsStrip = null,
   onCreateSubmit,
   onEditSubmit,
   title,
@@ -94,12 +105,23 @@ export default function CrudListPage({
   );
   const can = crud?.can || contextCan;
 
-  const actions = propActions || config.listActions || ['view', 'edit', 'history', 'delete'];
+  const baseActions = propActions || config.listActions || ['view', 'edit', 'history', 'delete'];
+  const actions = useMemo(() => {
+    if (!extraRowActions) return baseActions;
+    if (typeof extraRowActions === 'function') return extraRowActions(baseActions);
+    if (Array.isArray(extraRowActions) && extraRowActions.length > 0) {
+      return [...baseActions, ...extraRowActions];
+    }
+    return baseActions;
+  }, [baseActions, extraRowActions]);
 
   const createModal = useModal();
   const editModal = useModal();
+  const viewModal = useModal();
   const bulkUploadModal = useModal();
   const bulkHistoryModal = useModal();
+  const bulkSubmitModal = useModal();
+  const [viewingRecord, setViewingRecord] = useState(null);
 
   // Resolve HRM vs ERP service base URL for bulk operations
   const defaultBaseUrl = useMemo(() => {
@@ -258,12 +280,7 @@ export default function CrudListPage({
         setSubmitting(false);
       }
     } catch (err) {
-      const mapped = formArg && typeof formArg.setError === 'function'
-        ? applyServerErrors(err, formArg.setError)
-        : false;
-      if (!mapped) {
-        showToast(extractErrorMessage(err, 'Failed to create record.'), 'danger');
-      }
+      handleFormError(err, formArg, 'Failed to create record.');
       setSubmitting(false);
     }
   };
@@ -307,12 +324,7 @@ export default function CrudListPage({
       }
       crud.refetch();
     } catch (err) {
-      const mapped = formArg && typeof formArg.setError === 'function'
-        ? applyServerErrors(err, formArg.setError)
-        : false;
-      if (!mapped) {
-        showToast(extractErrorMessage(err, 'Failed to update record.'), 'danger');
-      }
+      handleFormError(err, formArg, 'Failed to update record.');
     } finally {
       setSubmitting(false);
     }
@@ -321,16 +333,32 @@ export default function CrudListPage({
   // Bind onEdit to editModal when EditModal component or formConfig is present
   const hasEditModal = Boolean(EditModal || formConfig || config?.formConfig);
   const hasCreateModal = Boolean(CreateModal || formConfig || config?.formConfig);
+  const resolvedDetailConfig = detailConfig || config?.detailConfig || null;
+  const hasQuickViewModal = Boolean(!hasDetailsPage && resolvedDetailConfig);
+  const hasCreateOptions = Array.isArray(createOptions) && createOptions.length > 0;
   const allowsCreateHeaderAction = config.headerActions
     ? config.headerActions.includes('create')
     : true;
 
   const effectiveCanCreate = propCanCreate !== undefined
     ? propCanCreate
-    : Boolean(can.create && (hasCreateModal || Boolean(propOnCreateClick)) && allowsCreateHeaderAction);
+    : Boolean(can.create && (hasCreateModal || hasCreateOptions || Boolean(propOnCreateClick)) && allowsCreateHeaderAction);
 
   const effectiveOnCreateClick = propOnCreateClick || (hasCreateModal ? createModal.show : undefined);
   const effectiveCreateLabel = propCreateLabel || config.createLabel;
+
+  const bulkSubmitIds = bulkSubmit?.ids || bulkSubmit?.selectedIds || [];
+  const canBulkSubmitAction = Boolean(
+    bulkSubmit &&
+      resolvedBulkApi &&
+      (bulkSubmit.canSubmit !== undefined
+        ? bulkSubmit.canSubmit
+        : can?.bulkSubmit || can?.bulk_submit || can?.['bulk-submit'] || can?.submit)
+  );
+  const effectiveBulkDisabled =
+    bulkUpload?.disabled !== undefined
+      ? Boolean(bulkUpload.disabled)
+      : config?.requireCompany !== false && !crud.company;
 
 
   // Details navigation handler with redirect overlay feedback
@@ -385,10 +413,22 @@ export default function CrudListPage({
     [hasDetailsPage, config.modelName, propOnView, crud, getRecordId]
   );
 
+  const handleQuickView = useCallback(
+    (row) => {
+      setViewingRecord(row);
+      viewModal.show();
+    },
+    [viewModal]
+  );
+
   const tableProps = {
     ...crud.tableProps,
     ...(!hasDetailsPage ? { getRowUrl: undefined, getRowHref: undefined } : {}),
-    ...(hasDetailsPage || propOnView ? { onView: handleViewAction } : {}),
+    ...(hasDetailsPage || propOnView
+      ? { onView: handleViewAction }
+      : hasQuickViewModal
+      ? { onView: handleQuickView }
+      : {}),
     ...(propOnClone ? { onClone: propOnClone } : {}),
     ...(propOnDelete ? { onDelete: propOnDelete } : {}),
     ...(propOnHistory ? { onHistory: propOnHistory } : {}),
@@ -420,6 +460,7 @@ export default function CrudListPage({
         <div className="crud-mobile-sticky-controls">
           <CrudFilterPanel
             {...crud.filterProps}
+            onResetFilters={crud.handleResetFilters}
             extraFilters={extraFilters || crud.filterProps?.extraFilters}
             totalFilterCount={crud.totalFilterCount}
             guideId={resolvedGuideId ? `${resolvedGuideId}.filters` : undefined}
@@ -444,17 +485,21 @@ export default function CrudListPage({
                 canCreate={effectiveCanCreate}
                 onCreateClick={effectiveOnCreateClick}
                 createLabel={effectiveCreateLabel}
+                createOptions={createOptions}
                 canAuditViewModel={hasModelHistory && can.auditViewModel}
                 onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
                 canExport={effectiveCanExport}
                 onExport={crud.handleExport}
                 exportFormat={crud.exportFormat}
                 exportCan={can}
+                reportExport={reportExport}
                 canBulkUpload={effectiveCanBulkUpload}
                 onBulkUpload={bulkUploadModal.show}
                 onBulkHistory={bulkHistoryModal.show}
+                onBulkSubmit={canBulkSubmitAction ? bulkSubmitModal.show : null}
+                selectedCount={bulkSubmitIds.length}
                 bulkCan={can}
-                bulkDisabled={!crud.company}
+                bulkDisabled={effectiveBulkDisabled}
                 bulkExtraItems={bulkUpload?.extraItems}
                 bulkLabel={bulkUpload?.label}
                 bulkVariant={bulkUpload?.variant}
@@ -470,6 +515,45 @@ export default function CrudListPage({
           </Row>
         </div>
 
+        {/* Declarative KPI / Analytics Stats Strip above Table */}
+        {statsStrip && (() => {
+          const resolvedStrip = typeof statsStrip === 'function' ? statsStrip({ crud, can }) : statsStrip;
+          if (!resolvedStrip) return null;
+          if (React.isValidElement(resolvedStrip)) {
+            return <div className="crud-stats-strip mb-2">{resolvedStrip}</div>;
+          }
+          if (Array.isArray(resolvedStrip)) {
+            return (
+              <div className="crud-stats-strip mb-2">
+                <KpiStrip items={resolvedStrip} />
+              </div>
+            );
+          }
+          if (typeof resolvedStrip === 'object') {
+            if (resolvedStrip.collapsible) {
+              return (
+                <div className="crud-stats-strip mb-2">
+                  <AnalyticsDrawerStrip
+                    items={resolvedStrip.items || []}
+                    minWidth={resolvedStrip.minWidth}
+                    defaultOpen={resolvedStrip.defaultOpen}
+                    label={resolvedStrip.label || 'Analytics'}
+                    loading={Boolean(resolvedStrip.loading)}
+                  >
+                    {resolvedStrip.children}
+                  </AnalyticsDrawerStrip>
+                </div>
+              );
+            }
+            return (
+              <div className="crud-stats-strip mb-2">
+                <KpiStrip items={resolvedStrip.items || []} minWidth={resolvedStrip.minWidth} />
+              </div>
+            );
+          }
+          return null;
+        })()}
+
         {/* Optional Top Content above Table (e.g. Analytics Summary Cards, Metric Strips) */}
         {beforeTable && <div className="crud-before-table">{beforeTable}</div>}
 
@@ -478,7 +562,7 @@ export default function CrudListPage({
           const effectiveIsNavigation = propIsNavigation !== undefined ? propIsNavigation : hasDetailsPage;
           const effectiveOnRowClick = hasDetailsPage
             ? handleViewNavigation
-            : (propOnRowClick !== undefined ? propOnRowClick : null);
+            : (propOnRowClick !== undefined ? propOnRowClick : (hasQuickViewModal ? handleQuickView : null));
 
           return (
             <Row className="g-0 crud-table-row">
@@ -564,6 +648,53 @@ export default function CrudListPage({
         />
       ) : null}
 
+
+      {/* Quick-View Detail Modal (Arch B: declarative detailConfig) */}
+      {hasQuickViewModal && (
+        <CrudDetailModal
+          show={viewModal.open}
+          onHide={() => {
+            viewModal.hide();
+            setViewingRecord(null);
+          }}
+          record={viewingRecord}
+          detailConfig={resolvedDetailConfig}
+          config={config}
+          can={can}
+          onEdit={
+            hasEditModal && can?.update
+              ? (rec) => {
+                  setEditingRecord(rec);
+                  editModal.show();
+                }
+              : undefined
+          }
+          onHistory={
+            crud.recordActions?.openHistory
+              ? (rec) => crud.recordActions.openHistory(rec)
+              : undefined
+          }
+          guideId={resolvedGuideId ? `${resolvedGuideId}.detail` : undefined}
+        />
+      )}
+
+      {/* Global Bulk Submit Modal (Draft Documents) */}
+      {canBulkSubmitAction && (
+        <BulkSubmitModal
+          show={bulkSubmitModal.open}
+          onHide={bulkSubmitModal.hide}
+          api={resolvedBulkApi}
+          company={crud.company}
+          spec={bulkSubmit.spec}
+          ids={bulkSubmitIds}
+          documentLabel={bulkSubmit.documentLabel || config?.modelName?.toLowerCase() || 'document'}
+          title={bulkSubmit.title || `Bulk Submit ${config?.modelName || 'Document'}s`}
+          onCompleted={(job) => {
+            crud.refetch();
+            bulkSubmit.onCompleted?.(job);
+          }}
+        />
+      )}
 
       {/* Global Record History & Model History Modals */}
       <ModuleActionModals recordActions={crud.recordActions} />

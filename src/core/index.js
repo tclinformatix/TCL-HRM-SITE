@@ -59,6 +59,7 @@ export * from './constants';
 export { defineModuleConfig, defineTabConfig, defineReportConfig, FEATURE_KEYS, FEATURES } from '@/config/featuresRegistry';
 
 // 8. Shared UI Primitives
+export * from './components/ui';
 export { default as PageTitle } from '@/components/ui/PageTitle';
 export { default as BackButton } from '@/components/ui/BackButton';
 export { default as CardTabs } from '@/components/ui/CardTabs';

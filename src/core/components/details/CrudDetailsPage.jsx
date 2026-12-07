@@ -83,6 +83,8 @@ export default function CrudDetailsPage({
   headerExtra,
   headerChildren,
   renderHeader,
+  currentUserId,
+  canByFeature,
   queryOptions,
   guideId: propGuideId,
   children,
@@ -102,10 +104,12 @@ export default function CrudDetailsPage({
     reload,
     onSignatorySuccess: handleSignatorySuccess,
     editModal,
+    openEdit,
     submitting,
     setSubmitting,
     recordActions,
     handlers,
+    openDocumentPdf,
     title,
     subtitle,
     status: resolvedStatus,
@@ -260,6 +264,21 @@ export default function CrudDetailsPage({
   }, [propTabs, dConfig.tabs, config?.detailsTabs, record, can, config]);
 
 
+  const slotContext = useMemo(
+    () => ({
+      id,
+      record,
+      can,
+      reload,
+      isBusy: submitting,
+      editModal,
+      openEdit,
+      handlers,
+      openDocumentPdf,
+    }),
+    [id, record, can, reload, submitting, editModal, openEdit, handlers, openDocumentPdf]
+  );
+
   return (
     <DetailsStateGuard
       config={config}
@@ -280,12 +299,17 @@ export default function CrudDetailsPage({
           actions: resolvedActions,
           record,
           can,
+          canByFeature,
+          currentUserId,
           handlers,
           config,
           api,
           isHrm: config?.isHrm,
           onSignatorySuccess: handleSignatorySuccess,
           reload,
+          editModal,
+          openEdit,
+          openDocumentPdf,
           guideKey: resolvedGuideId,
           guideId: resolvedGuideId,
         })
@@ -299,6 +323,8 @@ export default function CrudDetailsPage({
           actions={resolvedActions}
           record={record}
           can={can}
+          canByFeature={canByFeature}
+          currentUserId={currentUserId}
           handlers={handlers}
           config={config}
           api={api}
@@ -308,7 +334,7 @@ export default function CrudDetailsPage({
           guideId={resolvedGuideId ? `${resolvedGuideId}.header` : undefined}
         >
           {typeof (headerExtra || headerChildren) === 'function'
-            ? (headerExtra || headerChildren)({ record, can, reload, isBusy: submitting })
+            ? (headerExtra || headerChildren)(slotContext)
             : (headerExtra || headerChildren)}
         </DetailsHeader>
       )}
@@ -349,7 +375,7 @@ export default function CrudDetailsPage({
 
       {/* Slot: Before Sections */}
       {typeof beforeSections === 'function'
-        ? beforeSections({ record, can, reload, isBusy: submitting })
+        ? beforeSections(slotContext)
         : beforeSections}
 
       {/* Declarative Details Sections Grid */}
@@ -363,7 +389,7 @@ export default function CrudDetailsPage({
 
       {/* Slot: After Sections */}
       {typeof afterSections === 'function'
-        ? afterSections({ record, can, reload, isBusy: submitting })
+        ? afterSections(slotContext)
         : afterSections}
 
       {/* Declarative Tabs Hub Engine */}
@@ -384,7 +410,7 @@ export default function CrudDetailsPage({
 
       {/* Slot: Children (e.g. Domain-Specific Custom Cards or Nested Tables) */}
       {typeof children === 'function'
-        ? children({ record, can, reload, isBusy: submitting, editModal })
+        ? children(slotContext)
         : children}
 
       {/* Edit Modal: Explicit component or auto-generated from formConfig */}
@@ -416,7 +442,7 @@ export default function CrudDetailsPage({
 
       {/* Slot: Extra Domain Modals */}
       {typeof extraModals === 'function'
-        ? extraModals({ record, can, reload, id })
+        ? extraModals(slotContext)
         : extraModals}
 
       {/* Global Record History & Action Modals */}

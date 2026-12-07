@@ -23,6 +23,8 @@ export default function RHFNumberInput({
   max,
   step = 'any',
   className = '',
+  onChange: customOnChange,
+  onValueChange,
   ...rest
 }) {
   const formContext = useFormContext();
@@ -62,12 +64,19 @@ export default function RHFNumberInput({
                 placeholder={placeholder}
                 disabled={disabled}
                 isInvalid={isInvalid}
+                {...rest}
                 onWheel={(e) => e.target.blur()} // Guard against mouse-wheel number changing
                 onChange={(e) => {
                   const val = e.target.value;
-                  field.onChange(val === '' ? '' : Number(val));
+                  const parsed = val === '' ? '' : Number(val);
+                  field.onChange(parsed);
+                  if (typeof onValueChange === 'function') {
+                    onValueChange(parsed, e);
+                  }
+                  if (typeof customOnChange === 'function') {
+                    customOnChange(parsed, e);
+                  }
                 }}
-                {...rest}
               />
 
               {suffixText && <InputGroup.Text>{suffixText}</InputGroup.Text>}

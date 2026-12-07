@@ -7,6 +7,7 @@ import AppButton from '@/components/ui/AppButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import WorkflowActionModal from './WorkflowActionModal';
 import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
 import GuideButton from '@/guidance/components/GuideButton';
 import { guideAnchor, subAnchor } from '@/guidance/anchor';
@@ -64,11 +65,14 @@ export default function DetailsHeader({
   showSignatory = true,
   onSignatorySuccess,
   api,
+  currentUserId,
+  canByFeature,
   guideKey,
   guideId,
   children,
 }) {
   const [pendingConfirm, setPendingConfirm] = useState(null);
+  const [pendingWorkflow, setPendingWorkflow] = useState(null);
   const [confirmSubmitting, setConfirmSubmitting] = useState(false);
   const [showSignatoryModal, setShowSignatoryModal] = useState(false);
   const [childModalOpen, setChildModalOpen] = useState(false);
@@ -130,11 +134,23 @@ export default function DetailsHeader({
   }, [actions]);
 
   const { primaryActions, dropdownActions } = useMemo(() => {
-    return partitionActions(filteredActions, { record, can, handlers });
-  }, [filteredActions, record, can, handlers]);
+    return partitionActions(filteredActions, {
+      record,
+      can,
+      canByFeature,
+      handlers,
+      currentUserId,
+    });
+  }, [filteredActions, record, can, canByFeature, handlers, currentUserId]);
 
   const handleActionClick = (act) => {
-    if (act?.confirm) {
+    if (act?.disabled) return;
+    const hasPromptFields = Array.isArray(act?.promptFields) && act.promptFields.length > 0;
+    const needsWorkflowModal = hasPromptFields || (Boolean(act?.requiresReason) && act?.confirm !== false);
+
+    if (needsWorkflowModal) {
+      setPendingWorkflow(act);
+    } else if (act?.confirm) {
       setPendingConfirm(act);
     } else if (typeof act?.handler === 'function') {
       act.handler();
@@ -163,6 +179,28 @@ export default function DetailsHeader({
     }
   };
 
+  const handleWorkflowSubmit = async (values, form) => {
+    if (!pendingWorkflow) return;
+    const actionToRun = pendingWorkflow;
+    if (typeof actionToRun.handler !== 'function') {
+      setPendingWorkflow(null);
+      return;
+    }
+
+    try {
+      setConfirmSubmitting(true);
+      const res = actionToRun.handler(values, form);
+      if (res && typeof res.then === 'function') {
+        await res;
+      }
+      setPendingWorkflow(null);
+    } catch {
+      // Errors handled by handler / WorkflowActionModal
+    } finally {
+      setConfirmSubmitting(false);
+    }
+  };
+
   const richActionItems = useMemo(() => {
     return dropdownActions.map((act) => {
       const cleanVariant = (act.variant || 'secondary').replace(/^(outline|soft)-/, '');
@@ -171,7 +209,8 @@ export default function DetailsHeader({
         icon: act.icon,
         iconVariant: cleanVariant || 'secondary',
         onClick: () => handleActionClick(act),
-        disabled: isBusy,
+        disabled: isBusy || Boolean(act.disabled),
+        title: act.tooltip || act.disabledReason || undefined,
       };
     });
   }, [dropdownActions, isBusy]);
@@ -234,7 +273,8 @@ export default function DetailsHeader({
                 key={act.key}
                 variant={act.variant || 'primary'}
                 onClick={() => handleActionClick(act)}
-                disabled={isBusy}
+                disabled={isBusy || Boolean(act.disabled)}
+                title={act.tooltip || act.disabledReason || undefined}
                 icon={act.icon}
               >
                 {act.label}
@@ -270,7 +310,8 @@ export default function DetailsHeader({
                 }
                 size="sm"
                 onClick={() => handleActionClick(dropdownActions[0])}
-                disabled={isBusy}
+                disabled={isBusy || Boolean(dropdownActions[0].disabled)}
+                title={dropdownActions[0].tooltip || dropdownActions[0].disabledReason || undefined}
                 icon={dropdownActions[0].icon}
                 className="d-inline-flex align-items-center text-nowrap gap-1"
               >
@@ -334,6 +375,64 @@ export default function DetailsHeader({
             />
           </Modal.Body>
         </Modal>
+      )}
+
+      {/* Declarative Workflow Modal for Actions Requiring a Reason or Prompt Fields */}
+      {pendingWorkflow && (
+        <WorkflowActionModal
+          show={Boolean(pendingWorkflow)}
+          onHide={() => {
+            if (!isBusy) {
+              setPendingWorkflow(null);
+            }
+          }}
+          onSubmit={handleWorkflowSubmit}
+          submitting={isBusy}
+          title={
+            (typeof pendingWorkflow.confirm === 'object' && pendingWorkflow.confirm.title) ||
+            pendingWorkflow.modalTitle ||
+            pendingWorkflow.label
+          }
+          message={
+            (typeof pendingWorkflow.confirm === 'object' && pendingWorkflow.confirm.message) ||
+            pendingWorkflow.modalMessage ||
+            `Please confirm and provide details to ${pendingWorkflow.label?.toLowerCase() || 'perform this action'}.`
+          }
+          itemName={typeof title === 'string' ? title : ''}
+          submitLabel={
+            (typeof pendingWorkflow.confirm === 'object' &&
+              (pendingWorkflow.confirm.confirmLabel || pendingWorkflow.confirm.actionName)) ||
+            pendingWorkflow.submitLabel ||
+            pendingWorkflow.label
+          }
+          variant={
+            (typeof pendingWorkflow.confirm === 'object' && pendingWorkflow.confirm.variant) ||
+            pendingWorkflow.variant ||
+            'primary'
+          }
+          icon={
+            (typeof pendingWorkflow.confirm === 'object' && pendingWorkflow.confirm.icon) ||
+            pendingWorkflow.icon ||
+            'solar:shield-warning-broken'
+          }
+          irreversible={
+            typeof pendingWorkflow.confirm === 'object' && pendingWorkflow.confirm.irreversible !== undefined
+              ? pendingWorkflow.confirm.irreversible
+              : Boolean(pendingWorkflow.irreversible)
+          }
+          requiresReason={Boolean(pendingWorkflow.requiresReason)}
+          reasonField={pendingWorkflow.reasonField || 'reason'}
+          reasonLabel={pendingWorkflow.reasonLabel || 'Reason'}
+          reasonPlaceholder={pendingWorkflow.reasonPlaceholder}
+          reasonRequired={pendingWorkflow.reasonRequired !== false}
+          minReasonLength={pendingWorkflow.minReasonLength || 1}
+          promptFields={pendingWorkflow.promptFields || []}
+          schema={pendingWorkflow.schema || null}
+          defaultValues={pendingWorkflow.defaultValues || null}
+          utilsApi={api?.getUtils}
+          record={record}
+          guideId={guideId ? `${guideId}.${pendingWorkflow.key}` : undefined}
+        />
       )}
 
       {/* Declarative Action Confirmation Modal for Mutating Actions */}

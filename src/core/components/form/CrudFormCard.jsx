@@ -36,9 +36,18 @@ export default function CrudFormCard({
   titleTrailing,
   formConfig,
   record = null,
+  isEdit,
   onSubmit,
   submitting = false,
   submitLabel,
+  onCancel,
+  cancelLabel,
+  actions,
+  form,
+  rowClassName,
+  guideId,
+  beforeFields,
+  afterFields,
   className = '',
   bodyClassName = 'p-3',
   children,
@@ -65,9 +74,18 @@ export default function CrudFormCard({
         <CrudForm
           formConfig={formConfig}
           record={record}
+          isEdit={isEdit}
           onSubmit={onSubmit}
           submitting={submitting}
           submitLabel={submitLabel}
+          onCancel={onCancel}
+          cancelLabel={cancelLabel}
+          actions={actions}
+          form={form}
+          rowClassName={rowClassName}
+          guideId={guideId}
+          beforeFields={beforeFields}
+          afterFields={afterFields}
         >
           {children}
         </CrudForm>

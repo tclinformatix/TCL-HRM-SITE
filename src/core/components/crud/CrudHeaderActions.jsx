@@ -2,6 +2,7 @@
 
 import React from 'react';
 import AppButton from '@/components/ui/AppButton';
+import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import ResetButton from '@/components/ui/buttons/ResetButton';
 import SlideActionDrawer from '@/components/ui/SlideActionDrawer';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
@@ -43,12 +44,14 @@ export default function CrudHeaderActions({
   canCreate = false,
   onCreateClick,
   createLabel,
+  createOptions = null,
   canAuditViewModel = false,
   onOpenHistory,
   canExport = false,
   onExport,
   exportFormat = null,
   exportCan = null,
+  reportExport = null,
   canBulkUpload = false,
   onBulkUpload = null,
   onBulkHistory = null,
@@ -73,9 +76,21 @@ export default function CrudHeaderActions({
 }) {
   const isResetDisabled = activeFilterCount === 0;
   const effectiveCreateLabel = createLabel || `Create ${config.modelName || 'Record'}`;
+  const visibleCreateOptions = Array.isArray(createOptions)
+    ? createOptions.filter((opt) => opt && opt.hidden !== true && opt.visible !== false)
+    : [];
+  const hasCreateOptions = visibleCreateOptions.length > 0;
+  const showCreate = Boolean(canCreate && (Boolean(onCreateClick) || hasCreateOptions));
   const showExport = Boolean(canExport && onExport);
+  const showReportExport = Boolean(
+    reportExport &&
+      (typeof reportExport === 'function' ||
+        typeof reportExport.onClick === 'function' ||
+        typeof reportExport.onPdf === 'function' ||
+        typeof reportExport.onExcel === 'function')
+  );
   const hasBulkExtras = Array.isArray(bulkExtraItems) && bulkExtraItems.some((item) => item?.visible !== false);
-  const showBulk = Boolean((canBulkUpload && onBulkUpload) || hasBulkExtras);
+  const showBulk = Boolean((canBulkUpload && onBulkUpload) || Boolean(onBulkSubmit) || hasBulkExtras);
 
   const bulkDropdownElement = showBulk ? (
     <BulkActionsDropdown
@@ -97,6 +112,7 @@ export default function CrudHeaderActions({
   const hasSecondaryActions = Boolean(
     canAuditViewModel ||
     showExport ||
+    showReportExport ||
     (bulkInDrawer && showBulk) ||
     secondaryActions ||
     extraActions ||
@@ -108,7 +124,7 @@ export default function CrudHeaderActions({
     (hasFilters && Boolean(onResetFilters)) ||
     hasSecondaryActions ||
     showBulk ||
-    (canCreate && Boolean(onCreateClick))
+    showCreate
   );
 
   if (!hasContent) return null;
@@ -129,6 +145,29 @@ export default function CrudHeaderActions({
           can={exportCan}
           exportFormat={exportFormat}
         />
+      )}
+      {showReportExport && (
+        typeof reportExport === 'function' || typeof reportExport?.onClick === 'function' ? (
+          <AppButton
+            size="sm"
+            variant={reportExport?.variant || 'soft-secondary'}
+            icon={reportExport?.icon || 'solar:file-download-broken'}
+            disabled={Boolean(reportExport?.disabled || reportExport?.loading)}
+            onClick={typeof reportExport === 'function' ? reportExport : reportExport.onClick}
+            pill
+          >
+            {reportExport?.label || 'Export Report'}
+          </AppButton>
+        ) : (
+          <ExportDropdown
+            onExport={(fmt) => (fmt === 'excel' ? reportExport.onExcel?.() : reportExport.onPdf?.())}
+            can={{
+              export: Boolean(reportExport?.onPdf),
+              excel_export: Boolean(reportExport?.onExcel),
+            }}
+            exportFormat={reportExport?.exportFormat || null}
+          />
+        )
       )}
       {bulkInDrawer && bulkDropdownElement}
       {secondaryActions}
@@ -170,19 +209,37 @@ export default function CrudHeaderActions({
       {/* 4. Global Bulk Operations Dropdown (Excel, CSV, JSON) */}
       {!bulkInDrawer && bulkDropdownElement}
 
-      {/* 5. Primary Essential Action: Create Button (Rightmost, Primary Pill) */}
-      {canCreate && Boolean(onCreateClick) && (
-        <AppButton
-          {...subAnchor(guideId, 'create')}
-          pill
-          variant="primary"
-          size="sm"
-          onClick={onCreateClick}
-          icon="solar:add-circle-broken"
-        >
-          <span className="d-inline d-sm-none">Create</span>
-          <span className="d-none d-sm-inline">{effectiveCreateLabel}</span>
-        </AppButton>
+      {/* 5. Primary Essential Action: Create Button or Multi-Option Create Menu (Rightmost, Primary Pill) */}
+      {showCreate && (
+        hasCreateOptions ? (
+          <span className="d-inline-flex" {...subAnchor(guideId, 'create')}>
+            <RichActionDropdown
+              label={effectiveCreateLabel}
+              icon="solar:add-circle-broken"
+              variant="primary"
+              size="sm"
+              items={visibleCreateOptions.map((opt) => ({
+                label: opt.label,
+                icon: opt.icon || 'solar:add-circle-broken',
+                iconVariant: (opt.variant || 'primary').replace(/^(outline|soft)-/, ''),
+                onClick: opt.onClick,
+                disabled: Boolean(opt.disabled),
+              }))}
+            />
+          </span>
+        ) : (
+          <AppButton
+            {...subAnchor(guideId, 'create')}
+            pill
+            variant="primary"
+            size="sm"
+            onClick={onCreateClick}
+            icon="solar:add-circle-broken"
+          >
+            <span className="d-inline d-sm-none">Create</span>
+            <span className="d-none d-sm-inline">{effectiveCreateLabel}</span>
+          </AppButton>
+        )
       )}
     </div>
   );

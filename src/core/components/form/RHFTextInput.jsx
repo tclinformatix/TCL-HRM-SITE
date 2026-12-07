@@ -21,6 +21,8 @@ export default function RHFTextInput({
   suffixText,
   className = '',
   type = 'text',
+  onChange: customOnChange,
+  onValueChange,
   ...rest
 }) {
   const formContext = useFormContext();
@@ -58,6 +60,15 @@ export default function RHFTextInput({
                 disabled={disabled}
                 isInvalid={isInvalid}
                 {...rest}
+                onChange={(e) => {
+                  field.onChange(e);
+                  if (typeof onValueChange === 'function') {
+                    onValueChange(e.target.value, e);
+                  }
+                  if (typeof customOnChange === 'function') {
+                    customOnChange(e);
+                  }
+                }}
               />
 
               {suffixText && <InputGroup.Text>{suffixText}</InputGroup.Text>}

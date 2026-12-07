@@ -41,6 +41,7 @@ export default function CrudFilterPanel({
   companyOptions = EMPTY_ARRAY,
   filterValues = EMPTY_OBJECT,
   onFilterChange,
+  onResetFilters,
   utilsApi,
   totalFilterCount,
   extraFilters = null,
@@ -455,14 +456,17 @@ export default function CrudFilterPanel({
                   className="btn btn-sm btn-link text-danger p-0 text-decoration-none"
                   onClick={() => {
                     setFilterLabels({});
+                    if (typeof onResetFilters === 'function') {
+                      onResetFilters();
+                      return;
+                    }
                     filterKeys.forEach((typeKey) => {
                       const itemConfig = getDropdownConfig(typeKey) || {};
                       const queryKey = itemConfig.queryParamKey || typeKey;
-                      onFilterChange?.(queryKey, '');
+                      if (filterValues[queryKey]) {
+                        onFilterChange?.(queryKey, '');
+                      }
                     });
-                    if (isCompanyFilterVisible && company) {
-                      onCompanyChange?.('');
-                    }
                   }}
                 >
                   Clear all

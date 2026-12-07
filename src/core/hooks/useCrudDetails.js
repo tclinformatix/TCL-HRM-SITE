@@ -6,7 +6,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from './useModalView';
 import { useRecordActions } from './useRecordActions';
-import { showToast } from '../utils';
+import { showToast, downloadBlob, openPdfPreview } from '../utils';
+import { handleFormError } from '../utils/handleFormError';
 
 /**
  * Universal Hook for Declarative CRUD Details Pages.
@@ -177,6 +178,34 @@ export function useCrudDetails({
     [config?.queryKey, queryClient, reload, onSignatorySuccess, record, id]
   );
 
+  // 6c. Document PDF Preview / Download Helper
+  const openDocumentPdf = useCallback(
+    async (fetchOrBlob, { filename, title, download = false } = {}) => {
+      try {
+        const blob =
+          typeof fetchOrBlob === 'function' ? await fetchOrBlob(id, record) : await fetchOrBlob;
+        if (!blob) return;
+        const safeName =
+          filename ||
+          `${(config?.featureName || config?.modelName || 'document')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')}-${id || 'export'}.pdf`;
+        if (download) {
+          downloadBlob(blob, safeName);
+        } else {
+          await openPdfPreview(blob, {
+            title: title || `${config?.modelName || 'Document'} PDF`,
+            filename: safeName,
+          });
+        }
+      } catch (err) {
+        showToast(err?.message || 'Failed to generate PDF document.', 'danger');
+        throw err;
+      }
+    },
+    [id, record, config?.featureName, config?.modelName]
+  );
+
   // 7. Auto-Wired Handlers for Standard Details Actions
   const handlers = useMemo(() => {
     const autoHandlers = {
@@ -198,7 +227,40 @@ export function useCrudDetails({
       onSuccess: handleSignatorySuccess,
       reload,
       refetch: reload,
+      openDocumentPdf,
     };
+
+    // Auto-wire PDF export if API exposes exportPdf / downloadPdf / getPdf / pdf
+    const pdfApiFn = api?.exportPdf || api?.downloadPdf || api?.getPdf || api?.pdf;
+    if (typeof pdfApiFn === 'function') {
+      autoHandlers.export = async (opts = {}) => {
+        await openDocumentPdf(() => pdfApiFn(id, opts), {
+          title: opts?.title || `${config?.modelName || 'Document'} PDF`,
+          filename: opts?.filename,
+          download: Boolean(opts?.download),
+        });
+      };
+    }
+
+    // Auto-wire Excel export if API exposes exportExcel / downloadExcel
+    const excelApiFn = api?.exportExcel || api?.downloadExcel;
+    if (typeof excelApiFn === 'function') {
+      autoHandlers.excel_export = async (opts = {}) => {
+        try {
+          const blob = await excelApiFn(id, opts);
+          if (!blob) return;
+          const safeName =
+            opts?.filename ||
+            `${(config?.featureName || config?.modelName || 'document')
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')}-${id || 'export'}.xlsx`;
+          downloadBlob(blob, safeName);
+        } catch (err) {
+          showToast(err?.message || 'Failed to export Excel document.', 'danger');
+          throw err;
+        }
+      };
+    }
 
     // Auto-generate workflow mutation handlers if defined on API service
     const workflowActions = [
@@ -222,7 +284,7 @@ export function useCrudDetails({
 
     workflowActions.forEach((act) => {
       if (typeof api?.[act] === 'function') {
-        autoHandlers[act] = async (payload) => {
+        autoHandlers[act] = async (payload, formArg) => {
           try {
             const res = payload !== undefined ? await api[act](id, payload) : await api[act](id);
             const backendMsg =
@@ -239,7 +301,7 @@ export function useCrudDetails({
             await reload();
             return res;
           } catch (err) {
-            showToast(err.message || `Failed to ${act} record.`, 'danger');
+            handleFormError(err, formArg, `Failed to ${act} record.`);
             throw err;
           }
         };
@@ -258,9 +320,12 @@ export function useCrudDetails({
     id,
     api,
     config?.queryKey,
+    config?.featureName,
+    config?.modelName,
     queryClient,
     reload,
     handleSignatorySuccess,
+    openDocumentPdf,
     customHandlers,
   ]);
 
@@ -331,10 +396,12 @@ export function useCrudDetails({
     reload,
     onSignatorySuccess: handleSignatorySuccess,
     editModal,
+    openEdit: editModal.show,
     submitting,
     setSubmitting,
     recordActions,
     handlers,
+    openDocumentPdf,
     title: resolvedTitle,
     subtitle: resolvedSubtitle,
     status: resolvedStatus,

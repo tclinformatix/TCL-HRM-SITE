@@ -12,6 +12,8 @@ import { FEATURES_REGISTRY } from '@/config/featuresRegistry';
 import { HEADER_ACTIONS } from '../../constants';
 import { ModuleActionModals } from '../../hooks/useRecordActions';
 import CrudSubTable from '../table/CrudSubTable';
+import CrudFormModal from '../form/CrudFormModal';
+import CrudDetailModal from '../details/CrudDetailModal';
 import { useCrudTab } from '../../hooks/useCrudTab';
 
 /**
@@ -51,17 +53,25 @@ export default function CrudTabTable({
   columns,
   tableConfig,
   can: propCan,
+  formConfig,
+  detailConfig,
   CreateModal,
   EditModal,
+  createModalProps,
+  editModalProps,
   onCreateSubmit,
   onEditSubmit,
   bulkUpload,
+  selectable = false,
+  bulkActions,
+  showIndex = true,
   headerActions: propHeaderActions,
   rowActions: propRowActions,
   extraFilters,
   queryOptions,
   onMutationSuccess,
   colProps = { xl: 12 },
+  guideId,
 }) {
   const crudTab = useCrudTab(config, api, {
     parentRecord,
@@ -230,20 +240,23 @@ export default function CrudTabTable({
     return crudTab.rowActions;
   }, [crudTab.rowActions, propRowActions]);
 
-  // Submission proxies
-  const handleCreateSubmit = (payload) => {
+  // Submission proxies (forward `(payload, form)` to applyServerErrors / handleFormError)
+  const handleCreateSubmit = (payload, formArg) => {
     if (typeof onCreateSubmit === 'function') {
-      return onCreateSubmit(payload, crudTab);
+      return onCreateSubmit(payload, crudTab, formArg);
     }
-    return crudTab.handleCreate(payload);
+    return crudTab.handleCreate(payload, formArg);
   };
 
-  const handleEditSubmit = (payload) => {
+  const handleEditSubmit = (arg1, arg2) => {
     if (typeof onEditSubmit === 'function') {
-      return onEditSubmit(payload, crudTab);
+      return onEditSubmit(arg1, crudTab, arg2);
     }
-    return crudTab.handleEdit(payload);
+    return crudTab.handleEdit(arg1, arg2);
   };
+
+  const resolvedFormConfig = formConfig || config?.formConfig || null;
+  const resolvedDetailConfig = detailConfig || config?.detailConfig || null;
 
   return (
     <>
@@ -262,46 +275,112 @@ export default function CrudTabTable({
         pagination={true}
         defaultPageSize={crudTab.config.defaultPageSize}
         serverPagination={true}
+        selectable={selectable}
+        bulkActions={bulkActions}
+        showIndex={showIndex}
         headerActions={resolvedHeaderActions}
         rowActions={resolvedRowActions}
         emptyText={crudTab.config.emptyText}
         extraFilters={extraFilters}
         colProps={colProps}
+        guideId={guideId}
       />
 
-      {/* 1. Create Modal */}
-      {CreateModal && crudTab.canCreate && (
-        <CreateModal
-          show={crudTab.createModal.open}
-          onHide={crudTab.createModal.hide}
-          onSubmit={handleCreateSubmit}
-          parentRecord={parentRecord}
-          headerRecord={parentRecord}
-          preselectedCompany={crudTab.companyId}
-          initialHeader={crudTab.headerPk}
-          submitting={crudTab.submitting}
-          onSuccess={crudTab.refetch}
-          reload={crudTab.refetch}
-        />
+      {/* 1. Create Modal: Explicit component or auto-generated from formConfig */}
+      {crudTab.canCreate && (
+        CreateModal ? (
+          <CreateModal
+            show={crudTab.createModal.open}
+            onHide={crudTab.createModal.hide}
+            onSubmit={handleCreateSubmit}
+            parentRecord={parentRecord}
+            headerRecord={parentRecord}
+            preselectedCompany={crudTab.companyId}
+            initialHeader={crudTab.headerPk}
+            submitting={crudTab.submitting}
+            onSuccess={crudTab.refetch}
+            reload={crudTab.refetch}
+            {...(createModalProps || {})}
+          />
+        ) : resolvedFormConfig ? (
+          <CrudFormModal
+            show={crudTab.createModal.open}
+            onHide={crudTab.createModal.hide}
+            formConfig={resolvedFormConfig}
+            title={`Add ${config?.modelName || 'Record'}`}
+            onSubmit={handleCreateSubmit}
+            submitting={crudTab.submitting}
+            submitLabel={`Add ${config?.modelName || 'Record'}`}
+            guideId={guideId ? `${guideId}.create` : undefined}
+          />
+        ) : null
       )}
 
-      {/* 2. Edit Modal */}
-      {EditModal && crudTab.tabCan.update && (
-        <EditModal
-          show={crudTab.editModal.open}
+      {/* 2. Edit Modal: Explicit component or auto-generated from formConfig */}
+      {crudTab.tabCan.update && (
+        EditModal ? (
+          <EditModal
+            show={crudTab.editModal.open}
+            onHide={() => {
+              crudTab.editModal.hide();
+              crudTab.setSelectedRecord(null);
+            }}
+            onSubmit={handleEditSubmit}
+            record={crudTab.selectedRecord}
+            parentRecord={parentRecord}
+            headerRecord={parentRecord}
+            preselectedCompany={crudTab.companyId}
+            initialHeader={crudTab.headerPk}
+            submitting={crudTab.submitting}
+            onSuccess={crudTab.refetch}
+            reload={crudTab.refetch}
+            {...(editModalProps || {})}
+          />
+        ) : resolvedFormConfig ? (
+          <CrudFormModal
+            show={crudTab.editModal.open}
+            onHide={() => {
+              crudTab.editModal.hide();
+              crudTab.setSelectedRecord(null);
+            }}
+            formConfig={resolvedFormConfig}
+            record={crudTab.selectedRecord}
+            isEdit={true}
+            title={`Edit ${config?.modelName || 'Record'}`}
+            onSubmit={handleEditSubmit}
+            submitting={crudTab.submitting}
+            submitLabel="Save Changes"
+            guideId={guideId ? `${guideId}.edit` : undefined}
+          />
+        ) : null
+      )}
+
+      {/* 2b. Quick-View Detail Modal (when detailConfig is provided) */}
+      {resolvedDetailConfig && (
+        <CrudDetailModal
+          show={crudTab.viewModal.open}
           onHide={() => {
-            crudTab.editModal.hide();
-            crudTab.setSelectedRecord(null);
+            crudTab.viewModal.hide();
+            crudTab.setViewingRecord(null);
           }}
-          onSubmit={handleEditSubmit}
-          record={crudTab.selectedRecord}
-          parentRecord={parentRecord}
-          headerRecord={parentRecord}
-          preselectedCompany={crudTab.companyId}
-          initialHeader={crudTab.headerPk}
-          submitting={crudTab.submitting}
-          onSuccess={crudTab.refetch}
-          reload={crudTab.refetch}
+          record={crudTab.viewingRecord}
+          detailConfig={resolvedDetailConfig}
+          config={config}
+          can={crudTab.tabCan}
+          onEdit={
+            (EditModal || resolvedFormConfig) && crudTab.tabCan?.update && crudTab.effectiveParentCanEdit
+              ? (rec) => {
+                  crudTab.setSelectedRecord(rec);
+                  crudTab.editModal.show();
+                }
+              : undefined
+          }
+          onHistory={
+            crudTab.recordActions?.openHistory
+              ? (rec) => crudTab.recordActions.openHistory(rec)
+              : undefined
+          }
+          guideId={guideId ? `${guideId}.detail` : undefined}
         />
       )}
 

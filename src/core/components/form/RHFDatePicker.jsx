@@ -17,6 +17,8 @@ export default function RHFDatePicker({
   helperText,
   min,
   max,
+  minDate,
+  maxDate,
   className = '',
   onChange,
   onValueChange,
@@ -24,6 +26,8 @@ export default function RHFDatePicker({
 }) {
   const formContext = useFormContext();
   const effectiveControl = control || formContext?.control;
+  const resolvedMin = min ?? minDate;
+  const resolvedMax = max ?? maxDate;
 
   return (
     <Controller
@@ -57,8 +61,8 @@ export default function RHFDatePicker({
               disabled={disabled}
               isInvalid={isInvalid}
               required={required}
-              min={min}
-              max={max}
+              min={resolvedMin}
+              max={resolvedMax}
               {...rest}
             />
 

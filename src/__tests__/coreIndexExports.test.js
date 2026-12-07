@@ -20,6 +20,10 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.RHFTextInput).toBeDefined();
     expect(CoreExports.RHFNumberInput).toBeDefined();
     expect(CoreExports.RHFCompanyField).toBeDefined();
+    expect(CoreExports.FormSection).toBeDefined();
+    expect(CoreExports.RHFSearchableCheckboxList).toBeDefined();
+    expect(CoreExports.flattenFormFields).toBeDefined();
+    expect(CoreExports.buildInitialFormValues).toBeDefined();
   });
 
   it('exports all Core Hooks', () => {
@@ -34,6 +38,8 @@ describe('@/core Master Barrel Exports', () => {
 
   it('exports Details Architecture primitives', () => {
     expect(CoreExports.CrudDetailsPage).toBeDefined();
+    expect(CoreExports.CrudDetailModal).toBeDefined();
+    expect(CoreExports.WorkflowActionModal).toBeDefined();
     expect(CoreExports.DetailsHeader).toBeDefined();
     expect(CoreExports.DetailsCard).toBeDefined();
     expect(CoreExports.DetailsGrid).toBeDefined();
@@ -102,6 +108,23 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.downloadBlob).toBeDefined();
     expect(CoreExports.openPdfPreview).toBeDefined();
     expect(CoreExports.applyServerErrors).toBeDefined();
+    expect(CoreExports.handleFormError).toBeDefined();
+    expect(CoreExports.extractErrorMessage).toBeDefined();
+    expect(CoreExports.readEventValue).toBeDefined();
+    expect(CoreExports.erpMoney).toBeDefined();
+    expect(CoreExports.addMoney).toBeDefined();
+    expect(CoreExports.subMoney).toBeDefined();
+    expect(CoreExports.mulMoney).toBeDefined();
+    expect(CoreExports.divMoney).toBeDefined();
+    expect(CoreExports.roundMoney).toBeDefined();
+    expect(CoreExports.percentOf).toBeDefined();
+    expect(CoreExports.sumMoney).toBeDefined();
+    expect(CoreExports.computeLineTotal).toBeDefined();
+    expect(CoreExports.computeDocumentTotals).toBeDefined();
+    expect(CoreExports.isBalanced).toBeDefined();
+    expect(CoreExports.todayDhaka).toBeDefined();
+    expect(CoreExports.shiftDate).toBeDefined();
+    expect(CoreExports.inclusiveDayCount).toBeDefined();
     expect(CoreExports.showToast).toBeDefined();
     expect(CoreExports.zodResolver).toBeDefined();
     expect(CoreExports.createCrudApi).toBeDefined();
@@ -156,6 +179,11 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.ModelHistoryButton).toBeDefined();
     expect(CoreExports.IconifyIcon).toBeDefined();
     expect(CoreExports.DocumentDownloadButton).toBeDefined();
+    expect(CoreExports.VoucherLink).toBeDefined();
+    expect(CoreExports.VoucherStatusBadge).toBeDefined();
+    expect(CoreExports.voucherHref).toBeDefined();
+    expect(CoreExports.KpiStrip).toBeDefined();
+    expect(CoreExports.AnalyticsDrawerStrip).toBeDefined();
   });
 
   it('exports Enterprise Bulk Operations primitives (Excel, CSV, JSON)', () => {
@@ -176,6 +204,7 @@ describe('@/core Master Barrel Exports', () => {
   it('exports Report Hub Architecture primitives and factories (Archetype C)', () => {
     expect(CoreExports.ReportHubPage).toBeDefined();
     expect(CoreExports.ReportHub).toBeDefined();
+    expect(CoreExports.ReportExplorerFrame).toBeDefined();
     expect(CoreExports.createReportApi).toBeDefined();
     expect(CoreExports.buildReportQuery).toBeDefined();
     expect(CoreExports.defineReportConfig).toBeDefined();
