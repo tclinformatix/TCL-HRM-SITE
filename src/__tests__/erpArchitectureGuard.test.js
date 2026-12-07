@@ -32,7 +32,18 @@ const walkFiles = (dir, { includeTests = false } = {}, out = []) => {
  *   allowLegacy?: false,
  * }
  */
-export const VERIFIED_MODULES = [];
+export const VERIFIED_MODULES = [
+  // Phase 1.2 — Arch C: All 9 ERP Report Hubs & Explorers
+  { path: 'project-management/project-reports', arch: 'C' },
+  { path: 'project-management/project-financial-reports', arch: 'C' },
+  { path: 'requisition-management/requisition-reports', arch: 'C' },
+  { path: 'procurement-management/procurement-reports', arch: 'C' },
+  { path: 'sales-management/sales-reports', arch: 'C' },
+  { path: 'production-management/production-reports', arch: 'C' },
+  { path: 'accounting/accounting-reports', arch: 'C' },
+  { path: 'inventory-management/inventory-reports', arch: 'C' },
+  { path: 'planning-forecasting/analytics', arch: 'C' },
+];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
   A: /\b(CrudListPage|CrudDetailsPage|useCrudList|useCrudDetails)\b/,

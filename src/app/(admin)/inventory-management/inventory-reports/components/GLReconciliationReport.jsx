@@ -1,95 +1,105 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useState } from 'react'
-import { Row, Col, Alert } from 'react-bootstrap'
-import Link from 'next/link'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import FilterContainer from '@/components/ui/FilterContainer'
-import { showToast } from '@/utils/toast'
-import { glReconciliationApi } from '../../gl-reconciliation/utils/glReconciliationApi'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import ThreeWayBridge from '../../gl-reconciliation/components/ThreeWayBridge'
-import VarianceWaterfall from '../../gl-reconciliation/components/VarianceWaterfall'
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Row, Col, Alert } from 'react-bootstrap';
+import Link from 'next/link';
+import { IconifyIcon, ReportExplorerFrame, showToast } from '@/core';
+import { glReconciliationApi } from '../../gl-reconciliation/utils/glReconciliationApi';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import ThreeWayBridge from '../../gl-reconciliation/components/ThreeWayBridge';
+import VarianceWaterfall from '../../gl-reconciliation/components/VarianceWaterfall';
 
 /**
- * GLReconciliationReport — the read-only view of the reconciliation position inside
- * Inventory Reports.
- *
- * This used to be a two-box bridge showing a single difference and a red badge, with
- * nothing behind it. It now renders the same three-way tie-out and variance
- * decomposition as the reconciliation workspace, and points at that workspace for
- * anything that needs an action — reports read, they do not remediate.
+ * GLReconciliationReport — read-only view of the reconciliation position inside
+ * Inventory Reports, powered by ReportExplorerFrame + TanStack Query.
  */
 const GLReconciliationReport = ({ companyId, companyOptions, onCompanyChange }) => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(false)
-
-  const load = useCallback(async () => {
-    if (!companyId) {
-      setData(null)
-      return
-    }
-    setLoading(true)
-    try {
-      setData(await glReconciliationApi.preview(companyId))
-    } catch (e) {
-      showToast(e.message || 'Failed to load GL reconciliation.', 'danger')
-      setData(null)
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId])
+  const {
+    data = null,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['inventory-report-gl-recon', companyId],
+    queryFn: () => glReconciliationApi.preview(companyId),
+    enabled: Boolean(companyId),
+    staleTime: 30_000,
+  });
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (error) {
+      showToast(error.message || 'Failed to load GL reconciliation.', 'danger');
+    }
+  }, [error]);
 
   return (
     <div className="p-3">
-      <FilterContainer activeFilterCount={0} appliedFilters={[]} onRemoveFilter={() => {}}>
-        <Row className="g-2 align-items-end">
-          <Col xs={12} sm={6} md={4} className="d-flex">
-            <CompanyFilter
-              className="w-100"
-              options={companyOptions}
-              value={companyId}
-              onChange={(e) => onCompanyChange(e.target.value)}
-              placeholder="Select company…"
+      <ReportExplorerFrame
+        title="GL Reconciliation Explorer"
+        subtitle="Subledger against the general ledger, with variance decomposition"
+        icon="solar:wallet-money-broken"
+        onRefresh={companyId ? refetch : undefined}
+        refreshing={isFetching}
+        loading={Boolean(companyId) && isLoading && !data}
+        error={error}
+        onRetry={refetch}
+        empty={!companyId || (!isLoading && !data)}
+        emptyTitle={!companyId ? 'Select a company' : 'No reconciliation data'}
+        emptyMessage={
+          !companyId
+            ? 'Select a company to load GL reconciliation.'
+            : 'No reconciliation figures found for this company.'
+        }
+        headerActions={
+          <Link
+            href={`/inventory-management/gl-reconciliation?company=${companyId || ''}`}
+            className="btn btn-sm btn-soft-primary rounded-3 d-inline-flex align-items-center gap-1"
+          >
+            <IconifyIcon icon="solar:scale-broken" className="fs-15" />
+            <span>Open Reconciliation Workspace</span>
+          </Link>
+        }
+        filters={
+          <Row className="g-2 align-items-end">
+            <Col xs={12} sm={6} md={4} className="d-flex">
+              <CompanyFilter
+                className="w-100"
+                options={companyOptions}
+                value={companyId}
+                onChange={(e) => onCompanyChange(e.target.value)}
+                placeholder="Select company…"
+              />
+            </Col>
+          </Row>
+        }
+      >
+        {data && (
+          <div className="d-flex flex-column gap-3">
+            <ThreeWayBridge figures={data.figures} />
+            <VarianceWaterfall
+              buckets={data.buckets}
+              figures={data.figures}
+              companyId={companyId}
             />
-          </Col>
-          <Col xs={12} sm={6} md={4}>
-            <Link href={`/inventory-management/gl-reconciliation?company=${companyId || ''}`} className="btn btn-soft-primary rounded-3 w-100">
-              <IconifyIcon icon="solar:scale-broken" className="fs-16 me-1" />
-              Open the reconciliation workspace
-            </Link>
-          </Col>
-        </Row>
-      </FilterContainer>
-
-      {!companyId ? (
-        <div className="text-center py-5 text-muted">Select a company to load GL reconciliation.</div>
-      ) : loading && !data ? (
-        <div className="text-center py-5 text-muted">
-          <div className="spinner-border spinner-border-sm me-2" /> Rebuilding both sides…
-        </div>
-      ) : data ? (
-        <div className="d-flex flex-column gap-3">
-          <ThreeWayBridge figures={data.figures} />
-          <VarianceWaterfall buckets={data.buckets} figures={data.figures} companyId={companyId} />
-          <Alert variant="soft-secondary" className="border-0 fs-12 d-flex gap-2 mb-0">
-            <IconifyIcon icon="solar:info-square-bold" className="fs-16 flex-shrink-0 mt-1 text-primary" />
-            <span>
-              This is the live position. To sign a period off, or to raise the correcting documents for anything above, use the reconciliation
-              workspace — a reconciliation explains the gap and links to the documents that fix it, it never posts a balancing entry.
-            </span>
-          </Alert>
-        </div>
-      ) : (
-        <div className="text-center py-5 text-muted">No reconciliation data.</div>
-      )}
+            <Alert variant="soft-secondary" className="border-0 fs-12 d-flex gap-2 mb-0">
+              <IconifyIcon
+                icon="solar:info-square-bold"
+                className="fs-16 flex-shrink-0 mt-1 text-primary"
+              />
+              <span>
+                This is the live position. To sign a period off, or to raise the correcting
+                documents for anything above, use the reconciliation workspace — a reconciliation
+                explains the gap and links to the documents that fix it, it never posts a balancing
+                entry.
+              </span>
+            </Alert>
+          </div>
+        )}
+      </ReportExplorerFrame>
     </div>
-  )
-}
+  );
+};
 
-export default GLReconciliationReport
+export default GLReconciliationReport;
