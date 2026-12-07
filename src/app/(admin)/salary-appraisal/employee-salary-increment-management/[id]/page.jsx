@@ -82,7 +82,7 @@ export default function SalaryIncrementDetailsPage() {
     if (permissionsLoading || pageLoading) {
         return (
             <LoadingComponent
-                subName="Salary Appraisal"
+                subName="Promotion and Appraisal"
                 title="Salary Increment Details"
                 message="Loading salary increment details..."
             />

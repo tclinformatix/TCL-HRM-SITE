@@ -18,6 +18,7 @@ import formatDateText from '@/utils/formatDateText';
 
 import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
 import EditSalaryAppraisalModal from '../modals/EditSalaryAppraisalModal';
+import { actionTypeMeta, salaryDirectionMeta, workflowStatusVariant } from '../utils/actionTypes';
 
 const FEATURE_NAME = 'hr-salary-appraisal';
 
@@ -39,6 +40,7 @@ export default function HrSalaryAppraisalDetailsPage() {
         'create',
         'update',
         'delete',
+        'submit',
         'audit-view',
         'audit-view-model',
     ]);
@@ -76,7 +78,7 @@ export default function HrSalaryAppraisalDetailsPage() {
         setSubmittingEdit(true);
         try {
             await hrSalaryAppraisalApi.update(recordId, payload);
-            showToast('Salary appraisal updated successfully.', 'success');
+            showToast('Promotion / appraisal updated successfully.', 'success');
             editModal.hide();
             await fetchDetails();
         } catch (err) {
@@ -126,6 +128,10 @@ export default function HrSalaryAppraisalDetailsPage() {
     const emp = details.employee_details || {};
     const isIncrement = (details.appraisal_type || '').toLowerCase() === 'increment';
     const isDecrement = (details.appraisal_type || '').toLowerCase() === 'decrement';
+    const action = actionTypeMeta(details.action_type, details.action_type_display);
+    const salaryDirection = salaryDirectionMeta(details.appraisal_type, details.appraisal_type_display);
+    const salaryUnchanged = !isIncrement && !isDecrement;
+    const designationChanged = details.current_designation_details?.id !== details.final_designation_details?.id;
     const currentSalaryNum = Number(details.current_salary || 0);
     const finalSalaryNum = Number(details.final_salary || 0);
     const deltaAmount = Math.abs(finalSalaryNum - currentSalaryNum);
@@ -133,7 +139,7 @@ export default function HrSalaryAppraisalDetailsPage() {
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <PageTitle
-                title={`Salary Appraisal: ${emp.employee_full_name || emp.employee_id || '#' + details.id}`}
+                title={`${action.label}: ${emp.employee_full_name || emp.employee_id || '#' + details.id}`}
             />
 
             {/* Standard Details Page Header */}
@@ -141,21 +147,26 @@ export default function HrSalaryAppraisalDetailsPage() {
                 record={details}
                 can={can}
                 api={hrSalaryAppraisalApi}
-                modelName="Employee Salary Appraisal"
+                modelName="Employee Promotion and Appraisal"
                 title={`${emp.employee_full_name || 'Employee'} (${emp.employee_id || '—'})`}
-                customStatus={details.is_applied ? 'applied' : 'scheduled'}
+                customStatus={details.approval_status || details.workflow_status}
+                isHrm
+                enableWorkflow
+                onWorkflowSuccess={fetchDetails}
+                canSubmit={Boolean(can.submit && details.can_submit)}
+                signatoryStatus={details.approval_status || ''}
                 setIsEditing={editModal.show}
                 onDeleteSuccess={handleDeleteSuccess}
                 historyFetchData={() => hrSalaryAppraisalApi.getHistory(recordId)}
                 fallbackUrl="/salary-appraisal/hr-salary-appraisal"
                 canUpdate={canUpdate}
                 canDelete={canDelete}
-                actions={['history', 'edit', 'delete']}
+                actions={['submit', 'history', 'edit', 'delete']}
             />
 
             {/* Financial Highlights Stat Banner */}
             <Row className="g-3 mb-3">
-                <Col xl={3} lg={6} sm={6}>
+                <Col xl lg={4} sm={6}>
                     <Card className="h-100 border-0 shadow-sm bg-light">
                         <Card.Body className="p-3">
                             <span className="text-muted fs-12 fw-medium d-block mb-1">Current Base Salary</span>
@@ -171,27 +182,33 @@ export default function HrSalaryAppraisalDetailsPage() {
                     </Card>
                 </Col>
 
-                <Col xl={3} lg={6} sm={6}>
+                <Col xl lg={4} sm={6}>
                     <Card className="h-100 border-0 shadow-sm bg-light">
                         <Card.Body className="p-3">
-                            <span className="text-muted fs-12 fw-medium d-block mb-1">Appraisal Adjustment</span>
+                            <span className="text-muted fs-12 fw-medium d-block mb-1">Salary Adjustment</span>
                             <div className="d-flex align-items-center justify-content-between">
                                 <div>
-                                    <span
-                                        className={`fs-18 fw-bold font-monospace ${
-                                            isIncrement ? 'text-success' : isDecrement ? 'text-danger' : 'text-primary'
-                                        }`}
-                                    >
-                                        {isIncrement ? '+' : isDecrement ? '-' : ''}
-                                        {parseFloat(details.change_by || 0).toFixed(2)}%
-                                    </span>
-                                    <span className="fs-11 text-muted ms-1 font-monospace">
-                                        ({isIncrement ? '+' : '-'}{formatCurrency(deltaAmount)})
-                                    </span>
+                                    {salaryUnchanged ? (
+                                        <span className="fs-18 fw-bold text-secondary">No change</span>
+                                    ) : (
+                                        <>
+                                            <span
+                                                className={`fs-18 fw-bold font-monospace ${
+                                                    isIncrement ? 'text-success' : 'text-danger'
+                                                }`}
+                                            >
+                                                {salaryDirection.sign}
+                                                {parseFloat(details.change_by || 0).toFixed(2)}%
+                                            </span>
+                                            <span className="fs-11 text-muted ms-1 font-monospace">
+                                                ({salaryDirection.sign}{formatCurrency(deltaAmount)})
+                                            </span>
+                                        </>
+                                    )}
                                 </div>
                                 <span
                                     className={`avatar-sm rounded ${
-                                        isIncrement ? 'bg-success-subtle' : isDecrement ? 'bg-danger-subtle' : 'bg-primary-subtle'
+                                        isIncrement ? 'bg-success-subtle' : isDecrement ? 'bg-danger-subtle' : 'bg-secondary-subtle'
                                     } d-flex align-items-center justify-content-center`}
                                 >
                                     <IconifyIcon
@@ -203,7 +220,7 @@ export default function HrSalaryAppraisalDetailsPage() {
                                                 : 'solar:refresh-linear'
                                         }
                                         className={`fs-20 ${
-                                            isIncrement ? 'text-success' : isDecrement ? 'text-danger' : 'text-primary'
+                                            isIncrement ? 'text-success' : isDecrement ? 'text-danger' : 'text-secondary'
                                         }`}
                                     />
                                 </span>
@@ -212,10 +229,10 @@ export default function HrSalaryAppraisalDetailsPage() {
                     </Card>
                 </Col>
 
-                <Col xl={3} lg={6} sm={6}>
+                <Col xl lg={4} sm={6}>
                     <Card className="h-100 border-0 shadow-sm bg-light">
                         <Card.Body className="p-3">
-                            <span className="text-muted fs-12 fw-medium d-block mb-1">Final Approved Salary</span>
+                            <span className="text-muted fs-12 fw-medium d-block mb-1">Final Salary</span>
                             <div className="d-flex align-items-center justify-content-between">
                                 <span className="fs-18 fw-bold text-primary font-monospace">
                                     {formatCurrency(details.final_salary)}
@@ -228,13 +245,41 @@ export default function HrSalaryAppraisalDetailsPage() {
                     </Card>
                 </Col>
 
-                <Col xl={3} lg={6} sm={6}>
+                <Col xl lg={4} sm={6}>
+                    <Card className="h-100 border-0 shadow-sm bg-light">
+                        <Card.Body className="p-3">
+                            <span className="text-muted fs-12 fw-medium d-block mb-1">Approval Status</span>
+                            <div className="d-flex align-items-center justify-content-between">
+                                {details.approval_status ? (
+                                    <StatusBadge
+                                        value={details.approval_status}
+                                        status_display={details.approval_status_display}
+                                    />
+                                ) : (
+                                    <span className="text-muted">—</span>
+                                )}
+                                <span className="avatar-sm rounded bg-warning-subtle d-flex align-items-center justify-content-center">
+                                    <IconifyIcon icon="solar:clipboard-check-broken" className="fs-20 text-warning" />
+                                </span>
+                            </div>
+                        </Card.Body>
+                    </Card>
+                </Col>
+
+                <Col xl lg={4} sm={6}>
                     <Card className="h-100 border-0 shadow-sm bg-light">
                         <Card.Body className="p-3">
                             <span className="text-muted fs-12 fw-medium d-block mb-1">Workflow Status</span>
                             <div className="d-flex align-items-center justify-content-between">
                                 <div className="d-flex align-items-center gap-2">
-                                    <StatusBadge value={details.is_applied ? 'applied' : 'scheduled'} />
+                                    {details.workflow_status ? (
+                                        <StatusBadge
+                                            value={details.workflow_status}
+                                            variant={workflowStatusVariant(details.workflow_status)}
+                                        />
+                                    ) : (
+                                        <span className="text-muted">—</span>
+                                    )}
                                 </div>
                                 <span className="avatar-sm rounded bg-info-subtle d-flex align-items-center justify-content-center">
                                     <IconifyIcon icon="solar:shield-check-broken" className="fs-20 text-info" />
@@ -246,27 +291,34 @@ export default function HrSalaryAppraisalDetailsPage() {
             </Row>
 
             {/* Section 1: Employee & Appraisal Overview */}
-            <DetailsCard title="Employee & Appraisal Overview" className="mb-3">
+            <DetailsCard title="Employee & Action Overview" className="mb-3">
                 <DetailsField label="Employee Full Name" value={emp.employee_full_name} />
                 <DetailsField label="Employee ID" value={emp.employee_id} fontMonospace />
                 <DetailsField label="Company" value={details.company_details?.name} />
                 <DetailsField label="Employee Status" value={emp.employee_status} />
 
-                <DetailsField label="Appraisal Type">
+                <DetailsField label="Action Type">
                     <Badge
-                        bg={isIncrement ? 'soft-success' : isDecrement ? 'soft-danger' : 'soft-secondary'}
-                        className={`px-2 py-1 fs-12 fw-medium border ${
-                            isIncrement
-                                ? 'border-success border-opacity-25 text-success'
-                                : isDecrement
-                                ? 'border-danger border-opacity-25 text-danger'
-                                : 'border-secondary border-opacity-25 text-secondary'
-                        }`}
+                        bg={`soft-${action.color}`}
+                        className={`px-2 py-1 fs-12 fw-medium border border-${action.color} border-opacity-25 text-${action.color}`}
                     >
-                        {isIncrement ? 'Increment' : isDecrement ? 'Decrement' : (details.appraisal_type_display || '—')}
+                        <IconifyIcon icon={action.icon} className="me-1" />
+                        {action.label}
                     </Badge>
                 </DetailsField>
-                <DetailsField label="Change By (%)" value={`${parseFloat(details.change_by || 0).toFixed(2)}%`} fontMonospace />
+                <DetailsField label="Salary Change">
+                    <Badge
+                        bg={`soft-${salaryDirection.color}`}
+                        className={`px-2 py-1 fs-12 fw-medium border border-${salaryDirection.color} border-opacity-25 text-${salaryDirection.color}`}
+                    >
+                        {salaryDirection.label}
+                    </Badge>
+                </DetailsField>
+                <DetailsField
+                    label="Change By (%)"
+                    value={salaryUnchanged ? '—' : `${salaryDirection.sign}${parseFloat(details.change_by || 0).toFixed(2)}%`}
+                    fontMonospace
+                />
                 <DetailsField label="Effective From" value={details.effective_from ? formatDateText(details.effective_from) : '—'} fontMonospace />
                 <DetailsField label="Effective To" value={details.effective_to ? formatDateText(details.effective_to) : 'Indefinite'} fontMonospace />
 
@@ -302,7 +354,7 @@ export default function HrSalaryAppraisalDetailsPage() {
                                     <th style={{ width: '25%' }}>Specification</th>
                                     <th style={{ width: '35%' }}>Current Placement</th>
                                     <th style={{ width: '35%' }}>Final / Proposed Placement</th>
-                                    <th style={{ width: '5%' }} className="text-center">Status</th>
+                                    <th style={{ width: '5%' }} className="text-center">Change</th>
                                 </tr>
                             </thead>
                             <tbody className="fs-13">
@@ -315,12 +367,15 @@ export default function HrSalaryAppraisalDetailsPage() {
                                         {details.final_designation_details?.title || '—'}
                                     </td>
                                     <td className="text-center">
-                                        {details.current_designation_details?.id !== details.final_designation_details?.id ? (
-                                            <Badge bg="soft-info" className="text-info border border-info border-opacity-25 fs-11">
-                                                Promoted
+                                        {designationChanged ? (
+                                            <Badge
+                                                bg={`soft-${details.action_type === 'demotion' ? 'danger' : details.action_type === 'promotion' ? 'success' : 'info'}`}
+                                                className={`text-${details.action_type === 'demotion' ? 'danger' : details.action_type === 'promotion' ? 'success' : 'info'} border fs-11`}
+                                            >
+                                                {details.action_type === 'demotion' ? 'Demoted' : details.action_type === 'promotion' ? 'Promoted' : 'Changed'}
                                             </Badge>
                                         ) : (
-                                            <span className="text-muted fs-12">—</span>
+                                            <span className="text-muted fs-12">Unchanged</span>
                                         )}
                                     </td>
                                 </tr>
@@ -338,7 +393,7 @@ export default function HrSalaryAppraisalDetailsPage() {
                                                 Revised
                                             </Badge>
                                         ) : (
-                                            <span className="text-muted fs-12">—</span>
+                                            <span className="text-muted fs-12">Unchanged</span>
                                         )}
                                     </td>
                                 </tr>
@@ -356,7 +411,7 @@ export default function HrSalaryAppraisalDetailsPage() {
                                                 Transferred
                                             </Badge>
                                         ) : (
-                                            <span className="text-muted fs-12">—</span>
+                                            <span className="text-muted fs-12">Unchanged</span>
                                         )}
                                     </td>
                                 </tr>
@@ -374,7 +429,7 @@ export default function HrSalaryAppraisalDetailsPage() {
                                                 Reassigned
                                             </Badge>
                                         ) : (
-                                            <span className="text-muted fs-12">—</span>
+                                            <span className="text-muted fs-12">Unchanged</span>
                                         )}
                                     </td>
                                 </tr>
@@ -383,16 +438,20 @@ export default function HrSalaryAppraisalDetailsPage() {
                                     <td className="text-dark font-monospace">
                                         {formatCurrency(details.current_salary)}
                                     </td>
-                                    <td className="fw-bold text-success font-monospace">
+                                    <td className={`fw-bold font-monospace text-${salaryDirection.color}`}>
                                         {formatCurrency(details.final_salary)}
                                     </td>
                                     <td className="text-center">
-                                        <Badge
-                                            bg={isIncrement ? 'soft-success' : 'soft-danger'}
-                                            className={`${isIncrement ? 'text-success' : 'text-danger'} border fs-11`}
-                                        >
-                                            {isIncrement ? '+' : '-'}{parseFloat(details.change_by || 0).toFixed(2)}%
-                                        </Badge>
+                                        {salaryUnchanged ? (
+                                            <span className="text-muted fs-12">Unchanged</span>
+                                        ) : (
+                                            <Badge
+                                                bg={`soft-${salaryDirection.color}`}
+                                                className={`text-${salaryDirection.color} border fs-11`}
+                                            >
+                                                {salaryDirection.sign}{parseFloat(details.change_by || 0).toFixed(2)}%
+                                            </Badge>
+                                        )}
                                     </td>
                                 </tr>
                             </tbody>
@@ -401,7 +460,7 @@ export default function HrSalaryAppraisalDetailsPage() {
                 </Card.Body>
             </Card>
 
-            {/* Edit Salary Appraisal Modal */}
+            {/* Edit Promotion / Appraisal Modal */}
             <EditSalaryAppraisalModal
                 show={editModal.open}
                 onHide={editModal.hide}

@@ -36,10 +36,13 @@ export const emergencyAdvancePayoutApi = {
     getEmployeeContext: (companyId, employeeId) =>
         request(`${BASE}/employee-context/${toQuery({ company_id: companyId, employee_id: employeeId })}`),
 
-    /** What can be recorded for this employee and period: route, suggested and max amount, caps. */
-    getCreationState: (companyId, employeeId, payPeriodId) =>
+    /**
+     * What can be recorded for this employee and period: route, suggested and max amount, caps.
+     * `recordId`: the record being edited, so its own open record does not block the period.
+     */
+    getCreationState: (companyId, employeeId, payPeriodId, recordId) =>
         request(`${BASE}/creation-state/${toQuery({
-            company_id: companyId, employee_id: employeeId, pay_period_id: payPeriodId,
+            company_id: companyId, employee_id: employeeId, pay_period_id: payPeriodId, record_id: recordId,
         })}`),
 
     get: ({ companyId, company_id, page = 1, pageSize = 10, page_size, ...filters }) =>

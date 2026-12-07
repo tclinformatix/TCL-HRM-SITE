@@ -134,3 +134,30 @@ describe('checkPermissionVersion', () => {
     expect(handleSessionExpired).not.toHaveBeenCalled()
   })
 })
+
+describe('applyPermissionVersion (WebSocket push)', () => {
+  it('takes the first value as the baseline and notifies on a change', async () => {
+    const { applyPermissionVersion, subscribePermissionChanges } = await load()
+    const listener = vi.fn()
+    subscribePermissionChanges(listener)
+
+    applyPermissionVersion(3)
+    applyPermissionVersion(3)
+    applyPermissionVersion(null)
+    expect(listener).not.toHaveBeenCalled()
+
+    applyPermissionVersion(4)
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('shares its baseline with the poll', async () => {
+    const { applyPermissionVersion, checkPermissionVersion, subscribePermissionChanges } = await load()
+    const listener = vi.fn()
+    subscribePermissionChanges(listener)
+
+    applyPermissionVersion(5)
+    fetchWithTimeout.mockResolvedValueOnce(ok({ version: 5 }))
+    await checkPermissionVersion()
+    expect(listener).not.toHaveBeenCalled()
+  })
+})

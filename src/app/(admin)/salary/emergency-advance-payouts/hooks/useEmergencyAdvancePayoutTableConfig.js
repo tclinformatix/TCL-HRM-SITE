@@ -4,9 +4,9 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
 import NextActionChip from '../components/NextActionChip';
-import { ROUTE_META, STATUS_VARIANT, runStatusLabel } from '../utils/emergencyMeta';
+import { NEXT_ACTION_SHORTCUTS, ROUTE_META, STATUS_VARIANT, runStatusLabel } from '../utils/emergencyMeta';
 
-export const useEmergencyAdvancePayoutTableConfig = ({ onView, onEdit, onDelete, onHistory }) => {
+export const useEmergencyAdvancePayoutTableConfig = ({ onView, onEdit, onDelete, onHistory, onNextStep }) => {
     const columns = useMemo(
         () => [
             {
@@ -66,7 +66,22 @@ export const useEmergencyAdvancePayoutTableConfig = ({ onView, onEdit, onDelete,
             {
                 key: 'next_action',
                 label: 'Next Step',
-                render: (val) => <NextActionChip action={val} />,
+                // Pay from payroll / raise advance / disburse advance go straight to the
+                // record with that step's modal open.
+                render: (val, row) => (
+                    <NextActionChip
+                        action={val}
+                        onClick={NEXT_ACTION_SHORTCUTS[val?.key || val] && onNextStep
+                            ? () => onNextStep(row, val?.key || val)
+                            : null}
+                    />
+                ),
+            },
+            {
+                key: 'disbursement_date',
+                label: 'Disbursement Date',
+                // Blank until money has gone out (payroll payment or advance disbursement).
+                render: (val) => formatDate(val, ''),
             },
             {
                 key: 'created_at',
@@ -74,7 +89,7 @@ export const useEmergencyAdvancePayoutTableConfig = ({ onView, onEdit, onDelete,
                 render: (val) => formatDate(val, '—'),
             },
         ],
-        []
+        [onNextStep]
     );
 
     const actions = useMemo(

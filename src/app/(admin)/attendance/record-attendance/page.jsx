@@ -33,6 +33,7 @@ import { useAttendanceRecordTableConfig } from './hooks/useAttendanceRecordTable
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import AttendanceAnalyticsSection from './components/analytics/AttendanceAnalyticsSection'
 import { usePagePermissions } from '@/hooks/usePermissions'
+import { useModulePermissions } from '@/hooks/useModulePermissions'
 
 import { todayDhaka } from '@/utils/dhakaDate'
 import { guideAnchor } from '@/guidance/anchor'
@@ -43,6 +44,10 @@ const AttendanceRecordPage = () => {
     hasAnyPermission,
     isSuperUser,
   } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export', 'lock_unlock_attendance', 'audit-view', 'audit-view-model'])
+
+  // Editing days from the Weekly/Monthly report goes through manual attendance,
+  // so it is gated by that module's permissions, not record-attendance's.
+  const { can: manualAttendanceCan } = useModulePermissions('manual-attendance', ['create', 'update'])
 
   const uiPermissions = useMemo(
     () => ({
@@ -601,7 +606,9 @@ const AttendanceRecordPage = () => {
     if (reportType === 'daily') {
       activeDate = reportData.report_date?.date || selectedDate
     } else if (reportType === 'weekly') {
-      activeDate = reportData.report_period?.week_start || selectedDate
+      // The weekly API takes the LAST day of the 7-day window (date-6 .. date);
+      // passing week_start shifted the report back by six days on every refresh.
+      activeDate = reportData.report_period?.week_end || selectedDate
     } else if (reportType === 'monthly') {
       activeDate = reportData.report_period?.start_date || selectedDate
     }
@@ -615,6 +622,13 @@ const AttendanceRecordPage = () => {
       fetchEmployeeDailyReport(employeeId, activeDate)
     }
   }, [selectedEmployeeForReport, reportData, selectedDate, fetchEmployeeMonthlyReport, fetchEmployeeWeeklyReport, fetchEmployeeDailyReport])
+
+  // After a bulk edit in the Weekly/Monthly report: reload the report and the
+  // day list behind it so both show the recalculated hours and statuses.
+  const handleAttendanceSavedFromReport = useCallback(() => {
+    handleRefreshEmployeeReport()
+    fetchRecords?.()
+  }, [handleRefreshEmployeeReport, fetchRecords])
 
   // Add these export functions after the existing ones
 
@@ -1293,6 +1307,10 @@ const AttendanceRecordPage = () => {
           onExportReport={handleExportEmployeeReport}
           uiPermissions={uiPermissions}
           onRefresh={handleRefreshEmployeeReport}
+          canEditAttendance={!!(manualAttendanceCan.update || manualAttendanceCan.create)}
+          manualAttendanceCan={manualAttendanceCan}
+          companyId={selectedCompany}
+          onAttendanceSaved={handleAttendanceSavedFromReport}
         />
 
         <SyncModal

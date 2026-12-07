@@ -18,18 +18,13 @@ import PayoutHero from '../components/PayoutHero';
 import BulkEmergencyForm from '../components/BulkEmergencyForm';
 import { emergencyAdvancePayoutApi, errorBody, errorText } from '../utils/emergencyAdvancePayoutApi';
 import { amountProblem, payoutFigures } from '../utils/payout';
-import { ROUTE_META, runStatusLabel } from '../utils/emergencyMeta';
+import { ROUTE_META, runStatusLabel, toPeriodOption } from '../utils/emergencyMeta';
 
 const toEmployeeOption = (emp) => ({
     value: String(emp.employee_id),
     label: `${emp.employee_id} - ${[emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
         .filter(Boolean)
         .join(' ')}`,
-});
-
-const toPeriodOption = (period) => ({
-    value: String(period.id),
-    label: `${period.period_name} — ${runStatusLabel(period.payroll_run_status)}`,
 });
 
 /**

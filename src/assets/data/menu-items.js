@@ -632,7 +632,7 @@ export const MENU_ITEMS = [
   },
   {
     key: 'salary-appraisal',
-    label: 'Salary Appraisal',
+    label: 'Promotion and Appraisal',
     icon: 'ri:increase-decrease-line',
     children: [
       {
@@ -674,7 +674,7 @@ export const MENU_ITEMS = [
       },
       {
         key: 'hr-salary-appraisal',
-        label: 'Employee Salary Appraisal Management',
+        label: 'Employee Promotion and Appraisals',
         url: '/salary-appraisal/hr-salary-appraisal',
         parentKey: 'salary-appraisal',
       },

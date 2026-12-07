@@ -1,5 +1,5 @@
 /**
- * Dropdown Configuration Schemas for Employee Salary Appraisal Management
+ * Dropdown Configuration Schemas for Employee Promotion and Appraisals
  * Integrates with useDependencyDropdowns and UniversalSearchableDropdown.
  */
 import {
@@ -25,17 +25,29 @@ export {
 export const APPRAISAL_TYPE_DROPDOWN_CONFIG = {
     apiKey: 'static',
     queryParamKey: 'appraisal_type',
-    label: 'Appraisal Type',
+    label: 'Salary Change',
     isStatic: true,
 };
 
-export const APPLIED_STATUS_DROPDOWN_CONFIG = {
+export const ACTION_TYPE_DROPDOWN_CONFIG = {
     apiKey: 'static',
-    queryParamKey: 'is_applied',
+    queryParamKey: 'action_type',
+    label: 'Action Type',
+    isStatic: true,
+};
+
+/** Approval statuses and workflow statuses in one filter. */
+export const APPRAISAL_STATUS_DROPDOWN_CONFIG = {
+    apiKey: 'static',
+    queryParamKey: 'status',
     label: 'Status',
     isStatic: true,
     options: [
-        { value: 'true', label: 'Applied' },
-        { value: 'false', label: 'Scheduled' },
+        { value: 'draft', label: 'Draft' },
+        { value: 'pending', label: 'Pending' },
+        { value: 'approved', label: 'Approved' },
+        { value: 'rejected', label: 'Rejected' },
+        { value: 'applied', label: 'Applied' },
+        { value: 'scheduled', label: 'Scheduled' },
     ],
 };

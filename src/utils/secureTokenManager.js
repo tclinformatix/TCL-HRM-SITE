@@ -236,13 +236,48 @@ export const REFRESH_UNAVAILABLE = 'unavailable'
 
 let refreshPromise = null
 
+// After an unanswered refresh (network, 429, 5xx) the next real attempt waits
+// this long, growing per failure. Without it every API call and poll tick sent
+// its own refresh while the backend was down or rate limiting — a flood of
+// failed auth requests that the host's abuse filter read as brute forcing.
+const UNAVAILABLE_BACKOFF_MS = [15000, 30000, 60000, 120000]
+let unavailableFailures = 0
+let unavailableUntil = 0
+
+const isOnAuthRoute = () => isBrowser && !!window.location?.pathname?.startsWith('/auth/')
+
 /**
  * Refresh the access token with the HttpOnly refresh cookie (deduplicated).
  * Resolves to one of the REFRESH_* outcomes.
+ *
+ * No network call is made when this browser holds no session (never signed in,
+ * signed out, or the cookie was refused): there is no cookie worth sending, and
+ * asking anyway answered every API call and poll from a signed-out tab — or
+ * from the sign-in page — with a refresh that could only 401.
+ *
+ * `extraBody` rides along with the refresh: the browser's FCM token
+ * (`fcm_token`, `device_type`, ...) is registered this way. A refresh already
+ * in flight is awaited first, so the extra fields are never dropped.
  */
-export const refreshSession = () => {
+export const refreshSession = (extraBody = null) => {
   if (refreshPromise) {
-    return refreshPromise
+    return extraBody ? refreshPromise.then(() => refreshSession(extraBody)) : refreshPromise
+  }
+
+  if (isBrowser && !hasSessionHint()) {
+    // A tab still holding a token was signed out elsewhere: end it here too.
+    if (!isOnAuthRoute()) handleSessionExpired(true)
+    return Promise.resolve(REFRESH_ENDED)
+  }
+
+  if (isBrowser && Date.now() < unavailableUntil) {
+    return Promise.resolve(REFRESH_UNAVAILABLE)
+  }
+
+  const markUnavailable = () => {
+    unavailableUntil = Date.now() + UNAVAILABLE_BACKOFF_MS[Math.min(unavailableFailures, UNAVAILABLE_BACKOFF_MS.length - 1)]
+    unavailableFailures += 1
+    return REFRESH_UNAVAILABLE
   }
 
   refreshPromise = (async () => {
@@ -255,27 +290,31 @@ export const refreshSession = () => {
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
         },
-        body: '{}',
+        body: JSON.stringify(extraBody || {}),
       })
 
       if (response.ok) {
         const data = await response.json()
         if (data.access) {
           secureTokenManager.setToken('access_token', data.access)
+          unavailableFailures = 0
+          unavailableUntil = 0
           return REFRESH_OK
         }
-        return REFRESH_UNAVAILABLE
+        return markUnavailable()
       }
 
       // The login is over (expired, logged out elsewhere, revoked, blocked).
+      // handleSessionExpired drops the session hint, so later calls stop here
+      // without asking the server again.
       if (response.status === 401 || response.status === 400 || response.status === 403) {
         handleSessionExpired(true)
         return REFRESH_ENDED
       }
-      return REFRESH_UNAVAILABLE
+      return markUnavailable()
     } catch (error) {
       console.error('Token refresh request error:', error)
-      return REFRESH_UNAVAILABLE
+      return markUnavailable()
     } finally {
       refreshPromise = null
     }

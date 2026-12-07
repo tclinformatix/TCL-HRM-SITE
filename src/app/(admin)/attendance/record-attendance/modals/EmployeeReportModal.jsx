@@ -24,6 +24,11 @@ const EmployeeReportModal = ({
   uiPermissions,
   submitting = false,
   onRefresh,
+  // Bulk attendance editing in the Weekly/Monthly table (manual-attendance perms).
+  canEditAttendance = false,
+  manualAttendanceCan = {},
+  companyId,
+  onAttendanceSaved,
 }) => {
   const { columns: punchTimesColumns } = usePunchTimesTableConfig()
   const [holidaysCollapsed, setHolidaysCollapsed] = useState(true)
@@ -614,6 +619,12 @@ const EmployeeReportModal = ({
               dailyAttendance={reportData.daily_attendance}
               detailedAttendance={reportData.detailed_attendance}
               onNotesView={onNotesView}
+              canEdit={canEditAttendance}
+              can={manualAttendanceCan}
+              employeeId={reportData.employee_info?.employee_id}
+              companyId={companyId}
+              leavePolicies={reportData.employee_eligible_leave_policies}
+              onSaved={onAttendanceSaved}
             />
           )}
         </div>

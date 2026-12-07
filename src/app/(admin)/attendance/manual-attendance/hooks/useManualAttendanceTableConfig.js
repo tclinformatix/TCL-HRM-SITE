@@ -7,7 +7,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { manualAttendanceApi } from '../utils/manualAttendanceApi'
 
-const defaultStatusOptions = [
+export const defaultStatusOptions = [
   { value: 'present', label: 'Present', variant: 'success' },
   { value: 'absent', label: 'Absent', variant: 'danger' },
   { value: 'late', label: 'Late', variant: 'warning' },

@@ -13,6 +13,22 @@ const getHeaders = () => {
     };
 };
 
+/**
+ * What is applied and the salary to land on. The API derives change_by / appraisal_type
+ * (increment, decrement or no_change) from final_salary against the current salary.
+ */
+const salaryChangePayload = (data) => {
+    const payload = {};
+    if (data.action_type) payload.action_type = data.action_type;
+    if (data.final_salary !== undefined && data.final_salary !== null && data.final_salary !== '') {
+        payload.final_salary = String(parseFloat(data.final_salary).toFixed(2));
+    } else if (data.change_by !== undefined && data.change_by !== null && data.change_by !== '') {
+        payload.appraisal_type = data.appraisal_type;
+        payload.change_by = String(parseFloat(data.change_by).toFixed(2));
+    }
+    return payload;
+};
+
 export const hrSalaryAppraisalApi = {
     /**
      * Fetch utility datasets.
@@ -73,8 +89,9 @@ export const hrSalaryAppraisalApi = {
      *
      * Filters:
      * - employee_id
-     * - appraisal_type
-     * - is_applied (true = applied, false = scheduled)
+     * - action_type (promotion | demotion | salary_change)
+     * - appraisal_type (increment | decrement | no_change)
+     * - status (draft | pending | approved | rejected | applied | scheduled)
      * - search (name or employee id)
      */
     get: async ({
@@ -154,8 +171,7 @@ export const hrSalaryAppraisalApi = {
     create: async (data) => {
         const payload = {
             employee: data.employee || data.employee_id,
-            appraisal_type: data.appraisal_type,
-            change_by: String(parseFloat(data.change_by || 0).toFixed(2)),
+            ...salaryChangePayload(data),
             final_designation: Number(data.final_designation),
             final_salary_structure: Number(data.final_salary_structure),
             final_working_location: Number(data.final_working_location),
@@ -183,8 +199,7 @@ export const hrSalaryAppraisalApi = {
     update: async (id, data) => {
         if (!id) throw new Error('Record ID is required');
         const payload = {
-            appraisal_type: data.appraisal_type,
-            change_by: String(parseFloat(data.change_by || 0).toFixed(2)),
+            ...salaryChangePayload(data),
             final_designation: Number(data.final_designation),
             final_salary_structure: Number(data.final_salary_structure),
             final_working_location: Number(data.final_working_location),
@@ -222,34 +237,16 @@ export const hrSalaryAppraisalApi = {
     },
 
     /**
-     * Approve salary appraisal record.
-     * POST /api/salary_appraisal/hr-salary-appraisal/{pk}/approve/
+     * Submit a draft appraisal to the signatories.
+     * POST /api/salary_appraisal/hr-salary-appraisal/{pk}/submit/
      */
-    approve: async (id, data = {}) => {
+    submit: async (id) => {
         if (!id) throw new Error('Record ID is required');
         const response = await fetch(
-            `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${id}/approve/`,
+            `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${id}/submit/`,
             {
                 method: 'POST',
                 headers: getHeaders(),
-                body: JSON.stringify(data),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    /**
-     * Reject salary appraisal record.
-     * POST /api/salary_appraisal/hr-salary-appraisal/{pk}/reject/
-     */
-    reject: async (id, data = {}) => {
-        if (!id) throw new Error('Record ID is required');
-        const response = await fetch(
-            `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${id}/reject/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-                body: JSON.stringify(data),
             }
         );
         return handleApiError(response);

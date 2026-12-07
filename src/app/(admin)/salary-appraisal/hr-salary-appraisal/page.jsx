@@ -22,8 +22,10 @@ import CreateSalaryAppraisalModal from './modals/CreateSalaryAppraisalModal';
 import {
     EMPLOYEE_DROPDOWN_CONFIG,
     APPRAISAL_TYPE_DROPDOWN_CONFIG,
-    APPLIED_STATUS_DROPDOWN_CONFIG,
+    ACTION_TYPE_DROPDOWN_CONFIG,
+    APPRAISAL_STATUS_DROPDOWN_CONFIG,
 } from './utils/dropdownConfigs';
+import { toActionTypeOptions } from './utils/actionTypes';
 
 const FEATURE_NAME = 'hr-salary-appraisal';
 
@@ -53,10 +55,10 @@ export default function HrSalaryAppraisalPage() {
         return res?.companies || [];
     });
 
-    // 3. Static Utilities (Appraisal types)
+    // 3. Static Utilities (action types and salary change directions)
     const [staticUtils, setStaticUtils] = useState({
         appraisalTypeOptions: [],
-        rawAppraisalTypes: {},
+        actionTypeOptions: toActionTypeOptions(),
     });
 
     useEffect(() => {
@@ -73,7 +75,7 @@ export default function HrSalaryAppraisalPage() {
                 }));
                 setStaticUtils({
                     appraisalTypeOptions,
-                    rawAppraisalTypes: res?.appraisal_types || {},
+                    actionTypeOptions: toActionTypeOptions(res?.action_types),
                 });
             } catch (err) {
                 console.error('[HrSalaryAppraisalPage] Failed to fetch static utils:', err);
@@ -93,13 +95,17 @@ export default function HrSalaryAppraisalPage() {
                 ...EMPLOYEE_DROPDOWN_CONFIG,
                 dependsOn: 'company',
             },
+            action_type: {
+                ...ACTION_TYPE_DROPDOWN_CONFIG,
+                options: staticUtils.actionTypeOptions,
+            },
             appraisal_type: {
                 ...APPRAISAL_TYPE_DROPDOWN_CONFIG,
                 options: staticUtils.appraisalTypeOptions,
             },
-            is_applied: APPLIED_STATUS_DROPDOWN_CONFIG,
+            status: APPRAISAL_STATUS_DROPDOWN_CONFIG,
         }),
-        [company, staticUtils.appraisalTypeOptions]
+        [company, staticUtils.appraisalTypeOptions, staticUtils.actionTypeOptions]
     );
 
     const {
@@ -138,7 +144,7 @@ export default function HrSalaryAppraisalPage() {
     // 6. Record Actions Orchestration
     const createModal = useModal();
     const recordActions = useRecordActions({
-        modelName: 'Employee Salary Appraisal',
+        modelName: 'Employee Promotion and Appraisal',
         basePath: '/salary-appraisal/hr-salary-appraisal',
         selectedCompany: company,
         historyApiFn: hrSalaryAppraisalApi.getHistory,
@@ -171,7 +177,7 @@ export default function HrSalaryAppraisalPage() {
         setSubmittingCreate(true);
         try {
             const res = await hrSalaryAppraisalApi.create(payload);
-            showToast('Employee salary appraisal record created successfully.', 'success');
+            showToast('Draft saved. Submit it for approval when ready.', 'success');
             createModal.hide();
             if (res?.id) {
                 router.push(`/salary-appraisal/hr-salary-appraisal/${res.id}`);
@@ -180,7 +186,7 @@ export default function HrSalaryAppraisalPage() {
             }
         } catch (err) {
             console.error('Failed to create salary appraisal:', err);
-            showToast(err.message || 'Failed to create salary appraisal record', 'danger');
+            showToast(err.message || 'Failed to create promotion / appraisal record', 'danger');
         } finally {
             setSubmittingCreate(false);
         }
@@ -221,10 +227,10 @@ export default function HrSalaryAppraisalPage() {
                 apiError={apiError}
                 setApiError={setApiError}
                 initLoading={permissionsLoading || companyLoading}
-                subName="Salary Appraisal"
-                title="Employee Salary Appraisal Management"
+                subName="Promotion and Appraisal"
+                title="Employee Promotion and Appraisals"
             >
-                <PageTitle title="Employee Salary Appraisal Management" />
+                <PageTitle title="Employee Promotion and Appraisals" />
 
                 <Row>
                     <Col xl={12}>
@@ -236,6 +242,7 @@ export default function HrSalaryAppraisalPage() {
                             onFilterChange={handleFilterChange}
                             onResetFilters={handleClearFilters}
                             appraisalTypeOptions={staticUtils.appraisalTypeOptions}
+                            actionTypeOptions={staticUtils.actionTypeOptions}
                             activeFilterCount={activeFilterCount}
                             appliedFilters={appliedFilters}
                             canCreate={can.create}
@@ -249,7 +256,7 @@ export default function HrSalaryAppraisalPage() {
                         />
 
                         <SmartTableSection
-                            title="Salary Appraisal Records"
+                            title="Promotion and Appraisal Records"
                             titleIcon="solar:hand-money-broken"
                             data={dataList}
                             columns={columns}
@@ -266,19 +273,19 @@ export default function HrSalaryAppraisalPage() {
                             company={company}
                             onRowClick={handleViewRecord}
                             rowClassName="entity-list-row cursor-pointer"
-                            emptyText="No salary appraisal records found."
+                            emptyText="No promotion or appraisal records found."
                         />
                     </Col>
                 </Row>
 
-                {/* Create Salary Appraisal Modal */}
+                {/* Create Promotion / Appraisal Modal */}
                 <CreateSalaryAppraisalModal
                     show={createModal.open}
                     onHide={createModal.hide}
                     onSubmit={handleCreate}
                     companies={companies}
                     preselectedCompany={company}
-                    appraisalTypes={staticUtils.rawAppraisalTypes}
+                    actionTypeOptions={staticUtils.actionTypeOptions}
                     submitting={submittingCreate}
                 />
 

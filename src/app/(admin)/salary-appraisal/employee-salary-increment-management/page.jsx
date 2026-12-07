@@ -176,7 +176,7 @@ export default function SalaryIncrementManagementPage() {
                 apiError={apiError}
                 setApiError={setApiError}
                 initLoading={permissionsLoading || companyLoading}
-                subName="Salary Appraisal"
+                subName="Promotion and Appraisal"
                 title="Employee Salary Increment Management"
             >
                 <PageTitle title="Employee Salary Increment Management" />

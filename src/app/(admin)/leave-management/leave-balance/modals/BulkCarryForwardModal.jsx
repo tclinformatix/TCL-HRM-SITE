@@ -101,7 +101,7 @@ const BulkCarryForwardModal = ({
                     <Alert variant="warning" className="d-flex align-items-start gap-2 mb-0 py-2 fs-12">
                         <IconifyIcon icon="solar:info-circle-bold" className="fs-18 flex-shrink-0 mt-0.5" />
                         <div>
-                            This will calculate and apply unused leave balances from the selected year to the subsequent year for all eligible employees in the company. Unused days of the chosen year move into the following year, up to the Max Carry Forward of each leave type.
+                            This will calculate and apply unused leave balances from the selected year to the subsequent year for all eligible employees in the company. Each leave type carries its Carry Forward (%) of the unused days (available less pending), rounded to the nearest whole day.
                         </div>
                     </Alert>
                 </Col>

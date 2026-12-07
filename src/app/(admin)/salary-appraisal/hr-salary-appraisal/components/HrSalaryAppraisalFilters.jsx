@@ -16,6 +16,7 @@ const HrSalaryAppraisalFilters = ({
     onFilterChange,
     onResetFilters,
     appraisalTypeOptions = [],
+    actionTypeOptions = [],
     activeFilterCount = 0,
     appliedFilters = [],
     canCreate = false,
@@ -33,7 +34,8 @@ const HrSalaryAppraisalFilters = ({
 
     const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
     const appraisalTypeField = fields.find((f) => f.queryParamKey === 'appraisal_type');
-    const appliedStatusField = fields.find((f) => f.queryParamKey === 'is_applied');
+    const actionTypeField = fields.find((f) => f.queryParamKey === 'action_type');
+    const statusField = fields.find((f) => f.queryParamKey === 'status');
 
     return (
         <FilterContainer
@@ -77,18 +79,18 @@ const HrSalaryAppraisalFilters = ({
                     </Col>
                 )}
 
-                {/* 3. Appraisal Type Dropdown (INCREMENT / DECREMENT) */}
-                <Col xs={12} xl={3} lg={3} md={6}>
+                {/* 3. Action Type Dropdown (PROMOTION / DEMOTION / SALARY CHANGE) */}
+                <Col xs={12} xl={2} lg={3} md={6}>
                     <UniversalSearchableDropdown
-                        label="Appraisal Type"
+                        label="Action Type"
                         options={
-                            appraisalTypeOptions?.length
-                                ? appraisalTypeOptions
-                                : appraisalTypeField?.options || []
+                            actionTypeOptions?.length
+                                ? actionTypeOptions
+                                : actionTypeField?.options || []
                         }
-                        value={appraisalTypeField ? appraisalTypeField.value : ''}
-                        onChange={(e, payload) => onFilterChange('appraisal_type', e.target.value, payload)}
-                        placeholder="All Appraisal Types"
+                        value={actionTypeField ? actionTypeField.value : ''}
+                        onChange={(e, payload) => onFilterChange('action_type', e.target.value, payload)}
+                        placeholder="All Actions"
                         showIcon={false}
                         disabled={!company}
                         valueKey="value"
@@ -96,13 +98,32 @@ const HrSalaryAppraisalFilters = ({
                     />
                 </Col>
 
-                {/* 4. Applied / Scheduled Dropdown */}
-                <Col xs={12} xl={3} lg={3} md={6}>
+                {/* 4. Salary Change Dropdown (INCREMENT / DECREMENT / NO CHANGE) */}
+                <Col xs={12} xl={2} lg={3} md={6}>
+                    <UniversalSearchableDropdown
+                        label="Salary Change"
+                        options={
+                            appraisalTypeOptions?.length
+                                ? appraisalTypeOptions
+                                : appraisalTypeField?.options || []
+                        }
+                        value={appraisalTypeField ? appraisalTypeField.value : ''}
+                        onChange={(e, payload) => onFilterChange('appraisal_type', e.target.value, payload)}
+                        placeholder="All Salary Changes"
+                        showIcon={false}
+                        disabled={!company}
+                        valueKey="value"
+                        labelKey="label"
+                    />
+                </Col>
+
+                {/* 5. Status Dropdown (approval and workflow statuses) */}
+                <Col xs={12} xl={2} lg={3} md={6}>
                     <UniversalSearchableDropdown
                         label="Status"
-                        options={appliedStatusField?.options || []}
-                        value={appliedStatusField ? appliedStatusField.value : ''}
-                        onChange={(e, payload) => onFilterChange('is_applied', e.target.value, payload)}
+                        options={statusField?.options || []}
+                        value={statusField ? statusField.value : ''}
+                        onChange={(e, payload) => onFilterChange('status', e.target.value, payload)}
                         placeholder="All Statuses"
                         showIcon={false}
                         disabled={!company}
@@ -119,7 +140,7 @@ const HrSalaryAppraisalFilters = ({
                 resetDisabled={activeFilterCount === 0}
                 showCreate={canCreate}
                 onCreate={onCreateClick}
-                createLabel="Create Salary Appraisal"
+                createLabel="Create Promotion / Appraisal"
                 createDisabled={!company}
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}

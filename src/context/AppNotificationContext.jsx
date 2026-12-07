@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
+import { applyPermissionVersion } from '@/utils/permissionSession'
 
 const defaultContextValue = {
   unreadNotifications: [],
@@ -25,6 +26,8 @@ const defaultContextValue = {
 // Matches the 30s cadence the notification bell polled at before the WebSocket
 // rewrite removed it.
 const NOTIFICATION_REFRESH_INTERVAL_MS = 30000
+const SOCKET_HEARTBEAT_MS = 25000
+const SOCKET_STABLE_AFTER_MS = 60000
 
 const AppNotificationContext = createContext(defaultContextValue)
 
@@ -150,6 +153,15 @@ export const AppNotificationProvider = ({ children }) => {
 
   const connectRef = useRef(null)
   const reconnectAttemptsRef = useRef(0)
+  const heartbeatRef = useRef(null)
+  const stableTimerRef = useRef(null)
+
+  const stopSocketTimers = useCallback(() => {
+    if (heartbeatRef.current) clearInterval(heartbeatRef.current)
+    if (stableTimerRef.current) clearTimeout(stableTimerRef.current)
+    heartbeatRef.current = null
+    stableTimerRef.current = null
+  }, [])
 
   const scheduleReconnect = useCallback(() => {
     if (!isMountedRef.current) return
@@ -157,7 +169,9 @@ export const AppNotificationProvider = ({ children }) => {
       clearTimeout(reconnectTimeoutRef.current)
     }
     // Back off up to 30s so a logged-out tab does not retry every 5s forever.
-    const delay = Math.min(5000 * 2 ** Math.min(reconnectAttemptsRef.current, 3), 30000)
+    // Jitter keeps every tab behind one office IP from reconnecting in lockstep.
+    const base = Math.min(5000 * 2 ** Math.min(reconnectAttemptsRef.current, 3), 30000)
+    const delay = Math.round(base * (0.8 + Math.random() * 0.4))
     reconnectAttemptsRef.current += 1
     reconnectTimeoutRef.current = setTimeout(() => {
       reconnectTimeoutRef.current = null
@@ -225,7 +239,17 @@ export const AppNotificationProvider = ({ children }) => {
       clearTimeout(safetyTimer)
       setIsConnected(true)
       setAuthError(false)
-      reconnectAttemptsRef.current = 0
+      // Reset the backoff only once the socket has proved stable. Resetting on
+      // open let a socket that a proxy kept dropping reconnect every 5s — a new
+      // ws-ticket and upgrade each time.
+      stopSocketTimers()
+      stableTimerRef.current = setTimeout(() => {
+        reconnectAttemptsRef.current = 0
+      }, SOCKET_STABLE_AFTER_MS)
+      // Cloudflare closes a WebSocket idle for ~100s; a small ping keeps it open.
+      heartbeatRef.current = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ action: 'ping' }))
+      }, SOCKET_HEARTBEAT_MS)
       // Anything sent on the previous socket will never be answered.
       inFlightRef.current = []
 
@@ -245,6 +269,13 @@ export const AppNotificationProvider = ({ children }) => {
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data)
+        if (data.type === 'pong') return
+        // Pushed on connect and whenever roles/permissions change, replacing
+        // most of the `permission-check/version/` polling.
+        if (data.type === 'permission_version') {
+          applyPermissionVersion(data.version)
+          return
+        }
         if (process.env.NODE_ENV === 'development') {
           console.log('📥 [WS Receive]:', data)
         }
@@ -391,6 +422,7 @@ export const AppNotificationProvider = ({ children }) => {
 
     ws.onclose = () => {
       clearTimeout(safetyTimer)
+      if (wsRef.current === ws || !wsRef.current) stopSocketTimers()
       if (wsRef.current === ws) wsRef.current = null
       inFlightRef.current = []
       setIsConnected(false)
@@ -407,7 +439,7 @@ export const AppNotificationProvider = ({ children }) => {
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [getWsUrl, fetchNotificationsWS, flushPendingRequests, scheduleReconnect])
+  }, [getWsUrl, fetchNotificationsWS, flushPendingRequests, scheduleReconnect, stopSocketTimers])
 
   connectRef.current = connect
 
@@ -449,6 +481,7 @@ export const AppNotificationProvider = ({ children }) => {
     connect()
     return () => {
       isMountedRef.current = false
+      stopSocketTimers()
       if (wsRef.current) {
         wsRef.current.close()
         wsRef.current = null

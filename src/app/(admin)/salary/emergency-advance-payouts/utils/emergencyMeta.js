@@ -26,6 +26,16 @@ export const NEXT_ACTION_META = {
     NONE: { label: 'Resolved', icon: 'solar:check-circle-broken', variant: 'secondary' },
 };
 
+/**
+ * Next steps the list can jump straight into: clicking the chip opens the record with
+ * `?open=<flag>`, and the detail page opens that step's modal on arrival.
+ */
+export const NEXT_ACTION_SHORTCUTS = {
+    PAY_FROM_PAYROLL: 'pay-from-payroll',
+    START_ADVANCE: 'start-advance',
+    DISBURSE_ADVANCE: 'disburse-advance',
+};
+
 export const RUN_STATUS_LABEL = {
     NO_RUN: 'Not calculated',
     DRAFT: 'Payroll draft',
@@ -37,3 +47,9 @@ export const RUN_STATUS_LABEL = {
 
 export const runStatusLabel = (status) => RUN_STATUS_LABEL[status || 'NO_RUN'] || status;
 
+
+/** A pay period from `utils?pay_period=true&scope=create` as a dropdown option. */
+export const toPeriodOption = (period) => ({
+    value: String(period.id),
+    label: `${period.period_name} — ${runStatusLabel(period.payroll_run_status)}`,
+});

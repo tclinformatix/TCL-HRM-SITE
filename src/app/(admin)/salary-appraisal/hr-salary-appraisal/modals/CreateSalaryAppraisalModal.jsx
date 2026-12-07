@@ -8,6 +8,11 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
+import {
+    DEFAULT_ACTION_TYPE,
+    ACTION_TYPE_OPTIONS,
+    isDesignationAction,
+} from '../utils/actionTypes';
 
 const formatCurrency = (amount) => {
     if (amount === undefined || amount === null || amount === '') return '—';
@@ -22,14 +27,14 @@ const CreateSalaryAppraisalModal = ({
     onSubmit,
     companies = [],
     preselectedCompany = '',
-    appraisalTypes = { increment: 'INCREMENT', decrement: 'DECREMENT' },
+    actionTypeOptions = ACTION_TYPE_OPTIONS,
     submitting = false,
 }) => {
     // Form fields
     const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
     const [employeeId, setEmployeeId] = useState('');
     const [selectedEmployeeObj, setSelectedEmployeeObj] = useState(null);
-    const [appraisalType, setAppraisalType] = useState('increment');
+    const [actionType, setActionType] = useState(DEFAULT_ACTION_TYPE);
     const [finalSalaryInput, setFinalSalaryInput] = useState('');
     const [finalDesignation, setFinalDesignation] = useState('');
     const [finalSalaryStructure, setFinalSalaryStructure] = useState('');
@@ -79,7 +84,7 @@ const CreateSalaryAppraisalModal = ({
             setSelectedCompany(preselectedCompany || (companies[0]?.id ? String(companies[0].id) : ''));
             setEmployeeId('');
             setSelectedEmployeeObj(null);
-            setAppraisalType('increment');
+            setActionType(DEFAULT_ACTION_TYPE);
             setFinalSalaryInput('');
             latestEmpRef.current = '';
             applyPlacement(null);
@@ -97,6 +102,7 @@ const CreateSalaryAppraisalModal = ({
         if (!empId) {
             setCurrentSalaryData(null);
             setSalaryFetchError('');
+            setFinalSalaryInput('');
             applyPlacement(null);
             return;
         }
@@ -110,6 +116,10 @@ const CreateSalaryAppraisalModal = ({
             if (latestEmpRef.current !== empId) return;
             setCurrentSalaryData(data);
 
+            // Default the final salary to the current one; HR changes it only when the salary moves
+            const current = Number(data?.custom_base_salary || data?.base_salary || data?.salary_structure?.base_salary || 0);
+            setFinalSalaryInput(current > 0 ? current.toFixed(2) : '');
+
             // Default the final placement to the employee's current one
             applyPlacement({
                 ...data?.current_placement,
@@ -119,6 +129,7 @@ const CreateSalaryAppraisalModal = ({
             if (latestEmpRef.current !== empId) return;
             console.warn('[CreateSalaryAppraisalModal] Failed to fetch current salary:', err);
             setCurrentSalaryData(null);
+            setFinalSalaryInput('');
             applyPlacement(null);
             setSalaryFetchError('Could not load current salary details for this employee.');
         } finally {
@@ -143,7 +154,13 @@ const CreateSalaryAppraisalModal = ({
         );
         const finalSalary = parseFloat(finalSalaryInput);
 
-        if (!currentSalary || isNaN(finalSalary) || finalSalary < 0 || finalSalary === currentSalary) {
+        if (isNaN(finalSalary) || finalSalary < 0) {
+            return { currentSalary, finalSalary, deltaAmount: 0, direction: null, percent: 0 };
+        }
+        if (finalSalary === currentSalary) {
+            return { currentSalary, finalSalary, deltaAmount: 0, direction: 'no_change', percent: 0 };
+        }
+        if (!currentSalary) {
             return { currentSalary, finalSalary, deltaAmount: 0, direction: null, percent: 0 };
         }
 
@@ -154,12 +171,24 @@ const CreateSalaryAppraisalModal = ({
         return { currentSalary, finalSalary, deltaAmount, direction, percent };
     }, [currentSalaryData, finalSalaryInput]);
 
-    // Keep appraisal type in sync with the direction of the salary change
-    useEffect(() => {
-        if (calculation.direction) setAppraisalType(calculation.direction);
-    }, [calculation.direction]);
-
-    const typeMismatch = Boolean(calculation.direction) && calculation.direction !== appraisalType;
+    // Promotion / demotion must move the designation; a salary change must move the salary
+    const currentDesignationId = currentSalaryData?.current_placement?.designation?.id
+        ? String(currentSalaryData.current_placement.designation.id)
+        : '';
+    const designationAction = isDesignationAction(actionType);
+    const actionLabel = (actionTypeOptions.find((o) => o.value === actionType)?.label || 'Action').toLowerCase();
+    const designationUnchanged = Boolean(currentSalaryData) && String(finalDesignation || '') === currentDesignationId;
+    const designationError = designationAction && designationUnchanged
+        ? `Select a new designation for this ${actionLabel}.`
+        : '';
+    const salaryError = (() => {
+        if (finalSalaryInput === '' || !currentSalaryData) return '';
+        if (calculation.direction === null) return 'Enter a valid final salary.';
+        if (!designationAction && calculation.direction === 'no_change') {
+            return 'Final salary must differ from the current salary for a salary change.';
+        }
+        return '';
+    })();
 
     // Async option fetchers for UniversalSearchableDropdown
     const fetchEmployeeOptions = useCallback(
@@ -287,30 +316,15 @@ const CreateSalaryAppraisalModal = ({
         [selectedCompany, finalWorkingLocation]
     );
 
-    // Appraisal type options
-    const appraisalTypeOptionsList = useMemo(() => {
-        if (typeof appraisalTypes === 'object' && appraisalTypes !== null) {
-            return Object.entries(appraisalTypes).map(([k, v]) => {
-                const text = String(v || k || '').toLowerCase();
-                const capitalized = text.charAt(0).toUpperCase() + text.slice(1);
-                return {
-                    value: k,
-                    label: capitalized,
-                };
-            });
-        }
-        return [
-            { value: 'increment', label: 'Increment' },
-            { value: 'decrement', label: 'Decrement' },
-        ];
-    }, [appraisalTypes]);
-
     // Validation
     const isFormValid =
         Boolean(employeeId) &&
-        Boolean(appraisalType) &&
-        calculation.percent > 0 &&
-        !typeMismatch &&
+        Boolean(currentSalaryData) &&
+        Boolean(actionType) &&
+        finalSalaryInput !== '' &&
+        calculation.direction !== null &&
+        !salaryError &&
+        !designationError &&
         Boolean(finalDesignation) &&
         Boolean(finalSalaryStructure) &&
         Boolean(finalWorkingLocation) &&
@@ -335,8 +349,7 @@ const CreateSalaryAppraisalModal = ({
 
         const payload = {
             employee: employeeId,
-            appraisal_type: appraisalType,
-            change_by: calculation.percent.toFixed(2),
+            action_type: actionType,
             final_salary: calculation.finalSalary.toFixed(2),
             final_designation: Number(finalDesignation),
             final_salary_structure: Number(finalSalaryStructure),
@@ -354,10 +367,10 @@ const CreateSalaryAppraisalModal = ({
         <AppModal
             show={show}
             onHide={onHide}
-            title="Create Employee Salary Appraisal"
+            title="Create Promotion / Appraisal"
             size="lg"
             onSubmit={handleSubmit}
-            submitLabel="Create Appraisal"
+            submitLabel="Save as Draft"
             submitting={submitting}
             submitDisabled={!isFormValid || submitting}
         >
@@ -452,18 +465,23 @@ const CreateSalaryAppraisalModal = ({
                         </Col>
                     )}
 
-                    {/* 4. Appraisal Type & Final Salary */}
+                    {/* 4. Action Type & Final Salary */}
                     <Col md={6}>
                         <UniversalSearchableDropdown
-                            label="Appraisal Type"
+                            label="Action Type"
                             required
-                            options={appraisalTypeOptionsList}
-                            value={appraisalType}
-                            onChange={(e) => setAppraisalType(e.target.value)}
-                            placeholder="Select Type..."
+                            options={actionTypeOptions}
+                            value={actionType}
+                            onChange={(e) => setActionType(e.target.value || DEFAULT_ACTION_TYPE)}
+                            placeholder="Select Action..."
                             disabled={submitting}
                             showIcon={false}
                         />
+                        <Form.Text className="text-muted fs-12">
+                            {designationAction
+                                ? 'Choose the new designation below. Keep the final salary as it is to leave the salary unchanged.'
+                                : 'Only the salary changes. Placement fields stay as they are unless you change them.'}
+                        </Form.Text>
                     </Col>
 
                     <Col md={6}>
@@ -479,19 +497,15 @@ const CreateSalaryAppraisalModal = ({
                                 onChange={(e) => setFinalSalaryInput(e.target.value)}
                                 placeholder={calculation.currentSalary > 0 ? `Current: ${calculation.currentSalary.toFixed(2)}` : 'e.g. 55000.00'}
                                 disabled={!currentSalaryData || submitting}
-                                isInvalid={typeMismatch || (finalSalaryInput !== '' && calculation.currentSalary > 0 && calculation.percent <= 0)}
+                                isInvalid={Boolean(salaryError)}
                                 required
                             />
-                            <Form.Control.Feedback type="invalid">
-                                {typeMismatch
-                                    ? `Final salary is ${calculation.direction === 'increment' ? 'higher' : 'lower'} than current salary; appraisal type must be ${calculation.direction}.`
-                                    : 'Final salary must differ from the current salary.'}
-                            </Form.Control.Feedback>
+                            <Form.Control.Feedback type="invalid">{salaryError}</Form.Control.Feedback>
                         </Form.Group>
                     </Col>
 
                     {/* 5. Live Salary Projection Box */}
-                    {calculation.currentSalary > 0 && calculation.percent > 0 && (
+                    {currentSalaryData && calculation.direction && (
                         <Col md={12}>
                             <div className="p-3 bg-light rounded border d-flex flex-wrap align-items-center justify-content-between gap-2">
                                 <div>
@@ -502,16 +516,20 @@ const CreateSalaryAppraisalModal = ({
                                 </div>
                                 <div className="text-center">
                                     <span className="text-muted fs-12 d-block">Adjustment</span>
-                                    <span
-                                        className={`badge ${
-                                            calculation.direction === 'increment'
-                                                ? 'bg-success-subtle text-success'
-                                                : 'bg-danger-subtle text-danger'
-                                        } fs-12 font-monospace`}
-                                    >
-                                        {calculation.direction === 'increment' ? '+' : '-'}
-                                        {formatCurrency(calculation.deltaAmount)} ({calculation.percent.toFixed(2)}%)
-                                    </span>
+                                    {calculation.direction === 'no_change' ? (
+                                        <span className="badge bg-secondary-subtle text-secondary fs-12">No salary change</span>
+                                    ) : (
+                                        <span
+                                            className={`badge ${
+                                                calculation.direction === 'increment'
+                                                    ? 'bg-success-subtle text-success'
+                                                    : 'bg-danger-subtle text-danger'
+                                            } fs-12 font-monospace`}
+                                        >
+                                            {calculation.direction === 'increment' ? '+' : '-'}
+                                            {formatCurrency(calculation.deltaAmount)} ({calculation.percent.toFixed(2)}%)
+                                        </span>
+                                    )}
                                 </div>
                                 <div className="text-end">
                                     <span className="text-muted fs-12 d-block">Final Salary</span>
@@ -536,6 +554,9 @@ const CreateSalaryAppraisalModal = ({
                             disabled={!selectedCompany || submitting}
                             key={`des-${selectedCompany}`}
                         />
+                        {designationError && (
+                            <div className="text-danger fs-12 mt-1">{designationError}</div>
+                        )}
                     </Col>
 
                     <Col md={6}>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
+import { EarlyPayoutStatusBadge } from '@/components/payroll/EarlyPayoutAutoClosedNotice';
 import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
 
@@ -65,7 +65,7 @@ export const useMyEarlyPayoutTableConfig = ({ onView }) => {
                 label: 'Status',
                 sortable: true,
                 render: (val, row) => (
-                    <StatusBadge value={val || row?.status} status_display={row?.status_display} />
+                    <EarlyPayoutStatusBadge record={row} value={val || row?.status} />
                 ),
             },
         ],

@@ -20,6 +20,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import { myEarlyPayoutApi } from '../utils/myEarlyPayoutApi';
 import EditMyEarlyPayoutModal from '../modals/EditMyEarlyPayoutModal';
 import PayrollBreakdownView from '@/components/payroll/PayrollBreakdownView';
+import EarlyPayoutAutoClosedNotice, { EarlyPayoutStatusBadge } from '@/components/payroll/EarlyPayoutAutoClosedNotice';
 
 const FEATURE_NAME = 'my-payroll-payment-collection';
 
@@ -108,18 +109,19 @@ const MyEarlyPayoutDetailsPage = () => {
 
     const employeeDetails = details?.employee_details || {};
 
+    const submitAction = details?.can_submit ? (
+        <AppButton
+            variant="success"
+            icon="solar:plain-broken"
+            loading={submittingWorkflow}
+            onClick={handleSubmitForApproval}
+        >
+            Submit for Approval
+        </AppButton>
+    ) : null;
+
     const customExtraActions = (
         <>
-            {details?.can_submit && (
-                <AppButton
-                    variant="success"
-                    icon="solar:plain-broken"
-                    loading={submittingWorkflow}
-                    onClick={handleSubmitForApproval}
-                >
-                    Submit for Approval
-                </AppButton>
-            )}
             {details?.can_export && (
                 <AppButton
                     variant="light"
@@ -171,8 +173,11 @@ const MyEarlyPayoutDetailsPage = () => {
                             onSignatorySuccess={fetchRecord}
                             onBack={() => router.push('/salary/my-early-payouts')}
                             onDeleteSuccess={() => router.push('/salary/my-early-payouts')}
+                            standaloneActions={submitAction}
                             extraActions={customExtraActions}
                         />
+
+                        <EarlyPayoutAutoClosedNotice record={details} />
 
                         <Row className="g-3">
                             {/* 1. Overview Card */}
@@ -233,7 +238,7 @@ const MyEarlyPayoutDetailsPage = () => {
                                             label="Status"
                                             value={details?.status}
                                         >
-                                            <StatusBadge value={details?.status} />
+                                            <EarlyPayoutStatusBadge record={details} />
                                         </DetailsField>
                                         <DetailsField
                                             label="Requested At"

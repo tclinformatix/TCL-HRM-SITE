@@ -15,6 +15,7 @@ import { NavigationHistoryProvider } from '@/context/NavigationHistoryContext';
 import { PageTransitionProvider } from '@/context/PageTransitionContext';
 import GlobalScrollReset from '@/components/utils/GlobalScrollReset';
 import DynamicTitleLoader from '@/components/utils/DynamicTitleLoader';
+import WebPushPrompt from '@/components/notifications/WebPushPrompt';
 import { showToast } from '@/utils/toast';
 
 
@@ -268,6 +269,7 @@ const AppProvidersWrapper = ({ children }) => {
                   <PageTransitionProvider>
                     <GlobalScrollReset />
                     <DynamicTitleLoader />
+                    <WebPushPrompt />
                     {children}
                   </PageTransitionProvider>
                 </NavigationHistoryProvider>

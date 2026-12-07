@@ -53,6 +53,140 @@ const subscribers = new Map()
 const STALE_AFTER_MS = 30_000
 
 // ---------------------------------------------------------------------------
+// Traffic shaping
+//
+// A dashboard is 10-20 widgets, and they all mount in the same tick. Each one
+// used to run its own `setInterval` and its own focus listener, so the whole
+// page polled in lockstep, two readers of one key polled it twice, and coming
+// back to the tab fired every widget at once. Across a whole office behind one
+// NAT address that produced the request spikes the host's abuse filter read as
+// a DoS. Three rules fix the shape without changing what any widget sees:
+//
+// - one poller per key, at the shortest interval its readers ask for (never
+//   below MIN_POLL_SECONDS), with each tick jittered so keys drift apart;
+// - one focus sweep for the whole page instead of one listener per widget;
+// - at most MAX_CONCURRENT dashboard requests on the wire; the rest queue.
+
+const MIN_POLL_SECONDS = 120
+const MAX_CONCURRENT = 4
+
+let active = 0
+const waiting = []
+
+/** Wait for a request slot. `urgent` (the refresh button) jumps the queue. */
+const acquire = (urgent) => new Promise((resolve) => {
+  if (active < MAX_CONCURRENT) {
+    active += 1
+    resolve()
+  } else if (urgent) {
+    waiting.unshift(resolve)
+  } else {
+    waiting.push(resolve)
+  }
+})
+
+/** Hand the slot straight to the next waiter, or free it. */
+const release = () => {
+  const next = waiting.shift()
+  if (next) next()
+  else active -= 1
+}
+
+const isHidden = () => typeof document !== 'undefined' && document.hidden
+const jitter = (ms) => Math.round(ms * (0.8 + Math.random() * 0.4))
+
+/** key -> {url, readers: Map<id, {seconds, onFocus}>, period, timer} */
+const pollers = new Map()
+let nextReaderId = 0
+
+const periodOf = (poller) => {
+  let shortest = Infinity
+  poller.readers.forEach(({ seconds }) => {
+    if (seconds > 0) shortest = Math.min(shortest, seconds)
+  })
+  return shortest === Infinity ? 0 : Math.max(shortest, MIN_POLL_SECONDS) * 1000
+}
+
+const tick = (key) => {
+  const poller = pollers.get(key)
+  if (!poller) return
+  poller.timer = null
+  const entry = store.get(key)
+  // An action on the page may have revalidated this key a moment ago.
+  const recent = entry?.at && Date.now() - entry.at < poller.period / 2
+  // Polling a hidden tab burns the user's battery and the server's capacity
+  // to redraw something nobody is looking at.
+  if (!isHidden() && !recent) request(key, poller.url, { refresh: false })
+  arm(key, true)
+}
+
+/** (Re)schedule a key's next poll. Left alone when its period has not changed. */
+function arm(key, force = false) {
+  const poller = pollers.get(key)
+  if (!poller) return
+  const period = periodOf(poller)
+  if (!force && period === poller.period && (poller.timer || !period)) return
+  clearTimeout(poller.timer)
+  poller.timer = null
+  poller.period = period
+  if (period) poller.timer = setTimeout(() => tick(key), jitter(period))
+}
+
+let lastFocusSweep = 0
+
+/** Coming back to the tab: refetch stale keys, through the request queue. */
+const focusSweep = () => {
+  if (isHidden()) return
+  const now = Date.now()
+  // `focus` and `visibilitychange` usually fire together; sweep once.
+  if (now - lastFocusSweep < 1000) return
+  lastFocusSweep = now
+  pollers.forEach((poller, key) => {
+    let wantsFocus = false
+    poller.readers.forEach(({ onFocus }) => {
+      if (onFocus) wantsFocus = true
+    })
+    if (!wantsFocus) return
+    const entry = store.get(key)
+    if (entry?.promise) return
+    const staleAfter = Math.max(STALE_AFTER_MS, poller.period / 2)
+    if (!entry || now - entry.at > staleAfter) request(key, poller.url, { refresh: false })
+  })
+}
+
+let focusBound = false
+const bindFocusSweep = () => {
+  if (focusBound || typeof window === 'undefined') return
+  focusBound = true
+  window.addEventListener('focus', focusSweep)
+  document.addEventListener('visibilitychange', focusSweep)
+}
+
+/** A mounted reader's polling and focus needs. Returns its unregister. */
+const registerReader = (key, url, seconds, onFocus) => {
+  let poller = pollers.get(key)
+  if (!poller) {
+    poller = { url, readers: new Map(), period: 0, timer: null }
+    pollers.set(key, poller)
+  }
+  poller.url = url
+  const id = nextReaderId++
+  poller.readers.set(id, { seconds: seconds || 0, onFocus: Boolean(onFocus) })
+  arm(key)
+  if (onFocus) bindFocusSweep()
+
+  return () => {
+    poller.readers.delete(id)
+    if (poller.readers.size === 0) {
+      clearTimeout(poller.timer)
+      if (pollers.get(key) === poller) pollers.delete(key)
+    } else {
+      arm(key)
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Cache plumbing
 
 const notify = (key) => {
@@ -217,6 +351,7 @@ const request = async (key, url, { refresh }) => {
     : url
 
   const promise = (async () => {
+    await acquire(refresh)
     try {
       const response = await authenticatedFetch(target, { method: 'GET' })
       if (!response.ok) {
@@ -237,6 +372,7 @@ const request = async (key, url, { refresh }) => {
         at: Date.now(),
       })
     } finally {
+      release()
       const entry = store.get(key)
       if (entry) delete entry.promise
       notify(key)
@@ -311,26 +447,11 @@ export function useDashboardQuery({
     return unsubscribe
   }, [key, url, enabled, rerender])
 
+  // Polling and focus refetch are shared per key (see "Traffic shaping").
   useEffect(() => {
-    if (!key || !enabled || !refreshSeconds) return undefined
-    const timer = setInterval(() => {
-      // Polling a hidden tab burns the user's battery and the server's capacity
-      // to redraw something nobody is looking at.
-      if (typeof document !== 'undefined' && document.hidden) return
-      request(key, url, { refresh: false })
-    }, refreshSeconds * 1000)
-    return () => clearInterval(timer)
-  }, [key, url, enabled, refreshSeconds])
-
-  useEffect(() => {
-    if (!key || !enabled || !refreshOnFocus) return undefined
-    const onFocus = () => {
-      const entry = store.get(key)
-      if (!entry || Date.now() - entry.at > STALE_AFTER_MS) request(key, url, { refresh: false })
-    }
-    window.addEventListener('focus', onFocus)
-    return () => window.removeEventListener('focus', onFocus)
-  }, [key, url, enabled, refreshOnFocus])
+    if (!key || !enabled || (!refreshSeconds && !refreshOnFocus)) return undefined
+    return registerReader(key, url, refreshSeconds, refreshOnFocus)
+  }, [key, url, enabled, refreshSeconds, refreshOnFocus])
 
   const entry = key ? store.get(key) : null
   const refetch = useCallback(

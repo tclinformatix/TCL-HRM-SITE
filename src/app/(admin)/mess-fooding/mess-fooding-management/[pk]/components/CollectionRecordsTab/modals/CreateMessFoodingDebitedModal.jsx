@@ -155,16 +155,19 @@ const CreateMessFoodingDebitedModal = ({
           mess_fooding_header: 'true',
           company_id: activeCompany,
         }
+        // Same period as the headers, so employees who left during it are still offered.
+        const employeeParams = {
+          employee: 'true',
+          company_id: activeCompany,
+        }
         if (context.pay_period) {
           headerParams.pay_period_id = context.pay_period
+          employeeParams.pay_period_id = context.pay_period
         }
 
         const [headersRes, employeesRes] = await Promise.all([
           messFoodingDebitedApi.getUtils(headerParams),
-          messFoodingDebitedApi.getUtils({
-            employee: 'true',
-            company_id: activeCompany,
-          }),
+          messFoodingDebitedApi.getUtils(employeeParams),
         ])
 
         if (active) {
@@ -228,6 +231,9 @@ const CreateMessFoodingDebitedModal = ({
         employee: 'true',
         company_id: activeCompany,
       }
+      if (context.pay_period) {
+        params.pay_period_id = context.pay_period
+      }
 
       if (nextUrl) {
         try {
@@ -266,7 +272,7 @@ const CreateMessFoodingDebitedModal = ({
         return { results: [], next: null }
       }
     },
-    [context.company, preselectedCompany],
+    [context.company, context.pay_period, preselectedCompany],
   )
 
   const handleContextChange = (field, value) => {

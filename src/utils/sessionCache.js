@@ -29,6 +29,8 @@ export const USER_LOCAL_KEYS = [
   'access_token',
   'refresh_token',
   'tcl_recent_page_searches',
+  // Which FCM token was sent to HRM for this login (src/utils/webPush.js).
+  'fcm_web_registration',
   // Which Nexora AI thread this person was in. Forgetting it on sign-in is
   // what makes the panel open on a new chat, and stops the next person on
   // this browser being handed the previous one's thread id.

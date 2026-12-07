@@ -129,8 +129,8 @@ const LeavePolicyDetailsPage = () => {
                                     lg={4}
                                 />
                                 <DetailsField
-                                    label="Max Carry Forward Days"
-                                    value={details.max_carry_forward_days !== null && details.max_carry_forward_days !== undefined ? `${details.max_carry_forward_days} days` : '0 days'}
+                                    label="Carry Forward"
+                                    value={`${details.max_carry_forward_percentage ?? 0}% of unused days`}
                                     fontMonospace
                                     xl={3}
                                     lg={4}
