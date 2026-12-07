@@ -1,98 +1,144 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { createCrudApi, erpHttp, normalizeParams } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL;
-// vendor_bill router is mounted directly under /api/procurement/ (single `vendor-bill` segment).
-const VB = `${API_BASE_URL}/api/procurement`;
+export const VENDOR_BILL_BASE_PATH = '/api/procurement/vendor-bill';
+export const VENDOR_BILL_LOOKUPS_PATH = `${VENDOR_BILL_BASE_PATH}/lookups`;
 
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
+const unwrap = (res) => res?.data ?? res;
+
+const normalizeSuppliersLookup = (companyOrParams, search = '') => {
+  const params =
+    companyOrParams && typeof companyOrParams === 'object'
+      ? {
+          company_id: companyOrParams.company_id || companyOrParams.company || '',
+          search: companyOrParams.search ?? search,
+        }
+      : {
+          company_id: companyOrParams || '',
+          search,
+        };
+  return erpHttp.get(`${VENDOR_BILL_LOOKUPS_PATH}/suppliers/`, {
+    params: normalizeParams(params),
+  });
 };
 
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        const err = new Error(error.error || error.detail || 'API request failed');
-        err.status = response.status;
-        throw err;
-    }
-    if (response.status === 204 || response.headers.get('content-length') === '0') return null;
-    return response.json();
-};
+export const vendorBillApi = createCrudApi(VENDOR_BILL_BASE_PATH, {
+  client: erpHttp,
+  listPath: '/fetch/',
+  detailPath: '/detail/',
+  createPath: '/create/',
+  updatePath: '/update/',
+  historyPath: '/get-history/',
+  modelHistoryPath: '/get-model-history/',
+  updateMethod: 'put',
+  custom: ({ base, http }) => ({
+    getUtils: (params = {}) =>
+      http.get(`${VENDOR_BILL_LOOKUPS_PATH}/companies/`, {
+        params: normalizeParams(params),
+      }),
 
-const buildQuery = (params = {}) => {
-    const qs = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && v !== '') qs.append(k, v);
-    });
-    return qs.toString();
-};
-
-const get = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError);
-const post = (url, body) => fetch(url, {
- method: 'POST',
-headers: getHeaders(),
-body: JSON.stringify(body || {}) 
-}).then(handleApiError);
-const put = (url, body) => fetch(url, {
-    method: 'PUT',
-    headers: getHeaders(),
-    body: JSON.stringify(body || {}),
-}).then(handleApiError);
-
-// ====================================================================
-// Vendor Bill API — the AP *creation* document (three-way match GRN→PO→Bill,
-// posts the real Accounts Payable). Endpoints from
-// procurement/vendor_bill/views/vendor_bill_views.py (mounted at
-// /api/procurement/vendor-bill/). Approval → POSTED runs through the backend
-// posting cascade; the frontend exposes submit-approval / reject / reverse.
-// ====================================================================
-export const vendorBillApi = {
-    bills: {
-        fetch: ({ status, matchStatus, supplier, purchaseOrder, dateFrom, dateTo, search, page, pageSize } = {}) =>
-            get(`${VB}/vendor-bill/fetch/?${buildQuery({
-                status,
-match_status: matchStatus,
-supplier,
-purchase_order: purchaseOrder,
-                date_from: dateFrom,
-date_to: dateTo,
-page,
-page_size: pageSize,
-            })}`),
-        detail: (id) => get(`${VB}/vendor-bill/${id}/detail/`),
-        create: (data) => post(`${VB}/vendor-bill/create/`, data),
-        // DRAFT-only: header fields, per-line figures (keyed by line id) and PO adjustment amounts.
-        update: (id, data) => put(`${VB}/vendor-bill/${id}/update/`, data),
-        match: (id) => get(`${VB}/vendor-bill/${id}/match/`),
-
-        // GRN lines available to bill (three-way match source)
-        billableGrns: ({ supplier, purchaseOrder } = {}) =>
-            get(`${VB}/vendor-bill/billable-grns/?${buildQuery({
- supplier,
-purchase_order: purchaseOrder 
-})}`),
-
-        // lifecycle
-        submitApproval: (id) => post(`${VB}/vendor-bill/${id}/submit-approval/`),
-        reject: (id, data) => post(`${VB}/vendor-bill/${id}/reject/`, data),
-        reverse: (id, data) => post(`${VB}/vendor-bill/${id}/reverse/`, data),
-        // { hold: bool, reason } — a held bill is skipped by oldest-first payments.
-        paymentHold: (id, data) => post(`${VB}/vendor-bill/${id}/payment-hold/`, data),
-
-        // audit history (record-level when id is set, model-level otherwise)
-        getHistory: (id = null) =>
-            get(id ? `${VB}/vendor-bill/${id}/get-history/` : `${VB}/vendor-bill/get-model-history/`),
+    list: (_companyId, pageSize = 10, page = 1, filters = {}) => {
+      const query = {
+        status: filters.status,
+        match_status: filters.match_status ?? filters.matchStatus,
+        supplier: filters.supplier,
+        purchase_order: filters.purchase_order ?? filters.purchaseOrder,
+        date_from: filters.date_from ?? filters.dateFrom,
+        date_to: filters.date_to ?? filters.dateTo,
+        search: filters.search,
+        page_size: pageSize,
+        page,
+      };
+      return http.get(`${base}/fetch/`, {
+        params: normalizeParams(query),
+      });
     },
 
-    // Module-owned lookups (gated by vendor-bill permission, so an AP user never 403s
-    // on another feature's list endpoint).
+    getById: async (id, params = {}) =>
+      unwrap(
+        await http.get(`${base}/${id}/detail/`, {
+          params: normalizeParams(params),
+        })
+      ),
+    getMatch: async (id) => unwrap(await http.get(`${base}/${id}/match/`)),
+    billableGrns: ({ supplier, purchaseOrder, purchase_order } = {}) =>
+      http.get(`${base}/billable-grns/`, {
+        params: normalizeParams({
+          supplier,
+          purchase_order: purchaseOrder || purchase_order,
+        }),
+      }),
+    billableLandedGrns: ({ supplier, purchaseOrder, purchase_order } = {}) =>
+      http.get(`${base}/billable-landed-grns/`, {
+        params: normalizeParams({
+          supplier,
+          purchase_order: purchaseOrder || purchase_order,
+        }),
+      }),
+
+    submit: (id) => http.post(`${base}/${id}/submit-approval/`, {}),
+    submitApproval: (id) => http.post(`${base}/${id}/submit-approval/`, {}),
+    reject: (id, data = {}) => http.post(`${base}/${id}/reject/`, data),
+    reverse: (id, data = {}) => http.post(`${base}/${id}/reverse/`, data),
+    paymentHold: (id, data = {}) => http.post(`${base}/${id}/payment-hold/`, data),
+
     lookups: {
-        companies: () => get(`${VB}/vendor-bill/lookups/companies/`),
-        suppliers: (company, search) => get(`${VB}/vendor-bill/lookups/suppliers/?${buildQuery({ company_id: company, search })}`),
+      companies: () => http.get(`${VENDOR_BILL_LOOKUPS_PATH}/companies/`),
+      suppliers: normalizeSuppliersLookup,
     },
-};
+
+    // Backward-compatible `.bills` namespace preserved for ProcurementActionModals & modal tests
+    bills: {
+      fetch: ({
+        status,
+        matchStatus,
+        match_status,
+        supplier,
+        purchaseOrder,
+        purchase_order,
+        dateFrom,
+        date_from,
+        dateTo,
+        date_to,
+        search,
+        page,
+        pageSize,
+        page_size,
+      } = {}) =>
+        http.get(`${base}/fetch/`, {
+          params: normalizeParams({
+            status,
+            match_status: matchStatus ?? match_status,
+            supplier,
+            purchase_order: purchaseOrder ?? purchase_order,
+            date_from: dateFrom ?? date_from,
+            date_to: dateTo ?? date_to,
+            search,
+            page,
+            page_size: pageSize ?? page_size,
+          }),
+        }),
+      detail: (id) => http.get(`${base}/${id}/detail/`),
+      create: (data) => http.post(`${base}/create/`, data),
+      update: (id, data) => http.put(`${base}/${id}/update/`, data),
+      match: (id) => http.get(`${base}/${id}/match/`),
+      billableGrns: ({ supplier, purchaseOrder } = {}) =>
+        http.get(`${base}/billable-grns/`, {
+          params: normalizeParams({ supplier, purchase_order: purchaseOrder }),
+        }),
+      billableLandedGrns: ({ supplier, purchaseOrder } = {}) =>
+        http.get(`${base}/billable-landed-grns/`, {
+          params: normalizeParams({ supplier, purchase_order: purchaseOrder }),
+        }),
+      submitApproval: (id) => http.post(`${base}/${id}/submit-approval/`, {}),
+      reject: (id, data = {}) => http.post(`${base}/${id}/reject/`, data),
+      reverse: (id, data = {}) => http.post(`${base}/${id}/reverse/`, data),
+      paymentHold: (id, data = {}) => http.post(`${base}/${id}/payment-hold/`, data),
+      getHistory: (id = null) =>
+        http.get(
+          id ? `${base}/${id}/get-history/` : `${base}/get-model-history/`
+        ),
+    },
+  }),
+});
+
+export default vendorBillApi;

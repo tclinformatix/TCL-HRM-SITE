@@ -226,6 +226,8 @@ export const FEATURE_KEYS = {
   COMPARATIVE_STATEMENT: 'comparative-statement',
   PURCHASE_ORDER: 'purchase-order',
   PURCHASE_ORDER_LINE_ITEMS: 'purchase-order-line-items',
+  VENDOR_BILL: 'vendor-bill',
+  VENDOR_ADJUSTMENT: 'vendor-adjustment',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -2395,6 +2397,46 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     hidden: true,
     keywords: ['po line items', 'purchase order line'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.VENDOR_BILL]: {
+    key: FEATURE_KEYS.VENDOR_BILL,
+    label: 'Vendor Bill',
+    url: '/procurement-management/vendor-bill',
+    category: 'Procurement Management',
+    parentKey: 'procurement-management',
+    icon: 'solar:bill-list-broken',
+    keywords: ['vendor bill', 'supplier bill', 'grni', 'three-way match', 'ap', 'accounts payable'],
+    actions: [
+      'view',
+      'create',
+      'update',
+      'submit',
+      'reject',
+      'reverse',
+      'hold',
+      'audit-view',
+      'audit-view-model',
+    ],
+  },
+  [FEATURE_KEYS.VENDOR_ADJUSTMENT]: {
+    key: FEATURE_KEYS.VENDOR_ADJUSTMENT,
+    label: 'Vendor Adjustment',
+    url: '/procurement-management/vendor-adjustment',
+    category: 'Procurement Management',
+    parentKey: 'procurement-management',
+    icon: 'solar:scale-broken',
+    keywords: ['vendor adjustment', 'advance adjustment', 'ap credit', 'vendor advance'],
+    actions: [
+      'view',
+      'create',
+      'submit',
+      'approve',
+      'reject',
+      'cancel',
+      'post',
+      'reverse',
+      'audit-view',
+    ],
   },
 });
 

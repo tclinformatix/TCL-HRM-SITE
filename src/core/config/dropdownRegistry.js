@@ -3230,6 +3230,69 @@ export const DROPDOWN_REGISTRY = {
     label: 'Requisition',
     placeholder: 'Select Requisition...',
   },
+
+  // ─── Procurement AP Bridge (PR 4C: Vendor Bill & Vendor Adjustment — System B Lookups) ──
+  erp_proc_vb_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'DRAFT', label: 'Draft' },
+      { value: 'PENDING_APPROVAL', label: 'Pending Approval' },
+      { value: 'POSTED', label: 'Posted' },
+      { value: 'REJECTED', label: 'Rejected' },
+      { value: 'REVERSED', label: 'Reversed' },
+    ],
+  },
+  erp_proc_vb_match_status: {
+    isStatic: true,
+    queryParamKey: 'match_status',
+    label: 'Match Status',
+    placeholder: 'All Match States',
+    options: [
+      { value: 'MATCHED', label: 'Matched' },
+      { value: 'VARIANCE', label: 'Variance (within tolerance)' },
+      { value: 'EXCEPTION', label: 'Exception (over tolerance)' },
+    ],
+  },
+  erp_proc_vb_supplier: {
+    protocol: 'lookup',
+    queryParamKey: 'supplier',
+    valueKey: 'id',
+    labelKey: (s) => s?.label || s?.supplier_name || s?.name || '',
+    requiresCompany: true,
+    humanize: false,
+    label: 'Supplier',
+    placeholder: 'Select Supplier...',
+    filterPlaceholder: 'All Suppliers',
+  },
+  erp_proc_va_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    options: [
+      { value: 'DRAFT', label: 'Draft' },
+      { value: 'SUBMITTED', label: 'Submitted' },
+      { value: 'APPROVED', label: 'Approved' },
+      { value: 'POSTED', label: 'Posted' },
+      { value: 'REVERSED', label: 'Reversed' },
+      { value: 'REJECTED', label: 'Rejected' },
+      { value: 'CANCELLED', label: 'Cancelled' },
+    ],
+  },
+  erp_proc_va_supplier: {
+    protocol: 'lookup',
+    queryParamKey: 'supplier',
+    valueKey: 'id',
+    labelKey: (s) => s?.label || s?.supplier_name || s?.name || '',
+    requiresCompany: true,
+    humanize: false,
+    label: 'Supplier',
+    placeholder: 'Select Supplier...',
+    filterPlaceholder: 'All Suppliers',
+  },
 };
 
 export function getDropdownConfig(type) {

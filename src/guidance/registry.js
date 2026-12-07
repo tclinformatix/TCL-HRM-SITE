@@ -265,6 +265,14 @@ export const GUIDE_LOADERS = {
     import('./content/procurement/purchase-order.guide.js'),
   'purchase-order/detail': () =>
     import('./content/procurement/purchase-order.detail.guide.js'),
+  'vendor-bill': () =>
+    import('./content/procurement/vendor-bill.guide.js'),
+  'vendor-bill/detail': () =>
+    import('./content/procurement/vendor-bill.detail.guide.js'),
+  'vendor-adjustment': () =>
+    import('./content/procurement/vendor-adjustment.guide.js'),
+  'vendor-adjustment/detail': () =>
+    import('./content/procurement/vendor-adjustment.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))
