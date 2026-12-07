@@ -35,7 +35,8 @@ const ALL_PR6C_CONFIGS = [
   RECEIPT_MANAGEMENT_CONFIG,
 ];
 
-const PR6C_DROPDOWNS = [
+const PR6C_STATIC_DROPDOWNS = [
+  'erp_acc_voucher_status',
   'erp_acc_voucher_origin',
   'erp_acc_payment_status',
   'erp_acc_payment_type',
@@ -54,7 +55,7 @@ describe('PR 6C Financial Transactions — Configs, APIs & Global Registries', (
     testModuleConfig(cfg);
   });
 
-  it('registers PR 6C idParams, PERMISSIONS tokens, 3 ERP features, and 7 erp_acc dropdowns', () => {
+  it('registers PR 6C idParams, PERMISSIONS tokens, 3 ERP features, and 9 erp_acc dropdowns', () => {
     expect(VOUCHER_MANAGEMENT_CONFIG.idParam).toBe('entryId');
     expect(PAYMENT_MANAGEMENT_CONFIG.idParam).toBe('paymentId');
     expect(RECEIPT_MANAGEMENT_CONFIG.idParam).toBe('receiptId');
@@ -80,10 +81,15 @@ describe('PR 6C Financial Transactions — Configs, APIs & Global Registries', (
     expect(FEATURES_REGISTRY[FEATURE_KEYS.RECEIPT_MANAGEMENT].actions).toContain('allocate');
     expect(FEATURES_REGISTRY[FEATURE_KEYS.VOUCHER_MANAGEMENT].actions).toContain('bulk_upload');
 
-    PR6C_DROPDOWNS.forEach((ddKey) => {
+    PR6C_STATIC_DROPDOWNS.forEach((ddKey) => {
       expect(DROPDOWN_REGISTRY[ddKey], `Missing dropdown ${ddKey}`).toBeDefined();
       expect(DROPDOWN_REGISTRY[ddKey].options.length).toBeGreaterThanOrEqual(2);
     });
+
+    expect(DROPDOWN_REGISTRY.erp_acc_voucher_journal).toBeDefined();
+    expect(DROPDOWN_REGISTRY.erp_acc_voucher_journal.apiKey).toBe('company_journals');
+    expect(DROPDOWN_REGISTRY.erp_acc_voucher_journal.queryParamKey).toBe('journal_id');
+    expect(DROPDOWN_REGISTRY.erp_acc_voucher_journal.requiresCompany).toBe(true);
   });
 
   testCrudApi(voucherCrudApi, {
@@ -266,6 +272,13 @@ describe('PR 6C Financial Transactions — Configs, APIs & Global Registries', (
         params: { static: 'true' },
       });
       expect(compRes.companies).toEqual([{ id: 'co-1', company_name: 'TCL' }]);
+
+      const [payUtils, rcptUtils] = await Promise.all([
+        paymentCrudApi.getUtils({ static: 'true' }),
+        receiptCrudApi.getUtils({ static: 'true' }),
+      ]);
+      expect(payUtils.companies).toEqual([{ id: 'co-1', company_name: 'TCL' }]);
+      expect(rcptUtils.companies).toEqual([{ id: 'co-1', company_name: 'TCL' }]);
 
       await receiptApi.receipts.allocate('rcpt-1', {
         reference: 'IPC-009',

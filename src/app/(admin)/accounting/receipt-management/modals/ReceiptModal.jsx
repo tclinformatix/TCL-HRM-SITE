@@ -7,6 +7,7 @@ import {
   IconifyIcon,
   UniversalDatePicker,
   UniversalSearchableDropdown,
+  useCompanySolver,
 } from '@/core';
 import { receiptApi } from '../utils/receiptApi';
 import {
@@ -41,7 +42,24 @@ const emptyForm = () => ({
  * allocations tag which receivable(s) the receipt settles. Approval happens later
  * via the maker-checker flow on the detail page.
  */
-const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, showAlert }) => {
+const ReceiptModal = ({
+  show,
+  companyId: propCompanyId,
+  companies: propCompanies,
+  bankAccounts = [],
+  onHide,
+  onSaved,
+  onSubmit,
+  showAlert,
+}) => {
+  const { companyId: solvedCompanyId } = useCompanySolver({
+    utilsApi: () => receiptApi.lookups.companies(),
+    companies: propCompanies,
+    companyId: propCompanyId,
+    autoSelectSingle: true,
+    enabled: show,
+  });
+  const companyId = propCompanyId || solvedCompanyId;
   const [form, setForm] = useState(emptyForm())
   const [bankAccountsList, setBankAccountsList] = useState(bankAccounts || [])
   const [cheques, setCheques] = useState([])
@@ -145,14 +163,18 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
     };
 
     try {
-      setBusy(true)
-      const created = await receiptApi.receipts.create(payload)
-      showAlert('Receipt created', 'success')
-      onSaved?.(created?.data ?? created)
+      setBusy(true);
+      if (typeof onSubmit === 'function') {
+        await onSubmit(payload);
+      } else {
+        const created = await receiptApi.receipts.create(payload);
+        showAlert?.('Receipt created', 'success');
+        onSaved?.(created?.data ?? created);
+      }
     } catch (err) {
-      setError(err.message || 'Failed to create receipt')
+      setError(err.message || 'Failed to create receipt');
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
   }
 

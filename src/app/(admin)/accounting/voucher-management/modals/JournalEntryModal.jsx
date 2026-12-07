@@ -1,17 +1,24 @@
+'use client';
 
+import React, { useEffect, useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
 import {
-  AppButton,
+  CrudModal,
   IconifyIcon,
-  UniversalDatePicker,
-  UniversalSearchableDropdown,
+  RHFCompanyField,
+  RHFDatePicker,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  RHFTextInput,
   formatDate,
+  useCompanySolver,
+  zodResolver,
 } from '@/core';
-import { useState, useEffect, useMemo } from 'react';
 import { toOpt } from '../utils/helper';
-import { Modal, Form, Row, Col } from 'react-bootstrap'
-
-
+import { useCompanyFormData } from '../utils/useCompanyFormData';
+import { voucherApi, voucherUtilsApi } from '../utils/voucherApi';
 
 export const journalEntryHeaderSchema = z.object({
   company: z.string().min(1, 'Company is required'),
@@ -26,508 +33,545 @@ export const journalEntryHeaderSchema = z.object({
   coa_entity_name: z.string().optional().default(''),
   reference_id: z.string().optional().default(''),
 });
-import { useCompanyFormData } from '../utils/useCompanyFormData';
-import { voucherApi } from '../utils/voucherApi';
+
+const EMPTY_DEFAULTS = {
+  company: '',
+  journal: '',
+  date: '',
+  period: '',
+  currency: '',
+  reference: '',
+  narration: '',
+  coa_entity_type: '',
+  coa_entity_id: '',
+  coa_entity_name: '',
+  reference_id: '',
+};
 
 const JournalEntryModal = ({
-    show, mode, entry, onHide, onSave, submitting, companies, selectedComp, companiesLoading = false
+  show,
+  mode = 'create',
+  entry = null,
+  record = null,
+  onHide,
+  onSubmit,
+  onSave,
+  submitting = false,
+  companies: propCompanies,
+  selectedComp = '',
+  defaultCompany = '',
+  companiesLoading: propCompaniesLoading = false,
 }) => {
+  const activeRecord = record || entry;
+  const resolvedMode = mode || (activeRecord ? 'edit' : 'create');
+  const isEdit = resolvedMode === 'edit';
+  const isView = resolvedMode === 'view';
+  const isReadOnly = isView;
 
-    const [nextCode, setNextCode] = useState('');
-    const [formData, setFormData] = useState({
-        company: '',
-        journal: '',
-        date: '',
-        period: '',
-        currency: '',
-        reference: '',
-        narration: '',
-        external_id: '',
-        coa_entity_type: '',
-        coa_entity_id: '',
-        coa_entity_name: '',
-        reference_id: ''
+  const [nextCode, setNextCode] = useState('');
+
+  const {
+    journals,
+    periods,
+    currencies,
+    coaConfig,
+    loading: companyDataLoading,
+    entityTypeIds,
+    handleCoaConfigChange,
+    load: loadCompanyData,
+    reset: resetCompanyData,
+  } = useCompanyFormData();
+
+  const form = useForm({
+    resolver: zodResolver(journalEntryHeaderSchema),
+    defaultValues: EMPTY_DEFAULTS,
+  });
+
+  const { setValue, watch, reset } = form;
+  const watchCompany = watch('company');
+  const watchJournal = watch('journal');
+  const watchDate = watch('date');
+  const watchCoaEntityType = watch('coa_entity_type');
+
+  const initialCompany = useMemo(() => {
+    if ((isEdit || isView) && activeRecord?.company) {
+      return String(activeRecord.company);
+    }
+    const fallback = defaultCompany || selectedComp;
+    return fallback ? String(fallback) : '';
+  }, [isEdit, isView, activeRecord?.company, defaultCompany, selectedComp]);
+
+  const { companies, loading: solverCompaniesLoading } = useCompanySolver({
+    utilsApi: () => voucherUtilsApi.getJournalUtils(),
+    companies: propCompanies,
+    companyId: initialCompany,
+    setValue,
+    name: 'company',
+    autoSelectSingle: true,
+    enabled: show,
+  });
+
+  const companiesLoading = propCompaniesLoading || solverCompaniesLoading;
+
+  // Initialize / reset RHF state when modal opens or switches record/mode
+  useEffect(() => {
+    if (!show) return;
+
+    if ((isEdit || isView) && activeRecord) {
+      reset({
+        company: String(activeRecord.company || initialCompany || ''),
+        journal: String(activeRecord.journal || ''),
+        date: activeRecord.date || '',
+        period: String(activeRecord.period || ''),
+        currency: String(activeRecord.currency || ''),
+        reference: activeRecord.reference || '',
+        narration: activeRecord.narration || '',
+        coa_entity_type: String(activeRecord.coa_entity_type || ''),
+        coa_entity_id: String(activeRecord.coa_entity_id || ''),
+        coa_entity_name: activeRecord.coa_entity_name || '',
+        reference_id: activeRecord.reference_id || '',
+      });
+      if (activeRecord.coa_entity_type) {
+        handleCoaConfigChange(activeRecord.coa_entity_type);
+      }
+    } else {
+      reset({
+        ...EMPTY_DEFAULTS,
+        company: initialCompany,
+        date: new Date().toLocaleDateString('en-CA'),
+      });
+      resetCompanyData();
+    }
+  }, [
+    show,
+    activeRecord,
+    isEdit,
+    isView,
+    initialCompany,
+    reset,
+    resetCompanyData,
+    handleCoaConfigChange,
+  ]);
+
+  // Load company-scoped journals, periods, currencies, and COA config
+  useEffect(() => {
+    if (!show) return;
+    if (watchCompany) {
+      loadCompanyData(watchCompany);
+    } else {
+      resetCompanyData();
+    }
+  }, [show, watchCompany, loadCompanyData, resetCompanyData]);
+
+  // Auto-select period matching the chosen voucher date
+  useEffect(() => {
+    if (!show || isView) return;
+    if (!watchDate || !watchCompany || periods.length === 0) return;
+
+    const entryDate = new Date(watchDate);
+    const matchingPeriod = periods.find((period) => {
+      const startDate = new Date(period.start_date);
+      const endDate = new Date(period.end_date);
+      return entryDate >= startDate && entryDate <= endDate;
     });
 
-    const {
-        journals, periods, currencies, coaConfig,
-        loading: companyDataLoading,
-        entityTypeIds,
-        handleCoaConfigChange,
-        load: loadCompanyData,
-    } = useCompanyFormData();  // no showAlert here — modal swallows company errors silently already
+    if (matchingPeriod?.id) {
+      setValue('period', String(matchingPeriod.id), { shouldValidate: true });
+    }
+  }, [show, isView, watchDate, watchCompany, periods, setValue]);
 
+  // Auto-set currency from selected voucher type's default_currency
+  useEffect(() => {
+    if (!show || isView) return;
+    if (!watchJournal || journals.length === 0) return;
 
-    // Populate form when editing or viewing
-    useEffect(() => {
-        setNextCode('')
-        if (entry && mode !== 'create' && show) {
-            setNextCode(entry.doc_no)
-            setFormData({
-                company: entry.company || '',
-                journal: entry.journal || '',
-                date: entry.date || '',
-                period: entry.period || '',
-                currency: entry.currency || '',
-                reference: entry.reference || '',
-                narration: entry.narration || '',
-                external_id: entry.external_id || '',
-                coa_entity_type: entry.coa_entity_type || '',
-                coa_entity_id: entry.coa_entity_id || '',
-                coa_entity_name: entry.coa_entity_name || '',
-                reference_id: entry.reference_id || ''
-            });
-
-            // Fetch company-specific data for edit/view mode
-            if (entry.company) {
-                loadCompanyData(entry.company);
-            }
-        } else if (mode === 'create' && show) {
-            setFormData({
-                company: '',
-                journal: '',
-                date: new Date().toLocaleDateString('en-CA'), // local today, not UTC
-                period: '',
-                currency: '',
-                reference: '',
-                narration: '',
-                external_id: '',
-                coa_entity_type: '',
-                coa_entity_id: '',
-                coa_entity_name: '',
-                reference_id: ''
-            });
-            // Clear company-specific data
-            //resetCompanyData();
-            handleChange("company", selectedComp)
-        }
-    }, [entry, mode, show]);
-
-    // Auto-select period when date changes
-    useEffect(() => {
-        if (formData.date && formData.company && periods.length > 0) {
-            findPeriodForDate(formData.date);
-        }
-    }, [formData.date, periods]);
-
-    // Set currency when journal changes
-    useEffect(() => {
-        if (formData.journal && journals.length > 0) {
-            const selectedJournal = journals.find(j => j.id === formData.journal);
-            if (selectedJournal && selectedJournal.default_currency) {
-                setFormData(prev => ({ ...prev, currency: selectedJournal.default_currency }));
-            }
-        }
-    }, [formData.journal, journals]);
-
-    useEffect(() => {
-        if (mode != 'create') return;
-        if ( !formData.journal || !formData.date) {
-            setNextCode('');
-            return;
-        }
-
-        let cancelled = false; // prevent stale state updates if deps change mid-flight
-
-        const fetchNextCode = async () => {
-            try {
-                const next = await voucherApi.getNextVouCode(formData.journal, formData.date);
-                if (!cancelled) {
-                    setNextCode(next || ''); // if API returns null/undefined, reset to empty string
-                }
-            } catch {
-                if (!cancelled) setNextCode('');
-            }
-        };
-        fetchNextCode();
-        return () => { cancelled = true; }; // cleanup on re-render or unmount
-    }, [formData.date, formData.journal, mode]);
-
-    const findPeriodForDate = (dateStr) => {
-        if (!dateStr || periods.length === 0) return;
-
-        const entryDate = new Date(dateStr);
-        const matchingPeriod = periods.find(period => {
-            const startDate = new Date(period.start_date);
-            const endDate = new Date(period.end_date);
-            return entryDate >= startDate && entryDate <= endDate;
-        });
-
-        if (matchingPeriod) {
-            setFormData(prev => ({ ...prev, period: matchingPeriod.id }));
-        }
-    };
-
-    const handleChange = async (name, value) => {
-        //const { name, value } = e.target;
-
-        setFormData(prev => {
-            if( name === 'coa_entity_id' ){
-                const selectedOption = entityTypeIds.find(opt => opt.value === value);
-                return { ...prev, [name]: value, coa_entity_name: selectedOption ? selectedOption.label : "" };
-            }
-            else return { ...prev, [name]: value };
-        });
-        
-        if( name === 'coa_entity_type' && value !== "" )
-            handleCoaConfigChange(value);
-
-        // When company changes, fetch company-specific data
-        if (name === 'company' && value) {
-            // Clear dependent fields
-            setFormData(prev => ({
-                ...prev,
-                company: value,
-                journal: '',
-                period: '',
-                currency: ''
-            }));
-            loadCompanyData(value);
-        }
-    };
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-
-        const submitData = {
-            company: formData.company,
-            journal: formData.journal,
-            date: formData.date,
-            period: formData.period,
-            currency: formData.currency,
-            reference: formData.reference || '',
-            narration: formData.narration || '',
-            reference_id: formData.reference_id || '',
-        };
-
-        // Add optional fields
-        if (formData.external_id) {
-            submitData.external_id = formData.external_id;
-        }
-
-        // Add COA fields if applicable
-        if (coaConfig) {
-            submitData.coa_entity_type = formData.coa_entity_type;
-            submitData.coa_entity_id = formData.coa_entity_id;
-            submitData.coa_entity_name = formData.coa_entity_name || '';
-        }
-
-        onSave(submitData);
-    };
-
-    const companyOptions  = useMemo(() => toOpt(companies,  c => c.id,         c => c.company_name),              [companies]);
-    const journalOptions  = useMemo(() => toOpt(journals,   j => j.id,         j => `${j.code} - ${j.name}`),     [journals]);
-    const periodOptions   = useMemo(() => toOpt(periods,    p => p.id,         p => `${p.name} (${formatDate(p.start_date)} - ${formatDate(p.end_date)})`), [periods]);
-    const currencyOptions = useMemo(() => toOpt(currencies, c => c.id,         c => `${c.code} - ${c.name}`),     [currencies]);
-
-    const isReadOnly = mode === 'view';
-
-    return (
-        <Modal show={show} onHide={onHide} size="lg" centered backdrop="static" enforceFocus={false}>
-            <Modal.Header closeButton className="d-flex align-items-center">
-                <Modal.Title className="d-flex align-items-center flex-grow-1">
-                    <IconifyIcon
-                        icon={mode === 'create' ? 'solar:add-circle-broken' :
-                            mode === 'edit'   ? 'solar:pen-2-broken'      : 'solar:eye-broken'}
-                        className="me-2"
-                    />
-                    {mode === 'create' ? 'Create Voucher' :
-                    mode === 'edit'   ? 'Edit Voucher'   : 'View Voucher'}
-                </Modal.Title>
-
-                {nextCode && (
-                    <span className="text-body fw-bold me-2">
-                        {nextCode}
-                    </span>
-                )}
-            </Modal.Header>
-
-            <Form onSubmit={handleSubmit}>
-                <Modal.Body>
-                    {companiesLoading && (
-                        <div className="bg-info bg-opacity-10 text-info p-2 rounded mb-3 small d-flex align-items-center">
-                            <IconifyIcon icon="solar:refresh-broken" className="me-2 fs-16 animate-spin" />
-                            <span>Loading companies...</span>
-                        </div>
-                    )}
-
-                    {companyDataLoading && (
-                        <div className="bg-info bg-opacity-10 text-info p-2 rounded mb-3 small d-flex align-items-center">
-                            <IconifyIcon icon="solar:refresh-broken" className="me-2 fs-16 animate-spin" />
-                            <span>Loading company data...</span>
-                        </div>
-                    )}
-
-                    <Row>
-                        <Col md={12}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Company <span className="text-danger">*</span>
-                                </Form.Label>
-                                <UniversalSearchableDropdown
-                                    name="company"
-                                    options={companyOptions}
-                                    value={formData.company}
-                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                    placeholder="Select Company"
-                                    required
-                                    disabled={isReadOnly || companiesLoading || mode === 'edit'}
-                                    showIcon={false}
-                                />
-                                {mode === 'create' && (
-                                    <Form.Text className="text-muted">
-                                        Select a company to load journals, periods, and currencies
-                                    </Form.Text>
-                                )}
-                            </Form.Group>
-                        </Col>
-
-                        <Col md={12}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Voucher Type <span className="text-danger">*</span>
-                                </Form.Label>
-                                <UniversalSearchableDropdown
-                                    name="journal"
-                                    options={journalOptions}
-                                    value={formData.journal}
-                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                    placeholder={!formData.company ? 'Select company first' : 'Select Voucher Type'}
-                                    required
-                                    disabled={isReadOnly || !formData.company || companyDataLoading || mode === 'edit'}
-                                    showIcon={false}
-                                />
-                            </Form.Group>
-                        </Col>
-
-                        <Col xs={12}>
-                            <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-center">
-                                <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16" />
-                                <span>Voucher date must be within the selected period. The voucher number is issued in its month.</span>
-                            </div>
-                        </Col>
-
-                        <Col md={6}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Voucher Date <span className="text-danger">*</span>
-                                </Form.Label>
-                                <UniversalDatePicker
-                                    type="date"
-                                    name="date"
-                                    value={formData.date}
-                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                    required
-                                    disabled={isReadOnly}
-                                />
-                            </Form.Group>
-                        </Col>
-
-                        <Col md={6}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Period <span className="text-danger">*</span>
-                                </Form.Label>
-                                <UniversalSearchableDropdown
-                                    name="period"
-                                    options={periodOptions}
-                                    value={formData.period}
-                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                    placeholder={!formData.company ? 'Select company first' : 'Select Period'}
-                                    required
-                                    disabled={isReadOnly || !formData.company || companyDataLoading}
-                                    showIcon={false}
-                                />
-                            </Form.Group>
-                        </Col>
-
-                        <Col md={12}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Currency <span className="text-danger">*</span>
-                                </Form.Label>
-                                <UniversalSearchableDropdown
-                                    name="currency"
-                                    options={currencyOptions}
-                                    value={formData.currency}
-                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                    placeholder={!formData.company ? 'Select company first' : 'Select Currency'}
-                                    required
-                                    disabled   // always disabled — auto-set from journal
-                                    showIcon={false}
-                                />
-                                <Form.Text className="text-muted">
-                                    Auto-set from journal
-                                </Form.Text>
-                            </Form.Group>
-                        </Col>
-
-                        <Col md={12}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Reference</Form.Label>
-                                <Form.Control
-                                    type="text"
-                                    name="reference"
-                                    value={formData.reference}
-                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                    disabled={isReadOnly}
-                                    placeholder="e.g., INV-2024-001"
-                                />
-                            </Form.Group>
-                        </Col>
-
-                        <Col md={12}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Narration</Form.Label>
-                                <Form.Control
-                                    as="textarea"
-                                    rows={3}
-                                    name="narration"
-                                    value={formData.narration}
-                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                    disabled={isReadOnly}
-                                    placeholder="Enter description or notes for this entry..."
-                                />
-                            </Form.Group>
-                        </Col>
-
-                        {/* <Col md={12}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>External ID</Form.Label>
-                                <Form.Control
-                                    type="text"
-                                    name="external_id"
-                                    value={formData.external_id}
-                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                    disabled={isReadOnly}
-                                    placeholder="Optional external reference ID"
-                                />
-                                <Form.Text className="text-muted">
-                                    Reference ID from external system (optional)
-                                </Form.Text>
-                            </Form.Group>
-                        </Col> */}
-                    </Row>
-
-                    {/* COA Context Fields - Only for MULTIPLE COA */}
-                    {coaConfig && (
-                        <>
-                            <hr />
-                            <h6 className="mb-3">
-                                <IconifyIcon icon="solar:layers-broken" className="me-2" />
-                                Chart of Accounts Context
-                            </h6>
-                            <div className="bg-info bg-opacity-10 text-info p-2 rounded mb-3 small d-flex align-items-center">
-                                <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16 flex-shrink-0" />
-                                <span>This company uses multiple COA structure. Please provide COA context information.</span>
-                            </div>
-
-                            <Row>
-                                <Col md={4}>
-                                    <Form.Group className="mb-3">
-                                        <UniversalSearchableDropdown
-                                            label="Entity Type"
-                                            name="coa_entity_type"
-                                            options={coaConfig || []}
-                                            value={formData.coa_entity_type}
-                                            onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                            required={!!coaConfig}
-                                            disabled={isReadOnly}
-                                            placeholder={entry?.coa_entity_type || "Select entity type"}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col xs={4}>
-                                    <Form.Group>
-                                        <UniversalSearchableDropdown
-                                            label="Entity Name"
-                                            name="coa_entity_id"
-                                            options={entityTypeIds || []}
-                                            value={formData.coa_entity_id}
-                                            onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                            required
-                                            disabled={isReadOnly}
-                                            placeholder={formData.coa_entity_type ? "Select entity name" : "First select an entity type"}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={4}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>
-                                            Reference ID<span className="text-danger">*</span>
-                                        </Form.Label>
-                                        <Form.Control
-                                            type="text"
-                                            name="reference_id"
-                                            value={formData.reference_id}
-                                            onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                            required={coaConfig}
-                                            disabled={isReadOnly}
-                                            placeholder="Reference identifier"
-                                        />
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-                        </>
-                    )}
-
-                    {mode === 'view' && entry && (
-                        <>
-                            <hr />
-                            <h6 className="mb-3">Entry Status</h6>
-                            <Row>
-                                <Col md={6}>
-                                    <p className="mb-2">
-                                        <strong>Document Number:</strong> {entry.doc_no || 'Not assigned yet'}
-                                    </p>
-                                    <p className="mb-2">
-                                        <strong>Status:</strong>{' '}
-                                        <span className={`badge bg-${entry.status === 'DRAFT' ? 'secondary' :
-                                            entry.status === 'POSTED' ? 'success' : 'danger'
-                                            }`}>
-                                            {entry.status}
-                                        </span>
-                                    </p>
-                                </Col>
-                                {entry.reversal_of && (
-                                    <Col md={6}>
-                                        <div className="bg-warning bg-opacity-10 text-warning p-2 rounded mb-0 small">
-                                            <strong>Reversal of:</strong> {entry.reversal_of}
-                                        </div>
-                                    </Col>
-                                )}
-                            </Row>
-                        </>
-                    )}
-                </Modal.Body>
-
-                <Modal.Footer>
-                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
-                        {mode === 'view' ? 'Close' : 'Cancel'}
-                    </AppButton>
-                    {mode !== 'view' && (
-                        <AppButton
-                            variant="primary"
-                            type="submit"
-                            disabled={submitting || companiesLoading || companyDataLoading}
-                        >
-                            {submitting ? (
-                                <>
-                                    <IconifyIcon icon="solar:refresh-broken" className="" />
-                                    Saving...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:diskette-broken" className="" />
-                                    Save Voucher
-                                </>
-                            )}
-                        </AppButton>
-                    )}
-                </Modal.Footer>
-            </Form>
-        </Modal>
+    const selectedJournal = journals.find(
+      (j) => String(j.id) === String(watchJournal)
     );
+    if (selectedJournal?.default_currency) {
+      setValue('currency', String(selectedJournal.default_currency), {
+        shouldValidate: true,
+      });
+    }
+  }, [show, isView, watchJournal, journals, setValue]);
+
+  // Preview next document number in create mode or show existing doc_no in edit/view
+  useEffect(() => {
+    if (!show) {
+      setNextCode('');
+      return;
+    }
+    if (resolvedMode !== 'create') {
+      setNextCode(activeRecord?.doc_no || '');
+      return;
+    }
+    if (!watchJournal || !watchDate) {
+      setNextCode('');
+      return;
+    }
+
+    let cancelled = false;
+    const fetchNextCode = async () => {
+      try {
+        const next = await voucherApi.getNextVouCode(watchJournal, watchDate);
+        if (!cancelled) {
+          setNextCode(next || '');
+        }
+      } catch {
+        if (!cancelled) setNextCode('');
+      }
+    };
+    fetchNextCode();
+    return () => {
+      cancelled = true;
+    };
+  }, [show, resolvedMode, activeRecord?.doc_no, watchJournal, watchDate]);
+
+  const journalOptions = useMemo(
+    () => toOpt(journals, (j) => String(j.id), (j) => `${j.code} - ${j.name}`),
+    [journals]
+  );
+
+  const periodOptions = useMemo(
+    () =>
+      toOpt(
+        periods,
+        (p) => String(p.id),
+        (p) => `${p.name} (${formatDate(p.start_date)} - ${formatDate(p.end_date)})`
+      ),
+    [periods]
+  );
+
+  const currencyOptions = useMemo(
+    () => toOpt(currencies, (c) => String(c.id), (c) => `${c.code} - ${c.name}`),
+    [currencies]
+  );
+
+  const coaEntityTypeOptions = useMemo(
+    () =>
+      (coaConfig || []).map((opt) => ({
+        value: String(opt.value),
+        label: opt.label,
+      })),
+    [coaConfig]
+  );
+
+  const coaEntityInstanceOptions = useMemo(
+    () =>
+      (entityTypeIds || []).map((opt) => ({
+        value: String(opt.value),
+        label: opt.label,
+      })),
+    [entityTypeIds]
+  );
+
+  const handleValidatedSubmit = async (values) => {
+    if (isView) return;
+
+    if (coaConfig) {
+      let hasCoaError = false;
+      if (!values.coa_entity_type) {
+        form.setError('coa_entity_type', { message: 'Entity type is required' });
+        hasCoaError = true;
+      }
+      if (!values.coa_entity_id) {
+        form.setError('coa_entity_id', { message: 'Entity name is required' });
+        hasCoaError = true;
+      }
+      if (!values.reference_id?.trim()) {
+        form.setError('reference_id', { message: 'Reference ID is required' });
+        hasCoaError = true;
+      }
+      if (hasCoaError) return;
+    }
+
+    const submitData = {
+      company: values.company,
+      journal: values.journal,
+      date: values.date,
+      period: values.period,
+      currency: values.currency,
+      reference: values.reference || '',
+      narration: values.narration || '',
+      reference_id: values.reference_id || '',
+    };
+
+    if (activeRecord?.external_id) {
+      submitData.external_id = activeRecord.external_id;
+    }
+
+    if (coaConfig) {
+      submitData.coa_entity_type = values.coa_entity_type;
+      submitData.coa_entity_id = values.coa_entity_id;
+      submitData.coa_entity_name = values.coa_entity_name || '';
+    }
+
+    const handler = onSubmit || onSave;
+    if (typeof handler === 'function') {
+      await handler(submitData, form);
+    }
+  };
+
+  const titleContent = (
+    <>
+      <IconifyIcon
+        icon={
+          resolvedMode === 'create'
+            ? 'solar:add-circle-broken'
+            : resolvedMode === 'edit'
+            ? 'solar:pen-2-broken'
+            : 'solar:eye-broken'
+        }
+        className="me-1"
+      />
+      <span>
+        {resolvedMode === 'create'
+          ? 'Create Voucher'
+          : resolvedMode === 'edit'
+          ? 'Edit Voucher'
+          : 'View Voucher'}
+      </span>
+      {nextCode && (
+        <span className="badge bg-primary-subtle text-primary ms-2 fw-semibold">
+          {nextCode}
+        </span>
+      )}
+    </>
+  );
+
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={titleContent}
+      size="lg"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={submitting}
+      showSubmit={!isView}
+      submitLabel={isEdit ? 'Save Changes' : 'Save Voucher'}
+      cancelLabel={isView ? 'Close' : 'Cancel'}
+      submitIcon="solar:diskette-broken"
+      submitDisabled={submitting || companiesLoading || companyDataLoading}
+    >
+      {companiesLoading && (
+        <div className="bg-info bg-opacity-10 text-info p-2 rounded mb-3 small d-flex align-items-center">
+          <IconifyIcon icon="solar:refresh-broken" className="me-2 fs-16 animate-spin" />
+          <span>Loading companies...</span>
+        </div>
+      )}
+
+      {companyDataLoading && (
+        <div className="bg-info bg-opacity-10 text-info p-2 rounded mb-3 small d-flex align-items-center">
+          <IconifyIcon icon="solar:refresh-broken" className="me-2 fs-16 animate-spin" />
+          <span>Loading company data...</span>
+        </div>
+      )}
+
+      <Row className="g-3">
+        <RHFCompanyField
+          name="company"
+          label="Company"
+          utilsApi={() => voucherUtilsApi.getJournalUtils()}
+          companies={companies}
+          isEdit={isEdit || isView}
+          record={activeRecord}
+          autoHideIfSingle
+          autoSelectSingle
+          col={12}
+          required
+          disabled={isReadOnly || companiesLoading || isEdit}
+          helperText={
+            resolvedMode === 'create'
+              ? 'Select a company to load journals, periods, and currencies'
+              : undefined
+          }
+          onValueChange={(nextComp) => {
+            if (String(nextComp || '') !== String(watchCompany || '')) {
+              setValue('journal', '');
+              setValue('period', '');
+              setValue('currency', '');
+              setValue('coa_entity_type', '');
+              setValue('coa_entity_id', '');
+              setValue('coa_entity_name', '');
+              setValue('reference_id', '');
+            }
+          }}
+        />
+
+        <Col md={12}>
+          <RHFSearchableDropdown
+            name="journal"
+            label="Voucher Type"
+            options={journalOptions}
+            placeholder={!watchCompany ? 'Select company first' : 'Select Voucher Type'}
+            disabled={isReadOnly || !watchCompany || companyDataLoading || isEdit}
+            showIcon={false}
+            required
+          />
+        </Col>
+
+        <Col xs={12}>
+          <div className="bg-primary bg-opacity-10 text-primary p-2 rounded small d-flex align-items-center">
+            <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16 flex-shrink-0" />
+            <span>
+              Voucher date must be within the selected period. The voucher number is issued in its month.
+            </span>
+          </div>
+        </Col>
+
+        <Col md={6}>
+          <RHFDatePicker
+            name="date"
+            label="Voucher Date"
+            disabled={isReadOnly}
+            required
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="period"
+            label="Period"
+            options={periodOptions}
+            placeholder={!watchCompany ? 'Select company first' : 'Select Period'}
+            disabled={isReadOnly || !watchCompany || companyDataLoading}
+            showIcon={false}
+            required
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFSearchableDropdown
+            name="currency"
+            label="Currency"
+            options={currencyOptions}
+            placeholder={!watchCompany ? 'Select company first' : 'Select Currency'}
+            disabled
+            showIcon={false}
+            helperText="Auto-set from journal"
+            required
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFTextInput
+            name="reference"
+            label="Reference"
+            placeholder="e.g., INV-2024-001"
+            disabled={isReadOnly}
+          />
+        </Col>
+
+        <Col md={12}>
+          <RHFTextarea
+            name="narration"
+            label="Narration"
+            rows={3}
+            placeholder="Enter description or notes for this entry..."
+            disabled={isReadOnly}
+          />
+        </Col>
+      </Row>
+
+      {coaConfig && (
+        <>
+          <hr />
+          <h6 className="mb-3">
+            <IconifyIcon icon="solar:layers-broken" className="me-2" />
+            Chart of Accounts Context
+          </h6>
+          <div className="bg-info bg-opacity-10 text-info p-2 rounded mb-3 small d-flex align-items-center">
+            <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16 flex-shrink-0" />
+            <span>
+              This company uses multiple COA structure. Please provide COA context information.
+            </span>
+          </div>
+
+          <Row className="g-3">
+            <Col md={4}>
+              <RHFSearchableDropdown
+                name="coa_entity_type"
+                label="Entity Type"
+                options={coaEntityTypeOptions}
+                placeholder={activeRecord?.coa_entity_type || 'Select entity type'}
+                disabled={isReadOnly}
+                showIcon={false}
+                required
+                onChange={(val) => {
+                  setValue('coa_entity_id', '');
+                  setValue('coa_entity_name', '');
+                  handleCoaConfigChange(val);
+                }}
+              />
+            </Col>
+
+            <Col md={4}>
+              <RHFSearchableDropdown
+                name="coa_entity_id"
+                label="Entity Name"
+                options={coaEntityInstanceOptions}
+                placeholder={
+                  watchCoaEntityType ? 'Select entity name' : 'First select an entity type'
+                }
+                disabled={isReadOnly || !watchCoaEntityType}
+                showIcon={false}
+                required
+                onChange={(_val, opt) => {
+                  setValue('coa_entity_name', opt?.label || '');
+                }}
+              />
+            </Col>
+
+            <Col md={4}>
+              <RHFTextInput
+                name="reference_id"
+                label="Reference ID"
+                placeholder="Reference identifier"
+                disabled={isReadOnly}
+                required
+              />
+            </Col>
+          </Row>
+        </>
+      )}
+
+      {isView && activeRecord && (
+        <>
+          <hr />
+          <h6 className="mb-3">Entry Status</h6>
+          <Row>
+            <Col md={6}>
+              <p className="mb-2">
+                <strong>Document Number:</strong> {activeRecord.doc_no || 'Not assigned yet'}
+              </p>
+              <p className="mb-2">
+                <strong>Status:</strong>{' '}
+                <span
+                  className={`badge bg-${
+                    activeRecord.status === 'DRAFT'
+                      ? 'secondary'
+                      : activeRecord.status === 'POSTED'
+                      ? 'success'
+                      : 'danger'
+                  }`}
+                >
+                  {activeRecord.status}
+                </span>
+              </p>
+            </Col>
+            {activeRecord.reversal_of && (
+              <Col md={6}>
+                <div className="bg-warning bg-opacity-10 text-warning p-2 rounded mb-0 small">
+                  <strong>Reversal of:</strong> {activeRecord.reversal_of}
+                </div>
+              </Col>
+            )}
+          </Row>
+        </>
+      )}
+    </CrudModal>
+  );
 };
 
 export default JournalEntryModal;

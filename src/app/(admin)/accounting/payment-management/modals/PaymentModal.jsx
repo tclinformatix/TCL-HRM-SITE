@@ -1,5 +1,11 @@
 'use client'
-import { AppButton, IconifyIcon, UniversalDatePicker, UniversalSearchableDropdown } from '@/core'
+import {
+  AppButton,
+  IconifyIcon,
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+  useCompanySolver,
+} from '@/core'
 
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
@@ -67,7 +73,15 @@ const JournalPreview = ({ billsAmount, advanceAmount, ait }) => {
  * or an advance before billing); other types take a free-text payee + a debit account + a manual
  * amount. Required (must-select) fields are marked with *.
  */
-const PaymentModal = ({ show, companyId, onHide, onSaved }) => {
+const PaymentModal = ({ show, companyId: propCompanyId, companies: propCompanies, onHide, onSaved, onSubmit }) => {
+  const { companyId: solvedCompanyId } = useCompanySolver({
+    utilsApi: () => paymentApi.lookups.companies(),
+    companies: propCompanies,
+    companyId: propCompanyId,
+    autoSelectSingle: true,
+    enabled: show,
+  });
+  const companyId = propCompanyId || solvedCompanyId;
   const [form, setForm] = useState(emptyForm())
   const [supplier, setSupplier] = useState(null)   // { id, name }
   // EMPLOYEE payments: who is being paid, their running balance, and (optionally)
@@ -209,9 +223,13 @@ name: opt?.label
     }
 
     try {
-      setBusy(true)
-      const created = await paymentApi.payments.create(payload)
-      onSaved?.(created?.data ?? created)
+      setBusy(true);
+      if (typeof onSubmit === 'function') {
+        await onSubmit(payload);
+      } else {
+        const created = await paymentApi.payments.create(payload);
+        onSaved?.(created?.data ?? created);
+      }
     } catch (err) {
       setError(err.message || 'Failed to create payment')
     } finally {

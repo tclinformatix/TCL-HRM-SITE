@@ -279,11 +279,9 @@ const PayrollAccountingConfigPage = () => {
           <Row className="g-3 align-items-end">
             <Col xs={12} md={4} {...guideAnchor('payroll-accounting.filters.company')}>
               <GlobalDropdown
-                dropdownKey="company"
-                staticOptions={companies}
+                type="company"
+                options={companies}
                 value={company}
-                isHrm={false}
-                utilsUrl={`${PAYROLL_ACCOUNTING_CONFIG.apiBasePath}/utils/`}
                 onChange={(e) => handleCompanyChange(readDropdownVal(e))}
               />
             </Col>

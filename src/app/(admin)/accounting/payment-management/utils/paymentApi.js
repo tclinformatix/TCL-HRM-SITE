@@ -1,4 +1,4 @@
-import { createCrudApi, erpHttp, normalizeParams } from '@/core';
+import { createCrudApi, erpHttp, normalizeCompanies, normalizeParams } from '@/core';
 import {
   PAYMENT_BASE_PATH,
   PAYMENT_LOOKUPS_BASE_PATH,
@@ -16,6 +16,9 @@ export const paymentCrudApi = createCrudApi(PAYMENT_BASE_PATH, {
   includeDelete: false,
   includeUtils: false,
 });
+
+paymentCrudApi.getUtils = ({ search } = {}) =>
+  paymentApi.lookups.companies(search);
 
 export const paymentApi = {
   payments: {
@@ -110,10 +113,16 @@ export const paymentApi = {
   },
 
   lookups: {
-    companies: (search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/companies/`, {
+    companies: async (search) => {
+      const res = await erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/companies/`, {
         params: normalizeParams({ search }),
-      }),
+      });
+      const companies = normalizeCompanies(res).map((c) => ({
+        ...c,
+        company_name: c.company_name || c.label || c.name || '',
+      }));
+      return Array.isArray(res) ? { results: companies, companies } : { ...res, companies };
+    },
 
     bankAccounts: (company, search) =>
       erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/bank-accounts/`, {

@@ -25,12 +25,17 @@ export const VOUCHER_MANAGEMENT_CONFIG = defineModuleConfig(
     recordLabel: (row) => row?.doc_no || 'Voucher Entry',
     bulkUpload: false,
     filterKeys: [
-      'journal_id',
-      'status',
+      'erp_acc_voucher_journal',
+      'erp_acc_voucher_status',
       'erp_acc_voucher_origin',
       'start_date',
       'end_date',
     ],
+    guideFilterAliases: {
+      erp_acc_voucher_journal: 'journal_id',
+      erp_acc_voucher_status: 'status',
+      erp_acc_voucher_origin: 'is_system_generated',
+    },
     headerActions: [HEADER_ACTIONS.CREATE, HEADER_ACTIONS.MODEL_HISTORY],
     listActions: [
       LIST_ACTIONS.VIEW,

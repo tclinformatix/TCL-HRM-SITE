@@ -297,10 +297,9 @@ const ChequeTableSection = ({
           <Row className="g-2 align-items-end">
             <Col md={isPdc ? 4 : 3} {...guideAnchor('cheque-management.filters.company')}>
               <GlobalDropdown
-                dropdownKey="company"
-                staticOptions={companies}
+                type="company"
+                options={companies}
                 value={companyId}
-                isHrm={false}
                 onChange={(e) => onCompany?.(readDropdownVal(e))}
               />
             </Col>

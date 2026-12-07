@@ -242,10 +242,9 @@ const ManualReconcileSection = ({
           <Row className="g-2 align-items-end">
             <Col md={3} {...guideAnchor('bank-reconciliation.filters.company')}>
               <GlobalDropdown
-                dropdownKey="company"
-                staticOptions={companies}
+                type="company"
+                options={companies}
                 value={companyId}
-                isHrm={false}
                 onChange={(e) => onCompany?.(readDropdownVal(e))}
               />
             </Col>

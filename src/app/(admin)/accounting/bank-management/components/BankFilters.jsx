@@ -71,10 +71,9 @@ const BankFilters = ({
           {...guideAnchor(`${guideId}.filters.company`)}
         >
           <GlobalDropdown
-            dropdownKey="company"
-            staticOptions={companies}
+            type="company"
+            options={companies}
             value={company}
-            isHrm={false}
             onChange={(e) => onCompanyChange(readDropdownVal(e))}
           />
         </Col>

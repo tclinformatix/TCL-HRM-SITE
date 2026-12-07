@@ -16,6 +16,8 @@ export const receiptCrudApi = createCrudApi(RECEIPT_BASE_PATH, {
   includeUtils: false,
 });
 
+receiptCrudApi.getUtils = () => receiptApi.lookups.companies();
+
 export const receiptApi = {
   receipts: {
     fetch: ({

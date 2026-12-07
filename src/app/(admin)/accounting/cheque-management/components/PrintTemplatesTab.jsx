@@ -134,10 +134,9 @@ const PrintTemplatesTab = ({
           <Row className="g-2 align-items-end">
             <Col md={4}>
               <GlobalDropdown
-                dropdownKey="company"
-                staticOptions={companies}
+                type="company"
+                options={companies}
                 value={companyId}
-                isHrm={false}
                 onChange={(e) => onCompany?.(readDropdownVal(e))}
               />
             </Col>

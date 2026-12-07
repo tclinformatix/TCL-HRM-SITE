@@ -466,11 +466,9 @@ const ChartOfAccountsPage = () => {
           <Row className="g-3 align-items-end">
             <Col xs={12} md={4} className="d-flex" {...guideAnchor('chart-of-accounts.filters.company')}>
               <GlobalDropdown
-                dropdownKey="company"
-                staticOptions={companies}
+                type="company"
+                options={companies}
                 value={selectedCompany}
-                isHrm={false}
-                utilsUrl={ACCOUNT_UTILS_URL}
                 onChange={(e) => solverCompanyChange(readDropdownVal(e))}
               />
             </Col>

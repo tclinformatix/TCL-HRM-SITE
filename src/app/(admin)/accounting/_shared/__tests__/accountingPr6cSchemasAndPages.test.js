@@ -7,8 +7,11 @@ import {
   voucherLineItemSchema,
 } from '../../voucher-management/utils/helper';
 import { journalEntryHeaderSchema } from '../../voucher-management/modals/JournalEntryModal';
+import JournalEntryModal from '../../voucher-management/modals/JournalEntryModal';
 import { paymentFormSchema } from '../../payment-management/utils/helper';
+import PaymentModal from '../../payment-management/modals/PaymentModal';
 import { receiptFormSchema } from '../../receipt-management/utils/helper';
+import ReceiptModal from '../../receipt-management/modals/ReceiptModal';
 import JournalManagementPage from '../../voucher-management/page';
 import JournalDetailsPage from '../../voucher-details/[entryId]/page';
 import PaymentManagementPage from '../../payment-management/page';
@@ -162,12 +165,15 @@ describe('PR 6C Financial Transactions — Double-Entry Zod Schemas, Helpers & P
     ]);
   });
 
-  it('exports valid React components for all PR 6C list and details routes', () => {
+  it('exports valid React components for all PR 6C list, detail, and modal views', () => {
     expect(typeof JournalManagementPage).toBe('function');
     expect(typeof JournalDetailsPage).toBe('function');
+    expect(typeof JournalEntryModal).toBe('function');
     expect(typeof PaymentManagementPage).toBe('function');
     expect(typeof PaymentDetailPage).toBe('function');
+    expect(typeof PaymentModal).toBe('function');
     expect(typeof ReceiptManagementPage).toBe('function');
     expect(typeof ReceiptDetailPage).toBe('function');
+    expect(typeof ReceiptModal).toBe('function');
   });
 });
