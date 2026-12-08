@@ -1,20 +1,17 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  CardTabs,
-  CrudListPage,
-  PageTitle,
-  useCrudList,
-  useUrlFilter,
-} from '@/core';
+import React from 'react';
+import { useRouter } from 'next/navigation';
+import { CrudListPage, CrudWorkspaceHub, useCrudList } from '@/core';
 import {
   operationLogApi,
   productionIssueApi,
   productionReceiptApi,
 } from '@/components/production/productionApi';
-import { EXECUTION_VIEW_CONFIGS } from './config/module.config';
+import {
+  EXECUTION_VIEW_CONFIGS,
+  PRODUCTION_EXECUTION_CONFIG,
+} from './config/module.config';
 import { useProductionExecutionTableConfig } from './hooks/useProductionExecutionTableConfig';
 
 const ORDERS_BASE = '/production-management/production-orders';
@@ -71,46 +68,49 @@ function ExecutionViewList({ view }) {
   );
 }
 
+function IssuesExecutionTab() {
+  return <ExecutionViewList view="issues" />;
+}
+
+function LogsExecutionTab() {
+  return <ExecutionViewList view="logs" />;
+}
+
+function ReceiptsExecutionTab() {
+  return <ExecutionViewList view="receipts" />;
+}
+
+const PRODUCTION_EXECUTION_TABS = [
+  {
+    key: 'issues',
+    label: 'Issues & Returns',
+    icon: 'solar:box-minimalistic-broken',
+    component: IssuesExecutionTab,
+  },
+  {
+    key: 'logs',
+    label: 'Operation Logs',
+    icon: 'solar:clock-circle-broken',
+    component: LogsExecutionTab,
+  },
+  {
+    key: 'receipts',
+    label: 'Receipts',
+    icon: 'solar:inbox-in-broken',
+    component: ReceiptsExecutionTab,
+  },
+];
+
 export default function ProductionExecutionPage() {
-  const searchParams = useSearchParams();
-  const view = searchParams.get('view') || 'issues';
-  const patchUrl = useUrlFilter();
-
-  const tabs = useMemo(
-    () => [
-      {
-        eventKey: 'issues',
-        label: 'Issues & Returns',
-        icon: 'solar:box-minimalistic-broken',
-      },
-      {
-        eventKey: 'logs',
-        label: 'Operation Logs',
-        icon: 'solar:clock-circle-broken',
-      },
-      {
-        eventKey: 'receipts',
-        label: 'Receipts',
-        icon: 'solar:inbox-in-broken',
-      },
-    ],
-    []
-  );
-
   return (
-    <>
-      <PageTitle title="Production Execution" />
-      <div className="mb-3">
-        <CardTabs
-          activeKey={VIEW_SPECS[view] ? view : 'issues'}
-          onSelect={(key) => patchUrl({ view: key, kind: '', status: '' })}
-          tabs={tabs}
-        />
-      </div>
-      <ExecutionViewList
-        key={VIEW_SPECS[view] ? view : 'issues'}
-        view={VIEW_SPECS[view] ? view : 'issues'}
-      />
-    </>
+    <CrudWorkspaceHub
+      config={PRODUCTION_EXECUTION_CONFIG}
+      tabs={PRODUCTION_EXECUTION_TABS}
+      tabKey="view"
+      defaultTab="issues"
+      preserveParams={['company', 'company_id']}
+      clearOnTabChange={['kind', 'status', 'page', 'search']}
+      bodyClassName="p-0"
+    />
   );
 }

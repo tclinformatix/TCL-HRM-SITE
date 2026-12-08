@@ -1,18 +1,24 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Col, Form, Row, Table } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Alert, Col, Row, Table } from 'react-bootstrap';
 import {
   AppButton,
   AppModal,
+  CrudModal,
+  HistoryViewModal,
+  RHFSearchableDropdown,
+  RHFTextInput,
+  RecordHistoryModal,
   SmartTableSection,
   StatusBadge,
-  UniversalSearchableDropdown,
+  WorkflowActionModal,
+  handleFormError,
   showToast,
+  zodResolver,
 } from '@/core';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import { ReasonModal } from '@/components/sales/DocumentParts';
 import { revenueO2cApi } from '@/app/(admin)/sales-management/_shared/salesO2cApi';
 import { useErpTableQuery } from '@/app/(admin)/sales-management/_shared/useErpTableQuery';
 import {
@@ -24,10 +30,15 @@ import {
   money,
 } from '@/components/sales/salesHelpers';
 
-const readVal = (e) => {
-  const raw = e && typeof e === 'object' && 'target' in e ? e.target?.value : e;
-  return raw == null ? '' : String(raw);
-};
+export const revenueRunSchema = z.object({
+  run_type: z.enum(['DEFERRED_RELEASE', 'ACCRUAL'], {
+    required_error: 'Run type is required',
+  }),
+  month: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/, 'Select a valid month (YYYY-MM)'),
+  notes: z.string().optional().default(''),
+});
 
 const RunLines = ({ runType, lines }) =>
   runType === 'DEFERRED_RELEASE' ? (
@@ -86,11 +97,21 @@ const RunLines = ({ runType, lines }) =>
 
 /** Pick a run type and month, see exactly what will post, then post it. */
 const NewRunModal = ({ show, onHide, company, ready, onPosted }) => {
-  const [runType, setRunType] = useState('DEFERRED_RELEASE');
-  const [month, setMonth] = useState(isoToday().slice(0, 7));
-  const [notes, setNotes] = useState('');
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(revenueRunSchema),
+    defaultValues: {
+      run_type: 'DEFERRED_RELEASE',
+      month: isoToday().slice(0, 7),
+      notes: '',
+    },
+  });
+
+  const { reset, watch } = form;
+  const runType = watch('run_type') || 'DEFERRED_RELEASE';
+  const month = watch('month') || '';
   const periodEnd = monthEnd(month);
   const blocked =
     runType === 'DEFERRED_RELEASE'
@@ -98,7 +119,16 @@ const NewRunModal = ({ show, onHide, company, ready, onPosted }) => {
       : !ready.accrual_ready;
 
   useEffect(() => {
-    if (!show || !periodEnd) {
+    if (!show) return;
+    reset({
+      run_type: 'DEFERRED_RELEASE',
+      month: isoToday().slice(0, 7),
+      notes: '',
+    });
+  }, [show, reset]);
+
+  useEffect(() => {
+    if (!show || !periodEnd || !company) {
       setPreview(null);
       return;
     }
@@ -119,62 +149,53 @@ const NewRunModal = ({ show, onHide, company, ready, onPosted }) => {
     };
   }, [show, company, runType, periodEnd]);
 
-  const submit = async () => {
+  const handleValidatedSubmit = async (values) => {
     setBusy(true);
     try {
       const res = await revenueO2cApi.postRun({
         company,
-        run_type: runType,
-        period_end: periodEnd,
-        notes,
+        run_type: values.run_type,
+        period_end: monthEnd(values.month),
+        notes: values.notes || '',
       });
       showToast(res?.message || 'Run posted', 'success');
       onPosted();
     } catch (err) {
-      showToast(err.message || 'Could not post the run', 'danger');
+      handleFormError(err, form, {
+        fallbackMessage: 'Could not post the run',
+      });
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       title="New Revenue Run"
       size="xl"
-      onSubmit={submit}
+      form={form}
+      onSubmit={handleValidatedSubmit}
       submitLabel="Post Run"
       submitting={busy}
       submitDisabled={blocked || !preview?.lines?.length}
     >
       <Row className="g-2 mb-3">
         <Col md={5}>
-          <UniversalSearchableDropdown
-            className="w-100"
+          <RHFSearchableDropdown
+            name="run_type"
             label="Run"
-            showIcon={false}
-            value={runType}
             options={RUN_TYPES}
-            onChange={(e) => setRunType(readVal(e) || 'DEFERRED_RELEASE')}
+            showIcon={false}
+            required
           />
         </Col>
         <Col md={3}>
-          <Form.Label className="fs-12 mb-1">Month</Form.Label>
-          <Form.Control
-            size="sm"
-            type="month"
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-          />
+          <RHFTextInput name="month" label="Month" type="month" required />
         </Col>
         <Col md={4}>
-          <Form.Label className="fs-12 mb-1">Notes</Form.Label>
-          <Form.Control
-            size="sm"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
+          <RHFTextInput name="notes" label="Notes" placeholder="Optional notes…" />
         </Col>
       </Row>
       {blocked && (
@@ -200,7 +221,7 @@ const NewRunModal = ({ show, onHide, company, ready, onPosted }) => {
           </div>
         </>
       )}
-    </AppModal>
+    </CrudModal>
   );
 };
 
@@ -231,6 +252,8 @@ const RunDetailModal = ({ runId, onHide }) => {
       onHide={onHide}
       title={run ? `${run.run_type_display} — ${run.run_no}` : 'Revenue Run'}
       size="xl"
+      showSubmit={false}
+      cancelLabel="Close"
       loading={!run}
     >
       {run && (
@@ -272,6 +295,7 @@ const RunsTab = ({ company, can, ready }) => {
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState(null);
   const [reversing, setReversing] = useState(null);
+  const [reversingBusy, setReversingBusy] = useState(false);
   const [historyRow, setHistoryRow] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const fetchHistory = useCallback(
@@ -421,18 +445,22 @@ const RunsTab = ({ company, can, ready }) => {
         onHide={() => setShowAll(false)}
         fetchData={revenueO2cApi.getModelHistory}
       />
-      <ReasonModal
+      <WorkflowActionModal
         show={Boolean(reversing)}
         onHide={() => setReversing(null)}
         title="Reverse Revenue Run"
         submitLabel="Reverse"
         variant="danger"
+        requiresReason
+        reasonRequired
+        submitting={reversingBusy}
         message={
           reversing?.run_type === 'ACCRUAL'
             ? 'The accrual voucher and its next-day reversal are both undone.'
             : 'The release voucher is undone and its months can be released again.'
         }
         onSubmit={async ({ reason }) => {
+          setReversingBusy(true);
           try {
             const res = await revenueO2cApi.reverseRun(reversing.id, reason);
             showToast(res?.message || 'Reversed', 'success');
@@ -440,6 +468,8 @@ const RunsTab = ({ company, can, ready }) => {
             list.reload();
           } catch (err) {
             showToast(err.message || 'Could not reverse the run', 'danger');
+          } finally {
+            setReversingBusy(false);
           }
         }}
       />

@@ -33,14 +33,20 @@ describe('Inventory GL Reconciliation Module (PR 3C)', () => {
 
   testZodSchema(GL_RECONCILIATION_CREATE_SCHEMA, {
     validPayload: {
+      company_id: '1',
       period_id: '2026-11',
       as_of_date: '2026-11-30',
       remarks: 'Month-end close',
     },
     invalidCases: [
       {
+        description: 'missing company_id',
+        payload: { company_id: '', period_id: '2026-11', as_of_date: '2026-11-30' },
+        expectedPath: 'company_id',
+      },
+      {
         description: 'missing period_id',
-        payload: { period_id: '', as_of_date: '2026-11-30' },
+        payload: { company_id: '1', period_id: '', as_of_date: '2026-11-30' },
         expectedPath: 'period_id',
       },
     ],

@@ -226,6 +226,17 @@ export const VERIFIED_MODULES = [
 
   // Phase 6.2 — Arch E (Wave 2): Accounting Configuration Mega-Hub
   { path: 'accounting/accounting-configuration', arch: 'E' },
+
+  // Phase 6.3 — Arch E (Wave 3): Inventory, Sales & Production Hubs
+  { path: 'inventory-management/stock-management', arch: 'E' },
+  { path: 'inventory-management/gl-reconciliation', arch: 'E' },
+  { path: 'sales-management/receivables', arch: 'E' },
+  { path: 'sales-management/revenue', arch: 'E' },
+  {
+    path: 'production-management/production-execution',
+    arch: 'E',
+    excludeDirs: ['receipts'],
+  },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -869,6 +880,38 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       for (const rel of retiredHubWrappers) {
         expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
       }
+    });
+
+    it('keeps Phase 6.3 QC/Stock-Adj hubs on CrudWorkspaceHub and Sales Receivables/Revenue shared tabs compliant', () => {
+      const dualArchHubs = [
+        'src/app/(admin)/inventory-management/qc-inspection/components/QcInspectionManagement.jsx',
+        'src/app/(admin)/inventory-management/stock-adjustment/components/StockAdjustmentManagement.jsx',
+      ];
+      for (const rel of dualArchHubs) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        expect(findArchitectureViolations(rel, src, { arch: 'E' })).toEqual([]);
+        expect(src, `${rel} must use CrudWorkspaceHub`).toMatch(/\bCrudWorkspaceHub\b/);
+      }
+
+      const sharedSalesHubTabs = [
+        'src/components/sales/receivables/AgeingTab.jsx',
+        'src/components/sales/receivables/StatementTab.jsx',
+        'src/components/sales/receivables/DunningTab.jsx',
+        'src/components/sales/revenue/LedgerTab.jsx',
+        'src/components/sales/revenue/RunsTab.jsx',
+        'src/components/sales/revenue/RevenueReports.jsx',
+      ];
+      for (const rel of sharedSalesHubTabs) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        expect(findArchitectureViolations(rel, src, { arch: 'E' })).toEqual([]);
+      }
+
+      const runsSrc = fs.readFileSync(path.join(ROOT, 'src/components/sales/revenue/RunsTab.jsx'), 'utf8');
+      expect(runsSrc).not.toMatch(/DocumentParts/);
+      expect(runsSrc).toMatch(/\bWorkflowActionModal\b/);
+
+      const helpersSrc = fs.readFileSync(path.join(ROOT, 'src/components/sales/salesHelpers.js'), 'utf8');
+      expect(helpersSrc).not.toMatch(/toISOString\(\)\.(slice|split)/);
     });
   });
 });

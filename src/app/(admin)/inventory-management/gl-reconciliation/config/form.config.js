@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const GL_RECONCILIATION_CREATE_SCHEMA = z.object({
+  company_id: z.string().trim().min(1, 'Company is required'),
   period_id: z.string().trim().min(1, 'Fiscal period is required'),
   as_of_date: z.string().optional().default(''),
   remarks: z.string().optional().default(''),
@@ -37,6 +38,7 @@ export const GL_RECON_OVERRIDE_SCHEMA = z.object({
 
 export function getCreateReconDefaultValues() {
   return {
+    company_id: '',
     period_id: '',
     as_of_date: '',
     remarks: '',

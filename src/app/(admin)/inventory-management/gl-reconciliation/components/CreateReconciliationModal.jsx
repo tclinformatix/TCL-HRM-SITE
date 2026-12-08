@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import {
   CrudModal,
   IconifyIcon,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
   RHFTextarea,
@@ -21,7 +22,6 @@ export function CreateReconciliationModal({
   show,
   onHide,
   onSubmit,
-  companyId = '',
   submitting = false,
   guideId,
 }) {
@@ -32,7 +32,8 @@ export function CreateReconciliationModal({
     defaultValues: getCreateReconDefaultValues(),
   });
 
-  const { reset, setValue } = form;
+  const { reset, setValue, watch } = form;
+  const selectedCompanyId = watch('company_id');
 
   useEffect(() => {
     if (show) {
@@ -43,7 +44,7 @@ export function CreateReconciliationModal({
 
   const handleFormSubmit = async (values) => {
     const payload = {
-      company_id: companyId,
+      company_id: values.company_id,
       period_id: values.period_id,
       as_of_date: values.as_of_date || null,
       remarks: values.remarks?.trim() || null,
@@ -74,15 +75,22 @@ export function CreateReconciliationModal({
       </Alert>
 
       <Row className="g-3">
+        <RHFCompanyField
+          name="company_id"
+          utilsApi={glReconciliationApi.getUtils}
+          resetFieldsOnChange={['period_id', 'as_of_date']}
+          onValueChange={() => setSelectedPeriodRaw(null)}
+        />
+
         <Col md={12}>
           <RHFDropdown
             name="period_id"
             type="erp_inv_gl_period"
             utilsApi={glReconciliationApi.getUtils}
-            companyId={companyId}
+            companyId={selectedCompanyId}
             label="Fiscal Period"
             required
-            disabled={!companyId}
+            disabled={!selectedCompanyId}
             placeholder="Select the period to reconcile…"
             onValueChange={(_, opt) => {
               const raw = opt?.raw || null;

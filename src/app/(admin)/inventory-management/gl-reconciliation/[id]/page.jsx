@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -472,17 +472,5 @@ function ReconciliationDetail() {
 }
 
 export default function GLReconciliationDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Inventory GL Reconciliation"
-          message="Loading…"
-        />
-      }
-    >
-      <ReconciliationDetail />
-    </Suspense>
-  );
+  return <ReconciliationDetail />;
 }

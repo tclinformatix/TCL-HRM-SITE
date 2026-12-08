@@ -10,17 +10,14 @@ import {
   IconifyIcon,
   showToast,
   useCompanySolver,
-  useFeaturePermissions,
 } from '@/core';
 import FilterContainer from '@/components/ui/FilterContainer';
 import { glReconciliationApi } from '../utils/glReconciliationApi';
-import { GL_RECONCILIATION_CONFIG } from '../config/module.config';
 import { useChartTheme } from '../../warehouse-management/components/dashboard/dashboardHelpers';
 
-export function ControlAccountsTab() {
+export function ControlAccountsTab({ can = {} } = {}) {
   const { cardBg, borderColor } = useChartTheme();
   const queryClient = useQueryClient();
-  const { can } = useFeaturePermissions(GL_RECONCILIATION_CONFIG, ['view', 'create', 'update']);
   const { companyId, handleCompanyChange } = useCompanySolver(glReconciliationApi.getUtils, {
     autoSelectFirst: true,
     syncUrl: true,

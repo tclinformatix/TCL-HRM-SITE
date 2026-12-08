@@ -143,6 +143,8 @@ export const SchedulesTab = ({ company }) => {
         onHide={() => setOpen(null)}
         title={`${open?.invoice_no || ''} — ${open?.item_name || ''}`}
         size="lg"
+        showSubmit={false}
+        cancelLabel="Close"
       >
         {open && (
           <Table bordered size="sm" className="fs-13 mb-0">

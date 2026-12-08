@@ -1,15 +1,21 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Col, Form, Row, Table } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Alert, Col, Row, Table } from 'react-bootstrap';
 import {
   AppButton,
-  AppModal,
-  UniversalSearchableDropdown,
+  CrudModal,
+  HistoryViewModal,
+  RHFDatePicker,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  RecordHistoryModal,
+  handleFormError,
   showToast,
+  zodResolver,
 } from '@/core';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { receivablesO2cApi } from '@/app/(admin)/sales-management/_shared/salesO2cApi';
 import {
@@ -21,22 +27,11 @@ import {
   openDocumentPdf,
 } from '@/components/sales/salesHelpers';
 
-const Field = ({ label, required, md = 4, children, hint }) => (
-  <Col md={md}>
-    <Form.Group>
-      <Form.Label className="text-dark fs-12 mb-1 fw-semibold">
-        {label} {required && <span className="text-danger">*</span>}
-      </Form.Label>
-      {children}
-      {hint && <Form.Text className="text-muted fs-11">{hint}</Form.Text>}
-    </Form.Group>
-  </Col>
-);
-
-const readVal = (e) => {
-  const raw = e && typeof e === 'object' && 'target' in e ? e.target?.value : e;
-  return raw == null ? '' : String(raw);
-};
+export const dunningReminderSchema = z.object({
+  level: z.enum(['1', '2', '3'], { required_error: 'Reminder level is required' }),
+  reminder_date: z.string().min(1, 'Reminder date is required'),
+  note: z.string().optional().default(''),
+});
 
 const openLetter = (id) =>
   openDocumentPdf(
@@ -45,46 +40,55 @@ const openLetter = (id) =>
   );
 
 const LogModal = ({ row, onHide, onLogged, canExport }) => {
-  const [form, setForm] = useState({
-    level: '1',
-    reminder_date: isoToday(),
-    note: '',
-  });
   const [busy, setBusy] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(dunningReminderSchema),
+    defaultValues: {
+      level: '1',
+      reminder_date: isoToday(),
+      note: '',
+    },
+  });
+
+  const { reset } = form;
 
   useEffect(() => {
     if (row) {
-      setForm({
-        level: String(row.suggested_level),
+      reset({
+        level: String(row.suggested_level || '1'),
         reminder_date: isoToday(),
         note: '',
       });
     }
-  }, [row]);
+  }, [row, reset]);
 
-  const submit = async () => {
+  const handleValidatedSubmit = async (values) => {
     setBusy(true);
     try {
       const res = await receivablesO2cApi.logReminder({
         customer: row.customer_id,
-        ...form,
-        level: Number(form.level),
+        ...values,
+        level: Number(values.level),
       });
       showToast(res?.message || 'Reminder logged', 'success');
       onLogged(res?.data);
     } catch (err) {
-      showToast(err.message || 'Could not log the reminder', 'danger');
+      handleFormError(err, form, {
+        fallbackMessage: 'Could not log the reminder',
+      });
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <AppModal
+    <CrudModal
       show={Boolean(row)}
       onHide={onHide}
       title={`Send Reminder — ${row?.customer_name || ''}`}
-      onSubmit={submit}
+      form={form}
+      onSubmit={handleValidatedSubmit}
       submitLabel={canExport ? 'Log & Open Letter' : 'Log Reminder'}
       submitting={busy}
     >
@@ -93,36 +97,23 @@ const LogModal = ({ row, onHide, onLogged, canExport }) => {
         The letter lists the overdue items as they stand on the reminder date.
       </Alert>
       <Row className="g-2">
-        <Field label="Level" required>
-          <UniversalSearchableDropdown
-            showIcon={false}
-            value={form.level}
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="level"
+            label="Level"
             options={DUNNING_LEVELS}
-            onChange={(e) => setForm((f) => ({ ...f, level: readVal(e) }))}
-          />
-        </Field>
-        <Field label="Reminder Date" required>
-          <Form.Control
-            size="sm"
-            type="date"
-            value={form.reminder_date}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, reminder_date: e.target.value }))
-            }
-          />
-        </Field>
-        <Col xs={12}>
-          <Form.Label className="fs-12 mb-1">Note on the letter</Form.Label>
-          <Form.Control
-            as="textarea"
-            rows={2}
-            size="sm"
-            value={form.note}
-            onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
+            showIcon={false}
+            required
           />
         </Col>
+        <Col md={6}>
+          <RHFDatePicker name="reminder_date" label="Reminder Date" required />
+        </Col>
+        <Col xs={12}>
+          <RHFTextarea name="note" label="Note on the letter" rows={2} />
+        </Col>
       </Row>
-    </AppModal>
+    </CrudModal>
   );
 };
 

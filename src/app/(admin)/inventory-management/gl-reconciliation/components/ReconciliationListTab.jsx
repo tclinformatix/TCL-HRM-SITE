@@ -23,7 +23,6 @@ export function ReconciliationListTab() {
       titleIcon="solar:clipboard-check-broken"
       tableTitle="Period Reconciliations"
       CreateModal={CreateReconciliationModal}
-      createModalProps={{ companyId: crud.company }}
       createLabel="New Reconciliation"
       tableProps={{
         rowClassName: 'entity-list-row cursor-pointer',
