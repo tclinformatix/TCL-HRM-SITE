@@ -1,15 +1,17 @@
-'use client'
+'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import {
   ActionConfirmModal,
   AppButton as Button,
-  DetailsPageHeader,
+  DocumentTotalsCard,
   IconifyIcon,
   SmartTableSection,
+  addMoney,
+  subMoney,
+  sumMoney,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import BulkUploadModal from '@/components/ui/BulkUploadModal';
 import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi';
 import { fmt } from '../../../voucher-management/utils/helper';
@@ -17,9 +19,6 @@ import { triggerBlobDownload } from '../../../_shared/accountingApiUtils';
 import EntryInfoSection from './EntryInfoSection';
 import VoucherAttachmentsSection from './VoucherAttachmentsSection';
 import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow';
-import ReviseVoucherModal from './ReviseVoucherModal';
-
-// ─── Module-level config ──────────────────────────────────────────────────────
 
 const EMPTY_LINE = {
   account: '',
@@ -28,155 +27,124 @@ const EMPTY_LINE = {
   description: '',
   debit: '0.00',
   credit: '0.00',
-}
+};
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
-const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) => {
-  // ── Data ───────────────────────────────────────────────────────────────
-  const [entry, setEntry] = useState(null)
-  const [resubmitable, setResubmitable] = useState(false)
-  // Whether this user is a signatory on the company's voucher chain. There is no "post"
-  // permission to read — posting power *is* being on that chain, which only the backend
-  // knows. See voucherApi.getWorkflowRole.
-  const [workflowRole, setWorkflowRole] = useState(null)
-  const [posting, setPosting] = useState(false)
-  // The pending signatory may correct a submitted voucher before approving it.
-  const [showRevise, setShowRevise] = useState(false)
+const JournalDetailsTab = ({
+  entry,
+  can = {},
+  entryId,
+  compId = null,
+  reload,
+  showAlert,
+  editingEntry = false,
+  setEditingEntry,
+  setSavingEntry,
+  entryFormId,
+  onBalancedChange,
+}) => {
+  const [workflowRole, setWorkflowRole] = useState(null);
+  const [posting, setPosting] = useState(false);
 
   // ── Line editing ───────────────────────────────────────────────────────
-  const [newLine, setNewLine] = useState(EMPTY_LINE)
-  const [editingEntry, setEditingEntry] = useState(false)
-  const [savingEntry, setSavingEntry] = useState(false)
-  const [editingLineId, setEditingLineId] = useState(null)
-  const [editingData, setEditingData] = useState(null)
-  const [lineSearch, setLineSearch] = useState('')
+  const [newLine, setNewLine] = useState(EMPTY_LINE);
+  const [editingLineId, setEditingLineId] = useState(null);
+  const [editingData, setEditingData] = useState(null);
+  const [lineSearch, setLineSearch] = useState('');
 
   // ── Loading ────────────────────────────────────────────────────────────
   const [loading, setLoading] = useState({
-    entry: false,
-    utils: false,
     adding: false,
     downloadTemplate: false,
     bulkUpload: false,
-  })
+  });
   const [lineOp, setLineOp] = useState({
     saving: null,
     deleting: null,
-  })
+  });
 
   // ── Modal state ────────────────────────────────────────────────────────
-  const [lineToDelete, setLineToDelete] = useState(null)
+  const [lineToDelete, setLineToDelete] = useState(null);
+  const [showBulkModal, setShowBulkModal] = useState(false);
 
-  // ── Bulk Upload States ─────────────────────────────────────────────────
-  const [showBulkModal, setShowBulkModal] = useState(false)
+  const setLoad = (key, val) => setLoading((p) => ({ ...p, [key]: val }));
 
-  // ── Helpers ────────────────────────────────────────────────────────────
-  const setLoad = (key, val) =>
-    setLoading((p) => ({
-      ...p,
-      [key]: val,
-    }))
-  const refreshLines = useCallback(async () => {
-    const data = await voucherLineApi.get(entryId)
-    if (data?.journal_lines)
-      setEntry((prev) => ({
-        ...prev,
-        lines: data.journal_lines,
-      }))
-  }, [entryId])
+  const effectiveCompanyId = compId || entry?.company || null;
+
+  useEffect(() => {
+    if (!effectiveCompanyId) return;
+    let cancelled = false;
+    voucherApi
+      .getWorkflowRole(effectiveCompanyId)
+      .then((role) => {
+        if (!cancelled) setWorkflowRole(role);
+      })
+      .catch(() => {
+        if (!cancelled) setWorkflowRole(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveCompanyId]);
 
   const handleDownloadTemplate = async () => {
-    if (!entryId) return
-    setLoad('downloadTemplate', true)
+    if (!entryId) return;
+    setLoad('downloadTemplate', true);
     try {
       const blob = await voucherLineApi.downloadTemplate(entryId);
       triggerBlobDownload(blob, `journal_line_template_${entryId}.xlsx`);
-      showAlert('Template downloaded successfully', 'success')
+      showAlert('Template downloaded successfully', 'success');
     } catch (err) {
-      showAlert(err.message || 'Failed to download template', 'danger')
+      showAlert(err.message || 'Failed to download template', 'danger');
     } finally {
-      setLoad('downloadTemplate', false)
+      setLoad('downloadTemplate', false);
     }
-  }
+  };
 
   const handleBulkUpload = async (file) => {
     if (!file) {
-      showAlert('Please select a file first', 'warning')
-      return
+      showAlert('Please select a file first', 'warning');
+      return;
     }
 
-    setLoad('bulkUpload', true)
+    setLoad('bulkUpload', true);
     try {
-      const formData = new FormData()
-      formData.append('journal_entry_id', entryId)
-      formData.append('file', file)
+      const formData = new FormData();
+      formData.append('journal_entry_id', entryId);
+      formData.append('file', file);
 
-      await voucherLineApi.bulkUpload(formData)
+      await voucherLineApi.bulkUpload(formData);
 
-      showAlert('Voucher lines uploaded successfully', 'success')
-      setShowBulkModal(false)
-      await loadEntry()
-      await refreshLines()
+      showAlert('Voucher lines uploaded successfully', 'success');
+      setShowBulkModal(false);
+      await reload?.();
     } catch (err) {
-      showAlert(err.message || 'Failed to upload voucher lines', 'danger')
+      showAlert(err.message || 'Failed to upload voucher lines', 'danger');
     } finally {
-      setLoad('bulkUpload', false)
+      setLoad('bulkUpload', false);
     }
-  }
-
-  // ── Fetchers ───────────────────────────────────────────────────────────
-
-  const loadEntry = useCallback(async () => {
-    setLoad('entry', true)
-    try {
-      const data = await voucherApi.get(entryId)
-      setEntry(data)
-      setResubmitable(Boolean(data?.can_resubmit))
-    } catch (err) {
-      showAlert(err.message || 'Failed to load entry', 'danger')
-    } finally {
-      setLoad('entry', false)
-    }
-  }, [entryId, showAlert])
-
-  useEffect(() => {
-    if (!compId) return
-    let cancelled = false
-    voucherApi
-      .getWorkflowRole(compId)
-      .then((role) => { if (!cancelled) setWorkflowRole(role) })
-      // Losing this costs a button, not the page.
-      .catch(() => { if (!cancelled) setWorkflowRole(null) })
-    return () => { cancelled = true }
-  }, [compId])
+  };
 
   const handlePostVoucher = useCallback(async () => {
-    setPosting(true)
+    setPosting(true);
     try {
-      const result = await voucherApi.postJournal(entryId)
-      showAlert(result?.message || 'Voucher posted.', 'success')
-      loadEntry()
+      const result = await voucherApi.postJournal(entryId);
+      showAlert(result?.message || 'Voucher posted.', 'success');
+      await reload?.();
     } catch (err) {
-      showAlert(err.message || 'Failed to post the voucher', 'danger')
+      showAlert(err.message || 'Failed to post the voucher', 'danger');
     } finally {
-      setPosting(false)
+      setPosting(false);
     }
-  }, [entryId, showAlert, loadEntry])
-
-  useEffect(() => {
-    loadEntry()
-  }, [loadEntry])
+  }, [entryId, showAlert, reload]);
 
   // ── Line CRUD ──────────────────────────────────────────────────────────
-
   const startEdit = (line) => {
     if (!can.update) {
-      showAlert('You do not have permission to edit voucher lines.', 'danger')
-      return
+      showAlert('You do not have permission to edit voucher lines.', 'danger');
+      return;
     }
 
-    setEditingLineId(line.id)
+    setEditingLineId(line.id);
     setEditingData({
       account: String(line.account ?? ''),
       cost_center: String(line.cost_center ?? ''),
@@ -184,20 +152,21 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
       description: line.description || '',
       debit: line.debit,
       credit: line.credit,
-    })
-  }
+    });
+  };
+
   const cancelEdit = () => {
-    setEditingLineId(null)
-    setEditingData(null)
-  }
+    setEditingLineId(null);
+    setEditingData(null);
+  };
 
   const handleAddLine = async () => {
     if (!can.create) {
-      showAlert('You do not have permission to add voucher lines.', 'danger')
-      return
+      showAlert('You do not have permission to add voucher lines.', 'danger');
+      return;
     }
 
-    setLoad('adding', true)
+    setLoad('adding', true);
     try {
       await voucherLineApi.create({
         entry_id: entryId,
@@ -207,36 +176,33 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         description: newLine.description || '',
         debit: newLine.debit,
         credit: newLine.credit,
-      })
-      showAlert('Line added successfully', 'success')
-      setNewLine(EMPTY_LINE)
-      await refreshLines()
+      });
+      showAlert('Line added successfully', 'success');
+      setNewLine(EMPTY_LINE);
+      await reload?.();
     } catch (err) {
-      showAlert(err.message || 'Failed to add line', 'danger')
+      showAlert(err.message || 'Failed to add line', 'danger');
     } finally {
-      setLoad('adding', false)
+      setLoad('adding', false);
     }
-  }
+  };
 
   const handleSaveLine = async (line) => {
     if (!can.update) {
-      showAlert('You do not have permission to edit voucher lines.', 'danger')
-      return
+      showAlert('You do not have permission to edit voucher lines.', 'danger');
+      return;
     }
 
     const d = {
       ...editingData,
       debit: editingData.debit || '0',
       credit: editingData.credit || '0',
-    }
+    };
     if (Number(d.debit) === 0 && Number(d.credit) === 0) {
-      showAlert('Either Debit or Credit must be greater than zero', 'warning')
-      return
+      showAlert('Either Debit or Credit must be greater than zero', 'warning');
+      return;
     }
-    setLineOp((p) => ({
-      ...p,
-      saving: line.id,
-    }))
+    setLineOp((p) => ({ ...p, saving: line.id }));
     try {
       await voucherLineApi.update(line.id, {
         account_id: d.account,
@@ -245,103 +211,81 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         description: d.description || '',
         debit: d.debit,
         credit: d.credit,
-      })
-      showAlert('Line updated successfully', 'success')
-      cancelEdit()
-      await refreshLines()
+      });
+      showAlert('Line updated successfully', 'success');
+      cancelEdit();
+      await reload?.();
     } catch (err) {
-      showAlert(err.message || 'Failed to update line', 'danger')
+      showAlert(err.message || 'Failed to update line', 'danger');
     } finally {
-      setLineOp((p) => ({
-        ...p,
-        saving: null,
-      }))
+      setLineOp((p) => ({ ...p, saving: null }));
     }
-  }
+  };
 
   const handleDeleteLine = async () => {
     if (!can.delete) {
-      showAlert('You do not have permission to delete voucher lines.', 'danger')
-      return
+      showAlert('You do not have permission to delete voucher lines.', 'danger');
+      return;
     }
 
-    setLineOp((p) => ({
-      ...p,
-      deleting: lineToDelete.id,
-    }))
+    setLineOp((p) => ({ ...p, deleting: lineToDelete.id }));
     try {
-      await voucherLineApi.delete(lineToDelete.id)
-      showAlert('Line deleted successfully', 'success')
-      cancelEdit()
-      await refreshLines()
+      await voucherLineApi.delete(lineToDelete.id);
+      showAlert('Line deleted successfully', 'success');
+      cancelEdit();
+      await reload?.();
     } catch (err) {
-      showAlert(err.message || 'Failed to delete line', 'danger')
+      showAlert(err.message || 'Failed to delete line', 'danger');
     } finally {
-      setLineOp((p) => ({
-        ...p,
-        deleting: null,
-      }))
-      setLineToDelete(null)
+      setLineOp((p) => ({ ...p, deleting: null }));
+      setLineToDelete(null);
     }
-  }
+  };
 
-  // ── Derived values ─────────────────────────────────────────────────────
-
+  // ── Derived values (exact fixed-point double-entry totals) ─────────────
   const filteredLines = useMemo(() => {
-    const lines = Array.isArray(entry?.lines) ? entry.lines : []
-    const q = lineSearch.toLowerCase().trim()
-    if (!q) return lines
+    const lines = Array.isArray(entry?.lines) ? entry.lines : [];
+    const q = lineSearch.toLowerCase().trim();
+    if (!q) return lines;
     return lines.filter(
       (l) =>
         l.account_name?.toLowerCase().includes(q) ||
         l.cost_center_name?.toLowerCase().includes(q) ||
         l.subsidiary_name?.toLowerCase().includes(q) ||
-        l.description?.toLowerCase().includes(q),
-    )
-  }, [entry?.lines, lineSearch])
+        l.description?.toLowerCase().includes(q)
+    );
+  }, [entry?.lines, lineSearch]);
 
   const totals = useMemo(() => {
-    const base = (Array.isArray(entry?.lines) ? entry.lines : []).reduce(
-      (acc, l) => {
-        const live = editingLineId === l.id && editingData
-        return {
-          debit: acc.debit + parseFloat(live ? editingData.debit || 0 : l.debit || 0),
-          credit: acc.credit + parseFloat(live ? editingData.credit || 0 : l.credit || 0),
-        }
-      },
-      {
-        debit: 0,
-        credit: 0,
-      },
-    )
+    const existingLines = Array.isArray(entry?.lines) ? entry.lines : [];
+    const baseDebit = sumMoney(existingLines, 2, (l) =>
+      editingLineId === l.id && editingData ? editingData.debit || 0 : l.debit || 0
+    );
+    const baseCredit = sumMoney(existingLines, 2, (l) =>
+      editingLineId === l.id && editingData ? editingData.credit || 0 : l.credit || 0
+    );
     return {
-      debit: base.debit + parseFloat(newLine.debit || 0),
-      credit: base.credit + parseFloat(newLine.credit || 0),
-    }
-  }, [entry?.lines, editingLineId, editingData, newLine])
+      debit: addMoney(baseDebit, newLine.debit || 0, 2),
+      credit: addMoney(baseCredit, newLine.credit || 0, 2),
+    };
+  }, [entry?.lines, editingLineId, editingData, newLine]);
 
-  const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2)
-  const isDraft = entry?.status === 'DRAFT'
-  const isRejected = String(entry?.status || '').toUpperCase() === 'REJECTED'
-  const isPosted = ['POSTED', 'APPROVED'].includes(String(entry?.status || '').toUpperCase())
+  const isBalanced = Math.abs(subMoney(totals.debit, totals.credit, 2)) < 0.005;
 
-  // ── Posting a voucher that has nobody to approve it ──────────────────────
-  //
-  // A payroll voucher is raised SUBMITTED and routed into the maker-checker queue. Where a
-  // company has no signatory chain for vouchers, that routing correctly declines to invent
-  // one and the voucher rests at SUBMITTED for someone to post — but there was no "someone
-  // to post" anywhere in the UI: the submit action requires DRAFT, and the only route to
-  // POSTED was a signatory approving a chain that does not exist. The voucher was stranded,
-  // and with it the month's salary expense.
+  useEffect(() => {
+    onBalancedChange?.(isBalanced);
+  }, [isBalanced, onBalancedChange]);
+
+  const isDraft = entry?.status === 'DRAFT';
   const isAwaitingPosting = ['SUBMITTED', 'RESUBMITTED'].includes(
-    String(entry?.status || '').toUpperCase(),
-  )
-  const hasSignatoryChain = Object.keys(entry?.signatory_details || {}).length > 0
-  const canPostDirectly = isAwaitingPosting && !hasSignatoryChain && workflowRole?.can_post
-  const canCreateLines = can.create && isDraft
-  const canRenderEditLines = can.update
-  const canRenderDeleteLines = can.delete
-  const canShowLineActions = canCreateLines || canRenderEditLines || canRenderDeleteLines
+    String(entry?.status || '').toUpperCase()
+  );
+  const hasSignatoryChain = Object.keys(entry?.signatory_details || {}).length > 0;
+  const canPostDirectly = isAwaitingPosting && !hasSignatoryChain && workflowRole?.can_post;
+  const canCreateLines = can.create && isDraft;
+  const canRenderEditLines = can.update;
+  const canRenderDeleteLines = can.delete;
+  const canShowLineActions = canCreateLines || canRenderEditLines || canRenderDeleteLines;
 
   const lineTableData = useMemo(
     () => [
@@ -355,36 +299,30 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
           ]
         : []),
     ],
-    [filteredLines, canCreateLines],
-  )
+    [filteredLines, canCreateLines]
+  );
 
-  const lineFormData = (line) => (line.__isNew ? newLine : editingData)
-  const isEditingLine = (line) => line.__isNew || editingLineId === line.id
+  const lineFormData = (line) => (line.__isNew ? newLine : editingData);
+  const isEditingLine = (line) => line.__isNew || editingLineId === line.id;
   const updateLineFormData = (line, field, value) => {
     if (line.__isNew) {
-      setNewLine((previous) => ({
-        ...previous,
-        [field]: value,
-      }))
+      setNewLine((previous) => ({ ...previous, [field]: value }));
     } else {
-      setEditingData((previous) => ({
-        ...previous,
-        [field]: value,
-      }))
+      setEditingData((previous) => ({ ...previous, [field]: value }));
     }
-  }
+  };
 
   const handleLineKeyDown = (event, line) => {
-    if (event.key !== 'Enter') return
-    event.preventDefault()
-    const data = lineFormData(line)
-    if (!data?.account || !data?.cost_center) return
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const data = lineFormData(line);
+    if (!data?.account || !data?.cost_center) return;
     if (line.__isNew) {
-      handleAddLine()
+      handleAddLine();
     } else {
-      handleSaveLine(line)
+      handleSaveLine(line);
     }
-  }
+  };
 
   const lineColumns = useMemo(
     () => [
@@ -399,12 +337,12 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
                 <div className="fw-medium">{line.account_name}</div>
                 <code className="text-primary small">Code: {line.account_code}</code>
               </div>
-            )
+            );
           }
-          const data = lineFormData(line)
+          const data = lineFormData(line);
           return (
             <VoucherLineDropdown
-              compId={compId || entry?.company}
+              compId={effectiveCompanyId}
               coaEntityId={entry?.coa_entity_id ?? null}
               type="account"
               value={data?.account || ''}
@@ -414,7 +352,7 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
               required
               initialLabel={line.__isNew ? '' : line.account_name}
             />
-          )
+          );
         },
       },
       {
@@ -423,12 +361,12 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         width: 190,
         render: (_, line) => {
           if (!isEditingLine(line)) {
-            return <span className="text-muted small">{line.cost_center_name || '—'}</span>
+            return <span className="text-muted small">{line.cost_center_name || '—'}</span>;
           }
-          const data = lineFormData(line)
+          const data = lineFormData(line);
           return (
             <VoucherLineDropdown
-              compId={compId || entry?.company}
+              compId={effectiveCompanyId}
               coaEntityId={entry?.coa_entity_id ?? null}
               type="cost_center"
               value={data?.cost_center || ''}
@@ -438,7 +376,7 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
               required
               initialLabel={line.__isNew ? '' : line.cost_center_name}
             />
-          )
+          );
         },
       },
       {
@@ -450,21 +388,25 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
             return line.subsidiary_name ? (
               <div>
                 <div className="fw-medium small">{line.subsidiary_name}</div>
-                {line.subsidiary_code && <code className="text-info small">{line.subsidiary_code}</code>}
+                {line.subsidiary_code && (
+                  <code className="text-info small">{line.subsidiary_code}</code>
+                )}
               </div>
             ) : (
               <span className="text-muted small">—</span>
-            )
+            );
           }
-          const data = lineFormData(line)
+          const data = lineFormData(line);
           return (
             <SubsidiaryDropdown
-              compId={compId || entry?.company}
+              compId={effectiveCompanyId}
               value={data?.subsidiary_entity || ''}
-              onChange={(event) => updateLineFormData(line, 'subsidiary_entity', event.target.value || '')}
+              onChange={(event) =>
+                updateLineFormData(line, 'subsidiary_entity', event.target.value || '')
+              }
               initialLabel={line.__isNew ? '' : line.subsidiary_name}
             />
-          )
+          );
         },
       },
       {
@@ -473,9 +415,9 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         whiteSpace: 'normal',
         render: (_, line) => {
           if (!isEditingLine(line)) {
-            return <span className="text-muted small">{line.description || '—'}</span>
+            return <span className="text-muted small">{line.description || '—'}</span>;
           }
-          const data = lineFormData(line)
+          const data = lineFormData(line);
           return (
             <Form.Control
               size="sm"
@@ -484,7 +426,7 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
               onKeyDown={(event) => handleLineKeyDown(event, line)}
               placeholder="Description"
             />
-          )
+          );
         },
       },
       ...['debit', 'credit'].map((field) => ({
@@ -494,9 +436,13 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         width: 120,
         render: (_, line) => {
           if (!isEditingLine(line)) {
-            return <span className={`${field === 'debit' ? 'text-success' : 'text-danger'} fw-medium`}>{fmt(line[field])}</span>
+            return (
+              <span className={`${field === 'debit' ? 'text-success' : 'text-danger'} fw-medium font-monospace`}>
+                {fmt(line[field])}
+              </span>
+            );
           }
-          const data = lineFormData(line)
+          const data = lineFormData(line);
           return (
             <Form.Control
               size="sm"
@@ -507,17 +453,18 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
               onChange={(event) => updateLineFormData(line, field, event.target.value || '0')}
               onKeyDown={(event) => handleLineKeyDown(event, line)}
               onWheel={(event) => event.currentTarget.blur()}
-              className="text-end"
+              className="text-end font-monospace"
             />
-          )
+          );
         },
       })),
     ],
-    [compId, editingData, editingLineId, entry?.coa_entity_id, entry?.company, newLine],
-  )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [effectiveCompanyId, editingData, editingLineId, entry?.coa_entity_id, newLine]
+  );
 
   const lineActions = useMemo(() => {
-    if (!canShowLineActions) return []
+    if (!canShowLineActions) return [];
     return [
       {
         key: 'edit',
@@ -533,7 +480,7 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         disabled: !isDraft || editingLineId !== null,
         loading: (line) => lineOp.deleting === line.id,
         onClick: (line) => {
-          setLineToDelete(line)
+          setLineToDelete(line);
         },
       },
       {
@@ -544,8 +491,8 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         variant: 'soft-primary',
         visibleWhen: (line) => !line.__isNew && editingLineId === line.id,
         disabled: (line) => {
-          const data = lineFormData(line)
-          return !data?.account || !data?.cost_center
+          const data = lineFormData(line);
+          return !data?.account || !data?.cost_center;
         },
         loading: (line) => lineOp.saving === line.id,
         onClick: handleSaveLine,
@@ -570,7 +517,8 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         loading: loading.adding,
         onClick: handleAddLine,
       },
-    ]
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     canRenderDeleteLines,
     canRenderEditLines,
@@ -582,7 +530,7 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
     lineOp.saving,
     loading.adding,
     newLine,
-  ])
+  ]);
 
   const lineFooterCells = useMemo(
     () => [
@@ -593,12 +541,12 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         className: 'bg-light-subtle',
       },
       {
-        content: <span className="fw-bold text-success">{fmt(totals.debit)}</span>,
+        content: <span className="fw-bold text-success font-monospace">{fmt(totals.debit)}</span>,
         align: 'end',
         className: 'bg-light-subtle',
       },
       {
-        content: <span className="fw-bold text-danger">{fmt(totals.credit)}</span>,
+        content: <span className="fw-bold text-danger font-monospace">{fmt(totals.credit)}</span>,
         align: 'end',
         className: 'bg-light-subtle',
       },
@@ -611,76 +559,27 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
           ]
         : []),
     ],
-    [canShowLineActions, totals.credit, totals.debit],
-  )
+    [canShowLineActions, totals.credit, totals.debit]
+  );
 
-  const isDeleteModal = !!lineToDelete
+  if (!entry) return null;
 
-  // ── Guards ─────────────────────────────────────────────────────────────
-
-  if (loading.entry || loading.utils) return <LoadingComponent subName="Accounting" title="Voucher Details" message="Loading entry details…" />
-  if (!entry) return null
-
-  const docNo = entry.doc_no || 'DRAFT'
-  const entryFormId = `voucher-entry-form-${entry.id}`
-  const handleSubmitEntryEdit = () => {
-    document.getElementById(entryFormId)?.requestSubmit()
-  }
-
-  // ── Render ─────────────────────────────────────────────────────────────
   return (
     <>
-      <DetailsPageHeader
-        record={{
-          ...entry,
-          can_submit: isDraft && isBalanced && (entry.can_submit ?? true),
-          can_resubmit: (resubmitable || isRejected) && isBalanced,
-          can_reverse: isPosted && can.reverse,
-        }}
-        can={can}
-        api={voucherApi}
-        modelName="Voucher"
-        title={docNo}
-        subTitle={entry.journal_name ? `${entry.journal_name}${entry.journal_code ? ` (${entry.journal_code})` : ''}` : ''}
-        onBack={onBack}
-        fallbackUrl="/accounting/voucher-management"
-        isEditing={editingEntry}
-        setIsEditing={setEditingEntry}
-        // Edit sits beside Revise as its own button, not inside the Actions menu.
-        canUpdate={false}
-        submitting={savingEntry}
-        onSubmitEdit={handleSubmitEntryEdit}
-        onCancelEdit={() => setEditingEntry(false)}
-        onDeleteSuccess={onBack}
-        enableWorkflow
-        onWorkflowSuccess={loadEntry}
-        exportPdfInNewTab
-        standaloneActions={
-          <>
-            {can.update && isDraft && (
-              <Button variant="soft-warning" size="sm" icon="solar:pen-2-broken" onClick={() => setEditingEntry(true)}>
-                Edit
-              </Button>
-            )}
-            {entry.can_revise && (
-              <Button variant="soft-warning" size="sm" icon="solar:pen-new-square-broken" onClick={() => setShowRevise(true)}>
-                Revise
-              </Button>
-            )}
-          </>
-        }
-      />
-      <Row className="g-3">
+      <Row className="g-3 mb-3">
         {/* ── Nobody to approve this one ───────────────────────── */}
         {canPostDirectly && (
           <Col xs={12}>
             <div className="bg-info bg-opacity-10 text-info p-3 rounded d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div className="d-flex align-items-center">
-                <IconifyIcon icon="solar:shield-check-broken" className="me-2 fs-18 flex-shrink-0" />
+                <IconifyIcon
+                  icon="solar:shield-check-broken"
+                  className="me-2 fs-18 flex-shrink-0"
+                />
                 <span>
-                  This voucher is submitted and no signatory chain is configured for vouchers
-                  in this company, so there is nobody to approve it. It contributes nothing to
-                  any balance until it is posted.
+                  This voucher is submitted and no signatory chain is configured for vouchers in
+                  this company, so there is nobody to approve it. It contributes nothing to any
+                  balance until it is posted.
                 </span>
               </div>
               <Button variant="info" size="sm" onClick={handlePostVoucher} disabled={posting}>
@@ -698,14 +597,14 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
             setIsEditing={setEditingEntry}
             onSubmittingChange={setSavingEntry}
             formId={entryFormId}
-            onSaved={loadEntry}
+            onSaved={reload}
             showAlert={showAlert}
             signatoryUiPermissions={{
               ...can,
               canAuditView: can.auditView,
-              canResubmit: resubmitable,
+              canResubmit: Boolean(entry?.can_resubmit),
             }}
-            onSignatoryActionSuccess={loadEntry}
+            onSignatoryActionSuccess={reload}
           />
         </Col>
 
@@ -719,7 +618,7 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
               update: canRenderEditLines,
               delete: canRenderDeleteLines,
             }}
-            company={compId || entry.company || 'voucher'}
+            company={effectiveCompanyId || 'voucher'}
             label="Voucher Lines"
             titleIcon="solar:list-broken"
             recordCount={entry.lines?.length ?? 0}
@@ -728,17 +627,31 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
             onSearchChange={setLineSearch}
             showSerial
             bordered
-            rowClassName={(line) => (line.__isNew ? 'table-light' : editingLineId === line.id ? 'table-warning' : '')}
+            rowClassName={(line) =>
+              line.__isNew ? 'table-light' : editingLineId === line.id ? 'table-warning' : ''
+            }
             emptyText="No voucher lines found."
             footerCells={lineFooterCells}
             searchActions={
               can.bulkUpload && isDraft ? (
-                <Button variant="soft-primary" size="sm" onClick={() => setShowBulkModal(true)} icon="solar:upload-broken">
+                <Button
+                  variant="soft-primary"
+                  size="sm"
+                  onClick={() => setShowBulkModal(true)}
+                  icon="solar:upload-broken"
+                >
                   Bulk Upload
                 </Button>
               ) : null
             }
           />
+          <div className="mt-2">
+            <DocumentTotalsCard
+              mode="journal"
+              compact
+              totals={{ debit: totals.debit, credit: totals.credit }}
+            />
+          </div>
         </Col>
 
         {/* ── Supporting documents ───────────────────────────── */}
@@ -750,34 +663,19 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
             showAlert={showAlert}
           />
         </Col>
-
       </Row>
 
       {/* ── Delete line confirm modal ──────────────────────────────── */}
-      {isDeleteModal && lineToDelete && (
+      {lineToDelete && (
         <ActionConfirmModal
           show
-          onHide={() => {
-            setLineToDelete(null)
-          }}
+          onHide={() => setLineToDelete(null)}
           icon="solar:trash-bin-minimalistic-broken"
           actionName="Delete Line"
           variant="danger"
           message={`Delete Code #${lineToDelete.account_code} (${lineToDelete.account_name})? This cannot be undone.`}
           onConfirm={handleDeleteLine}
           submitting={lineOp.deleting === lineToDelete?.id}
-        />
-      )}
-
-      {/* ── Revise before approving ─────────────────────────────── */}
-      {entry.can_revise && (
-        <ReviseVoucherModal
-          show={showRevise}
-          onHide={() => setShowRevise(false)}
-          entry={entry}
-          compId={compId}
-          onRevised={loadEntry}
-          showAlert={showAlert}
         />
       )}
 
@@ -793,7 +691,7 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         downloading={loading.downloadTemplate}
       />
     </>
-  )
-}
+  );
+};
 
-export default JournalDetailsTab
+export default JournalDetailsTab;

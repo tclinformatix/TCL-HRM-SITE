@@ -5,8 +5,11 @@ import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap';
 import {
   AppButton as Button,
   AppModal,
+  DocumentTotalsCard,
   IconifyIcon,
   UniversalDatePicker,
+  subMoney,
+  sumMoney,
 } from '@/core';
 import { voucherApi } from '../../../voucher-management/utils/voucherApi';
 import { useCompanyFormData } from '../../../voucher-management/utils/useCompanyFormData';
@@ -88,11 +91,11 @@ const ReviseVoucherModal = ({ show, onHide, entry, compId, onRevised, showAlert 
   }, [header.date, periods])
 
   const live = rows.filter((row) => !row.removed)
-  const totals = live.reduce((acc, row) => ({
-    debit: acc.debit + (parseFloat(row.debit) || 0),
-    credit: acc.credit + (parseFloat(row.credit) || 0),
-  }), { debit: 0, credit: 0 })
-  const difference = totals.debit - totals.credit
+  const totals = {
+    debit: sumMoney(live, 2, (row) => row.debit || 0),
+    credit: sumMoney(live, 2, (row) => row.credit || 0),
+  }
+  const difference = subMoney(totals.debit, totals.credit, 2)
   const balanced = Math.abs(difference) < 0.005 && totals.debit > 0
 
   const payload = useMemo(() => {
@@ -301,6 +304,14 @@ const ReviseVoucherModal = ({ show, onHide, entry, compId, onRevised, showAlert 
             </tr>
           </tfoot>
         </Table>
+      </div>
+
+      <div className="mt-2">
+        <DocumentTotalsCard
+          mode="journal"
+          compact
+          totals={{ debit: totals.debit, credit: totals.credit }}
+        />
       </div>
 
       <Form.Group className="mt-3">

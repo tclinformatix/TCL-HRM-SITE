@@ -8,8 +8,9 @@ import {
   UniversalDatePicker,
   UniversalSearchableDropdown,
   formatDate,
+  readEventValue,
 } from '@/core';
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Badge, Col, Form, Row } from 'react-bootstrap'
 
@@ -159,6 +160,14 @@ const EntryInfoSection = ({
   }
 
   const busy = companyDataLoading
+  const periodOptions = useMemo(
+    () =>
+      (periods || []).map((period) => ({
+        value: String(period.id),
+        label: `${period.name} (${formatDate(period.start_date)} – ${formatDate(period.end_date)})`,
+      })),
+    [periods]
+  )
   const currencyLabel =
     currencies.find((currency) => String(currency.id) === String(formData.currency))?.code || entry.currency_code || entry.currency_name || '—'
 
@@ -190,14 +199,20 @@ const EntryInfoSection = ({
               </DetailsFormField>
 
               <DetailsFormField label="Period" required>
-                <Form.Select name="period" value={formData.period || ''} onChange={handleChange} required disabled={busy}>
-                  <option value="">{companyDataLoading ? 'Loading Periods…' : 'Select Period'}</option>
-                  {periods.map((period) => (
-                    <option key={period.id} value={period.id}>
-                      {period.name} ({formatDate(period.start_date)} – {formatDate(period.end_date)})
-                    </option>
-                  ))}
-                </Form.Select>
+                <UniversalSearchableDropdown
+                  name="period"
+                  options={periodOptions}
+                  value={formData.period ? String(formData.period) : ''}
+                  onChange={(e) =>
+                    handleChange({
+                      target: { name: 'period', value: readEventValue(e) },
+                    })
+                  }
+                  required
+                  disabled={busy}
+                  placeholder={companyDataLoading ? 'Loading Periods…' : 'Select Period'}
+                  showIcon={false}
+                />
               </DetailsFormField>
 
               <DetailsFormField label="Currency" required>

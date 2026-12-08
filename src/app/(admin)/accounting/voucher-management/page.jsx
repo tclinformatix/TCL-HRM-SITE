@@ -7,10 +7,11 @@ import {
   CrudListPage,
   IconifyIcon,
   guideAnchor,
+  handleFormError,
+  openPdfPreview,
   showToast,
   useCrudList,
 } from '@/core';
-import { openPdfPreview } from '@/utils/openPdfPreview';
 import { VOUCHER_MANAGEMENT_CONFIG } from './config/module.config';
 import { voucherApi, voucherCrudApi } from './utils/voucherApi';
 import JournalEntryModal from './modals/JournalEntryModal';
@@ -58,7 +59,7 @@ export default function JournalManagementPage() {
   });
 
   const handleCreateVoucher = useCallback(
-    async (payload, { createModal }) => {
+    async (payload, { createModal, form }) => {
       try {
         const created = await voucherApi.create(payload);
         showToast('Voucher entry created successfully.', 'success');
@@ -69,7 +70,7 @@ export default function JournalManagementPage() {
           router.replace(`/accounting/voucher-details/${created.id}/?comp=${targetComp}`);
         }
       } catch (err) {
-        showToast(err?.message || 'Failed to save voucher entry', 'danger');
+        handleFormError(err, form, 'Failed to save voucher entry');
       }
     },
     [crud, router]

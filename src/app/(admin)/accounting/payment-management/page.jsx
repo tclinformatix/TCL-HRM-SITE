@@ -49,7 +49,6 @@ export default function PaymentManagementPage() {
       createLabel="New Payment"
       CreateModal={PaymentModal}
       createModalProps={{
-        companyId: crud.company,
         companies: crud.companies,
       }}
       beforeTable={hintBanner}

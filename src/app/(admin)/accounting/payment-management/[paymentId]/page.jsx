@@ -1,62 +1,117 @@
 'use client';
 
-import React, { useCallback } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
-import {
-  ModuleGuard,
-  PageTitle,
-  showToast,
-  useFeaturePermissions,
-} from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import React, { useMemo } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
+import { CrudDetailsPage, todayDhaka } from '@/core';
 import { PAYMENT_MANAGEMENT_CONFIG } from '../config/module.config';
+import { PAYMENT_DETAIL_CONFIG } from '../config/detail.config';
+import { paymentCrudApi } from '../utils/paymentApi';
 import PaymentDetail from '../components/PaymentDetail';
 
-const PaymentDetailPage = () => {
+export default function PaymentDetailPage() {
   const { paymentId } = useParams();
   const searchParams = useSearchParams();
   const company = searchParams.get('company') || '';
-  const router = useRouter();
 
-  const { loading: permissionsLoading, can } = useFeaturePermissions(
-    PAYMENT_MANAGEMENT_CONFIG,
-    PAYMENT_MANAGEMENT_CONFIG.listPermissions
+  const detailConfig = useMemo(
+    () => ({
+      ...PAYMENT_DETAIL_CONFIG,
+      fallbackUrl: `/accounting/payment-management${company ? `?company=${company}` : ''}`,
+    }),
+    [company]
   );
 
-  const handleBack = useCallback(() => {
-    router.push(`/accounting/payment-management${company ? `?company=${company}` : ''}`);
-  }, [router, company]);
-
-  if (permissionsLoading) {
-    return (
-      <LoadingComponent
-        subName={PAYMENT_MANAGEMENT_CONFIG.subName}
-        title="Payment Details"
-        message="Checking permissions..."
-      />
-    );
-  }
+  const actions = useMemo(
+    () => [
+      {
+        key: 'submit',
+        visibleWhen: (record) => record?.status === 'DRAFT',
+        confirm: {
+          title: 'Submit Payment',
+          message: 'Submit this payment for approval? This starts the signatory approval chain.',
+          confirmLabel: 'Submit',
+          variant: 'primary',
+          irreversible: false,
+        },
+      },
+      {
+        key: 'release',
+        visibleWhen: (record) => record?.status === 'APPROVED',
+        confirm: {
+          title: 'Release Payment',
+          message: 'Release this payment? For cheque payments this issues the linked cheque.',
+          confirmLabel: 'Release',
+          variant: 'info',
+          irreversible: false,
+        },
+      },
+      {
+        key: 'post',
+        visibleWhen: (record) => record?.status === 'RELEASED',
+        confirm: {
+          title: 'Post Payment',
+          message:
+            'Post this payment to the general ledger and settle the linked payables? This cannot be undone.',
+          confirmLabel: 'Post',
+          variant: 'success',
+          irreversible: true,
+        },
+      },
+      {
+        key: 'cancel',
+        visibleWhen: (record) => ['DRAFT', 'SUBMITTED', 'APPROVED'].includes(record?.status),
+        requiresReason: true,
+        reasonRequired: false,
+        reasonField: 'reason',
+        reasonLabel: 'Cancellation Reason',
+        reasonPlaceholder: 'Optional reason for cancelling this payment…',
+        confirm: {
+          title: 'Cancel Payment',
+          message: 'Cancel this payment? Any reserved payable allocations will be released.',
+          confirmLabel: 'Cancel Payment',
+          variant: 'danger',
+        },
+      },
+      {
+        key: 'reverse',
+        visibleWhen: (record) => record?.status === 'POSTED',
+        requiresReason: true,
+        reasonRequired: false,
+        reasonField: 'reason',
+        reasonLabel: 'Reversal Reason',
+        reasonPlaceholder: 'Explain why this payment is being reversed…',
+        promptFields: [
+          {
+            name: 'reversal_date',
+            label: 'Reversal Date',
+            type: 'date',
+            required: true,
+            defaultValue: todayDhaka(),
+            col: 12,
+          },
+        ],
+        confirm: {
+          title: 'Reverse Payment',
+          message: 'Posts a mirror entry and unwinds the AP settlement.',
+          confirmLabel: 'Reverse Payment',
+          variant: 'danger',
+        },
+      },
+      { key: 'history' },
+    ],
+    []
+  );
 
   return (
-    <ModuleGuard config={PAYMENT_MANAGEMENT_CONFIG} can={can} isLoading={false}>
-      <PageTitle title="Payment Details" />
-      <Row>
-        <Col xl={12}>
-          <Card>
-            <CardBody className="p-0">
-              <PaymentDetail
-                paymentId={paymentId}
-                can={can}
-                showAlert={showToast}
-                onBack={handleBack}
-              />
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
-    </ModuleGuard>
+    <CrudDetailsPage
+      config={PAYMENT_MANAGEMENT_CONFIG}
+      detailConfig={detailConfig}
+      api={paymentCrudApi}
+      recordId={paymentId}
+      actions={actions}
+      afterSections={({ record, can, reload }) => (
+        <PaymentDetail payment={record} can={can} onReload={reload} />
+      )}
+    />
   );
-};
-
-export default PaymentDetailPage;
+}

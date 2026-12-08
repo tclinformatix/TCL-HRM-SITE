@@ -17,6 +17,23 @@ export const receiptCrudApi = createCrudApi(RECEIPT_BASE_PATH, {
 });
 
 receiptCrudApi.getUtils = () => receiptApi.lookups.companies();
+receiptCrudApi.submit = (id) => receiptApi.receipts.submit(id);
+receiptCrudApi.approve = (id) => receiptApi.receipts.approve(id);
+receiptCrudApi.post = (id) => receiptApi.receipts.post(id);
+receiptCrudApi.reject = (id, reasonOrPayload) =>
+  receiptApi.receipts.reject(
+    id,
+    typeof reasonOrPayload === 'string'
+      ? reasonOrPayload
+      : reasonOrPayload?.rejection_reason ?? reasonOrPayload?.reason ?? ''
+  );
+receiptCrudApi.cancel = (id, reasonOrPayload) =>
+  receiptApi.receipts.cancel(
+    id,
+    typeof reasonOrPayload === 'string' ? reasonOrPayload : reasonOrPayload?.reason ?? ''
+  );
+receiptCrudApi.reverse = (id, payload) => receiptApi.receipts.reverse(id, payload);
+receiptCrudApi.allocate = (id, data) => receiptApi.receipts.allocate(id, data);
 
 export const receiptApi = {
   receipts: {

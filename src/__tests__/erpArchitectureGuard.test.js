@@ -146,6 +146,16 @@ export const VERIFIED_MODULES = [
   },
   { path: 'requisition-management/approved-requisitions', arch: 'D' },
   { path: 'requisition-management/requisition-details', arch: 'D' },
+
+  // Phase 5.3 — Arch D (Wave 3): Accounting Financial Documents
+  {
+    path: 'accounting/voucher-management',
+    arch: 'D',
+    sharedDetailPath: 'accounting/voucher-details',
+  },
+  { path: 'accounting/voucher-details', arch: 'D' },
+  { path: 'accounting/payment-management', arch: 'D' },
+  { path: 'accounting/receipt-management', arch: 'D' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
