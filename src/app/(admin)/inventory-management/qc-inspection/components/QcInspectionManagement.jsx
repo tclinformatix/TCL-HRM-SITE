@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Tab, Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useUrlCompany from '@/hooks/useUrlCompany'
 import useOpt from '@/hooks/useOpt'
 import useTabState from '@/hooks/useTabState'
 import QcTab from './QcTab'
@@ -15,11 +15,11 @@ import BackButton from '@/components/ui/BackButton'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 const QcInspectionManagement = ({ uiPermissions, showAlert }) => {
-  const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const [companies, setCompanies] = useState([])
-  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
-  const [initLoading, setInitLoading] = useState(true)
+  const { companies, companyId: selectedCompany, loading: initLoading } = useUrlCompany(
+    () => qcApi.getUtils().then((data) => data?.companies),
+    { onError: (err) => showAlert(err.message || 'Failed to load companies', 'danger') },
+  )
 
   const firstAuthorizedTab = useMemo(() => {
     if (uiPermissions.qc.canView) return 'qc'
@@ -36,65 +36,13 @@ const QcInspectionManagement = ({ uiPermissions, showAlert }) => {
     }
   }, [activeTab, uiPermissions])
 
-  // Clear tab-specific filters when the active tab changes
-  const lastTabRef = useRef(activeTab)
-  useEffect(() => {
-    if (lastTabRef.current !== activeTab) {
-      lastTabRef.current = activeTab
-      patchUrl({}, ['status', 'grn', 'supplier', 'reason_type', 'date_from', 'date_to', 'search', 'page'])
-    }
-  }, [activeTab, patchUrl])
-
   const handleTabSelect = useCallback((tabName) => {
     setActiveTab(tabName)
   }, [setActiveTab])
 
-  // Sync searchParams -> state (autofill)
-  useEffect(() => {
-    const urlCompanyId = searchParams.get('company')
-    if (urlCompanyId && urlCompanyId !== selectedCompany) {
-      setSelectedCompany(urlCompanyId)
-    }
-  }, [searchParams, selectedCompany])
-
-  // Sync state -> searchParams
-  useEffect(() => {
-    const urlCompanyId = searchParams.get('company')
-    if (urlCompanyId !== selectedCompany) {
-      if (selectedCompany) {
-        patchUrl('company', selectedCompany)
-      } else {
-        patchUrl({}, ['company'])
-      }
-    }
-  }, [selectedCompany, searchParams, patchUrl])
-
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const data = await qcApi.getUtils()
-        const list = data.companies || []
-        setCompanies(list)
-        
-        // Auto select first company if no company is selected
-        const current = searchParams.get('company')
-        if (current && list.some((c) => String(c.id) === String(current))) {
-          setSelectedCompany(current)
-        } else if (list.length > 0) {
-          setSelectedCompany(String(list[0].id))
-        }
-      } catch (err) {
-        showAlert(err.message || 'Failed to load companies', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
   const handleCompanyChange = (value) => {
-    setSelectedCompany(value)
     patchUrl({ company: value }, ['page', 'page_size', 'search', 'status', 'grn', 'supplier', 'reason_type', 'date_from', 'date_to'])
   }
 

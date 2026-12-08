@@ -2,11 +2,11 @@
 
 import { Suspense, useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { Card, CardBody, Col, Row, Tab, Nav } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useUrlCompany from '@/hooks/useUrlCompany'
 import useOpt from '@/hooks/useOpt'
 import useTabState from '@/hooks/useTabState'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -20,11 +20,11 @@ import BankTab from './components/BankTab'
 import BankAccountTab from './components/BankAccountTab'
 
 const BankManagementPage = () => {
-  const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const [companies, setCompanies] = useState([])
-  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
-  const [initLoading, setInitLoading] = useState(true)
+  const { companies, companyId: selectedCompany, loading: initLoading } = useUrlCompany(
+    () => bankApi.getBankUtils().then((data) => toArray(data?.companies ?? data)),
+    { onError: (err) => showToast(err.message || 'Failed to load companies', 'danger') },
+  )
 
   // ── Permissions ───────────────────────────────────────────────────────────
   const { loading: banksPermLoading, can: canBanks } = useModulePermissions('bank-management', [
@@ -101,54 +101,10 @@ const BankManagementPage = () => {
     [patchUrl],
   )
 
-  // Sync searchParams -> state (company)
-  useEffect(() => {
-    const urlCompanyId = searchParams.get('company')
-    if (urlCompanyId && urlCompanyId !== selectedCompany) {
-      setSelectedCompany(urlCompanyId)
-    }
-  }, [searchParams, selectedCompany])
-
-  // Sync state -> searchParams (company)
-  useEffect(() => {
-    const urlCompanyId = searchParams.get('company')
-    if (urlCompanyId !== selectedCompany) {
-      if (selectedCompany) {
-        patchUrl('company', selectedCompany)
-      } else {
-        patchUrl({}, ['company'])
-      }
-    }
-  }, [selectedCompany, searchParams, patchUrl])
-
-  // Fetch initial company list using bank utils endpoint
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const data = await bankApi.getBankUtils()
-        const list = toArray(data?.companies ?? data)
-        setCompanies(list)
-        
-        // Auto select first company if no company is selected
-        const current = searchParams.get('company')
-        if (current && list.some((c) => String(c.id) === String(current))) {
-          setSelectedCompany(current)
-        } else if (list.length > 0) {
-          setSelectedCompany(String(list[0].id))
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load companies', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
   const handleCompanyChange = useCallback(
     (value) => {
-      setSelectedCompany(value)
       patchUrl({ company: value }, ['page', 'page_size', 'search', 'bank', 'status'])
     },
     [patchUrl],

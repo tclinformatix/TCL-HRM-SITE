@@ -139,14 +139,13 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
   }, [searchText, patchUrl, searchParams])
 
   const handleCompanyChange = useCallback(
-    async (id) => {
+    (id) => {
       onCompanyChange(id)
       setQcList([])
       setPagination(EMPTY_PAGINATION)
       setSearchText('')
-      await loadOptions(id)
     },
-    [onCompanyChange, loadOptions],
+    [onCompanyChange],
   )
 
   const handleFilterChange = useCallback(

@@ -56,7 +56,6 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
     selectedCompany: company,
     setSelectedCompany: onCompanyChange,
     filterKeys: ['status', 'grn', 'supplier', 'reason_type'],
-    urlCompanyKey: 'company_id',
   })
 
   const recordActions = useRecordActions({

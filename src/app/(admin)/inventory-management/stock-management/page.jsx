@@ -1,12 +1,12 @@
 'use client'
 
-import { Suspense, useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import { Suspense, useMemo, useState, useEffect, useCallback } from 'react'
 import { Card, CardBody, Col, Row, Tab, Nav } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useUrlCompany from '@/hooks/useUrlCompany'
 import useOpt from '@/hooks/useOpt'
 import useTabState from '@/hooks/useTabState'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -20,11 +20,11 @@ import StockLedgerTab from './components/StockLedgerTab'
 import StockAnalyticsTab from './components/StockAnalyticsTab'
 
 const StockManagementPage = () => {
-  const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const [companies, setCompanies] = useState([])
-  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
-  const [initLoading, setInitLoading] = useState(true)
+  const { companies, companyId: selectedCompany, loading: initLoading } = useUrlCompany(
+    () => stockManagementApi.getAnalyticsUtils().then((data) => data?.comapanies || data?.companies),
+    { onError: (err) => showToast(err.message || 'Failed to load companies', 'danger') },
+  )
 
   // Permissions guard for each tab
   const { loading: balancePermLoading, can: canBalance } = useModulePermissions('warehouse-stock-balance', ['view'])
@@ -64,54 +64,9 @@ const StockManagementPage = () => {
     }
   }, [activeTab, uiPermissions])
 
-  // Sync searchParams -> state (company)
-  useEffect(() => {
-    const urlCompanyId = searchParams.get('company')
-    if (urlCompanyId && urlCompanyId !== selectedCompany) {
-      setSelectedCompany(urlCompanyId)
-    }
-  }, [searchParams, selectedCompany])
-
-  // Sync state -> searchParams (company)
-  useEffect(() => {
-    const urlCompanyId = searchParams.get('company')
-    if (urlCompanyId !== selectedCompany) {
-      if (selectedCompany) {
-        patchUrl('company', selectedCompany)
-      } else {
-        patchUrl({}, ['company'])
-      }
-    }
-  }, [selectedCompany, searchParams, patchUrl])
-
-  // Fetch initial company list using generic utils endpoint
-  useEffect(() => {
-    ; (async () => {
-      try {
-        // Fetch analytics utils as a fallback for generic companies lookup
-        const data = await stockManagementApi.getAnalyticsUtils()
-        const list = data.comapanies || data.companies || []
-        setCompanies(list)
-
-        // Auto select first company if no company is selected
-        const current = searchParams.get('company')
-        if (current && list.some((c) => String(c.id) === String(current))) {
-          setSelectedCompany(current)
-        } else if (list.length > 0) {
-          setSelectedCompany(String(list[0].id))
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load companies', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
   const handleCompanyChange = (value) => {
-    setSelectedCompany(value)
     patchUrl({ company: value }, ['page', 'page_size', 'item', 'warehouse', 'stock_status', 'has_stock', 'movement_type', 'date_from', 'date_to', 'grn', 'is_reversal', 'search'])
   }
 

@@ -128,7 +128,10 @@ const ProjectWorksPage = () => {
                             canUpdate={canProject?.update}
                             api={projectApi}
                             modelName="Project"
-                            onBack={() => router.push('/project-management/project')}
+                            onBack={() => {
+                                const companyId = data?.project_type?.company?.id;
+                                router.push(`/project-management/project${companyId ? `?company=${companyId}` : ''}`);
+                            }}
                             showDelete={canProject?.delete}
                             showHistory={canProject?.auditView}
                             historyFetchData={() => projectApi.getHistory(data?.project_code)}

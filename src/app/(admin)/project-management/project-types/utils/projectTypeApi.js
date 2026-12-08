@@ -47,18 +47,17 @@ export const projectTypeApi = {
         const queryParams = new URLSearchParams();
 
         if (typeof compIdOrParams === 'object' && compIdOrParams !== null) {
-            const { companyId, page: p, pageSize: ps, filters = {} } = compIdOrParams;
+            const { companyId, page: p, pageSize: ps, filters, ...rest } = compIdOrParams;
             if (companyId) queryParams.append('company_id', companyId);
             if (p) queryParams.append('page', p);
             if (ps) queryParams.append('page_size', ps);
 
-            if (typeof filters === 'object' && filters !== null) {
-                Object.entries(filters).forEach(([key, val]) => {
-                    if (val !== undefined && val !== null && val !== '') {
-                        queryParams.append(key, val);
-                    }
-                });
-            }
+            // useFetchList spreads its filters into the params; other callers may nest them.
+            Object.entries({ ...rest, ...filters }).forEach(([key, val]) => {
+                if (val !== undefined && val !== null && val !== '') {
+                    queryParams.append(key, val);
+                }
+            });
         } else {
             if (compIdOrParams) queryParams.append('company_id', compIdOrParams);
             if (page) queryParams.append('page', page);
