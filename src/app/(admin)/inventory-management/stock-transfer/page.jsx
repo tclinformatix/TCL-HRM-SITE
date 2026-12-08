@@ -1,16 +1,14 @@
 'use client';
 
-import { Suspense, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { CrudListPage, applyServerErrors, showToast, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import { openPdfPreview } from '@/utils/openPdfPreview';
+import { CrudListPage, handleFormError, openPdfPreview, showToast, useCrudList } from '@/core';
 import { stockTransferApi } from './utils/stockTransferApi';
 import { STOCK_TRANSFER_CONFIG } from './config/module.config';
 import { useStockTransferTableConfig } from './hooks/useStockTransferTableConfig';
 import StockTransferCreateModal from './components/StockTransferCreateModal';
 
-function StockTransferListContent() {
+export default function StockTransferPage() {
   const router = useRouter();
   const crud = useCrudList(STOCK_TRANSFER_CONFIG, stockTransferApi);
   const { columns } = useStockTransferTableConfig();
@@ -45,9 +43,7 @@ function StockTransferListContent() {
           );
         }
       } catch (err) {
-        if (!applyServerErrors(err, form?.setError)) {
-          showToast(err?.message || 'Failed to create Stock Transfer.', 'danger');
-        }
+        handleFormError(err, form, 'Failed to create Stock Transfer.');
       } finally {
         setSubmitting(false);
       }
@@ -81,7 +77,6 @@ function StockTransferListContent() {
       columns={columns}
       actions={actions}
       CreateModal={StockTransferCreateModal}
-      createModalProps={{ companyId: crud.company }}
       onCreateSubmit={handleCreateSubmit}
       createLabel="New Stock Transfer"
       titleIcon="solar:transfer-horizontal-broken"
@@ -91,21 +86,5 @@ function StockTransferListContent() {
         selectCompanyText: 'Select A Company To Load Stock Transfers.',
       }}
     />
-  );
-}
-
-export default function StockTransferPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Stock Transfer"
-          message="Loading stock transfers…"
-        />
-      }
-    >
-      <StockTransferListContent />
-    </Suspense>
   );
 }

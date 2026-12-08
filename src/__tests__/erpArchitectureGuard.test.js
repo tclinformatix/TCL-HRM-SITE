@@ -134,6 +134,18 @@ export const VERIFIED_MODULES = [
   { path: 'inventory-management/qc-inspection', arch: 'D' },
   { path: 'inventory-management/debit-note', arch: 'D' },
   { path: 'inventory-management/material-issue', arch: 'D' },
+
+  // Phase 5.2 — Arch D (Wave 2): Inventory Adjustments/Transfers & Requisition Suite
+  { path: 'inventory-management/stock-adjustment', arch: 'D' },
+  { path: 'inventory-management/physical-count', arch: 'D' },
+  { path: 'inventory-management/stock-transfer', arch: 'D' },
+  {
+    path: 'requisition-management/requisition-list',
+    arch: 'D',
+    sharedDetailPath: 'requisition-management/requisition-details',
+  },
+  { path: 'requisition-management/approved-requisitions', arch: 'D' },
+  { path: 'requisition-management/requisition-details', arch: 'D' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -326,6 +338,8 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
       'ReasonModal',
       'ReverseGrnModal',
       'ReverseMaterialIssueModal',
+      'ReverseStockAdjustmentModal',
+      'ReverseStockTransferModal',
     ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
     if (legacyDocumentComponents.length > 0) {
       violations.push(
@@ -557,8 +571,16 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
 
         const reqRegex = ARCH_REQUIRED_CORE_PRIMITIVE[entry.arch];
         if (reqRegex) {
+          let primitiveSearchSrc = combinedSrc;
+          if (entry.sharedDetailPath) {
+            const detailDir = path.join(ADMIN_DIR, entry.sharedDetailPath);
+            expect(fs.existsSync(detailDir), `Missing sharedDetailPath: ${entry.sharedDetailPath}`).toBe(true);
+            for (const f of walkFiles(detailDir).filter((file) => /\.(js|jsx|ts|tsx)$/.test(file))) {
+              primitiveSearchSrc += '\n' + fs.readFileSync(f, 'utf8');
+            }
+          }
           expect(
-            combinedSrc,
+            primitiveSearchSrc,
             `${entry.path} (Arch ${entry.arch}) must use its @/core engine primitive`
           ).toMatch(reqRegex);
         }
@@ -617,25 +639,16 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       expect(wbsPickerSrc).toMatch(/\buseLazyTree\b/);
     });
 
-    it('retires legacy Phase 5.1 reverse reason modals (replaced by CrudDetailsPage requiresReason)', () => {
-      expect(
-        fs.existsSync(
-          path.join(
-            ROOT,
-            'src/app/(admin)/inventory-management/manage-meterials-received/modals/ReverseGrnModal.jsx'
-          )
-        ),
-        'Legacy ReverseGrnModal.jsx must stay deleted'
-      ).toBe(false);
-      expect(
-        fs.existsSync(
-          path.join(
-            ROOT,
-            'src/app/(admin)/inventory-management/material-issue/components/ReverseMaterialIssueModal.jsx'
-          )
-        ),
-        'Legacy ReverseMaterialIssueModal.jsx must stay deleted'
-      ).toBe(false);
+    it('retires legacy Phase 5.1 & 5.2 reverse reason modals (replaced by CrudDetailsPage requiresReason)', () => {
+      const retiredModals = [
+        'src/app/(admin)/inventory-management/manage-meterials-received/modals/ReverseGrnModal.jsx',
+        'src/app/(admin)/inventory-management/material-issue/components/ReverseMaterialIssueModal.jsx',
+        'src/app/(admin)/inventory-management/stock-adjustment/components/ReverseStockAdjustmentModal.jsx',
+        'src/app/(admin)/inventory-management/stock-transfer/components/ReverseStockTransferModal.jsx',
+      ];
+      for (const rel of retiredModals) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
+      }
     });
   });
 });

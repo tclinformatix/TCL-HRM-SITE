@@ -1,7 +1,5 @@
 import Link from 'next/link';
-import { AppBadge, StatusBadge } from '@/core';
-import VoucherLink from '@/components/ui/VoucherLink';
-import { formatNumber } from '@/utils/numberFormatter';
+import { AppBadge, StatusBadge, VoucherLink, formatNumber } from '@/core';
 import { reasonVariant } from '../hooks/useStockAdjustmentTableConfig';
 
 const formatAmount = (value) =>

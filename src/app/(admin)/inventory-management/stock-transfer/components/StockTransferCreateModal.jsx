@@ -6,12 +6,14 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
   RHFTextInput,
   RHFTextarea,
-  applyServerErrors,
+  handleFormError,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { stockTransferApi } from '../utils/stockTransferApi';
@@ -36,7 +38,6 @@ export function StockTransferCreateModal({
   const [internalSubmitting, setInternalSubmitting] = useState(false);
   const submitting = externalSubmitting || internalSubmitting;
   const isEdit = Boolean(record);
-  const effectiveCompanyId = companyId || record?.company || '';
   const handleClose = onHide || onClose || (() => {});
 
   const defaultValues = useMemo(() => getStockTransferDefaultValues(record), [record]);
@@ -47,6 +48,8 @@ export function StockTransferCreateModal({
   });
 
   const { reset, setValue, watch } = form;
+  const watchedCompany = watch('company');
+  const effectiveCompanyId = watchedCompany || companyId || record?.company || '';
   const watchedDestWh = watch('destination_warehouse_id');
   const watchedSrcWh = watch('source_warehouse_id');
   const watchedIsProjectStore = watch('is_project_store');
@@ -59,9 +62,14 @@ export function StockTransferCreateModal({
 
   useEffect(() => {
     if (show) {
-      reset(getStockTransferDefaultValues(record));
+      const defaults = getStockTransferDefaultValues(record);
+      reset({
+        ...defaults,
+        company: defaults.company || form.getValues('company') || '',
+      });
     }
-  }, [show, record, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, record]);
 
   const isSameWarehouse =
     watchedSrcWh && watchedDestWh && String(watchedSrcWh) === String(watchedDestWh);
@@ -103,9 +111,7 @@ export function StockTransferCreateModal({
         router.push(`/inventory-management/stock-transfer/${newId}?company=${effectiveCompanyId}`);
       }
     } catch (err) {
-      if (!applyServerErrors(err, form.setError)) {
-        showToast(err?.message || 'Failed to create Stock Transfer.', 'danger');
-      }
+      handleFormError(err, form, 'Failed to create Stock Transfer.');
     } finally {
       setInternalSubmitting(false);
     }
@@ -125,6 +131,20 @@ export function StockTransferCreateModal({
       guideId={guideId}
     >
       <Row className="gy-3">
+        {!isEdit && (
+          <RHFCompanyField
+            name="company"
+            col={12}
+            utilsApi={stockTransferApi.getUtils}
+            resetFieldsOnChange={[
+              'destination_warehouse_id',
+              'source_warehouse_id',
+              'requisition_id',
+            ]}
+            disabled={submitting}
+          />
+        )}
+
         <Col xs={12}>
           <RHFDropdown
             name="destination_warehouse_id"
@@ -208,7 +228,7 @@ export function StockTransferCreateModal({
             name="transfer_date"
             label="Transfer Date"
             required
-            max={new Date().toISOString().split('T')[0]}
+            max={todayDhaka()}
           />
         </Col>
 

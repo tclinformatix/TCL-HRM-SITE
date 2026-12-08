@@ -1,11 +1,15 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Badge } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import RichActionDropdown from '@/components/ui/RichActionDropdown'
-import SmartTableSection from '@/components/table/SmartTableSection'
+import {
+  AppButton,
+  DocumentTotalsCard,
+  IconifyIcon,
+  RichActionDropdown,
+  SmartTableSection,
+  sumMoney,
+} from '@/core'
 import { fmt } from '../../../requisition-list/utils/helper'
 
 const Num = ({ v, dash = '—' }) =>
@@ -387,6 +391,11 @@ const LineItemsSection = ({
     item.is_over_budget ? 'over-budget-row' : '',
   ].filter(Boolean).join(' ')
 
+  const computedLineTotal = useMemo(() => {
+    if (lineTotal != null) return lineTotal
+    return sumMoney(lineItems, 2, (li) => li?.line_total ?? 0)
+  }, [lineTotal, lineItems])
+
   return (
     <>
       <SmartTableSection
@@ -412,6 +421,18 @@ const LineItemsSection = ({
           onClick: onAddItem,
         } : null}
       />
+
+      {lineItems.length > 0 && (
+        <div className="mt-2">
+          <DocumentTotalsCard
+            compact
+            totals={{ subtotal: computedLineTotal, grandTotal: computedLineTotal }}
+            decimals={2}
+            subtotalLabel="Requisition Lines Subtotal"
+            totalLabel="Grand Total"
+          />
+        </div>
+      )}
 
       <style jsx global>{`
         .over-budget-row {

@@ -1,10 +1,10 @@
 'use client';
 
-import { Suspense, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 
-function PhysicalCountRedirect() {
+export default function PhysicalCountPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -19,17 +19,5 @@ function PhysicalCountRedirect() {
 
   return (
     <LoadingComponent subName="Inventory" title="Physical Count" message="Redirecting…" />
-  );
-}
-
-export default function PhysicalCountPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent subName="Inventory" title="Physical Count" message="Redirecting…" />
-      }
-    >
-      <PhysicalCountRedirect />
-    </Suspense>
   );
 }

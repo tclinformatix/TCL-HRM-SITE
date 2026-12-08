@@ -245,7 +245,6 @@ export default function ApprovedRequisitionsPage() {
         }}
         onSave={handleRaiseForPoSubmit}
         requisition={selectedRecord}
-        companyId={crud.company}
         submitting={raisingForPo}
         error={raiseForPoError}
       />

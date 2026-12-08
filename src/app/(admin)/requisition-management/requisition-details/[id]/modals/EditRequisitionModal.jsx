@@ -34,11 +34,13 @@ export default function EditRequisitionModal({
   onHide,
   onSave,
   onSubmit,
-  requisition,
+  requisition: propRequisition,
+  record = null,
   submitting = false,
   error = '',
   guideId,
 }) {
+  const requisition = propRequisition || record;
   const today = todayDhaka();
   const companyId = requisition?.company_id;
 

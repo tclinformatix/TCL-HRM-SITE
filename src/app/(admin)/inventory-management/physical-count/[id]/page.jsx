@@ -1,29 +1,27 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
-import { Card, CardBody, CardHeader } from 'react-bootstrap';
+import { useCallback, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   ActionConfirmModal,
   AppButton,
   CrudDetailsPage,
-  IconifyIcon,
-  TableView,
-  guideAnchor,
+  CrudDocumentLinesSection,
+  HistoryViewModal,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  handleFormError,
   showToast,
+  sumMoney,
   useModal,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { physicalCountApi } from '../../stock-adjustment/utils/physicalCountApi';
 import { PHYSICAL_COUNT_CONFIG } from '../config/module.config';
 import { PHYSICAL_COUNT_DETAIL_CONFIG } from '../config/detail.config';
 import { usePhysicalCountLineItemsTable } from '../hooks/usePhysicalCountLineItemsTable';
 import PhysicalCountGenerateModal from '../components/PhysicalCountGenerateModal';
 
-function PhysicalCountDetailContent() {
+export default function PhysicalCountDetailPage() {
   const { id } = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -67,7 +65,7 @@ function PhysicalCountDetailContent() {
   );
 
   const handleGenerateAdjustment = useCallback(
-    async (record, payload, reload) => {
+    async (record, payload, form, reload) => {
       setSubmitting(true);
       try {
         const res = await physicalCountApi.generateAdjustment(id, payload);
@@ -84,7 +82,7 @@ function PhysicalCountDetailContent() {
           await reload?.();
         }
       } catch (err) {
-        showToast(err?.message || 'Failed to generate Stock Adjustment.', 'danger');
+        handleFormError(err, form, 'Failed to generate Stock Adjustment.');
       } finally {
         setSubmitting(false);
       }
@@ -129,7 +127,7 @@ function PhysicalCountDetailContent() {
       )}
       afterSections={({ record, can }) => {
         const lineItems = record?.line_items || [];
-        const lineActions = can?.auditView
+        const extraRowActions = can?.auditView
           ? [
               {
                 key: 'history',
@@ -144,39 +142,44 @@ function PhysicalCountDetailContent() {
             ]
           : [];
 
+        const hasVariance = lineItems.some((l) => l?.variance != null);
+        const totals =
+          lineItems.length > 0 && hasVariance
+            ? {
+                subtotal: sumMoney(lineItems, 3, (l) => l?.counted_quantity ?? 0),
+                grandTotal: sumMoney(lineItems, 3, (l) => l?.variance ?? 0),
+              }
+            : null;
+
         return (
-          <Card className="border mb-3" {...guideAnchor('physical-count/detail.lines')}>
-            <CardHeader className="py-2 bg-light border-bottom">
-              <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-                <div className="d-flex align-items-center gap-2">
-                  <IconifyIcon
-                    icon="solar:box-minimalistic-broken"
-                    className="text-primary fs-18"
-                  />
-                  <h6 className="mb-0 fs-13 fw-bold text-dark">Count Line Items</h6>
-                  <span className="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fs-10 fw-semibold align-middle">
-                    {lineItems.length} {lineItems.length === 1 ? 'item' : 'items'}
-                  </span>
-                </div>
-                <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
-                  <ModelHistoryButton
-                    show={Boolean(can?.auditViewModel)}
-                    onClick={lineModelHistoryModal.show}
-                  />
-                </div>
-              </div>
-            </CardHeader>
-            <CardBody className="p-0">
-              <TableView
-                data={lineItems}
-                columns={columns}
-                actions={lineActions}
-                loading={false}
-                emptyText="No line items found."
-                showSerial={false}
+          <CrudDocumentLinesSection
+            mode="modal"
+            title="Count Line Items"
+            titleIcon="solar:box-minimalistic-broken"
+            lines={lineItems}
+            columns={columns}
+            readOnly={true}
+            showSerial={false}
+            emptyText="No line items found."
+            extraRowActions={extraRowActions}
+            totals={totals}
+            totalsProps={
+              totals
+                ? {
+                    decimals: 3,
+                    subtotalLabel: 'Total Counted Qty',
+                    totalLabel: 'Net Variance Qty',
+                  }
+                : null
+            }
+            headerActions={
+              <ModelHistoryButton
+                show={Boolean(can?.auditViewModel)}
+                onClick={lineModelHistoryModal.show}
               />
-            </CardBody>
-          </Card>
+            }
+            guideId="physical-count/detail.lines"
+          />
         );
       }}
       extraModals={({ record, reload }) => (
@@ -194,7 +197,7 @@ function PhysicalCountDetailContent() {
           <PhysicalCountGenerateModal
             show={generateModal.open}
             onHide={generateModal.hide}
-            onSubmit={(payload) => handleGenerateAdjustment(record, payload, reload)}
+            onSubmit={(payload, form) => handleGenerateAdjustment(record, payload, form, reload)}
             companyId={record?.company || ''}
             submitting={submitting}
           />
@@ -218,21 +221,5 @@ function PhysicalCountDetailContent() {
         </>
       )}
     />
-  );
-}
-
-export default function PhysicalCountDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Physical Count Details"
-          message="Loading physical count details…"
-        />
-      }
-    >
-      <PhysicalCountDetailContent />
-    </Suspense>
   );
 }

@@ -1,145 +1,267 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { Form, Modal, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
+import { useEffect, useMemo } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import {
+  CrudModal,
+  RHFLineItemsGrid,
+  RHFTextarea,
+  formatAmount,
+  formatNumber,
+  mulMoney,
+  subMoney,
+  sumMoney,
+  zodResolver,
+} from '@/core';
 
-const num = (v) => Number(v || 0)
-const qty = (v) => num(v).toLocaleString(undefined, { maximumFractionDigits: 3 })
+const num = (v) => Number(v || 0);
+const fmtQty = (v) => formatNumber(num(v), { maximumFractionDigits: 3 });
+
+const ADJUST_LINE_SCHEMA = z
+  .object({
+    line_id: z.any(),
+    line_no: z.any().optional(),
+    item_name: z.string().optional(),
+    item_sku: z.string().optional(),
+    unit_symbol: z.string().optional(),
+    requested_quantity: z.number(),
+    current_quantity: z.number(),
+    unit_price: z.number(),
+    quantity: z.coerce
+      .number({ invalid_type_error: 'Enter a quantity' })
+      .positive('Must be above 0 — reject the requisition to refuse it'),
+  })
+  .superRefine((row, ctx) => {
+    if (row.quantity > row.requested_quantity + 1e-9) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['quantity'],
+        message: `No more than the ${fmtQty(row.requested_quantity)} requested`,
+      });
+    }
+  });
+
+const ADJUST_QUANTITIES_SCHEMA = z.object({
+  reason: z.string().trim().min(1, 'Reason is required').max(1000, 'Reason is too long'),
+  lines: z.array(ADJUST_LINE_SCHEMA),
+});
 
 /**
- * A signatory lowering line quantities before approving. Each line can go down to anything
- * above zero, and back up to — never beyond — what the requester asked for in this round.
- * One reason covers the whole change; the server records it per line and tells the requester.
+ * Signatory quantity adjustment modal before approval.
+ * Built on Arch D `CrudModal` + `RHFLineItemsGrid` + exact fixed-point money helpers.
  */
 const AdjustQuantitiesModal = ({ show, onHide, lineItems = [], onSave, saving = false }) => {
-  const [values, setValues] = useState({})
-  const [reason, setReason] = useState('')
+  const form = useForm({
+    resolver: zodResolver(ADJUST_QUANTITIES_SCHEMA),
+    mode: 'onChange',
+    defaultValues: {
+      reason: '',
+      lines: [],
+    },
+  });
+
+  const { control, reset, setValue } = form;
+  const watchedLines = useWatch({ control, name: 'lines' });
+  const watchedReason = useWatch({ control, name: 'reason' });
 
   useEffect(() => {
-    if (!show) return
-    setValues(Object.fromEntries(lineItems.map((l) => [l.id, String(num(l.requisition_quantity))])))
-    setReason('')
-  }, [show, lineItems])
+    if (!show) return;
+    reset({
+      reason: '',
+      lines: lineItems.map((l) => ({
+        line_id: l.id,
+        line_no: l.line_no,
+        item_name: l.item_name || '',
+        item_sku: l.item_sku || '',
+        unit_symbol: l.unit_symbol || '',
+        requested_quantity: num(l.requested_quantity ?? l.requisition_quantity),
+        current_quantity: num(l.requisition_quantity),
+        unit_price: num(l.unit_price),
+        quantity: String(num(l.requisition_quantity)),
+      })),
+    });
+  }, [show, lineItems, reset]);
 
-  const rows = useMemo(() => lineItems.map((line) => {
-    const requested = num(line.requested_quantity ?? line.requisition_quantity)
-    const current = num(line.requisition_quantity)
-    const raw = values[line.id] ?? ''
-    const next = raw === '' ? NaN : Number(raw)
-    let error = null
-    if (Number.isNaN(next)) error = 'Enter a quantity'
-    else if (next <= 0) error = 'Must be above 0 — reject the requisition to refuse it'
-    else if (next > requested + 1e-9) error = `No more than the ${qty(requested)} requested`
-    const changed = !error && Math.abs(next - current) > 1e-9
-    const price = num(line.unit_price)
-    return { line, requested, current, next, error, changed, deltaValue: changed ? (next - current) * price : 0 }
-  }), [lineItems, values])
+  const analysis = useMemo(() => {
+    const rows = Array.isArray(watchedLines) ? watchedLines : [];
+    const evaluated = rows.map((row) => {
+      const next = row?.quantity === '' || row?.quantity == null ? NaN : Number(row.quantity);
+      const valid =
+        !Number.isNaN(next) &&
+        next > 0 &&
+        next <= Number(row.requested_quantity || 0) + 1e-9;
+      const diffQty = valid ? subMoney(next, row.current_quantity || 0, 3) : 0;
+      const changed = valid && Math.abs(diffQty) > 1e-9;
+      const deltaValue = changed ? mulMoney(diffQty, row.unit_price || 0, 2) : 0;
+      return { row, next, valid, changed, deltaValue };
+    });
 
-  const changedRows = rows.filter((r) => r.changed)
-  const hasErrors = rows.some((r) => r.error)
-  const valueChange = changedRows.reduce((s, r) => s + r.deltaValue, 0)
-  const canSave = !saving && !hasErrors && changedRows.length > 0 && reason.trim().length > 0
+    const changedRows = evaluated.filter((e) => e.changed);
+    const hasInvalid = evaluated.some((e) => !e.valid);
+    const valueChange = sumMoney(changedRows, 2, (e) => e.deltaValue);
 
-  const submit = (e) => {
-    e.preventDefault()
-    if (!canSave) return
-    onSave({
-      reason: reason.trim(),
-      lines: changedRows.map((r) => ({ line_id: r.line.id, quantity: String(r.next) })),
-    })
-  }
+    return { evaluated, changedRows, hasInvalid, valueChange };
+  }, [watchedLines]);
+
+  const columns = useMemo(
+    () => [
+      {
+        key: 'line_no',
+        label: '#',
+        width: 50,
+        render: ({ row }) => (
+          <span className="font-monospace text-muted fs-12">{row.line_no}</span>
+        ),
+      },
+      {
+        key: 'item',
+        label: 'Item',
+        minWidth: 200,
+        render: ({ row }) => (
+          <div className="fs-13">
+            <div className="fw-medium text-dark">{row.item_name}</div>
+            {row.item_sku && <div className="text-muted fs-11 font-monospace">{row.item_sku}</div>}
+          </div>
+        ),
+      },
+      {
+        key: 'requested',
+        label: 'Requested',
+        align: 'end',
+        width: 120,
+        render: ({ row }) => (
+          <span className="font-monospace fs-13">
+            {fmtQty(row.requested_quantity)}{' '}
+            <span className="text-muted fs-11">{row.unit_symbol}</span>
+          </span>
+        ),
+      },
+      {
+        key: 'current',
+        label: 'Current',
+        align: 'end',
+        width: 110,
+        render: ({ row }) => (
+          <span className="font-monospace fs-13">{fmtQty(row.current_quantity)}</span>
+        ),
+      },
+      {
+        name: 'quantity',
+        label: 'Approve Quantity',
+        type: 'quantity',
+        min: 0.001,
+        step: '0.001',
+        maxField: 'requested_quantity',
+        minWidth: 165,
+      },
+      {
+        key: 'delta_value',
+        label: 'Value Change',
+        align: 'end',
+        width: 135,
+        render: ({ row }) => {
+          const next = row?.quantity === '' || row?.quantity == null ? NaN : Number(row.quantity);
+          const valid =
+            !Number.isNaN(next) &&
+            next > 0 &&
+            next <= Number(row.requested_quantity || 0) + 1e-9;
+          const diffQty = valid ? subMoney(next, row.current_quantity || 0, 3) : 0;
+          const changed = valid && Math.abs(diffQty) > 1e-9;
+          if (!changed) return <span className="text-muted">—</span>;
+          const deltaValue = mulMoney(diffQty, row.unit_price || 0, 2);
+          const colorClass =
+            deltaValue < 0 ? 'text-success' : deltaValue > 0 ? 'text-danger' : 'text-muted';
+          return (
+            <span className={`font-monospace fs-13 ${colorClass}`}>
+              {deltaValue > 0 ? '+' : '−'} {formatAmount(Math.abs(deltaValue))}
+            </span>
+          );
+        },
+      },
+    ],
+    []
+  );
+
+  const canSave =
+    !saving &&
+    !analysis.hasInvalid &&
+    analysis.changedRows.length > 0 &&
+    String(watchedReason || '').trim().length > 0;
+
+  const handleFormSubmit = async (values) => {
+    const changed = (values.lines || []).filter(
+      (row) => Math.abs(subMoney(row.quantity, row.current_quantity, 3)) > 1e-9
+    );
+    if (!changed.length) return;
+    await onSave?.({
+      reason: values.reason.trim(),
+      lines: changed.map((r) => ({
+        line_id: r.line_id,
+        quantity: String(r.quantity),
+      })),
+    });
+  };
 
   return (
-    <Modal show={show} onHide={saving ? undefined : onHide} size="xl" centered backdrop="static">
-      <Form onSubmit={submit}>
-        <Modal.Header closeButton={!saving}>
-          <Modal.Title className="fs-16 d-flex align-items-center gap-2">
-            <IconifyIcon icon="solar:tuning-square-2-broken" className="text-primary" />
-            Adjust Quantities Before Approval
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-          <div className="small text-muted mb-2">
-            Lower what should be approved. A line can be set anywhere above zero up to the quantity
-            requested; the requester is notified with your reason. Approve or reject the requisition
-            separately once you are done.
-          </div>
-          <Table bordered size="sm" className="align-middle fs-13 mb-3">
-            <thead className="table-light">
-              <tr>
-                <th style={{ width: 50 }}>#</th>
-                <th>Item</th>
-                <th className="text-end" style={{ width: 120 }}>Requested</th>
-                <th className="text-end" style={{ width: 120 }}>Current</th>
-                <th style={{ width: 190 }}>Approve quantity</th>
-                <th className="text-end" style={{ width: 140 }}>Value change</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ line, requested, current, error, changed, deltaValue }) => (
-                <tr key={line.id} className={changed ? 'table-warning' : ''}>
-                  <td className="font-monospace text-muted">{line.line_no}</td>
-                  <td>
-                    <div className="fw-medium text-dark">{line.item_name}</div>
-                    {line.item_sku && <div className="text-muted fs-11">{line.item_sku}</div>}
-                  </td>
-                  <td className="text-end font-monospace">{qty(requested)} <span className="text-muted fs-11">{line.unit_symbol}</span></td>
-                  <td className="text-end font-monospace">{qty(current)}</td>
-                  <td>
-                    <Form.Control
-                      type="number"
-                      size="sm"
-                      step="0.001"
-                      min="0.001"
-                      max={requested}
-                      value={values[line.id] ?? ''}
-                      onChange={(e) => setValues((v) => ({ ...v, [line.id]: e.target.value }))}
-                      isInvalid={!!error}
-                      disabled={saving}
-                    />
-                    {error && <Form.Control.Feedback type="invalid" className="d-block">{error}</Form.Control.Feedback>}
-                  </td>
-                  <td className={`text-end font-monospace ${deltaValue < 0 ? 'text-success' : deltaValue > 0 ? 'text-danger' : 'text-muted'}`}>
-                    {changed ? `${deltaValue > 0 ? '+' : '−'} ${formatAmount(Math.abs(deltaValue))}` : '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-          <Form.Group>
-            <Form.Label className="fw-semibold fs-13">
-              Reason <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={2}
-              value={reason}
-              maxLength={1000}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Only half is needed this month; the rest will be requested with phase 2."
-              disabled={saving}
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer className="justify-content-between">
-          <span className="fs-13 text-muted">
-            {changedRows.length
-              ? <>{changedRows.length} line{changedRows.length === 1 ? '' : 's'} changed · value {valueChange <= 0 ? 'down' : 'up'} by <b className="text-dark">{formatAmount(Math.abs(valueChange))}</b></>
-              : 'No changes yet'}
-          </span>
-          <div className="d-flex gap-2">
-            <AppButton variant="light" onClick={onHide} disabled={saving}>Cancel</AppButton>
-            <AppButton type="submit" variant="primary" disabled={!canSave} loading={saving}>
-              Save Adjustments
-            </AppButton>
-          </div>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+    <CrudModal
+      show={show}
+      onHide={() => !saving && onHide?.()}
+      title="Adjust Quantities Before Approval"
+      size="xl"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={saving}
+      submitLabel="Save Adjustments"
+      submitDisabled={!canSave}
+      extraFooterContent={
+        <span className="fs-13 text-muted">
+          {analysis.changedRows.length > 0 ? (
+            <>
+              {analysis.changedRows.length} line
+              {analysis.changedRows.length === 1 ? '' : 's'} changed · value{' '}
+              {analysis.valueChange <= 0 ? 'down' : 'up'} by{' '}
+              <b className="text-dark font-monospace">
+                {formatAmount(Math.abs(analysis.valueChange))}
+              </b>
+            </>
+          ) : (
+            'No changes yet'
+          )}
+        </span>
+      }
+    >
+      <div className="small text-muted mb-2">
+        Lower what should be approved. A line can be set anywhere above zero up to the quantity
+        requested; the requester is notified with your reason. Approve or reject the requisition
+        separately once you are done.
+      </div>
 
-export default AdjustQuantitiesModal
+      <div className="mb-3">
+        <RHFLineItemsGrid
+          control={control}
+          setValue={setValue}
+          name="lines"
+          mode="editable"
+          columns={columns}
+          allowAdd={false}
+          allowRemove={false}
+          showIndex={false}
+          emptyText="No requisition line items to adjust."
+          disabled={saving}
+        />
+      </div>
+
+      <RHFTextarea
+        name="reason"
+        label="Reason"
+        required
+        rows={2}
+        maxLength={1000}
+        placeholder="e.g. Only half is needed this month; the rest will be requested with phase 2."
+      />
+    </CrudModal>
+  );
+};
+
+export default AdjustQuantitiesModal;

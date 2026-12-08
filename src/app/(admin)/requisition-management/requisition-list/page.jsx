@@ -9,7 +9,7 @@ import {
   useModal,
   useFeaturePermissions,
   showToast,
-  applyServerErrors,
+  handleFormError,
 } from '@/core';
 import { REQUISITION_LIST_CONFIG } from './config/module.config';
 import { requisitionApi } from './utils/requisitionApi';
@@ -88,10 +88,7 @@ export default function RequisitionListPage() {
           crud.refetch();
         }
       } catch (err) {
-        const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
-        if (!mapped) {
-          showToast(err?.message || 'Failed to create requisition.', 'danger');
-        }
+        handleFormError(err, form, 'Failed to create requisition.');
       }
     },
     [crud, router]
@@ -172,7 +169,6 @@ export default function RequisitionListPage() {
         }}
         onSave={handleRaiseForPoSubmit}
         requisition={selectedRecord}
-        companyId={crud.company}
         submitting={raisingForPo}
         error={raiseForPoError}
       />

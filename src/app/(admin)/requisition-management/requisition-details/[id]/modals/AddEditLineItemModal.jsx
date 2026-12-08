@@ -1,12 +1,18 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { Alert, Form, Spinner } from 'react-bootstrap'
+import {
+  AppButton,
+  AppModal,
+  IconifyIcon,
+  UniversalSearchableDropdown,
+  formatNumber,
+  mulMoney,
+  subMoney,
+} from '@/core'
 import { detailsApi } from '../utils/detailsApi'
 import { unwrapMetadataPage } from '../../../requisition-list/utils/requisitionApi'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 // Line-item type now encodes ONLY budget linkage:
 //   BUDGETED_BOQ_ITEMS → item picked from the project's approved budget (project
@@ -284,12 +290,11 @@ const AddEditLineItemModal = ({
     if (item?.boq_planned_rate != null) set('unit_price', String(item.boq_planned_rate))
   }
 
-  // ── Derived values ─────────────────────────────────────────────────────
-  const lineTotal = useMemo(() => {
-    const q = parseFloat(form.requisition_quantity) || 0
-    const p = parseFloat(form.unit_price) || 0
-    return q * p
-  }, [form.requisition_quantity, form.unit_price])
+  // ── Derived values (exact fixed-point money arithmetic) ───────────────
+  const lineTotal = useMemo(
+    () => mulMoney(form.requisition_quantity || 0, form.unit_price || 0, 3),
+    [form.requisition_quantity, form.unit_price]
+  )
 
   const budgetStats = selectedBudgetItem?.budget_stats ?? null
 
@@ -335,7 +340,7 @@ const AddEditLineItemModal = ({
     if (budgetedRate === null) return null
     const price = parseFloat(form.unit_price)
     if (isNaN(price)) return null
-    const diff = price - budgetedRate
+    const diff = subMoney(price, budgetedRate, 3)
     if (diff === 0) return { status: 'equal', diff: 0 }
     return { status: diff > 0 ? 'higher' : 'lower', diff }
   }, [budgetedRate, form.unit_price])
@@ -454,13 +459,41 @@ const AddEditLineItemModal = ({
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title>{isEdit ? `Edit Line ${lineItem?.line_no ?? ''} — ${lineItem?.item_name ?? ''}` : 'Add Line Item'}</Modal.Title>
-      </Modal.Header>
-
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
+    <AppModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? `Edit Line ${lineItem?.line_no ?? ''} — ${lineItem?.item_name ?? ''}` : 'Add Line Item'}
+      size="lg"
+      backdrop="static"
+      onSubmit={handleSubmit}
+      submitting={submitting && submittingAction !== 'saveAndNew'}
+      submitDisabled={!canSubmitForm}
+      submitLabel={isEdit ? 'Update Item' : 'Save'}
+      submitIcon="solar:diskette-broken"
+      extraRight={
+        !isEdit ? (
+          <AppButton
+            type="submit"
+            variant="outline-primary"
+            size="sm"
+            onClick={() => setPendingAddNew(true)}
+            disabled={!canSubmitForm}
+          >
+            {submitting && submittingAction === 'saveAndNew' ? (
+              <>
+                <Spinner size="sm" className="me-1" />
+                Saving…
+              </>
+            ) : (
+              <>
+                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                Save and Add Another
+              </>
+            )}
+          </AppButton>
+        ) : null
+      }
+    >
           {error && (
             <Alert variant="danger" className="py-2 mb-3">
               {error}
@@ -718,8 +751,8 @@ const AddEditLineItemModal = ({
                 <Form.Control
                   type="text"
                   readOnly
-                  value={lineTotal.toLocaleString(undefined, { maximumFractionDigits: 3 })}
-                  className="bg-light fw-semibold"
+                  value={formatNumber(lineTotal, { maximumFractionDigits: 3 })}
+                  className="bg-light fw-semibold font-monospace"
                 />
               </Form.Group>
             </div>
@@ -753,48 +786,7 @@ const AddEditLineItemModal = ({
               </Form.Group>
             </div>
           </div>
-        </Modal.Body>
-
-        <Modal.Footer>
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton type="submit" variant="primary" onClick={() => setPendingAddNew(false)} disabled={!canSubmitForm}>
-            {submitting && submittingAction === 'save' ? (
-              <>
-                <Spinner size="sm" className="" />
-                Saving…
-              </>
-            ) : (
-              <>
-                <IconifyIcon icon="solar:diskette-broken" />
-                {isEdit ? 'Update Item' : 'Save'}
-              </>
-            )}
-          </AppButton>
-          {!isEdit && (
-            <AppButton
-              type="submit"
-              variant="outline-primary"
-              onClick={() => setPendingAddNew(true)}
-              disabled={!canSubmitForm}
-            >
-              {submitting && submittingAction === 'saveAndNew' ? (
-                <>
-                  <Spinner size="sm" className="" />
-                  Saving…
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:diskette-broken" />
-                  Save and Add Another
-                </>
-              )}
-            </AppButton>
-          )}
-        </Modal.Footer>
-      </Form>
-    </Modal>
+    </AppModal>
   )
 }
 

@@ -1,13 +1,14 @@
 import { z } from 'zod';
+import { todayDhaka } from '@/core';
 
 const notFutureDate = (val) => {
   if (!val) return true;
-  const today = new Date().toISOString().split('T')[0];
-  return val <= today;
+  return val <= todayDhaka();
 };
 
 export const STOCK_TRANSFER_CREATE_SCHEMA = z
   .object({
+    company: z.string().optional().default(''),
     destination_warehouse_id: z.string().trim().min(1, 'Destination Warehouse is required'),
     is_project_store: z.boolean().optional().default(false),
     requisition_id: z.string().optional().default(''),
@@ -43,6 +44,7 @@ export const STOCK_TRANSFER_CREATE_SCHEMA = z
 
 export const STOCK_TRANSFER_EDIT_SCHEMA = z
   .object({
+    company: z.string().optional().default(''),
     source_warehouse_id: z.string().trim().min(1, 'Source Warehouse is required'),
     destination_warehouse_id: z.string().trim().min(1, 'Destination Warehouse is required'),
     transfer_date: z
@@ -101,16 +103,18 @@ export const STOCK_TRANSFER_REVERSE_SCHEMA = z.object({
 export function getStockTransferDefaultValues(record = null) {
   if (!record) {
     return {
+      company: '',
       destination_warehouse_id: '',
       is_project_store: false,
       requisition_id: '',
       source_warehouse_id: '',
-      transfer_date: new Date().toISOString().split('T')[0],
+      transfer_date: todayDhaka(),
       reason: '',
       remarks: '',
     };
   }
   return {
+    ...(record?.company ? { company: String(record.company) } : {}),
     source_warehouse_id: String(record?.source_warehouse || ''),
     destination_warehouse_id: String(record?.destination_warehouse || ''),
     transfer_date: String(record?.transfer_date || ''),

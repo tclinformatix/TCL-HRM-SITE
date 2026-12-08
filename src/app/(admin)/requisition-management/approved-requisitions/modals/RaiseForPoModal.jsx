@@ -1,10 +1,25 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react'
-import { Modal, Form, Alert } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { approvedRequisitionApi } from '../utils/approvedRequisitionApi'
+import { useEffect, useMemo } from 'react';
+import { Alert, Spinner } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
+import {
+  CrudModal,
+  FEATURE_KEYS,
+  RHFLineItemsGrid,
+  RHFTextarea,
+  formatAmount,
+  sumMoney,
+  zodResolver,
+} from '@/core';
+import { approvedRequisitionApi } from '../utils/approvedRequisitionApi';
+
+const RAISE_FOR_PO_SCHEMA = z.object({
+  remarks: z.string().optional().default(''),
+  lines: z.array(z.any()).optional().default([]),
+});
 
 const RaiseForPoModal = ({
   show = false,
@@ -13,212 +28,199 @@ const RaiseForPoModal = ({
   requisition = null,
   submitting = false,
   error = '',
-  companyId = '',
 }) => {
-  const [remarks, setRemarks] = useState('')
-  const [lineItems, setLineItems] = useState([])
-  const [lineItemsLoading, setLineItemsLoading] = useState(false)
-  const [selectedLineIds, setSelectedLineIds] = useState([])
+  const form = useForm({
+    resolver: zodResolver(RAISE_FOR_PO_SCHEMA),
+    defaultValues: {
+      remarks: '',
+      lines: [],
+    },
+  });
 
-  const selectAllRef = useRef(null)
+  const { control, reset, setValue } = form;
+  const watchedLines = useWatch({ control, name: 'lines' });
 
-  // Sync indeterminate state for Select All checkbox
-  useEffect(() => {
-    if (selectAllRef.current) {
-      selectAllRef.current.indeterminate = selectedLineIds.length > 0 && selectedLineIds.length < lineItems.length
-    }
-  }, [selectedLineIds, lineItems])
+  const { data: lineItemsRes, isFetching: lineItemsLoading } = useQuery({
+    queryKey: [FEATURE_KEYS.APPROVED_REQUISITIONS, 'raise-po-lines', requisition?.id],
+    queryFn: () => approvedRequisitionApi.getLineItems(requisition.id),
+    enabled: Boolean(show && requisition?.id),
+  });
 
-  // Reset form and fetch line-items data when modal opens
   useEffect(() => {
     if (show) {
-      setRemarks('')
-      setLineItems([])
-      setSelectedLineIds([])
-      if (requisition?.id) {
-        const fetchLineItems = async () => {
-          setLineItemsLoading(true)
-          try {
-            const data = await approvedRequisitionApi.getLineItems(requisition.id)
-            const items = data.items || []
-            setLineItems(items)
-            setSelectedLineIds(items.map(item => item.id))
-          } catch (err) {
-            console.error('Failed to fetch line items for modal:', err)
-          } finally {
-            setLineItemsLoading(false)
-          }
-        }
-
-        fetchLineItems()
-      }
+      reset({ remarks: '', lines: [] });
     }
-  }, [show, requisition?.id])
+  }, [show, requisition?.id, reset]);
 
-  const selectedTotalAmount = useMemo(() => {
-    return lineItems
-      .filter(item => selectedLineIds.includes(item.id))
-      .reduce((sum, item) => sum + Number(item.line_total || 0), 0)
-  }, [lineItems, selectedLineIds])
+  useEffect(() => {
+    if (!show || !lineItemsRes) return;
+    const items = Array.isArray(lineItemsRes?.items)
+      ? lineItemsRes.items
+      : Array.isArray(lineItemsRes)
+        ? lineItemsRes
+        : [];
+    setValue(
+      'lines',
+      items.map((item) => ({
+        ...item,
+        selected: true,
+      }))
+    );
+  }, [show, lineItemsRes, setValue]);
 
-  const resolvedProjectName = requisition?.project_name || '—'
+  const lines = useMemo(() => (Array.isArray(watchedLines) ? watchedLines : []), [watchedLines]);
+  const selectedLines = useMemo(() => lines.filter((item) => item?.selected !== false), [lines]);
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (!requisition?.id) return
-    if (selectedLineIds.length === 0) return
+  // Exact fixed-point sum via sumMoney
+  const selectedTotalAmount = useMemo(
+    () => sumMoney(selectedLines, 2, (item) => item?.line_total ?? 0),
+    [selectedLines]
+  );
 
-    const isAllSelected = lineItems.length > 0 && selectedLineIds.length === lineItems.length
-    onSave({
+  const lineColumns = useMemo(
+    () => [
+      {
+        key: 'item_name',
+        label: 'Item Name',
+        minWidth: 200,
+        render: ({ row }) => (
+          <span className="fw-medium text-dark text-wrap fs-12">{row.item_name || '—'}</span>
+        ),
+      },
+      {
+        key: 'requisition_quantity',
+        label: 'Requisition Qty',
+        align: 'end',
+        width: 115,
+        render: ({ row }) => (
+          <span className="font-monospace text-nowrap fs-12">
+            {row.requisition_quantity ?? '0'}
+          </span>
+        ),
+      },
+      {
+        key: 'unit_price',
+        label: 'Unit Price',
+        align: 'end',
+        width: 110,
+        render: ({ row }) => (
+          <span className="font-monospace text-nowrap fs-12">
+            ৳{formatAmount(row.unit_price ?? 0)}
+          </span>
+        ),
+      },
+      {
+        key: 'line_total',
+        label: 'Total',
+        align: 'end',
+        width: 120,
+        render: ({ row }) => (
+          <span className="font-monospace fw-semibold text-nowrap fs-12">
+            ৳{formatAmount(row.line_total ?? 0)}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
+
+  const resolvedProjectName = requisition?.project_name || '—';
+
+  const handleFormSubmit = async (values) => {
+    if (!requisition?.id) return;
+    const picked = (values.lines || []).filter((item) => item?.selected !== false);
+    if (picked.length === 0) return;
+
+    const allRows = values.lines || [];
+    const isAllSelected = allRows.length > 0 && picked.length === allRows.length;
+    await onSave({
       requisition_id: requisition.id,
       raise_entire: isAllSelected,
-      line_item_ids: isAllSelected ? [] : selectedLineIds,
-      remarks,
-    })
-  }
+      line_item_ids: isAllSelected ? [] : picked.map((item) => item.id),
+      remarks: values.remarks || '',
+    });
+  };
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered>
-      <Modal.Header closeButton className="border-0 pb-0">
-        <Modal.Title className="fs-18 text-primary d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:cart-large-bold-duotone" className="fs-22 text-primary" />
-          Raise Requisition for PO
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body className="pt-2">
-          {error && <Alert variant="danger" className="py-2 small">{error}</Alert>}
+    <CrudModal
+      show={show}
+      onHide={() => !submitting && onHide?.()}
+      title="Raise Requisition for PO"
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Raise for PO"
+      submittingLabel="Raising…"
+      submitDisabled={submitting || lineItemsLoading || selectedLines.length === 0}
+    >
+      {error && (
+        <Alert variant="danger" className="py-2 small">
+          {error}
+        </Alert>
+      )}
 
-          <p className="text-muted mb-3 fs-13">
-            You are raising the entire requisition for a Purchase Order. This action will initiate the procurement workflow for the items.
-          </p>
+      <p className="text-muted mb-3 fs-13">
+        Select the requisition items to raise for a Purchase Order. This action initiates the
+        procurement workflow for the selected items.
+      </p>
 
-          <div className="bg-light p-3 rounded mb-3 border">
-            <div className="d-flex justify-content-between mb-1.5 fs-13">
-              <span className="text-muted">Requisition No:</span>
-              <span className="fw-semibold text-dark">{requisition?.requisition_no || '—'}</span>
-            </div>
-            <div className="d-flex justify-content-between mb-1.5 fs-13">
-              <span className="text-muted">Project Name:</span>
-              <span className="fw-medium text-dark text-end" style={{ maxWidth: '70%' }}>
-                {resolvedProjectName}
-              </span>
-            </div>
-            <div className="d-flex justify-content-between mb-1.5 fs-13">
-              <span className="text-muted">Total Amount (Requisition):</span>
-              <span className="fw-medium text-dark">
-                ৳{requisition?.total_amount ? Number(requisition.total_amount).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
-              </span>
-            </div>
-            <div className="d-flex justify-content-between fs-13">
-              <span className="text-muted">Total Amount (Selected Items):</span>
-              <span className="fw-semibold text-primary">
-                ৳{selectedTotalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-              </span>
-            </div>
+      <div className="bg-light p-3 rounded mb-3 border">
+        <div className="d-flex justify-content-between mb-1 fs-13">
+          <span className="text-muted">Requisition No:</span>
+          <span className="fw-semibold text-dark font-monospace">
+            {requisition?.requisition_no || '—'}
+          </span>
+        </div>
+        <div className="d-flex justify-content-between mb-1 fs-13">
+          <span className="text-muted">Project Name:</span>
+          <span className="fw-medium text-dark text-end" style={{ maxWidth: '70%' }}>
+            {resolvedProjectName}
+          </span>
+        </div>
+        <div className="d-flex justify-content-between mb-1 fs-13">
+          <span className="text-muted">Total Amount (Requisition):</span>
+          <span className="fw-medium text-dark font-monospace">
+            ৳{formatAmount(requisition?.total_amount ?? 0)}
+          </span>
+        </div>
+        <div className="d-flex justify-content-between fs-13">
+          <span className="text-muted">Total Amount (Selected Items):</span>
+          <span className="fw-semibold text-primary font-monospace">
+            ৳{formatAmount(selectedTotalAmount)}
+          </span>
+        </div>
+      </div>
+
+      <div className="mb-3">
+        {lineItemsLoading ? (
+          <div className="text-center py-4 text-muted border rounded fs-13 bg-light">
+            <Spinner animation="border" size="sm" className="me-2" />
+            Loading line items…
           </div>
+        ) : (
+          <RHFLineItemsGrid
+            control={control}
+            setValue={setValue}
+            name="lines"
+            mode="pick"
+            title="Requisition Line Items"
+            columns={lineColumns}
+            showIndex={true}
+            emptyText="No items found for this requisition."
+            disabled={submitting}
+          />
+        )}
+      </div>
 
-          <div className="mb-3">
-            <Form.Label className="fw-semibold fs-13 text-dark mb-1">Requisition Line Items</Form.Label>
-            {lineItemsLoading ? (
-              <div className="text-center py-4 text-muted border rounded fs-13 bg-light">
-                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
-                Loading line items...
-              </div>
-            ) : lineItems.length > 0 ? (
-              <div className="table-responsive border rounded bg-white" style={{ maxHeight: '220px', overflowY: 'auto' }}>
-                <table className="table table-sm table-hover mb-0 fs-12">
-                  <thead className="table-light sticky-top" style={{ zIndex: 1 }}>
-                    <tr>
-                      <th className="text-center" style={{ width: 40 }}>
-                        <input
-                          type="checkbox"
-                          ref={selectAllRef}
-                          className="form-check-input"
-                          checked={lineItems.length > 0 && selectedLineIds.length === lineItems.length}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedLineIds(lineItems.map(item => item.id))
-                            } else {
-                              setSelectedLineIds([])
-                            }
-                          }}
-                        />
-                      </th>
-                      <th className="text-muted ps-2" style={{ width: 40 }}>#</th>
-                      <th>Item Name</th>
-                      <th className="text-end" style={{ width: 100 }}>Requisition Quantity</th>
-                      <th className="text-end" style={{ width: 110 }}>Unit Price</th>
-                      <th className="text-end pe-2" style={{ width: 120 }}>Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lineItems.map((item, idx) => (
-                      <tr key={item.id || idx} style={{ verticalAlign: 'middle' }}>
-                        <td className="text-center">
-                          <input
-                            type="checkbox"
-                            className="form-check-input"
-                            checked={selectedLineIds.includes(item.id)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedLineIds(prev => [...prev, item.id])
-                              } else {
-                                setSelectedLineIds(prev => prev.filter(id => id !== item.id))
-                              }
-                            }}
-                          />
-                        </td>
-                        <td className="text-muted ps-2">{idx + 1}</td>
-                        <td className="fw-medium text-dark text-wrap">{item.item_name || '—'}</td>
-                        <td className="text-end text-nowrap">{item.requisition_quantity ?? '0'} </td>
-                        <td className="text-end text-nowrap">৳{item.unit_price ? Number(item.unit_price).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}</td>
-                        <td className="text-end pe-2 fw-semibold text-nowrap">৳{item.line_total ? Number(item.line_total).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="text-center py-4 text-muted border rounded fs-13 bg-light">
-                No items found for this requisition.
-              </div>
-            )}
-          </div>
+      <RHFTextarea
+        name="remarks"
+        label="Remarks"
+        rows={3}
+        placeholder="Enter remarks…"
+      />
+    </CrudModal>
+  );
+};
 
-          <Form.Group className="mb-3" controlId="raiseForPoRemarks">
-            <Form.Label className="fw-semibold fs-13 text-dark">Remarks</Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={3}
-              value={remarks}
-              onChange={(e) => setRemarks(e.target.value)}
-              placeholder="Enter remarks..."
-              className="fs-13"
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer className="border-0 pt-0">
-          <AppButton variant="light" size="sm" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" size="sm" type="submit" disabled={submitting || selectedLineIds.length === 0} className="d-inline-flex align-items-center justify-content-center gap-1">
-            {submitting ? (
-              <>
-                <span className="spinner-border spinner-border-sm" />
-                Raising...
-              </>
-            ) : (
-              <>
-                <IconifyIcon icon="solar:file-send-broken" className="fs-16" />
-                Raise for PO
-              </>
-            )}
-          </AppButton>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
-
-export default RaiseForPoModal
+export default RaiseForPoModal;

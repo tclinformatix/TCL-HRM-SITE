@@ -39,6 +39,7 @@ export const detailsApi = {
 
   // ─── Requisition ──────────────────────────────────────────────────────────
   getRequisition: (id) => erpHttp.get(`${REQUISITION_BASE}/${id}/get-requisition/`),
+  getById: (id) => erpHttp.get(`${REQUISITION_BASE}/${id}/get-requisition/`),
 
   getMaterialIssues: (id) => erpHttp.get(`${REQUISITION_BASE}/${id}/material-issues/`),
 
@@ -48,12 +49,17 @@ export const detailsApi = {
 
   updateRequisition: (id, data) =>
     erpHttp.patch(`${REQUISITION_BASE}/${id}/update-requisition/`, data),
+  update: (id, data) =>
+    erpHttp.patch(`${REQUISITION_BASE}/${id}/update-requisition/`, data),
 
   submitRequisition: (id) => erpHttp.post(`${REQUISITION_BASE}/${id}/submit-requisition/`),
+  submit: (id) => erpHttp.post(`${REQUISITION_BASE}/${id}/submit-requisition/`),
 
   reopenRequisition: (id) => erpHttp.post(`${REQUISITION_BASE}/${id}/reopen-requisition/`),
+  reopen: (id) => erpHttp.post(`${REQUISITION_BASE}/${id}/reopen-requisition/`),
 
   deleteRequisition: (id) => erpHttp.delete(`${REQUISITION_BASE}/${id}/delete-requisition/`),
+  delete: (id) => erpHttp.delete(`${REQUISITION_BASE}/${id}/delete-requisition/`),
 
   refreshBudgetSnapshot: (id) =>
     erpHttp.post(`${REQUISITION_BASE}/${id}/refresh-budget-snapshot/`),

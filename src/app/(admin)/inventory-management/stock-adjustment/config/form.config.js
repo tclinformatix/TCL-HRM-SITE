@@ -1,12 +1,13 @@
 import { z } from 'zod';
+import { todayDhaka } from '@/core';
 
 const notFutureDate = (val) => {
   if (!val) return true;
-  const today = new Date().toISOString().split('T')[0];
-  return val <= today;
+  return val <= todayDhaka();
 };
 
 export const STOCK_ADJUSTMENT_SCHEMA = z.object({
+  company: z.string().optional().default(''),
   warehouse_id: z.string().trim().min(1, 'Warehouse is required'),
   cost_center_id: z.string().optional().default(''),
   adjustment_date: z
@@ -60,15 +61,17 @@ export const STOCK_ADJUSTMENT_REVERSE_SCHEMA = z.object({
 export function getStockAdjustmentDefaultValues(record = null) {
   if (!record) {
     return {
+      company: '',
       warehouse_id: '',
       cost_center_id: '',
-      adjustment_date: new Date().toISOString().split('T')[0],
+      adjustment_date: todayDhaka(),
       reason_code: '',
       reason: '',
       remarks: '',
     };
   }
   return {
+    ...(record?.company ? { company: String(record.company) } : {}),
     warehouse_id: String(record?.warehouse || ''),
     cost_center_id: String(record?.cost_center || ''),
     adjustment_date: String(record?.adjustment_date || ''),

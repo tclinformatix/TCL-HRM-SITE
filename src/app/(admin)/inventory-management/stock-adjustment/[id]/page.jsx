@@ -1,23 +1,20 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { Col, Row } from 'react-bootstrap';
 import { useParams, useSearchParams } from 'next/navigation';
-import { CrudDetailsPage, showToast, useModal } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import { openPdfPreview } from '@/utils/openPdfPreview';
+import { AccountingTraceCard, CrudDetailsPage, openPdfPreview, showToast } from '@/core';
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi';
 import { STOCK_ADJUSTMENT_CONFIG } from '../config/module.config';
 import { STOCK_ADJUSTMENT_DETAIL_CONFIG } from '../config/detail.config';
 import StockAdjustmentCreateModal from '../components/StockAdjustmentCreateModal';
-import ReverseStockAdjustmentModal from '../components/ReverseStockAdjustmentModal';
 import LineItemsTable from '../components/LineItemsTable';
 
-function StockAdjustmentDetailContent() {
+export default function StockAdjustmentDetailsPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
 
-  const reverseModal = useModal();
-  const [reversing, setReversing] = useState(false);
+  const urlCompany = searchParams.get('company_id') || searchParams.get('company') || '';
 
   const detailConfig = useMemo(() => {
     const qs = searchParams.toString();
@@ -55,6 +52,17 @@ function StockAdjustmentDetailContent() {
       {
         key: 'reverse',
         visibleWhen: (record) => record?.status === 'APPROVED' && !record?.is_reversed,
+        requiresReason: true,
+        reasonField: 'reversal_reason',
+        reasonLabel: 'Reversal Reason',
+        reasonPlaceholder: 'Explain why this Stock Adjustment is being reversed…',
+        confirm: {
+          title: 'Reverse Stock Adjustment',
+          message:
+            'Reversing an approved Stock Adjustment creates a mirror inventory reversal and posts reversing accounting entries. Please provide a reason for the audit trail.',
+          confirmLabel: 'Reverse Adjustment',
+          variant: 'danger',
+        },
       },
       {
         key: 'delete',
@@ -75,31 +83,11 @@ function StockAdjustmentDetailContent() {
     }
   }, [id]);
 
-  const handleReverseSubmit = useCallback(
-    async (record, reason, reload) => {
-      setReversing(true);
-      try {
-        const res = await stockAdjustmentApi.reverse(record?.id || id, {
-          reversal_reason: reason,
-        });
-        showToast(res?.message || 'Stock Adjustment reversed successfully.', 'success');
-        reverseModal.hide();
-        await reload?.();
-      } catch (err) {
-        showToast(err?.message || 'Failed to reverse Stock Adjustment.', 'danger');
-      } finally {
-        setReversing(false);
-      }
-    },
-    [id, reverseModal]
-  );
-
   const customHandlers = useMemo(
     () => ({
-      reverse: reverseModal.show,
       export: handleExportPdf,
     }),
-    [reverseModal.show, handleExportPdf]
+    [handleExportPdf]
   );
 
   return (
@@ -111,43 +99,44 @@ function StockAdjustmentDetailContent() {
       actions={actions}
       customHandlers={customHandlers}
       EditModal={StockAdjustmentCreateModal}
-      afterSections={({ record, can, reload }) => (
-        <LineItemsTable
-          isDraft={record?.status === 'DRAFT'}
-          canUpdate={Boolean(can?.update)}
-          companyId={record?.company || ''}
-          warehouseId={record?.warehouse || ''}
-          adjustmentId={record?.id || ''}
-          onRefresh={reload}
-          canAuditView={Boolean(can?.auditView)}
-          canAuditViewModel={Boolean(can?.auditViewModel)}
-        />
-      )}
-      extraModals={({ record, reload }) => (
-        <ReverseStockAdjustmentModal
-          show={reverseModal.open}
-          onHide={reverseModal.hide}
-          onConfirm={(reason) => handleReverseSubmit(record, reason, reload)}
-          submitting={reversing}
-          adjustmentNo={record?.adjustment_no}
-        />
-      )}
-    />
-  );
-}
+      afterSections={({ record, can, reload }) => {
+        const companyId = record?.company || urlCompany;
+        return (
+          <Row className="g-3 mb-3">
+            <Col xs={12}>
+              <AccountingTraceCard
+                companyId={companyId}
+                vouchers={
+                  record?.journal_entry || record?.journal_doc_no || record?.journal_entry_no
+                    ? [
+                        {
+                          label: 'Stock Adjustment Voucher',
+                          entryId: record?.journal_entry,
+                          docNo: record?.journal_doc_no || record?.journal_entry_no,
+                          status: record?.journal_entry_status,
+                        },
+                      ]
+                    : []
+                }
+                hideWhenEmpty={true}
+              />
+            </Col>
 
-export default function StockAdjustmentDetailsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Stock Adjustment Details"
-          message="Loading stock adjustment details…"
-        />
-      }
-    >
-      <StockAdjustmentDetailContent />
-    </Suspense>
+            <Col xs={12}>
+              <LineItemsTable
+                isDraft={record?.status === 'DRAFT'}
+                canUpdate={Boolean(can?.update)}
+                companyId={companyId}
+                warehouseId={record?.warehouse || ''}
+                adjustmentId={record?.id || ''}
+                onRefresh={reload}
+                canAuditView={Boolean(can?.auditView)}
+                canAuditViewModel={Boolean(can?.auditViewModel)}
+              />
+            </Col>
+          </Row>
+        );
+      }}
+    />
   );
 }
