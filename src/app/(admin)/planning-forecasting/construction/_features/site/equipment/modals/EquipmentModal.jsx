@@ -1,21 +1,26 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useState } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  AppModal,
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+  showToast,
+  todayDhaka,
+  useWorkspaceScope,
+} from '@/core';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { ceilTo3Decimals } from '@/utils/numberFormatter';
+import { equipmentLogApi } from '../../utils/siteApi';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { equipmentLogApi } from '../../utils/siteApi'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
+const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSaved }) => {
+  const { companyId: scopeCompanyId } = useWorkspaceScope();
+  const companyId = propCompanyId || scopeCompanyId || '';
+  const [form, setForm] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
-const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-
-  const isEdit = !!record
+  const isEdit = !!record;
 
   const {
     options,
@@ -55,7 +60,7 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
     },
   }, {
     syncUrl: false,
-  })
+  });
 
   useEffect(() => {
     if (show) {
@@ -73,10 +78,10 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
           operator_ref: record.operator_ref || '',
           location_ref: record.location_ref || '',
           remarks: record.remarks || '',
-        })
+        });
       } else {
         setForm({
-          log_date: new Date().toISOString().slice(0, 10),
+          log_date: todayDhaka(),
           working_hours: '',
           idle_hours: '',
           breakdown_hours: '',
@@ -88,28 +93,28 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
           operator_ref: '',
           location_ref: '',
           remarks: '',
-        })
+        });
       }
     }
-  }, [show, record, isEdit])
+  }, [show, record, isEdit]);
 
   const set = (k, v) => setForm((f) => ({
     ...f,
     [k]: v,
-  }))
+  }));
 
   const submit = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!form.project) {
-      showToast('Project is required.', 'warning')
-      return
+      showToast('Project is required.', 'warning');
+      return;
     }
-    setSubmitting(true)
+    setSubmitting(true);
     try {
       const formatDecimal = (val) => {
-        if (val === undefined || val === null || val === '') return '0.000'
-        return ceilTo3Decimals(Number(val)).toFixed(3)
-      }
+        if (val === undefined || val === null || val === '') return '0.000';
+        return ceilTo3Decimals(Number(val)).toFixed(3);
+      };
 
       const payload = {
         company: companyId || record?.company,
@@ -125,24 +130,24 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
         operator_ref: form.operator_ref || null,
         location_ref: form.location_ref || null,
         remarks: form.remarks || '',
-      }
+      };
 
       if (isEdit) {
-        await equipmentLogApi.update(record.id, payload)
-        showToast('Equipment log updated successfully.', 'success')
+        await equipmentLogApi.update(record.id, payload);
+        showToast('Equipment log updated successfully.', 'success');
       } else {
-        await equipmentLogApi.create(payload)
-        showToast('Equipment log created successfully.', 'success')
+        await equipmentLogApi.create(payload);
+        showToast('Equipment log created successfully.', 'success');
       }
 
-      onSaved()
-      onHide()
+      onSaved();
+      onHide();
     } catch (err) {
-      showToast(err.message || `Failed to ${isEdit ? 'update' : 'create'} equipment log.`, 'danger')
+      showToast(err.message || `Failed to ${isEdit ? 'update' : 'create'} equipment log.`, 'danger');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
     <AppModal
@@ -202,8 +207,8 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
             fetchOptions={fetchers.location}
             hasMore={hasMoreMap.location}
             nextUrl={nextUrlMap.location}
-            value={form.location || ''}
-            onChange={(e) => set('location', e.target.value)}
+            value={form.location_ref || ''}
+            onChange={(e) => set('location_ref', e.target.value)}
             placeholder="Search and select location..."
             showIcon={false}
             valueKey="value"
@@ -303,7 +308,7 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
         </Col>
       </Row>
     </AppModal>
-  )
-}
+  );
+};
 
-export default EquipmentModal
+export default EquipmentModal;

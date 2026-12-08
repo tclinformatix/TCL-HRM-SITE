@@ -1,23 +1,27 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useState } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  AppModal,
+  IconifyIcon,
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+  showToast,
+  useWorkspaceScope,
+} from '@/core';
+import InfoAlert from '@/components/ui/InfoAlert';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { ceilTo3Decimals } from '@/utils/numberFormatter';
+import { materialReconciliationApi } from '../../utils/siteApi';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { materialReconciliationApi } from '../../utils/siteApi'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import InfoAlert from '@/components/ui/InfoAlert'
+const ReconciliationModal = ({ show, onHide, companyId: propCompanyId, record, onSaved }) => {
+  const { companyId: scopeCompanyId } = useWorkspaceScope();
+  const companyId = propCompanyId || scopeCompanyId || '';
+  const [form, setForm] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
-const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-
-  const isEdit = !!record
+  const isEdit = !!record;
 
   const {
     options,
@@ -56,7 +60,7 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
     },
   }, {
     syncUrl: false,
-  })
+  });
 
   useEffect(() => {
     if (show) {
@@ -73,7 +77,7 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
           rate: record.rate != null ? Number(record.rate).toString() : '',
           period_from: record.period_from || '',
           period_to: record.period_to || '',
-        })
+        });
       } else {
         setForm({
           project: '',
@@ -87,35 +91,34 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
           rate: '',
           period_from: '',
           period_to: '',
-        })
+        });
       }
     }
-  }, [show, record, isEdit])
+  }, [show, record, isEdit]);
 
   const set = (k, v) => setForm((f) => {
     const updated = {
       ...f,
       [k]: v,
-    }
-    // If project changes, reset BOQ line
+    };
     if (k === 'project') {
-      updated.boq_line = ''
+      updated.boq_line = '';
     }
-    return updated
-  })
+    return updated;
+  });
 
   const submit = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!form.project) {
-      showToast('Project is required.', 'warning')
-      return
+      showToast('Project is required.', 'warning');
+      return;
     }
-    setSubmitting(true)
+    setSubmitting(true);
     try {
       const formatDecimal = (val) => {
-        if (val === undefined || val === null || val === '') return '0.000'
-        return ceilTo3Decimals(Number(val)).toFixed(3)
-      }
+        if (val === undefined || val === null || val === '') return '0.000';
+        return ceilTo3Decimals(Number(val)).toFixed(3);
+      };
 
       const payload = {
         company: companyId || record?.company,
@@ -130,24 +133,24 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
         rate: formatDecimal(form.rate),
         period_from: form.period_from || null,
         period_to: form.period_to || null,
-      }
+      };
 
       if (isEdit) {
-        await materialReconciliationApi.update(record.id, payload)
-        showToast('Material reconciliation updated successfully.', 'success')
+        await materialReconciliationApi.update(record.id, payload);
+        showToast('Material reconciliation updated successfully.', 'success');
       } else {
-        await materialReconciliationApi.create(payload)
-        showToast('Material reconciliation created successfully.', 'success')
+        await materialReconciliationApi.create(payload);
+        showToast('Material reconciliation created successfully.', 'success');
       }
 
-      onSaved()
-      onHide()
+      onSaved();
+      onHide();
     } catch (err) {
-      showToast(err.message || `Failed to ${isEdit ? 'update' : 'create'} material reconciliation.`, 'danger')
+      showToast(err.message || `Failed to ${isEdit ? 'update' : 'create'} material reconciliation.`, 'danger');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
     <AppModal
@@ -191,7 +194,7 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
             nextUrl={nextUrlMap.boq_line}
             value={form.boq_line || ''}
             onChange={(e) => set('boq_line', e.target.value)}
-            placeholder={form.project ? "Search and select BOQ line..." : "Select project first"}
+            placeholder={form.project ? 'Search and select BOQ line...' : 'Select project first'}
             showIcon={false}
             valueKey="value"
             labelKey="label"
@@ -306,7 +309,7 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
         </Col>
       </Row>
     </AppModal>
-  )
-}
+  );
+};
 
-export default ReconciliationModal
+export default ReconciliationModal;

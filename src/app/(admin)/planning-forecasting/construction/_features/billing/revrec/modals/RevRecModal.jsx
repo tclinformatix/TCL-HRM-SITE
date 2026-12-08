@@ -15,6 +15,7 @@ import {
   readEventValue,
   showToast,
   todayDhaka,
+  useWorkspaceScope,
   zodResolver,
 } from '@/core';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
@@ -30,7 +31,8 @@ const RevRecModal = ({
   companyId = '',
   onSaved,
 }) => {
-  const resolvedCompany = company || companyId || '';
+  const { companyId: scopeCompanyId } = useWorkspaceScope();
+  const resolvedCompany = company || companyId || scopeCompanyId || '';
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
 

@@ -1,25 +1,21 @@
-'use client'
+'use client';
 
-import { useCallback } from 'react'
-import { useRouter } from 'next/navigation'
-import { useModal } from '@/hooks/useModalView'
-import { subcontractPackageApi } from '../utils/subcontractApi'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { Alert } from 'react-bootstrap';
+import { SmartTableSection, useWorkspaceScope } from '@/core';
+import { useModal } from '@/hooks/useModalView';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { subcontractPackageApi } from '../utils/subcontractApi';
+import usePackagesTableConfig from './hooks/usePackagesTableConfig';
+import CreatePackageModal from './modals/CreatePackageModal';
 
-// Sub-components, hooks & modals
-import PackagesFilters from './components/PackagesFilters'
-import usePackagesTableConfig from './hooks/usePackagesTableConfig'
-import CreatePackageModal from './modals/CreatePackageModal'
-
-const PackagesTab = ({ companyId }) => {
-  const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-contract')
+const PackagesTab = () => {
+  const router = useRouter();
+  const { companyId, can } = useWorkspaceScope();
 
   const {
     fields,
@@ -57,7 +53,7 @@ const PackagesTab = ({ companyId }) => {
       valueKey: 'id',
       labelKey: 'name',
     },
-  })
+  });
 
   const {
     dataList: rows,
@@ -67,30 +63,30 @@ const PackagesTab = ({ companyId }) => {
     setApiError,
     fetchList: fetchPackages,
   } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return subcontractPackageApi.list({
+    (compId, size, pageNum, activeFlts) =>
+      subcontractPackageApi.list({
         company_id: compId,
         page: pageNum,
         page_size: size,
         project_code: activeFlts.project_code || undefined,
         status: activeFlts.status || undefined,
-      })
-    },
+      }),
     {
-      companyId: companyId,
+      companyId,
       page: pageNo,
-      pageSize: pageSize,
+      pageSize,
       filters: {
         project_code: activeFilters.project_code || undefined,
         status: activeFilters.status || undefined,
       },
-      autoFetch: !permissionsLoading && !!companyId,
+      autoFetch: Boolean(companyId),
       passAsObject: false,
       errorMessage: 'Failed to load subcontract packages.',
     }
-  )
+  );
 
-  const createModal = useModal()
+  const createModal = useModal();
+  const load = () => fetchPackages(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'SubcontractPackage',
@@ -100,20 +96,14 @@ const PackagesTab = ({ companyId }) => {
     historyApiFn: subcontractPackageApi.getHistory,
     modelHistoryApiFn: subcontractPackageApi.getModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.package_no || r.title || `#${r.id}`,
-  })
-
-  const load = () => fetchPackages(companyId, pageNo, pageSize, activeFilters)
-
-  const onCreate = () => {
-    createModal.show()
-  }
+  });
 
   const onViewDetails = useCallback((row) => {
-    router.push(`/planning-forecasting/construction/packages/${row.id}`)
-  }, [router])
+    router.push(`/planning-forecasting/construction/packages/${row.id}`);
+  }, [router]);
 
   const { columns, actions } = usePackagesTableConfig({
     onView: onViewDetails,
@@ -121,22 +111,17 @@ const PackagesTab = ({ companyId }) => {
     onHistory: recordActions.recordHistoryModal.show,
     optionMaps,
     can,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Subcontract Packages" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Subcontract Packages"
-      message="Checking permissions…"
-    >
-      <PackagesFilters
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load subcontract packages.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
         fields={fields}
         filterKeys={['project_code', 'status']}
         activeFilterCount={activeFilterCount}
@@ -144,7 +129,8 @@ const PackagesTab = ({ companyId }) => {
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
-        onCreate={onCreate}
+        onCreate={createModal.show}
+        createLabel="New Package"
         createDisabled={!companyId}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
@@ -170,16 +156,11 @@ const PackagesTab = ({ companyId }) => {
         selectCompanyText="Select a company first to view packages."
       />
 
-      <CreatePackageModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companyId={companyId}
-        onSaved={load}
-      />
+      <CreatePackageModal show={createModal.open} onHide={createModal.hide} onSaved={load} />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default PackagesTab
+export default PackagesTab;

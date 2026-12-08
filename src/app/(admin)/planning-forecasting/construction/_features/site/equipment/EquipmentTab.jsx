@@ -1,25 +1,20 @@
-'use client'
+'use client';
 
-import { useCallback, useMemo, useState } from 'react'
-import { Badge } from 'react-bootstrap'
-import { useModal } from '@/hooks/useModalView'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { useCallback, useMemo, useState } from 'react';
+import { Alert, Badge } from 'react-bootstrap';
+import { SmartTableSection, useWorkspaceScope } from '@/core';
+import { useModal } from '@/hooks/useModalView';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { equipmentLogApi } from '../utils/siteApi';
+import useEquipmentTableConfig from './hooks/useEquipmentTableConfig';
+import EquipmentModal from './modals/EquipmentModal';
+import ViewEquipmentModal from './modals/ViewEquipmentModal';
 
-// Sub-components, hooks & modals
-import EquipmentFilters from './components/EquipmentFilters'
-import useEquipmentTableConfig from './hooks/useEquipmentTableConfig'
-import EquipmentModal from './modals/EquipmentModal'
-import ViewEquipmentModal from './modals/ViewEquipmentModal'
-import { equipmentLogApi } from '../utils/siteApi'
-
-const EquipmentTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
+const EquipmentTab = () => {
+  const { companyId, can } = useWorkspaceScope();
 
   const {
     fields,
@@ -47,24 +42,23 @@ const EquipmentTab = ({ companyId }) => {
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-    // Resource options to resolve IDs to display names in list table
     resource: {
       dependsOn: 'company',
       apiKey: 'resource',
       valueKey: 'id',
       labelKey: (item) => `${item.name} (${item.code})`,
     },
-  })
+  });
 
   const optionMaps = useMemo(() => {
-    const resource = {}
-    ;(options.resource || []).forEach((o) => {
-      resource[o.value] = o.label
-    })
+    const resource = {};
+    (options.resource || []).forEach((o) => {
+      resource[o.value] = o.label;
+    });
     return {
       resource,
-    }
-  }, [options])
+    };
+  }, [options]);
 
   const {
     dataList: rows,
@@ -74,31 +68,34 @@ const EquipmentTab = ({ companyId }) => {
     setApiError,
     fetchList: fetchLogs,
   } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return equipmentLogApi.list({
+    (compId, size, pageNum, activeFlts) =>
+      equipmentLogApi.list({
         company_id: compId,
         page: pageNum,
         page_size: size,
         project_code: activeFlts.project_code || undefined,
-      })
-    },
+      }),
     {
-      companyId: companyId,
+      companyId,
       page: pageNo,
-      pageSize: pageSize,
+      pageSize,
       filters: {
         project_code: activeFilters.project_code || undefined,
       },
-      autoFetch: !permissionsLoading && !!companyId,
+      autoFetch: Boolean(companyId),
       passAsObject: false,
       errorMessage: 'Failed to load equipment logs.',
     }
-  )
+  );
 
-  const createModal = useModal()
-  const editModal = useModal()
-  const viewModal = useModal()
-  const [activeRecord, setActiveRecord] = useState(null)
+  const createModal = useModal();
+  const editModal = useModal();
+  const viewModal = useModal();
+  const [activeRecord, setActiveRecord] = useState(null);
+
+  const load = useCallback(() => {
+    fetchLogs(companyId, pageNo, pageSize, activeFilters);
+  }, [fetchLogs, companyId, pageNo, pageSize, activeFilters]);
 
   const recordActions = useRecordActions({
     modelName: 'EquipmentLog',
@@ -108,55 +105,42 @@ const EquipmentTab = ({ companyId }) => {
     historyApiFn: equipmentLogApi.getHistory,
     modelHistoryApiFn: equipmentLogApi.getModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.log_date || `#${r.id}`,
-  })
-
-  const load = useCallback(() => {
-    fetchLogs(companyId, pageNo, pageSize, activeFilters)
-  }, [fetchLogs, companyId, pageNo, pageSize, activeFilters])
-
-  const onCreate = () => {
-    createModal.show()
-  }
+  });
 
   const onEdit = useCallback((row) => {
-    setActiveRecord(row)
-    editModal.show()
-  }, [editModal])
+    setActiveRecord(row);
+    editModal.show();
+  }, [editModal]);
 
   const onViewDetails = useCallback((row) => {
-    setActiveRecord(row)
-    viewModal.show()
-  }, [viewModal])
+    setActiveRecord(row);
+    viewModal.show();
+  }, [viewModal]);
 
   const { columns, actions } = useEquipmentTableConfig({
-    onEdit: onEdit,
+    onEdit,
     onView: onViewDetails,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
     optionMaps,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Equipment Logs" />
-  }
+  });
 
   const avgUtil = rows?.length
     ? (rows.reduce((s, r) => s + (Number(r.utilisation_pct) || 0), 0) / rows.length).toFixed(1)
-    : null
+    : null;
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Equipment Logs"
-      message="Checking permissions…"
-    >
-      <EquipmentFilters
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load equipment logs.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
         fields={fields}
         filterKeys={['project_code']}
         activeFilterCount={activeFilterCount}
@@ -164,7 +148,8 @@ const EquipmentTab = ({ companyId }) => {
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
-        onCreate={onCreate}
+        onCreate={createModal.show}
+        createLabel="New Log"
         createDisabled={!companyId}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
@@ -199,19 +184,13 @@ const EquipmentTab = ({ companyId }) => {
       />
 
       {createModal.open && (
-        <EquipmentModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          companyId={companyId}
-          onSaved={load}
-        />
+        <EquipmentModal show={createModal.open} onHide={createModal.hide} onSaved={load} />
       )}
 
       {editModal.open && activeRecord && (
         <EquipmentModal
           show={editModal.open}
           onHide={editModal.hide}
-          companyId={companyId}
           record={activeRecord}
           onSaved={load}
         />
@@ -226,8 +205,8 @@ const EquipmentTab = ({ companyId }) => {
       )}
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default EquipmentTab
+export default EquipmentTab;

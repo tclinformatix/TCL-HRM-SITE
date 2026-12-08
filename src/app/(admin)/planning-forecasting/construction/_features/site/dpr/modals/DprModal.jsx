@@ -15,6 +15,7 @@ import {
   readEventValue,
   showToast,
   todayDhaka,
+  useWorkspaceScope,
   zodResolver,
 } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
@@ -36,8 +37,9 @@ const DprModal = ({
   onSuccess,
   submitting = false,
 }) => {
+  const { companyId: scopeCompanyId } = useWorkspaceScope();
   const isEdit = Boolean(record?.id);
-  const resolvedCompany = company || companyId || record?.company || '';
+  const resolvedCompany = company || companyId || scopeCompanyId || record?.company || '';
 
   const form = useForm({
     resolver: zodResolver(dprSchema),

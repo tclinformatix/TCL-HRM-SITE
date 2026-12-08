@@ -1,27 +1,20 @@
-'use client'
+'use client';
 
-import React, { useCallback, useState } from 'react'
-import { useModal } from '@/hooks/useModalView'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { workOrderApi } from '../../../utils/constructionApi'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { useCallback, useState } from 'react';
+import { Alert } from 'react-bootstrap';
+import { ActionConfirmModal, SmartTableSection, showToast, useWorkspaceScope } from '@/core';
+import { useModal } from '@/hooks/useModalView';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { workOrderApi } from '../../../utils/constructionApi';
+import useWorkOrdersTableConfig from './hooks/useWorkOrdersTableConfig';
+import WorkOrderModal from './modals/WorkOrderModal';
+import ViewWorkOrderModal from './modals/ViewWorkOrderModal';
 
-// Sub-components, hooks & modals
-import WorkOrdersFilters from './components/WorkOrdersFilters'
-import useWorkOrdersTableConfig from './hooks/useWorkOrdersTableConfig'
-import CreateWorkOrderModal from './modals/CreateWorkOrderModal'
-import EditWorkOrderModal from './modals/EditWorkOrderModal'
-import ViewWorkOrderModal from './modals/ViewWorkOrderModal'
-import { showToast } from '@/utils/toast'
-
-const WorkOrdersTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-contract')
+const WorkOrdersTab = () => {
+  const { companyId, can } = useWorkspaceScope();
 
   const {
     fields,
@@ -68,7 +61,7 @@ const WorkOrdersTab = ({ companyId }) => {
       valueKey: 'id',
       labelKey: 'name',
     },
-  })
+  });
 
   const {
     dataList: rows,
@@ -78,38 +71,38 @@ const WorkOrdersTab = ({ companyId }) => {
     setApiError,
     fetchList: fetchWorkOrders,
   } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return workOrderApi.list({
+    (compId, size, pageNum, activeFlts) =>
+      workOrderApi.list({
         company_id: compId,
         page: pageNum,
         page_size: size,
         project_code: activeFlts.project_code || undefined,
         status: activeFlts.status || undefined,
         package: activeFlts.package || undefined,
-      })
-    },
+      }),
     {
-      companyId: companyId,
+      companyId,
       page: pageNo,
-      pageSize: pageSize,
+      pageSize,
       filters: {
         project_code: activeFilters.project_code || undefined,
         status: activeFilters.status || undefined,
         package: activeFilters.package || undefined,
       },
-      autoFetch: !permissionsLoading && !!companyId,
+      autoFetch: Boolean(companyId),
       passAsObject: false,
       errorMessage: 'Failed to load work orders.',
     }
-  )
+  );
 
-  const createModal = useModal()
-  const editModal = useModal()
-  const viewModal = useModal()
-  const issueConfirmModal = useModal()
-  const [selectedWorkOrder, setSelectedWorkOrder] = useState(null)
-  const [editWorkOrder, setEditWorkOrder] = useState(null)
-  const [viewWorkOrderId, setViewWorkOrderId] = useState(null)
+  const formModal = useModal();
+  const viewModal = useModal();
+  const issueConfirmModal = useModal();
+  const [selectedWorkOrder, setSelectedWorkOrder] = useState(null);
+  const [editingWorkOrder, setEditingWorkOrder] = useState(null);
+  const [viewWorkOrderId, setViewWorkOrderId] = useState(null);
+
+  const load = () => fetchWorkOrders(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'WorkOrder',
@@ -119,43 +112,42 @@ const WorkOrdersTab = ({ companyId }) => {
     historyApiFn: workOrderApi.getHistory,
     modelHistoryApiFn: workOrderApi.getModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.wo_no || `#${r.id}`,
-  })
-
-  const load = () => fetchWorkOrders(companyId, pageNo, pageSize, activeFilters)
+  });
 
   const onCreate = () => {
-    createModal.show()
-  }
+    setEditingWorkOrder(null);
+    formModal.show();
+  };
 
   const handleIssueClick = (row) => {
-    setSelectedWorkOrder(row)
-    issueConfirmModal.show()
-  }
+    setSelectedWorkOrder(row);
+    issueConfirmModal.show();
+  };
 
   const handleConfirmIssue = async () => {
-    if (!selectedWorkOrder) return
-    issueConfirmModal.hide()
+    if (!selectedWorkOrder) return;
+    issueConfirmModal.hide();
     try {
-      await workOrderApi.issue(selectedWorkOrder.id)
-      showToast('Work order issued successfully.', 'success')
-      load()
+      await workOrderApi.issue(selectedWorkOrder.id);
+      showToast('Work order issued successfully.', 'success');
+      load();
     } catch (err) {
-      showToast(err.message || 'Failed to issue work order.', 'danger')
+      showToast(err.message || 'Failed to issue work order.', 'danger');
     }
-  }
+  };
 
   const onViewDetails = useCallback((row) => {
-    setViewWorkOrderId(row.id)
-    viewModal.show()
-  }, [viewModal])
+    setViewWorkOrderId(row.id);
+    viewModal.show();
+  }, [viewModal]);
 
   const handleEditClick = useCallback((row) => {
-    setEditWorkOrder(row)
-    editModal.show()
-  }, [editModal])
+    setEditingWorkOrder(row);
+    formModal.show();
+  }, [formModal]);
 
   const { columns, actions } = useWorkOrdersTableConfig({
     onView: onViewDetails,
@@ -165,22 +157,17 @@ const WorkOrdersTab = ({ companyId }) => {
     onIssue: handleIssueClick,
     optionMaps,
     can,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Work Orders" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Work Orders"
-      message="Checking permissions…"
-    >
-      <WorkOrdersFilters
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load work orders.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
         fields={fields}
         filterKeys={['project_code', 'package', 'status']}
         activeFilterCount={activeFilterCount}
@@ -189,6 +176,7 @@ const WorkOrdersTab = ({ companyId }) => {
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
         onCreate={onCreate}
+        createLabel="New WO"
         createDisabled={!companyId}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
@@ -214,10 +202,13 @@ const WorkOrdersTab = ({ companyId }) => {
         selectCompanyText="Select a company first to view work orders."
       />
 
-      <CreateWorkOrderModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companyId={companyId}
+      <WorkOrderModal
+        show={formModal.open}
+        onHide={() => {
+          formModal.hide();
+          setEditingWorkOrder(null);
+        }}
+        record={editingWorkOrder}
         onSaved={load}
       />
 
@@ -226,7 +217,7 @@ const WorkOrdersTab = ({ companyId }) => {
         onHide={issueConfirmModal.hide}
         onConfirm={handleConfirmIssue}
         title="Issue Work Order"
-        message={`Are you sure you want to issue the work order ${selectedWorkOrder?.wo_no || '#' + selectedWorkOrder?.id}? Once issued, it will lock work order specifications and become active for site execution/measurements.`}
+        message={`Are you sure you want to issue the work order ${selectedWorkOrder?.wo_no || `#${selectedWorkOrder?.id}`}? Once issued, it will lock work order specifications and become active for site execution/measurements.`}
         actionName="Issue Work Order"
         variant="success"
         icon="solar:plain-broken"
@@ -234,27 +225,16 @@ const WorkOrdersTab = ({ companyId }) => {
 
       <ModuleActionModals recordActions={recordActions} />
 
-      <EditWorkOrderModal
-        show={editModal.open}
-        onHide={() => {
-          editModal.hide()
-          setEditWorkOrder(null)
-        }}
-        detail={editWorkOrder}
-        onSaved={load}
-      />
-
       <ViewWorkOrderModal
         show={viewModal.open}
         onHide={() => {
-          viewModal.hide()
-          setViewWorkOrderId(null)
+          viewModal.hide();
+          setViewWorkOrderId(null);
         }}
         workOrderId={viewWorkOrderId}
-        onSaved={load}
       />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default WorkOrdersTab
+export default WorkOrdersTab;

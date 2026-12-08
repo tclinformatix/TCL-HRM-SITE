@@ -1,25 +1,21 @@
-'use client'
+'use client';
 
-import { useCallback, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
-import { useModal } from '@/hooks/useModalView'
-import { contractApi } from '../../utils/constructionApi'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { Alert } from 'react-bootstrap';
+import { SmartTableSection, useWorkspaceScope } from '@/core';
+import { useModal } from '@/hooks/useModalView';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import ConstructionFilterBar from '../../_shared/ConstructionFilterBar';
+import { contractApi } from '../../utils/constructionApi';
+import useContractTableConfig from './hooks/useContractTableConfig';
+import CreateContractModal from './modals/CreateContractModal';
 
-// Sub-components, hooks & modals
-import ContractFilters from './components/ContractFilters'
-import useContractTableConfig from './hooks/useContractTableConfig'
-import CreateContractModal from './modals/CreateContractModal'
-
-const ContractsTab = ({ companyId }) => {
-  const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-contract')
+const ContractsTab = () => {
+  const router = useRouter();
+  const { companyId, can } = useWorkspaceScope();
 
   const {
     fields,
@@ -88,33 +84,33 @@ const ContractsTab = ({ companyId }) => {
       valueKey: 'id',
       labelKey: 'name',
     },
-  })
+  });
 
   const staticUtils = useMemo(() => {
-    const typer = {}
-    const statusMap = {}
-    ;(options.contract_type || []).forEach((o) => {
-      typer[o.value] = o.label
-    })
-    ;(options.status || []).forEach((o) => {
-      statusMap[o.value] = o.label
-    })
+    const typer = {};
+    const statusMap = {};
+    (options.contract_type || []).forEach((o) => {
+      typer[o.value] = o.label;
+    });
+    (options.status || []).forEach((o) => {
+      statusMap[o.value] = o.label;
+    });
     return {
       contract_typer_choice: typer,
       status: statusMap,
-    }
-  }, [options.contract_type, options.status])
+    };
+  }, [options.contract_type, options.status]);
 
   const handlePageChange = useCallback((newPage) => {
-    patchUrl({ page: String(newPage) })
-  }, [patchUrl])
+    patchUrl({ page: String(newPage) });
+  }, [patchUrl]);
 
   const handlePageSizeChange = useCallback((newSize) => {
     patchUrl({
       page_size: String(newSize),
       page: '1',
-    })
-  }, [patchUrl])
+    });
+  }, [patchUrl]);
 
   const {
     dataList: rows,
@@ -131,7 +127,7 @@ const ContractsTab = ({ companyId }) => {
           count: 0,
           total_pages: 1,
           current_page: 1,
-        })
+        });
       }
       return contractApi.list({
         company_id: compId,
@@ -143,12 +139,12 @@ const ContractsTab = ({ companyId }) => {
         cost_center_id: activeFlts.cost_center_id || undefined,
         contract_type: activeFlts.contract_type || undefined,
         status: activeFlts.status || undefined,
-      })
+      });
     },
     {
-      companyId: companyId,
+      companyId,
       page: pageNo,
-      pageSize: pageSize,
+      pageSize,
       filters: {
         project_code: activeFilters.project_code || undefined,
         currency_id: activeFilters.currency_id || undefined,
@@ -157,13 +153,15 @@ const ContractsTab = ({ companyId }) => {
         status: activeFilters.status || undefined,
         search: activeFilters.search || undefined,
       },
-      autoFetch: !permissionsLoading,
+      autoFetch: true,
       passAsObject: false,
       errorMessage: 'Failed to load contracts.',
     }
-  )
+  );
 
-  const createModal = useModal()
+  const createModal = useModal();
+
+  const load = () => fetchContracts(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'Contract',
@@ -173,42 +171,31 @@ const ContractsTab = ({ companyId }) => {
     historyApiFn: contractApi.getHistory,
     modelHistoryApiFn: contractApi.getModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.contract_no || r.title || `#${r.id}`,
-  })
-
-  const load = () => fetchContracts(companyId, pageNo, pageSize, activeFilters)
-
-  const onCreate = () => {
-    createModal.show()
-  }
+  });
 
   const onViewDetails = useCallback((row) => {
-    router.push(`/planning-forecasting/construction/contracts/${row.id}`)
-  }, [router])
+    router.push(`/planning-forecasting/construction/contracts/${row.id}`);
+  }, [router]);
 
   const { columns, actions } = useContractTableConfig({
     onViewDetails,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
     staticUtils,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Contracts" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Contracts"
-      message="Checking permissions…"
-    >
-      <ContractFilters
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load contracts.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
         fields={fields}
         filterKeys={['project_code', 'status']}
         activeFilterCount={activeFilterCount}
@@ -216,7 +203,8 @@ const ContractsTab = ({ companyId }) => {
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
-        onCreate={onCreate}
+        onCreate={createModal.show}
+        createLabel="New Contract"
         createDisabled={!companyId}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
@@ -239,19 +227,18 @@ const ContractsTab = ({ companyId }) => {
         company={Boolean(companyId && activeFilters.project_code)}
         onRowClick={onViewDetails}
         emptyText="No contracts yet."
-        selectCompanyText={!companyId ? "Select a company first." : "Select a project to view contracts."}
+        selectCompanyText={!companyId ? 'Select a company first.' : 'Select a project to view contracts.'}
       />
 
       <CreateContractModal
         show={createModal.open}
         onHide={createModal.hide}
-        companyId={companyId}
         onSaved={load}
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default ContractsTab
+export default ContractsTab;

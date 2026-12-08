@@ -14,6 +14,7 @@ import {
   readEventValue,
   showToast,
   todayDhaka,
+  useWorkspaceScope,
   zodResolver,
 } from '@/core';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
@@ -29,7 +30,8 @@ const PayRaModal = ({
   ra = null,
   onSaved,
 }) => {
-  const resolvedCompany = company || companyId || ra?.company || '';
+  const { companyId: scopeCompanyId } = useWorkspaceScope();
+  const resolvedCompany = company || companyId || scopeCompanyId || ra?.company || '';
 
   const form = useForm({
     resolver: zodResolver(payRaSchema),

@@ -1,100 +1,120 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Modal, Form, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import { showToast } from '@/utils/toast'
-import { skillApi } from '../../utils/resourceApi'
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFSwitch,
+  RHFTextInput,
+  RHFTextarea,
+  handleFormError,
+  showToast,
+  useWorkspaceScope,
+  zodResolver,
+} from '@/core';
+import { skillApi } from '../../utils/resourceApi';
 
-export default function SkillModal({ show, onHide, companyId, record, onSuccess }) {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+export const resourceSkillSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required'),
+  code: z.string().optional().default(''),
+  category: z.string().optional().default(''),
+  description: z.string().optional().default(''),
+  is_active: z.boolean().default(true),
+});
+
+const EMPTY = {
+  name: '',
+  code: '',
+  category: '',
+  description: '',
+  is_active: true,
+};
+
+export default function SkillModal({ show, onHide, record = null, onSuccess }) {
+  const isEdit = Boolean(record);
+  const { companyId } = useWorkspaceScope();
+  const [submitting, setSubmitting] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(resourceSkillSchema),
+    defaultValues: EMPTY,
+  });
+
+  const { reset } = form;
 
   useEffect(() => {
-    if (show) {
-      setForm({
-        name: record?.name || '',
-        code: record?.code || '',
-        category: record?.category || '',
-        description: record?.description || '',
-        is_active: record?.is_active ?? true,
-      })
-    }
-  }, [show, record])
+    if (!show) return;
+    reset({
+      name: record?.name || '',
+      code: record?.code || '',
+      category: record?.category || '',
+      description: record?.description || '',
+      is_active: record?.is_active ?? true,
+    });
+  }, [show, record, reset]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.name?.trim()) return showToast('Name is required.', 'danger')
-    setSubmitting(true)
+  const handleValidatedSubmit = async (values) => {
+    setSubmitting(true);
     try {
       if (isEdit) {
-        const body = {
-          name: form.name.trim(),
-          category: form.category || null,
-          description: form.description || null,
-          is_active: !!form.is_active,
-        }
-        await skillApi.update(record.id, body)
+        await skillApi.update(record.id, {
+          name: values.name.trim(),
+          category: values.category?.trim() || null,
+          description: values.description?.trim() || null,
+          is_active: Boolean(values.is_active),
+        });
       } else {
-        const body = {
+        await skillApi.create({
           company: companyId,
-          name: form.name.trim(),
-          code: form.code || undefined,
-          category: form.category || null,
-          description: form.description || null,
-          is_active: !!form.is_active,
-        }
-        await skillApi.create(body)
+          name: values.name.trim(),
+          code: values.code?.trim() || undefined,
+          category: values.category?.trim() || null,
+          description: values.description?.trim() || null,
+          is_active: Boolean(values.is_active),
+        });
       }
-      showToast(`Skill ${isEdit ? 'updated' : 'created'}.`, 'success')
-      onSuccess()
-      onHide()
+      showToast(`Skill ${isEdit ? 'updated' : 'created'}.`, 'success');
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save skill.', 'danger')
+      handleFormError(err, form, {
+        fallbackMessage: 'Failed to save skill.',
+      });
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {isEdit ? 'Edit Skill' : 'Create Skill'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={8}>
-              <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.name ?? ''} onChange={(e) => set('name', e.target.value)} autoFocus />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Code</Form.Label>
-              <Form.Control value={form.code ?? ''} onChange={(e) => set('code', e.target.value)} placeholder="Optional" disabled={isEdit} />
-            </Col>
-            <Col md={8}>
-              <Form.Label>Category</Form.Label>
-              <Form.Control value={form.category ?? ''} onChange={(e) => set('category', e.target.value)} placeholder="e.g. Civil" />
-            </Col>
-            <Col md={4} className="d-flex align-items-end pb-2">
-              <Form.Check type="switch" id="sk-active" label="Active" checked={!!form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
-            </Col>
-            <Col md={12}>
-              <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-          <AppButton variant="primary" type="submit" loading={submitting}>{isEdit ? 'Save' : 'Create'}</AppButton>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="md"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save' : 'Create'}
+      title={isEdit ? 'Edit Skill' : 'Create Skill'}
+    >
+      <Row className="g-3">
+        <Col md={8}>
+          <RHFTextInput name="name" label="Name" autoFocus required />
+        </Col>
+        <Col md={4}>
+          <RHFTextInput name="code" label="Code" placeholder="Optional" disabled={isEdit} />
+        </Col>
+        <Col md={8}>
+          <RHFTextInput name="category" label="Category" placeholder="e.g. Civil" />
+        </Col>
+        <Col md={4} className="d-flex align-items-end pb-1">
+          <RHFSwitch name="is_active" label="Active" />
+        </Col>
+        <Col md={12}>
+          <RHFTextarea name="description" label="Description" rows={2} />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }

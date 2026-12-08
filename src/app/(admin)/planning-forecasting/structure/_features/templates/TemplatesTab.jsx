@@ -1,27 +1,28 @@
-'use client'
+'use client';
 
-import { useEffect, useState, useMemo } from 'react'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import { useModal } from '@/hooks/useModalView'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { templateApi } from '../../utils/structureApi'
-import { showToast } from '@/utils/toast'
-import TemplateModal from './components/TemplateModal'
-import TemplateDetailModal from './components/TemplateDetailModal'
-import TemplateItemModal from './components/TemplateItemModal'
-import TemplateItemManagementModal from './components/TemplateItemManagementModal'
-import { useTemplatesTableConfig } from './hooks/useTemplatesTableConfig'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert } from 'react-bootstrap';
+import {
+  AppButton,
+  ModelHistoryButton,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceScope,
+} from '@/core';
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
+import useModuleFilters from '@/hooks/useModuleFilters';
+import useFetchList from '@/hooks/useFetchList';
+import { templateApi } from '../../utils/structureApi';
+import TemplateModal from './components/TemplateModal';
+import TemplateDetailModal from './components/TemplateDetailModal';
+import TemplateItemModal from './components/TemplateItemModal';
+import TemplateItemManagementModal from './components/TemplateItemManagementModal';
+import { useTemplatesTableConfig } from './hooks/useTemplatesTableConfig';
 
-export default function TemplatesTab({ companyId }) {
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
+export default function TemplatesTab() {
+  const { companyId, can } = useWorkspaceScope();
 
   const {
     page,
@@ -34,7 +35,7 @@ export default function TemplatesTab({ companyId }) {
   } = useModuleFilters({
     selectedCompany: companyId,
     urlCompanyKey: 'company_id',
-  })
+  });
 
   const {
     dataList: rows,
@@ -44,29 +45,28 @@ export default function TemplatesTab({ companyId }) {
     setApiError,
     fetchList: fetchTemplates,
   } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return templateApi.list(compId, {
+    (compId, size, pageNum, activeFlts) =>
+      templateApi.list(compId, {
         page: pageNum,
         page_size: size,
         search: activeFlts.search || undefined,
-      })
-    },
-    {
-      errorMessage: 'Failed to load templates.',
-    }
-  )
+      }),
+    { errorMessage: 'Failed to load templates.' }
+  );
 
-  const [selected, setSelected] = useState(null)
-  const [detail, setDetail] = useState(null)
-  const [detailLoading, setDetailLoading] = useState(false)
+  const [selected, setSelected] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
-  const editModal = useModal()
-  const detailModal = useModal()
-  const itemMgmtModal = useModal()
-  const addItemModal = useModal()
-  const deleteItemModal = useModal()
-  const [itemToDelete, setItemToDelete] = useState(null)
-  const [deletingItem, setDeletingItem] = useState(false)
+  const editModal = useModal();
+  const detailModal = useModal();
+  const itemMgmtModal = useModal();
+  const addItemModal = useModal();
+  const deleteItemModal = useModal();
+  const [itemToDelete, setItemToDelete] = useState(null);
+  const [deletingItem, setDeletingItem] = useState(false);
+
+  const load = () => fetchTemplates(companyId, page, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'Template',
@@ -76,71 +76,67 @@ export default function TemplatesTab({ companyId }) {
     historyApiFn: templateApi.history,
     modelHistoryApiFn: templateApi.modelHistory,
     onDeleteSuccess: () => {
-      setSelected(null)
-      setDetail(null)
-      load()
+      setSelected(null);
+      setDetail(null);
+      load();
     },
     recordLabel: (r) => r.name || `#${r.id}`,
-  })
+  });
 
-  const fetchDetails = async () => {
-    if (!selected?.id) return
-    setDetailLoading(true)
+  const fetchDetails = useCallback(async () => {
+    if (!selected?.id) return;
+    setDetailLoading(true);
     try {
-      const d = await templateApi.get(selected.id)
-      setDetail(d?.data || d)
+      const d = await templateApi.get(selected.id);
+      setDetail(d?.data || d);
     } catch (err) {
-      showToast(err.message || 'Failed to load template details.', 'danger')
+      showToast(err.message || 'Failed to load template details.', 'danger');
     } finally {
-      setDetailLoading(false)
+      setDetailLoading(false);
     }
-  }
+  }, [selected?.id]);
 
   useEffect(() => {
     if (selected?.id) {
-      fetchDetails()
+      fetchDetails();
     } else {
-      setDetail(null)
+      setDetail(null);
     }
-  }, [selected])
+  }, [selected?.id, fetchDetails]);
 
-  const items = useMemo(() => detail?.items || detail?.template_items || [], [detail])
+  const items = useMemo(() => detail?.items || detail?.template_items || [], [detail]);
 
-  const itemOptions = useMemo(() => items.map((it) => ({
-    value: String(it.id),
-    label: `${it.wbs_code ? it.wbs_code + ' ' : ''}${it.name}`,
-  })), [items])
+  const itemOptions = useMemo(
+    () =>
+      items.map((it) => ({
+        value: String(it.id),
+        label: `${it.wbs_code ? `${it.wbs_code} ` : ''}${it.name}`,
+      })),
+    [items]
+  );
 
   useEffect(() => {
     if (companyId) {
-      fetchTemplates(companyId, page, pageSize, activeFilters)
+      fetchTemplates(companyId, page, pageSize, activeFilters);
     }
-  }, [
-    companyId,
-    page,
-    pageSize,
-    activeFilters,
-    fetchTemplates,
-  ])
-
-  const load = () => fetchTemplates(companyId, page, pageSize, activeFilters)
+  }, [companyId, page, pageSize, activeFilters, fetchTemplates]);
 
   const onCreate = () => {
-    setSelected(null)
-    editModal.show()
-  }
+    setSelected(null);
+    editModal.show();
+  };
   const onEdit = (row) => {
-    setSelected(row)
-    editModal.show()
-  }
+    setSelected(row);
+    editModal.show();
+  };
   const onViewDetails = (row) => {
-    setSelected(row)
-    detailModal.show()
-  }
+    setSelected(row);
+    detailModal.show();
+  };
   const onViewItems = (row) => {
-    setSelected(row)
-    itemMgmtModal.show()
-  }
+    setSelected(row);
+    itemMgmtModal.show();
+  };
 
   const { columns, actions } = useTemplatesTableConfig({
     onView: onViewItems,
@@ -148,43 +144,38 @@ export default function TemplatesTab({ companyId }) {
     onEdit,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
-  })
+  });
 
   const handleTriggerDeleteItem = (item) => {
-    setItemToDelete(item)
-    deleteItemModal.show()
-  }
+    setItemToDelete(item);
+    deleteItemModal.show();
+  };
 
   const confirmDeleteItem = async () => {
-    if (!itemToDelete) return
-    setDeletingItem(true)
+    if (!itemToDelete) return;
+    setDeletingItem(true);
     try {
-      await templateApi.deleteItem(selected.id, itemToDelete.id)
-      showToast('Template item removed successfully.', 'success')
-      deleteItemModal.hide()
-      setItemToDelete(null)
-      fetchDetails()
-      load()
+      await templateApi.deleteItem(selected.id, itemToDelete.id);
+      showToast('Template item removed successfully.', 'success');
+      deleteItemModal.hide();
+      setItemToDelete(null);
+      fetchDetails();
+      load();
     } catch (err) {
-      showToast(err.message || 'Failed to remove template item.', 'danger')
+      showToast(err.message || 'Failed to remove template item.', 'danger');
     } finally {
-      setDeletingItem(false)
+      setDeletingItem(false);
     }
-  }
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Templates" />
-  }
+  };
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Templates"
-      message="Checking permissions…"
-    >
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError}
+        </Alert>
+      )}
+
       <div className="d-flex justify-content-end align-items-center gap-2 mb-2">
         {can.create && (
           <AppButton
@@ -229,7 +220,6 @@ export default function TemplatesTab({ companyId }) {
       <TemplateModal
         show={editModal.open}
         onHide={editModal.hide}
-        companyId={companyId}
         record={selected}
         onSuccess={load}
       />
@@ -254,7 +244,6 @@ export default function TemplatesTab({ companyId }) {
       <TemplateItemModal
         show={addItemModal.open}
         onHide={addItemModal.hide}
-        companyId={companyId}
         templateId={selected?.id}
         itemOptions={itemOptions}
         onSuccess={fetchDetails}
@@ -271,6 +260,6 @@ export default function TemplatesTab({ companyId }) {
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
+    </>
+  );
 }

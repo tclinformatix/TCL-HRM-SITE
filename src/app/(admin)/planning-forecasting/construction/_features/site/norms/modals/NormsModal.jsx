@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
+import { showToast, useWorkspaceScope } from '@/core'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { productivityNormApi } from '../../utils/siteApi'
 
-const NormsModal = ({ show, onHide, companyId, record, onSaved }) => {
+const NormsModal = ({ show, onHide, companyId: propCompanyId, record, onSaved }) => {
+  const { companyId: scopeCompanyId } = useWorkspaceScope()
+  const companyId = propCompanyId || scopeCompanyId || ''
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 

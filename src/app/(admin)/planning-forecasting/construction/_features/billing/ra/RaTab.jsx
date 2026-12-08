@@ -1,40 +1,27 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { useModal } from '@/hooks/useModalView'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Alert } from 'react-bootstrap';
+import { SmartTableSection, useWorkspaceScope } from '@/core';
+import { useModal } from '@/hooks/useModalView';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { raBillApi } from '../../../utils/constructionApi';
+import useRaTableConfig from './hooks/useRaTableConfig';
+import CreateRaModal from './modals/CreateRaModal';
+import PayRaModal from './modals/PayRaModal';
 
-// Feature components & hooks
-import RaFilters from './components/RaFilters'
-import useRaTableConfig from './hooks/useRaTableConfig'
-import CreateRaModal from './modals/CreateRaModal'
-import PayRaModal from './modals/PayRaModal'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import { raBillApi } from '../../../utils/constructionApi'
+const RaTab = () => {
+  const router = useRouter();
+  const { companyId, can } = useWorkspaceScope();
+  const createModal = useModal();
+  const payModal = useModal();
 
-const RaTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-billing', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'post',
-    'certify',
-    'audit-view',
-    'audit-view-model',
-  ])
-  const router = useRouter()
-  const createModal = useModal()
-  const payModal = useModal()
-
-  const [viewingDetails, setViewingDetails] = useState(null)
-  const [loadingViewId, setLoadingViewId] = useState(null)
+  const [viewingDetails, setViewingDetails] = useState(null);
+  const [loadingViewId, setLoadingViewId] = useState(null);
 
   const {
     fields,
@@ -77,7 +64,7 @@ const RaTab = ({ companyId }) => {
       valueKey: 'id',
       labelKey: 'name',
     },
-  })
+  });
 
   const {
     dataList: rows,
@@ -87,19 +74,18 @@ const RaTab = ({ companyId }) => {
     setApiError,
     fetchList: fetchRaBills,
   } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return raBillApi.list({
+    (compId, size, pageNum, activeFlts) =>
+      raBillApi.list({
         company_id: compId,
         page: pageNum,
         page_size: size,
         package: activeFlts.package || undefined,
         status: activeFlts.status || undefined,
-      })
-    },
+      }),
     {
-      companyId: companyId,
+      companyId,
       page: pageNo,
-      pageSize: pageSize,
+      pageSize,
       filters: {
         package: activeFilters.package || undefined,
         status: activeFilters.status || undefined,
@@ -108,11 +94,11 @@ const RaTab = ({ companyId }) => {
       passAsObject: false,
       errorMessage: 'Failed to load Subcontractor RA Bills.',
     }
-  )
+  );
 
   const load = () => {
-    fetchRaBills(companyId, pageNo, pageSize, activeFilters)
-  }
+    fetchRaBills(companyId, pageNo, pageSize, activeFilters);
+  };
 
   const recordActions = useRecordActions({
     modelName: 'SubcontractorRABill',
@@ -122,20 +108,20 @@ const RaTab = ({ companyId }) => {
     historyApiFn: raBillApi.getHistory,
     modelHistoryApiFn: raBillApi.getModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.ra_no || `#${r.id}`,
-  })
+  });
 
   const handleView = (row) => {
-    setLoadingViewId(row.id)
-    router.push(`/planning-forecasting/construction/ra/${row.id}`)
-  }
+    setLoadingViewId(row.id);
+    router.push(`/planning-forecasting/construction/ra/${row.id}`);
+  };
 
   const handlePay = (row) => {
-    setViewingDetails(row)
-    payModal.show()
-  }
+    setViewingDetails(row);
+    payModal.show();
+  };
 
   const { columns, actions } = useRaTableConfig({
     onPay: handlePay,
@@ -145,22 +131,17 @@ const RaTab = ({ companyId }) => {
     loadingViewId,
     can,
     optionMaps,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Subcontractor RA" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Subcontractor RA"
-      message="Checking permissions…"
-    >
-      <RaFilters
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load Subcontractor RA Bills.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
         fields={fields}
         filterKeys={['project_code', 'package', 'status']}
         activeFilterCount={activeFilterCount}
@@ -169,6 +150,7 @@ const RaTab = ({ companyId }) => {
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
         onCreate={createModal.show}
+        createLabel="New RA"
         createDisabled={!companyId}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
@@ -190,7 +172,7 @@ const RaTab = ({ companyId }) => {
           emptyText="No Subcontractor RA Bills recorded."
           selectCompanyText={!companyId ? 'Select a company first.' : 'No RA Bills found.'}
           onRowClick={(row) => {
-            handleView(row)
+            handleView(row);
           }}
         />
       </div>
@@ -198,11 +180,10 @@ const RaTab = ({ companyId }) => {
       <CreateRaModal
         show={createModal.open}
         onHide={createModal.hide}
-        companyId={companyId}
         onSaved={(id) => {
-          load()
+          load();
           if (id) {
-            handleView({ id })
+            handleView({ id });
           }
         }}
       />
@@ -210,19 +191,16 @@ const RaTab = ({ companyId }) => {
       <PayRaModal
         show={payModal.open}
         onHide={() => {
-          payModal.hide()
-          setViewingDetails(null)
+          payModal.hide();
+          setViewingDetails(null);
         }}
-        companyId={companyId}
         ra={viewingDetails}
-        onSaved={() => {
-          load()
-        }}
+        onSaved={load}
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default RaTab
+export default RaTab;

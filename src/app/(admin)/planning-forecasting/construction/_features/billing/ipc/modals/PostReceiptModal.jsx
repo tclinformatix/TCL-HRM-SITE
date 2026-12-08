@@ -13,6 +13,7 @@ import {
   readEventValue,
   showToast,
   todayDhaka,
+  useWorkspaceScope,
   zodResolver,
 } from '@/core';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
@@ -28,7 +29,8 @@ const PostReceiptModal = ({
   ipc = null,
   onSaved,
 }) => {
-  const resolvedCompany = company || companyId || ipc?.company || '';
+  const { companyId: scopeCompanyId } = useWorkspaceScope();
+  const resolvedCompany = company || companyId || scopeCompanyId || ipc?.company || '';
 
   const form = useForm({
     resolver: zodResolver(postReceiptSchema),

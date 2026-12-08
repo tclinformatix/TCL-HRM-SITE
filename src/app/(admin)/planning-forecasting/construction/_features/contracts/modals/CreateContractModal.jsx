@@ -1,364 +1,379 @@
+'use client';
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import React, { useEffect, useState } from 'react'
-import { Modal, Row, Col, Form } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalFooter from '@/components/ui/ModalFooter'
-import { contractApi } from '../../../utils/constructionApi'
-import { showToast } from '@/utils/toast'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
-import CustomerPicker from '@/components/form/CustomerPicker'
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFSwitch,
+  RHFTextInput,
+  ceilTo3Decimals,
+  handleFormError,
+  showToast,
+  useWorkspaceScope,
+  zodResolver,
+} from '@/core';
+import CustomerPicker from '@/components/form/CustomerPicker';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { contractApi } from '../../../utils/constructionApi';
 
-const CreateContractModal = ({
-  show,
-  onHide,
-  companyId,
-  onSaved,
-}) => {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+const optionalRef = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional().default('');
 
-  const {
-    options,
-    fetchers,
-  } = useDependencyDropdowns(contractApi.getUtils, {
-    company: {
-      value: form.company || '',
-      queryParamKey: 'company_id',
+const requiredValue = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? NaN : Number(v)),
+  z
+    .number({ invalid_type_error: 'Contract value is required' })
+    .positive('Contract value must be greater than 0')
+);
+
+export const createContractSchema = z.object({
+  project: z.string().trim().min(1, 'Project is required'),
+  title: z.string().trim().min(1, 'Title is required'),
+  customer: optionalRef,
+  client_name: z.string().optional().default(''),
+  client_ref: z.string().optional().default(''),
+  contract_type: z.string().optional().default(''),
+  contract_value: requiredValue,
+  currency: optionalRef,
+  cost_center: optionalRef,
+  retention_pct: optionalRef,
+  retention_cap_pct: optionalRef,
+  mobilization_advance_pct: optionalRef,
+  advance_recovery_pct: optionalRef,
+  defect_liability_days: optionalRef,
+  start_date: z.string().optional().default(''),
+  completion_date: z.string().optional().default(''),
+  has_escalation: z.boolean().default(false),
+  escalation_formula: z.string().optional().default(''),
+});
+
+const EMPTY = {
+  project: '',
+  title: '',
+  customer: '',
+  client_name: '',
+  client_ref: '',
+  contract_type: '',
+  contract_value: '',
+  currency: '',
+  cost_center: '',
+  retention_pct: '',
+  retention_cap_pct: '',
+  mobilization_advance_pct: '',
+  advance_recovery_pct: '',
+  defect_liability_days: '',
+  start_date: '',
+  completion_date: '',
+  has_escalation: false,
+  escalation_formula: '',
+};
+
+const num = (v) => (v === '' || v == null ? null : Number(v));
+
+const CreateContractModal = ({ show, onHide, onSaved }) => {
+  const { companyId } = useWorkspaceScope();
+  const [submitting, setSubmitting] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(createContractSchema),
+    defaultValues: EMPTY,
+  });
+
+  const { reset, watch, setValue, getValues } = form;
+  const projectVal = watch('project') || '';
+  const currencyVal = watch('currency') || '';
+  const costCenterVal = watch('cost_center') || '';
+  const customerVal = watch('customer') || '';
+  const hasEscalation = watch('has_escalation');
+
+  const { options, fetchers } = useDependencyDropdowns(
+    contractApi.getUtils,
+    {
+      company: {
+        value: show ? companyId || '' : '',
+        queryParamKey: 'company_id',
+      },
+      project: {
+        value: projectVal,
+        dependsOn: 'company',
+        apiKey: 'project',
+        queryParamKey: 'project_code',
+        responseKey: 'projects',
+        searchParam: 'project_search',
+        pageParam: 'projects_page',
+        label: 'Project',
+        valueKey: 'project_code',
+        labelKey: (item) => `${item.project_name} (${item.project_code})`,
+      },
+      currency: {
+        value: currencyVal,
+        dependsOn: 'company',
+        apiKey: 'currency',
+        queryParamKey: 'currency_id',
+        responseKey: 'currency',
+        searchParam: 'currency_search',
+        pageParam: 'currency_page',
+        label: 'Currency',
+        valueKey: 'id',
+        labelKey: 'name',
+      },
+      cost_center: {
+        value: costCenterVal,
+        dependsOn: 'company',
+        apiKey: 'cost_center',
+        queryParamKey: 'cost_center_id',
+        responseKey: 'cost_center',
+        searchParam: 'cost_center_search',
+        pageParam: 'cost_center_page',
+        label: 'Cost Center',
+        valueKey: 'id',
+        labelKey: 'cost_center_name',
+      },
+      contract_type: {
+        apiKey: 'static',
+        responseKey: 'contract_typer_choice',
+        queryParamKey: 'contract_type',
+        label: 'Contract Type',
+        valueKey: 'id',
+        labelKey: 'name',
+      },
     },
-    project: {
-      value: form.project || '',
-      dependsOn: 'company',
-      apiKey: 'project',
-      queryParamKey: 'project_code',
-      responseKey: 'projects',
-      searchParam: 'project_search',
-      pageParam: 'projects_page',
-      label: 'Project',
-      valueKey: 'project_code',
-      labelKey: (item) => `${item.project_name} (${item.project_code})`,
-    },
-    currency: {
-      value: form.currency || '',
-      dependsOn: 'company',
-      apiKey: 'currency',
-      queryParamKey: 'currency_id',
-      responseKey: 'currency',
-      searchParam: 'currency_search',
-      pageParam: 'currency_page',
-      label: 'Currency',
-      valueKey: 'id',
-      labelKey: 'name',
-    },
-    cost_center: {
-      value: form.cost_center || '',
-      dependsOn: 'company',
-      apiKey: 'cost_center',
-      queryParamKey: 'cost_center_id',
-      responseKey: 'cost_center',
-      searchParam: 'cost_center_search',
-      pageParam: 'cost_center_page',
-      label: 'Cost Center',
-      valueKey: 'id',
-      labelKey: 'cost_center_name',
-    },
-    contract_type: {
-      apiKey: 'static',
-      responseKey: 'contract_typer_choice',
-      queryParamKey: 'contract_type',
-      label: 'Contract Type',
-      valueKey: 'id',
-      labelKey: 'name',
-    },
-  }, {
-    syncUrl: false,
-  })
+    { syncUrl: false }
+  );
 
   useEffect(() => {
     if (show) {
-      setForm({
-        company: companyId || '',
-        contract_type: '',
-        retention_pct: '',
-        retention_cap_pct: '',
-        mobilization_advance_pct: '',
-        advance_recovery_pct: '',
-        has_escalation: false,
-      })
-    } else {
-      setForm((f) => ({
-        ...f,
-        company: '',
-      }))
+      reset(EMPTY);
     }
-  }, [show, companyId])
+  }, [show, reset]);
 
-  const set = (k, v) => setForm((f) => ({
-    ...f,
-    [k]: v,
-  }))
-  const num = (v) => (v === '' || v == null ? null : Number(v))
+  const handleValidatedSubmit = async (values) => {
+    setSubmitting(true);
 
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.project || !form.title || !form.contract_value) {
-      showToast('Project, title and value are required.', 'warning')
-      return
-    }
-    setSubmitting(true)
-
-    let escalationFormula = null
-    if (form.has_escalation && form.escalation_formula) {
+    let escalationFormula = null;
+    if (values.has_escalation && values.escalation_formula) {
       try {
-        escalationFormula = JSON.parse(form.escalation_formula)
+        escalationFormula = JSON.parse(values.escalation_formula);
       } catch {
-        escalationFormula = { formula: form.escalation_formula }
+        escalationFormula = { formula: values.escalation_formula };
       }
     }
 
     try {
       const created = await contractApi.create({
-        project: form.project,
-        title: form.title,
-        client_name: form.client_name || '',
-        client_ref: form.client_ref || '',
-        customer: form.customer || null,
-        contract_type: form.contract_type,
-        contract_value: ceilTo3Decimals(form.contract_value).toFixed(3),
-        currency: form.currency || null,
-        cost_center: form.cost_center || null,
-        retention_pct: form.retention_pct ? ceilTo3Decimals(form.retention_pct).toFixed(3) : null,
-        retention_cap_pct: form.retention_cap_pct ? ceilTo3Decimals(form.retention_cap_pct).toFixed(3) : null,
-        mobilization_advance_pct: form.mobilization_advance_pct ? ceilTo3Decimals(form.mobilization_advance_pct).toFixed(3) : null,
-        advance_recovery_pct: form.advance_recovery_pct ? ceilTo3Decimals(form.advance_recovery_pct).toFixed(3) : null,
-        has_escalation: !!form.has_escalation,
+        project: values.project,
+        title: values.title.trim(),
+        client_name: values.client_name || '',
+        client_ref: values.client_ref || '',
+        customer: values.customer || null,
+        contract_type: values.contract_type,
+        contract_value: ceilTo3Decimals(values.contract_value).toFixed(3),
+        currency: values.currency || null,
+        cost_center: values.cost_center || null,
+        retention_pct: values.retention_pct
+          ? ceilTo3Decimals(values.retention_pct).toFixed(3)
+          : null,
+        retention_cap_pct: values.retention_cap_pct
+          ? ceilTo3Decimals(values.retention_cap_pct).toFixed(3)
+          : null,
+        mobilization_advance_pct: values.mobilization_advance_pct
+          ? ceilTo3Decimals(values.mobilization_advance_pct).toFixed(3)
+          : null,
+        advance_recovery_pct: values.advance_recovery_pct
+          ? ceilTo3Decimals(values.advance_recovery_pct).toFixed(3)
+          : null,
+        has_escalation: Boolean(values.has_escalation),
         escalation_formula: escalationFormula,
-        defect_liability_days: num(form.defect_liability_days),
-        start_date: form.start_date || null,
-        completion_date: form.completion_date || null,
-      })
-      showToast('Contract created.', 'success')
-      onSaved((created?.data || created)?.id)
-      onHide()
+        defect_liability_days: num(values.defect_liability_days),
+        start_date: values.start_date || null,
+        completion_date: values.completion_date || null,
+      });
+      showToast('Contract created.', 'success');
+      onSaved?.((created?.data || created)?.id);
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to create contract.', 'danger')
+      handleFormError(err, form, {
+        fallbackMessage: 'Failed to create contract.',
+      });
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
-
-
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">New Contract</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            {/* Row 1: Project & Title */}
-            <Col md={6}>
-              <Form.Label>Project <span className="text-danger">*</span></Form.Label>
-              <UniversalSearchableDropdown
-                options={options.project || []}
-                fetchOptions={fetchers.project}
-                value={form.project || ''}
-                onChange={(e) => set('project', e.target.value)}
-                placeholder="Select project"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                value={form.title || ''}
-                onChange={(e) => set('title', e.target.value)}
-                placeholder="Enter contract title"
-              />
-            </Col>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={submitting}
+      submitLabel="Create"
+      title="New Contract"
+    >
+      <Row className="g-3">
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="project"
+            label="Project"
+            options={options.project || []}
+            fetchOptions={fetchers.project}
+            placeholder="Select project"
+            showIcon={false}
+            valueKey="value"
+            labelKey="label"
+            required
+          />
+        </Col>
+        <Col md={6}>
+          <RHFTextInput
+            name="title"
+            label="Title"
+            placeholder="Enter contract title"
+            required
+          />
+        </Col>
 
-            {/* Row 2: Customer, Client Name & Client Ref */}
-            <Col md={4}>
-              {/* The client as a customer: the contract's IPC receivables post to its ledger. */}
-              <CustomerPicker
-                companyId={form.company}
-                value={form.customer}
-                onChange={(id, customer) => setForm((f) => ({ ...f, customer: id, client_name: f.client_name || customer?.customer_name || '' }))}
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Client Name</Form.Label>
-              <Form.Control
-                value={form.client_name || ''}
-                onChange={(e) => set('client_name', e.target.value)}
-                placeholder="Enter client name"
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Client Ref</Form.Label>
-              <Form.Control
-                value={form.client_ref || ''}
-                onChange={(e) => set('client_ref', e.target.value)}
-                placeholder="Enter client reference ID"
-              />
-            </Col>
+        <Col md={4}>
+          <CustomerPicker
+            companyId={companyId}
+            value={customerVal}
+            onChange={(id, customer) => {
+              setValue('customer', id ?? '', { shouldDirty: true });
+              if (!getValues('client_name') && customer?.customer_name) {
+                setValue('client_name', customer.customer_name, { shouldDirty: true });
+              }
+            }}
+          />
+        </Col>
+        <Col md={4}>
+          <RHFTextInput
+            name="client_name"
+            label="Client Name"
+            placeholder="Enter client name"
+          />
+        </Col>
+        <Col md={4}>
+          <RHFTextInput
+            name="client_ref"
+            label="Client Ref"
+            placeholder="Enter client reference ID"
+          />
+        </Col>
 
-            {/* Row 3: Contract Type, Value & Currency */}
-            <Col md={4}>
-              <Form.Label>Contract Type</Form.Label>
-              <UniversalSearchableDropdown
-                options={options.contract_type || []}
-                value={form.contract_type || ''}
-                onChange={(e) => set('contract_type', e.target.value)}
-                placeholder="Select contract type"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Contract Value <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                value={form.contract_value || ''}
-                onChange={(e) => set('contract_value', e.target.value)}
-                placeholder="Enter contract value"
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Currency</Form.Label>
-              <UniversalSearchableDropdown
-                options={options.currency || []}
-                fetchOptions={fetchers.currency}
-                value={form.currency || ''}
-                onChange={(e) => set('currency', e.target.value)}
-                placeholder="Select currency"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="contract_type"
+            label="Contract Type"
+            options={options.contract_type || []}
+            placeholder="Select contract type"
+            showIcon={false}
+            valueKey="value"
+            labelKey="label"
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput
+            name="contract_value"
+            label="Contract Value"
+            step="0.001"
+            placeholder="Enter contract value"
+            required
+          />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="currency"
+            label="Currency"
+            options={options.currency || []}
+            fetchOptions={fetchers.currency}
+            placeholder="Select currency"
+            showIcon={false}
+            valueKey="value"
+            labelKey="label"
+          />
+        </Col>
 
-            {/* Row 4: Cost Center, Retention & Retention Cap */}
-            <Col md={4}>
-              <Form.Label>Cost Center (GL tag)</Form.Label>
-              <UniversalSearchableDropdown
-                options={options.cost_center || []}
-                fetchOptions={fetchers.cost_center}
-                value={form.cost_center || ''}
-                onChange={(e) => set('cost_center', e.target.value)}
-                placeholder="Select cost center"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Retention %</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.01"
-                value={form.retention_pct ?? ''}
-                onChange={(e) => set('retention_pct', e.target.value)}
-                placeholder="e.g. 10.00"
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Retention Cap %</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.01"
-                value={form.retention_cap_pct ?? ''}
-                onChange={(e) => set('retention_cap_pct', e.target.value)}
-                placeholder="e.g. 5.00"
-              />
-            </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="cost_center"
+            label="Cost Center (GL tag)"
+            options={options.cost_center || []}
+            fetchOptions={fetchers.cost_center}
+            placeholder="Select cost center"
+            showIcon={false}
+            valueKey="value"
+            labelKey="label"
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput
+            name="retention_pct"
+            label="Retention %"
+            step="0.01"
+            placeholder="e.g. 10.00"
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput
+            name="retention_cap_pct"
+            label="Retention Cap %"
+            step="0.01"
+            placeholder="e.g. 5.00"
+          />
+        </Col>
 
-            {/* Row 5: Advance %, Advance Recovery % & DLP */}
-            <Col md={4}>
-              <Form.Label>Advance %</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.01"
-                value={form.mobilization_advance_pct ?? ''}
-                onChange={(e) => set('mobilization_advance_pct', e.target.value)}
-                placeholder="e.g. 10.00"
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Advance Recovery %</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.01"
-                value={form.advance_recovery_pct ?? ''}
-                onChange={(e) => set('advance_recovery_pct', e.target.value)}
-                placeholder="e.g. 20.00"
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>DLP (days)</Form.Label>
-              <Form.Control
-                type="number"
-                value={form.defect_liability_days || ''}
-                onChange={(e) => set('defect_liability_days', e.target.value)}
-                placeholder="e.g. 365"
-              />
-            </Col>
+        <Col md={4}>
+          <RHFNumberInput
+            name="mobilization_advance_pct"
+            label="Advance %"
+            step="0.01"
+            placeholder="e.g. 10.00"
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput
+            name="advance_recovery_pct"
+            label="Advance Recovery %"
+            step="0.01"
+            placeholder="e.g. 20.00"
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput
+            name="defect_liability_days"
+            label="DLP (days)"
+            placeholder="e.g. 365"
+          />
+        </Col>
 
-            {/* Row 6: Start Date & Completion Date */}
-            <Col md={6}>
-              <Form.Label>Start Date</Form.Label>
-              <UniversalDatePicker
-                type="date"
-                value={form.start_date || ''}
-                onChange={(e) => set('start_date', e.target.value)}
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Completion Date</Form.Label>
-              <UniversalDatePicker
-                type="date"
-                value={form.completion_date || ''}
-                onChange={(e) => set('completion_date', e.target.value)}
-              />
-            </Col>
+        <Col md={6}>
+          <RHFDatePicker name="start_date" label="Start Date" />
+        </Col>
+        <Col md={6}>
+          <RHFDatePicker name="completion_date" label="Completion Date" />
+        </Col>
 
-            {/* Row 7: Checkbox */}
-            <Col md={12}>
-              <Form.Check
-                label="Has price escalation"
-                checked={!!form.has_escalation}
-                onChange={(e) => set('has_escalation', e.target.checked)}
-              />
-            </Col>
+        <Col md={12}>
+          <RHFSwitch name="has_escalation" label="Has price escalation" />
+        </Col>
 
-            {/* Row 8: Escalation Formula (Conditional) */}
-            {form.has_escalation && (
-              <Col md={12}>
-                <Form.Label>Escalation Formula</Form.Label>
-                <Form.Control
-                  value={form.escalation_formula || ''}
-                  onChange={(e) => set('escalation_formula', e.target.value)}
-                  placeholder="e.g. 0.4*(M1/M0)+0.6"
-                />
-              </Col>
-            )}
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Create"
-          submitting={submitting}
-          submitDisabled={!form.project || !form.title || !form.contract_value}
-        />
-      </Form>
-    </Modal>
-  )
-}
+        {hasEscalation && (
+          <Col md={12}>
+            <RHFTextInput
+              name="escalation_formula"
+              label="Escalation Formula"
+              placeholder="e.g. 0.4*(M1/M0)+0.6"
+            />
+          </Col>
+        )}
+      </Row>
+    </CrudModal>
+  );
+};
 
-export default CreateContractModal
+export default CreateContractModal;

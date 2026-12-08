@@ -1,24 +1,20 @@
-'use client'
+'use client';
 
-import { useCallback, useState } from 'react'
-import { useModal } from '@/hooks/useModalView'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { useCallback, useState } from 'react';
+import { Alert } from 'react-bootstrap';
+import { SmartTableSection, useWorkspaceScope } from '@/core';
+import { useModal } from '@/hooks/useModalView';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { productivityNormApi } from '../utils/siteApi';
+import useNormsTableConfig from './hooks/useNormsTableConfig';
+import NormsModal from './modals/NormsModal';
+import ViewNormModal from './modals/ViewNormModal';
 
-// Sub-components, hooks & modals
-import NormsFilters from './components/NormsFilters'
-import useNormsTableConfig from './hooks/useNormsTableConfig'
-import NormsModal from './modals/NormsModal'
-import ViewNormModal from './modals/ViewNormModal'
-import { productivityNormApi } from '../utils/siteApi'
-
-const NormsTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
+const NormsTab = () => {
+  const { companyId, can } = useWorkspaceScope();
 
   const {
     fields,
@@ -42,17 +38,10 @@ const NormsTab = ({ companyId }) => {
       label: 'Status',
       placeholder: 'All Statuses',
       options: [
-        {
-          value: 'true',
-          label: 'Active'
-        },
-        {
-          value: 'false',
-          label: 'Inactive'
-        },
+        { value: 'true', label: 'Active' },
+        { value: 'false', label: 'Inactive' },
       ],
     },
-    // Load UOM details so we can resolve UOM IDs to symbols/labels in the table columns
     uom: {
       dependsOn: 'company',
       apiKey: 'uom',
@@ -60,7 +49,7 @@ const NormsTab = ({ companyId }) => {
       valueKey: 'id',
       labelKey: (item) => `${item.name} (${item.symbol})`,
     },
-  })
+  });
 
   const {
     dataList: rows,
@@ -70,31 +59,34 @@ const NormsTab = ({ companyId }) => {
     setApiError,
     fetchList: fetchListRows,
   } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return productivityNormApi.list({
+    (compId, size, pageNum, activeFlts) =>
+      productivityNormApi.list({
         company_id: compId,
         page: pageNum,
         page_size: size,
         is_active: activeFlts.is_active || undefined,
-      })
-    },
+      }),
     {
-      companyId: companyId,
+      companyId,
       page: pageNo,
-      pageSize: pageSize,
+      pageSize,
       filters: {
         is_active: activeFilters.is_active || undefined,
       },
-      autoFetch: !permissionsLoading && !!companyId,
+      autoFetch: Boolean(companyId),
       passAsObject: false,
       errorMessage: 'Failed to load productivity norms.',
     }
-  )
+  );
 
-  const createModal = useModal()
-  const editModal = useModal()
-  const viewModal = useModal()
-  const [activeRecord, setActiveRecord] = useState(null)
+  const createModal = useModal();
+  const editModal = useModal();
+  const viewModal = useModal();
+  const [activeRecord, setActiveRecord] = useState(null);
+
+  const load = useCallback(() => {
+    fetchListRows(companyId, pageNo, pageSize, activeFilters);
+  }, [fetchListRows, companyId, pageNo, pageSize, activeFilters]);
 
   const recordActions = useRecordActions({
     modelName: 'ProductivityNorm',
@@ -104,51 +96,38 @@ const NormsTab = ({ companyId }) => {
     historyApiFn: productivityNormApi.getHistory,
     modelHistoryApiFn: productivityNormApi.getModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.crew_definition || r.boq_code || `#${r.id}`,
-  })
-
-  const load = useCallback(() => {
-    fetchListRows(companyId, pageNo, pageSize, activeFilters)
-  }, [fetchListRows, companyId, pageNo, pageSize, activeFilters])
-
-  const onCreate = () => {
-    createModal.show()
-  }
+  });
 
   const onEdit = useCallback((row) => {
-    setActiveRecord(row)
-    editModal.show()
-  }, [editModal])
+    setActiveRecord(row);
+    editModal.show();
+  }, [editModal]);
 
   const onViewDetails = useCallback((row) => {
-    setActiveRecord(row)
-    viewModal.show()
-  }, [viewModal])
+    setActiveRecord(row);
+    viewModal.show();
+  }, [viewModal]);
 
   const { columns, actions } = useNormsTableConfig({
-    onEdit: onEdit,
+    onEdit,
     onView: onViewDetails,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
     optionMaps,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Productivity Norms" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Productivity Norms"
-      message="Checking permissions…"
-    >
-      <NormsFilters
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load productivity norms.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
         fields={fields}
         filterKeys={['is_active']}
         activeFilterCount={activeFilterCount}
@@ -156,7 +135,8 @@ const NormsTab = ({ companyId }) => {
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
-        onCreate={onCreate}
+        onCreate={createModal.show}
+        createLabel="New Norm"
         createDisabled={!companyId}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
@@ -184,19 +164,13 @@ const NormsTab = ({ companyId }) => {
       />
 
       {createModal.open && (
-        <NormsModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          companyId={companyId}
-          onSaved={load}
-        />
+        <NormsModal show={createModal.open} onHide={createModal.hide} onSaved={load} />
       )}
 
       {editModal.open && activeRecord && (
         <NormsModal
           show={editModal.open}
           onHide={editModal.hide}
-          companyId={companyId}
           record={activeRecord}
           onSaved={load}
         />
@@ -211,8 +185,8 @@ const NormsTab = ({ companyId }) => {
       )}
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default NormsTab
+export default NormsTab;

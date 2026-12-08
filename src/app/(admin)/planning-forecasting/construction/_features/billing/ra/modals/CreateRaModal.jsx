@@ -1,263 +1,268 @@
 'use client';
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
- 
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  handleFormError,
+  showToast,
+  useWorkspaceScope,
+  zodResolver,
+} from '@/core';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { raBillApi } from '../../../../utils/constructionApi';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalFooter from '@/components/ui/ModalFooter'
-import { showToast } from '@/utils/toast'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { raBillApi } from '../../../../utils/constructionApi'
+const optionalRef = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional().default('');
 
-const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
-  const [projectCode, setProjectCode] = useState('')
-  const [packageId, setPackageId] = useState('')
-  const [workOrderId, setWorkOrderId] = useState('')
-  const [subcontractorId, setSubcontractorId] = useState('')
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+const requiredNumber = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? NaN : Number(v)),
+  z
+    .number({ invalid_type_error: 'Gross work value is required' })
+    .positive('Gross work value must be greater than 0')
+);
 
-  const {
-    options,
-    fetchers,
-    handleClearFilters,
-  } = useDependencyDropdowns(raBillApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
+export const createRaSchema = z.object({
+  project: z.string().trim().min(1, 'Project is required'),
+  package: z
+    .union([z.string(), z.number()])
+    .refine((v) => String(v ?? '').trim() !== '', 'Package is required'),
+  work_order: optionalRef,
+  subcontractor: optionalRef,
+  gross_work_value: requiredNumber,
+  period_from: z.string().optional().default(''),
+  period_to: z.string().optional().default(''),
+  escalation_amount: optionalRef,
+  material_recovery_amount: optionalRef,
+  ait_amount: optionalRef,
+  vat_amount: optionalRef,
+});
+
+const EMPTY = {
+  project: '',
+  package: '',
+  work_order: '',
+  subcontractor: '',
+  gross_work_value: '',
+  period_from: '',
+  period_to: '',
+  escalation_amount: '',
+  material_recovery_amount: '',
+  ait_amount: '',
+  vat_amount: '',
+};
+
+const CreateRaModal = ({ show, onHide, onSaved }) => {
+  const { companyId } = useWorkspaceScope();
+  const [submitting, setSubmitting] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(createRaSchema),
+    defaultValues: EMPTY,
+  });
+
+  const { reset, watch, setValue } = form;
+  const projectCode = watch('project') || '';
+  const packageId = watch('package') || '';
+  const workOrderId = watch('work_order') || '';
+  const subcontractorId = watch('subcontractor') || '';
+
+  const { options, fetchers, handleClearFilters } = useDependencyDropdowns(
+    raBillApi.getUtils,
+    {
+      company: {
+        value: companyId,
+        queryParamKey: 'company_id',
+      },
+      project: {
+        dependsOn: 'company',
+        apiKey: 'project',
+        queryParamKey: 'project_code',
+        value: projectCode,
+        valueKey: 'project_code',
+        labelKey: 'project_name',
+      },
+      package: {
+        dependsOn: 'project',
+        apiKey: 'subcontractor_package',
+        queryParamKey: 'subcontractor_package_id',
+        value: packageId,
+        valueKey: 'id',
+        labelKey: (p) => `${p.package_no} — ${p.title || ''}`,
+      },
+      work_order: {
+        dependsOn: 'project',
+        optionalDependsOn: 'package',
+        apiKey: 'work_order',
+        value: workOrderId,
+        valueKey: 'id',
+        labelKey: 'wo_no',
+      },
+      subcontractor: {
+        dependsOn: 'company',
+        apiKey: 'vendor',
+        value: subcontractorId,
+        valueKey: 'id',
+        labelKey: 'vendor_code',
+      },
     },
-    project: {
-      dependsOn: 'company',
-      apiKey: 'project',
-      queryParamKey: 'project_code',
-      value: projectCode,
-      valueKey: 'project_code',
-      labelKey: 'project_name',
-    },
-    package: {
-      dependsOn: 'project',
-      apiKey: 'subcontractor_package',
-      queryParamKey: 'subcontractor_package_id',
-      value: packageId,
-      valueKey: 'id',
-      labelKey: (p) => `${p.package_no} — ${p.title || ''}`,
-    },
-    work_order: {
-      dependsOn: 'project',
-      optionalDependsOn: 'package',
-      apiKey: 'work_order',
-      value: workOrderId,
-      valueKey: 'id',
-      labelKey: 'wo_no',
-    },
-    subcontractor: {
-      dependsOn: 'company',
-      apiKey: 'vendor',
-      value: subcontractorId,
-      valueKey: 'id',
-      labelKey: 'vendor_code',
-    },
-  }, {
-    syncUrl: false,
-  })
+    { syncUrl: false }
+  );
 
   useEffect(() => {
     if (show) {
-      setProjectCode('')
-      setPackageId('')
-      setWorkOrderId('')
-      setSubcontractorId('')
-      setForm({})
-      handleClearFilters()
+      reset(EMPTY);
+      handleClearFilters();
     }
-  }, [show, handleClearFilters])
+  }, [show, reset, handleClearFilters]);
 
-  const onProject = (code) => {
-    setProjectCode(code)
-    setPackageId('')
-    setWorkOrderId('')
-  }
-
-  const onPackageChange = (id) => {
-    setPackageId(id)
-    setWorkOrderId('')
-  }
-
-  const set = (k, v) => setForm((f) => ({
-    ...f,
-    [k]: v
-  }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!packageId || !form.gross_work_value) {
-      showToast('Package and gross work value are required.', 'warning')
-      return
-    }
-    setSubmitting(true)
+  const handleValidatedSubmit = async (values) => {
+    setSubmitting(true);
     try {
       const created = await raBillApi.create({
-        package: packageId,
-        work_order: workOrderId || null,
-        subcontractor: subcontractorId || null,
-        gross_work_value: Number(form.gross_work_value),
-        period_from: form.period_from || null,
-        period_to: form.period_to || null,
-        escalation_amount: form.escalation_amount ? Number(form.escalation_amount) : 0,
-        material_recovery_amount: form.material_recovery_amount ? Number(form.material_recovery_amount) : 0,
-        ait_amount: form.ait_amount ? Number(form.ait_amount) : 0,
-        vat_amount: form.vat_amount ? Number(form.vat_amount) : 0,
-      })
-      showToast('RA bill created successfully.', 'success')
-      onSaved((created?.data || created)?.id)
-      onHide()
+        package: values.package,
+        work_order: values.work_order || null,
+        subcontractor: values.subcontractor || null,
+        gross_work_value: Number(values.gross_work_value),
+        period_from: values.period_from || null,
+        period_to: values.period_to || null,
+        escalation_amount: values.escalation_amount ? Number(values.escalation_amount) : 0,
+        material_recovery_amount: values.material_recovery_amount
+          ? Number(values.material_recovery_amount)
+          : 0,
+        ait_amount: values.ait_amount ? Number(values.ait_amount) : 0,
+        vat_amount: values.vat_amount ? Number(values.vat_amount) : 0,
+      });
+      showToast('RA bill created successfully.', 'success');
+      onSaved?.((created?.data || created)?.id);
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to create RA bill.', 'danger')
+      handleFormError(err, form, {
+        fallbackMessage: 'Failed to create RA bill.',
+      });
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">New Subcontractor RA Bill</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={6}>
-              <Form.Label>Project <span className="text-danger">*</span></Form.Label>
-              <UniversalSearchableDropdown
-                options={options.project || []}
-                fetchOptions={fetchers.project}
-                value={projectCode}
-                onChange={(e) => onProject(e.target.value)}
-                placeholder="Select project"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Package <span className="text-danger">*</span></Form.Label>
-              <UniversalSearchableDropdown
-                options={options.package || []}
-                fetchOptions={fetchers.package}
-                value={packageId}
-                onChange={(e) => onPackageChange(e.target.value)}
-                placeholder={projectCode ? "Select package" : "Select project first"}
-                showIcon={false}
-                disabled={!projectCode}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Work Order</Form.Label>
-              <UniversalSearchableDropdown
-                options={options.work_order || []}
-                fetchOptions={fetchers.work_order}
-                value={workOrderId}
-                onChange={(e) => setWorkOrderId(e.target.value)}
-                placeholder={projectCode ? "Select work order" : "Select project first"}
-                showIcon={false}
-                disabled={!projectCode}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Subcontractor (override)</Form.Label>
-              <UniversalSearchableDropdown
-                options={options.subcontractor || []}
-                fetchOptions={fetchers.subcontractor}
-                value={subcontractorId}
-                onChange={(e) => setSubcontractorId(e.target.value)}
-                placeholder="Defaults to package's"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Gross Work Value <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                placeholder="0.000"
-                value={form.gross_work_value || ''}
-                onChange={(e) => set('gross_work_value', e.target.value)}
-              />
-            </Col>
-            <Col md={3}>
-              <Form.Label>Period From</Form.Label>
-              <UniversalDatePicker
-                type="date"
-                value={form.period_from || ''}
-                onChange={(e) => set('period_from', e.target.value)}
-              />
-            </Col>
-            <Col md={3}>
-              <Form.Label>Period To</Form.Label>
-              <UniversalDatePicker
-                type="date"
-                value={form.period_to || ''}
-                onChange={(e) => set('period_to', e.target.value)}
-              />
-            </Col>
-            <Col md={3}>
-              <Form.Label className="small">Escalation</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                placeholder="0.000"
-                value={form.escalation_amount || ''}
-                onChange={(e) => set('escalation_amount', e.target.value)}
-              />
-            </Col>
-            <Col md={3}>
-              <Form.Label className="small">Material Recovery</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                placeholder="0.000"
-                value={form.material_recovery_amount || ''}
-                onChange={(e) => set('material_recovery_amount', e.target.value)}
-              />
-            </Col>
-            <Col md={3}>
-              <Form.Label className="small">AIT (Withholding Tax)</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                placeholder="0.000"
-                value={form.ait_amount || ''}
-                onChange={(e) => set('ait_amount', e.target.value)}
-              />
-            </Col>
-            <Col md={3}>
-              <Form.Label className="small">VAT</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                placeholder="0.000"
-                value={form.vat_amount || ''}
-                onChange={(e) => set('vat_amount', e.target.value)}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Create RA Bill"
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
-}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={submitting}
+      submitLabel="Create RA Bill"
+      title="New Subcontractor RA Bill"
+    >
+      <Row className="g-3">
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="project"
+            label="Project"
+            options={options.project || []}
+            fetchOptions={fetchers.project}
+            placeholder="Select project"
+            showIcon={false}
+            valueKey="value"
+            labelKey="label"
+            onChange={() => {
+              setValue('package', '', { shouldValidate: false });
+              setValue('work_order', '', { shouldValidate: false });
+            }}
+            required
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="package"
+            label="Package"
+            options={options.package || []}
+            fetchOptions={fetchers.package}
+            placeholder={projectCode ? 'Select package' : 'Select project first'}
+            showIcon={false}
+            disabled={!projectCode}
+            valueKey="value"
+            labelKey="label"
+            onChange={() => setValue('work_order', '', { shouldValidate: false })}
+            required
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="work_order"
+            label="Work Order"
+            options={options.work_order || []}
+            fetchOptions={fetchers.work_order}
+            placeholder={projectCode ? 'Select work order' : 'Select project first'}
+            showIcon={false}
+            disabled={!projectCode}
+            valueKey="value"
+            labelKey="label"
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="subcontractor"
+            label="Subcontractor (override)"
+            options={options.subcontractor || []}
+            fetchOptions={fetchers.subcontractor}
+            placeholder="Defaults to package's"
+            showIcon={false}
+            valueKey="value"
+            labelKey="label"
+          />
+        </Col>
+        <Col md={6}>
+          <RHFNumberInput
+            name="gross_work_value"
+            label="Gross Work Value"
+            step="0.001"
+            placeholder="0.000"
+            required
+          />
+        </Col>
+        <Col md={3}>
+          <RHFDatePicker name="period_from" label="Period From" />
+        </Col>
+        <Col md={3}>
+          <RHFDatePicker name="period_to" label="Period To" />
+        </Col>
+        <Col md={3}>
+          <RHFNumberInput
+            name="escalation_amount"
+            label="Escalation"
+            step="0.001"
+            placeholder="0.000"
+          />
+        </Col>
+        <Col md={3}>
+          <RHFNumberInput
+            name="material_recovery_amount"
+            label="Material Recovery"
+            step="0.001"
+            placeholder="0.000"
+          />
+        </Col>
+        <Col md={3}>
+          <RHFNumberInput
+            name="ait_amount"
+            label="AIT (Withholding Tax)"
+            step="0.001"
+            placeholder="0.000"
+          />
+        </Col>
+        <Col md={3}>
+          <RHFNumberInput name="vat_amount" label="VAT" step="0.001" placeholder="0.000" />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
 
-export default CreateRaModal
+export default CreateRaModal;

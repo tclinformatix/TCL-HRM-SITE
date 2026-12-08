@@ -1,35 +1,21 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import { measurementApi } from '../../utils/constructionApi'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import SmartTableSection from '@/components/table/SmartTableSection'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert } from 'react-bootstrap';
+import { ActionConfirmModal, SmartTableSection, showToast, useWorkspaceScope } from '@/core';
+import { useModal } from '@/hooks/useModalView';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import ConstructionFilterBar from '../../_shared/ConstructionFilterBar';
+import { measurementApi } from '../../utils/constructionApi';
+import MeasurementStats from './components/MeasurementStats';
+import useMeasurementTableConfig from './hooks/useMeasurementTableConfig';
+import CreateEditMeasurementModal from './modals/CreateEditMeasurementModal';
+import ViewMeasurementModal from './modals/ViewMeasurementModal';
 
-// Sub-components, hooks & modals
-import MeasurementFilters from './components/MeasurementFilters'
-import MeasurementStats from './components/MeasurementStats'
-import useMeasurementTableConfig from './hooks/useMeasurementTableConfig'
-import CreateEditMeasurementModal from './modals/CreateEditMeasurementModal'
-import ViewMeasurementModal from './modals/ViewMeasurementModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-
-const MeasurementsTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-site', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'verify',
-    'audit-view',
-    'audit-view-model',
-  ])
+const MeasurementsTab = () => {
+  const { companyId, can } = useWorkspaceScope();
 
   const {
     fields,
@@ -67,7 +53,10 @@ const MeasurementsTab = ({ companyId }) => {
       pageParam: 'boq_line_page',
       label: 'BOQ Line',
       valueKey: 'id',
-      labelKey: (item) => (item.item_name && item.item_name !== 'null' && item.item_name !== 'None') ? `${item.code} - ${item.item_name}` : item.code,
+      labelKey: (item) =>
+        item.item_name && item.item_name !== 'null' && item.item_name !== 'None'
+          ? `${item.code} - ${item.item_name}`
+          : item.code,
     },
     status: {
       apiKey: 'static',
@@ -77,28 +66,28 @@ const MeasurementsTab = ({ companyId }) => {
       valueKey: 'id',
       labelKey: 'name',
     },
-  })
+  });
 
   const staticUtils = useMemo(() => {
-    const statusMap = {}
-    ;(options.status || []).forEach((o) => {
-      statusMap[o.value] = o.label
-    })
+    const statusMap = {};
+    (options.status || []).forEach((o) => {
+      statusMap[o.value] = o.label;
+    });
     return {
       status: statusMap,
-    }
-  }, [options.status])
+    };
+  }, [options.status]);
 
   const handlePageChange = useCallback((newPage) => {
-    patchUrl({ page: String(newPage) })
-  }, [patchUrl])
+    patchUrl({ page: String(newPage) });
+  }, [patchUrl]);
 
   const handlePageSizeChange = useCallback((newSize) => {
     patchUrl({
       page_size: String(newSize),
       page: '1',
-    })
-  }, [patchUrl])
+    });
+  }, [patchUrl]);
 
   const {
     dataList: rows,
@@ -115,7 +104,7 @@ const MeasurementsTab = ({ companyId }) => {
           count: 0,
           total_pages: 1,
           current_page: 1,
-        })
+        });
       }
       return measurementApi.list({
         company_id: compId,
@@ -124,45 +113,45 @@ const MeasurementsTab = ({ companyId }) => {
         project_code: activeFlts.project_code || undefined,
         boq_line: activeFlts.boq_line || undefined,
         status: activeFlts.status || undefined,
-      })
+      });
     },
     {
-      companyId: companyId,
+      companyId,
       page: pageNo,
-      pageSize: pageSize,
+      pageSize,
       filters: {
         project_code: activeFilters.project_code || undefined,
         boq_line: activeFilters.boq_line || undefined,
         status: activeFilters.status || undefined,
       },
-      autoFetch: !permissionsLoading,
+      autoFetch: true,
       passAsObject: false,
       errorMessage: 'Failed to load measurements.',
     }
-  )
+  );
 
-  const [progress, setProgress] = useState(null)
+  const [progress, setProgress] = useState(null);
   const loadPhysicalProgress = useCallback(async (projCode) => {
     if (!projCode) {
-      setProgress(null)
-      return
+      setProgress(null);
+      return;
     }
     try {
-      const p = await measurementApi.physicalProgress(projCode)
-      setProgress(p?.data || p)
+      const p = await measurementApi.physicalProgress(projCode);
+      setProgress(p?.data || p);
     } catch {
-      setProgress(null)
+      setProgress(null);
     }
-  }, [])
+  }, []);
 
   useEffect(() => {
-    loadPhysicalProgress(activeFilters.project_code)
-  }, [activeFilters.project_code, loadPhysicalProgress])
+    loadPhysicalProgress(activeFilters.project_code);
+  }, [activeFilters.project_code, loadPhysicalProgress]);
 
   const load = () => {
-    fetchMeasurements(companyId, pageNo, pageSize, activeFilters)
-    loadPhysicalProgress(activeFilters.project_code)
-  }
+    fetchMeasurements(companyId, pageNo, pageSize, activeFilters);
+    loadPhysicalProgress(activeFilters.project_code);
+  };
 
   const recordActions = useRecordActions({
     modelName: 'Measurement',
@@ -172,92 +161,81 @@ const MeasurementsTab = ({ companyId }) => {
     historyApiFn: measurementApi.getHistory,
     modelHistoryApiFn: measurementApi.getModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.measurement_no || `#${r.id}`,
-  })
+  });
 
-  const createEditModal = useModal()
-  const [editingId, setEditingId] = useState(null)
+  const createEditModal = useModal();
+  const [editingId, setEditingId] = useState(null);
 
-  const viewModal = useModal()
-  const [viewingId, setViewingId] = useState(null)
-  const [viewingDetails, setViewingDetails] = useState(null)
-  const [loadingViewId, setLoadingViewId] = useState(null)
+  const viewModal = useModal();
+  const [viewingId, setViewingId] = useState(null);
+  const [viewingDetails, setViewingDetails] = useState(null);
+  const [loadingViewId, setLoadingViewId] = useState(null);
 
-  const [verifyingRecord, setVerifyingRecord] = useState(null)
-  const [verifyingSubmitting, setVerifyingSubmitting] = useState(false)
+  const [verifyingRecord, setVerifyingRecord] = useState(null);
+  const [verifyingSubmitting, setVerifyingSubmitting] = useState(false);
 
   const handleEdit = (row) => {
-    setEditingId(row.id)
-    createEditModal.show()
-  }
+    setEditingId(row.id);
+    createEditModal.show();
+  };
 
   const handleCreate = () => {
-    setEditingId(null)
-    createEditModal.show()
-  }
+    setEditingId(null);
+    createEditModal.show();
+  };
 
   const handleView = async (row) => {
-    setViewingId(row.id)
-    setLoadingViewId(row.id)
+    setViewingId(row.id);
+    setLoadingViewId(row.id);
     try {
-      const res = await measurementApi.get(row.id)
-      setViewingDetails(res?.data || res)
-      viewModal.show()
+      const res = await measurementApi.get(row.id);
+      setViewingDetails(res?.data || res);
+      viewModal.show();
     } catch (err) {
-      showToast(err.message || 'Failed to fetch details.', 'danger')
+      showToast(err.message || 'Failed to fetch details.', 'danger');
     } finally {
-      setLoadingViewId(null)
+      setLoadingViewId(null);
     }
-  }
-
-  const handleVerifyRequest = (row) => {
-    setVerifyingRecord(row)
-  }
+  };
 
   const confirmVerify = async () => {
-    if (!verifyingRecord) return
-    setVerifyingSubmitting(true)
+    if (!verifyingRecord) return;
+    setVerifyingSubmitting(true);
     try {
-      await measurementApi.verify(verifyingRecord.id)
-      showToast('Measurement verified — physical % pushed to schedule.', 'success')
-      setVerifyingRecord(null)
-      load()
+      await measurementApi.verify(verifyingRecord.id);
+      showToast('Measurement verified — physical % pushed to schedule.', 'success');
+      setVerifyingRecord(null);
+      load();
     } catch (err) {
-      showToast(err.message || 'Verify failed.', 'danger')
+      showToast(err.message || 'Verify failed.', 'danger');
     } finally {
-      setVerifyingSubmitting(false)
+      setVerifyingSubmitting(false);
     }
-  }
+  };
 
   const { columns, actions } = useMeasurementTableConfig({
     onEdit: handleEdit,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
-    onVerify: handleVerifyRequest,
+    onVerify: setVerifyingRecord,
     onView: handleView,
     loadingViewId,
     can,
     staticUtils,
-  })
-
-  const overall = progress?.overall_physical_pct
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Measurement" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Measurement"
-      message="Checking permissions…"
-    >
-      <MeasurementFilters
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load measurements.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
         fields={fields}
         filterKeys={['project_code', 'boq_line', 'status']}
         activeFilterCount={activeFilterCount}
@@ -266,16 +244,13 @@ const MeasurementsTab = ({ companyId }) => {
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
         onCreate={handleCreate}
+        createLabel="Record Measurement"
         createDisabled={!companyId || !activeFilters.project_code}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
       />
 
-      <MeasurementStats
-        progress={progress}
-        rows={rows}
-        activeFilters={activeFilters}
-      />
+      <MeasurementStats progress={progress} rows={rows} activeFilters={activeFilters} />
 
       <SmartTableSection
         label="Work Measurements"
@@ -293,9 +268,9 @@ const MeasurementsTab = ({ companyId }) => {
         selectCompanyText={!companyId ? 'Select a company first.' : 'Select a project to view measurements.'}
         onRowClick={(row) => {
           if (row.status === 'draft' && can.update) {
-            handleEdit(row)
+            handleEdit(row);
           } else {
-            handleView(row)
+            handleView(row);
           }
         }}
       />
@@ -311,8 +286,8 @@ const MeasurementsTab = ({ companyId }) => {
       <ViewMeasurementModal
         show={viewModal.open}
         onHide={() => {
-          viewModal.hide()
-          setViewingDetails(null)
+          viewModal.hide();
+          setViewingDetails(null);
         }}
         measurementId={viewingId}
         details={viewingDetails}
@@ -330,8 +305,8 @@ const MeasurementsTab = ({ companyId }) => {
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default MeasurementsTab
+export default MeasurementsTab;

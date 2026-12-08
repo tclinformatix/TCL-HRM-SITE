@@ -293,8 +293,10 @@ export const FEATURE_KEYS = {
 
   // ─── Planning & Forecasting (ERP) ──────────────────────────────────────────
   PLANNING_CALENDAR: 'planning-calendar',
+  PLANNING_PORTFOLIO: 'planning-portfolio',
   PLANNING_PROGRAM: 'planning-program',
   RESOURCE_PLANNING: 'resource-planning',
+  RESOURCE_SKILL: 'resource-skill',
   CONSTRUCTION_CONTRACT: 'construction-contract',
   CONSTRUCTION_VO: 'construction-vo',
   CONSTRUCTION_BILLING: 'construction-billing',
@@ -3135,6 +3137,16 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     keywords: ['planning projects', 'projects explorer', 'workspace', 'program', 'portfolio'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
+  [FEATURE_KEYS.PLANNING_PORTFOLIO]: {
+    key: FEATURE_KEYS.PLANNING_PORTFOLIO,
+    label: 'Portfolios & Programs',
+    url: '/planning-forecasting/structure',
+    category: 'Planning & Forecasting',
+    parentKey: 'planning-forecasting',
+    icon: 'solar:siderbar-broken',
+    keywords: ['portfolio', 'program', 'structure', 'strategic goals', 'business units', 'templates'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
   [FEATURE_KEYS.RESOURCE_PLANNING]: {
     key: FEATURE_KEYS.RESOURCE_PLANNING,
     label: 'Resource Pool',
@@ -3143,6 +3155,16 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     parentKey: 'planning-forecasting',
     icon: 'solar:users-group-rounded-broken',
     keywords: ['resource planning', 'resource pool', 'skills', 'rates', 'availability', 'capacity'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.RESOURCE_SKILL]: {
+    key: FEATURE_KEYS.RESOURCE_SKILL,
+    label: 'Resource Skills',
+    url: '/planning-forecasting/resources?tab=skills',
+    category: 'Planning & Forecasting',
+    parentKey: 'planning-forecasting',
+    icon: 'solar:medal-star-broken',
+    keywords: ['resource skills', 'skill catalog', 'competencies'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
   [FEATURE_KEYS.CONSTRUCTION_CONTRACT]: {

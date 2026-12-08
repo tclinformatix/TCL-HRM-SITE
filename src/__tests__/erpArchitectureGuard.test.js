@@ -237,6 +237,32 @@ export const VERIFIED_MODULES = [
     arch: 'E',
     excludeDirs: ['receipts'],
   },
+
+  // Phase 6.4 — Arch E (Wave 4): Planning Structure, Resources & Construction Hubs
+  {
+    path: 'planning-forecasting/structure',
+    arch: 'E',
+    excludeDirs: ['hierarchy'],
+  },
+  {
+    path: 'planning-forecasting/resources',
+    arch: 'E',
+    excludeDirs: ['[id]'],
+  },
+  {
+    path: 'planning-forecasting/construction',
+    arch: 'E',
+    excludeDirs: [
+      'contracts',
+      'vo',
+      'ipc',
+      'ra',
+      'revrec',
+      'packages',
+      'daily-progress',
+      'wip-relief',
+    ],
+  },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -912,6 +938,50 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
 
       const helpersSrc = fs.readFileSync(path.join(ROOT, 'src/components/sales/salesHelpers.js'), 'utf8');
       expect(helpersSrc).not.toMatch(/toISOString\(\)\.(slice|split)/);
+    });
+
+    it('retires Phase 6.4 legacy Construction 2-level wrappers, 16 filter clones, and 4 split Material/WorkOrder modals', () => {
+      const base = 'src/app/(admin)/planning-forecasting/construction/_features';
+      const retiredConstructionHubFiles = [
+        `${base}/billing/BillingTab.jsx`,
+        `${base}/site/SiteTab.jsx`,
+        `${base}/subcontracts/SubcontractsTab.jsx`,
+        `${base}/wip/WipTab.jsx`,
+        `${base}/billing/ipc/components/IpcFilters.jsx`,
+        `${base}/billing/ra/components/RaFilters.jsx`,
+        `${base}/billing/revrec/components/RevRecFilters.jsx`,
+        `${base}/contracts/components/ContractFilters.jsx`,
+        `${base}/measurements/components/MeasurementFilters.jsx`,
+        `${base}/site/dpr/components/DprFilters.jsx`,
+        `${base}/site/equipment/components/EquipmentFilters.jsx`,
+        `${base}/site/norms/components/NormsFilters.jsx`,
+        `${base}/site/reconciliation/components/ReconciliationFilters.jsx`,
+        `${base}/subcontracts/material/components/MaterialsFilters.jsx`,
+        `${base}/subcontracts/packages/components/PackagesFilters.jsx`,
+        `${base}/subcontracts/work_orders/components/WorkOrdersFilters.jsx`,
+        `${base}/vo/components/VoFilters.jsx`,
+        `${base}/wip/ledger/components/LedgerFilters.jsx`,
+        `${base}/wip/relief/components/ReliefFilters.jsx`,
+        `${base}/wip/report/components/ReportFilters.jsx`,
+        `${base}/subcontracts/material/modals/CreateMaterialModal.jsx`,
+        `${base}/subcontracts/material/modals/EditMaterialModal.jsx`,
+        `${base}/subcontracts/work_orders/modals/CreateWorkOrderModal.jsx`,
+        `${base}/subcontracts/work_orders/modals/EditWorkOrderModal.jsx`,
+      ];
+      for (const rel of retiredConstructionHubFiles) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
+      }
+
+      const unifiedFiles = [
+        'src/app/(admin)/planning-forecasting/construction/_shared/ConstructionFilterBar.jsx',
+        `${base}/subcontracts/material/modals/MaterialModal.jsx`,
+        `${base}/subcontracts/work_orders/modals/WorkOrderModal.jsx`,
+        'src/app/(admin)/planning-forecasting/resources/components/modals/ResourceModal.jsx',
+      ];
+      for (const rel of unifiedFiles) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        expect(findArchitectureViolations(rel, src, { arch: 'E' })).toEqual([]);
+      }
     });
   });
 });

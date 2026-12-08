@@ -1,25 +1,21 @@
-'use client'
+'use client';
 
-import { useCallback, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { useModal } from '@/hooks/useModalView'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Alert } from 'react-bootstrap';
+import { SmartTableSection, useWorkspaceScope } from '@/core';
+import { useModal } from '@/hooks/useModalView';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { dprApi } from '../utils/siteApi';
+import useDprTableConfig from './hooks/useDprTableConfig';
+import DprModal from './modals/DprModal';
 
-// Sub-components, hooks & modals
-import DprFilters from './components/DprFilters'
-import useDprTableConfig from './hooks/useDprTableConfig'
-import DprModal from './modals/DprModal'
-import { dprApi } from '../utils/siteApi'
-
-const DprTab = ({ companyId }) => {
-  const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
+const DprTab = () => {
+  const router = useRouter();
+  const { companyId, can } = useWorkspaceScope();
 
   const {
     fields,
@@ -54,22 +50,22 @@ const DprTab = ({ companyId }) => {
       valueKey: 'id',
       labelKey: 'name',
     },
-  })
+  });
 
   const optionMaps = useMemo(() => {
-    const weather_choice = {}
-    const status = {}
-    ;(options.weather_choice || []).forEach((o) => {
-      weather_choice[o.value] = o.label
-    })
-    ;(options.status || []).forEach((o) => {
-      status[o.value] = o.label
-    })
+    const weather_choice = {};
+    const status = {};
+    (options.weather_choice || []).forEach((o) => {
+      weather_choice[o.value] = o.label;
+    });
+    (options.status || []).forEach((o) => {
+      status[o.value] = o.label;
+    });
     return {
       weather_choice,
       status,
-    }
-  }, [options])
+    };
+  }, [options]);
 
   const {
     dataList: rows,
@@ -79,31 +75,31 @@ const DprTab = ({ companyId }) => {
     setApiError,
     fetchList: fetchDPRs,
   } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return dprApi.list({
+    (compId, size, pageNum, activeFlts) =>
+      dprApi.list({
         company_id: compId,
         page: pageNum,
         page_size: size,
         project_code: activeFlts.project_code || undefined,
         status: activeFlts.status || undefined,
-      })
-    },
+      }),
     {
-      companyId: companyId,
+      companyId,
       page: pageNo,
-      pageSize: pageSize,
+      pageSize,
       filters: {
         project_code: activeFilters.project_code || undefined,
         status: activeFilters.status || undefined,
       },
-      autoFetch: !permissionsLoading && !!companyId,
+      autoFetch: Boolean(companyId),
       passAsObject: false,
       errorMessage: 'Failed to load daily progress reports.',
     }
-  )
+  );
 
-  const createModal = useModal()
-  const [loadingViewId, setLoadingViewId] = useState(null)
+  const createModal = useModal();
+  const [loadingViewId, setLoadingViewId] = useState(null);
+  const load = () => fetchDPRs(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'DailyProgressReport',
@@ -113,21 +109,15 @@ const DprTab = ({ companyId }) => {
     historyApiFn: dprApi.getHistory,
     modelHistoryApiFn: dprApi.getModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.report_date || `#${r.id}`,
-  })
-
-  const load = () => fetchDPRs(companyId, pageNo, pageSize, activeFilters)
-
-  const onCreate = () => {
-    createModal.show()
-  }
+  });
 
   const onViewDetails = useCallback((row) => {
-    setLoadingViewId(row.id)
-    router.push(`/planning-forecasting/construction/daily-progress/${row.id}`)
-  }, [router])
+    setLoadingViewId(row.id);
+    router.push(`/planning-forecasting/construction/daily-progress/${row.id}`);
+  }, [router]);
 
   const { columns, actions } = useDprTableConfig({
     onView: onViewDetails,
@@ -135,22 +125,17 @@ const DprTab = ({ companyId }) => {
     onHistory: recordActions.recordHistoryModal.show,
     loadingViewId,
     optionMaps,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Daily Progress Reports" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Daily Progress Reports"
-      message="Checking permissions…"
-    >
-      <DprFilters
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load daily progress reports.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
         fields={fields}
         filterKeys={['project_code', 'status']}
         activeFilterCount={activeFilterCount}
@@ -158,7 +143,8 @@ const DprTab = ({ companyId }) => {
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
-        onCreate={onCreate}
+        onCreate={createModal.show}
+        createLabel="New DPR"
         createDisabled={!companyId}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
@@ -184,19 +170,18 @@ const DprTab = ({ companyId }) => {
       <DprModal
         show={createModal.open}
         onHide={createModal.hide}
-        companyId={companyId}
         onSaved={(newRecord) => {
           if (newRecord?.id) {
-            router.push(`/planning-forecasting/construction/daily-progress/${newRecord.id}`)
+            router.push(`/planning-forecasting/construction/daily-progress/${newRecord.id}`);
           } else {
-            load()
+            load();
           }
         }}
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default DprTab
+export default DprTab;

@@ -1,15 +1,16 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  AppButton,
+  ModelHistoryButton,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceScope,
+} from '@/core'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleFilters from '@/hooks/useModuleFilters'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useSkillTableConfig } from '../hooks/useSkillTableConfig'
 import { skillApi } from '../utils/resourceApi'
@@ -18,9 +19,8 @@ import SkillDetailsModal from './modals/SkillDetailsModal'
 
 const PAGE_SIZE = 10
 
-const SkillsTab = ({ companyId, can }) => {
-  const { can: moduleCan } = useModulePermissions('resource-skill')
-  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+const SkillsTab = () => {
+  const { companyId, can: activeCan } = useWorkspaceScope()
 
   const [detail, setDetail] = useState(null)
 
@@ -118,8 +118,6 @@ const SkillsTab = ({ companyId, can }) => {
     onHistory: recordActions.recordHistoryModal.show,
   })
 
-  if (!activeCan.view) return <AccessDeniedView />
-
   return (
     <>
       <div className="d-flex justify-content-end mb-2 gap-2">
@@ -183,7 +181,6 @@ const SkillsTab = ({ companyId, can }) => {
           editModal.hide()
           recordActions.setSelectedRecord(null)
         }}
-        companyId={companyId}
         record={recordActions.selectedRecord}
         onSuccess={() => fetchSkills(companyId, pageNo, pageSize, activeFilters)}
       />

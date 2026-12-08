@@ -1,25 +1,21 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { useModal } from '@/hooks/useModalView'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Alert } from 'react-bootstrap';
+import { SmartTableSection, useWorkspaceScope } from '@/core';
+import { useModal } from '@/hooks/useModalView';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { wipApi } from '../../../utils/wipApi';
+import useReliefTableConfig from './hooks/useReliefTableConfig';
+import CreateReliefModal from './modals/CreateReliefModal';
 
-// Sub-components, hooks & modals
-import ReliefFilters from './components/ReliefFilters'
-import useReliefTableConfig from './hooks/useReliefTableConfig'
-import CreateReliefModal from './modals/CreateReliefModal'
-import { wipApi } from '../../../utils/wipApi'
-
-const ReliefTab = ({ project, projectOptions, companyId }) => {
-  const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions('wip')
+const ReliefTab = ({ project }) => {
+  const router = useRouter();
+  const { companyId, can } = useWorkspaceScope();
 
   const {
     fields,
@@ -54,29 +50,28 @@ const ReliefTab = ({ project, projectOptions, companyId }) => {
       valueKey: 'id',
       labelKey: 'name',
     },
-  })
+  });
 
-  // Synchronize parent tab project filter selection
   useEffect(() => {
     if (project !== undefined) {
-      handleFilterChange('project_code', project)
+      handleFilterChange('project_code', project);
     }
-  }, [project, handleFilterChange])
+  }, [project, handleFilterChange]);
 
   const optionMaps = useMemo(() => {
-    const trigger_choice = {}
-    const status = {}
-      ; (options.trigger_choice || []).forEach((o) => {
-        trigger_choice[o.value] = o.label
-      })
-      ; (options.status || []).forEach((o) => {
-        status[o.value] = o.label
-      })
+    const trigger_choice = {};
+    const status = {};
+    (options.trigger_choice || []).forEach((o) => {
+      trigger_choice[o.value] = o.label;
+    });
+    (options.status || []).forEach((o) => {
+      status[o.value] = o.label;
+    });
     return {
       trigger_choice,
       status,
-    }
-  }, [options])
+    };
+  }, [options]);
 
   const {
     dataList: rows,
@@ -86,31 +81,32 @@ const ReliefTab = ({ project, projectOptions, companyId }) => {
     setApiError,
     fetchList: fetchReliefs,
   } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return wipApi.reliefs({
+    (compId, size, pageNum, activeFlts) =>
+      wipApi.reliefs({
         company_id: compId,
         page: pageNum,
         page_size: size,
         project_code: activeFlts.project_code || undefined,
         status: activeFlts.status || undefined,
-      })
-    },
+      }),
     {
-      companyId: companyId,
+      companyId,
       page: pageNo,
-      pageSize: pageSize,
+      pageSize,
       filters: {
         project_code: activeFilters.project_code || undefined,
         status: activeFilters.status || undefined,
       },
-      autoFetch: !permissionsLoading && !!companyId,
+      autoFetch: Boolean(companyId),
       passAsObject: false,
       errorMessage: 'Failed to load WIP relief documents.',
     }
-  )
+  );
 
-  const createModal = useModal()
-  const [loadingViewId, setLoadingViewId] = useState(null)
+  const createModal = useModal();
+  const [loadingViewId, setLoadingViewId] = useState(null);
+
+  const load = () => fetchReliefs(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'WIPReliefDocument',
@@ -120,21 +116,15 @@ const ReliefTab = ({ project, projectOptions, companyId }) => {
     historyApiFn: wipApi.getReliefHistory,
     modelHistoryApiFn: wipApi.getReliefModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.relief_no || `#${r.id}`,
-  })
-
-  const load = () => fetchReliefs(companyId, pageNo, pageSize, activeFilters)
-
-  const onCreate = () => {
-    createModal.show()
-  }
+  });
 
   const onViewDetails = useCallback((row) => {
-    setLoadingViewId(row.id)
-    router.push(`/planning-forecasting/construction/wip-relief/${row.id}?company_id=${companyId}`)
-  }, [router, companyId])
+    setLoadingViewId(row.id);
+    router.push(`/planning-forecasting/construction/wip-relief/${row.id}?company_id=${companyId}`);
+  }, [router, companyId]);
 
   const { columns, actions } = useReliefTableConfig({
     onView: onViewDetails,
@@ -142,22 +132,17 @@ const ReliefTab = ({ project, projectOptions, companyId }) => {
     onHistory: recordActions.recordHistoryModal.show,
     loadingViewId,
     optionMaps,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="WIP Relief Documents" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="WIP Relief Documents"
-      message="Checking permissions…"
-    >
-      <ReliefFilters
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load WIP relief documents.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
         fields={fields}
         filterKeys={['project_code', 'status']}
         activeFilterCount={activeFilterCount}
@@ -165,7 +150,8 @@ const ReliefTab = ({ project, projectOptions, companyId }) => {
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
-        onCreate={onCreate}
+        onCreate={createModal.show}
+        createLabel="New Relief Document"
         createDisabled={!companyId}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
@@ -191,21 +177,19 @@ const ReliefTab = ({ project, projectOptions, companyId }) => {
       <CreateReliefModal
         show={createModal.open}
         onHide={createModal.hide}
-        project={project}
-        projectOptions={projectOptions}
-        companyId={companyId}
+        project={activeFilters.project_code || project || ''}
         onSaved={(newRecordId) => {
           if (newRecordId) {
-            router.push(`/planning-forecasting/construction/wip-relief/${newRecordId}?company_id=${companyId}`)
+            router.push(`/planning-forecasting/construction/wip-relief/${newRecordId}?company_id=${companyId}`);
           } else {
-            load()
+            load();
           }
         }}
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default ReliefTab
+export default ReliefTab;

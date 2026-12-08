@@ -1,16 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
+import {
+  AppButton,
+  ModelHistoryButton,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceScope,
+} from '@/core'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleFilters from '@/hooks/useModuleFilters'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useTeamTableConfig } from '../hooks/useTeamTableConfig'
 import { teamApi } from '../utils/resourceApi'
@@ -22,9 +23,8 @@ import TeamModal from './modals/TeamModal'
 
 const PAGE_SIZE = 10
 
-const TeamsTab = ({ companyId, can }) => {
-  const { can: moduleCan } = useModulePermissions('resource-planning')
-  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+const TeamsTab = () => {
+  const { companyId, can: activeCan } = useWorkspaceScope()
 
   const [detail, setDetail] = useState(null)
 
@@ -170,8 +170,6 @@ const TeamsTab = ({ companyId, can }) => {
     }
   }
 
-  if (!activeCan.view) return <AccessDeniedView />
-
   return (
     <Row>
       <Col lg={12}>
@@ -255,7 +253,6 @@ const TeamsTab = ({ companyId, can }) => {
           editModal.hide()
           recordActions.setSelectedRecord(null)
         }}
-        companyId={companyId}
         record={recordActions.selectedRecord}
         onSuccess={() => fetchTeams(companyId, pageNo, pageSize, activeFilters)}
         employeeOptions={employeeOptions}

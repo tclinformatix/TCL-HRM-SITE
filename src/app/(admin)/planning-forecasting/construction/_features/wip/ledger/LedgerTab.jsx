@@ -1,24 +1,29 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, Col, Row, Spinner, Table } from 'react-bootstrap'
-import InfoAlert from '@/components/ui/InfoAlert'
-import KpiStrip from '@/components/planning/KpiStrip'
-import { fmtMoney } from '@/components/planning/planningFormat'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import useFetchList from '@/hooks/useFetchList'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import useLedgerTableConfig from './hooks/useLedgerTableConfig'
-import { showToast } from '@/utils/toast'
-import { formatAmount, formatMoney } from '@/utils/numberFormatter'
-import { wipApi } from '../../../utils/wipApi'
-import LedgerFilters from './components/LedgerFilters'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Card, Spinner, Table } from 'react-bootstrap';
+import { SmartTableSection, showToast, useWorkspaceScope } from '@/core';
+import InfoAlert from '@/components/ui/InfoAlert';
+import KpiStrip from '@/components/planning/KpiStrip';
+import { fmtMoney } from '@/components/planning/planningFormat';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import useFetchList from '@/hooks/useFetchList';
+import { formatAmount, formatMoney } from '@/utils/numberFormatter';
+import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { wipApi } from '../../../utils/wipApi';
+import useLedgerTableConfig from './hooks/useLedgerTableConfig';
 
-const LedgerTab = ({ project, companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('wip')
-  const { columns, actions } = useLedgerTableConfig()
+const LEDGER_COL_WIDTHS = {
+  project_code: 4,
+  status: 2,
+  direction: 2,
+  date_from: 2,
+  date_to: 2,
+};
+
+const LedgerTab = ({ project }) => {
+  const { companyId, can } = useWorkspaceScope();
+  const { columns, actions } = useLedgerTableConfig();
 
   const dropdownConfig = useMemo(() => ({
     company: {
@@ -57,7 +62,7 @@ const LedgerTab = ({ project, companyId }) => {
       queryParamKey: 'date_to',
       label: 'Date To',
     },
-  }), [companyId])
+  }), [companyId]);
 
   const {
     fields,
@@ -70,31 +75,29 @@ const LedgerTab = ({ project, companyId }) => {
     appliedFilters,
     handlePageChange,
     handlePageSizeChange,
-  } = useDependencyDropdowns(wipApi.wipReportUtils, dropdownConfig)
+  } = useDependencyDropdowns(wipApi.wipReportUtils, dropdownConfig);
 
-  // Synchronize parent tab project filter selection
   useEffect(() => {
     if (project !== undefined) {
-      handleFilterChange('project_code', project)
+      handleFilterChange('project_code', project);
     }
-  }, [project, handleFilterChange])
+  }, [project, handleFilterChange]);
 
-  // Fetch Balances and Analytics
-  const [balances, setBalances] = useState([])
-  const [analytics, setAnalytics] = useState(null)
-  const [balancesLoading, setBalancesLoading] = useState(false)
+  const [balances, setBalances] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
+  const [balancesLoading, setBalancesLoading] = useState(false);
 
-  const activeProjectCode = activeFilters.project_code
+  const activeProjectCode = activeFilters.project_code;
 
   const loadBalancesAndAnalytics = useCallback(async () => {
     if (!companyId) {
-      setBalances([])
-      setAnalytics(null)
-      return
+      setBalances([]);
+      setAnalytics(null);
+      return;
     }
-    setBalancesLoading(true)
+    setBalancesLoading(true);
     try {
-      const projCode = activeProjectCode || undefined
+      const projCode = activeProjectCode || undefined;
       const [b, a] = await Promise.all([
         wipApi.balances({
           company_id: companyId,
@@ -104,29 +107,28 @@ const LedgerTab = ({ project, companyId }) => {
           company_id: companyId,
           project_code: projCode,
         }).catch(() => null),
-      ])
-      setBalances(b?.results || b || [])
-      setAnalytics((a?.data || a)?.summary ? (a?.data || a) : a)
+      ]);
+      setBalances(b?.results || b || []);
+      setAnalytics((a?.data || a)?.summary ? (a?.data || a) : a);
     } catch (err) {
-      showToast(err.message || 'Failed to load WIP balances.', 'danger')
+      showToast(err.message || 'Failed to load WIP balances.', 'danger');
     } finally {
-      setBalancesLoading(false)
+      setBalancesLoading(false);
     }
-  }, [companyId, activeProjectCode])
+  }, [companyId, activeProjectCode]);
 
   useEffect(() => {
-    loadBalancesAndAnalytics()
-  }, [loadBalancesAndAnalytics])
+    loadBalancesAndAnalytics();
+  }, [loadBalancesAndAnalytics]);
 
-  // Fetch Ledger entries
   const {
     dataList: ledger,
     pagination,
     loading: ledgerLoading,
     apiError,
   } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return wipApi.ledger({
+    (compId, size, pageNum, activeFlts) =>
+      wipApi.ledger({
         company_id: compId,
         page: pageNum,
         page_size: size,
@@ -135,12 +137,11 @@ const LedgerTab = ({ project, companyId }) => {
         direction: activeFlts.direction || undefined,
         date_from: activeFlts.date_from || undefined,
         date_to: activeFlts.date_to || undefined,
-      })
-    },
+      }),
     {
-      companyId: companyId,
+      companyId,
       page: pageNo,
-      pageSize: pageSize,
+      pageSize,
       filters: {
         project_code: activeFilters.project_code || undefined,
         status: activeFilters.status || undefined,
@@ -148,45 +149,35 @@ const LedgerTab = ({ project, companyId }) => {
         date_from: activeFilters.date_from || undefined,
         date_to: activeFilters.date_to || undefined,
       },
-      autoFetch: !permissionsLoading && !!companyId,
+      autoFetch: Boolean(companyId),
       passAsObject: false,
       errorMessage: 'Failed to load WIP ledger entries.',
     }
-  )
+  );
 
-  const summary = analytics?.summary || {}
-
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-5 text-muted">
-        <Spinner animation="border" size="sm" className="me-2" />
-        <span>Verifying permissions...</span>
-      </div>
-    )
-  }
-
-  if (!can.view) {
-    return <AccessDeniedView tabName="WIP Ledger" />
-  }
+  const summary = analytics?.summary || {};
 
   if (!companyId) {
     return (
       <InfoAlert variant="info" className="mb-0">
         Select a company first to view WIP ledger and balances.
       </InfoAlert>
-    )
+    );
   }
 
-  const showLoading = ledgerLoading || balancesLoading
+  const showLoading = ledgerLoading || balancesLoading;
 
   return (
     <>
-      <LedgerFilters
+      <ConstructionFilterBar
         fields={fields}
+        filterKeys={['project_code', 'status', 'direction', 'date_from', 'date_to']}
+        colWidths={LEDGER_COL_WIDTHS}
         activeFilterCount={activeFilterCount}
         appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
+        className="mb-3"
       />
 
       {apiError && (
@@ -299,7 +290,7 @@ const LedgerTab = ({ project, companyId }) => {
         </>
       )}
     </>
-  )
-}
+  );
+};
 
-export default LedgerTab
+export default LedgerTab;
