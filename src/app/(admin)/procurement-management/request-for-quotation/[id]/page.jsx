@@ -1,21 +1,20 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   CrudDetailsPage,
+  CrudDocumentLinesSection,
   FEATURE_KEYS,
-  IconifyIcon,
+  ModelHistoryButton,
   PERMISSIONS,
-  guideAnchor,
+  RecordHistoryModal,
+  handleFormError,
+  roundMoney,
   showToast,
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import TableView from '@/components/table/TableView';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { RFQ_CONFIG } from '../config/module.config';
 import { RFQ_DETAIL_CONFIG, buildRfqSections } from '../config/detail.config';
 import { rfqApi } from '../utils/rfqApi';
@@ -120,14 +119,14 @@ export default function RfqDetailsPage() {
           setLineSubmitting(true);
           try {
             await rfqApi.updateLineItem(lineId, {
-              quantity: Number(editLineQty).toFixed(3),
+              quantity: roundMoney(editLineQty, 3).toFixed(3),
               description: editLineDesc || '',
             });
             showToast('Line item updated successfully.', 'success');
             setEditingLineId(null);
             await reload();
           } catch (err) {
-            showToast(err.message || 'Failed to update line item.', 'danger');
+            handleFormError(err, null, 'Failed to update line item.');
           } finally {
             setLineSubmitting(false);
           }
@@ -219,36 +218,27 @@ function RfqLineItemsCard({
   });
 
   return (
-    <Row className="gy-3 mb-3" {...guideAnchor('request-for-quotation/detail.lines')}>
-      <Col xs={12}>
-        <Card className="border shadow-none">
-          <CardBody className="p-3">
-            <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-              <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
-                <IconifyIcon
-                  icon="solar:list-arrow-down-broken"
-                  className="text-primary fs-20"
-                />
-                Line Items ({items.length})
-              </h5>
-              <ModelHistoryButton
-                show={can.auditViewModel}
-                size="sm"
-                className="d-inline-flex align-items-center text-nowrap"
-                onClick={onOpenModelHistory}
-              />
-            </div>
-            <TableView
-              data={items}
-              columns={columns}
-              actions={tableActions}
-              showSerial={false}
-              bordered
-              emptyText="No line items found for this RFQ."
-            />
-          </CardBody>
-        </Card>
-      </Col>
-    </Row>
+    <CrudDocumentLinesSection
+      mode="modal"
+      title="Line Items"
+      titleIcon="solar:list-arrow-down-broken"
+      lines={items}
+      columns={columns}
+      actions={tableActions}
+      showSerial={false}
+      canAdd={false}
+      canEdit={false}
+      canDelete={false}
+      emptyText="No line items found for this RFQ."
+      guideId="request-for-quotation/detail.lines"
+      headerActions={
+        <ModelHistoryButton
+          show={can.auditViewModel}
+          size="sm"
+          className="d-inline-flex align-items-center text-nowrap"
+          onClick={onOpenModelHistory}
+        />
+      }
+    />
   );
 }

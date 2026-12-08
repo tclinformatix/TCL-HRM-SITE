@@ -8,13 +8,13 @@ import {
   CrudDetailsPage,
   FEATURE_KEYS,
   PERMISSIONS,
+  downloadBlob,
+  openPdfPreview,
   showToast,
   useFeaturePermissions,
   useModal,
 } from '@/core';
 import StatusHistoryModal from '@/components/modals/StatusHistoryModal';
-import { saveBlob } from '@/utils/downloadBlob';
-import openPdfPreview from '@/utils/openPdfPreview';
 import { CreateRfqModal } from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal';
 import { PURCHASE_ORDER_CONFIG } from '../config/module.config';
 import {
@@ -88,7 +88,7 @@ export default function PurchaseOrderDetailPage() {
       excel_export: async ({ record }) => {
         try {
           const blob = await purchaseOrderApi.exportExcel(record?.id || id);
-          saveBlob(
+          downloadBlob(
             blob,
             `Purchase-Order-${record?.po_no || record?.id || id}.xlsx`
           );
@@ -203,7 +203,7 @@ export default function PurchaseOrderDetailPage() {
 
             {(items.length > 0 || hasAdjustments) && (
               <div className="mb-3">
-                <PurchaseOrderFinancialSummary record={record} />
+                <PurchaseOrderFinancialSummary record={record} items={items} />
               </div>
             )}
           </>

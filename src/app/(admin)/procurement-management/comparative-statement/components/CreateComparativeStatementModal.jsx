@@ -7,9 +7,12 @@ import { useQuery } from '@tanstack/react-query';
 import {
   CrudModal,
   IconifyIcon,
+  RHFCompanyField,
   RHFDropdown,
   RHFTextarea,
+  handleFormError,
   showToast,
+  useCompanySolver,
   zodResolver,
 } from '@/core';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
@@ -28,19 +31,20 @@ export function CreateComparativeStatementModal({
   onHide = () => {},
   company,
   companyId: propCompanyId = '',
+  companies: propCompanies,
   onSubmit,
   onSuccess = () => {},
   form: externalForm,
   submitting: propSubmitting = false,
   guideId,
 }) {
-  const companyId = propCompanyId || company || '';
+  const fixedCompanyId = propCompanyId || company || '';
   const [localSubmitting, setLocalSubmitting] = useState(false);
   const submitting = Boolean(propSubmitting || localSubmitting);
 
   const internalForm = useForm({
     resolver: zodResolver(CREATE_CS_SCHEMA),
-    defaultValues: CREATE_CS_DEFAULTS,
+    defaultValues: { ...CREATE_CS_DEFAULTS, company: fixedCompanyId },
   });
   const form = externalForm || internalForm;
   const {
@@ -50,6 +54,22 @@ export function CreateComparativeStatementModal({
     formState: { errors },
   } = form;
 
+  const {
+    companies,
+    loading: companiesLoading,
+    companyId: solvedCompanyId,
+  } = useCompanySolver({
+    utilsApi: () => comparativeStatementApi.getUtils({ static: 'true' }),
+    companies: propCompanies,
+    companyId: fixedCompanyId,
+    setValue,
+    name: 'company',
+    autoSelectSingle: true,
+    enabled: show,
+  });
+
+  const watchedCompany = watch('company') || '';
+  const companyId = watchedCompany || fixedCompanyId || solvedCompanyId || '';
   const rfqId = watch('rfq_id') || '';
   const selectedQuotationIds = (watch('compared_quotation_ids') || []).map(
     String
@@ -57,7 +77,11 @@ export function CreateComparativeStatementModal({
 
   useEffect(() => {
     if (!show) return;
-    reset({ ...CREATE_CS_DEFAULTS });
+    reset({
+      ...CREATE_CS_DEFAULTS,
+      company: fixedCompanyId || form.getValues('company') || '',
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, reset]);
 
   const { data: supplierQuotations = [], isFetching: loadingQuotations } =
@@ -116,7 +140,7 @@ export function CreateComparativeStatementModal({
       }
       const payload = toCreateCsPayload(values);
       if (typeof onSubmit === 'function') {
-        return onSubmit(payload, form);
+        return onSubmit({ ...payload, __companyId: companyId }, form);
       }
 
       setLocalSubmitting(true);
@@ -130,10 +154,7 @@ export function CreateComparativeStatementModal({
         onHide();
         return res;
       } catch (err) {
-        showToast(
-          err.message || 'Failed to create Comparative Statement.',
-          'danger'
-        );
+        handleFormError(err, form, 'Failed to create Comparative Statement.');
         throw err;
       } finally {
         setLocalSubmitting(false);
@@ -161,6 +182,23 @@ export function CreateComparativeStatementModal({
       guideId={guideId}
     >
       <Row className="g-3">
+        {!fixedCompanyId && (
+          <Col md={12}>
+            <RHFCompanyField
+              name="company"
+              label="Company"
+              companies={companies}
+              loading={companiesLoading}
+              required
+              disabled={submitting}
+              onCompanyChange={() => {
+                setValue('rfq_id', '');
+                setValue('compared_quotation_ids', []);
+              }}
+            />
+          </Col>
+        )}
+
         <Col md={12}>
           <RHFDropdown
             name="rfq_id"
@@ -170,7 +208,7 @@ export function CreateComparativeStatementModal({
             label="Select RFQ"
             placeholder="Select Request For Quotation (RFQ)..."
             required
-            disabled={submitting}
+            disabled={submitting || !companyId}
             onValueChange={() =>
               setValue('compared_quotation_ids', [], { shouldValidate: true })
             }

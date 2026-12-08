@@ -1,24 +1,25 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   AppButton,
   CrudDetailsPage,
+  CrudDocumentLinesSection,
   FEATURE_KEYS,
-  IconifyIcon,
+  ModelHistoryButton,
   PERMISSIONS,
-  guideAnchor,
+  RecordHistoryModal,
+  formatAmount,
+  handleFormError,
+  roundMoney,
   showToast,
+  subMoney,
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import TableView from '@/components/table/TableView';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { SUPPLIER_QUOTATION_CONFIG } from '../config/module.config';
 import { SUPPLIER_QUOTATION_DETAIL_CONFIG } from '../config/detail.config';
 import { supplierQuotationApi } from '../utils/supplierQuotationApi';
@@ -202,6 +203,8 @@ function SupplierQuotationLinesSection({
   queryClient,
 }) {
   const sqId = record?.id;
+  const effectiveCompanyId =
+    companyId || record?.company_id || record?.company || '';
   const rfqId =
     typeof record?.rfq === 'object'
       ? record?.rfq?.id || record?.rfq?.value
@@ -216,20 +219,20 @@ function SupplierQuotationLinesSection({
     queryKey: [
       'supplier-quotation',
       'available-rfq-lines',
-      companyId,
+      effectiveCompanyId,
       rfqId,
       sqId,
     ],
     queryFn: async () => {
       const res = await supplierQuotationApi.getLineItemUtils({
-        company_id: companyId,
+        company_id: effectiveCompanyId,
         rfq_id: rfqId,
         supplier_quotation_id: sqId,
         rfq_lines: 'true',
       });
       return Array.isArray(res) ? res : res?.rfq_lines || [];
     },
-    enabled: Boolean(sqId && rfqId && companyId && isEditableStatus),
+    enabled: Boolean(sqId && rfqId && effectiveCompanyId && isEditableStatus),
     staleTime: 30 * 1000,
   });
 
@@ -259,23 +262,23 @@ function SupplierQuotationLinesSection({
     setLineSubmitting(true);
     try {
       await supplierQuotationApi.updateLineItem(lineId, {
-        unit_price: Number(editLineUnitPrice).toFixed(3),
+        unit_price: roundMoney(editLineUnitPrice, 3).toFixed(3),
         notes: editLineNotes.trim() || '',
-        discount_amount: Number(editLineDiscountAmount).toFixed(3),
-        value_added_tax_percentage: Number(editLineVatPercentage).toFixed(3),
-        advance_income_tax_percentage: Number(editLineAitPercentage).toFixed(3),
+        discount_amount: roundMoney(editLineDiscountAmount, 3).toFixed(3),
+        value_added_tax_percentage: roundMoney(editLineVatPercentage, 3).toFixed(3),
+        advance_income_tax_percentage: roundMoney(editLineAitPercentage, 3).toFixed(3),
       });
       showToast('Line item updated successfully.', 'success');
       setEditingLineId(null);
       await reload();
     } catch (err) {
-      showToast(err.message || 'Failed to update line item.', 'danger');
+      handleFormError(err, null, 'Failed to update line item.');
     } finally {
       setLineSubmitting(false);
     }
   };
 
-  const handleCreateLineItem = async (payload) => {
+  const handleCreateLineItem = async (payload, formArg) => {
     setLineSubmitting(true);
     try {
       await supplierQuotationApi.createLineItem({
@@ -288,14 +291,14 @@ function SupplierQuotationLinesSection({
         queryKey: [
           'supplier-quotation',
           'available-rfq-lines',
-          companyId,
+          effectiveCompanyId,
           rfqId,
           sqId,
         ],
       });
       await reload();
     } catch (err) {
-      showToast(err.message || 'Failed to add line item.', 'danger');
+      handleFormError(err, formArg, 'Failed to add line item.');
     } finally {
       setLineSubmitting(false);
     }
@@ -313,14 +316,14 @@ function SupplierQuotationLinesSection({
         queryKey: [
           'supplier-quotation',
           'available-rfq-lines',
-          companyId,
+          effectiveCompanyId,
           rfqId,
           sqId,
         ],
       });
       await reload();
     } catch (err) {
-      showToast(err.message || 'Failed to delete line item.', 'danger');
+      handleFormError(err, null, 'Failed to delete line item.');
     } finally {
       setLineSubmitting(false);
     }
@@ -352,138 +355,125 @@ function SupplierQuotationLinesSection({
       lineItemHistoryModal,
     });
 
+  const subtotalVal = roundMoney(record?.subtotal || 0, 2);
+  const discountVal = roundMoney(record?.discount_amount || 0, 2);
+  const vatVal = roundMoney(record?.value_added_tax_amount || 0, 2);
+  const aitVal = roundMoney(record?.advance_income_tax_amount || 0, 2);
+  const grandTotalVal = roundMoney(record?.grand_total || 0, 2);
+
   return (
     <>
-      <Row
-        className="gy-3 mb-3"
-        {...guideAnchor('supplier-quotation/detail.lines')}
-      >
-        <Col xs={12}>
-          <Card className="border shadow-none">
-            <CardBody className="p-3">
-              <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-                <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
-                  <IconifyIcon
-                    icon="solar:list-arrow-down-broken"
-                    className="text-primary fs-20"
-                  />
-                  Line Items ({items.length})
-                </h5>
-                <div className="d-flex gap-2">
-                  {lineItemCan.create && isEditableStatus && (
-                    <AppButton
-                      variant="primary"
-                      size="sm"
-                      icon="solar:plus-circle-broken"
-                      onClick={addLineItemModal.show}
-                    >
-                      Add Line Item
-                    </AppButton>
-                  )}
-                  <ModelHistoryButton
-                    show={lineItemCan.auditViewModel}
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={lineItemModelHistoryModal.show}
-                  />
-                </div>
-              </div>
-              <TableView
-                data={items}
-                columns={columns}
-                actions={tableActions}
-                showSerial={false}
-                bordered
-                emptyText="No line items found for this supplier quotation."
-                footerCells={
-                  items.length > 0
-                    ? [
-                        {
-                          content: (
-                            <span className="fw-bold text-dark">Total</span>
-                          ),
-                          colSpan: 5,
-                          align: 'end',
-                          className: 'pe-3',
-                        },
-                        {
-                          content: (
-                            <span className="fw-bold text-dark font-monospace">
-                              {Number(record.subtotal || 0).toLocaleString(
-                                'en-US',
-                                {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                }
-                              )}
-                            </span>
-                          ),
-                          align: 'end',
-                        },
-                        { content: '', align: 'end' },
-                        {
-                          content: (
-                            <span className="fw-semibold text-muted font-monospace">
-                              {Number(
-                                record.value_added_tax_amount || 0
-                              ).toLocaleString('en-US', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
-                            </span>
-                          ),
-                          align: 'end',
-                        },
-                        { content: '', align: 'end' },
-                        {
-                          content: (
-                            <span className="fw-semibold text-muted font-monospace">
-                              {Number(
-                                record.advance_income_tax_amount || 0
-                              ).toLocaleString('en-US', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
-                            </span>
-                          ),
-                          align: 'end',
-                        },
-                        {
-                          content: (
-                            <span className="fw-semibold text-muted font-monospace">
-                              {Number(
-                                record.discount_amount || 0
-                              ).toLocaleString('en-US', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
-                            </span>
-                          ),
-                          align: 'end',
-                        },
-                        {
-                          content: (
-                            <span className="fw-bold text-primary font-monospace">
-                              {Number(record.grand_total || 0).toLocaleString(
-                                'en-US',
-                                {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                }
-                              )}
-                            </span>
-                          ),
-                          align: 'end',
-                        },
-                        { content: '', colSpan: 2 },
-                      ]
-                    : null
-                }
-              />
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
+      <CrudDocumentLinesSection
+        mode="modal"
+        title="Line Items"
+        titleIcon="solar:list-arrow-down-broken"
+        lines={items}
+        columns={columns}
+        actions={tableActions}
+        showSerial={false}
+        canAdd={false}
+        canEdit={false}
+        canDelete={false}
+        emptyText="No line items found for this supplier quotation."
+        guideId="supplier-quotation/detail.lines"
+        headerActions={
+          <div className="d-flex gap-2">
+            {lineItemCan.create && isEditableStatus && (
+              <AppButton
+                variant="primary"
+                size="sm"
+                icon="solar:plus-circle-broken"
+                onClick={addLineItemModal.show}
+              >
+                Add Line Item
+              </AppButton>
+            )}
+            <ModelHistoryButton
+              show={lineItemCan.auditViewModel}
+              size="sm"
+              className="d-inline-flex align-items-center text-nowrap"
+              onClick={lineItemModelHistoryModal.show}
+            />
+          </div>
+        }
+        footerCells={
+          items.length > 0
+            ? [
+                {
+                  content: <span className="fw-bold text-dark">Total</span>,
+                  colSpan: 5,
+                  align: 'end',
+                  className: 'pe-3',
+                },
+                {
+                  content: (
+                    <span className="fw-bold text-dark font-monospace">
+                      {formatAmount(subtotalVal)}
+                    </span>
+                  ),
+                  align: 'end',
+                },
+                { content: '', align: 'end' },
+                {
+                  content: (
+                    <span className="fw-semibold text-muted font-monospace">
+                      {formatAmount(vatVal)}
+                    </span>
+                  ),
+                  align: 'end',
+                },
+                { content: '', align: 'end' },
+                {
+                  content: (
+                    <span className="fw-semibold text-muted font-monospace">
+                      {formatAmount(aitVal)}
+                    </span>
+                  ),
+                  align: 'end',
+                },
+                {
+                  content: (
+                    <span className="fw-semibold text-muted font-monospace">
+                      {formatAmount(discountVal)}
+                    </span>
+                  ),
+                  align: 'end',
+                },
+                {
+                  content: (
+                    <span className="fw-bold text-primary font-monospace">
+                      {formatAmount(grandTotalVal)}
+                    </span>
+                  ),
+                  align: 'end',
+                },
+                { content: '', colSpan: 2 },
+              ]
+            : null
+        }
+        totals={
+          items.length > 0
+            ? {
+                subtotal: subtotalVal,
+                discountTotal: discountVal,
+                netTotal: subMoney(subtotalVal, discountVal, 2),
+                taxTotal: vatVal,
+                aitTotal: aitVal,
+                grandTotal: grandTotalVal,
+              }
+            : null
+        }
+        totalsProps={{
+          decimals: 2,
+          deductAit: true,
+          subtotalLabel: 'Subtotal',
+          discountLabel: 'Discount',
+          netLabel: 'Net Subtotal',
+          taxLabel: 'VAT',
+          aitLabel: 'AIT (Withheld)',
+          totalLabel: 'Quotation Grand Total',
+        }}
+      />
 
       <ActionConfirmModal
         show={deleteLineItemModal.open}

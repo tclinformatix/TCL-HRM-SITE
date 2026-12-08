@@ -156,6 +156,12 @@ export const VERIFIED_MODULES = [
   { path: 'accounting/voucher-details', arch: 'D' },
   { path: 'accounting/payment-management', arch: 'D' },
   { path: 'accounting/receipt-management', arch: 'D' },
+
+  // Phase 5.4 — Arch D (Wave 4): Procurement Sourcing & Purchase Order
+  { path: 'procurement-management/request-for-quotation', arch: 'D' },
+  { path: 'procurement-management/supplier-quotation', arch: 'D' },
+  { path: 'procurement-management/comparative-statement', arch: 'D' },
+  { path: 'procurement-management/purchase-order', arch: 'D' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {

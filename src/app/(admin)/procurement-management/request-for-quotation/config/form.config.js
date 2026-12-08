@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { todayDhaka } from '@/utils/dhakaDate';
+import { todayDhaka } from '@/core';
 
 export const CREATE_RFQ_SCHEMA = z
   .object({
+    company: z.string().optional().default(''),
     creation_mode: z
       .enum(['requisition', 'po', ''])
       .refine((v) => v === 'requisition' || v === 'po', 'RFQ Creation Mode is required.'),
@@ -77,6 +78,7 @@ export const CREATE_RFQ_SCHEMA = z
   });
 
 export const CREATE_RFQ_DEFAULTS = {
+  company: '',
   creation_mode: '',
   raised_for_po_id: '',
   po_id: '',

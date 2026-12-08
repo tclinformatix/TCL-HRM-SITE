@@ -2,7 +2,14 @@
 
 import { Fragment, useCallback, useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { IconifyIcon, UniversalSearchableDropdown } from '@/core'
+import {
+  IconifyIcon,
+  UniversalSearchableDropdown,
+  addMoney,
+  mulMoney,
+  percentOf,
+  roundMoney,
+} from '@/core'
 
 export default function ComparisonGridTable({
   record,
@@ -41,22 +48,28 @@ export default function ComparisonGridTable({
     let disc = 0
 
     if (typeof priceInfo === 'object') {
-      unit = Number(priceInfo.unit_price || priceInfo.rate || priceInfo.price || 0)
-      vatPct = Number(priceInfo.vat_pct || priceInfo.vat_percentage || 0)
-      aitPct = Number(priceInfo.ait_pct || priceInfo.ait_percentage || 0)
-      disc = Number(priceInfo.discount || priceInfo.discount_amount || 0)
-      total = Number(priceInfo.line_total || priceInfo.total_price || priceInfo.total || 0)
+      unit = roundMoney(priceInfo.unit_price || priceInfo.rate || priceInfo.price || 0, 3)
+      vatPct = roundMoney(priceInfo.vat_pct || priceInfo.vat_percentage || 0, 3)
+      aitPct = roundMoney(priceInfo.ait_pct || priceInfo.ait_percentage || 0, 3)
+      disc = roundMoney(priceInfo.discount || priceInfo.discount_amount || 0, 3)
+      total = roundMoney(priceInfo.line_total || priceInfo.total_price || priceInfo.total || 0, 3)
     } else {
-      unit = Number(priceInfo)
-      total = unit * Number(row.quantity || 0)
+      unit = roundMoney(priceInfo, 3)
+      total = mulMoney(unit, row.quantity || 0, 3)
     }
 
-    const qty = Number(row.quantity || 0)
-    const subtotal = unit * qty
+    const qty = roundMoney(row.quantity || 0, 3)
+    const subtotal = mulMoney(unit, qty, 3)
 
-    // Calculate VAT/AIT amount
-    const vatAmount = priceInfo.vat_amount !== undefined ? Number(priceInfo.vat_amount) : (subtotal * vatPct) / 100
-    const aitAmount = priceInfo.ait_amount !== undefined ? Number(priceInfo.ait_amount) : (subtotal * aitPct) / 100
+    // Exact fixed-point VAT/AIT calculation
+    const vatAmount =
+      priceInfo.vat_amount !== undefined
+        ? roundMoney(priceInfo.vat_amount, 3)
+        : percentOf(subtotal, vatPct, 3)
+    const aitAmount =
+      priceInfo.ait_amount !== undefined
+        ? roundMoney(priceInfo.ait_amount, 3)
+        : percentOf(subtotal, aitPct, 3)
 
     return {
       unit,
@@ -83,7 +96,7 @@ export default function ComparisonGridTable({
   const suppliers = record.compared_quotations_info || []
   const gridItems = record.comparison_grid || []
 
-  // Compute supplier totals
+  // Compute supplier totals with exact fixed-point arithmetic
   const supplierTotals = useMemo(() => {
     return suppliers.map((q) => {
       let subtotalSum = 0
@@ -95,11 +108,11 @@ export default function ComparisonGridTable({
       gridItems.forEach((row) => {
         const details = getSupplierPriceDetails(row, q.supplier_id)
         if (details) {
-          subtotalSum += details.subtotal
-          vatSum += details.vatAmount
-          aitSum += details.aitAmount
-          discountSum += details.disc
-          totalSum += details.total
+          subtotalSum = addMoney(subtotalSum, details.subtotal, 3)
+          vatSum = addMoney(vatSum, details.vatAmount, 3)
+          aitSum = addMoney(aitSum, details.aitAmount, 3)
+          discountSum = addMoney(discountSum, details.disc, 3)
+          totalSum = addMoney(totalSum, details.total, 3)
         }
       })
 

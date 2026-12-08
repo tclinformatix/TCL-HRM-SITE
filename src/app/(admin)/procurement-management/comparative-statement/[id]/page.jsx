@@ -10,15 +10,19 @@ import {
   AppModal,
   CrudDetailsPage,
   CrudModal,
+  DocumentTotalsCard,
   IconifyIcon,
   RHFDropdown,
   RHFTextarea,
+  formatAmount,
   guideAnchor,
+  handleFormError,
+  openPdfPreview,
   showToast,
+  sumMoney,
   useModal,
   zodResolver,
 } from '@/core';
-import openPdfPreview from '@/utils/openPdfPreview';
 import { COMPARATIVE_STATEMENT_CONFIG } from '../config/module.config';
 import {
   COMPARATIVE_STATEMENT_DETAIL_CONFIG,
@@ -141,10 +145,7 @@ export default function ComparativeStatementDetailsPage() {
             invalidateList();
             return res;
           } catch (err) {
-            showToast(
-              err?.message || 'Failed to re-draft Comparative Statement.',
-              'danger'
-            );
+            handleFormError(err, null, 'Failed to re-draft Comparative Statement.');
             throw err;
           }
         },
@@ -259,15 +260,30 @@ export default function ComparativeStatementDetailsPage() {
                                   bg="success-subtle"
                                   className="text-success font-monospace fs-12 px-3 py-1.5 border border-success-subtle rounded-pill fw-bold"
                                 >
-                                  {Number(
-                                    summary.awarded_grand_total
-                                  ).toLocaleString('en-US', {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })}
+                                  {formatAmount(summary.awarded_grand_total)}
                                 </Badge>
                               </div>
                             ))}
+                          </div>
+                          <div className="mt-3">
+                            <DocumentTotalsCard
+                              compact
+                              decimals={2}
+                              subtotalLabel="Awarded Suppliers Total"
+                              totalLabel="Total Awarded Value"
+                              totals={{
+                                subtotal: sumMoney(
+                                  record.supplier_summary,
+                                  2,
+                                  (s) => s?.awarded_grand_total ?? 0
+                                ),
+                                grandTotal: sumMoney(
+                                  record.supplier_summary,
+                                  2,
+                                  (s) => s?.awarded_grand_total ?? 0
+                                ),
+                              }}
+                            />
                           </div>
                         </div>
                       )}
@@ -338,14 +354,8 @@ export default function ComparativeStatementDetailsPage() {
                                   >
                                     {q.supplier_name}
                                   </span>
-                                  <h3 className="fw-bold text-dark mb-1 fs-22">
-                                    {Number(q.grand_total).toLocaleString(
-                                      'en-US',
-                                      {
-                                        minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2,
-                                      }
-                                    )}
+                                  <h3 className="fw-bold text-dark mb-1 fs-22 font-monospace">
+                                    {formatAmount(q.grand_total)}
                                   </h3>
                                 </div>
                                 <div
@@ -451,10 +461,7 @@ export default function ComparativeStatementDetailsPage() {
                   invalidateList();
                   await reload();
                 } catch (err) {
-                  showToast(
-                    err?.message || 'Failed to award all lines.',
-                    'danger'
-                  );
+                  handleFormError(err, awardAllForm, 'Failed to award all lines.');
                 } finally {
                   setSubmitting(false);
                 }
@@ -516,10 +523,7 @@ export default function ComparativeStatementDetailsPage() {
                   invalidateList();
                   await reload();
                 } catch (err) {
-                  showToast(
-                    err?.message || 'Failed to award line item.',
-                    'danger'
-                  );
+                  handleFormError(err, awardLineForm, 'Failed to award line item.');
                 } finally {
                   setSubmitting(false);
                 }

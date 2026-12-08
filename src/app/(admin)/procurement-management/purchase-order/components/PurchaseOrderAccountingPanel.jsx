@@ -1,16 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import Link from 'next/link'
 import { Card, CardBody, CardHeader, Table, Badge, Row, Col, Spinner, Alert } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon, VoucherLink, formatAmount } from '@/core'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
-import { formatAmount } from '@/utils/numberFormatter'
 
 const fmt = (v) => formatAmount(Number(v || 0))
-
-const voucherHref = (id, companyId) =>
-  `/accounting/voucher-details/${id}/?comp=${companyId || ''}`
 
 /**
  * PO Accounting panel — the full procurement→accounting trail for a PO: each GRN and
@@ -37,22 +32,6 @@ const PurchaseOrderAccountingPanel = ({ poId, companyId }) => {
   }, [poId])
 
   useEffect(() => { load() }, [load])
-
-  const VoucherLink = ({ id, label, status }) =>
-    id ? (
-      <span className="d-inline-flex align-items-center gap-1">
-        <Link href={voucherHref(id, companyId)} className="text-primary fw-semibold font-monospace fs-13" target="_blank" rel="noopener noreferrer">
-          {label || 'View'}
-        </Link>
-        {status && (
-          <Badge bg={status === 'POSTED' ? 'success' : 'secondary'} className="fs-11">
-            {status === 'DRAFT' ? 'Draft' : status}
-          </Badge>
-        )}
-      </span>
-    ) : (
-      <span className="text-muted small">—</span>
-    )
 
   return (
     <Card className="border">
@@ -103,7 +82,14 @@ const PurchaseOrderAccountingPanel = ({ poId, companyId }) => {
                         <td className="font-monospace small">{g.grn_no}</td>
                         <td><Badge bg="light" text="dark">{g.status}</Badge></td>
                         <td className="text-end">{fmt(g.grn_value_base)}</td>
-                        <td><VoucherLink id={g.journal_entry_id} label={g.journal_doc_no || 'Draft voucher'} status={g.journal_status} /></td>
+                        <td>
+                          <VoucherLink
+                            entryId={g.journal_entry_id}
+                            docNo={g.journal_doc_no || 'Draft voucher'}
+                            status={g.journal_status}
+                            companyId={companyId}
+                          />
+                        </td>
                       </tr>
                     ))}
                     {(data?.grns || []).length === 0 && (
@@ -133,7 +119,14 @@ const PurchaseOrderAccountingPanel = ({ poId, companyId }) => {
                         <td><Badge bg="light" text="dark">{b.payment_status}</Badge></td>
                         <td className="text-end">{fmt(b.total_payable_base)}</td>
                         <td className="text-end">{fmt(b.settled_amount)}</td>
-                        <td><VoucherLink id={b.journal_entry_id} label={b.journal_doc_no} status="POSTED" /></td>
+                        <td>
+                          <VoucherLink
+                            entryId={b.journal_entry_id}
+                            docNo={b.journal_doc_no}
+                            status="POSTED"
+                            companyId={companyId}
+                          />
+                        </td>
                       </tr>
                     ))}
                     {(data?.vendor_bills || []).length === 0 && (

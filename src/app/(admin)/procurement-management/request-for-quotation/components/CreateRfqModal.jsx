@@ -8,15 +8,19 @@ import {
   CrudModal,
   IconifyIcon,
   RHFCheckbox,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
   RHFTextInput,
   RHFTextarea,
+  UniversalSearchableDropdown,
+  handleFormError,
+  readEventValue,
   showToast,
+  todayDhaka,
+  useCompanySolver,
   zodResolver,
 } from '@/core';
-import { todayDhaka } from '@/utils/dhakaDate';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { fetchAllRfqSuppliers, rfqApi } from '../utils/rfqApi';
 import {
@@ -39,6 +43,7 @@ export function CreateRfqModal({
   onHide = () => {},
   company,
   companyId: propCompanyId = '',
+  companies: propCompanies,
   onSubmit,
   onSuccess = () => {},
   prefilledRequisitionId = null,
@@ -47,18 +52,34 @@ export function CreateRfqModal({
   submitting: propSubmitting = false,
   guideId,
 }) {
-  const companyId = company || propCompanyId || '';
+  const fixedCompanyId = company || propCompanyId || '';
   const [localSubmitting, setLocalSubmitting] = useState(false);
   const submitting = Boolean(propSubmitting || localSubmitting);
   const [onlyCapable, setOnlyCapable] = useState(false);
 
   const internalForm = useForm({
     resolver: zodResolver(CREATE_RFQ_SCHEMA),
-    defaultValues: CREATE_RFQ_DEFAULTS,
+    defaultValues: { ...CREATE_RFQ_DEFAULTS, company: fixedCompanyId },
   });
   const form = externalForm || internalForm;
   const { reset, watch, setValue, formState: { errors } } = form;
 
+  const {
+    companies,
+    loading: companiesLoading,
+    companyId: solvedCompanyId,
+  } = useCompanySolver({
+    utilsApi: () => rfqApi.getUtils({ static: 'true' }),
+    companies: propCompanies,
+    companyId: fixedCompanyId,
+    setValue,
+    name: 'company',
+    autoSelectSingle: true,
+    enabled: show,
+  });
+
+  const watchedCompany = watch('company') || '';
+  const companyId = watchedCompany || fixedCompanyId || solvedCompanyId || '';
   const creationMode = watch('creation_mode') || '';
   const raisedForPoId = watch('raised_for_po_id') || '';
   const poId = watch('po_id') || '';
@@ -67,21 +88,25 @@ export function CreateRfqModal({
   useEffect(() => {
     if (!show) return;
     setOnlyCapable(false);
+    const initialCompany = fixedCompanyId || form.getValues('company') || '';
     if (prefilledRequisitionId) {
       reset({
         ...CREATE_RFQ_DEFAULTS,
+        company: initialCompany,
         creation_mode: 'requisition',
         raised_for_po_id: String(prefilledRequisitionId),
       });
     } else if (prefilledPoId) {
       reset({
         ...CREATE_RFQ_DEFAULTS,
+        company: initialCompany,
         creation_mode: 'po',
         po_id: String(prefilledPoId),
       });
     } else {
-      reset({ ...CREATE_RFQ_DEFAULTS });
+      reset({ ...CREATE_RFQ_DEFAULTS, company: initialCompany });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, prefilledRequisitionId, prefilledPoId, reset]);
 
   const { data: suppliers = [] } = useQuery({
@@ -138,10 +163,11 @@ export function CreateRfqModal({
       setOnlyCapable(false);
       reset({
         ...CREATE_RFQ_DEFAULTS,
+        company: companyId,
         creation_mode: mode,
       });
     },
-    [reset]
+    [reset, companyId]
   );
 
   const toggleSupplier = useCallback(
@@ -180,7 +206,7 @@ export function CreateRfqModal({
       }
       const { mode, body } = toCreateRfqPayload(values);
       if (typeof onSubmit === 'function') {
-        return onSubmit({ __mode: mode, payload: body }, form);
+        return onSubmit({ __mode: mode, payload: body, __companyId: companyId }, form);
       }
 
       setLocalSubmitting(true);
@@ -194,7 +220,7 @@ export function CreateRfqModal({
         onHide();
         return res;
       } catch (err) {
-        showToast(err.message || 'Failed to raise RFQ.', 'danger');
+        handleFormError(err, form, 'Failed to raise RFQ.');
         throw err;
       } finally {
         setLocalSubmitting(false);
@@ -219,26 +245,47 @@ export function CreateRfqModal({
       submitLabel="Raise RFQ"
       guideId={guideId}
     >
-      {!prefilledRequisitionId && !prefilledPoId && (
+      {(!fixedCompanyId || (!prefilledRequisitionId && !prefilledPoId)) && (
         <div className="bg-light-subtle p-3 rounded border mb-3">
           <Row className="g-3">
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                options={MODE_OPTIONS}
-                value={creationMode}
-                onChange={(e) => handleModeChange(e.target.value)}
-                label="RFQ Creation Mode"
-                placeholder="Select RFQ Creation Mode..."
-                showIcon={false}
-                required
-                disabled={submitting}
-              />
-              {errors?.creation_mode && (
-                <div className="text-danger small mt-1">
-                  {errors.creation_mode.message}
-                </div>
-              )}
-            </Col>
+            {!fixedCompanyId && (
+              <Col md={12}>
+                <RHFCompanyField
+                  name="company"
+                  label="Company"
+                  companies={companies}
+                  loading={companiesLoading}
+                  required
+                  disabled={submitting}
+                  onCompanyChange={() => {
+                    setOnlyCapable(false);
+                    setValue('raised_for_po_id', '');
+                    setValue('po_id', '');
+                    setValue('terms_and_conditions_id', '');
+                    setValue('selected_supplier_ids', []);
+                  }}
+                />
+              </Col>
+            )}
+            {!prefilledRequisitionId && !prefilledPoId && (
+              <Col md={12}>
+                <UniversalSearchableDropdown
+                  options={MODE_OPTIONS}
+                  value={creationMode}
+                  onChange={(e) => handleModeChange(readEventValue(e))}
+                  label="RFQ Creation Mode"
+                  placeholder="Select RFQ Creation Mode..."
+                  showIcon={false}
+                  required
+                  disabled={submitting || !companyId}
+                />
+                {errors?.creation_mode && (
+                  <div className="text-danger small mt-1">
+                    {errors.creation_mode.message}
+                  </div>
+                )}
+              </Col>
+            )}
           </Row>
         </div>
       )}

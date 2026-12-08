@@ -7,16 +7,20 @@ import { Row, Col, Card, Form, Alert } from 'react-bootstrap';
 import {
   CrudModal,
   IconifyIcon,
+  RHFCompanyField,
   RHFDatePicker,
   RHFNumberInput,
   RHFTextInput,
   RHFTextarea,
   UniversalSearchableDropdown,
+  handleFormError,
+  readEventValue,
   showToast,
+  todayDhaka,
+  useCompanySolver,
   zodResolver,
 } from '@/core';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
-import { todayDhaka } from '@/utils/dhakaDate';
 import {
   fetchAllPoUtilsBlock,
   purchaseOrderApi,
@@ -66,7 +70,9 @@ const CreatePurchaseOrderModal = ({
   onHide = () => {},
   onSuccess = null,
   onSubmit = null,
-  companyId = '',
+  companyId: propCompanyId = '',
+  initialCompanyId = '',
+  companies: propCompanies,
   guideId = 'purchase-order.create',
   initialCreationType = '',
   initialRaisedForPoId = '',
@@ -76,10 +82,14 @@ const CreatePurchaseOrderModal = ({
 }) => {
   const queryClient = useQueryClient();
   const { employee: currentEmployee } = useCurrentEmployee();
+  const fixedCompanyId = propCompanyId || '';
 
   const form = useForm({
     resolver: zodResolver(CREATE_PO_SCHEMA),
-    defaultValues: CREATE_PO_DEFAULTS,
+    defaultValues: {
+      ...CREATE_PO_DEFAULTS,
+      company: fixedCompanyId || initialCompanyId || '',
+    },
     mode: 'onBlur',
   });
 
@@ -90,6 +100,24 @@ const CreatePurchaseOrderModal = ({
     getValues,
     formState: { errors, isSubmitting },
   } = form;
+
+  const {
+    companies,
+    loading: companiesLoading,
+    companyId: solvedCompanyId,
+  } = useCompanySolver({
+    utilsApi: () => purchaseOrderApi.getUtils({ static: 'true' }),
+    companies: propCompanies,
+    companyId: fixedCompanyId || initialCompanyId,
+    setValue,
+    name: 'company',
+    autoSelectSingle: true,
+    enabled: show,
+  });
+
+  const watchedCompany = useWatch({ control, name: 'company' }) || '';
+  const companyId =
+    watchedCompany || fixedCompanyId || initialCompanyId || solvedCompanyId || '';
 
   const poCreationType = useWatch({ control, name: 'po_creation_type' }) || '';
   const sourceId = useWatch({ control, name: 'source_id' }) || '';
@@ -135,6 +163,7 @@ const CreatePurchaseOrderModal = ({
 
     reset({
       ...CREATE_PO_DEFAULTS,
+      company: fixedCompanyId || initialCompanyId || getValues('company') || '',
       po_creation_type: prefilledType,
       source_id: prefilledSource,
       line_items: prefilledType === 'direct' ? [{ ...CREATE_PO_LINE_DEFAULT }] : [],
@@ -142,9 +171,11 @@ const CreatePurchaseOrderModal = ({
     setSourceSearch('');
     setDebouncedSourceSearch('');
     setExtraShops([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     show,
-    companyId,
+    fixedCompanyId,
+    initialCompanyId,
     initialCreationType,
     initialRaisedForPoId,
     initialRequisitionId,
@@ -407,10 +438,15 @@ const CreatePurchaseOrderModal = ({
       await onSubmit(payload, form);
       return;
     }
-    const created = await purchaseOrderApi.create(payload);
-    showToast('Purchase Order created successfully.', 'success');
-    onSuccess?.(created);
-    onHide?.();
+    try {
+      const created = await purchaseOrderApi.create(payload);
+      showToast('Purchase Order created successfully.', 'success');
+      onSuccess?.(created);
+      onHide?.();
+    } catch (err) {
+      handleFormError(err, form, 'Failed to create Purchase Order.');
+      throw err;
+    }
   };
 
   return (
@@ -445,6 +481,28 @@ const CreatePurchaseOrderModal = ({
         </Card.Header>
         <Card.Body className="p-3">
           <Row className="g-3">
+            {!fixedCompanyId && (
+              <Col md={12}>
+                <RHFCompanyField
+                  name="company"
+                  label="Company"
+                  companies={companies}
+                  loading={companiesLoading}
+                  required
+                  disabled={isSubmitting}
+                  onCompanyChange={() => {
+                    setValue('source_id', '');
+                    setValue('supplier_id', '');
+                    setValue('settlement_employee_id', '');
+                    setValue('terms_and_conditions_id', '');
+                    setValue('terms_and_conditions_text', '');
+                    setValue('purchase_currency_id', '');
+                    setValue('exchange_currency_id', '');
+                    setExtraShops([]);
+                  }}
+                />
+              </Col>
+            )}
             <Col md={isDirect ? 12 : 5}>
               <Form.Label className="fw-semibold">
                 PO Creation Mode <span className="text-danger">*</span>
@@ -452,7 +510,7 @@ const CreatePurchaseOrderModal = ({
               <UniversalSearchableDropdown
                 options={PO_CREATION_MODE_OPTIONS}
                 value={poCreationType}
-                onChange={(val) => handleModeChange(val || '')}
+                onChange={(val) => handleModeChange(readEventValue(val) || '')}
                 placeholder="Select creation mode..."
                 isInvalid={Boolean(errors.po_creation_type)}
                 searchable={false}

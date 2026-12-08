@@ -13,39 +13,12 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import Link from 'next/link'
 import { Alert, Badge, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
-
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
+import { AppButton as Button, IconifyIcon, VoucherLink, formatAmount } from '@/core'
 
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 
 const fmt = (value) => formatAmount(Number(value || 0))
-
-const voucherHref = (id, companyId) => `/accounting/voucher-details/${id}/?comp=${companyId || ''}`
-
-const VoucherLink = ({ id, label, status, companyId }) =>
-  id ? (
-    <span className="d-inline-flex align-items-center gap-1">
-      <Link
-        href={voucherHref(id, companyId)}
-        className="text-primary fw-semibold font-monospace fs-13"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        {label || 'View'}
-      </Link>
-      {status && (
-        <Badge bg={status === 'POSTED' ? 'success' : 'secondary'} className="fs-11">
-          {status === 'DRAFT' ? 'Draft' : status}
-        </Badge>
-      )}
-    </span>
-  ) : (
-    <span className="text-muted small">—</span>
-  )
 
 /** The one sentence that says where the settlement stands. */
 const BalanceBanner = ({ balance, employeeName }) => {
@@ -240,8 +213,8 @@ const PurchaseOrderEmployeeSettlementPanel = ({
                         <td className="small">{row.voucher_date || '—'}</td>
                         <td>
                           <VoucherLink
-                            id={row.journal_entry_id}
-                            label={row.voucher_no || 'Draft voucher'}
+                            entryId={row.journal_entry_id}
+                            docNo={row.voucher_no || 'Draft voucher'}
                             status={row.voucher_status}
                             companyId={companyId}
                           />

@@ -1,13 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { Col, Row, Spinner, Table } from 'react-bootstrap'
 import dynamic from 'next/dynamic'
 
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
-import { showToast } from '@/utils/toast'
+import { AppModal, IconifyIcon, formatAmount, showToast } from '@/core'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import { PoStat, PoStatStrip } from './PoStat'
 import { useThemeMode, chartTheme, CHART_COLORS } from './poChartTheme'
@@ -139,16 +136,21 @@ const ItemPriceHistoryModal = ({ show, onHide, item, currentPoId, currentUnitPri
   }), [points, theme, isDark])
 
   return (
-    <Modal show={show} onHide={onHide} size="xl" centered scrollable>
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold d-flex align-items-center gap-2">
+    <AppModal
+      show={show}
+      onHide={onHide}
+      size="xl"
+      title={
+        <span className="d-flex align-items-center gap-2 fs-16">
           <IconifyIcon icon="solar:graph-up-broken" className="text-primary" />
-          Price Intelligence — {itemName}
-        </Modal.Title>
-      </Modal.Header>
-
-      <Modal.Body>
-        {loading ? (
+          <span>Price Intelligence — {itemName}</span>
+        </span>
+      }
+      showSubmit={false}
+      cancelLabel="Close"
+      scrollable
+    >
+      {loading ? (
           <div className="text-center py-5">
             <Spinner size="sm" className="me-2" />
             <span className="text-muted fs-13">Loading price history…</span>
@@ -273,14 +275,7 @@ const ItemPriceHistoryModal = ({ show, onHide, item, currentPoId, currentUnitPri
             </small>
           </>
         )}
-      </Modal.Body>
-
-      <Modal.Footer className="py-2">
-        <AppButton variant="light" size="sm" onClick={onHide}>
-          Close
-        </AppButton>
-      </Modal.Footer>
-    </Modal>
+    </AppModal>
   )
 }
 

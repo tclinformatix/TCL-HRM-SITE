@@ -42,14 +42,15 @@ export default function PurchaseOrdersPage() {
       columns={columns}
       CreateModal={CreatePurchaseOrderModal}
       createModalProps={{
-        companyId: crud.company,
+        companies: crud.companies,
       }}
     >
       {deepLinkCreate && (
         <CreatePurchaseOrderModal
           show={Boolean(deepLinkCreate)}
           onHide={() => setDeepLinkCreate(null)}
-          companyId={crud.company}
+          companies={crud.companies}
+          initialCompanyId={crud.company}
           initialCreationType={deepLinkCreate.mode}
           initialRaisedForPoId={
             deepLinkCreate.mode === 'from_raised_po'
@@ -75,8 +76,10 @@ export default function PurchaseOrdersPage() {
             setDeepLinkCreate(null);
             crud.refetch();
             const newId = created?.id || created?.data?.id;
+            const targetCompany =
+              created?.company || created?.data?.company || crud.company;
             if (newId) {
-              const qs = crud.company ? `?company_id=${crud.company}` : '';
+              const qs = targetCompany ? `?company_id=${targetCompany}` : '';
               router.push(`/procurement-management/purchase-order/${newId}${qs}`);
             }
           }}

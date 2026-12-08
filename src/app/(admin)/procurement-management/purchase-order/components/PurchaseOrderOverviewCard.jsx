@@ -1,9 +1,12 @@
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React from 'react'
 import { Card, CardBody, Row, Col, Form } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import {
+  IconifyIcon,
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+  todayDhaka,
+} from '@/core'
 
 const PurchaseOrderOverviewCard = ({
   record,
@@ -150,7 +153,7 @@ const PurchaseOrderOverviewCard = ({
                   value={editExpectedDeliveryDate}
                   onChange={(e) => setEditExpectedDeliveryDate(e.target.value)}
                   required
-                  min={new Date().toISOString().split('T')[0]}
+                  min={todayDhaka()}
                 />
               </Form.Group>
             </Col>

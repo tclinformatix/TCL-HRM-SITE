@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { todayDhaka } from '@/utils/dhakaDate';
-import { formatAmount } from '@/utils/numberFormatter';
+import { formatAmount, todayDhaka } from '@/core';
 import {
   computeLine,
   computePoTotals,
@@ -77,6 +76,7 @@ export const CREATE_PO_LINE_DEFAULT = {
 
 export const CREATE_PO_SCHEMA = z
   .object({
+    company: optStr(),
     po_creation_type: z
       .enum(['direct', 'from_requisition', 'from_raised_po', ''])
       .refine(
@@ -314,6 +314,7 @@ export const CREATE_PO_SCHEMA = z
   });
 
 export const CREATE_PO_DEFAULTS = {
+  company: '',
   po_creation_type: '',
   source_id: '',
   settlement_mode: SETTLE_SUPPLIER,
