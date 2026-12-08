@@ -209,6 +209,21 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.buildReportQuery).toBeDefined();
     expect(CoreExports.defineReportConfig).toBeDefined();
   });
+
+  it('exports Company-Singleton Configuration Engine primitives (Archetype F)', () => {
+    expect(CoreExports.CrudConfigPage).toBeDefined();
+    expect(CoreExports.useCrudConfig).toBeDefined();
+    expect(CoreExports.SENTINEL_UNCONFIGURED_ID).toBe('-1');
+    expect(CoreExports.CONFIG_LOOKUP_BUILDERS).toBeDefined();
+    expect(CoreExports.stripSentinelRecords).toBeDefined();
+    expect(CoreExports.detectSentinelPlaceholder).toBeDefined();
+    expect(CoreExports.isNotFoundConfigError).toBeDefined();
+    expect(CoreExports.unwrapConfigRecord).toBeDefined();
+    expect(CoreExports.unwrapConfigLookups).toBeDefined();
+    expect(CoreExports.buildConfigLookupOptions).toBeDefined();
+    expect(CoreExports.resolveFormConfigWithLookups).toBeDefined();
+    expect(CoreExports.resolveConfigReadValue).toBeDefined();
+  });
 });
 
 

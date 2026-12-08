@@ -127,4 +127,7 @@ export {
 export * from './components/reports';
 export { createReportApi, buildReportQuery } from '@/utils/reportApi';
 
+// 11. Company-Singleton Configuration Architecture (Archetype F)
+export * from './components/config';
+
 

@@ -294,6 +294,16 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
     }
   }
 
+  // Enforce declarative Arch F (Company-Singleton Configuration) contract
+  if (arch === 'F') {
+    if (/\bCompanyConfigPage\b/.test(src)) {
+      violations.push(`${relFile}: Arch F module must use CrudConfigPage from @/core instead of legacy CompanyConfigPage`);
+    }
+    if (isRootModulePage && !/\bCrudConfigPage\b/.test(src)) {
+      violations.push(`${relFile}: Arch F page.jsx must render CrudConfigPage from @/core`);
+    }
+  }
+
   // Validate named imports from @/core resolve to real exports
   const importRegex = /import\s*\{([^}]*)\}\s*from\s*['"]@\/core['"]/g;
   let match;
@@ -423,6 +433,16 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       expect(uiViolations.some((v) => v.includes('<Modal>'))).toBe(true);
       expect(uiViolations.some((v) => v.includes('<Form.Select>'))).toBe(true);
       expect(uiViolations.some((v) => v.includes('todayDhaka()'))).toBe(true);
+    });
+
+    it('flags legacy CompanyConfigPage and bypassed CrudConfigPage on Arch F modules', () => {
+      const legacyConfigPage = `
+        import CompanyConfigPage from '@/components/config/CompanyConfigPage';
+        export default function BadConfigPage() { return <CompanyConfigPage />; }
+      `;
+      const violations = findArchitectureViolations('mod/page.jsx', legacyConfigPage, { arch: 'F' });
+      expect(violations.some((v) => v.includes('legacy CompanyConfigPage'))).toBe(true);
+      expect(violations.some((v) => v.includes('must render CrudConfigPage'))).toBe(true);
     });
   });
 

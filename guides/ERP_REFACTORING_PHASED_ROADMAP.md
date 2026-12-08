@@ -1,6 +1,6 @@
 # ERP Architecture-Wise Phased Execution Roadmap (37 Phases Across 8 Tracks)
 
-> **STATUS:** Live Execution Tracker — **Phase 2.7 🧪 Ready for Dev Check** (13 / 37 Phases Signed Off)  
+> **STATUS:** Live Execution Tracker — **Phase 3.1 🧪 Ready for Dev Check** (14 / 37 Phases Signed Off)  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — The 8 concrete `@/core` architectures (A–H), core engine specs, module-to-architecture matrix, and backend contract specs.
 > - [MODULE_REFACTORING_GUIDE.md](./MODULE_REFACTORING_GUIDE.md) — Core `@/core` Living Catalog and global setup synchronization rules.
@@ -24,13 +24,13 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 |---|---|---:|---|---|
 | **Track 0** | Critical Bug Fixes + Dead-Code Purge + CI Guard | **2** (`0.1–0.2`) | Surgical fixes / dead-file deletions | ✅ Done |
 | **Track 1** | Core A–C Upgrade + Arch C (9) + Arch B (13) | **5** (`1.1–1.5`) | 1 core PR + 3–6 modules/phase | ✅ Done |
-| **Track 2** | Arch A — Full Lifecycle CRUD (~30 modules) | **7** (`2.1–2.7`) | 2–7 modules/phase | 🔄 In Progress |
-| **Track 3** | Arch F — Company-Singleton Config (5 modules) | **2** (`3.1–3.2`) | 1 core PR + 5 config screens | ⬜ Pending |
+| **Track 2** | Arch A — Full Lifecycle CRUD (~30 modules) | **7** (`2.1–2.7`) | 2–7 modules/phase | ✅ Done |
+| **Track 3** | Arch F — Company-Singleton Config (5 modules) | **2** (`3.1–3.2`) | 1 core PR + 5 config screens | 🔄 In Progress |
 | **Track 4** | Arch G — Tree & Grouped Lists (4 modules) | **2** (`4.1–4.2`) | 1 core PR + 4 tree/grouped screens | ⬜ Pending |
 | **Track 5** | Arch D — Multi-Line Documents (~39 docs) | **10** (`5.0–5.9`) | 1 core PR + 3–8 docs/phase | ⬜ Pending |
 | **Track 6** | Arch E — Workspace Hubs (14 hubs) | **6** (`6.0–6.5`) | 1 core PR + 1–3 hubs/phase | ⬜ Pending |
 | **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | ⬜ Pending |
-| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **13 / 37 Done** |
+| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **14 / 37 Done** |
 
 ---
 
@@ -65,7 +65,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Phase 2.4** | **Arch A — Project Core Masters** *(3 modules)* | `project-types`, `work-type`, `project` (`CrudFormModal`, `CrudTabTable` for child sections, `AnalyticsDrawerStrip`, `RHFDropdown` `quickCreate`, `reportExport`). | Verify CRUD (`rowKey: 'project_code'`), inline Project Type create, Works child tab, BOQ link, bulk upload & exports. | Manual test of Project Types, Work Types, Projects (+ Works tab & bulk). | ✅ Done |
 | **Phase 2.5** | **Arch A — Inventory Masters & Warehouses** *(6 modules)* | `unit-of-measurement`, `uom-conversion`, `item-category`, `item-sub-category`, `item` (5 `CrudTabTable`s), `warehouse-management` (`bin-locations` `CrudTabTable`). | Verify UOM/conversion, category tabs, Item CRUD/clone/bulk + 5 tabs, Warehouse dashboards + bins. | Manual test of all 6 Inventory master & warehouse screens. | ✅ Done |
 | **Phase 2.6** | **Arch A — Procurement, Sales & Production Entities** *(7 modules)* | `terms-and-conditions`, `raised-requisitions-for-purchase`, `customers`, `intercompany`, `work-centers`, `routings`, `production-costing`. | Verify T&C, Raised Req, Customer 360 tabs + credit hold + bulk, Intercompany, Work Centers, Routings, Production Costing. | Manual test of all 7 Procurement/Sales/Production master modules. | ✅ Done |
-| **Phase 2.7** | **Arch A — Planning Standalone Entities** *(3 modules)* | Migrate shared `planningApi` to `erpHttp`; refactor `calendars` (decompose 829L `[id]`), `projects` (list), `resources/[id]` (3 `CrudTabTable`s). | Verify Calendars CRUD + weekly/holidays/shifts, Projects list (`project_code`), Resource detail tabs via `erpHttp`. | Manual test of Planning Calendars, Projects Explorer list, Resource Profile detail. | 🧪 Ready for Dev Check |
+| **Phase 2.7** | **Arch A — Planning Standalone Entities** *(3 modules)* | Migrate shared `planningApi` to `erpHttp`; refactor `calendars` (decompose 829L `[id]`), `projects` (list), `resources/[id]` (3 `CrudTabTable`s). | Verify Calendars CRUD + weekly/holidays/shifts, Projects list (`project_code`), Resource detail tabs via `erpHttp`. | Manual test of Planning Calendars, Projects Explorer list, Resource Profile detail. | ✅ Done |
 
 ---
 
@@ -73,7 +73,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 
 | Phase | Scope | Exact Deliverables | Developer API & Codebase Check | SQA Handoff Scope | Status |
 |---|---|---|---|---|---|
-| **Phase 3.1** | **Build Arch F Core Engine (`CrudConfigPage`)** *(Pure `@/core`)* | Build & unit-test `src/core/components/config/CrudConfigPage.jsx` (RHF + Zod + TanStack Query + `useCompanySolver` + View/Edit + 404 init + `-1` sentinel + audit history + `extraTabs`). | Review `CrudConfigPage` API & Vitest suite. | None (pure core engine). | ⬜ Pending |
+| **Phase 3.1** | **Build Arch F Core Engine (`CrudConfigPage`)** *(Pure `@/core`)* | Build & unit-test `src/core/components/config/CrudConfigPage.jsx` (RHF + Zod + TanStack Query + `useCompanySolver` + View/Edit + 404 init + `-1` sentinel + audit history + `extraTabs`). | Review `CrudConfigPage` API & Vitest suite. | None (pure core engine). | 🧪 Ready for Dev Check |
 | **Phase 3.2** | **Arch F Rollout — All 5 ERP Config Modules** *(5 modules)* | `sales-configuration`, `production-configuration`, `procurement-accounting-config`, `payroll-accounting-config`, prep `accounting-configuration` config panels. Retire legacy `CompanyConfigPage.jsx`. | Verify load/404-init/edit/save/cancel/`-1` sentinel/history & payroll component mapping APIs. | Full manual test of all 4 standalone config pages. | ⬜ Pending |
 
 ---
