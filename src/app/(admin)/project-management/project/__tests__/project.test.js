@@ -193,4 +193,36 @@ describe('Project Module (PR 2C)', () => {
       }).success
     ).toBe(true);
   });
+
+  it('exports PROJECT_DETAIL_WORKS_TAB and PROJECT_FORM_META contracts', async () => {
+    const { PROJECT_DETAIL_WORKS_TAB } = await import('../config/module.config');
+    const { PROJECT_FORM_META, getDefaultProjectValues } = await import('../config/form.config');
+
+    expect(PROJECT_DETAIL_WORKS_TAB.rowKey).toBe('project_work_id');
+    expect(PROJECT_DETAIL_WORKS_TAB.parentKey).toBe('project_code');
+    expect(PROJECT_DETAIL_WORKS_TAB.requiresParentEdit).toBe(false);
+    expect(PROJECT_DETAIL_WORKS_TAB.bulkUpload).toBe(true);
+
+    expect(PROJECT_FORM_META.fetchDetail).toBe(true);
+    const defaults = getDefaultProjectValues({
+      project_code: 'PRJ-22',
+      project_name: 'Harbor Terminal',
+      short_name: 'HT',
+      project_type: { id: 3, company: { id: 'co-5' } },
+      project_location: { id: 'loc-9' },
+      manager: { employee_id: 'EMP-88' },
+      customer: 14,
+      project_value: 950000,
+    });
+    expect(defaults).toEqual({
+      company: 'co-5',
+      project_type: '3',
+      project_name: 'Harbor Terminal',
+      short_name: 'HT',
+      project_value: '950000',
+      customer: '14',
+      project_location: 'loc-9',
+      manager: 'EMP-88',
+    });
+  });
 });

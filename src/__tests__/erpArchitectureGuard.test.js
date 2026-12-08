@@ -83,6 +83,11 @@ export const VERIFIED_MODULES = [
   { path: 'asset-management/asset-fuel-log', arch: 'A' },
   { path: 'asset-management/asset-work-log', arch: 'A' },
   { path: 'asset-management/asset-maintenance-plan', arch: 'A' },
+
+  // Phase 2.4 — Arch A (Batch 4): Project Core Masters
+  { path: 'project-management/project-types', arch: 'A' },
+  { path: 'project-management/work-type', arch: 'A' },
+  { path: 'project-management/project', arch: 'A' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -168,8 +173,7 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
     normalizedRel.endsWith('/page.jsx') &&
     !normalizedRel.endsWith('/[id]/page.jsx') &&
     !/\/\[[^/]+\]\//.test(normalizedRel);
-  const isDetailPage =
-    normalizedRel.endsWith('/[id]/page.jsx') || normalizedRel.endsWith('/[pk]/page.jsx');
+  const isDetailPage = /\/\[[^/]+\]\/page\.jsx$/.test(normalizedRel);
 
   if (arch === 'A' && isRootModulePage) {
     if (!/\bCrudListPage\b/.test(src) || !/\buseCrudList\b/.test(src)) {
@@ -206,6 +210,9 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
       'AssetFuelLogStats',
       'AssetWorkLogStats',
       'AssetMaintenancePlanStats',
+      'ProjectTypeModal',
+      'WorkTypeModal',
+      'WorkTypeStatsStrip',
     ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
     if (deletedModals.length > 0) {
       violations.push(`${relFile}: Arch A module must not reference deleted legacy modals/stats (${deletedModals.join(', ')})`);

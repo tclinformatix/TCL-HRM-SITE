@@ -51,7 +51,9 @@ export const useWorkTypeTableConfig = ({ onBreakdownsClick } = {}) => {
     [onBreakdownsClick]
   );
 
-  return { columns };
+  const actions = useMemo(() => [{ key: 'view' }, { key: 'delete' }, { key: 'history' }], []);
+
+  return { columns, actions };
 };
 
 export default useWorkTypeTableConfig;

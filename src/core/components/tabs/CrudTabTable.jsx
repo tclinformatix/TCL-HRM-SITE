@@ -68,14 +68,22 @@ export default function CrudTabTable({
   showIndex = true,
   headerActions: propHeaderActions,
   rowActions: propRowActions,
+  onRowClick = null,
   extraFilters,
+  filterParams,
   queryOptions,
   onMutationSuccess,
   colProps = { xl: 12 },
   guideId,
 }) {
+  const isFilterElement = React.isValidElement(extraFilters);
+  const resolvedFilterParams =
+    filterParams || (!isFilterElement && extraFilters && typeof extraFilters === 'object' ? extraFilters : {});
+  const uiExtraFilters = isFilterElement ? extraFilters : null;
+
   const crudTab = useCrudTab(config, api, {
     parentRecord,
+    extraFilters: resolvedFilterParams,
     queryOptions,
     onMutationSuccess,
     can: propCan,
@@ -310,8 +318,9 @@ export default function CrudTabTable({
         showIndex={showIndex}
         headerActions={resolvedHeaderActions}
         rowActions={resolvedRowActions}
+        onRowClick={onRowClick}
         emptyText={crudTab.config.emptyText}
-        extraFilters={extraFilters}
+        extraFilters={uiExtraFilters}
         colProps={colProps}
         guideId={guideId}
       />

@@ -1,17 +1,15 @@
 'use client';
 
-import { Suspense, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import ExportButtons from '@/components/ui/ExportButtons';
-import { projectReportApi } from '../utils/projectReportApi';
+import { useProjectReportExport } from '../utils/useProjectReportExport';
 import { projectTypeApi, projectTypeBulkApi } from './utils/projectTypeApi';
 import { PROJECT_TYPES_CONFIG } from './config/module.config';
+import { PROJECT_TYPES_FORM_CONFIG } from './config/form.config';
 import { useProjectTypeTableConfig } from './hooks/useProjectTypeTableConfig';
-import ProjectTypeModal from './modals/ProjectTypeModal';
 
-function ProjectTypesContent() {
+export default function ProjectTypesPage() {
   const router = useRouter();
   const crud = useCrudList(PROJECT_TYPES_CONFIG, projectTypeApi);
 
@@ -25,9 +23,7 @@ function ProjectTypesContent() {
     [crud.company, router]
   );
 
-  const { columns } = useProjectTypeTableConfig({ onProjectsClick: handleProjectsClick });
-
-  const actions = useMemo(() => [{ key: 'view' }, { key: 'delete' }, { key: 'history' }], []);
+  const { columns, actions } = useProjectTypeTableConfig({ onProjectsClick: handleProjectsClick });
 
   const bulkUpload = useMemo(
     () => ({
@@ -38,47 +34,29 @@ function ProjectTypesContent() {
     []
   );
 
+  const reportExport = useProjectReportExport({
+    slug: 'project-types',
+    companyId: crud.company,
+    filters: { search: crud.searchText || undefined },
+    canExport: crud.can?.export,
+  });
+
   return (
     <CrudListPage
       config={PROJECT_TYPES_CONFIG}
       crud={crud}
       columns={columns}
       actions={actions}
-      CreateModal={ProjectTypeModal}
+      formConfig={PROJECT_TYPES_FORM_CONFIG}
       createLabel="Create Project Type"
       bulkUpload={bulkUpload}
+      reportExport={reportExport}
       titleIcon="solar:folder-with-files-broken"
       tableTitle="Project Types"
-      extraActions={
-        <ExportButtons
-          slug="project-types"
-          companyId={crud.company}
-          reportApi={projectReportApi}
-          filters={{ search: crud.searchText || undefined }}
-          canExport={crud.can?.export}
-          disabled={!crud.company}
-        />
-      }
       tableProps={{
         rowClassName: 'entity-list-row cursor-pointer',
         selectCompanyText: 'Select A Company To Load Project Types.',
       }}
     />
-  );
-}
-
-export default function ProjectTypesPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Project Management"
-          title="Project Types"
-          message="Loading project types..."
-        />
-      }
-    >
-      <ProjectTypesContent />
-    </Suspense>
   );
 }

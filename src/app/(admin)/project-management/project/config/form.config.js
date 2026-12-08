@@ -108,3 +108,11 @@ export const normalizeProjectPayload = (values, { isEdit = false } = {}) => {
 
   return payload;
 };
+
+export const PROJECT_FORM_META = {
+  modelName: 'Project',
+  fetchDetail: true,
+  defaultValues: getDefaultProjectValues(),
+  initialValues: (record) => getDefaultProjectValues(record),
+  transformSubmit: (values, { isEdit }) => normalizeProjectPayload(values, { isEdit }),
+};

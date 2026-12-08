@@ -82,7 +82,17 @@ export const useProjectTableConfig = ({ onWorksClick } = {}) => {
     [onWorksClick]
   );
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      { key: 'view', label: 'Project Works' },
+      { key: 'edit' },
+      { key: 'delete' },
+      { key: 'history' },
+    ],
+    []
+  );
+
+  return { columns, actions };
 };
 
 export default useProjectTableConfig;

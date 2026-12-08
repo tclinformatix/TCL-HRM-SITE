@@ -1,6 +1,7 @@
 import {
   FEATURE_KEYS,
   defineModuleConfig,
+  defineTabConfig,
   HEADER_ACTIONS,
   LIST_ACTIONS,
   DETAILS_ACTIONS,
@@ -28,6 +29,22 @@ export const WORK_TYPE_CONFIG = defineModuleConfig(FEATURE_KEYS.WORK_TYPE, {
   emptyText: 'No Work Types Found.',
   guideId: 'work-type',
   detailGuideId: 'work-type/detail',
+});
+
+export const WORK_TYPE_BREAKDOWNS_TAB = defineTabConfig(FEATURE_KEYS.WORK_BREAKDOWN, {
+  key: 'work_type_breakdowns',
+  label: 'Associated Work Breakdowns',
+  modelName: 'Work Breakdown',
+  icon: 'solar:folder-open-broken',
+  parentKey: 'work_type_id',
+  companyParamKey: 'company_id',
+  requiresParentEdit: false,
+  bulkUpload: false,
+  defaultPageSize: 10,
+  searchPlaceholder: 'Search associated work breakdowns…',
+  emptyText: 'No associated work breakdowns found for this work type.',
+  headerActions: ['create'],
+  listActions: ['delete', 'history'],
 });
 
 export default WORK_TYPE_CONFIG;

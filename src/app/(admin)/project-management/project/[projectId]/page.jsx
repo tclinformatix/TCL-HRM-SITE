@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   AppButton,
@@ -12,7 +12,6 @@ import {
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { projectApi, projectMasterBulkApi } from '../utils/projectApi';
 import { PROJECT_CONFIG } from '../config/module.config';
 import { PROJECT_DETAIL_CONFIG } from '../config/detail.config';
@@ -21,7 +20,7 @@ import { PROJECT_WORKS_CONFIG } from '../../project-works/config/module.config';
 import WorksSection from './components/WorksSection';
 import StatisticsSection from './components/StatisticsSection';
 
-function ProjectDetailContent() {
+export default function ProjectDetailPage() {
   const { projectId } = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -43,15 +42,12 @@ function ProjectDetailContent() {
     };
   }, [searchParams]);
 
-  const actions = useMemo(() => [{ key: 'edit' }, { key: 'delete' }, { key: 'history' }], []);
-
   return (
     <CrudDetailsPage
       config={PROJECT_CONFIG}
       detailConfig={detailConfig}
       api={projectApi}
       recordId={projectId}
-      actions={actions}
       EditModal={ProjectModal}
       headerExtra={({ record, can }) => {
         const companyId = record?.project_type?.company?.id || record?.company?.id || '';
@@ -113,6 +109,7 @@ function ProjectDetailContent() {
           <>
             {worksCan?.view && (
               <WorksSection
+                projectRecord={record}
                 projectCode={record.project_code}
                 projectName={record.project_name}
                 companyId={companyId}
@@ -158,21 +155,5 @@ function ProjectDetailContent() {
         );
       }}
     />
-  );
-}
-
-export default function ProjectDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Project Management"
-          title="Project Details"
-          message="Loading project details..."
-        />
-      }
-    >
-      <ProjectDetailContent />
-    </Suspense>
   );
 }

@@ -110,4 +110,31 @@ describe('Work Type Module (PR 2C)', () => {
 
     expect(workTypeEditSchema.safeParse({ work_type: 'Electrical' }).success).toBe(true);
   });
+
+  it('exports declarative WORK_TYPE_FORM_CONFIG and WORK_TYPE_BREAKDOWNS_TAB contracts', async () => {
+    const { WORK_TYPE_FORM_CONFIG } = await import('../config/form.config');
+    const { WORK_TYPE_BREAKDOWNS_TAB } = await import('../config/module.config');
+
+    expect(WORK_TYPE_FORM_CONFIG.fetchDetail).toBe(true);
+    expect(WORK_TYPE_FORM_CONFIG.fields.find((f) => f.name === 'company')?.editDisabled).toBe(true);
+    expect(
+      WORK_TYPE_FORM_CONFIG.fields.find((f) => f.name === 'project_display')?.when({}, { isEdit: true })
+    ).toBe(true);
+    expect(
+      WORK_TYPE_FORM_CONFIG.fields.find((f) => f.name === 'project')?.when({}, { isEdit: true })
+    ).toBe(false);
+
+    const hydrated = WORK_TYPE_FORM_CONFIG.initialValues({
+      id: 7,
+      company: { id: 'co-2', company_name: 'Nexora' },
+      project: { project_code: 'PRJ-09', project_name: 'Metro Rail' },
+      work_type: 'Piling',
+    });
+    expect(hydrated.company).toBe('co-2');
+    expect(hydrated.project).toBe('PRJ-09');
+    expect(hydrated.project_display).toBe('Metro Rail (PRJ-09)');
+
+    expect(WORK_TYPE_BREAKDOWNS_TAB.parentKey).toBe('work_type_id');
+    expect(WORK_TYPE_BREAKDOWNS_TAB.requiresParentEdit).toBe(false);
+  });
 });

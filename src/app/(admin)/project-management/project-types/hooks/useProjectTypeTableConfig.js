@@ -31,7 +31,9 @@ export const useProjectTypeTableConfig = ({ onProjectsClick } = {}) => {
     [onProjectsClick]
   );
 
-  return { columns };
+  const actions = useMemo(() => [{ key: 'view' }, { key: 'delete' }, { key: 'history' }], []);
+
+  return { columns, actions };
 };
 
 export default useProjectTypeTableConfig;

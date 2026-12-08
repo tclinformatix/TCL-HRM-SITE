@@ -1,6 +1,7 @@
 import {
   FEATURE_KEYS,
   defineModuleConfig,
+  defineTabConfig,
   HEADER_ACTIONS,
   LIST_ACTIONS,
   DETAILS_ACTIONS,
@@ -28,6 +29,23 @@ export const PROJECT_TYPES_CONFIG = defineModuleConfig(FEATURE_KEYS.PROJECT_TYPE
   emptyText: 'No Project Types Found.',
   guideId: 'project-types',
   detailGuideId: 'project-types/detail',
+});
+
+export const PROJECT_TYPE_PROJECTS_TAB = defineTabConfig(FEATURE_KEYS.PROJECT, {
+  key: 'project_type_projects',
+  label: 'Assigned Projects',
+  modelName: 'Project',
+  icon: 'solar:buildings-2-broken',
+  rowKey: 'project_code',
+  parentKey: 'project_type',
+  companyParamKey: 'company_id',
+  requiresParentEdit: false,
+  bulkUpload: false,
+  defaultPageSize: 10,
+  searchPlaceholder: 'Search assigned projects…',
+  emptyText: 'No projects assigned to this project type.',
+  headerActions: ['create'],
+  listActions: ['delete', 'history'],
 });
 
 export default PROJECT_TYPES_CONFIG;
