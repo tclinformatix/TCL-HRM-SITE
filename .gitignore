@@ -15,6 +15,7 @@ bun.lockb
 # config files
 *.config.js
 *.config.mjs
+!vitest.config.mjs
 *.config.ts
 config.js
 .next/
