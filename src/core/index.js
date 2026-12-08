@@ -136,4 +136,7 @@ export * from './components/tree';
 // 13. Multi-Line Commercial & Financial Document Architecture (Archetype D)
 export * from './components/document';
 
+// 14. Multi-Tab & Hierarchical Workspace Hub Architecture (Archetype E)
+export * from './components/workspace';
+
 

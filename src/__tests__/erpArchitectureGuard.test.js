@@ -426,6 +426,29 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
     }
   }
 
+  // Enforce declarative Arch E (Multi-Tab & Hierarchical Workspace Hub) contract
+  if (arch === 'E') {
+    const legacyHubPrimitives = [
+      'CompanySelector',
+      'useTabState',
+      'PageAccessGuard',
+      'ModuleStateGuard',
+    ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
+    if (legacyHubPrimitives.length > 0) {
+      violations.push(
+        `${relFile}: Arch E module must use CrudWorkspaceHub / useWorkspaceScope instead of legacy ${legacyHubPrimitives.join(', ')}`
+      );
+    }
+    if (/\bcomponent\s*:\s*\(\s*\)\s*=>/.test(src)) {
+      violations.push(
+        `${relFile}: Arch E tab descriptor must pass a stable component reference (or render: (ctx) => ...) instead of inline component: () => ... (causes React tab remount bug)`
+      );
+    }
+    if (isRootModulePage && !/\bCrudWorkspaceHub\b/.test(src)) {
+      violations.push(`${relFile}: Arch E page.jsx must render CrudWorkspaceHub from @/core`);
+    }
+  }
+
   // Enforce declarative Arch F (Company-Singleton Configuration) contract
   if (arch === 'F') {
     if (/\bCompanyConfigPage\b/.test(src)) {
@@ -615,6 +638,19 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       const violations = findArchitectureViolations('mod/[id]/page.jsx', legacyDocDetail, { arch: 'D' });
       expect(violations.some((v) => v.includes('legacy SalesDocumentModal, SalesLinesEditor'))).toBe(true);
       expect(violations.some((v) => v.includes('Arch D detail page.jsx must use CrudDetailsPage'))).toBe(true);
+    });
+
+    it('flags legacy CompanySelector/useTabState, inline component: () => remount traps, and bypassed CrudWorkspaceHub on Arch E modules', () => {
+      const legacyHubPage = `
+        import CompanySelector from '@/components/ui/CompanySelector';
+        import useTabState from '@/hooks/useTabState';
+        const tabs = [{ key: 'a', component: () => <div /> }];
+        export default function BadHubPage() { const [t] = useTabState('tab', 'a'); return <CompanySelector value={t} />; }
+      `;
+      const violations = findArchitectureViolations('hub/page.jsx', legacyHubPage, { arch: 'E' });
+      expect(violations.some((v) => v.includes('legacy CompanySelector, useTabState'))).toBe(true);
+      expect(violations.some((v) => v.includes('React tab remount bug'))).toBe(true);
+      expect(violations.some((v) => v.includes('must render CrudWorkspaceHub'))).toBe(true);
     });
   });
 

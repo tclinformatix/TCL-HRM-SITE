@@ -262,6 +262,24 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.normalizeDocumentAttachments).toBeDefined();
     expect(CoreExports.normalizeAccountingVouchers).toBeDefined();
   });
+
+  it('exports Multi-Tab & Hierarchical Workspace Hub Engine primitives (Archetype E)', () => {
+    expect(CoreExports.CrudWorkspaceHub).toBeDefined();
+    expect(CoreExports.WorkspaceContext).toBeDefined();
+    expect(CoreExports.WorkspaceProvider).toBeDefined();
+    expect(CoreExports.useWorkspaceScope).toBeDefined();
+    expect(CoreExports.DEFAULT_WORKSPACE_ACTIONS).toBeDefined();
+    expect(CoreExports.DEFAULT_CLEAR_ON_TAB_CHANGE).toBeDefined();
+    expect(CoreExports.normalizeWorkspaceTab).toBeDefined();
+    expect(CoreExports.normalizeWorkspaceTabs).toBeDefined();
+    expect(CoreExports.collectWorkspaceFeatureConfig).toBeDefined();
+    expect(CoreExports.toUiPermissions).toBeDefined();
+    expect(CoreExports.buildFeatureCanMap).toBeDefined();
+    expect(CoreExports.evaluateTabAccess).toBeDefined();
+    expect(CoreExports.filterPermittedWorkspaceTabs).toBeDefined();
+    expect(CoreExports.resolveWorkspaceTabState).toBeDefined();
+    expect(CoreExports.buildWorkspaceTabUrl).toBeDefined();
+  });
 });
 
 
