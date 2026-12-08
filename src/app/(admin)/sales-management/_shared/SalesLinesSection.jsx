@@ -10,8 +10,7 @@ import {
 /**
  * Standard Architecture D Read-Only Sales Document Lines & Totals Section.
  *
- * Replaces legacy `DocumentLinesTable` + `SalesTotals` with `@/core`
- * `CrudDocumentLinesSection` + `DocumentTotalsCard` using exact `addMoney` arithmetic.
+ * Built on `@/core` `CrudDocumentLinesSection` + `DocumentTotalsCard` using exact `addMoney` arithmetic.
  */
 export default function SalesLinesSection({
   title = 'Line Items',

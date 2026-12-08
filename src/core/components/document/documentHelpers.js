@@ -391,10 +391,22 @@ export function normalizeAccountingVouchers({ vouchers = null, record = null } =
       );
     } else if (record.voucher && typeof record.voucher === 'object') {
       pushVoucher(record.voucher, 'Journal Voucher', 0);
-    } else if (record.journal_entry_id || record.voucher_no || record.journal_entry_no) {
+    } else if (
+      record.journal_entry_id ||
+      record.voucher_id ||
+      record.voucher ||
+      record.voucher_no ||
+      record.journal_entry_no
+    ) {
       pushVoucher(
         {
-          journal_entry_id: record.journal_entry_id ?? record.journal_entry,
+          journal_entry_id:
+            record.journal_entry_id ??
+            record.journal_entry ??
+            record.voucher_id ??
+            (typeof record.voucher === 'string' || typeof record.voucher === 'number'
+              ? record.voucher
+              : null),
           voucher_no: record.voucher_no ?? record.journal_entry_no ?? record.voucher_doc_no,
           status: record.voucher_status ?? record.journal_entry_status,
           last_error: record.voucher_error ?? record.posting_error,
@@ -406,10 +418,21 @@ export function normalizeAccountingVouchers({ vouchers = null, record = null } =
 
     if (record.reversal_voucher && typeof record.reversal_voucher === 'object') {
       pushVoucher(record.reversal_voucher, 'Reversal Voucher', 1);
-    } else if (record.reversal_journal_entry_id || record.reversal_voucher_no) {
+    } else if (
+      record.reversal_journal_entry_id ||
+      record.reversal_voucher_id ||
+      record.reversal_voucher ||
+      record.reversal_voucher_no
+    ) {
       pushVoucher(
         {
-          journal_entry_id: record.reversal_journal_entry_id,
+          journal_entry_id:
+            record.reversal_journal_entry_id ??
+            record.reversal_voucher_id ??
+            (typeof record.reversal_voucher === 'string' ||
+            typeof record.reversal_voucher === 'number'
+              ? record.reversal_voucher
+              : null),
           voucher_no: record.reversal_voucher_no,
           status: record.reversal_voucher_status || 'POSTED',
         },

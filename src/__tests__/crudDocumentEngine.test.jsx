@@ -211,6 +211,19 @@ describe('Arch D Core Engine — Helpers & Row-Indexed Server Errors', () => {
     expect(vouchers).toHaveLength(2);
     expect(vouchers[0]).toMatchObject({ label: 'Journal Voucher', entryId: 42, docNo: 'JV-2026-0042' });
     expect(vouchers[1]).toMatchObject({ label: 'Reversal Voucher', entryId: 43, docNo: 'JV-2026-0043' });
+
+    const salesVouchers = normalizeAccountingVouchers({
+      record: {
+        voucher: 77,
+        voucher_no: 'JV-2026-0077',
+        voucher_status: 'POSTED',
+        reversal_voucher_id: 78,
+        reversal_voucher_no: 'JV-2026-0078',
+      },
+    });
+    expect(salesVouchers).toHaveLength(2);
+    expect(salesVouchers[0]).toMatchObject({ entryId: 77, docNo: 'JV-2026-0077' });
+    expect(salesVouchers[1]).toMatchObject({ entryId: 78, docNo: 'JV-2026-0078' });
   });
 });
 

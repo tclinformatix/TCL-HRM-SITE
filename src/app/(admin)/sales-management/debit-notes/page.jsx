@@ -2,8 +2,8 @@
 
 import React, { useCallback } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
-import { NoteModal } from '@/components/sales/NoteModals';
 import { debitNoteCrudApi } from '../_shared/salesO2cApi';
+import SalesNoteFormModal from '../_shared/SalesNoteFormModal';
 import { DEBIT_NOTES_CONFIG } from './config/module.config';
 import { useDebitNoteTableConfig } from './hooks/useDebitNoteTableConfig';
 
@@ -12,7 +12,7 @@ export default function DebitNotesPage() {
   const { columns } = useDebitNoteTableConfig();
 
   const CreateDebitModal = useCallback(
-    (modalProps) => <NoteModal kind="debit" {...modalProps} />,
+    (modalProps) => <SalesNoteFormModal kind="debit" {...modalProps} />,
     []
   );
 
@@ -23,7 +23,7 @@ export default function DebitNotesPage() {
       columns={columns}
       CreateModal={CreateDebitModal}
       createModalProps={{
-        companyId: crud.company,
+        companies: crud.companies,
       }}
     />
   );

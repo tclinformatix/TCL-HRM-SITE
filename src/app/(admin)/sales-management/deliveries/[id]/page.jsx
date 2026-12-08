@@ -21,9 +21,9 @@ import {
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import NewReturnModal from '@/components/sales/NewReturnModal';
 import { PDF_SOURCES } from '@/components/sales/salesHelpers';
 import { deliveryCrudApi, salesInvoiceCrudApi } from '../../_shared/salesO2cApi';
+import NewSalesReturnModal from '../../sales-returns/modals/NewSalesReturnModal';
 import { DELIVERIES_CONFIG } from '../config/module.config';
 import {
   DELIVERIES_DETAIL_CONFIG,
@@ -433,10 +433,10 @@ export default function DeliveryDetailPage() {
               reload?.();
             }}
           />
-          <NewReturnModal
+          <NewSalesReturnModal
             show={returnModal.open}
             onHide={returnModal.hide}
-            companyId={company || doc?.company}
+            company={company || doc?.company}
             deliveryId={id}
             onCreated={(r) => {
               returnModal.hide();

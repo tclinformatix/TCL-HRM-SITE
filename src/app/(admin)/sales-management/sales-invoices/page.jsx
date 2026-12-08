@@ -3,50 +3,53 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CrudListPage, useCrudList } from '@/core';
-import DirectInvoiceModal from '@/components/sales/DirectInvoiceModal';
-import NewInvoiceModal from '@/components/sales/NewInvoiceModal';
 import { salesInvoiceCrudApi } from '../_shared/salesO2cApi';
 import { SALES_INVOICES_CONFIG } from './config/module.config';
 import { useSalesInvoiceTableConfig } from './hooks/useSalesInvoiceTableConfig';
+import DirectInvoiceFormModal from './modals/DirectInvoiceFormModal';
+import NewSalesInvoiceModal from './modals/NewSalesInvoiceModal';
 
-function CreateInvoice({ show, onHide, companyId }) {
+function CreateInvoice({ show, onHide, companies }) {
   const router = useRouter();
   const [direct, setDirect] = useState(false);
 
-  const open = (invoice) => {
+  const openInvoice = (invoice, resolvedCompany) => {
     if (!invoice?.id) {
       onHide?.();
       return;
     }
+    const comp = invoice.company || resolvedCompany || '';
     router.push(
-      `/sales-management/sales-invoices/${invoice.id}?company=${companyId}`
+      comp
+        ? `/sales-management/sales-invoices/${invoice.id}?company=${comp}`
+        : `/sales-management/sales-invoices/${invoice.id}`
     );
   };
 
   return (
     <>
-      <NewInvoiceModal
+      <NewSalesInvoiceModal
         show={show && !direct}
         onHide={() => {
           setDirect(false);
           onHide?.();
         }}
-        companyId={companyId}
-        onCreated={open}
+        companies={companies}
+        onCreated={openInvoice}
         onDirect={() => setDirect(true)}
         guideId="sales-invoices.create"
       />
-      <DirectInvoiceModal
+      <DirectInvoiceFormModal
         show={show && direct}
         onHide={() => {
           setDirect(false);
           onHide?.();
         }}
-        companyId={companyId}
+        companies={companies}
         onSaved={(res) => {
           setDirect(false);
           const created = res?.data ?? res;
-          if (created?.id) open(created);
+          if (created?.id) openInvoice(created);
           else onHide?.();
         }}
       />
@@ -65,7 +68,7 @@ export default function SalesInvoicesPage() {
       columns={columns}
       CreateModal={CreateInvoice}
       createModalProps={{
-        companyId: crud.company,
+        companies: crud.companies,
       }}
     />
   );

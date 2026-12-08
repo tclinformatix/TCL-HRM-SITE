@@ -1,4 +1,4 @@
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
 import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField';
 import {
   PAYMENT_STATUSES,
@@ -41,6 +41,94 @@ export const INVOICE_REASONS = {
       'The draft is dropped; what it billed goes back to the order or delivery.',
   },
 };
+
+export const SALES_INVOICE_DETAIL_ACTIONS = [
+  {
+    key: DETAILS_ACTIONS.EXPORT,
+    permission: PERMISSIONS.EXPORT,
+    label: 'Mushak-6.3',
+    icon: 'solar:printer-minimalistic-broken',
+    placement: 'primary',
+    variant: 'soft-secondary',
+    visible: (doc) => Boolean(doc?.id),
+  },
+  {
+    key: DETAILS_ACTIONS.EDIT,
+    permission: PERMISSIONS.UPDATE,
+    label: 'Edit',
+    icon: 'solar:pen-2-broken',
+    placement: 'primary',
+    variant: 'soft-warning',
+    visible: (doc) =>
+      ['DRAFT', 'REJECTED'].includes(doc?.status) && doc?.source === 'DIRECT',
+  },
+  {
+    key: DETAILS_ACTIONS.SUBMIT,
+    permission: PERMISSIONS.SUBMIT,
+    label: INVOICE_CONFIRM.submit.label,
+    icon: INVOICE_CONFIRM.submit.icon,
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => ['DRAFT', 'REJECTED'].includes(doc?.status),
+    confirm: {
+      title: INVOICE_CONFIRM.submit.label,
+      message: INVOICE_CONFIRM.submit.message,
+      confirmLabel: INVOICE_CONFIRM.submit.label,
+      variant: 'success',
+      icon: INVOICE_CONFIRM.submit.icon,
+      irreversible: false,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.CANCEL,
+    permission: PERMISSIONS.CANCEL,
+    label: 'Cancel',
+    icon: 'solar:close-circle-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    reasonRequired: INVOICE_REASONS.cancel.required,
+    irreversible: true,
+    modalTitle: INVOICE_REASONS.cancel.title,
+    modalMessage: INVOICE_REASONS.cancel.message,
+    submitLabel: INVOICE_REASONS.cancel.label,
+    visible: (doc) => ['DRAFT', 'REJECTED'].includes(doc?.status),
+  },
+  {
+    key: DETAILS_ACTIONS.REVERSE,
+    permission: PERMISSIONS.REVERSE,
+    label: INVOICE_REASONS.reverse.label,
+    icon: 'solar:undo-left-round-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    reasonRequired: INVOICE_REASONS.reverse.required,
+    irreversible: true,
+    modalTitle: INVOICE_REASONS.reverse.title,
+    modalMessage: INVOICE_REASONS.reverse.message,
+    submitLabel: INVOICE_REASONS.reverse.label,
+    visible: (doc) =>
+      doc?.status === 'POSTED' && Number(doc?.settled_amount) === 0,
+  },
+  {
+    key: DETAILS_ACTIONS.DELETE,
+    permission: PERMISSIONS.DELETE,
+    label: INVOICE_CONFIRM.delete.label,
+    icon: INVOICE_CONFIRM.delete.icon,
+    placement: 'dropdown',
+    variant: 'danger',
+    visible: (doc) => doc?.status === 'DRAFT',
+    confirm: {
+      title: 'Delete Sales Invoice',
+      message: INVOICE_CONFIRM.delete.message,
+      confirmLabel: INVOICE_CONFIRM.delete.label,
+      variant: 'danger',
+      icon: INVOICE_CONFIRM.delete.icon,
+      irreversible: true,
+    },
+  },
+  DETAILS_ACTIONS.HISTORY,
+];
 
 export const buildSalesInvoiceStats = (doc) => {
   if (!doc) return [];
@@ -149,7 +237,7 @@ export const buildSalesInvoiceSections = (doc) => {
 export const SALES_INVOICES_DETAIL_CONFIG = {
   guideId: 'sales-invoices/detail',
   statsGuideAnchor: 'sales-invoices/detail.stats',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: SALES_INVOICE_DETAIL_ACTIONS,
   stats: buildSalesInvoiceStats,
   sections: buildSalesInvoiceSections,
 };

@@ -2,8 +2,8 @@
 
 import React, { useCallback } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
-import { NoteModal } from '@/components/sales/NoteModals';
 import { creditNoteCrudApi } from '../_shared/salesO2cApi';
+import SalesNoteFormModal from '../_shared/SalesNoteFormModal';
 import { CREDIT_NOTES_CONFIG } from './config/module.config';
 import { useCreditNoteTableConfig } from './hooks/useCreditNoteTableConfig';
 
@@ -12,7 +12,7 @@ export default function CreditNotesPage() {
   const { columns } = useCreditNoteTableConfig();
 
   const CreateCreditModal = useCallback(
-    (modalProps) => <NoteModal kind="credit" {...modalProps} />,
+    (modalProps) => <SalesNoteFormModal kind="credit" {...modalProps} />,
     []
   );
 
@@ -23,7 +23,7 @@ export default function CreditNotesPage() {
       columns={columns}
       CreateModal={CreateCreditModal}
       createModalProps={{
-        companyId: crud.company,
+        companies: crud.companies,
       }}
     />
   );

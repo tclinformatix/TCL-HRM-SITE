@@ -1,59 +1,52 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Alert, Col, Row, Table } from 'react-bootstrap';
+import { useQueryClient } from '@tanstack/react-query';
+import { Alert, Table } from 'react-bootstrap';
 import {
-  ActionConfirmModal,
+  AccountingTraceCard,
   AppButton,
   AppModal,
   CrudDetailsPage,
   CrudTabs,
-  DetailsCard,
   FEATURE_KEYS,
   PERMISSIONS,
   StatusBadge,
   UniversalSearchableDropdown,
+  VoucherLink,
+  formatAmount,
+  handleFormError,
+  openPdfPreview,
+  readEventValue,
   showToast,
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import DirectInvoiceModal from '@/components/sales/DirectInvoiceModal';
-import NewReturnModal from '@/components/sales/NewReturnModal';
-import {
-  CreditFromInvoiceModal,
-  NoteModal,
-} from '@/components/sales/NoteModals';
-import {
-  InvoiceMargin,
-  ServicePeriodsModal,
-} from '@/components/sales/InvoiceRevenueParts';
-import { DocumentLinesTable, ReasonModal } from '@/components/sales/DocumentParts';
-import { SalesTotals } from '@/components/sales/SalesLinesEditor';
 import {
   INVOICE_SOURCES,
   INVOICE_STATUSES,
   PDF_SOURCES,
   labelOf,
-  money,
-  openDocumentPdf,
 } from '@/components/sales/salesHelpers';
 import { salesInvoiceCrudApi } from '../../_shared/salesO2cApi';
+import SalesLinesSection from '../../_shared/SalesLinesSection';
+import CreditFromInvoiceModal from '../../_shared/CreditFromInvoiceModal';
+import SalesNoteFormModal from '../../_shared/SalesNoteFormModal';
+import NewSalesReturnModal from '../../sales-returns/modals/NewSalesReturnModal';
 import { SALES_INVOICES_CONFIG } from '../config/module.config';
 import {
-  INVOICE_CONFIRM,
   INVOICE_REASONS,
   SALES_INVOICES_DETAIL_CONFIG,
 } from '../config/detail.config';
-
-const readVal = (e) => {
-  const raw = e && typeof e === 'object' && 'target' in e ? e.target?.value : e;
-  return raw == null ? '' : String(raw);
-};
+import DirectInvoiceFormModal from '../modals/DirectInvoiceFormModal';
+import ServicePeriodsModal from '../modals/ServicePeriodsModal';
+import InvoiceMarginCard from '../components/InvoiceMarginCard';
 
 export default function SalesInvoiceDetailPage() {
   const { id } = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const company = searchParams.get('company') || '';
 
@@ -72,9 +65,6 @@ export default function SalesInvoiceDetailPage() {
     PERMISSIONS.VIEW,
   ]);
 
-  const [confirm, setConfirm] = useState(null);
-  const [reason, setReason] = useState(null);
-  const [busy, setBusy] = useState(false);
   const [returnFrom, setReturnFrom] = useState(null);
   const [pickDelivery, setPickDelivery] = useState(false);
   const [picked, setPicked] = useState('');
@@ -91,24 +81,51 @@ export default function SalesInvoiceDetailPage() {
     [company, router]
   );
 
-  const runConfirm = async (doc, reload) => {
-    setBusy(true);
-    try {
-      if (confirm === 'delete') {
-        await salesInvoiceCrudApi.delete(id);
-        showToast('Invoice deleted', 'success');
-        return goTo('/sales-management/sales-invoices', doc?.company);
+  const invalidateInvoice = useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [SALES_INVOICES_CONFIG.queryKey],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['sales-invoice-margin', id],
+        }),
+      ]),
+    [queryClient, id]
+  );
+
+  const runReasonAction = useCallback(
+    async (key, values, form) => {
+      try {
+        const res = await salesInvoiceCrudApi.postAction(
+          id,
+          INVOICE_REASONS[key].path,
+          { reason: values?.reason || '' }
+        );
+        showToast(res?.message || 'Done', 'success');
+        await invalidateInvoice();
+      } catch (err) {
+        handleFormError(err, form, 'Action failed');
+        throw err;
       }
-      const res = await salesInvoiceCrudApi.submitApproval(id);
-      showToast(res?.message || 'Submitted', 'success');
-      setConfirm(null);
-      await reload?.();
-    } catch (err) {
-      showToast(err?.message || 'Action failed', 'danger');
-    } finally {
-      setBusy(false);
-    }
-  };
+    },
+    [id, invalidateInvoice]
+  );
+
+  const customHandlers = useMemo(
+    () => ({
+      export: () => {
+        try {
+          openPdfPreview({ source: PDF_SOURCES.mushak, id });
+        } catch (err) {
+          showToast(err?.message || 'Could not open the PDF.', 'danger');
+        }
+      },
+      cancel: (values, form) => runReasonAction('cancel', values, form),
+      reverse: (values, form) => runReasonAction('reverse', values, form),
+    }),
+    [id, runReasonAction]
+  );
 
   return (
     <CrudDetailsPage
@@ -116,6 +133,10 @@ export default function SalesInvoiceDetailPage() {
       api={salesInvoiceCrudApi}
       detailsConfig={SALES_INVOICES_DETAIL_CONFIG}
       recordId={id}
+      customHandlers={customHandlers}
+      onDeleteSuccess={() => goTo('/sales-management/sales-invoices')}
+      onUpdateSuccess={() => invalidateInvoice()}
+      onSignatorySuccess={() => invalidateInvoice()}
       title={(doc) => (
         <span className="font-monospace">
           {doc?.invoice_no || 'Sales Invoice'}
@@ -128,7 +149,7 @@ export default function SalesInvoiceDetailPage() {
       }
       status={(doc) => doc?.status}
       status_display={(doc) => labelOf(INVOICE_STATUSES, doc?.status)}
-      EditModal={DirectInvoiceModal}
+      EditModal={DirectInvoiceFormModal}
       beforeSections={({ record: doc }) => {
         if (!doc) return null;
         return (
@@ -140,165 +161,122 @@ export default function SalesInvoiceDetailPage() {
             )}
             {doc.is_overdue && (
               <Alert variant="warning" className="fs-13 mb-3">
-                Overdue since {doc.due_date}: {money(doc.open_amount)} still
-                open.
+                Overdue since {doc.due_date}: {formatAmount(doc.open_amount)}{' '}
+                still open.
               </Alert>
             )}
           </>
         );
       }}
-      headerExtra={({ record: doc, can, openEdit }) => {
+      headerExtra={({ record: doc, can }) => {
         if (!doc) return null;
         const status = doc.status;
         const editable = ['DRAFT', 'REJECTED'].includes(status);
         const posted = status === 'POSTED';
-        const btn = (key, label, variant, icon, onClick) => (
-          <AppButton
-            key={key}
-            variant={`soft-${variant}`}
-            size="sm"
-            icon={icon}
-            onClick={onClick}
-          >
-            <span>{label}</span>
-          </AppButton>
-        );
 
         return (
           <div className="d-flex flex-wrap align-items-center gap-2">
-            {can?.export &&
-              btn(
-                'mushak',
-                'Mushak-6.3',
-                'secondary',
-                'solar:printer-minimalistic-broken',
-                () =>
-                  openDocumentPdf(
-                    { source: PDF_SOURCES.mushak, id: doc.id },
-                    (m) => showToast(m, 'danger')
-                  )
-              )}
-            {editable &&
-              doc.source === 'DIRECT' &&
-              can?.update &&
-              btn('edit', 'Edit', 'warning', 'solar:pen-2-broken', openEdit)}
-            {editable &&
-              can?.update &&
-              btn(
-                'periods',
-                'Service Periods',
-                'secondary',
-                'solar:calendar-broken',
-                periodsModal.show
-              )}
-            {status === 'DRAFT' &&
-              can?.delete &&
-              btn(
-                'delete',
-                'Delete',
-                'danger',
-                'solar:trash-bin-trash-broken',
-                () => setConfirm('delete')
-              )}
-            {editable &&
-              can?.cancel &&
-              btn('cancel', 'Cancel', 'danger', 'solar:close-circle-broken', () =>
-                setReason('cancel')
-              )}
-            {posted &&
-              Number(doc.settled_amount) === 0 &&
-              can?.reverse &&
-              btn(
-                'reverse',
-                'Reverse',
-                'danger',
-                'solar:undo-left-round-broken',
-                () => setReason('reverse')
-              )}
+            {editable && can?.update && (
+              <AppButton
+                variant="soft-secondary"
+                size="sm"
+                icon="solar:calendar-broken"
+                onClick={periodsModal.show}
+              >
+                <span>Service Periods</span>
+              </AppButton>
+            )}
             {posted &&
               (doc.deliveries || []).length > 0 &&
-              canReturn?.create &&
-              btn(
-                'return',
-                'Return Goods',
-                'warning',
-                'solar:undo-left-round-broken',
-                () =>
-                  doc.deliveries.length === 1
-                    ? setReturnFrom(doc.deliveries[0].id)
-                    : setPickDelivery(true)
+              canReturn?.create && (
+                <AppButton
+                  variant="soft-warning"
+                  size="sm"
+                  icon="solar:undo-left-round-broken"
+                  onClick={() =>
+                    doc.deliveries.length === 1
+                      ? setReturnFrom(doc.deliveries[0].id)
+                      : setPickDelivery(true)
+                  }
+                >
+                  <span>Return Goods</span>
+                </AppButton>
               )}
-            {posted &&
-              canCredit?.create &&
-              btn(
-                'credit',
-                'Credit Note',
-                'secondary',
-                'solar:card-recive-broken',
-                creditModal.show
-              )}
-            {posted &&
-              canDebit?.create &&
-              btn(
-                'debit',
-                'Debit Note',
-                'secondary',
-                'solar:card-send-broken',
-                debitModal.show
-              )}
-            {posted &&
-              Number(doc.open_amount) > 0 &&
-              btn(
-                'collect',
-                'Collect',
-                'primary',
-                'solar:wallet-money-broken',
-                () =>
+            {posted && canCredit?.create && (
+              <AppButton
+                variant="soft-secondary"
+                size="sm"
+                icon="solar:card-recive-broken"
+                onClick={creditModal.show}
+              >
+                <span>Credit Note</span>
+              </AppButton>
+            )}
+            {posted && canDebit?.create && (
+              <AppButton
+                variant="soft-secondary"
+                size="sm"
+                icon="solar:card-send-broken"
+                onClick={debitModal.show}
+              >
+                <span>Debit Note</span>
+              </AppButton>
+            )}
+            {posted && Number(doc.open_amount) > 0 && (
+              <AppButton
+                variant="soft-primary"
+                size="sm"
+                icon="solar:wallet-money-broken"
+                onClick={() =>
                   router.push(
                     `/sales-management/collections?company=${company || doc.company}&customer=${doc.customer}`
                   )
-              )}
-            {editable &&
-              can?.submit &&
-              btn(
-                'submit',
-                'Submit for Approval',
-                'success',
-                'solar:check-circle-broken',
-                () => setConfirm('submit')
-              )}
+                }
+              >
+                <span>Collect</span>
+              </AppButton>
+            )}
           </div>
         );
       }}
       afterSections={({ record: doc, can, reload }) => {
         if (!doc) return null;
-        const LinesTab = () => (
-          <DocumentLinesTable
-            lines={doc.lines || []}
-            extra={[
-              {
-                key: 'src',
-                label: 'From',
-                render: (l) => l.delivery_no || l.order_no || '—',
-              },
-              ...((doc.lines || []).some((l) => l.service_start)
-                ? [
-                    {
-                      key: 'period',
-                      label: 'Service Period',
-                      render: (l) =>
-                        l.service_start
-                          ? `${l.service_start} – ${l.service_end}`
-                          : '—',
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        );
+        const docCompany = company || doc.company;
+        const lineExtraColumns = [
+          {
+            key: 'src',
+            label: 'From',
+            render: (l) => l.delivery_no || l.order_no || '—',
+          },
+          ...((doc.lines || []).some((l) => l.service_start)
+            ? [
+                {
+                  key: 'period',
+                  label: 'Service Period',
+                  render: (l) =>
+                    l.service_start
+                      ? `${l.service_start} – ${l.service_end}`
+                      : '—',
+                },
+              ]
+            : []),
+        ];
 
-        const DeliveriesTab = () =>
-          (doc.deliveries || []).length === 0 ? (
+        function LinesTab() {
+          return (
+            <SalesLinesSection
+              title="Invoice Lines"
+              lines={doc.lines || []}
+              record={doc}
+              extraColumns={lineExtraColumns}
+              guideId="sales-invoices/detail.lines"
+              className="mb-0 shadow-none"
+            />
+          );
+        }
+
+        function DeliveriesTab() {
+          return (doc.deliveries || []).length === 0 ? (
             <div className="text-muted fs-13">
               Not billed from deliveries.
             </div>
@@ -324,9 +302,10 @@ export default function SalesInvoiceDetailPage() {
               </tbody>
             </Table>
           );
+        }
 
-        const SettlementsTab = () =>
-          (doc.settlements || []).length === 0 ? (
+        function SettlementsTab() {
+          return (doc.settlements || []).length === 0 ? (
             <div className="text-muted fs-13">
               Nothing set against this invoice yet.
             </div>
@@ -357,20 +336,38 @@ export default function SalesInvoiceDetailPage() {
                     <td>{s.source_display}</td>
                     <td className="font-monospace">{s.reference}</td>
                     <td className="text-end font-monospace">
-                      {money(s.amount)}
+                      {formatAmount(s.amount)}
                     </td>
                     <td className="text-end font-monospace">
-                      {Number(s.fx_difference) ? money(s.fx_difference) : '—'}
+                      {Number(s.fx_difference)
+                        ? formatAmount(s.fx_difference)
+                        : '—'}
                     </td>
-                    <td className="font-monospace">{s.voucher_no || '—'}</td>
+                    <td>
+                      <VoucherLink
+                        entryId={
+                          s.voucher_id ??
+                          s.journal_entry_id ??
+                          (typeof s.voucher !== 'object'
+                            ? s.voucher
+                            : s.voucher?.id)
+                        }
+                        docNo={s.voucher_no}
+                        status={s.voucher_status}
+                        company={docCompany}
+                      />
+                    </td>
                     <td>{s.status === 'ACTIVE' ? 'Active' : 'Undone'}</td>
                   </tr>
                 ))}
               </tbody>
             </Table>
           );
+        }
 
-        const MarginTab = () => <InvoiceMargin invoiceId={doc.id} />;
+        function MarginTab() {
+          return <InvoiceMarginCard invoiceId={doc.id} />;
+        }
 
         const tabs = [
           {
@@ -408,23 +405,14 @@ export default function SalesInvoiceDetailPage() {
         ];
 
         return (
-          <Row className="gy-3 mb-3">
-            <Col lg={4}>
-              <DetailsCard title="Totals" className="h-100">
-                <Col xs={12}>
-                  <SalesTotals
-                    totals={{
-                      gross: doc.gross_amount,
-                      discount: doc.discount_amount,
-                      net: doc.net_amount,
-                      tax: doc.tax_amount,
-                      total: doc.grand_total,
-                    }}
-                  />
-                </Col>
-              </DetailsCard>
-            </Col>
-            <Col xs={12} data-guide="sales-invoices/detail.tabs">
+          <>
+            <AccountingTraceCard
+              title="Invoice Accounting Trace"
+              record={doc}
+              companyId={docCompany}
+              hideWhenEmpty
+            />
+            <div data-guide="sales-invoices/detail.tabs" className="mb-3">
               <CrudTabs
                 tabs={tabs}
                 defaultTab="lines"
@@ -432,8 +420,8 @@ export default function SalesInvoiceDetailPage() {
                 can={can}
                 reload={reload}
               />
-            </Col>
-          </Row>
+            </div>
+          </>
         );
       }}
       extraModals={({ record: doc, reload }) => (
@@ -447,10 +435,10 @@ export default function SalesInvoiceDetailPage() {
               reload?.();
             }}
           />
-          <NewReturnModal
+          <NewSalesReturnModal
             show={Boolean(returnFrom)}
             onHide={() => setReturnFrom(null)}
-            companyId={company || doc?.company}
+            company={company || doc?.company}
             deliveryId={returnFrom}
             invoiceId={doc?.id}
             onCreated={(r) => {
@@ -479,7 +467,7 @@ export default function SalesInvoiceDetailPage() {
                 value: String(d.id),
                 label: `${d.delivery_no} · ${d.delivery_date}`,
               }))}
-              onChange={(e) => setPicked(readVal(e))}
+              onChange={(e) => setPicked(readEventValue(e))}
             />
           </AppModal>
           <CreditFromInvoiceModal
@@ -493,11 +481,11 @@ export default function SalesInvoiceDetailPage() {
               }
             }}
           />
-          <NoteModal
+          <SalesNoteFormModal
             kind="debit"
             show={debitModal.open}
             onHide={debitModal.hide}
-            companyId={company || doc?.company}
+            company={company || doc?.company}
             invoice={
               doc
                 ? {
@@ -513,40 +501,6 @@ export default function SalesInvoiceDetailPage() {
                 goTo(`/sales-management/debit-notes/${n.id}`, doc?.company);
               }
             }}
-          />
-          <ReasonModal
-            show={Boolean(reason)}
-            onHide={() => setReason(null)}
-            title={reason ? INVOICE_REASONS[reason].title : ''}
-            submitLabel={reason ? INVOICE_REASONS[reason].label : ''}
-            variant="danger"
-            message={reason ? INVOICE_REASONS[reason].message : ''}
-            reasonRequired={reason ? INVOICE_REASONS[reason].required : true}
-            onSubmit={async ({ reason: text }) => {
-              try {
-                const res = await salesInvoiceCrudApi.postAction(
-                  id,
-                  INVOICE_REASONS[reason].path,
-                  { reason: text }
-                );
-                showToast(res?.message || 'Done', 'success');
-                setReason(null);
-                await reload?.();
-              } catch (err) {
-                showToast(err?.message || 'Action failed', 'danger');
-              }
-            }}
-          />
-          <ActionConfirmModal
-            show={Boolean(confirm)}
-            onHide={() => !busy && setConfirm(null)}
-            onConfirm={() => runConfirm(doc, reload)}
-            actionName={confirm ? INVOICE_CONFIRM[confirm].label : ''}
-            variant={confirm ? INVOICE_CONFIRM[confirm].variant : 'primary'}
-            icon={confirm ? INVOICE_CONFIRM[confirm].icon : undefined}
-            message={confirm ? INVOICE_CONFIRM[confirm].message : ''}
-            itemName={doc?.invoice_no}
-            submitting={busy}
           />
         </>
       )}

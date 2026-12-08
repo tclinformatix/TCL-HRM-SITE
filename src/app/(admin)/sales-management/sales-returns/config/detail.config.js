@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
 import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField';
 import { NOTE_STATUSES, labelOf, money } from '@/components/sales/salesHelpers';
 
@@ -18,6 +18,93 @@ export const RETURN_REASONS = {
     message: 'The draft is dropped; nothing has moved yet.',
   },
 };
+
+export const SALES_RETURN_DETAIL_ACTIONS = [
+  {
+    key: 'receive',
+    permission: PERMISSIONS.APPROVE,
+    label: 'Receive Goods',
+    icon: 'solar:box-broken',
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => doc?.status === 'DRAFT' && !doc?.invoice_no,
+    confirm: {
+      title: 'Confirm Receive Goods',
+      message:
+        'Put the goods back into stock at the cost they left at and send the cost-of-sales reversal to Finance?',
+      confirmLabel: 'Receive Goods',
+      variant: 'success',
+      icon: 'solar:box-broken',
+      irreversible: true,
+    },
+  },
+  {
+    key: 'receive_billed',
+    permission: PERMISSIONS.APPROVE,
+    label: 'Receive Goods',
+    icon: 'solar:box-broken',
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => doc?.status === 'DRAFT' && Boolean(doc?.invoice_no),
+    confirm: {
+      title: 'Confirm Receive Goods',
+      message:
+        'Put the goods back into stock at the cost they left at and send the cost-of-sales reversal to Finance? A draft credit note is raised for the billed goods.',
+      confirmLabel: 'Receive Goods',
+      variant: 'success',
+      icon: 'solar:box-broken',
+      irreversible: true,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.CANCEL,
+    permission: PERMISSIONS.CANCEL,
+    label: 'Cancel',
+    icon: 'solar:close-circle-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    reasonRequired: RETURN_REASONS.cancel.required,
+    irreversible: true,
+    modalTitle: RETURN_REASONS.cancel.title,
+    modalMessage: RETURN_REASONS.cancel.message,
+    submitLabel: RETURN_REASONS.cancel.label,
+    visible: (doc) => doc?.status === 'DRAFT',
+  },
+  {
+    key: DETAILS_ACTIONS.REVERSE,
+    permission: PERMISSIONS.REVERSE,
+    label: RETURN_REASONS.reverse.label,
+    icon: 'solar:undo-left-round-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    reasonRequired: RETURN_REASONS.reverse.required,
+    irreversible: true,
+    modalTitle: RETURN_REASONS.reverse.title,
+    modalMessage: RETURN_REASONS.reverse.message,
+    submitLabel: RETURN_REASONS.reverse.label,
+    visible: (doc) => doc?.status === 'RECEIVED',
+  },
+  {
+    key: DETAILS_ACTIONS.DELETE,
+    permission: PERMISSIONS.DELETE,
+    label: 'Delete',
+    icon: 'solar:trash-bin-trash-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    visible: (doc) => doc?.status === 'DRAFT',
+    confirm: {
+      title: 'Delete Sales Return',
+      message: 'Delete this draft return?',
+      confirmLabel: 'Delete',
+      variant: 'danger',
+      icon: 'solar:trash-bin-trash-broken',
+      irreversible: true,
+    },
+  },
+  DETAILS_ACTIONS.HISTORY,
+];
 
 export const buildSalesReturnStats = (doc) => {
   if (!doc) return [];
@@ -139,7 +226,7 @@ export const buildSalesReturnSections = (doc) => {
 export const SALES_RETURNS_DETAIL_CONFIG = {
   guideId: 'sales-returns/detail',
   statsGuideAnchor: 'sales-returns/detail.stats',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: SALES_RETURN_DETAIL_ACTIONS,
   stats: buildSalesReturnStats,
   sections: buildSalesReturnSections,
 };

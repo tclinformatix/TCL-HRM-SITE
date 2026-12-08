@@ -19,7 +19,7 @@ import {
   useModal,
 } from '@/core';
 import OrderModal from '@/components/production/OrderModal';
-import NewInvoiceModal from '@/components/sales/NewInvoiceModal';
+import NewSalesInvoiceModal from '../../sales-invoices/modals/NewSalesInvoiceModal';
 import {
   DELIVERY_STATUSES,
   INVOICE_STATUSES,
@@ -748,10 +748,10 @@ export default function SalesOrderDetailPage() {
               goTo(`/sales-management/deliveries/${res.data.id}`, doc?.company);
             }}
           />
-          <NewInvoiceModal
+          <NewSalesInvoiceModal
             show={invoiceModal.open}
             onHide={invoiceModal.hide}
-            companyId={company || doc?.company}
+            company={company || doc?.company}
             initialOrder={doc?.id}
             onCreated={(invoice) => {
               invoiceModal.hide();

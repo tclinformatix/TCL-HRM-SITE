@@ -11,7 +11,6 @@ import {
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import { Field } from '@/components/sales/SalesDocumentModal';
 import { receivablesO2cApi } from '@/app/(admin)/sales-management/_shared/salesO2cApi';
 import {
   DUNNING_LEVELS,
@@ -21,6 +20,18 @@ import {
   money,
   openDocumentPdf,
 } from '@/components/sales/salesHelpers';
+
+const Field = ({ label, required, md = 4, children, hint }) => (
+  <Col md={md}>
+    <Form.Group>
+      <Form.Label className="text-dark fs-12 mb-1 fw-semibold">
+        {label} {required && <span className="text-danger">*</span>}
+      </Form.Label>
+      {children}
+      {hint && <Form.Text className="text-muted fs-11">{hint}</Form.Text>}
+    </Form.Group>
+  </Col>
+);
 
 const readVal = (e) => {
   const raw = e && typeof e === 'object' && 'target' in e ? e.target?.value : e;

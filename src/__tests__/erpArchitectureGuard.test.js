@@ -188,6 +188,20 @@ export const VERIFIED_MODULES = [
     sharedDetailPath: 'sales-management/_shared',
   },
   { path: 'sales-management/deliveries', arch: 'D' },
+
+  // Phase 5.7 — Arch D (Wave 7): Sales Invoicing, Returns & Notes
+  { path: 'sales-management/sales-invoices', arch: 'D' },
+  { path: 'sales-management/sales-returns', arch: 'D' },
+  {
+    path: 'sales-management/credit-notes',
+    arch: 'D',
+    sharedDetailPath: 'sales-management/_shared',
+  },
+  {
+    path: 'sales-management/debit-notes',
+    arch: 'D',
+    sharedDetailPath: 'sales-management/_shared',
+  },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -378,6 +392,9 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
       'SalesLinesEditor',
       'PickLinesModal',
       'ReasonModal',
+      'DocumentLinesTable',
+      'SalesTotals',
+      'NoteDetail',
       'ReverseGrnModal',
       'ReverseMaterialIssueModal',
       'ReverseStockAdjustmentModal',
@@ -693,16 +710,35 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       }
     });
 
-    it('keeps shared Sales O2C Arch D primitives compliant (Phase 5.6)', () => {
+    it('keeps shared Sales O2C Arch D primitives compliant and retires legacy Sales document components (Phases 5.6–5.7)', () => {
       const sharedSalesFiles = [
         'src/app/(admin)/sales-management/_shared/salesO2cApi.js',
         'src/app/(admin)/sales-management/_shared/SalesDocumentComposerModal.jsx',
         'src/app/(admin)/sales-management/_shared/SalesPickLinesModal.jsx',
         'src/app/(admin)/sales-management/_shared/SalesLinesSection.jsx',
+        'src/app/(admin)/sales-management/_shared/SalesNoteFormModal.jsx',
+        'src/app/(admin)/sales-management/_shared/CreditFromInvoiceModal.jsx',
+        'src/app/(admin)/sales-management/_shared/SalesNoteDetailTabs.jsx',
       ];
       for (const rel of sharedSalesFiles) {
         const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
         expect(findArchitectureViolations(rel, src, { arch: 'D' })).toEqual([]);
+      }
+
+      const retiredSalesFiles = [
+        'src/components/sales/SalesDocumentModal.jsx',
+        'src/components/sales/SalesLinesEditor.jsx',
+        'src/components/sales/QuotationModal.jsx',
+        'src/components/sales/SalesOrderModal.jsx',
+        'src/components/sales/DirectInvoiceModal.jsx',
+        'src/components/sales/NewInvoiceModal.jsx',
+        'src/components/sales/NewReturnModal.jsx',
+        'src/components/sales/InvoiceRevenueParts.jsx',
+        'src/components/sales/NoteDetail.jsx',
+        'src/components/sales/NoteModals.jsx',
+      ];
+      for (const rel of retiredSalesFiles) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
       }
     });
   });
