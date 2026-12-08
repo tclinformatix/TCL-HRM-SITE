@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { AppBadge, StatusBadge } from '@/core';
-import VoucherLink from '@/components/ui/VoucherLink';
+import { AppBadge, StatusBadge, VoucherLink } from '@/core';
 
 const formatMoney = (value) =>
   value != null && !Number.isNaN(Number(value))

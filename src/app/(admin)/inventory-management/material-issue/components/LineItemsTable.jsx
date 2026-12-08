@@ -1,27 +1,26 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Card, CardBody, CardHeader } from 'react-bootstrap';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ActionConfirmModal,
-  AppButton,
+  CrudDocumentLinesSection,
   FEATURE_KEYS,
   HistoryViewModal,
-  IconifyIcon,
   ModelHistoryButton,
   PaginationBar,
   RecordHistoryModal,
   TableSearch,
-  TableView,
-  applyServerErrors,
-  guideAnchor,
   showToast,
+  sumMoney,
   useModal,
 } from '@/core';
 import { materialIssueApi } from '../utils/materialIssueApi';
 import { useLineItemsTable } from '../hooks/useLineItemsTable';
 import LineEditorModal from './LineEditorModal';
+
+function MaterialIssueLineModalAdapter({ record, line, ...props }) {
+  return <LineEditorModal {...props} lineItem={record || line || null} />;
+}
 
 export function LineItemsTable({
   isDraft = false,
@@ -34,20 +33,13 @@ export function LineItemsTable({
   issueId = '',
   canAuditView = false,
   canAuditViewModel = false,
+  onLinesChange,
 }) {
   const queryClient = useQueryClient();
   const [pageNo, setPageNo] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [searchText, setSearchText] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-
-  const editorModal = useModal();
-  const [editingLine, setEditingLine] = useState(null);
-  const [modalSubmitting, setModalSubmitting] = useState(false);
-
-  const deleteModal = useModal();
-  const [lineToDelete, setLineToDelete] = useState(null);
-  const [deleting, setDeleting] = useState(false);
 
   const historyModal = useModal();
   const [historyLine, setHistoryLine] = useState(null);
@@ -89,88 +81,66 @@ export function LineItemsTable({
     };
   }, [linesResponse, pageNo, lines.length]);
 
-  const invalidateLinesAndDetails = async () => {
-    await queryClient.invalidateQueries({ queryKey: [FEATURE_KEYS.MATERIAL_ISSUE, 'lines', issueId] });
-    await queryClient.invalidateQueries({ queryKey: [FEATURE_KEYS.MATERIAL_ISSUE, 'details', issueId] });
+  const invalidateLinesAndDetails = useCallback(async () => {
+    await queryClient.invalidateQueries({
+      queryKey: [FEATURE_KEYS.MATERIAL_ISSUE, 'lines', issueId],
+    });
+    await queryClient.invalidateQueries({
+      queryKey: [FEATURE_KEYS.MATERIAL_ISSUE, 'details', issueId],
+    });
     await queryClient.invalidateQueries({ queryKey: [FEATURE_KEYS.MATERIAL_ISSUE] });
-  };
-
-  const handleOpenAdd = () => {
-    setEditingLine(null);
-    editorModal.show();
-  };
-
-  const handleOpenEdit = (line) => {
-    setEditingLine(line);
-    editorModal.show();
-  };
-
-  const handleEditorSubmit = async (payload, form) => {
-    setModalSubmitting(true);
-    try {
-      if (editingLine?.id) {
-        await materialIssueApi.updateLine(issueId, editingLine.id, payload);
-        showToast('Line item updated successfully.', 'success');
-      } else {
-        await materialIssueApi.addLine(issueId, payload);
-        showToast('Line item added successfully.', 'success');
-      }
-      editorModal.hide();
-      setEditingLine(null);
-      await invalidateLinesAndDetails();
-    } catch (err) {
-      const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
-      if (!mapped) {
-        showToast(err?.message || 'Failed to save line item.', 'danger');
-      }
-    } finally {
-      setModalSubmitting(false);
+    if (typeof onLinesChange === 'function') {
+      await onLinesChange();
     }
-  };
+  }, [issueId, onLinesChange, queryClient]);
 
-  const handleConfirmDelete = async () => {
-    if (!lineToDelete?.id) return;
-    setDeleting(true);
-    try {
-      await materialIssueApi.deleteLine(issueId, lineToDelete.id);
+  const handleAddLine = useCallback(
+    async (payload) => {
+      await materialIssueApi.addLine(issueId, payload);
+      showToast('Line item added successfully.', 'success');
+      await invalidateLinesAndDetails();
+    },
+    [issueId, invalidateLinesAndDetails]
+  );
+
+  const handleEditLine = useCallback(
+    async (line, payload) => {
+      await materialIssueApi.updateLine(issueId, line.id, payload);
+      showToast('Line item updated successfully.', 'success');
+      await invalidateLinesAndDetails();
+    },
+    [issueId, invalidateLinesAndDetails]
+  );
+
+  const handleDeleteLine = useCallback(
+    async (line) => {
+      await materialIssueApi.deleteLine(issueId, line.id);
       showToast('Line item deleted successfully.', 'success');
-      deleteModal.hide();
-      setLineToDelete(null);
       await invalidateLinesAndDetails();
-    } catch (err) {
-      showToast(err?.message || 'Failed to delete line item.', 'danger');
-    } finally {
-      setDeleting(false);
-    }
-  };
+    },
+    [issueId, invalidateLinesAndDetails]
+  );
+
+  // Exact fixed-point sum via sumMoney — actual finalized cost when approved, indicative when draft
+  const hasActualCost = useMemo(
+    () => lines.some((line) => Number(line?.total_cost) > 0),
+    [lines]
+  );
+  const totalValue = useMemo(
+    () =>
+      sumMoney(lines, 3, (line) =>
+        Number(line?.total_cost) > 0 ? line.total_cost : line?.indicative_total_cost ?? 0
+      ),
+    [lines]
+  );
 
   const { columns } = useLineItemsTable();
+  const isEditable = Boolean(isDraft && canUpdate);
 
-  const actions = useMemo(() => {
-    const list = [];
-    if (isDraft && canUpdate) {
-      list.push(
-        {
-          key: 'edit',
-          label: 'Edit Line',
-          icon: 'solar:pen-2-broken',
-          variant: 'soft-warning',
-          onClick: handleOpenEdit,
-        },
-        {
-          key: 'delete',
-          label: 'Delete Line',
-          icon: 'solar:trash-bin-trash-broken',
-          variant: 'soft-danger',
-          onClick: (row) => {
-            setLineToDelete(row);
-            deleteModal.show();
-          },
-        }
-      );
-    }
-    if (canAuditView) {
-      list.push({
+  const extraRowActions = useMemo(() => {
+    if (!canAuditView) return [];
+    return [
+      {
         key: 'history',
         label: 'View Line History',
         icon: 'solar:history-broken',
@@ -179,112 +149,86 @@ export function LineItemsTable({
           setHistoryLine(row);
           historyModal.show();
         },
-      });
-    }
-    return list;
-  }, [isDraft, canUpdate, canAuditView, deleteModal, historyModal]);
+      },
+    ];
+  }, [canAuditView, historyModal]);
 
   return (
     <>
-      <Card className="border mb-3" {...guideAnchor('material-issue/detail.lines')}>
-        <CardHeader className="py-2 bg-light border-bottom">
-          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-            <div className="d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:box-minimalistic-broken" className="text-primary fs-18" />
-              <h6 className="mb-0 fs-13 fw-bold text-dark">Line Items</h6>
-              <span className="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fs-10 fw-semibold align-middle">
-                {pagination.totalRecords} {pagination.totalRecords === 1 ? 'item' : 'items'}
-              </span>
-            </div>
-            <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
-              <TableSearch
-                value={searchText}
-                onChange={setSearchText}
-                placeholder="Search by item name, SKU, serial…"
-                width={260}
-                bgClass="bg-white"
-              />
-              {isDraft && canUpdate && (
-                <AppButton
-                  variant="primary"
-                  size="sm"
-                  icon="solar:add-circle-broken"
-                  onClick={handleOpenAdd}
-                >
-                  Add Line
-                </AppButton>
-              )}
-              <ModelHistoryButton
-                show={canAuditViewModel}
-                size="sm"
-                onClick={modelHistoryModal.show}
-              />
-            </div>
-          </div>
-        </CardHeader>
-        <CardBody className="p-0">
-          <TableView
-            data={lines}
-            columns={columns}
-            actions={actions}
-            loading={isLoading}
-            emptyText={
-              debouncedSearch
-                ? 'No line items match your search query.'
-                : 'No line items added yet.'
-            }
-            showSerial
-            bordered
+      <CrudDocumentLinesSection
+        mode="modal"
+        title="Line Items"
+        titleIcon="solar:box-minimalistic-broken"
+        lines={lines}
+        columns={columns}
+        readOnly={!isEditable}
+        canAdd={isEditable}
+        canEdit={isEditable}
+        canDelete={isEditable}
+        addLabel="Add Line"
+        loading={isLoading}
+        showSerial={true}
+        emptyText={
+          debouncedSearch
+            ? 'No line items match your search query.'
+            : 'No line items added yet.'
+        }
+        LineModal={MaterialIssueLineModalAdapter}
+        modalProps={{
+          companyId,
+          projectCode,
+          requisitionId,
+          sourceGrnId,
+          warehouseId,
+        }}
+        onAddLine={handleAddLine}
+        onEditLine={handleEditLine}
+        onDeleteLine={handleDeleteLine}
+        deleteConfirmTitle="Delete Material Issue Line"
+        deleteConfirmMessage="Are you sure you want to delete this line item from the material issue?"
+        extraRowActions={extraRowActions}
+        totals={
+          lines.length > 0
+            ? { subtotal: totalValue, grandTotal: totalValue }
+            : null
+        }
+        totalsProps={{
+          decimals: 3,
+          subtotalLabel: hasActualCost ? 'Lines Subtotal' : 'Indicative Subtotal',
+          totalLabel: hasActualCost ? 'Page Consumed Value' : 'Indicative Page Value',
+        }}
+        headerActions={
+          <>
+            <TableSearch
+              value={searchText}
+              onChange={setSearchText}
+              placeholder="Search by item name, SKU, serial…"
+              width={260}
+              bgClass="bg-white"
+            />
+            <ModelHistoryButton
+              show={canAuditViewModel}
+              size="sm"
+              onClick={modelHistoryModal.show}
+            />
+          </>
+        }
+        guideId="material-issue/detail.lines"
+      />
+
+      {lines.length > 0 && pagination.totalPage > 1 && (
+        <div className="mb-3 px-2">
+          <PaginationBar
+            info={pagination}
+            onPage={setPageNo}
+            pageSize={pageSize}
+            onPageSizeChange={(sz) => {
+              setPageSize(sz);
+              setPageNo(1);
+            }}
           />
-
-          {lines.length > 0 && (
-            <div className="py-2 px-3 border-top">
-              <PaginationBar
-                info={pagination}
-                onPage={setPageNo}
-                pageSize={pageSize}
-                onPageSizeChange={(sz) => {
-                  setPageSize(sz);
-                  setPageNo(1);
-                }}
-              />
-            </div>
-          )}
-        </CardBody>
-      </Card>
-
-      <LineEditorModal
-        show={editorModal.open}
-        onHide={() => {
-          if (!modalSubmitting) {
-            editorModal.hide();
-            setEditingLine(null);
-          }
-        }}
-        onSubmit={handleEditorSubmit}
-        companyId={companyId}
-        projectCode={projectCode}
-        requisitionId={requisitionId}
-        sourceGrnId={sourceGrnId}
-        warehouseId={warehouseId}
-        lineItem={editingLine}
-        submitting={modalSubmitting}
-      />
-
-      <ActionConfirmModal
-        show={deleteModal.open}
-        onHide={() => {
-          if (!deleting) {
-            deleteModal.hide();
-            setLineToDelete(null);
-          }
-        }}
-        onConfirm={handleConfirmDelete}
-        actionName="Delete"
-        variant="danger"
-        message="Are you sure you want to delete this line item from the material issue?"
-        submitting={deleting}
-      />
+        </div>
+      )}
 
       <RecordHistoryModal
         show={historyModal.open}

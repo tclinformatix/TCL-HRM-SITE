@@ -6,12 +6,14 @@ import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
   RHFTextInput,
   RHFTextarea,
-  applyServerErrors,
+  handleFormError,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { materialIssueApi } from '../utils/materialIssueApi';
@@ -20,24 +22,26 @@ import {
   MATERIAL_ISSUE_REQ_SCHEMA,
 } from '../config/form.config';
 
-export function CreateFreeFormModal({ show, onHide, companyId = '', onCreated }) {
+export function CreateFreeFormModal({ show, onHide, onCreated }) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(MATERIAL_ISSUE_FREEFORM_SCHEMA),
     defaultValues: {
+      company: '',
       project_code: '',
       warehouse_id: '',
       cost_center_id: '',
       requisition_id: '',
-      issue_date: new Date().toISOString().split('T')[0],
+      issue_date: todayDhaka(),
       purpose: '',
       remarks: '',
     },
   });
 
   const { reset, watch } = form;
+  const companyId = watch('company');
   const projectCode = watch('project_code');
 
   const projectDeps = useMemo(
@@ -62,16 +66,18 @@ export function CreateFreeFormModal({ show, onHide, companyId = '', onCreated })
   useEffect(() => {
     if (show) {
       reset({
+        company: form.getValues('company') || '',
         project_code: '',
         warehouse_id: '',
         cost_center_id: '',
         requisition_id: '',
-        issue_date: new Date().toISOString().split('T')[0],
+        issue_date: todayDhaka(),
         purpose: '',
         remarks: '',
       });
     }
-  }, [show, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show]);
 
   const handleFormSubmit = async (values) => {
     setSubmitting(true);
@@ -96,10 +102,7 @@ export function CreateFreeFormModal({ show, onHide, companyId = '', onCreated })
         router.push(`/inventory-management/material-issue/${newId}${companyQs}`);
       }
     } catch (err) {
-      const mapped = applyServerErrors(err, form.setError);
-      if (!mapped) {
-        showToast(err?.message || 'Failed to create Material Issue.', 'danger');
-      }
+      handleFormError(err, form, 'Failed to create Material Issue.');
     } finally {
       setSubmitting(false);
     }
@@ -117,6 +120,13 @@ export function CreateFreeFormModal({ show, onHide, companyId = '', onCreated })
       submitLabel="Create"
     >
       <Row className="g-3">
+        <RHFCompanyField
+          name="company"
+          col={12}
+          utilsApi={materialIssueApi.getUtils}
+          resetFieldsOnChange={['project_code', 'warehouse_id', 'cost_center_id', 'requisition_id']}
+          disabled={submitting}
+        />
         <Col xs={12} md={6}>
           <RHFDropdown
             name="project_code"
@@ -171,7 +181,7 @@ export function CreateFreeFormModal({ show, onHide, companyId = '', onCreated })
             name="issue_date"
             label="Issue Date"
             required
-            max={new Date().toISOString().split('T')[0]}
+            max={todayDhaka()}
           />
         </Col>
         <Col xs={12} md={6}>
@@ -194,21 +204,23 @@ export function CreateFreeFormModal({ show, onHide, companyId = '', onCreated })
   );
 }
 
-export function CreateFromRequisitionModal({ show, onHide, companyId = '', onCreated }) {
+export function CreateFromRequisitionModal({ show, onHide, onCreated }) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(MATERIAL_ISSUE_REQ_SCHEMA),
     defaultValues: {
+      company: '',
       project_code: '',
       requisition_id: '',
-      issue_date: new Date().toISOString().split('T')[0],
+      issue_date: todayDhaka(),
       purpose: '',
     },
   });
 
   const { reset, watch } = form;
+  const companyId = watch('company');
   const projectCode = watch('project_code');
   const projectDeps = useMemo(
     () => (projectCode ? { project: projectCode } : {}),
@@ -224,13 +236,15 @@ export function CreateFromRequisitionModal({ show, onHide, companyId = '', onCre
   useEffect(() => {
     if (show) {
       reset({
+        company: form.getValues('company') || '',
         project_code: '',
         requisition_id: '',
-        issue_date: new Date().toISOString().split('T')[0],
+        issue_date: todayDhaka(),
         purpose: '',
       });
     }
-  }, [show, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show]);
 
   const handleFormSubmit = async (values) => {
     setSubmitting(true);
@@ -250,10 +264,7 @@ export function CreateFromRequisitionModal({ show, onHide, companyId = '', onCre
         router.push(`/inventory-management/material-issue/${newId}${companyQs}`);
       }
     } catch (err) {
-      const mapped = applyServerErrors(err, form.setError);
-      if (!mapped) {
-        showToast(err?.message || 'Failed to create Material Issue from requisition.', 'danger');
-      }
+      handleFormError(err, form, 'Failed to create Material Issue from requisition.');
     } finally {
       setSubmitting(false);
     }
@@ -271,6 +282,13 @@ export function CreateFromRequisitionModal({ show, onHide, companyId = '', onCre
       submitLabel="Seed & Create"
     >
       <Row className="g-3">
+        <RHFCompanyField
+          name="company"
+          col={12}
+          utilsApi={materialIssueApi.getUtils}
+          resetFieldsOnChange={['project_code', 'requisition_id']}
+          disabled={submitting}
+        />
         <Col xs={12} md={6}>
           <RHFDropdown
             name="project_code"
@@ -301,7 +319,7 @@ export function CreateFromRequisitionModal({ show, onHide, companyId = '', onCre
             name="issue_date"
             label="Issue Date"
             required
-            max={new Date().toISOString().split('T')[0]}
+            max={todayDhaka()}
           />
         </Col>
         <Col xs={12} md={6}>

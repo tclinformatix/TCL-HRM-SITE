@@ -5,9 +5,11 @@ import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
   RHFTextarea,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { openingStockApi } from '../utils/opening-stockApi';
@@ -26,7 +28,6 @@ export function OpeningStockCreateModal({
   guideId,
 }) {
   const isEdit = Boolean(record);
-  const effectiveCompanyId = companyId || record?.company || '';
 
   const defaultValues = useMemo(() => getOpeningStockDefaultValues(record), [record]);
 
@@ -36,6 +37,8 @@ export function OpeningStockCreateModal({
   });
 
   const { reset, watch } = form;
+  const watchedCompany = watch('company');
+  const effectiveCompanyId = watchedCompany || companyId || record?.company || '';
   const watchedProject = watch('project');
   const warehouseDeps = useMemo(
     () => (watchedProject ? { project: watchedProject } : {}),
@@ -44,9 +47,14 @@ export function OpeningStockCreateModal({
 
   useEffect(() => {
     if (show) {
-      reset(getOpeningStockDefaultValues(record));
+      const defaults = getOpeningStockDefaultValues(record);
+      reset({
+        ...defaults,
+        company: defaults.company || form.getValues('company') || '',
+      });
     }
-  }, [show, record, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, record]);
 
   const handleFormSubmit = async (values) => {
     const payload = {
@@ -73,6 +81,16 @@ export function OpeningStockCreateModal({
       guideId={guideId}
     >
       <Row className="gy-3">
+        <RHFCompanyField
+          name="company"
+          col={12}
+          isEdit={isEdit}
+          record={record}
+          utilsApi={openingStockApi.getUtils}
+          resetFieldsOnChange={['project', 'warehouse_id', 'cost_center_id', 'equity_account_id']}
+          disabled={submitting}
+        />
+
         <Col xs={12}>
           <RHFDropdown
             name="project"
@@ -148,7 +166,7 @@ export function OpeningStockCreateModal({
             name="opening_date"
             label="Opening Date"
             required
-            max={new Date().toISOString().split('T')[0]}
+            max={todayDhaka()}
           />
         </Col>
 

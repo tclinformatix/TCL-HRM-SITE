@@ -1,25 +1,19 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useParams, useSearchParams } from 'next/navigation';
-import { CrudDetailsPage, showToast, useModal } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import { AccountingTraceCard, CrudDetailsPage, openPdfPreview, showToast } from '@/core';
 import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel';
-import { openPdfPreview } from '@/utils/openPdfPreview';
 import { grnApi } from '../utils/grnApi';
 import { MANAGE_METERIALS_RECEIVED_CONFIG } from '../config/module.config';
 import { GRN_DETAIL_CONFIG } from '../config/detail.config';
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection';
 import GrnEditHeaderModal from '../modals/GrnEditHeaderModal';
-import ReverseGrnModal from '../modals/ReverseGrnModal';
 
-function GrnDetailContent() {
+export default function GrnDetailsPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-
-  const reverseModal = useModal();
-  const [reversing, setReversing] = useState(false);
 
   const urlCompany = searchParams.get('company_id') || searchParams.get('company') || '';
 
@@ -59,6 +53,17 @@ function GrnDetailContent() {
       {
         key: 'reverse',
         visibleWhen: (record) => record?.status === 'APPROVED' && !record?.is_reversed,
+        requiresReason: true,
+        reasonField: 'reversal_reason',
+        reasonLabel: 'Reversal Reason',
+        reasonPlaceholder: 'Explain why this GRN is being reversed…',
+        confirm: {
+          title: 'Reverse Materials Received (GRN)',
+          message:
+            'Reversing an approved GRN creates a mirror inventory reversal and posts reversing accounting entries. Please provide a reason for the audit trail.',
+          confirmLabel: 'Reverse GRN',
+          variant: 'danger',
+        },
       },
       {
         key: 'delete',
@@ -83,31 +88,11 @@ function GrnDetailContent() {
     [id]
   );
 
-  const handleReverseSubmit = useCallback(
-    async (record, values, reload) => {
-      setReversing(true);
-      try {
-        const res = await grnApi.reverse(record?.id || id, {
-          reversal_reason: values.reversal_reason,
-        });
-        showToast(res?.message || 'GRN reversed successfully.', 'success');
-        reverseModal.hide();
-        await reload?.();
-      } catch (err) {
-        showToast(err?.message || 'Failed to reverse GRN.', 'danger');
-      } finally {
-        setReversing(false);
-      }
-    },
-    [id, reverseModal]
-  );
-
   const customHandlers = useMemo(
     () => ({
-      reverse: reverseModal.show,
       export: () => handleExportPdf(),
     }),
-    [reverseModal.show, handleExportPdf]
+    [handleExportPdf]
   );
 
   return (
@@ -119,54 +104,51 @@ function GrnDetailContent() {
       actions={actions}
       customHandlers={customHandlers}
       EditModal={GrnEditHeaderModal}
-      afterSections={({ record, can, reload }) => (
-        <Row className="g-3 mb-3">
-          <Col xs={12}>
-            <GrnLineItemsSection
-              grnId={record?.id || id}
-              lineItems={record?.line_items || []}
-              isDraft={record?.status === 'DRAFT'}
-              can={can}
-              loadDetails={reload}
-            />
-          </Col>
+      afterSections={({ record, can, reload }) => {
+        const companyId = record?.company_id || record?.company || urlCompany;
+        return (
+          <Row className="g-3 mb-3">
+            <Col xs={12}>
+              <AccountingTraceCard
+                companyId={companyId}
+                vouchers={
+                  record?.journal_entry || record?.journal_doc_no
+                    ? [
+                        {
+                          label: 'GRN Accounting Voucher',
+                          entryId: record?.journal_entry,
+                          docNo: record?.journal_doc_no,
+                          status: record?.journal_entry_status,
+                        },
+                      ]
+                    : []
+                }
+                hideWhenEmpty={true}
+              />
+            </Col>
 
-          <Col xs={12}>
-            <MaterialIssueConsumptionPanel
-              fetchFn={grnApi.getMaterialIssues}
-              recordId={record?.id}
-              companyId={record?.company_id || record?.company || urlCompany}
-              title="Material Issues (Consumption)"
-              emptyText="No stock received on this GRN has been issued yet."
-            />
-          </Col>
-        </Row>
-      )}
-      extraModals={({ record, reload }) => (
-        <ReverseGrnModal
-          show={reverseModal.open}
-          onHide={reverseModal.hide}
-          onSubmit={(values) => handleReverseSubmit(record, values, reload)}
-          submitting={reversing}
-          grnNo={record?.grn_no}
-        />
-      )}
+            <Col xs={12}>
+              <GrnLineItemsSection
+                grnId={record?.id || id}
+                lineItems={record?.line_items || []}
+                isDraft={record?.status === 'DRAFT'}
+                can={can}
+                loadDetails={reload}
+              />
+            </Col>
+
+            <Col xs={12}>
+              <MaterialIssueConsumptionPanel
+                fetchFn={grnApi.getMaterialIssues}
+                recordId={record?.id}
+                companyId={companyId}
+                title="Material Issues (Consumption)"
+                emptyText="No stock received on this GRN has been issued yet."
+              />
+            </Col>
+          </Row>
+        );
+      }}
     />
-  );
-}
-
-export default function GrnDetailsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Materials Received Details"
-          message="Loading materials received details…"
-        />
-      }
-    >
-      <GrnDetailContent />
-    </Suspense>
   );
 }

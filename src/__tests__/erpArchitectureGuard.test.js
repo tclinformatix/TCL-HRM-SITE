@@ -127,6 +127,13 @@ export const VERIFIED_MODULES = [
     excludeDirs: ['[budgetHeaderId]'],
   },
   { path: 'planning-forecasting/structure/_features/hierarchy', arch: 'G' },
+
+  // Phase 5.1 — Arch D (Wave 1): Inventory Receiving & Issue Documents
+  { path: 'inventory-management/opening-stock', arch: 'D' },
+  { path: 'inventory-management/manage-meterials-received', arch: 'D' },
+  { path: 'inventory-management/qc-inspection', arch: 'D' },
+  { path: 'inventory-management/debit-note', arch: 'D' },
+  { path: 'inventory-management/material-issue', arch: 'D' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -317,6 +324,8 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
       'SalesLinesEditor',
       'PickLinesModal',
       'ReasonModal',
+      'ReverseGrnModal',
+      'ReverseMaterialIssueModal',
     ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
     if (legacyDocumentComponents.length > 0) {
       violations.push(
@@ -606,6 +615,27 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       const wbsPickerSrc = fs.readFileSync(path.join(ROOT, wbsPickerRel), 'utf8');
       expect(findArchitectureViolations(wbsPickerRel, wbsPickerSrc, { arch: 'G' })).toEqual([]);
       expect(wbsPickerSrc).toMatch(/\buseLazyTree\b/);
+    });
+
+    it('retires legacy Phase 5.1 reverse reason modals (replaced by CrudDetailsPage requiresReason)', () => {
+      expect(
+        fs.existsSync(
+          path.join(
+            ROOT,
+            'src/app/(admin)/inventory-management/manage-meterials-received/modals/ReverseGrnModal.jsx'
+          )
+        ),
+        'Legacy ReverseGrnModal.jsx must stay deleted'
+      ).toBe(false);
+      expect(
+        fs.existsSync(
+          path.join(
+            ROOT,
+            'src/app/(admin)/inventory-management/material-issue/components/ReverseMaterialIssueModal.jsx'
+          )
+        ),
+        'Legacy ReverseMaterialIssueModal.jsx must stay deleted'
+      ).toBe(false);
     });
   });
 });

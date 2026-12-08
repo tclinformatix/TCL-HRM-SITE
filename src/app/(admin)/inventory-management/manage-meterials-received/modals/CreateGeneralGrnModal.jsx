@@ -1,16 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Col, Form, Row, Spinner, Table } from 'react-bootstrap';
+import { useEffect, useMemo } from 'react';
+import { Col, Row, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import {
   CrudModal,
   FEATURE_KEYS,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
+  RHFLineItemsGrid,
   RHFTextarea,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { grnApi } from '../utils/grnApi';
@@ -20,22 +23,22 @@ export function CreateGeneralGrnModal({
   show,
   onHide,
   onSubmit,
-  companyId = '',
   submitting = false,
 }) {
-  const [lines, setLines] = useState([]);
-
   const form = useForm({
     resolver: zodResolver(GRN_GENERAL_CREATE_SCHEMA),
     defaultValues: {
+      company: '',
       requisition_id: '',
       warehouse_id: '',
-      receive_date: new Date().toLocaleDateString('en-CA'),
+      receive_date: todayDhaka(),
       remarks: '',
+      lines: [],
     },
   });
 
-  const { reset, watch } = form;
+  const { reset, watch, setValue } = form;
+  const companyId = watch('company');
   const requisitionId = watch('requisition_id');
   const warehouseId = watch('warehouse_id');
 
@@ -44,14 +47,16 @@ export function CreateGeneralGrnModal({
   useEffect(() => {
     if (show) {
       reset({
+        company: form.getValues('company') || '',
         requisition_id: '',
         warehouse_id: '',
-        receive_date: new Date().toLocaleDateString('en-CA'),
+        receive_date: todayDhaka(),
         remarks: '',
+        lines: [],
       });
-      setLines([]);
     }
-  }, [show, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show]);
 
   const { data: reqLinesData, isFetching: loadingLines } = useQuery({
     queryKey: [
@@ -73,15 +78,17 @@ export function CreateGeneralGrnModal({
 
   useEffect(() => {
     if (!requisitionId) {
-      setLines([]);
+      setValue('lines', []);
       return;
     }
     if (!reqLinesData) return;
 
-    setLines(
+    setValue(
+      'lines',
       (reqLinesData.requisition_general_lines || []).map((l) => {
         const pending = Number(l.pending_receive || 0);
         return {
+          selected: pending > 0,
           requisition_line_id: l.requisition_line_id,
           item_id: l.item_id,
           item_name: l.item_name,
@@ -96,49 +103,115 @@ export function CreateGeneralGrnModal({
         };
       })
     );
-  }, [requisitionId, reqLinesData]);
+  }, [requisitionId, reqLinesData, setValue]);
 
-  const handleLineChange = (index, field, value) => {
-    setLines((prev) => {
-      const next = [...prev];
-      next[index] = { ...next[index], [field]: value };
-      return next;
-    });
-  };
+  const lineColumns = useMemo(
+    () => [
+      {
+        key: 'item',
+        label: 'Item',
+        minWidth: 190,
+        render: ({ row }) => (
+          <div className="fs-12">
+            <span className="fw-semibold text-dark d-block">{row.item_name}</span>
+            <small className="text-muted font-monospace">{row.item_sku}</small>
+          </div>
+        ),
+      },
+      {
+        name: 'requisition_quantity',
+        label: 'Requisitioned',
+        type: 'readonly',
+        align: 'end',
+        monospace: true,
+        width: 95,
+      },
+      {
+        name: 'prev_received_quantity',
+        label: 'Received',
+        type: 'readonly',
+        align: 'end',
+        monospace: true,
+        width: 85,
+      },
+      {
+        name: 'pending_receive',
+        label: 'Pending',
+        type: 'readonly',
+        align: 'end',
+        monospace: true,
+        bold: true,
+        cellClassName: 'text-danger',
+        width: 85,
+      },
+      {
+        name: 'challan_quantity',
+        label: 'Challan Qty',
+        type: 'quantity',
+        minWidth: 110,
+        placeholder: 'As per challan',
+      },
+      {
+        name: 'received_quantity',
+        label: 'Receive Qty',
+        type: 'quantity',
+        minWidth: 110,
+        maxField: 'pending_receive',
+        disabled: (row) => Number(row?.pending_receive || 0) <= 0,
+      },
+      {
+        name: 'received_unit_cost',
+        label: 'Unit Cost',
+        type: 'currency',
+        step: '0.001',
+        minWidth: 115,
+      },
+      {
+        name: 'remarks',
+        label: 'Remarks',
+        type: 'text',
+        minWidth: 140,
+        placeholder: 'Remarks',
+      },
+    ],
+    []
+  );
 
   const handleFormSubmit = async (values) => {
-    const submittedLines = lines
-      .filter((l) => Number(l.received_quantity || 0) > 0)
-      .map((l) => ({
-        requisition_line_id: String(l.requisition_line_id),
-        received_quantity: String(Number(l.received_quantity || 0).toFixed(3)),
-        challan_quantity:
-          l.challan_quantity === '' || l.challan_quantity == null
-            ? null
-            : String(Number(l.challan_quantity).toFixed(3)),
-        received_unit_cost: String(Number(l.received_unit_cost || 0).toFixed(3)),
-        remarks: (l.remarks || '').trim() || null,
-      }));
+    const activeLines = (values.lines || []).filter(
+      (l) => l.selected !== false && Number(l.received_quantity || 0) > 0
+    );
 
-    if (submittedLines.length === 0) {
+    if (activeLines.length === 0) {
       showToast('Enter a received quantity greater than 0 for at least one item.', 'warning');
       return;
     }
 
-    for (const l of lines) {
+    for (const l of activeLines) {
       const qty = Number(l.received_quantity || 0);
-      if (qty > l.pending_receive) {
+      if (qty > Number(l.pending_receive || 0)) {
         showToast(
           `Received quantity for "${l.item_name}" exceeds the pending-receive quantity (${l.pending_receive}).`,
           'warning'
         );
         return;
       }
-      if (qty > 0 && Number(l.received_unit_cost || 0) <= 0) {
+      if (Number(l.received_unit_cost || 0) <= 0) {
         showToast(`Enter a unit cost for "${l.item_name}".`, 'warning');
         return;
       }
     }
+
+    const submittedLines = activeLines.map((l) => ({
+      requisition_line_id: String(l.requisition_line_id),
+      received_quantity: String(Number(l.received_quantity || 0).toFixed(3)),
+      challan_quantity:
+        l.challan_quantity === '' || l.challan_quantity == null
+          ? null
+          : String(Number(l.challan_quantity).toFixed(3)),
+      received_unit_cost: String(Number(l.received_unit_cost || 0).toFixed(3)),
+      remarks: (l.remarks || '').trim() || null,
+    }));
 
     await onSubmit(
       {
@@ -166,6 +239,14 @@ export function CreateGeneralGrnModal({
     >
       <div style={{ maxHeight: '72vh', overflowY: 'auto' }} className="pe-1">
         <Row className="g-3">
+          <RHFCompanyField
+            name="company"
+            col={12}
+            utilsApi={grnApi.getUtils}
+            resetFieldsOnChange={['requisition_id', 'warehouse_id']}
+            disabled={submitting}
+          />
+
           <Col md={6}>
             <RHFDropdown
               name="requisition_id"
@@ -195,7 +276,7 @@ export function CreateGeneralGrnModal({
               name="receive_date"
               label="Receive Date"
               required
-              max={new Date().toLocaleDateString('en-CA')}
+              max={todayDhaka()}
             />
           </Col>
 
@@ -211,125 +292,22 @@ export function CreateGeneralGrnModal({
 
         {requisitionId && (
           <div className="mt-4">
-            <h6 className="fw-semibold text-primary border-bottom pb-1.5 mb-2 fs-13">
-              General Requisition Items
-            </h6>
             {loadingLines ? (
               <div className="d-flex justify-content-center py-4">
                 <Spinner animation="border" size="sm" variant="primary" />
               </div>
-            ) : lines.length === 0 ? (
-              <p className="text-muted fs-13 py-3 text-center">
-                No pending general items available to receive on this requisition.
-              </p>
             ) : (
-              <div className="table-responsive border rounded">
-                <Table className="align-middle mb-0 table-sm" hover>
-                  <thead className="table-light">
-                    <tr>
-                      <th className="px-2 py-2 fs-11 text-muted" style={{ minWidth: 200 }}>
-                        Item
-                      </th>
-                      <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 90 }}>
-                        Requisitioned
-                      </th>
-                      <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 90 }}>
-                        Received
-                      </th>
-                      <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 90 }}>
-                        Pending
-                      </th>
-                      <th
-                        className="px-2 py-2 fs-11 text-muted text-end"
-                        style={{ width: 110 }}
-                        title="Quantity written on the supplier's challan (optional)"
-                      >
-                        Challan Qty
-                      </th>
-                      <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 110 }}>
-                        Receive Qty
-                      </th>
-                      <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 120 }}>
-                        Unit Cost
-                      </th>
-                      <th className="px-2 py-2 fs-11 text-muted" style={{ minWidth: 150 }}>
-                        Remarks
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lines.map((line, idx) => (
-                      <tr key={line.requisition_line_id}>
-                        <td className="px-2 py-1.5 fs-12">
-                          <span className="fw-semibold text-dark d-block">{line.item_name}</span>
-                          <small className="text-muted font-monospace">{line.item_sku}</small>
-                        </td>
-                        <td className="px-2 py-1.5 fs-12 text-end font-monospace">
-                          {line.requisition_quantity}
-                        </td>
-                        <td className="px-2 py-1.5 fs-12 text-end font-monospace">
-                          {line.prev_received_quantity}
-                        </td>
-                        <td className="px-2 py-1.5 fs-12 text-end font-monospace fw-semibold text-danger">
-                          {line.pending_receive}
-                        </td>
-                        <td className="px-2 py-1.5">
-                          <Form.Control
-                            type="number"
-                            size="sm"
-                            className="text-end font-monospace"
-                            value={line.challan_quantity}
-                            onChange={(e) =>
-                              handleLineChange(idx, 'challan_quantity', e.target.value)
-                            }
-                            min={0}
-                            step="0.001"
-                            placeholder="As per challan"
-                          />
-                        </td>
-                        <td className="px-2 py-1.5">
-                          <Form.Control
-                            type="number"
-                            size="sm"
-                            className="text-end font-monospace"
-                            value={line.received_quantity}
-                            onChange={(e) =>
-                              handleLineChange(idx, 'received_quantity', e.target.value)
-                            }
-                            min={0}
-                            max={line.pending_receive}
-                            step="0.001"
-                            disabled={line.pending_receive <= 0}
-                          />
-                        </td>
-                        <td className="px-2 py-1.5">
-                          <Form.Control
-                            type="number"
-                            size="sm"
-                            className="text-end font-monospace"
-                            value={line.received_unit_cost}
-                            onChange={(e) =>
-                              handleLineChange(idx, 'received_unit_cost', e.target.value)
-                            }
-                            min={0}
-                            step="0.001"
-                          />
-                        </td>
-                        <td className="px-2 py-1.5">
-                          <Form.Control
-                            as="textarea"
-                            rows={2}
-                            size="sm"
-                            value={line.remarks}
-                            onChange={(e) => handleLineChange(idx, 'remarks', e.target.value)}
-                            placeholder="Remarks"
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </div>
+              <RHFLineItemsGrid
+                control={form.control}
+                setValue={form.setValue}
+                name="lines"
+                mode="pick"
+                title="General Requisition Items"
+                columns={lineColumns}
+                showIndex={false}
+                emptyText="No pending general items available to receive on this requisition."
+                disabled={submitting}
+              />
             )}
           </div>
         )}

@@ -1,17 +1,16 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   CrudDetailsPage,
   FEATURE_KEYS,
+  openPdfPreview,
   showToast,
   useModal,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import { openPdfPreview } from '@/utils/openPdfPreview';
 import { qcApi } from '../utils/qcApi';
 import { QC_INSPECTION_CONFIG } from '../config/module.config';
 import { QC_INSPECTION_DETAIL_CONFIG } from '../config/detail.config';
@@ -165,7 +164,7 @@ function QcDetailLinesPanel({
   );
 }
 
-function QcDetailsContent() {
+export default function QcDetailsPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
 
@@ -259,21 +258,5 @@ function QcDetailsContent() {
         />
       )}
     />
-  );
-}
-
-export default function QcDetailsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="QC Inspection Details"
-          message="Loading QC inspection details…"
-        />
-      }
-    >
-      <QcDetailsContent />
-    </Suspense>
   );
 }

@@ -1,14 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Card, CardBody, CardHeader } from 'react-bootstrap';
 import {
+  CrudDocumentLinesSection,
   HistoryViewModal,
   ModelHistoryButton,
   RecordHistoryModal,
   TableSearch,
-  TableView,
-  guideAnchor,
+  sumMoney,
   useModal,
 } from '@/core';
 import { useDebitNoteLineItemsTableConfig } from '../hooks/useDebitNoteLineItemsTableConfig';
@@ -26,7 +25,7 @@ export function DebitNoteLineItemsTable({
 
   const { columns } = useDebitNoteLineItemsTableConfig();
 
-  const actions = useMemo(() => {
+  const extraRowActions = useMemo(() => {
     if (!canAuditView) return [];
     return [
       {
@@ -54,36 +53,61 @@ export function DebitNoteLineItemsTable({
     });
   }, [lineItems, searchText]);
 
+  const grossTotal = useMemo(
+    () => sumMoney(filteredLineItems, 3, (li) => li?.gross_amount ?? li?.line_total ?? 0),
+    [filteredLineItems]
+  );
+  const taxTotal = useMemo(
+    () => sumMoney(filteredLineItems, 3, (li) => li?.tax_amount ?? 0),
+    [filteredLineItems]
+  );
+  const grandTotal = useMemo(
+    () => sumMoney(filteredLineItems, 3, (li) => li?.line_total ?? 0),
+    [filteredLineItems]
+  );
+
   return (
     <>
-      <Card className="border shadow-none" {...guideAnchor('debit-note/detail.lines')}>
-        <CardHeader className="py-2 border-bottom">
-          <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-            <h6 className="mb-0 text-dark fw-semibold">Line Items</h6>
-            <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
-              <TableSearch
-                value={searchText}
-                onChange={setSearchText}
-                placeholder="Search line items…"
-                width={280}
-              />
-              <ModelHistoryButton
-                show={canAuditViewModel}
-                onClick={lineModelHistoryModal.show}
-              />
-            </div>
-          </div>
-        </CardHeader>
-        <CardBody className="p-0">
-          <TableView
-            data={filteredLineItems}
-            columns={columns}
-            actions={actions}
-            bordered
-            emptyText="No line items found."
-          />
-        </CardBody>
-      </Card>
+      <CrudDocumentLinesSection
+        mode="modal"
+        title="Line Items"
+        titleIcon="solar:document-text-broken"
+        lines={filteredLineItems}
+        columns={columns}
+        readOnly={true}
+        canAdd={false}
+        canEdit={false}
+        canDelete={false}
+        showSerial={true}
+        emptyText="No line items found."
+        extraRowActions={extraRowActions}
+        totals={
+          filteredLineItems.length > 0
+            ? { subtotal: grossTotal, taxTotal, grandTotal }
+            : null
+        }
+        totalsProps={{
+          decimals: 3,
+          subtotalLabel: 'Gross Amount',
+          taxLabel: 'Tax Amount',
+          totalLabel: 'Total Debit Note Amount',
+        }}
+        headerActions={
+          <>
+            <TableSearch
+              value={searchText}
+              onChange={setSearchText}
+              placeholder="Search line items…"
+              width={280}
+            />
+            <ModelHistoryButton
+              show={canAuditViewModel}
+              onClick={lineModelHistoryModal.show}
+            />
+          </>
+        }
+        guideId="debit-note/detail.lines"
+      />
 
       <RecordHistoryModal
         show={lineHistoryModal.open}

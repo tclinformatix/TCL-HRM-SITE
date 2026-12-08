@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const MATERIAL_ISSUE_FREEFORM_SCHEMA = z.object({
+  company: z.string().optional().default(''),
   project_code: z.string().trim().min(1, 'Project is required'),
   warehouse_id: z.string().trim().min(1, 'Warehouse is required'),
   cost_center_id: z.string().optional().default(''),
@@ -11,6 +12,7 @@ export const MATERIAL_ISSUE_FREEFORM_SCHEMA = z.object({
 });
 
 export const MATERIAL_ISSUE_REQ_SCHEMA = z.object({
+  company: z.string().optional().default(''),
   project_code: z.string().trim().min(1, 'Project is required'),
   requisition_id: z.string().trim().min(1, 'Requisition is required'),
   issue_date: z.string().trim().min(1, 'Issue Date is required'),
@@ -18,12 +20,14 @@ export const MATERIAL_ISSUE_REQ_SCHEMA = z.object({
 });
 
 export const MATERIAL_ISSUE_GRN_SCHEMA = z.object({
+  company: z.string().optional().default(''),
   grn_id: z.string().trim().min(1, 'Goods Receipt Note (GRN) is required'),
   issue_date: z.string().trim().min(1, 'Issue Date is required'),
   project_code: z.string().optional().default(''),
   cost_center_id: z.string().optional().default(''),
   purpose: z.string().optional().default(''),
   remarks: z.string().optional().default(''),
+  lines: z.array(z.any()).optional().default([]),
 });
 
 export const MATERIAL_ISSUE_HEADER_EDIT_SCHEMA = z.object({

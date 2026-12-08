@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal, RHFDropdown, zodResolver } from '@/core';
+import { CrudModal, RHFCompanyField, RHFDropdown, zodResolver } from '@/core';
 import { qcApi } from '../utils/qcApi';
 import { QC_CREATE_SCHEMA } from '../config/form.config';
 
@@ -19,15 +19,19 @@ export function CreateQcModal({
 }) {
   const defaultValues = useMemo(
     () => ({
+      company: companyId || '',
       grn_id: initialGrnId ? String(initialGrnId) : '',
     }),
-    [initialGrnId]
+    [companyId, initialGrnId]
   );
 
   const form = useForm({
     resolver: zodResolver(QC_CREATE_SCHEMA),
     defaultValues,
   });
+
+  const watchedCompany = form.watch('company');
+  const effectiveCompanyId = watchedCompany || companyId || '';
 
   useEffect(() => {
     if (show) {
@@ -36,7 +40,7 @@ export function CreateQcModal({
   }, [show, defaultValues, form]);
 
   const handleFormSubmit = async (values) => {
-    const arg = companyId ? { grn_id: values.grn_id } : values.grn_id;
+    const arg = effectiveCompanyId ? { grn_id: values.grn_id } : values.grn_id;
     await onSubmit(arg, form);
   };
 
@@ -53,13 +57,21 @@ export function CreateQcModal({
       guideId={guideId}
     >
       <Row className="g-3">
+        <RHFCompanyField
+          name="company"
+          col={12}
+          utilsApi={qcApi.getUtils}
+          resetFieldsOnChange={['grn_id']}
+          disabled={submitting}
+        />
+
         <Col xs={12}>
           <RHFDropdown
             name="grn_id"
             type="erp_inv_qc_grn"
             utilsApi={qcApi.getUtils}
-            companyId={companyId}
-            options={!companyId && grnOptions.length > 0 ? grnOptions : null}
+            companyId={effectiveCompanyId}
+            options={!effectiveCompanyId && grnOptions.length > 0 ? grnOptions : null}
             label="Goods Receipt Note (GRN)"
             required
             placeholder="Select GRN"

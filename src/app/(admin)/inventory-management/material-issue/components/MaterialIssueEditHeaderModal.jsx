@@ -9,6 +9,7 @@ import {
   RHFDropdown,
   RHFTextInput,
   RHFTextarea,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { materialIssueApi } from '../utils/materialIssueApi';
@@ -149,7 +150,7 @@ export function MaterialIssueEditHeaderModal({
             name="issue_date"
             label="Issue Date"
             required
-            max={new Date().toISOString().split('T')[0]}
+            max={todayDhaka()}
           />
         </Col>
         <Col xs={12} md={6}>

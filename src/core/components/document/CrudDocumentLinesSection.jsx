@@ -36,6 +36,7 @@ export default function CrudDocumentLinesSection({
   columns = [],
   gridColumns = null,
   actions: propActions = null,
+  extraRowActions = null,
   can = null,
   readOnly = false,
   canAdd = true,
@@ -197,34 +198,41 @@ export default function CrudDocumentLinesSection({
   );
   const hasDeleteCapability = Boolean(!readOnly && canDelete && onDeleteLine);
 
+  const openEditModal = (row) => {
+    setEditingLine(row);
+    editModal.show();
+  };
+
+  const openDeleteModal = (row) => {
+    setDeletingLine(row);
+    deleteModal.show();
+  };
+
   const tableActions = useMemo(() => {
     if (Array.isArray(propActions)) return propActions;
-    if (readOnly) return [];
     const list = [];
-    if (hasEditCapability) {
+    if (!readOnly && hasEditCapability) {
       list.push({
         key: 'edit',
         label: 'Edit Line',
         title: 'Edit Line',
-        onClick: (row) => {
-          setEditingLine(row);
-          editModal.show();
-        },
+        onClick: openEditModal,
       });
     }
-    if (hasDeleteCapability) {
+    if (!readOnly && hasDeleteCapability) {
       list.push({
         key: 'delete',
         label: 'Delete Line',
         title: 'Delete Line',
-        onClick: (row) => {
-          setDeletingLine(row);
-          deleteModal.show();
-        },
+        onClick: openDeleteModal,
       });
     }
+    if (Array.isArray(extraRowActions) && extraRowActions.length > 0) {
+      list.push(...extraRowActions);
+    }
     return list;
-  }, [propActions, readOnly, hasEditCapability, hasDeleteCapability, editModal, deleteModal]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [propActions, extraRowActions, readOnly, hasEditCapability, hasDeleteCapability]);
 
   const effectiveGridColumns = gridColumns || columns;
 
@@ -319,6 +327,8 @@ export default function CrudDocumentLinesSection({
             columns={columns}
             actions={tableActions}
             can={can}
+            onEdit={hasEditCapability ? openEditModal : null}
+            onDelete={hasDeleteCapability ? openDeleteModal : null}
             loading={loading}
             emptyText={emptyText}
             showSerial={showSerial}
@@ -327,7 +337,7 @@ export default function CrudDocumentLinesSection({
           />
         )}
 
-        {(showTotals || totals || totalsProps) && (
+        {(showTotals || totals || (totalsProps && liveLines.length > 0)) && (
           <div className="mt-3">
             <DocumentTotalsCard
               compact

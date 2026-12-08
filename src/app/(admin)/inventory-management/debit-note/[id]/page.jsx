@@ -1,15 +1,14 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { CrudDetailsPage } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import { AccountingTraceCard, CrudDetailsPage } from '@/core';
 import { debitNoteApi } from '../../qc-inspection/utils/debitNoteApi';
 import { DEBIT_NOTE_CONFIG } from '../config/module.config';
 import { DEBIT_NOTE_DETAIL_CONFIG } from '../config/detail.config';
 import DebitNoteLineItemsTable from '../components/DebitNoteLineItemsTable';
 
-function DebitNoteDetailContent() {
+export default function DebitNoteDetailsPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
 
@@ -49,28 +48,30 @@ function DebitNoteDetailContent() {
       recordId={id}
       actions={actions}
       afterSections={({ record, can }) => (
-        <DebitNoteLineItemsTable
-          lineItems={record?.line_items || []}
-          canAuditView={Boolean(can?.auditView)}
-          canAuditViewModel={Boolean(can?.auditViewModel)}
-        />
+        <>
+          <AccountingTraceCard
+            companyId={record?.company || ''}
+            vouchers={
+              record?.journal_entry || record?.journal_doc_no
+                ? [
+                    {
+                      label: 'Debit Note Accounting Voucher',
+                      entryId: record?.journal_entry,
+                      docNo: record?.journal_doc_no,
+                      status: record?.journal_entry_status,
+                    },
+                  ]
+                : []
+            }
+            hideWhenEmpty={true}
+          />
+          <DebitNoteLineItemsTable
+            lineItems={record?.line_items || []}
+            canAuditView={Boolean(can?.auditView)}
+            canAuditViewModel={Boolean(can?.auditViewModel)}
+          />
+        </>
       )}
     />
-  );
-}
-
-export default function DebitNoteDetailsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Debit Note Details"
-          message="Loading debit note details…"
-        />
-      }
-    >
-      <DebitNoteDetailContent />
-    </Suspense>
   );
 }

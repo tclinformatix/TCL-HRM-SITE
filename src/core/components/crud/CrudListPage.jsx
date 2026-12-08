@@ -7,6 +7,7 @@ import { Row, Col } from 'react-bootstrap';
 import NProgress from 'nprogress';
 import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
+import AppButton from '@/components/ui/AppButton';
 import CrudHeaderActions from './CrudHeaderActions';
 import CrudFilterPanel from './CrudFilterPanel';
 import CrudRedirectOverlay from './CrudRedirectOverlay';
@@ -459,6 +460,25 @@ export default function CrudListPage({
     [viewModal]
   );
 
+  const defaultBulkActionsSection =
+    canBulkSubmitAction && bulkSubmit?.active ? (
+      <div className="d-flex align-items-center gap-2 flex-wrap">
+        <span className="fs-13 text-muted">
+          {bulkSubmitIds.length} draft{bulkSubmitIds.length === 1 ? '' : 's'} selected
+        </span>
+        <AppButton
+          variant="success"
+          size="sm"
+          onClick={bulkSubmitModal.show}
+          disabled={!bulkSubmitIds.length}
+          icon="solar:file-send-broken"
+          style={{ height: 32 }}
+        >
+          {bulkSubmit?.submitButtonLabel || 'Submit for Approval'}
+        </AppButton>
+      </div>
+    ) : null;
+
   const tableProps = {
     ...crud.tableProps,
     ...(!hasDetailsPage ? { getRowUrl: undefined, getRowHref: undefined } : {}),
@@ -470,6 +490,7 @@ export default function CrudListPage({
     ...(propOnClone ? { onClone: propOnClone } : {}),
     ...(propOnDelete ? { onDelete: propOnDelete } : {}),
     ...(propOnHistory ? { onHistory: propOnHistory } : {}),
+    ...(defaultBulkActionsSection ? { bulkActionsSection: defaultBulkActionsSection } : {}),
     ...propTableProps,
     onEdit: propOnEdit || (hasEditModal
       ? (row) => {
