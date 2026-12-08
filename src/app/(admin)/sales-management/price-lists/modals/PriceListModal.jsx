@@ -8,12 +8,16 @@ import {
   AppButton,
   CrudModal,
   IconifyIcon,
+  RHFCompanyField,
   RHFDatePicker,
   RHFNumberInput,
   RHFTextInput,
   RHFTextarea,
   UniversalSearchableDropdown,
+  handleFormError,
+  readEventValue,
   showToast,
+  useCompanySolver,
   zodResolver,
 } from '@/core';
 import { priceListApi } from '../utils/priceListApi';
@@ -34,7 +38,8 @@ const mapOpts = (rows, valueKey, labelKey) =>
 export default function PriceListModal({
   show = false,
   onHide = () => {},
-  companyId = '',
+  companyId: propCompanyId = '',
+  companies: propCompanies,
   record = null,
   recordId = null,
   onSaved = null,
@@ -45,7 +50,7 @@ export default function PriceListModal({
 }) {
   const resolvedId = record?.id || recordId || null;
   const isEdit = Boolean(resolvedId);
-  const resolvedCompanyId = companyId || record?.company || '';
+  const fixedCompanyId = propCompanyId || record?.company || '';
 
   const [itemSearch, setItemSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -59,7 +64,10 @@ export default function PriceListModal({
 
   const form = useForm({
     resolver: zodResolver(PRICE_LIST_SCHEMA),
-    defaultValues: getPriceListDefaults(null),
+    defaultValues: {
+      ...getPriceListDefaults(null),
+      company: fixedCompanyId ? String(fixedCompanyId) : '',
+    },
     mode: 'onBlur',
   });
 
@@ -69,6 +77,24 @@ export default function PriceListModal({
     setValue,
     formState: { errors, isSubmitting },
   } = form;
+
+  const {
+    companies,
+    loading: companiesLoading,
+    companyId: solvedCompanyId,
+  } = useCompanySolver({
+    utilsApi: () => priceListApi.getUtils({ static: 'true' }),
+    companies: propCompanies,
+    companyId: fixedCompanyId,
+    setValue,
+    name: 'company',
+    autoSelectSingle: true,
+    enabled: show && !isEdit,
+  });
+
+  const watchedCompany = useWatch({ control, name: 'company' }) || '';
+  const resolvedCompanyId =
+    watchedCompany || fixedCompanyId || solvedCompanyId || '';
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -114,12 +140,19 @@ export default function PriceListModal({
     if (!show) return;
     if (isEdit) {
       if (effectiveRecord) {
-        reset(getPriceListDefaults(effectiveRecord));
+        reset({
+          ...getPriceListDefaults(effectiveRecord),
+          company: effectiveRecord?.company ? String(effectiveRecord.company) : '',
+        });
       }
       return;
     }
-    reset(getPriceListDefaults(null));
+    reset({
+      ...getPriceListDefaults(null),
+      company: fixedCompanyId || form.getValues('company') || '',
+    });
     setItemSearch('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, isEdit, effectiveRecord, reset]);
 
   const lookups = lookupRes || {};
@@ -170,16 +203,21 @@ export default function PriceListModal({
       await onSubmit(payload, form);
       return;
     }
-    if (isEdit) {
-      await priceListApi.update(resolvedId, payload);
-      showToast('Price list updated.', 'success');
-    } else {
-      await priceListApi.create(payload);
-      showToast('Price list created.', 'success');
+    try {
+      if (isEdit) {
+        await priceListApi.update(resolvedId, payload);
+        showToast('Price list updated.', 'success');
+      } else {
+        await priceListApi.create(payload);
+        showToast('Price list created.', 'success');
+      }
+      onSaved?.();
+      onSuccess?.();
+      onHide?.();
+    } catch (err) {
+      handleFormError(err, form, 'Failed to save price list.');
+      throw err;
     }
-    onSaved?.();
-    onSuccess?.();
-    onHide?.();
   };
 
   const renderDropdown = (name, options, placeholder, { disabled = false, onSelect } = {}) => (
@@ -191,7 +229,7 @@ export default function PriceListModal({
           options={options}
           value={field.value ? String(field.value) : ''}
           onChange={(e) => {
-            const raw = e && typeof e === 'object' && 'target' in e ? e.target?.value : e;
+            const raw = readEventValue(e);
             const next = raw != null && raw !== '' ? String(raw) : '';
             field.onChange(next);
             onSelect?.(next);
@@ -234,6 +272,25 @@ export default function PriceListModal({
         </div>
       ) : (
         <Row className="g-3">
+          {!isEdit && !fixedCompanyId && (
+            <Col md={12}>
+              <RHFCompanyField
+                name="company"
+                label="Company"
+                companies={companies}
+                loading={companiesLoading}
+                required
+                disabled={busy}
+                onCompanyChange={() => {
+                  setValue('currency', '');
+                  setValue('customer', '');
+                  setValue('customer_group', '');
+                  setValue('lines', [{ ...EMPTY_PRICE_LIST_LINE }]);
+                }}
+              />
+            </Col>
+          )}
+
           {isVersionLocked && (
             <Col xs={12}>
               <Alert variant="info" className="py-2 fs-13 mb-0">

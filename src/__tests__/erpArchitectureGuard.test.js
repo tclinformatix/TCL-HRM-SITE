@@ -174,6 +174,20 @@ export const VERIFIED_MODULES = [
     sharedDetailPath: 'project-management/budget-management/budget-items/[budgetHeaderId]',
   },
   { path: 'project-management/budget-management/budget-items/[budgetHeaderId]', arch: 'D' },
+
+  // Phase 5.6 — Arch D (Wave 6): Sales O2C Core Documents
+  { path: 'sales-management/price-lists', arch: 'D' },
+  {
+    path: 'sales-management/quotations',
+    arch: 'D',
+    sharedDetailPath: 'sales-management/_shared',
+  },
+  {
+    path: 'sales-management/sales-orders',
+    arch: 'D',
+    sharedDetailPath: 'sales-management/_shared',
+  },
+  { path: 'sales-management/deliveries', arch: 'D' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -676,6 +690,19 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       ];
       for (const rel of retiredModals) {
         expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
+      }
+    });
+
+    it('keeps shared Sales O2C Arch D primitives compliant (Phase 5.6)', () => {
+      const sharedSalesFiles = [
+        'src/app/(admin)/sales-management/_shared/salesO2cApi.js',
+        'src/app/(admin)/sales-management/_shared/SalesDocumentComposerModal.jsx',
+        'src/app/(admin)/sales-management/_shared/SalesPickLinesModal.jsx',
+        'src/app/(admin)/sales-management/_shared/SalesLinesSection.jsx',
+      ];
+      for (const rel of sharedSalesFiles) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        expect(findArchitectureViolations(rel, src, { arch: 'D' })).toEqual([]);
       }
     });
   });

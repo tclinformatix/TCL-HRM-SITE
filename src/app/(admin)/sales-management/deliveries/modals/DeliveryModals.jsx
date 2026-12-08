@@ -1,15 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { useEffect, useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Col, Form, Row, Table } from 'react-bootstrap';
+import { Col, Form, Row } from 'react-bootstrap';
 import {
   AppModal,
   CrudModal,
   RHFDatePicker,
+  RHFLineItemsGrid,
   RHFTextInput,
   RHFTextarea,
+  handleFormError,
   showToast,
   zodResolver,
 } from '@/core';
@@ -56,8 +58,12 @@ export function EditDeliveryModal({
       lines: [],
     },
   });
-  const { control, reset, formState: { isSubmitting } } = form;
-  const { fields } = useFieldArray({ control, name: 'lines' });
+  const {
+    control,
+    setValue,
+    reset,
+    formState: { isSubmitting },
+  } = form;
 
   useEffect(() => {
     if (!show || !activeDoc) return;
@@ -77,6 +83,35 @@ export function EditDeliveryModal({
     });
   }, [show, activeDoc, reset]);
 
+  const lineColumns = useMemo(
+    () => [
+      {
+        key: 'name',
+        name: 'name',
+        label: 'Item',
+        type: 'readonly',
+        minWidth: 200,
+      },
+      {
+        key: 'uom',
+        name: 'uom',
+        label: 'Unit',
+        type: 'readonly',
+        minWidth: 72,
+        cellClassName: 'text-muted',
+      },
+      {
+        key: 'quantity',
+        name: 'quantity',
+        label: 'Quantity',
+        type: 'quantity',
+        minWidth: 150,
+        step: '0.001',
+      },
+    ],
+    []
+  );
+
   const handleValid = async (values) => {
     const payload = {
       ...values,
@@ -85,13 +120,17 @@ export function EditDeliveryModal({
         quantity,
       })),
     };
-    if (onSubmit) {
-      await onSubmit(payload, form);
-      return;
+    try {
+      if (onSubmit) {
+        await onSubmit(payload, form);
+        return;
+      }
+      await deliveryCrudApi.update(activeDoc.id, payload);
+      showToast('Delivery updated', 'success');
+      onSaved?.();
+    } catch (err) {
+      handleFormError(err, form, 'Failed to update delivery.');
     }
-    await deliveryCrudApi.update(activeDoc.id, payload);
-    showToast('Delivery updated', 'success');
-    onSaved?.();
   };
 
   return (
@@ -126,37 +165,17 @@ export function EditDeliveryModal({
           <RHFTextarea name="notes" label="Notes" rows={2} />
         </Col>
       </Row>
-      <Table bordered size="sm" className="fs-13 align-middle mb-0">
-        <thead className="table-light">
-          <tr>
-            <th>Item</th>
-            <th style={{ width: 160 }}>Quantity</th>
-          </tr>
-        </thead>
-        <tbody>
-          {fields.map((f, i) => (
-            <tr key={f.id}>
-              <td>{f.name}</td>
-              <td>
-                <Controller
-                  control={control}
-                  name={`lines.${i}.quantity`}
-                  render={({ field }) => (
-                    <Form.Control
-                      size="sm"
-                      type="number"
-                      min="0"
-                      step="0.001"
-                      value={field.value ?? ''}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
+      <RHFLineItemsGrid
+        control={control}
+        setValue={setValue}
+        name="lines"
+        mode="editable"
+        columns={lineColumns}
+        allowAdd={false}
+        allowRemove={false}
+        showIndex={false}
+        emptyText="No delivery lines."
+      />
     </CrudModal>
   );
 }
@@ -172,19 +191,26 @@ export function MarkDeliveredModal({ show, onHide, id, onDone }) {
     resolver: zodResolver(MARK_DELIVERED_SCHEMA),
     defaultValues: { received_by: '', arrived_at: '', notes: '' },
   });
-  const { reset, formState: { isSubmitting } } = form;
+  const {
+    reset,
+    formState: { isSubmitting },
+  } = form;
 
   useEffect(() => {
     if (show) reset({ received_by: '', arrived_at: '', notes: '' });
   }, [show, reset]);
 
   const handleValid = async (values) => {
-    await deliveryCrudApi.postAction(id, 'mark-delivered', {
-      ...values,
-      arrived_at: values.arrived_at || null,
-    });
-    showToast('Marked as delivered', 'success');
-    onDone?.();
+    try {
+      await deliveryCrudApi.postAction(id, 'mark-delivered', {
+        ...values,
+        arrived_at: values.arrived_at || null,
+      });
+      showToast('Marked as delivered', 'success');
+      onDone?.();
+    } catch (err) {
+      handleFormError(err, form, 'Could not mark delivery as delivered.');
+    }
   };
 
   return (

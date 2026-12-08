@@ -10,6 +10,43 @@ import {
 
 export const PRICE_LIST_DETAIL_ACTIONS = [
   {
+    key: DETAILS_ACTIONS.SUBMIT,
+    permission: PERMISSIONS.SUBMIT,
+    apiMethod: 'submit',
+    placement: 'primary',
+    variant: 'primary',
+    icon: 'solar:arrow-right-up-broken',
+    label: 'Submit for Approval',
+    visibleWhen: isPriceListEditable,
+    confirm: {
+      title: 'Submit Price List',
+      message:
+        'Submit this price list for approval? Once submitted, prices cannot be edited directly.',
+      confirmLabel: 'Submit for Approval',
+      variant: 'primary',
+      irreversible: false,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.ARCHIVE,
+    permission: PERMISSIONS.UPDATE,
+    apiMethod: 'archive',
+    placement: 'dropdown',
+    variant: 'soft-secondary',
+    icon: 'solar:archive-broken',
+    label: 'Archive',
+    visibleWhen: (record) =>
+      String(record?.status || '').toUpperCase() === 'APPROVED',
+    requiresReason: false,
+    confirm: {
+      title: 'Archive Price List',
+      message:
+        'Supersede this approved price list so it stops applying to new quotes and orders?',
+      confirmLabel: 'Archive',
+      variant: 'warning',
+    },
+  },
+  {
     key: DETAILS_ACTIONS.EDIT,
     permission: PERMISSIONS.UPDATE,
     placement: 'dropdown',

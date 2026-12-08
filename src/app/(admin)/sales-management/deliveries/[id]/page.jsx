@@ -1,26 +1,28 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Alert, Table } from 'react-bootstrap';
+import { useQueryClient } from '@tanstack/react-query';
+import { Alert } from 'react-bootstrap';
 import {
-  ActionConfirmModal,
+  AccountingTraceCard,
   AppButton,
   CrudDetailsPage,
+  CrudDocumentLinesSection,
   CrudTabs,
+  DocumentAttachmentsSection,
   FEATURE_KEYS,
   PERMISSIONS,
+  formatAmount,
+  handleFormError,
+  openPdfPreview,
   showToast,
+  sumMoney,
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import { ReasonModal } from '@/components/sales/DocumentParts';
 import NewReturnModal from '@/components/sales/NewReturnModal';
-import {
-  PDF_SOURCES,
-  money,
-  openDocumentPdf,
-} from '@/components/sales/salesHelpers';
+import { PDF_SOURCES } from '@/components/sales/salesHelpers';
 import { deliveryCrudApi, salesInvoiceCrudApi } from '../../_shared/salesO2cApi';
 import { DELIVERIES_CONFIG } from '../config/module.config';
 import {
@@ -36,6 +38,7 @@ import {
 export default function DeliveryDetailPage() {
   const { id } = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const company = searchParams.get('company') || '';
 
@@ -47,10 +50,6 @@ export default function DeliveryDetailPage() {
     FEATURE_KEYS.SALES_RETURNS,
     [PERMISSIONS.CREATE]
   );
-
-  const [confirmDispatch, setConfirmDispatch] = useState(false);
-  const [reason, setReason] = useState(null);
-  const [busy, setBusy] = useState(false);
 
   const deliveredModal = useModal();
   const uploadModal = useModal();
@@ -64,19 +63,59 @@ export default function DeliveryDetailPage() {
     [company, router]
   );
 
-  const handleDispatch = async (reload) => {
-    setBusy(true);
+  const invalidateDelivery = useCallback(
+    () =>
+      queryClient.invalidateQueries({
+        queryKey: [DELIVERIES_CONFIG.queryKey],
+      }),
+    [queryClient]
+  );
+
+  const handleDispatch = useCallback(async () => {
     try {
       const res = await deliveryCrudApi.postAction(id, 'dispatch');
       showToast(res?.message || 'Dispatched', 'success');
-      setConfirmDispatch(false);
-      await reload?.();
+      await invalidateDelivery();
     } catch (err) {
       showToast(err?.message || 'Could not dispatch', 'danger');
-    } finally {
-      setBusy(false);
+      throw err;
     }
-  };
+  }, [id, invalidateDelivery]);
+
+  const runReasonAction = useCallback(
+    async (key, values, form) => {
+      try {
+        const res = await deliveryCrudApi.postAction(
+          id,
+          DELIVERY_REASONS[key].path,
+          { reason: values?.reason || '' }
+        );
+        showToast(res?.message || 'Done', 'success');
+        await invalidateDelivery();
+      } catch (err) {
+        handleFormError(err, form, 'Action failed');
+        throw err;
+      }
+    },
+    [id, invalidateDelivery]
+  );
+
+  const customHandlers = useMemo(
+    () => ({
+      export: () => {
+        try {
+          openPdfPreview({ source: PDF_SOURCES.challan, id });
+        } catch (err) {
+          showToast(err?.message || 'Could not open the PDF.', 'danger');
+        }
+      },
+      dispatch: handleDispatch,
+      dispatch_internal: handleDispatch,
+      cancel: (values, form) => runReasonAction('cancel', values, form),
+      reverse: (values, form) => runReasonAction('reverse', values, form),
+    }),
+    [id, handleDispatch, runReasonAction]
+  );
 
   const handleInvoice = async (docCompany) => {
     try {
@@ -94,6 +133,7 @@ export default function DeliveryDetailPage() {
       api={deliveryCrudApi}
       detailsConfig={DELIVERIES_DETAIL_CONFIG}
       recordId={id}
+      customHandlers={customHandlers}
       title={(doc) => (
         <span className="font-monospace">{doc?.delivery_no || 'Delivery'}</span>
       )}
@@ -114,244 +154,263 @@ export default function DeliveryDetailPage() {
           <Alert variant="info" className="fs-13 mb-3">
             Supplied to our own project at cost through material issue{' '}
             <strong className="font-monospace">{doc.material_issue_no}</strong>.
-            The transfer value of {money(doc.memo_transfer_value)} is a memo for
-            the plant&apos;s results and is never posted; against the cost of{' '}
-            {money(doc.cogs_amount)} it leaves the plant a memo margin of{' '}
-            <strong>{money(doc.memo_margin)}</strong>.
+            The transfer value of {formatAmount(doc.memo_transfer_value)} is a
+            memo for the plant&apos;s results and is never posted; against the
+            cost of {formatAmount(doc.cogs_amount)} it leaves the plant a memo
+            margin of <strong>{formatAmount(doc.memo_margin)}</strong>.
           </Alert>
         );
       }}
-      headerExtra={({ record: doc, can, openEdit }) => {
+      headerExtra={({ record: doc, can }) => {
         if (!doc) return null;
         const status = doc.status;
         const internal = doc.order_type === 'INTERNAL_PROJECT';
         const shipped = ['DISPATCHED', 'DELIVERED'].includes(status);
-        const btn = (key, label, variant, icon, onClick) => (
-          <AppButton
-            key={key}
-            variant={`soft-${variant}`}
-            size="sm"
-            icon={icon}
-            onClick={onClick}
-          >
-            <span>{label}</span>
-          </AppButton>
-        );
 
         return (
           <div className="d-flex flex-wrap align-items-center gap-2">
-            {can?.export &&
-              btn(
-                'challan',
-                'Challan',
-                'secondary',
-                'solar:printer-minimalistic-broken',
-                () =>
-                  openDocumentPdf(
-                    { source: PDF_SOURCES.challan, id: doc.id },
-                    (m) => showToast(m, 'danger')
-                  )
-              )}
-            {status === 'DRAFT' &&
-              can?.update &&
-              btn('edit', 'Edit', 'warning', 'solar:pen-2-broken', openEdit)}
-            {!['CANCELLED', 'REVERSED'].includes(status) &&
-              can?.update &&
-              btn(
-                'pod',
-                'Upload POD',
-                'info',
-                'solar:upload-broken',
-                uploadModal.show
-              )}
-            {status === 'DRAFT' &&
-              can?.cancel &&
-              btn('cancel', 'Cancel', 'danger', 'solar:close-circle-broken', () =>
-                setReason('cancel')
-              )}
+            {!['CANCELLED', 'REVERSED'].includes(status) && can?.update && (
+              <AppButton
+                variant="soft-info"
+                size="sm"
+                icon="solar:upload-broken"
+                onClick={uploadModal.show}
+              >
+                <span>Upload POD</span>
+              </AppButton>
+            )}
             {shipped &&
-              doc.invoice_status !== 'PARTIALLY_INVOICED' &&
+              !internal &&
               doc.invoice_status !== 'INVOICED' &&
-              can?.reverse &&
-              btn(
-                'reverse',
-                'Reverse',
-                'danger',
-                'solar:undo-left-round-broken',
-                () => setReason('reverse')
+              canReturn?.create && (
+                <AppButton
+                  variant="soft-warning"
+                  size="sm"
+                  icon="solar:undo-left-round-broken"
+                  onClick={returnModal.show}
+                >
+                  <span>Return Goods</span>
+                </AppButton>
               )}
             {shipped &&
               !internal &&
               doc.invoice_status !== 'INVOICED' &&
-              canReturn?.create &&
-              btn(
-                'return',
-                'Return Goods',
-                'warning',
-                'solar:undo-left-round-broken',
-                returnModal.show
+              canInvoice?.create && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:bill-list-broken"
+                  onClick={() => handleInvoice(doc.company)}
+                >
+                  <span>Create Invoice</span>
+                </AppButton>
               )}
-            {shipped &&
-              !internal &&
-              doc.invoice_status !== 'INVOICED' &&
-              canInvoice?.create &&
-              btn(
-                'invoice',
-                'Create Invoice',
-                'primary',
-                'solar:bill-list-broken',
-                () => handleInvoice(doc.company)
-              )}
-            {status === 'DISPATCHED' &&
-              can?.dispatch &&
-              btn(
-                'delivered',
-                'Mark Delivered',
-                'success',
-                'solar:check-read-broken',
-                deliveredModal.show
-              )}
-            {status === 'DRAFT' &&
-              can?.dispatch &&
-              btn('dispatch', 'Dispatch', 'success', 'solar:delivery-broken', () =>
-                setConfirmDispatch(true)
-              )}
+            {status === 'DISPATCHED' && can?.dispatch && (
+              <AppButton
+                variant="soft-success"
+                size="sm"
+                icon="solar:check-read-broken"
+                onClick={deliveredModal.show}
+              >
+                <span>Mark Delivered</span>
+              </AppButton>
+            )}
           </div>
         );
       }}
       afterSections={({ record: doc, can, reload }) => {
         if (!doc) return null;
         const internal = doc.order_type === 'INTERNAL_PROJECT';
-        const LinesTab = () => (
-          <Table bordered hover size="sm" className="align-middle fs-13 mb-0">
-            <thead className="table-light">
-              <tr>
-                <th>#</th>
-                <th>Item</th>
-                <th className="text-end">Ordered</th>
-                <th className="text-end">This Delivery</th>
-                <th>Batch / Serials</th>
-                <th className="text-end">Unit Cost</th>
-                <th className="text-end">Cost</th>
-                <th className="text-end">Invoiced</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(doc.lines || []).map((l) => (
-                <tr key={l.id}>
-                  <td>{l.line_no}</td>
-                  <td>
-                    <div className="fw-semibold">{l.item_name}</div>
-                    <div className="text-muted fs-11">{l.item_sku}</div>
-                  </td>
-                  <td className="text-end font-monospace">
-                    {Number(l.ordered_quantity)} {l.uom_symbol}
-                  </td>
-                  <td className="text-end font-monospace fw-semibold">
-                    {Number(l.quantity)} {l.uom_symbol}
-                  </td>
-                  <td>
-                    {[l.batch_number, ...(l.serial_numbers || [])]
-                      .filter(Boolean)
-                      .join(', ') || '—'}
-                  </td>
-                  <td className="text-end font-monospace">
-                    {money(l.unit_cost)}
-                  </td>
-                  <td className="text-end font-monospace">
-                    {money(l.total_cost)}
-                  </td>
-                  <td className="text-end font-monospace">
-                    {internal ? '—' : Number(l.invoiced_quantity)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+        const shipped = ['DISPATCHED', 'DELIVERED'].includes(doc.status);
+        const canModifyPod = Boolean(
+          can?.update && !['CANCELLED', 'REVERSED'].includes(doc.status)
+        );
+        const totalCost = Number(
+          doc.cogs_amount ??
+            sumMoney(doc.lines || [], 2, (l) => l.total_cost)
         );
 
-        const FilesTab = () =>
-          (doc.attachments || []).length === 0 ? (
-            <div className="text-muted fs-13">No files yet.</div>
-          ) : (
-            <Table size="sm" className="fs-13 mb-0">
-              <tbody>
-                {doc.attachments.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <AppButton
-                        variant="link"
-                        size="sm"
-                        className="p-0"
-                        onClick={() =>
-                          deliveryCrudApi
-                            .downloadAttachment(id, a.id, a.original_name)
-                            .catch((e) => showToast(e.message, 'danger'))
-                        }
-                      >
-                        {a.original_name}
-                      </AppButton>
-                      <div className="text-muted fs-11">{a.description}</div>
-                    </td>
-                    <td className="text-muted">
-                      {a.uploaded_by_name} ·{' '}
-                      {new Date(a.uploaded_at).toLocaleString()}
-                    </td>
-                    <td className="text-end">
-                      {can?.update && (
-                        <AppButton
-                          size="sm"
-                          variant="link"
-                          className="text-danger p-0"
-                          onClick={async () => {
-                            try {
-                              await deliveryCrudApi.postAction(
-                                id,
-                                'remove-attachment',
-                                { attachment: a.id }
-                              );
-                              showToast('File removed', 'success');
-                              await reload?.();
-                            } catch (err) {
-                              showToast(err.message, 'danger');
-                            }
-                          }}
-                        >
-                          Remove
-                        </AppButton>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
+        const deliveryLineColumns = [
+          {
+            key: 'line_no',
+            label: '#',
+            width: 48,
+            render: (val) => (
+              <span className="font-monospace text-muted">{val}</span>
+            ),
+          },
+          {
+            key: 'item_name',
+            label: 'Item',
+            render: (_, l) => (
+              <div>
+                <div className="fw-semibold text-body">{l.item_name}</div>
+                <div className="text-muted fs-11">{l.item_sku}</div>
+              </div>
+            ),
+          },
+          {
+            key: 'ordered_quantity',
+            label: 'Ordered',
+            align: 'end',
+            render: (val, l) => (
+              <span className="font-monospace">
+                {Number(val ?? 0)} {l.uom_symbol || ''}
+              </span>
+            ),
+          },
+          {
+            key: 'quantity',
+            label: 'This Delivery',
+            align: 'end',
+            render: (val, l) => (
+              <span className="font-monospace fw-semibold">
+                {Number(val ?? 0)} {l.uom_symbol || ''}
+              </span>
+            ),
+          },
+          {
+            key: 'batch_number',
+            label: 'Batch / Serials',
+            render: (_, l) =>
+              [l.batch_number, ...(l.serial_numbers || [])]
+                .filter(Boolean)
+                .join(', ') || '—',
+          },
+          {
+            key: 'unit_cost',
+            label: 'Unit Cost',
+            align: 'end',
+            render: (val) => (
+              <span className="font-monospace">{formatAmount(val)}</span>
+            ),
+          },
+          {
+            key: 'total_cost',
+            label: 'Cost',
+            align: 'end',
+            render: (val) => (
+              <span className="font-monospace">{formatAmount(val)}</span>
+            ),
+          },
+          {
+            key: 'invoiced_quantity',
+            label: 'Invoiced',
+            align: 'end',
+            render: (val) => (
+              <span className="font-monospace">
+                {internal ? '—' : Number(val ?? 0)}
+              </span>
+            ),
+          },
+        ];
+
+        const totalsRows =
+          internal && shipped
+            ? [
+                {
+                  key: 'transfer_value',
+                  label: 'Transfer Value (memo)',
+                  value: doc.memo_transfer_value || 0,
+                },
+                {
+                  key: 'memo_margin',
+                  label: 'Memo Margin',
+                  value: doc.memo_margin || 0,
+                },
+              ]
+            : [];
+
+        function LinesTab() {
+          return (
+            <CrudDocumentLinesSection
+              mode="modal"
+              title="Delivery Lines"
+              lines={doc.lines || []}
+              columns={deliveryLineColumns}
+              readOnly={true}
+              showSerial={false}
+              emptyText="No lines on this delivery."
+              showTotals={true}
+              totals={{ subtotal: totalCost, grandTotal: totalCost }}
+              totalsProps={{
+                rows: totalsRows,
+                totalLabel: 'Total Cost of Goods',
+              }}
+              className="mb-0 shadow-none"
+            />
           );
+        }
+
+        function FilesTab() {
+          return (
+            <DocumentAttachmentsSection
+              bare
+              title="Proof of Delivery"
+              attachments={doc.attachments || []}
+              readOnly={!canModifyPod && !can?.update}
+              canUpload={canModifyPod}
+              canDelete={Boolean(can?.update)}
+              showDescriptionInput={true}
+              accept=".pdf,.jpg,.jpeg,.png"
+              uploadLabel="Upload Proof of Delivery"
+              emptyText="No proof of delivery files uploaded yet."
+              onUpload={async (files, { description }) => {
+                await deliveryCrudApi.uploadAttachment(id, files, description);
+                showToast('Proof of delivery uploaded', 'success');
+                await reload?.();
+              }}
+              onDownload={(att) =>
+                deliveryCrudApi
+                  .downloadAttachment(id, att.id, att.original_name)
+                  .catch((e) =>
+                    showToast(e?.message || 'Download failed', 'danger')
+                  )
+              }
+              onDelete={async (att) => {
+                await deliveryCrudApi.postAction(id, 'remove-attachment', {
+                  attachment: att.id,
+                });
+                showToast('File removed', 'success');
+                await reload?.();
+              }}
+            />
+          );
+        }
 
         return (
-          <div data-guide="deliveries/detail.tabs">
-            <CrudTabs
-              tabs={[
-                {
-                  key: 'lines',
-                  label: 'Lines',
-                  icon: 'solar:list-check-broken',
-                  badge: (doc.lines || []).length,
-                  component: LinesTab,
-                },
-                {
-                  key: 'files',
-                  label: 'Proof of Delivery',
-                  icon: 'solar:paperclip-broken',
-                  badge: (doc.attachments || []).length,
-                  component: FilesTab,
-                },
-              ]}
-              defaultTab="lines"
+          <>
+            <AccountingTraceCard
+              title="Cost of Goods Accounting Trace"
               record={doc}
-              can={can}
-              reload={reload}
+              companyId={company || doc.company}
+              hideWhenEmpty
             />
-          </div>
+            <div data-guide="deliveries/detail.tabs">
+              <CrudTabs
+                tabs={[
+                  {
+                    key: 'lines',
+                    label: 'Lines',
+                    icon: 'solar:list-check-broken',
+                    badge: (doc.lines || []).length,
+                    component: LinesTab,
+                  },
+                  {
+                    key: 'files',
+                    label: 'Proof of Delivery',
+                    icon: 'solar:paperclip-broken',
+                    badge: (doc.attachments || []).length,
+                    component: FilesTab,
+                  },
+                ]}
+                defaultTab="lines"
+                record={doc}
+                can={can}
+                reload={reload}
+              />
+            </div>
+          </>
         );
       }}
       extraModals={({ record: doc, reload }) => (
@@ -385,44 +444,6 @@ export default function DeliveryDetailPage() {
                 goTo(`/sales-management/sales-returns/${r.id}`, doc?.company);
               }
             }}
-          />
-          <ReasonModal
-            show={Boolean(reason)}
-            onHide={() => setReason(null)}
-            title={reason ? DELIVERY_REASONS[reason].title : ''}
-            submitLabel={reason ? DELIVERY_REASONS[reason].label : ''}
-            variant="danger"
-            message={reason ? DELIVERY_REASONS[reason].message : ''}
-            reasonRequired={reason === 'reverse'}
-            onSubmit={async ({ reason: text }) => {
-              try {
-                const res = await deliveryCrudApi.postAction(
-                  id,
-                  DELIVERY_REASONS[reason].path,
-                  { reason: text }
-                );
-                showToast(res?.message || 'Done', 'success');
-                setReason(null);
-                await reload?.();
-              } catch (err) {
-                showToast(err?.message || 'Action failed', 'danger');
-              }
-            }}
-          />
-          <ActionConfirmModal
-            show={confirmDispatch}
-            onHide={() => !busy && setConfirmDispatch(false)}
-            onConfirm={() => handleDispatch(reload)}
-            actionName="Dispatch"
-            variant="success"
-            icon="solar:delivery-broken"
-            itemName={doc?.delivery_no}
-            submitting={busy}
-            message={
-              doc?.order_type === 'INTERNAL_PROJECT'
-                ? 'Issue these goods to the project at cost (material issue)?'
-                : 'Take these goods out of stock and send the cost-of-sales voucher to Finance?'
-            }
           />
         </>
       )}

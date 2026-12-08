@@ -1,94 +1,135 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
 import { Alert, Form } from 'react-bootstrap';
-import { AppModal, UniversalSearchableDropdown, showToast } from '@/core';
-import { money } from '@/components/sales/salesHelpers';
+import {
+  CrudModal,
+  RHFNumberInput,
+  UniversalSearchableDropdown,
+  formatAmount,
+  handleFormError,
+  readEventValue,
+  showToast,
+  zodResolver,
+} from '@/core';
 import { salesOrderCrudApi } from '../../_shared/salesO2cApi';
 
-const readVal = (e) => {
-  const raw = e && typeof e === 'object' && 'target' in e ? e.target?.value : e;
-  return raw == null ? '' : String(raw);
-};
+const LINK_ADVANCE_SCHEMA = z.object({
+  receipt: z
+    .string()
+    .trim()
+    .min(1, 'Choose a receipt.'),
+  amount: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .optional()
+    .transform((v) => (v == null ? '' : String(v).trim())),
+});
 
 /** Set an advance receipt (or part of one) aside for a sales order. */
 export default function LinkAdvanceModal({ show, onHide, orderId, onDone }) {
-  const [receipts, setReceipts] = useState([]);
-  const [receipt, setReceipt] = useState('');
-  const [amount, setAmount] = useState('');
-  const [busy, setBusy] = useState(false);
+  const form = useForm({
+    resolver: zodResolver(LINK_ADVANCE_SCHEMA),
+    defaultValues: { receipt: '', amount: '' },
+  });
+
+  const {
+    control,
+    reset,
+    formState: { errors, isSubmitting },
+  } = form;
+
+  const { data: receiptsRes, isLoading } = useQuery({
+    queryKey: ['sales-order-advance-receipts', orderId],
+    enabled: Boolean(show && orderId),
+    queryFn: () =>
+      salesOrderCrudApi
+        .getSubResource(orderId, 'advance-receipts')
+        .catch(() => ({ data: [] })),
+  });
+
+  const receipts = useMemo(() => receiptsRes?.data || [], [receiptsRes]);
+  const selectedReceiptId = useWatch({ control, name: 'receipt' });
 
   useEffect(() => {
-    if (!show || !orderId) return;
-    setReceipt('');
-    setAmount('');
-    salesOrderCrudApi
-      .getSubResource(orderId, 'advance-receipts')
-      .then((r) => setReceipts(r?.data || []))
-      .catch(() => setReceipts([]));
-  }, [show, orderId]);
+    if (show) {
+      reset({ receipt: '', amount: '' });
+    }
+  }, [show, orderId, reset]);
 
-  const picked = receipts.find((r) => String(r.id) === String(receipt));
+  const picked = receipts.find((r) => String(r.id) === String(selectedReceiptId));
+  const receiptOptions = useMemo(
+    () =>
+      receipts
+        .filter((r) => Number(r.available) > 0)
+        .map((r) => ({
+          value: String(r.id),
+          label: `${r.receipt_no} · ${r.receipt_date} · free ${formatAmount(r.available)}`,
+        })),
+    [receipts]
+  );
 
-  const submit = async () => {
-    if (!receipt) return showToast('Choose a receipt.', 'warning');
-    setBusy(true);
+  const handleValidSubmit = async (values) => {
     try {
       await salesOrderCrudApi.postAction(orderId, 'link-advance', {
-        receipt,
-        amount: amount || null,
+        receipt: values.receipt,
+        amount: values.amount || null,
       });
       showToast('Advance linked', 'success');
-      onDone();
+      onDone?.();
     } catch (err) {
-      showToast(err?.message || 'Could not link the advance', 'danger');
-    } finally {
-      setBusy(false);
+      handleFormError(err, form, 'Could not link the advance');
     }
   };
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       title="Link Advance Receipt"
-      onSubmit={submit}
+      size="md"
+      form={form}
+      onSubmit={handleValidSubmit}
       submitLabel="Link Advance"
-      submitting={busy}
+      submitting={isSubmitting}
+      loading={isLoading}
     >
-      {receipts.length === 0 && (
+      {!isLoading && receipts.length === 0 && (
         <Alert variant="info" className="fs-13">
           No approved advance receipts from this customer have money free to
           link.
         </Alert>
       )}
-      <Form.Group className="mb-2">
-        <Form.Label className="fs-12 fw-semibold">Advance Receipt</Form.Label>
-        <UniversalSearchableDropdown
-          showIcon={false}
-          value={receipt}
-          onChange={(e) => setReceipt(readVal(e))}
-          options={receipts
-            .filter((r) => Number(r.available) > 0)
-            .map((r) => ({
-              value: String(r.id),
-              label: `${r.receipt_no} · ${r.receipt_date} · free ${money(r.available)}`,
-            }))}
+      <Form.Group className="mb-3">
+        <Form.Label className="fs-12 fw-semibold">
+          Advance Receipt <span className="text-danger">*</span>
+        </Form.Label>
+        <Controller
+          control={control}
+          name="receipt"
+          render={({ field }) => (
+            <UniversalSearchableDropdown
+              showIcon={false}
+              value={field.value || ''}
+              onChange={(e) => field.onChange(readEventValue(e))}
+              options={receiptOptions}
+              placeholder="Choose advance receipt"
+              error={errors.receipt?.message}
+            />
+          )}
         />
       </Form.Group>
-      <Form.Group>
-        <Form.Label className="fs-12 fw-semibold">Amount</Form.Label>
-        <Form.Control
-          type="number"
-          min="0"
-          step="0.01"
-          value={amount}
-          placeholder={
-            picked ? `All that is free (${money(picked.available)})` : ''
-          }
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </Form.Group>
-    </AppModal>
+      <RHFNumberInput
+        name="amount"
+        label="Amount"
+        min={0}
+        step="0.01"
+        placeholder={
+          picked ? `All that is free (${formatAmount(picked.available)})` : ''
+        }
+      />
+    </CrudModal>
   );
 }

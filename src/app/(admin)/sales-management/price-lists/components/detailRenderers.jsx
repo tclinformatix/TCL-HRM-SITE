@@ -1,7 +1,9 @@
-import React from 'react';
+'use client';
+
+import React, { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Card, CardBody, CardHeader, Table } from 'react-bootstrap';
-import { IconifyIcon } from '@/core';
+import { CrudDocumentLinesSection, IconifyIcon } from '@/core';
 import {
   PRICE_LIST_STATUS_STYLE,
   formatDate,
@@ -9,66 +11,71 @@ import {
 } from '../utils/helper';
 
 export function PriceListLinesCard({ lines = [] }) {
-  return (
-    <Card
-      className="border-0 shadow-sm mb-3"
-      data-guide="price-lists/detail.lines"
-    >
-      <CardHeader className="bg-transparent border-bottom d-flex justify-content-between align-items-center py-2">
-        <span className="fw-semibold d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:box-minimalistic-broken" />
-          Item Price Lines
-        </span>
-        <Badge bg="soft-primary" className="text-primary">
-          {lines.length}
-        </Badge>
-      </CardHeader>
-      <CardBody className="p-0">
-        {lines.length === 0 ? (
-          <div className="p-3 text-muted fs-13">
-            No item price lines configured on this version yet.
+  const columns = useMemo(
+    () => [
+      {
+        key: 'item_name',
+        label: 'Item',
+        render: (_, line) => (
+          <div>
+            <div className="fw-medium text-dark">
+              {line.item_name || `Item #${line.item}`}
+            </div>
+            {line.item_sku && (
+              <div className="text-muted font-monospace fs-12">
+                {line.item_sku}
+              </div>
+            )}
           </div>
-        ) : (
-          <Table hover responsive size="sm" className="mb-0 align-middle">
-            <thead className="table-light">
-              <tr>
-                <th>Item</th>
-                <th>Unit</th>
-                <th className="text-end">Min Qty</th>
-                <th className="text-end">Unit Price</th>
-                <th className="text-end">Discount %</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((line, index) => (
-                <tr key={line.id || `${line.item}-${line.min_quantity}-${index}`}>
-                  <td>
-                    <div className="fw-medium text-dark">
-                      {line.item_name || `Item #${line.item}`}
-                    </div>
-                    {line.item_sku && (
-                      <div className="text-muted font-monospace fs-12">
-                        {line.item_sku}
-                      </div>
-                    )}
-                  </td>
-                  <td>{line.uom_symbol || line.uom_name || '—'}</td>
-                  <td className="text-end font-monospace">
-                    {line.min_quantity ?? '1'}
-                  </td>
-                  <td className="text-end font-monospace fw-semibold">
-                    {formatMoney(line.unit_price)}
-                  </td>
-                  <td className="text-end font-monospace">
-                    {Number(line.discount_percent || 0)}%
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </CardBody>
-    </Card>
+        ),
+      },
+      {
+        key: 'uom_symbol',
+        label: 'Unit',
+        render: (_, line) => line.uom_symbol || line.uom_name || '—',
+      },
+      {
+        key: 'min_quantity',
+        label: 'Min Qty',
+        align: 'end',
+        render: (val) => (
+          <span className="font-monospace">{val ?? '1'}</span>
+        ),
+      },
+      {
+        key: 'unit_price',
+        label: 'Unit Price',
+        align: 'end',
+        render: (val) => (
+          <span className="font-monospace fw-semibold">
+            {formatMoney(val)}
+          </span>
+        ),
+      },
+      {
+        key: 'discount_percent',
+        label: 'Discount %',
+        align: 'end',
+        render: (val) => (
+          <span className="font-monospace">{Number(val || 0)}%</span>
+        ),
+      },
+    ],
+    []
+  );
+
+  return (
+    <CrudDocumentLinesSection
+      mode="modal"
+      title="Item Price Lines"
+      titleIcon="solar:box-minimalistic-broken"
+      lines={lines}
+      columns={columns}
+      readOnly={true}
+      showSerial={false}
+      emptyText="No item price lines configured on this version yet."
+      guideId="price-lists/detail.lines"
+    />
   );
 }
 

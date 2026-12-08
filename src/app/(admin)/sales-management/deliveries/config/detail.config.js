@@ -1,4 +1,4 @@
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
 import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField';
 import {
   DELIVERY_INVOICE_STATUSES,
@@ -21,6 +21,99 @@ export const DELIVERY_REASONS = {
     message: 'Nothing has moved yet; the quantities go back to the order.',
   },
 };
+
+export const DELIVERY_DETAIL_ACTIONS = [
+  {
+    key: DETAILS_ACTIONS.EXPORT,
+    permission: PERMISSIONS.EXPORT,
+    label: 'Challan',
+    icon: 'solar:printer-minimalistic-broken',
+    placement: 'primary',
+    variant: 'soft-secondary',
+    visible: (doc) => Boolean(doc?.id),
+  },
+  {
+    key: DETAILS_ACTIONS.EDIT,
+    permission: PERMISSIONS.UPDATE,
+    label: 'Edit',
+    icon: 'solar:pen-2-broken',
+    placement: 'primary',
+    variant: 'soft-warning',
+    visible: (doc) => doc?.status === 'DRAFT',
+  },
+  {
+    key: 'dispatch',
+    permission: PERMISSIONS.DISPATCH,
+    label: 'Dispatch',
+    icon: 'solar:delivery-broken',
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) =>
+      doc?.status === 'DRAFT' && doc?.order_type !== 'INTERNAL_PROJECT',
+    confirm: {
+      title: 'Confirm Dispatch',
+      message:
+        'Take these goods out of stock and send the cost-of-sales voucher to Finance?',
+      confirmLabel: 'Dispatch',
+      variant: 'success',
+      icon: 'solar:delivery-broken',
+      irreversible: true,
+    },
+  },
+  {
+    key: 'dispatch_internal',
+    permission: PERMISSIONS.DISPATCH,
+    label: 'Dispatch',
+    icon: 'solar:delivery-broken',
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) =>
+      doc?.status === 'DRAFT' && doc?.order_type === 'INTERNAL_PROJECT',
+    confirm: {
+      title: 'Confirm Dispatch',
+      message:
+        'Issue these goods to the project at cost (material issue)?',
+      confirmLabel: 'Dispatch',
+      variant: 'success',
+      icon: 'solar:delivery-broken',
+      irreversible: true,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.CANCEL,
+    permission: PERMISSIONS.CANCEL,
+    label: 'Cancel',
+    icon: 'solar:close-circle-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    reasonRequired: false,
+    irreversible: true,
+    modalTitle: DELIVERY_REASONS.cancel.title,
+    modalMessage: DELIVERY_REASONS.cancel.message,
+    submitLabel: DELIVERY_REASONS.cancel.label,
+    visible: (doc) => doc?.status === 'DRAFT',
+  },
+  {
+    key: DETAILS_ACTIONS.REVERSE,
+    permission: PERMISSIONS.REVERSE,
+    label: DELIVERY_REASONS.reverse.label,
+    icon: 'solar:undo-left-round-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    reasonRequired: true,
+    irreversible: true,
+    modalTitle: DELIVERY_REASONS.reverse.title,
+    modalMessage: DELIVERY_REASONS.reverse.message,
+    submitLabel: DELIVERY_REASONS.reverse.label,
+    visible: (doc) =>
+      ['DISPATCHED', 'DELIVERED'].includes(doc?.status) &&
+      doc?.invoice_status !== 'PARTIALLY_INVOICED' &&
+      doc?.invoice_status !== 'INVOICED',
+  },
+  DETAILS_ACTIONS.HISTORY,
+];
 
 export const buildDeliveryStats = (doc) => {
   if (!doc) return [];
@@ -139,7 +232,7 @@ export const buildDeliverySections = (doc) => {
 export const DELIVERIES_DETAIL_CONFIG = {
   guideId: 'deliveries/detail',
   statsGuideAnchor: 'deliveries/detail.stats',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: DELIVERY_DETAIL_ACTIONS,
   stats: buildDeliveryStats,
   sections: buildDeliverySections,
 };

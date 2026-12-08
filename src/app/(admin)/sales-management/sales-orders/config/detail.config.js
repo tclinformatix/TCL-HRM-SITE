@@ -1,4 +1,4 @@
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
 import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField';
 import { money } from '@/components/sales/salesHelpers';
 
@@ -65,6 +65,156 @@ export const ORDER_REASONS = {
       'Lets the order past the credit limit and sends it to its approvers.',
   },
 };
+
+const hasNoFulfilment = (doc) =>
+  (doc?.lines || []).every(
+    (l) =>
+      Number(l.delivered_quantity) === 0 && Number(l.invoiced_quantity) === 0
+  );
+
+export const SALES_ORDER_DETAIL_ACTIONS = [
+  {
+    key: DETAILS_ACTIONS.EXPORT,
+    permission: PERMISSIONS.EXPORT,
+    label: 'Confirmation',
+    icon: 'solar:printer-minimalistic-broken',
+    placement: 'primary',
+    variant: 'soft-secondary',
+    visible: (doc) => Boolean(doc?.id),
+  },
+  {
+    key: 'proforma',
+    permission: PERMISSIONS.EXPORT,
+    label: 'Proforma',
+    icon: 'solar:printer-minimalistic-broken',
+    placement: 'primary',
+    variant: 'soft-secondary',
+    visible: (doc) =>
+      Boolean(doc?.id) && doc?.order_type !== 'INTERNAL_PROJECT',
+  },
+  {
+    key: DETAILS_ACTIONS.EDIT,
+    permission: PERMISSIONS.UPDATE,
+    label: 'Edit',
+    icon: 'solar:pen-2-broken',
+    placement: 'primary',
+    variant: 'soft-warning',
+    visible: (doc) =>
+      ['DRAFT', 'REJECTED', 'CREDIT_HOLD'].includes(doc?.status),
+  },
+  {
+    key: DETAILS_ACTIONS.SUBMIT,
+    permission: PERMISSIONS.SUBMIT,
+    label: ORDER_CONFIRM.submit.label,
+    icon: ORDER_CONFIRM.submit.icon,
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => ['DRAFT', 'REJECTED'].includes(doc?.status),
+    confirm: {
+      title: ORDER_CONFIRM.submit.label,
+      message: ORDER_CONFIRM.submit.message,
+      confirmLabel: ORDER_CONFIRM.submit.label,
+      variant: 'success',
+      icon: ORDER_CONFIRM.submit.icon,
+      irreversible: false,
+    },
+  },
+  {
+    key: 'release',
+    permission: PERMISSIONS.OVERRIDE_CREDIT,
+    label: 'Release Credit',
+    icon: 'solar:shield-check-broken',
+    placement: 'primary',
+    variant: 'soft-success',
+    requiresReason: true,
+    modalTitle: ORDER_REASONS.release.title,
+    modalMessage: ORDER_REASONS.release.message,
+    submitLabel: ORDER_REASONS.release.label,
+    visible: (doc) => doc?.status === 'CREDIT_HOLD',
+  },
+  {
+    key: 'unhold',
+    permission: PERMISSIONS.HOLD,
+    label: ORDER_CONFIRM.unhold.label,
+    icon: ORDER_CONFIRM.unhold.icon,
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => doc?.status === 'ON_HOLD',
+    confirm: {
+      title: ORDER_CONFIRM.unhold.label,
+      message: ORDER_CONFIRM.unhold.message,
+      confirmLabel: ORDER_CONFIRM.unhold.label,
+      variant: 'success',
+      icon: ORDER_CONFIRM.unhold.icon,
+      irreversible: false,
+    },
+  },
+  {
+    key: 'hold',
+    permission: PERMISSIONS.HOLD,
+    label: ORDER_REASONS.hold.label,
+    icon: 'solar:pause-circle-broken',
+    placement: 'dropdown',
+    variant: 'warning',
+    requiresReason: true,
+    modalTitle: ORDER_REASONS.hold.title,
+    modalMessage: ORDER_REASONS.hold.message,
+    submitLabel: ORDER_REASONS.hold.label,
+    visible: (doc) =>
+      ['APPROVED', 'PARTIALLY_DELIVERED'].includes(doc?.status),
+  },
+  {
+    key: 'close',
+    permission: PERMISSIONS.CLOSE,
+    label: 'Close',
+    icon: 'solar:lock-keyhole-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    irreversible: true,
+    modalTitle: ORDER_REASONS.close.title,
+    modalMessage: ORDER_REASONS.close.message,
+    submitLabel: ORDER_REASONS.close.label,
+    visible: (doc) =>
+      ['APPROVED', 'PARTIALLY_DELIVERED', 'ON_HOLD'].includes(doc?.status),
+  },
+  {
+    key: DETAILS_ACTIONS.CANCEL,
+    permission: PERMISSIONS.CANCEL,
+    label: 'Cancel',
+    icon: 'solar:close-circle-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    irreversible: true,
+    modalTitle: ORDER_REASONS.cancel.title,
+    modalMessage: ORDER_REASONS.cancel.message,
+    submitLabel: ORDER_REASONS.cancel.label,
+    visible: (doc) =>
+      hasNoFulfilment(doc) &&
+      !['CANCELLED', 'CLOSED', 'DELIVERED', 'PENDING_APPROVAL'].includes(
+        doc?.status
+      ),
+  },
+  {
+    key: DETAILS_ACTIONS.DELETE,
+    permission: PERMISSIONS.DELETE,
+    label: ORDER_CONFIRM.delete.label,
+    icon: ORDER_CONFIRM.delete.icon,
+    placement: 'dropdown',
+    variant: 'danger',
+    visible: (doc) => doc?.status === 'DRAFT',
+    confirm: {
+      title: 'Delete Sales Order',
+      message: ORDER_CONFIRM.delete.message,
+      confirmLabel: ORDER_CONFIRM.delete.label,
+      variant: 'danger',
+      icon: ORDER_CONFIRM.delete.icon,
+      irreversible: true,
+    },
+  },
+  DETAILS_ACTIONS.HISTORY,
+];
 
 export const buildSalesOrderStats = (doc) => {
   if (!doc) return [];
@@ -184,7 +334,7 @@ export const buildSalesOrderSections = (doc) => {
 export const SALES_ORDERS_DETAIL_CONFIG = {
   guideId: 'sales-orders/detail',
   statsGuideAnchor: 'sales-orders/detail.stats',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: SALES_ORDER_DETAIL_ACTIONS,
   stats: buildSalesOrderStats,
   sections: buildSalesOrderSections,
 };

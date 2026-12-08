@@ -1,31 +1,25 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Col, Row, Table } from 'react-bootstrap';
 import {
-  ActionConfirmModal,
   AppButton,
   CrudDetailsPage,
   CrudTabs,
-  DetailsCard,
   FEATURE_KEYS,
   PERMISSIONS,
   StatusBadge,
+  formatAmount,
+  handleFormError,
+  openPdfPreview,
   showToast,
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import SalesOrderModal from '@/components/sales/SalesOrderModal';
 import OrderModal from '@/components/production/OrderModal';
 import NewInvoiceModal from '@/components/sales/NewInvoiceModal';
-import {
-  DocumentLinesTable,
-  PickLinesModal,
-  ReasonModal,
-} from '@/components/sales/DocumentParts';
-import { SalesTotals } from '@/components/sales/SalesLinesEditor';
 import {
   DELIVERY_STATUSES,
   INVOICE_STATUSES,
@@ -33,21 +27,21 @@ import {
   ORDER_TYPES,
   PDF_SOURCES,
   labelOf,
-  money,
-  openDocumentPdf,
 } from '@/components/sales/salesHelpers';
 import {
   deliveryCrudApi,
   salesInvoiceCrudApi,
   salesOrderCrudApi,
 } from '../../_shared/salesO2cApi';
+import SalesLinesSection from '../../_shared/SalesLinesSection';
+import SalesPickLinesModal from '../../_shared/SalesPickLinesModal';
 import { SALES_ORDERS_CONFIG } from '../config/module.config';
 import {
-  ORDER_CONFIRM,
   ORDER_REASONS,
   SALES_ORDERS_DETAIL_CONFIG,
 } from '../config/detail.config';
 import LinkAdvanceModal from '../modals/LinkAdvanceModal';
+import SalesOrderFormModal from '../modals/SalesOrderFormModal';
 
 export default function SalesOrderDetailPage() {
   const { id } = useParams();
@@ -69,9 +63,6 @@ export default function SalesOrderDetailPage() {
   ]);
 
   const [mtoLine, setMtoLine] = useState(null);
-  const [confirm, setConfirm] = useState(null);
-  const [reason, setReason] = useState(null);
-  const [busy, setBusy] = useState(false);
   const [deliverable, setDeliverable] = useState(null);
   const [warehouses, setWarehouses] = useState([]);
 
@@ -83,19 +74,24 @@ export default function SalesOrderDetailPage() {
   const { data: availabilityRes } = useQuery({
     queryKey: ['sales-order-availability', id],
     enabled: Boolean(id),
-    queryFn: () => salesOrderCrudApi.getSubResource(id, 'availability').catch(() => null),
+    queryFn: () =>
+      salesOrderCrudApi.getSubResource(id, 'availability').catch(() => null),
   });
   const { data: deliveriesRes } = useQuery({
     queryKey: ['sales-order-deliveries', id],
     enabled: Boolean(id && canDeliver?.view),
     queryFn: () =>
-      deliveryCrudApi.get({ sales_order: id, page_size: 100 }).catch(() => null),
+      deliveryCrudApi
+        .get({ sales_order: id, page_size: 100 })
+        .catch(() => null),
   });
   const { data: invoicesRes } = useQuery({
     queryKey: ['sales-order-invoices', id],
     enabled: Boolean(id && canInvoice?.view),
     queryFn: () =>
-      salesInvoiceCrudApi.get({ sales_order: id, page_size: 100 }).catch(() => null),
+      salesInvoiceCrudApi
+        .get({ sales_order: id, page_size: 100 })
+        .catch(() => null),
   });
 
   const availability = availabilityRes?.data || [];
@@ -104,10 +100,23 @@ export default function SalesOrderDetailPage() {
 
   const refreshAll = useCallback(
     async (reload) => {
-      queryClient.invalidateQueries({ queryKey: ['sales-order-availability', id] });
-      queryClient.invalidateQueries({ queryKey: ['sales-order-deliveries', id] });
-      queryClient.invalidateQueries({ queryKey: ['sales-order-invoices', id] });
-      await reload?.();
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [SALES_ORDERS_CONFIG.queryKey],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['sales-order-availability', id],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['sales-order-deliveries', id],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['sales-order-invoices', id],
+        }),
+      ]);
+      if (typeof reload === 'function') {
+        await reload();
+      }
     },
     [queryClient, id]
   );
@@ -140,37 +149,75 @@ export default function SalesOrderDetailPage() {
   const goTo = useCallback(
     (path, docCompany) => {
       const targetCompany = company || docCompany || '';
-      router.push(
-        targetCompany ? `${path}?company=${targetCompany}` : path
-      );
+      router.push(targetCompany ? `${path}?company=${targetCompany}` : path);
     },
     [company, router]
   );
 
-  const runConfirm = async (doc, reload) => {
-    setBusy(true);
-    try {
-      if (confirm === 'delete') {
-        await salesOrderCrudApi.delete(id);
-        showToast('Order deleted', 'success');
-        return goTo('/sales-management/sales-orders', doc?.company);
+  const runReasonAction = useCallback(
+    async (key, values, form) => {
+      try {
+        const res = await salesOrderCrudApi.postAction(
+          id,
+          ORDER_REASONS[key].path,
+          { reason: values?.reason || '' }
+        );
+        showToast(res?.message || 'Done', 'success');
+        await refreshAll();
+      } catch (err) {
+        handleFormError(err, form, 'Action failed');
+        throw err;
       }
-      const res =
-        confirm === 'submit'
-          ? await salesOrderCrudApi.submitApproval(id)
-          : await salesOrderCrudApi.postAction(id, confirm);
-      showToast(
-        res?.message || 'Done',
-        res?.data?.status === 'CREDIT_HOLD' ? 'warning' : 'success'
-      );
-      setConfirm(null);
-      await refreshAll(reload);
-    } catch (err) {
-      showToast(err?.message || 'Action failed', 'danger');
-    } finally {
-      setBusy(false);
-    }
-  };
+    },
+    [id, refreshAll]
+  );
+
+  const customHandlers = useMemo(
+    () => ({
+      export: () => {
+        try {
+          openPdfPreview({ source: PDF_SOURCES.salesOrder, id });
+        } catch (err) {
+          showToast(err?.message || 'Could not open the PDF.', 'danger');
+        }
+      },
+      proforma: () => {
+        try {
+          openPdfPreview({ source: PDF_SOURCES.proforma, id });
+        } catch (err) {
+          showToast(err?.message || 'Could not open the PDF.', 'danger');
+        }
+      },
+      submit: async () => {
+        try {
+          const res = await salesOrderCrudApi.submitApproval(id);
+          showToast(
+            res?.message || 'Done',
+            res?.data?.status === 'CREDIT_HOLD' ? 'warning' : 'success'
+          );
+          await refreshAll();
+        } catch (err) {
+          showToast(err?.message || 'Action failed', 'danger');
+          throw err;
+        }
+      },
+      unhold: async () => {
+        try {
+          const res = await salesOrderCrudApi.postAction(id, 'unhold');
+          showToast(res?.message || 'Hold lifted', 'success');
+          await refreshAll();
+        } catch (err) {
+          showToast(err?.message || 'Action failed', 'danger');
+          throw err;
+        }
+      },
+      release: (values, form) => runReasonAction('release', values, form),
+      hold: (values, form) => runReasonAction('hold', values, form),
+      close: (values, form) => runReasonAction('close', values, form),
+      cancel: (values, form) => runReasonAction('cancel', values, form),
+    }),
+    [id, refreshAll, runReasonAction]
+  );
 
   return (
     <CrudDetailsPage
@@ -178,6 +225,8 @@ export default function SalesOrderDetailPage() {
       api={salesOrderCrudApi}
       detailsConfig={SALES_ORDERS_DETAIL_CONFIG}
       recordId={id}
+      customHandlers={customHandlers}
+      onDeleteSuccess={() => goTo('/sales-management/sales-orders')}
       title={(doc) => (
         <span className="font-monospace">
           {doc?.order_no || 'Sales Order'}
@@ -191,9 +240,9 @@ export default function SalesOrderDetailPage() {
       }
       status={(doc) => doc?.status}
       status_display={(doc) => labelOf(ORDER_STATUSES, doc?.status)}
-      EditModal={SalesOrderModal}
-      onUpdateSuccess={(reload) => refreshAll(reload)}
-      onSignatorySuccess={(reload) => refreshAll(reload)}
+      EditModal={SalesOrderFormModal}
+      onUpdateSuccess={() => refreshAll()}
+      onSignatorySuccess={() => refreshAll()}
       beforeSections={({ record: doc, can }) => {
         if (!doc) return null;
         const amendable = ['APPROVED', 'PARTIALLY_DELIVERED', 'ON_HOLD'].includes(
@@ -225,146 +274,65 @@ export default function SalesOrderDetailPage() {
       headerExtra={({ record: doc, can, openEdit }) => {
         if (!doc) return null;
         const status = doc.status;
-        const editable = ['DRAFT', 'REJECTED', 'CREDIT_HOLD'].includes(status);
         const amendable = ['APPROVED', 'PARTIALLY_DELIVERED', 'ON_HOLD'].includes(
           status
         );
         const open = ['APPROVED', 'PARTIALLY_DELIVERED'].includes(status);
-        const nothingDone = (doc.lines || []).every(
-          (l) =>
-            Number(l.delivered_quantity) === 0 &&
-            Number(l.invoiced_quantity) === 0
-        );
-        const canOverrideCredit = Boolean(
-          can?.overrideCredit || can?.['override-credit']
-        );
-
-        const button = (key, label, variant, icon, onClick) => (
-          <AppButton
-            key={key}
-            variant={`soft-${variant}`}
-            size="sm"
-            icon={icon}
-            onClick={onClick}
-          >
-            <span>{label}</span>
-          </AppButton>
-        );
 
         return (
           <div className="d-flex flex-wrap align-items-center gap-2">
-            {can?.export &&
-              button(
-                'pdf',
-                'Confirmation',
-                'secondary',
-                'solar:printer-minimalistic-broken',
-                () =>
-                  openDocumentPdf(
-                    { source: PDF_SOURCES.salesOrder, id: doc.id },
-                    (m) => showToast(m, 'danger')
-                  )
-              )}
-            {doc.order_type !== 'INTERNAL_PROJECT' &&
-              can?.export &&
-              button(
-                'proforma',
-                'Proforma',
-                'secondary',
-                'solar:printer-minimalistic-broken',
-                () =>
-                  openDocumentPdf(
-                    { source: PDF_SOURCES.proforma, id: doc.id },
-                    (m) => showToast(m, 'danger')
-                  )
-              )}
-            {(editable || amendable) &&
-              can?.update &&
-              button(
-                'edit',
-                amendable ? 'Amend' : 'Edit',
-                'warning',
-                'solar:pen-2-broken',
-                openEdit
-              )}
+            {amendable && can?.update && (
+              <AppButton
+                variant="soft-warning"
+                size="sm"
+                icon="solar:pen-2-broken"
+                onClick={openEdit}
+              >
+                <span>Amend</span>
+              </AppButton>
+            )}
             {doc.order_type !== 'INTERNAL_PROJECT' &&
               !['CANCELLED', 'CLOSED'].includes(status) &&
-              can?.update &&
-              button(
-                'advance',
-                'Link Advance',
-                'info',
-                'solar:wallet-money-broken',
-                advanceModal.show
+              can?.update && (
+                <AppButton
+                  variant="soft-info"
+                  size="sm"
+                  icon="solar:wallet-money-broken"
+                  onClick={advanceModal.show}
+                >
+                  <span>Link Advance</span>
+                </AppButton>
               )}
-            {status === 'DRAFT' &&
-              can?.delete &&
-              button(
-                'delete',
-                'Delete',
-                'danger',
-                'solar:trash-bin-trash-broken',
-                () => setConfirm('delete')
-              )}
-            {nothingDone &&
-              !['CANCELLED', 'CLOSED', 'DELIVERED', 'PENDING_APPROVAL'].includes(
-                status
-              ) &&
-              can?.cancel &&
-              button(
-                'cancel',
-                'Cancel',
-                'danger',
-                'solar:close-circle-broken',
-                () => setReason('cancel')
-              )}
-            {amendable &&
-              can?.close &&
-              button('close', 'Close', 'danger', 'solar:lock-keyhole-broken', () =>
-                setReason('close')
-              )}
-            {open &&
-              can?.hold &&
-              button('hold', 'Hold', 'warning', 'solar:pause-circle-broken', () =>
-                setReason('hold')
-              )}
-            {status === 'ON_HOLD' &&
-              can?.hold &&
-              button(
-                'unhold',
-                'Lift Hold',
-                'success',
-                'solar:play-circle-broken',
-                () => setConfirm('unhold')
-              )}
-            {doc.order_type === 'BLANKET' &&
-              open &&
-              can?.create &&
-              button(
-                'calloff',
-                'Call-off',
-                'primary',
-                'solar:cart-plus-broken',
-                () => {
+            {doc.order_type === 'BLANKET' && open && can?.create && (
+              <AppButton
+                variant="soft-primary"
+                size="sm"
+                icon="solar:cart-plus-broken"
+                onClick={() => {
                   salesOrderCrudApi
                     .getLookups(company || doc.company)
                     .then((r) => setWarehouses(r?.data?.warehouses || []))
                     .catch(() => setWarehouses([]));
                   callOffModal.show();
-                }
-              )}
+                }}
+              >
+                <span>Call-off</span>
+              </AppButton>
+            )}
             {open &&
               !['SERVICE', 'BLANKET'].includes(doc.order_type) &&
-              canDeliver?.create &&
-              button(
-                'deliver',
-                'Create Delivery',
-                'primary',
-                'solar:delivery-broken',
-                () => {
-                  loadDeliveryLookups(company || doc.company);
-                  deliveryModal.show();
-                }
+              canDeliver?.create && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:delivery-broken"
+                  onClick={() => {
+                    loadDeliveryLookups(company || doc.company);
+                    deliveryModal.show();
+                  }}
+                >
+                  <span>Create Delivery</span>
+                </AppButton>
               )}
             {[
               'APPROVED',
@@ -374,31 +342,15 @@ export default function SalesOrderDetailPage() {
               'CLOSED',
             ].includes(status) &&
               !['INTERNAL_PROJECT', 'BLANKET'].includes(doc.order_type) &&
-              canInvoice?.create &&
-              button(
-                'invoice',
-                'Create Invoice',
-                'primary',
-                'solar:bill-list-broken',
-                invoiceModal.show
-              )}
-            {status === 'CREDIT_HOLD' &&
-              canOverrideCredit &&
-              button(
-                'release',
-                'Release Credit',
-                'success',
-                'solar:shield-check-broken',
-                () => setReason('release')
-              )}
-            {['DRAFT', 'REJECTED'].includes(status) &&
-              can?.submit &&
-              button(
-                'submit',
-                'Submit for Approval',
-                'success',
-                'solar:check-circle-broken',
-                () => setConfirm('submit')
+              canInvoice?.create && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:bill-list-broken"
+                  onClick={invoiceModal.show}
+                >
+                  <span>Create Invoice</span>
+                </AppButton>
               )}
           </div>
         );
@@ -425,76 +377,88 @@ export default function SalesOrderDetailPage() {
           );
         };
 
-        const LinesTab = () => (
-          <DocumentLinesTable
-            lines={doc.lines || []}
-            extra={[
-              {
-                key: 'wh',
-                label: 'Warehouse',
-                render: (l) => l.warehouse_name || '—',
-              },
-              {
-                key: 'delivered',
-                label: 'Delivered',
-                align: 'end',
-                render: (l) => Number(l.delivered_quantity),
-              },
-              {
-                key: 'open',
-                label: 'Open',
-                align: 'end',
-                render: (l) => Number(l.open_quantity),
-              },
-              { key: 'make', label: 'Production', render: makeCell },
-            ]}
-          />
-        );
+        const orderExtraColumns = [
+          {
+            key: 'wh',
+            label: 'Warehouse',
+            render: (l) => l.warehouse_name || '—',
+          },
+          {
+            key: 'delivered',
+            label: 'Delivered',
+            align: 'end',
+            render: (l) => Number(l.delivered_quantity || 0),
+          },
+          {
+            key: 'open',
+            label: 'Open',
+            align: 'end',
+            render: (l) => Number(l.open_quantity || 0),
+          },
+          { key: 'make', label: 'Production', render: makeCell },
+        ];
 
-        const StockTab = () => (
-          <Table bordered size="sm" className="fs-13 mb-0">
-            <thead className="table-light">
-              <tr>
-                <th>Item</th>
-                <th>Warehouse</th>
-                <th className="text-end">Needed (base)</th>
-                <th className="text-end">Reserved</th>
-                <th className="text-end">Available to promise</th>
-                <th className="text-end">Shortage</th>
-              </tr>
-            </thead>
-            <tbody>
-              {availability.map((a) => (
-                <tr key={a.line}>
-                  <td>
-                    {a.item}
-                    {a.fulfilment === 'MAKE_TO_ORDER' ? ' (make to order)' : ''}
-                  </td>
-                  <td>{a.warehouse || '—'}</td>
-                  <td className="text-end font-monospace">
-                    {Number(a.base_quantity_needed)}
-                  </td>
-                  <td className="text-end font-monospace">
-                    {Number(a.reserved_quantity)}
-                  </td>
-                  <td className="text-end font-monospace">
-                    {a.available_to_promise === null
-                      ? '—'
-                      : Number(a.available_to_promise)}
-                  </td>
-                  <td
-                    className={`text-end font-monospace ${Number(a.shortage) > 0 ? 'text-danger fw-semibold' : ''}`}
-                  >
-                    {Number(a.shortage)}
-                  </td>
+        function LinesTab() {
+          return (
+            <SalesLinesSection
+              title="Order Lines"
+              lines={doc.lines || []}
+              record={doc}
+              extraColumns={orderExtraColumns}
+              guideId="sales-orders/detail.lines"
+              className="mb-0 shadow-none"
+            />
+          );
+        }
+
+        function StockTab() {
+          return (
+            <Table bordered size="sm" className="fs-13 mb-0">
+              <thead className="table-light">
+                <tr>
+                  <th>Item</th>
+                  <th>Warehouse</th>
+                  <th className="text-end">Needed (base)</th>
+                  <th className="text-end">Reserved</th>
+                  <th className="text-end">Available to promise</th>
+                  <th className="text-end">Shortage</th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
-        );
+              </thead>
+              <tbody>
+                {availability.map((a) => (
+                  <tr key={a.line}>
+                    <td>
+                      {a.item}
+                      {a.fulfilment === 'MAKE_TO_ORDER'
+                        ? ' (make to order)'
+                        : ''}
+                    </td>
+                    <td>{a.warehouse || '—'}</td>
+                    <td className="text-end font-monospace">
+                      {Number(a.base_quantity_needed)}
+                    </td>
+                    <td className="text-end font-monospace">
+                      {Number(a.reserved_quantity)}
+                    </td>
+                    <td className="text-end font-monospace">
+                      {a.available_to_promise === null
+                        ? '—'
+                        : Number(a.available_to_promise)}
+                    </td>
+                    <td
+                      className={`text-end font-monospace ${Number(a.shortage) > 0 ? 'text-danger fw-semibold' : ''}`}
+                    >
+                      {Number(a.shortage)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          );
+        }
 
-        const AdvancesTab = () =>
-          (doc.advances || []).length === 0 ? (
+        function AdvancesTab() {
+          return (doc.advances || []).length === 0 ? (
             <div className="text-muted fs-13">No advances linked.</div>
           ) : (
             <Table bordered size="sm" className="fs-13 mb-0">
@@ -514,11 +478,13 @@ export default function SalesOrderDetailPage() {
                     <td className="font-monospace">{a.receipt_no}</td>
                     <td>{a.receipt_date}</td>
                     <td className="text-end font-monospace">
-                      {money(a.receipt_amount)}
+                      {formatAmount(a.receipt_amount)}
                     </td>
-                    <td className="text-end font-monospace">{money(a.amount)}</td>
                     <td className="text-end font-monospace">
-                      {money(a.adjusted_amount)}
+                      {formatAmount(a.amount)}
+                    </td>
+                    <td className="text-end font-monospace">
+                      {formatAmount(a.adjusted_amount)}
                     </td>
                     <td className="text-center">
                       {Number(a.adjusted_amount) === 0 && can?.update && (
@@ -536,7 +502,7 @@ export default function SalesOrderDetailPage() {
                               showToast('Advance unlinked', 'success');
                               await refreshAll(reload);
                             } catch (err) {
-                              showToast(err.message, 'danger');
+                              showToast(err?.message || 'Action failed', 'danger');
                             }
                           }}
                         >
@@ -549,9 +515,10 @@ export default function SalesOrderDetailPage() {
               </tbody>
             </Table>
           );
+        }
 
-        const DeliveriesTab = () =>
-          deliveries.length === 0 ? (
+        function DeliveriesTab() {
+          return deliveries.length === 0 ? (
             <div className="text-muted fs-13">No deliveries yet.</div>
           ) : (
             <Table size="sm" className="fs-13 mb-0">
@@ -568,7 +535,7 @@ export default function SalesOrderDetailPage() {
                     <td>{d.delivery_date}</td>
                     <td>{d.vehicle_no || '—'}</td>
                     <td className="text-end font-monospace">
-                      {money(d.cogs_amount)}
+                      {formatAmount(d.cogs_amount)}
                     </td>
                     <td className="text-end">
                       <StatusBadge
@@ -581,9 +548,10 @@ export default function SalesOrderDetailPage() {
               </tbody>
             </Table>
           );
+        }
 
-        const InvoicesTab = () =>
-          invoices.length === 0 ? (
+        function InvoicesTab() {
+          return invoices.length === 0 ? (
             <div className="text-muted fs-13">No invoices yet.</div>
           ) : (
             <Table size="sm" className="fs-13 mb-0">
@@ -602,10 +570,10 @@ export default function SalesOrderDetailPage() {
                     <td className="font-monospace">{v.invoice_no}</td>
                     <td>{v.document_date}</td>
                     <td className="text-end font-monospace">
-                      {money(v.grand_total)}
+                      {formatAmount(v.grand_total)}
                     </td>
                     <td className="text-end font-monospace">
-                      open {money(v.open_amount)}
+                      open {formatAmount(v.open_amount)}
                     </td>
                     <td className="text-end">
                       <StatusBadge
@@ -618,33 +586,36 @@ export default function SalesOrderDetailPage() {
               </tbody>
             </Table>
           );
+        }
 
-        const CalloffsTab = () => (
-          <Table size="sm" className="fs-13 mb-0">
-            <tbody>
-              {(doc.call_offs || []).map((o) => (
-                <tr
-                  key={o.id}
-                  className="cursor-pointer"
-                  onClick={() =>
-                    goTo(`/sales-management/sales-orders/${o.id}`, doc.company)
-                  }
-                >
-                  <td className="font-monospace">{o.order_no}</td>
-                  <td className="text-end font-monospace">
-                    {money(o.grand_total)}
-                  </td>
-                  <td className="text-end">
-                    <StatusBadge
-                      value={o.status}
-                      status_display={labelOf(ORDER_STATUSES, o.status)}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        );
+        function CalloffsTab() {
+          return (
+            <Table size="sm" className="fs-13 mb-0">
+              <tbody>
+                {(doc.call_offs || []).map((o) => (
+                  <tr
+                    key={o.id}
+                    className="cursor-pointer"
+                    onClick={() =>
+                      goTo(`/sales-management/sales-orders/${o.id}`, doc.company)
+                    }
+                  >
+                    <td className="font-monospace">{o.order_no}</td>
+                    <td className="text-end font-monospace">
+                      {formatAmount(o.grand_total)}
+                    </td>
+                    <td className="text-end">
+                      <StatusBadge
+                        value={o.status}
+                        status_display={labelOf(ORDER_STATUSES, o.status)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          );
+        }
 
         const tabs = [
           {
@@ -705,21 +676,6 @@ export default function SalesOrderDetailPage() {
 
         return (
           <Row className="gy-3 mb-3">
-            <Col lg={4}>
-              <DetailsCard title="Totals" className="h-100">
-                <Col xs={12}>
-                  <SalesTotals
-                    totals={{
-                      gross: doc.gross_amount,
-                      discount: doc.discount_amount,
-                      net: doc.net_amount,
-                      tax: doc.tax_amount,
-                      total: doc.grand_total,
-                    }}
-                  />
-                </Col>
-              </DetailsCard>
-            </Col>
             <Col xs={12} data-guide="sales-orders/detail.tabs">
               <CrudTabs
                 tabs={tabs}
@@ -743,7 +699,7 @@ export default function SalesOrderDetailPage() {
               refreshAll(reload);
             }}
           />
-          <PickLinesModal
+          <SalesPickLinesModal
             show={callOffModal.open}
             onHide={callOffModal.hide}
             title={`Call-off from ${doc?.order_no || ''}`}
@@ -756,26 +712,19 @@ export default function SalesOrderDetailPage() {
               left: l.call_off_remaining,
             }))}
             onSubmit={async ({ lines, warehouse }) => {
-              try {
-                const res = await salesOrderCrudApi.postAction(id, 'call-off', {
-                  lines,
-                  warehouse,
-                });
-                showToast(res?.message || 'Call-off created', 'success');
-                callOffModal.hide();
-                goTo(
-                  `/sales-management/sales-orders/${res.data.id}`,
-                  doc?.company
-                );
-              } catch (err) {
-                showToast(
-                  err?.message || 'Could not create a call-off',
-                  'danger'
-                );
-              }
+              const res = await salesOrderCrudApi.postAction(id, 'call-off', {
+                lines,
+                warehouse,
+              });
+              showToast(res?.message || 'Call-off created', 'success');
+              callOffModal.hide();
+              goTo(
+                `/sales-management/sales-orders/${res.data.id}`,
+                doc?.company
+              );
             }}
           />
-          <PickLinesModal
+          <SalesPickLinesModal
             show={deliveryModal.open && deliverable !== null}
             onHide={deliveryModal.hide}
             title={`Delivery against ${doc?.order_no || ''}`}
@@ -789,24 +738,14 @@ export default function SalesOrderDetailPage() {
               left: l.left,
             }))}
             onSubmit={async ({ lines, warehouse }) => {
-              try {
-                const res = await deliveryCrudApi.fromOrder({
-                  sales_order: id,
-                  lines,
-                  warehouse,
-                });
-                showToast(res?.message || 'Delivery created', 'success');
-                deliveryModal.hide();
-                goTo(
-                  `/sales-management/deliveries/${res.data.id}`,
-                  doc?.company
-                );
-              } catch (err) {
-                showToast(
-                  err?.message || 'Could not create the delivery',
-                  'danger'
-                );
-              }
+              const res = await deliveryCrudApi.fromOrder({
+                sales_order: id,
+                lines,
+                warehouse,
+              });
+              showToast(res?.message || 'Delivery created', 'success');
+              deliveryModal.hide();
+              goTo(`/sales-management/deliveries/${res.data.id}`, doc?.company);
             }}
           />
           <NewInvoiceModal
@@ -821,39 +760,6 @@ export default function SalesOrderDetailPage() {
                 doc?.company
               );
             }}
-          />
-          <ReasonModal
-            show={Boolean(reason)}
-            onHide={() => setReason(null)}
-            title={reason ? ORDER_REASONS[reason].title : ''}
-            submitLabel={reason ? ORDER_REASONS[reason].label : ''}
-            variant={reason ? ORDER_REASONS[reason].variant : 'primary'}
-            message={reason ? ORDER_REASONS[reason].message : ''}
-            onSubmit={async ({ reason: text }) => {
-              try {
-                const res = await salesOrderCrudApi.postAction(
-                  id,
-                  ORDER_REASONS[reason].path,
-                  { reason: text }
-                );
-                showToast(res?.message || 'Done', 'success');
-                setReason(null);
-                await refreshAll(reload);
-              } catch (err) {
-                showToast(err?.message || 'Action failed', 'danger');
-              }
-            }}
-          />
-          <ActionConfirmModal
-            show={Boolean(confirm)}
-            onHide={() => !busy && setConfirm(null)}
-            onConfirm={() => runConfirm(doc, reload)}
-            actionName={confirm ? ORDER_CONFIRM[confirm].label : ''}
-            variant={confirm ? ORDER_CONFIRM[confirm].variant : 'primary'}
-            icon={confirm ? ORDER_CONFIRM[confirm].icon : undefined}
-            message={confirm ? ORDER_CONFIRM[confirm].message : ''}
-            itemName={doc?.order_no}
-            submitting={busy}
           />
           <OrderModal
             show={Boolean(mtoLine)}
