@@ -69,7 +69,12 @@ export function isNotFoundConfigError(err, { treat400AsEmpty = false } = {}) {
   if (treat400AsEmpty && status === 400) return true;
 
   const msg = String(err?.message || err?.detail || '').toLowerCase();
-  if (msg.includes('404') || msg.includes('not found') || msg.includes('does not exist')) {
+  if (
+    msg.includes('404') ||
+    msg.includes('not found') ||
+    msg.includes('does not exist') ||
+    msg.includes('no treasury config')
+  ) {
     return true;
   }
   return false;

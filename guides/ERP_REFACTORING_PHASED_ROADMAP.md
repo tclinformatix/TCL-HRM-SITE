@@ -1,6 +1,6 @@
 # ERP Architecture-Wise Phased Execution Roadmap (37 Phases Across 8 Tracks)
 
-> **STATUS:** Live Execution Tracker — **Phase 3.1 🧪 Ready for Dev Check** (14 / 37 Phases Signed Off)  
+> **STATUS:** Live Execution Tracker — **Phase 3.2 🧪 Ready for Dev Check** (15 / 37 Phases Signed Off)  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — The 8 concrete `@/core` architectures (A–H), core engine specs, module-to-architecture matrix, and backend contract specs.
 > - [MODULE_REFACTORING_GUIDE.md](./MODULE_REFACTORING_GUIDE.md) — Core `@/core` Living Catalog and global setup synchronization rules.
@@ -30,7 +30,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Track 5** | Arch D — Multi-Line Documents (~39 docs) | **10** (`5.0–5.9`) | 1 core PR + 3–8 docs/phase | ⬜ Pending |
 | **Track 6** | Arch E — Workspace Hubs (14 hubs) | **6** (`6.0–6.5`) | 1 core PR + 1–3 hubs/phase | ⬜ Pending |
 | **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | ⬜ Pending |
-| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **14 / 37 Done** |
+| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **15 / 37 Done** |
 
 ---
 
@@ -73,8 +73,8 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 
 | Phase | Scope | Exact Deliverables | Developer API & Codebase Check | SQA Handoff Scope | Status |
 |---|---|---|---|---|---|
-| **Phase 3.1** | **Build Arch F Core Engine (`CrudConfigPage`)** *(Pure `@/core`)* | Build & unit-test `src/core/components/config/CrudConfigPage.jsx` (RHF + Zod + TanStack Query + `useCompanySolver` + View/Edit + 404 init + `-1` sentinel + audit history + `extraTabs`). | Review `CrudConfigPage` API & Vitest suite. | None (pure core engine). | 🧪 Ready for Dev Check |
-| **Phase 3.2** | **Arch F Rollout — All 5 ERP Config Modules** *(5 modules)* | `sales-configuration`, `production-configuration`, `procurement-accounting-config`, `payroll-accounting-config`, prep `accounting-configuration` config panels. Retire legacy `CompanyConfigPage.jsx`. | Verify load/404-init/edit/save/cancel/`-1` sentinel/history & payroll component mapping APIs. | Full manual test of all 4 standalone config pages. | ⬜ Pending |
+| **Phase 3.1** | **Build Arch F Core Engine (`CrudConfigPage`)** *(Pure `@/core`)* | Build & unit-test `src/core/components/config/CrudConfigPage.jsx` (RHF + Zod + TanStack Query + `useCompanySolver` + View/Edit + 404 init + `-1` sentinel + audit history + `extraTabs`). | Review `CrudConfigPage` API & Vitest suite. | None (pure core engine). | ✅ Done |
+| **Phase 3.2** | **Arch F Rollout — All 5 ERP Config Modules** *(5 modules)* | `sales-configuration`, `production-configuration`, `procurement-accounting-config`, `payroll-accounting-config`, prep `accounting-configuration` config panels. Retire legacy `CompanyConfigPage.jsx`. | Verify load/404-init/edit/save/cancel/`-1` sentinel/history & payroll component mapping APIs. | Full manual test of all 4 standalone config pages. | 🧪 Ready for Dev Check |
 
 ---
 

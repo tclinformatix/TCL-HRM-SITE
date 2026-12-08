@@ -78,7 +78,7 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
 
   describe('3. Four Broken <GlobalDropdown> Company Pickers Fixed', () => {
     const dropdownFiles = [
-      'src/app/(admin)/procurement-management/procurement-accounting-config/page.jsx',
+      'src/core/components/config/CrudConfigPage.jsx',
       'src/app/(admin)/sales-management/collections/page.jsx',
       'src/app/(admin)/sales-management/receivables/page.jsx',
       'src/app/(admin)/sales-management/revenue/page.jsx',
@@ -96,12 +96,17 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
         expect(block).toMatch(/\boptions=\{companies\}/);
       }
     });
+
+    it('routes procurement-accounting-config through Arch F CrudConfigPage', () => {
+      const src = readSrc('src/app/(admin)/procurement-management/procurement-accounting-config/page.jsx');
+      expect(src).toMatch(/\bCrudConfigPage\b/);
+    });
   });
 
   describe('4. Payroll Accounting Config Silent Data-Loss Bug Fixed', () => {
-    it('loads and preserves every field rendered by PayrollConfigForm including loan/advance/interest accounts', async () => {
+    it('loads and preserves every field declared by payroll-accounting-config form.config.js including loan/advance/interest accounts', async () => {
       const formSrc = readSrc(
-        'src/app/(admin)/accounting/payroll-accounting-config/components/PayrollConfigForm.jsx'
+        'src/app/(admin)/accounting/payroll-accounting-config/config/form.config.js'
       );
       const renderedKeys = Array.from(formSrc.matchAll(/\bf\(\s*['"]([a-z0-9_]+)['"]/g)).map(
         (m) => m[1]
@@ -111,7 +116,7 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
       expect(renderedKeys).toContain('loan_interest_income');
 
       const formMod = await import(
-        '@/app/(admin)/accounting/payroll-accounting-config/components/PayrollConfigForm'
+        '@/app/(admin)/accounting/payroll-accounting-config/config/form.config'
       );
       expect(typeof formMod.buildInitialPayrollFormData).toBe('function');
 

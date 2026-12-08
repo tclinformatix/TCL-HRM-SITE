@@ -111,6 +111,12 @@ export const VERIFIED_MODULES = [
   { path: 'planning-forecasting/calendars', arch: 'A' },
   { path: 'planning-forecasting/projects', arch: 'A', excludeDirs: ['[code]'] },
   { path: 'planning-forecasting/resources/[id]', arch: 'A' },
+
+  // Phase 3.2 — Arch F: Company-Singleton Configuration Modules
+  { path: 'sales-management/sales-configuration', arch: 'F' },
+  { path: 'production-management/production-configuration', arch: 'F' },
+  { path: 'procurement-management/procurement-accounting-config', arch: 'F' },
+  { path: 'accounting/payroll-accounting-config', arch: 'F' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -490,6 +496,23 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       for (const rel of apiFiles) {
         const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
         expect(findArchitectureViolations(rel, src)).toEqual([]);
+      }
+    });
+
+    it('retires legacy CompanyConfigPage.jsx and keeps embedded accounting-configuration GL panels on Arch F / erpHttp', () => {
+      expect(
+        fs.existsSync(path.join(ROOT, 'src/components/config/CompanyConfigPage.jsx')),
+        'Legacy CompanyConfigPage.jsx must stay deleted'
+      ).toBe(false);
+
+      const embeddedConfigFiles = [
+        'src/app/(admin)/accounting/accounting-configuration/steps/module-gl/ProcurementConfigPanel.jsx',
+        'src/app/(admin)/accounting/accounting-configuration/steps/module-gl/TreasuryConfigForm.jsx',
+        'src/app/(admin)/accounting/accounting-configuration/utils/moduleGLApi.js',
+      ];
+      for (const rel of embeddedConfigFiles) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        expect(findArchitectureViolations(rel, src, { arch: 'F' })).toEqual([]);
       }
     });
   });
