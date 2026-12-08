@@ -64,7 +64,9 @@ const AccountingConfigPage = () => {
     }), [hasPermission, activeFeature, isSuperUser]);
 
     const [companies, setCompanies] = useState([]);
-    const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || searchParams.get('company_id') || '');
+    // The URL is the only source for the company. Do not mirror it in state: the two
+    // copies overwrite each other while a navigation is pending and loop forever.
+    const selectedCompany = searchParams.get('company') || searchParams.get('company_id') || '';
     const [loadingUtils, setLoadingUtils] = useState(true);
 
     const { statuses, loading: statusLoading, refresh, doneCount, totalRequired } =
@@ -76,26 +78,6 @@ const AccountingConfigPage = () => {
         showToast(message, type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'success');
     };
 
-    // Sync searchParams -> state (autofill)
-    useEffect(() => {
-        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-        if (urlCompanyId && urlCompanyId !== selectedCompany) {
-            setSelectedCompany(urlCompanyId);
-        }
-    }, [searchParams, selectedCompany]);
-
-    // Sync state -> searchParams
-    useEffect(() => {
-        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-        if (urlCompanyId !== selectedCompany) {
-            if (selectedCompany) {
-                patchUrl('company', selectedCompany);
-            } else {
-                patchUrl({}, ['company', 'company_id']);
-            }
-        }
-    }, [selectedCompany, searchParams, patchUrl]);
-
     const fetchUtilities = async () => {
         try {
             setLoadingUtils(true);
@@ -106,11 +88,8 @@ const AccountingConfigPage = () => {
 
             const hasUrlCompany = companyList.some(c => c.id.toString() === urlCompanyId?.toString());
 
-            if (urlCompanyId && hasUrlCompany) {
-                setSelectedCompany(urlCompanyId);
-            } else if (companyList.length > 0) {
-                const firstCompanyId = companyList[0].id.toString();
-                setSelectedCompany(firstCompanyId);
+            if (!hasUrlCompany && companyList.length > 0) {
+                patchUrl({ company: companyList[0].id.toString() }, ['company_id']);
             }
         } catch (error) {
             showAlert(`Failed to load companies: ${error.message}`, 'danger');
@@ -138,8 +117,7 @@ const AccountingConfigPage = () => {
     }, [activeStepKey, selectedCompany]);
 
     const handleCompanyChange = (value) => {
-        setSelectedCompany(value);
-        patchUrl({ company: value }, ['step']);
+        patchUrl({ company: value }, ['step', 'company_id']);
     };
 
     const handleOpenStep = (step) => {

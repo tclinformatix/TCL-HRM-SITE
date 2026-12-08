@@ -38,7 +38,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import PayrollGroupFilter, { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter';
 import { filterRecordsByGroups } from '@/components/payroll/groups/payrollGroupFilter';
 import { MONEY_FIELDS, roundIfMoney, roundTaka } from '../utils/roundTaka';
-import { isEarnedBasis, recomputeEarnedPay } from '../utils/earnedPay';
+import { EDITABLE_UNPAID, isEarnedBasis, recomputeEarnedPay, repricesUnpaid } from '../utils/earnedPay';
 import { runDeductionWaterfall, isMessFooding } from '../utils/deductionWaterfall';
 
 // Columns the user has hidden on the sheet, remembered per browser. The Employee Details
@@ -99,6 +99,8 @@ const toSavePayload = (r) => {
         ...row,
         loan_deductions: { ...(server.loan_deductions || {}), ...(overrides?.loan_deductions || {}) },
         advance_deductions: { ...(server.advance_deductions || {}), ...(overrides?.advance_deductions || {}) },
+        // Only typed amounts: one this page re-priced from a day count is the server's to price.
+        unpaid_attendance: { ...(server.unpaid_attendance || {}), ...(overrides?.unpaid_attendance || {}) },
         outstanding_deductions_for_current_month: { ...(server.outstanding_deductions_for_current_month || {}) },
     };
 };
@@ -474,13 +476,31 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
             - daysPresent - daysHalfDay - daysLate - absentDays - daysOnLeave,
         );
 
-        // The Absent Deduction cell edits `unpaid_attendance`. A full-salary row keeps the
-        // amount in `attendance_deductions`, so a typed value is carried over to it.
-        if (triggerField === 'unpaid_attendance' && triggerSubkey === 'Absent Deduction'
-            && !isEarnedBasis(updated)) {
-            updated.attendance_deductions = {
-                ...(updated.attendance_deductions || {}),
-                'Absent Deduction': parseFloat(updated.unpaid_attendance?.['Absent Deduction']) || 0,
+        // The editable unpaid cells edit `unpaid_attendance`; what was typed is remembered
+        // for the save. A full-salary row keeps the amount in `attendance_deductions`, so a
+        // typed value is carried over to it.
+        if (triggerField === 'unpaid_attendance' && EDITABLE_UNPAID.has(triggerSubkey)) {
+            const typed = num(updated.unpaid_attendance?.[triggerSubkey]);
+            updated._overrides = {
+                ...(updated._overrides || {}),
+                unpaid_attendance: {
+                    ...(updated._overrides?.unpaid_attendance || {}),
+                    [triggerSubkey]: typed,
+                },
+            };
+            if (!isEarnedBasis(updated)) {
+                updated.attendance_deductions = {
+                    ...(updated.attendance_deductions || {}),
+                    [triggerSubkey]: typed,
+                };
+            }
+        } else if (repricesUnpaid(triggerField) && updated._overrides?.unpaid_attendance) {
+            // Re-priced from the days, except the not-employed days, which nothing on the
+            // sheet re-prices.
+            const { 'Unpaid Days (Not Employed)': notEmployed } = updated._overrides.unpaid_attendance;
+            updated._overrides = {
+                ...updated._overrides,
+                unpaid_attendance: notEmployed === undefined ? {} : { 'Unpaid Days (Not Employed)': notEmployed },
             };
         }
 
@@ -584,11 +604,13 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                 'Absent Deduction': absentDeduction,
                 'Late Deduction': lateDeduction
             };
-            // Shown (and edited) in the same Absent Deduction cell as on earned rows.
-            updated.unpaid_attendance = {
-                ...(updated.unpaid_attendance || {}),
-                'Absent Deduction': absentDeduction,
-            };
+            // Shown (and edited) in the same cells as on earned rows.
+            updated.unpaid_attendance = { ...(updated.unpaid_attendance || {}) };
+            EDITABLE_UNPAID.forEach((key) => {
+                if (updated.attendance_deductions[key] !== undefined) {
+                    updated.unpaid_attendance[key] = updated.attendance_deductions[key];
+                }
+            });
         }
 
         const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
@@ -719,6 +741,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
             updated._server = {
                 loan_deductions: { ...(r.loan_deductions || {}) },
                 advance_deductions: { ...(r.advance_deductions || {}) },
+                unpaid_attendance: { ...(r.unpaid_attendance || {}) },
                 outstanding_deductions_for_current_month: { ...(r.outstanding_deductions_for_current_month || {}) },
                 net_salary: r.net_salary,
                 total_deductions: r.total_deductions,
@@ -949,7 +972,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                 ...Object.keys(current.attendance_deductions || {})
             ]);
             attDeductionKeys.forEach(k => checkDiff('attendance_deductions', `Att. Deduction: ${k}`, k));
-            checkDiff('unpaid_attendance', 'Att. Deduction: Absent Deduction', 'Absent Deduction');
+            EDITABLE_UNPAID.forEach(k => checkDiff('unpaid_attendance', `Att. Deduction: ${k}`, k));
 
             // Regular Deductions
             const regDeductionKeys = new Set([

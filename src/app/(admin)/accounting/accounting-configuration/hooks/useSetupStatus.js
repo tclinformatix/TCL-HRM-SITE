@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { STEPS } from '../config/steps';
 import { accountingUtilityApi } from '../utils/accountingConfigApi';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
@@ -12,6 +12,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions';
 export const useSetupStatus = (companyId) => {
     const [statuses, setStatuses] = useState({});
     const [loading, setLoading] = useState(true);
+    const latestRequest = useRef(0);
 
     const featuresConfig = useMemo(() => {
         const config = {
@@ -35,6 +36,7 @@ export const useSetupStatus = (companyId) => {
 
     const refresh = useCallback(async () => {
         if (!companyId || permissionsLoading) return;
+        const requestId = ++latestRequest.current;
         setLoading(true);
 
         let utilData = null;
@@ -82,6 +84,8 @@ export const useSetupStatus = (companyId) => {
                 }
             })
         );
+        // A newer load (e.g. another company) has started; drop this result.
+        if (requestId !== latestRequest.current) return;
         setStatuses(Object.fromEntries(entries));
         setLoading(false);
     }, [companyId, permissionsLoading, hasPermission]);
