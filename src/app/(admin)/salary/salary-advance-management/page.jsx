@@ -416,6 +416,7 @@ const SalaryAdvanceManagementPage = () => {
                     noun="advance"
                     title="Disburse Selected Advances"
                     defaultMethod="CASH"
+                    chooseChequePage
                     allowPartial
                     recoveryNote="Payroll recovers what has been disbursed so far, from each advance's recovery period on."
                     onFinished={() => {

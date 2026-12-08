@@ -642,6 +642,8 @@ const LoanDetailsPage = () => {
           onConfirm={handleDisburse}
           submitting={disbursing}
           title="Disburse Loan"
+          defaultMethod="CASH"
+          chooseChequePage
           companyId={companyId}
           sources={loanPaymentSources}
           subject={{

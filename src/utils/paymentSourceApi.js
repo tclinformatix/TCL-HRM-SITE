@@ -128,7 +128,8 @@ export const createPaymentSourceApi = (basePath, { statusEndpoint = 'erp-config-
 
     /**
      * The free pages of one cheque book, in page order — so the disburser can choose which
-     * page a cheque is written on. Only `payroll-runs` routes this today.
+     * page a cheque is written on. Routed for `payroll-runs`,
+     * `salary-advances` and `loan`.
      */
     chequeLeaves: async (companyId, chequeBookId) => {
       const data = await get(`${root}/erp-cheque-leaves/`,

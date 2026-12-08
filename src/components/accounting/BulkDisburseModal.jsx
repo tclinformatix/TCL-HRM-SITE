@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Alert, Col, Form, ProgressBar, Row, Table } from 'react-bootstrap'
 
 import PaymentMethodFields from '@/components/accounting/PaymentMethodFields'
+import { assignLeaves, leafSelectionError } from '@/components/payroll/chequeLeaves'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatCurrency } from '@/utils/numberFormatter'
@@ -86,6 +87,8 @@ const BulkDisburseModal = ({
   onFinished = null,
   /** Payment method preselected each time the modal opens. */
   defaultMethod = 'BANK',
+  /** Choose the cheque pages, one per row. Needs `sources.chequeLeaves` to be routed. */
+  chooseChequePage = false,
   /** Lets each row be paid less than its outstanding amount. */
   allowPartial = false,
   /** When salary recovery starts, for the note under the form. */
@@ -96,7 +99,12 @@ const BulkDisburseModal = ({
   const [date, setDate] = useState(today)
   const [reference, setReference] = useState('')
   const [remarks, setRemarks] = useState('')
-  const [payment, setPayment] = useState({ method: defaultMethod })
+  // One cheque per person here, so choosing pages is always the per-employee kind.
+  const initialPayment = () => ({
+    method: defaultMethod,
+    ...(chooseChequePage ? { cheque_mode: 'PER_EMPLOYEE' } : {}),
+  })
+  const [payment, setPayment] = useState(initialPayment)
   const [amounts, setAmounts] = useState({})
   // The rows as they were when the modal opened. The caller clears its selection once the
   // run finishes, and reading `rowsProp` live would then empty the results table and
@@ -112,7 +120,7 @@ const BulkDisburseModal = ({
     setDate(today)
     setReference('')
     setRemarks('')
-    setPayment({ method: defaultMethod })
+    setPayment(initialPayment())
     setRows(rowsProp)
     setAmounts(Object.fromEntries(rowsProp.map((row) => [row.id, String(row.outstanding ?? '')])))
     setResults({})
@@ -128,6 +136,17 @@ const BulkDisburseModal = ({
     && rows.some((row) => amountError(amounts[row.id], row.outstanding))
   const isCheque = payment.method === 'CHEQUE'
   const chequeIncomplete = isCheque && !payment.cheque_book_id
+  const choosingPages = chooseChequePage && isCheque && Boolean(payment.cheque_book_id)
+  const pageProblem = choosingPages
+    ? leafSelectionError(payment.cheque_leaf_ids, rows.length) : null
+  const pageLabels = payment.cheque_leaf_labels || {}
+  // `{ [rowId]: pageId }`, lowest page to the first row.
+  const rowPages = choosingPages
+    ? assignLeaves(rows, payment.cheque_leaf_ids, Object.keys(pageLabels)
+      .sort((a, b) => String(pageLabels[a]).localeCompare(
+        String(pageLabels[b]), undefined, { numeric: true }))
+      .map((id) => ({ id })))
+    : {}
 
   const finished = Object.values(results).filter((r) => r.state !== 'pending').length
   const failures = Object.values(results).filter((r) => r.state === 'failed').length
@@ -160,10 +179,10 @@ const BulkDisburseModal = ({
     ...(allowPartial ? { disbursed_amount: amounts[row.id] } : {}),
     ...(isCheque ? {
       cheque: {
-        // Never the number typed into the form. Each employee gets their own cheque and ERP
-        // takes the next free leaf of the chosen book for each; a shared number would put
-        // several people on one cheque.
-        cheque_number: '',
+        // Never the number typed into the form: a shared number would put several people on
+        // one cheque. Each row gets its own chosen page, or ERP's next free leaf.
+        cheque_number: pageLabels[rowPages[row.id]] || '',
+        ...(rowPages[row.id] ? { cheque_leaf_id: rowPages[row.id] } : {}),
         cheque_date: payment.cheque_date || date,
         payee_name: row.employeeName || '',
       },
@@ -222,7 +241,7 @@ const BulkDisburseModal = ({
       onSubmit={handleSubmit}
       submitLabel={submitLabel}
       submitting={running}
-      submitDisabled={running || (!done && (!rows.length || !date || chequeIncomplete || amountsInvalid))}
+      submitDisabled={running || (!done && (!rows.length || !date || chequeIncomplete || pageProblem || amountsInvalid))}
     >
       <div className="bg-light p-3 rounded mb-3 fs-13 d-flex flex-wrap gap-4">
         <div>
@@ -319,6 +338,7 @@ const BulkDisburseModal = ({
             companyId={companyId}
             sources={sources}
             defaultDate={date}
+            leafCount={chooseChequePage ? rows.length : null}
             disabled={running}
           />
 
@@ -336,9 +356,35 @@ const BulkDisburseModal = ({
           {isCheque && (
             <Alert variant="info" className="fs-12 py-2">
               <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-              One cheque per employee, each on the next free leaf of the chosen book —{' '}
-              {rows.length} leaves in all. The payee is the employee&apos;s own name.
+              {chooseChequePage
+                ? `One cheque per ${noun}, each on its own page — ${rows.length} in all.`
+                : `One cheque per employee, each on the next free leaf of the chosen book — ${
+                  rows.length} leaves in all.`}{' '}
+              The payee is the employee&apos;s own name.
             </Alert>
+          )}
+
+          {choosingPages && !pageProblem && (
+            <div className="table-responsive border rounded mb-3" style={{ maxHeight: '15rem' }}>
+              <Table className="mb-0 align-middle fs-13">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th className="text-end">Cheque page</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td><RowLabel row={row} /></td>
+                      <td className="text-end font-monospace">
+                        {pageLabels[rowPages[row.id]] || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
           )}
 
           {chequeIncomplete && (

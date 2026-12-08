@@ -246,7 +246,8 @@ const PaymentMethodFields = ({
                 </Col>
               )}
 
-              {!showChequeMode && (
+              {/* Choosing the page settles the number. */}
+              {!showChequeMode && leafCount == null && (
                 <Col md={6}>
                   <Form.Label>Cheque Number</Form.Label>
                   <Form.Control

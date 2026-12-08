@@ -34,6 +34,8 @@ const DisburseModal = ({
   title = 'Disburse',
   /** Payment method preselected each time the modal opens. */
   defaultMethod = 'BANK',
+  /** Choose which cheque page is used. Needs `sources.chequeLeaves` to be routed. */
+  chooseChequePage = false,
   /** When salary recovery starts, for the note under the form. */
   recoveryNote = 'Recovery from salary starts as soon as the disbursement is recorded',
 }) => {
@@ -61,6 +63,7 @@ const DisburseModal = ({
   // Stated rather than left to the backend: a cheque with no book cannot be written, and
   // finding that out after the modal closes means retyping the whole form.
   const chequeIncomplete = isCheque && !payment.cheque_book_id
+  const pageMissing = chooseChequePage && isCheque && !payment.cheque_leaf_id
 
   const handleSubmit = (e) => {
     if (e && e.preventDefault) e.preventDefault()
@@ -76,7 +79,10 @@ const DisburseModal = ({
       ...(isCheque ? {
         cheque: {
           cheque_book_id: payment.cheque_book_id || null,
-          cheque_number: payment.cheque_number || '',
+          ...(chooseChequePage ? {
+            cheque_leaf_id: payment.cheque_leaf_id,
+            cheque_number: payment.cheque_leaf_labels?.[payment.cheque_leaf_id] || '',
+          } : { cheque_number: payment.cheque_number || '' }),
           cheque_date: payment.cheque_date || date,
           payee_name: payment.payee_name || subject?.employeeName || '',
           is_post_dated: Boolean(payment.is_post_dated),
@@ -94,7 +100,7 @@ const DisburseModal = ({
       onSubmit={handleSubmit}
       submitLabel={submitting ? 'Disbursing…' : 'Confirm Disbursement'}
       submitting={submitting}
-      submitDisabled={submitting || overAmount || !date || chequeIncomplete}
+      submitDisabled={submitting || overAmount || !date || chequeIncomplete || pageMissing}
     >
       <div className="bg-light p-3 rounded mb-3 fs-13">
         <div className="mb-1">
@@ -152,6 +158,7 @@ const DisburseModal = ({
         companyId={companyId}
         sources={sources}
         defaultDate={date}
+        leafCount={chooseChequePage ? 1 : null}
         disabled={submitting}
       />
 
@@ -168,8 +175,10 @@ const DisburseModal = ({
       {chequeIncomplete && (
         <Alert variant="warning" className="fs-12 mb-2 py-2">
           <IconifyIcon icon="bx:error-circle" className="me-1" />
-          Choose a cheque book. The cheque number comes off its next free leaf, so one has to
-          be named before a cheque can be written.
+          {chooseChequePage
+            ? 'Choose a cheque book, then the page the cheque is written on.'
+            : 'Choose a cheque book. The cheque number comes off its next free leaf, so one has '
+              + 'to be named before a cheque can be written.'}
         </Alert>
       )}
 

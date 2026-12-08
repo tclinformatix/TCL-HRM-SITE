@@ -425,6 +425,8 @@ const LoanManagementPage = () => {
 
                 {/* Modals orchestration */}
                 <BulkDisburseModal
+                    defaultMethod="CASH"
+                    chooseChequePage
                     show={bulkDisburseModal.open}
                     onHide={bulkDisburseModal.hide}
                     rows={bulkRows}
