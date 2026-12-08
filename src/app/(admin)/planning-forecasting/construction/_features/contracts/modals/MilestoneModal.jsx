@@ -1,103 +1,165 @@
+'use client';
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import React, { useEffect, useState } from 'react'
-import { Modal, Row, Col, Form, Button } from 'react-bootstrap'
-import { contractApi, contractMilestoneApi } from '../../../utils/constructionApi'
-import { showToast } from '@/utils/toast'
+import { useEffect, useMemo, useRef } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFNumberInput,
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  handleFormError,
+  readEventValue,
+  showToast,
+  zodResolver,
+} from '@/core';
+import {
+  contractApi,
+  contractMilestoneApi,
+} from '../../../utils/constructionApi';
+import { milestoneSchema } from '../../../contracts/[id]/config/form.config';
 
-const MilestoneModal = ({ show, onHide, contractId, onSaved }) => {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-  // The trigger list used to be hardcoded here, and two of its three values
-  // ("progress", "event") are not on the model — including the default, so every
-  // milestone was rejected. Read the choices from the API like every other picker.
-  const [triggers, setTriggers] = useState({})
+const MilestoneModal = ({
+  show = false,
+  onHide = () => {},
+  contractId,
+  onSaved,
+  onSubmit,
+  submitting = false,
+}) => {
+  const form = useForm({
+    resolver: zodResolver(milestoneSchema),
+    defaultValues: {
+      name: '',
+      milestone_value: '',
+      trigger: '',
+      target_pct: '',
+      target_date: '',
+      status: 'pending',
+    },
+    mode: 'onBlur',
+  });
+
+  const {
+    control,
+    reset,
+    setValue,
+    getValues,
+    formState: { isSubmitting },
+  } = form;
+
+  const { data: utilsRes } = useQuery({
+    queryKey: ['construction-contract-milestone-triggers'],
+    enabled: Boolean(show),
+    staleTime: 5 * 60_000,
+    queryFn: () => contractApi.getUtils({ static: true }),
+  });
+
+  const triggerOptions = useMemo(() => {
+    const choices = utilsRes?.milestone_trigger || {};
+    return Object.entries(choices).map(([value, label]) => ({
+      value,
+      label: String(label),
+    }));
+  }, [utilsRes]);
+
+  const initializedRef = useRef(false);
+  useEffect(() => {
+    if (!show) {
+      initializedRef.current = false;
+      return;
+    }
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    reset({
+      name: '',
+      milestone_value: '',
+      trigger: triggerOptions[0]?.value || '',
+      target_pct: '',
+      target_date: '',
+      status: 'pending',
+    });
+  }, [show, reset, triggerOptions]);
 
   useEffect(() => {
-    if (!show) return
-    setForm({ status: 'pending' })
-    let cancelled = false
-    contractApi.getUtils({ static: true })
-      .then((res) => {
-        if (cancelled) return
-        const choices = res?.milestone_trigger || {}
-        setTriggers(choices)
-        setForm((f) => ({ ...f, trigger: f.trigger || Object.keys(choices)[0] || '' }))
-      })
-      .catch(() => showToast('Failed to load milestone triggers.', 'danger'))
-    return () => { cancelled = true }
-  }, [show])
-
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.name) {
-      showToast('Name is required.', 'warning')
-      return
+    if (show && triggerOptions.length > 0 && !getValues('trigger')) {
+      setValue('trigger', triggerOptions[0].value);
     }
-    setSubmitting(true)
+  }, [show, triggerOptions, getValues, setValue]);
+
+  const handleValidSubmit = async (vals) => {
+    const payload = {
+      contract: contractId,
+      name: vals.name,
+      milestone_value: vals.milestone_value ? Number(vals.milestone_value) : null,
+      trigger: vals.trigger || triggerOptions[0]?.value || '',
+      target_pct: vals.target_pct ? Number(vals.target_pct) : null,
+      target_date: vals.target_date || null,
+      status: vals.status || 'pending',
+    };
     try {
-      await contractMilestoneApi.create({
-        contract: contractId,
-        name: form.name,
-        milestone_value: form.milestone_value ? Number(form.milestone_value) : null,
-        trigger: form.trigger,
-        target_pct: form.target_pct ? Number(form.target_pct) : null,
-        target_date: form.target_date || null,
-        status: form.status,
-      })
-      showToast('Milestone added.', 'success')
-      onSaved()
-      onHide()
+      if (onSubmit) {
+        await onSubmit(payload, form);
+        return;
+      }
+      await contractMilestoneApi.create(payload);
+      showToast('Milestone added.', 'success');
+      onSaved?.();
+      onHide?.();
     } catch (err) {
-      showToast(err.message || 'Failed to add milestone.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, 'Failed to add milestone.');
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Add Contract Milestone</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.name || ''} onChange={(e) => set('name', e.target.value)} />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Milestone Value</Form.Label>
-              <Form.Control type="number" step="0.001" value={form.milestone_value || ''} onChange={(e) => set('milestone_value', e.target.value)} />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Trigger</Form.Label>
-              <Form.Select value={form.trigger ?? ''} onChange={(e) => set('trigger', e.target.value)}>
-                {Object.entries(triggers).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </Form.Select>
-            </Col>
-            <Col md={6}>
-              <Form.Label>Target %</Form.Label>
-              <Form.Control type="number" step="0.01" value={form.target_pct || ''} onChange={(e) => set('target_pct', e.target.value)} />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Target Date</Form.Label>
-              <UniversalDatePicker type="date" value={form.target_date || ''} onChange={(e) => set('target_date', e.target.value)} />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>Add</Button>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Add Contract Milestone"
+      size="md"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitLabel="Add"
+      submitting={Boolean(submitting || isSubmitting)}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextInput name="name" label="Name" required />
+        </Col>
+        <Col md={6}>
+          <RHFNumberInput
+            name="milestone_value"
+            label="Milestone Value"
+            step="0.001"
+          />
+        </Col>
+        <Col md={6}>
+          <Form.Label className="fs-12 fw-semibold mb-1">Trigger</Form.Label>
+          <Controller
+            control={control}
+            name="trigger"
+            render={({ field }) => (
+              <UniversalSearchableDropdown
+                options={triggerOptions}
+                value={field.value || ''}
+                onChange={(e) => field.onChange(readEventValue(e))}
+                placeholder="Select trigger"
+                showIcon={false}
+              />
+            )}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFNumberInput name="target_pct" label="Target %" step="0.01" />
+        </Col>
+        <Col md={6}>
+          <RHFDatePicker name="target_date" label="Target Date" />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
 
-export default MilestoneModal
+export default MilestoneModal;

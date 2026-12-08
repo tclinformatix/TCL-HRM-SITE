@@ -40,6 +40,8 @@ export const PERMISSIONS = Object.freeze({
   DISPATCH: 'dispatch',
   COMPLETE: 'complete',
   QC: 'qc',
+  CERTIFY: 'certify',
+  VERIFY: 'verify',
   ALLOCATE: 'allocate',
   GENERATE: 'generate',
   IMPORT: 'import',

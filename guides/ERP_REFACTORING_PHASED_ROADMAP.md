@@ -1,6 +1,6 @@
 # ERP Architecture-Wise Phased Execution Roadmap (37 Phases Across 8 Tracks)
 
-> **STATUS:** Live Execution Tracker — **Phase 5.8 🧪 Ready for Dev Check** (26 / 37 Phases Signed Off)  
+> **STATUS:** Live Execution Tracker — **Phase 5.9 🧪 Ready for Dev Check** (27 / 37 Phases Signed Off)  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — The 8 concrete `@/core` architectures (A–H), core engine specs, module-to-architecture matrix, and backend contract specs.
 > - [MODULE_REFACTORING_GUIDE.md](./MODULE_REFACTORING_GUIDE.md) — Core `@/core` Living Catalog and global setup synchronization rules.
@@ -30,7 +30,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Track 5** | Arch D — Multi-Line Documents (~39 docs) | **10** (`5.0–5.9`) | 1 core PR + 3–8 docs/phase | 🔄 In Progress |
 | **Track 6** | Arch E — Workspace Hubs (14 hubs) | **6** (`6.0–6.5`) | 1 core PR + 1–3 hubs/phase | ⬜ Pending |
 | **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | ⬜ Pending |
-| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **26 / 37 Done** |
+| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **27 / 37 Done** |
 
 ---
 
@@ -99,8 +99,8 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Phase 5.5** | **Arch D (Wave 5) — Procurement AP & Project BOQ / Budget** *(4 suites / 6 routes)* | `vendor-bill/[billId]`, `vendor-adjustment/[adjustmentId]`, `boq-management`/`boq-items`, `budget-management`/`budget-items`. | Verify Vendor Bill 3-way match/PPV/hold, Vendor Adjustment suggest/post, BOQ hierarchy/items, Budget versions/consumption/revise/signatory. | Full manual E2E of Vendor Bills, Vendor Adjustments, BOQ & Budgeting. | ✅ Done |
 | **Phase 5.6** | **Arch D (Wave 6) — Sales O2C Core Documents** *(4 modules)* | `price-lists`, `quotations`, `sales-orders`, `deliveries` (colocated `form.config.js`, `RHFLineItemsGrid`, `erpMoney`, `todayDhaka()`, declarative actions). | Verify Price List versions, Quotation→SO conversion, SO credit override/advance link, Delivery dispatch/POD upload. | Full manual E2E of Price Lists, Quotations, Sales Orders, Deliveries. | ✅ Done |
 | **Phase 5.7** | **Arch D (Wave 7) — Sales Invoicing, Returns & Notes** *(4 modules)* | `sales-invoices`, `sales-returns`, `credit-notes`, `debit-notes` (retire `SalesDocumentModal`, `SalesLinesEditor`, `NoteDetail`, `DocumentParts`). | Verify Direct & Delivery Invoices + service periods, Returns, Credit/Debit Notes, PDF preview, clickable `VoucherLink`s. | Full manual E2E of Sales Invoices, Sales Returns, Credit Notes, Debit Notes. | ✅ Done |
-| **Phase 5.8** | **Arch D (Wave 8) — Production Manufacturing Documents** *(4 modules)* | `bom`, `production-orders`, `production-execution` (`receipts/[id]`), `overhead-true-up` (colocated `form.config.js`, `RHFLineItemsGrid`, `todayDhaka()`, `VoucherLink`). | Verify BOM versions/costing, Production Order 7 tabs/issue/log/receive/Job Card PDF, Receipt QC, Overhead True-Up. | Full manual E2E of BOM, Production Orders, Production Receipts, Overhead True-Up. | 🧪 Ready for Dev Check |
-| **Phase 5.9** | **Arch D (Wave 9) — Planning Construction Documents** *(8 `[id]` routes)* | `contracts/[id]`, `vo/[id]`, `ipc/[id]`, `ra/[id]`, `revrec/[id]`, `packages/[id]`, `daily-progress/[id]`, `wip-relief/[id]` (+ `measurements`). | Verify all 8 Construction `[id]` routes load via `erpHttp`, line CRUD, GL preview + certify/post/signatory actions. | Full manual E2E of all 8 Construction document detail screens. | ⬜ Pending |
+| **Phase 5.8** | **Arch D (Wave 8) — Production Manufacturing Documents** *(4 modules)* | `bom`, `production-orders`, `production-execution` (`receipts/[id]`), `overhead-true-up` (colocated `form.config.js`, `RHFLineItemsGrid`, `todayDhaka()`, `VoucherLink`). | Verify BOM versions/costing, Production Order 7 tabs/issue/log/receive/Job Card PDF, Receipt QC, Overhead True-Up. | Full manual E2E of BOM, Production Orders, Production Receipts, Overhead True-Up. | ✅ Done |
+| **Phase 5.9** | **Arch D (Wave 9) — Planning Construction Documents** *(8 `[id]` routes)* | `contracts/[id]`, `vo/[id]`, `ipc/[id]`, `ra/[id]`, `revrec/[id]`, `packages/[id]`, `daily-progress/[id]`, `wip-relief/[id]` (+ `measurements`). | Verify all 8 Construction `[id]` routes load via `erpHttp`, line CRUD, GL preview + certify/post/signatory actions. | Full manual E2E of all 8 Construction document detail screens. | 🧪 Ready for Dev Check |
 
 ---
 

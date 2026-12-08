@@ -1,229 +1,260 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import { showToast } from '@/utils/toast'
-import { subcontractPackageApi } from '../../../../utils/constructionApi'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
-import ModalFooter from '@/components/ui/ModalFooter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { useEffect, useRef } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFNumberInput,
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  erpMoney,
+  handleFormError,
+  readEventValue,
+  showToast,
+  zodResolver,
+} from '@/core';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { subcontractPackageApi } from '../../../../utils/constructionApi';
+import {
+  buildPackageLinePayload,
+  packageLineSchema,
+} from '../../../../packages/[id]/config/form.config';
 
-const PackageLineModal = ({ show, onHide, packageId, project, companyId, line, onSaved }) => {
-  const [form, setForm] = useState({
-    boq_line: '',
-    description: '',
-    quantity: '',
-    sub_rate: '',
-    client_rate: '',
-    amount: '',
-    unit: '',
-  })
-  const [submitting, setSubmitting] = useState(false)
+const PackageLineModal = ({
+  show = false,
+  onHide = () => {},
+  packageId,
+  project,
+  company = '',
+  companyId = '',
+  line = null,
+  record = null,
+  onSaved,
+  onSubmit,
+  submitting = false,
+}) => {
+  const activeLine = line || record || null;
+  const resolvedCompany = company || companyId || '';
+
+  const form = useForm({
+    resolver: zodResolver(packageLineSchema),
+    defaultValues: {
+      boq_line: '',
+      description: '',
+      quantity: '',
+      sub_rate: '',
+      client_rate: '',
+      amount: '',
+      unit: '',
+    },
+    mode: 'onBlur',
+  });
 
   const {
-    options,
-  } = useDependencyDropdowns(subcontractPackageApi.getUtils, {
-    company: {
-      value: companyId || '',
-      queryParamKey: 'company_id',
+    control,
+    reset,
+    setValue,
+    formState: { isSubmitting },
+  } = form;
+
+  const quantity = useWatch({ control, name: 'quantity' });
+  const subRate = useWatch({ control, name: 'sub_rate' });
+
+  const { options } = useDependencyDropdowns(
+    subcontractPackageApi.getUtils,
+    {
+      company: {
+        value: show ? resolvedCompany : '',
+        queryParamKey: 'company_id',
+      },
+      project: {
+        value: show ? project || '' : '',
+        queryParamKey: 'project_code',
+      },
+      uom: {
+        dependsOn: 'company',
+        apiKey: 'uom',
+        queryParamKey: 'company_id',
+        valueKey: 'id',
+        labelKey: (item) => `${item.name} (${item.symbol})`,
+      },
+      boq_line: {
+        dependsOn: 'project',
+        optionalDependsOn: 'company',
+        apiKey: 'boq_line',
+        queryParamKey: 'project_code',
+        searchParam: 'boq_line_search',
+        valueKey: 'id',
+        labelKey: (item) => `${item.code} — ${item.item_name}`,
+      },
     },
-    project: {
-      value: project || '',
-      queryParamKey: 'project_code',
-    },
-    uom: {
-      dependsOn: 'company',
-      apiKey: 'uom',
-      queryParamKey: 'company_id',
-      valueKey: 'id',
-      labelKey: (item) => `${item.name} (${item.symbol})`,
-    },
-    boq_line: {
-      dependsOn: 'project',
-      optionalDependsOn: 'company',
-      apiKey: 'boq_line',
-      queryParamKey: 'project_code',
-      searchParam: 'boq_line_search',
-      valueKey: 'id',
-      labelKey: (item) => `${item.code} — ${item.item_name}`,
-    },
-  }, {
-    syncUrl: false,
-  })
+    { syncUrl: false }
+  );
+
+  const initializedKeyRef = useRef(null);
+  useEffect(() => {
+    if (!show) {
+      initializedKeyRef.current = null;
+      return;
+    }
+    const key = activeLine?.id ? `edit:${activeLine.id}` : 'create';
+    if (initializedKeyRef.current === key) return;
+    initializedKeyRef.current = key;
+
+    if (activeLine) {
+      reset({
+        boq_line:
+          activeLine.boq_line?.id || activeLine.boq_line
+            ? String(activeLine.boq_line?.id || activeLine.boq_line)
+            : '',
+        description: activeLine.description || '',
+        quantity:
+          activeLine.quantity != null
+            ? Number(activeLine.quantity).toFixed(3)
+            : '',
+        sub_rate:
+          activeLine.sub_rate != null
+            ? Number(activeLine.sub_rate).toFixed(3)
+            : '',
+        client_rate:
+          activeLine.client_rate != null
+            ? Number(activeLine.client_rate).toFixed(3)
+            : '',
+        amount:
+          activeLine.amount != null ? Number(activeLine.amount).toFixed(3) : '',
+        unit:
+          activeLine.unit?.id || activeLine.unit
+            ? String(activeLine.unit?.id || activeLine.unit)
+            : '',
+      });
+    } else {
+      reset({
+        boq_line: '',
+        description: '',
+        quantity: '',
+        sub_rate: '',
+        client_rate: '',
+        amount: '',
+        unit: '',
+      });
+    }
+  }, [show, activeLine, reset]);
 
   useEffect(() => {
-    if (show) {
-      if (line) {
-        setForm({
-          boq_line: line.boq_line?.id || line.boq_line || '',
-          description: line.description || '',
-          quantity: line.quantity != null ? Number(line.quantity).toFixed(3) : '',
-          sub_rate: line.sub_rate != null ? Number(line.sub_rate).toFixed(3) : '',
-          client_rate: line.client_rate != null ? Number(line.client_rate).toFixed(3) : '',
-          amount: line.amount != null ? Number(line.amount).toFixed(3) : '',
-          unit: line.unit?.id || line.unit || '',
-        })
-      } else {
-        setForm({
-          boq_line: '',
-          description: '',
-          quantity: '',
-          sub_rate: '',
-          client_rate: '',
-          amount: '',
-          unit: '',
-        })
-      }
+    if (!show) return;
+    if (
+      quantity !== '' &&
+      quantity != null &&
+      subRate !== '' &&
+      subRate != null &&
+      !Number.isNaN(Number(quantity)) &&
+      !Number.isNaN(Number(subRate))
+    ) {
+      setValue('amount', erpMoney.multiply(quantity, subRate, 3), {
+        shouldDirty: false,
+      });
     }
-  }, [show, line])
+  }, [show, quantity, subRate, setValue]);
 
-  const set = (k, v) => setForm((f) => ({
-    ...f,
-    [k]: v,
-  }))
-
-  // Auto-calculate amount when quantity or sub_rate changes
-  useEffect(() => {
-    const q = Number(form.quantity)
-    const sr = Number(form.sub_rate)
-    if (!isNaN(q) && !isNaN(sr) && form.quantity !== '' && form.sub_rate !== '') {
-      const computed = q * sr
-      set('amount', ceilTo3Decimals(computed).toFixed(3))
-    }
-  }, [form.quantity, form.sub_rate])
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.description) {
-      showToast('Description is required.', 'warning')
-      return
-    }
-    setSubmitting(true)
+  const handleValidSubmit = async (vals) => {
+    const payload = buildPackageLinePayload(vals);
     try {
-      const payload = {
-        boq_line: form.boq_line || null,
-        description: form.description,
-        quantity: form.quantity ? ceilTo3Decimals(form.quantity).toFixed(3) : '0.000',
-        sub_rate: form.sub_rate ? ceilTo3Decimals(form.sub_rate).toFixed(3) : '0.000',
-        client_rate: form.client_rate ? ceilTo3Decimals(form.client_rate).toFixed(3) : '0.000',
-        amount: form.amount ? ceilTo3Decimals(form.amount).toFixed(3) : '0.000',
-        unit: form.unit || '',
+      if (onSubmit) {
+        await onSubmit(payload, form);
+        return;
       }
-
-      if (line?.id) {
-        await subcontractPackageApi.updateLine(line.id, payload)
-        showToast('Package BOQ line updated.', 'success')
+      if (activeLine?.id) {
+        await subcontractPackageApi.updateLine(activeLine.id, payload);
+        showToast('Package BOQ line updated.', 'success');
       } else {
-        await subcontractPackageApi.addLine(packageId, payload)
-        showToast('Package BOQ line added.', 'success')
+        await subcontractPackageApi.addLine(packageId, payload);
+        showToast('Package BOQ line added.', 'success');
       }
-      onSaved()
-      onHide()
+      onSaved?.();
+      onHide?.();
     } catch (err) {
-      showToast(err.message || 'Failed to save line.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, 'Failed to save line.');
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {line ? 'Edit Package BOQ Line' : 'Add Package BOQ Line'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Label>
-                Description <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                value={form.description || ''}
-                onChange={(e) => set('description', e.target.value)}
-                placeholder="Enter item description"
-                required
-              />
-            </Col>
-            <Col md={12}>
-              <Form.Label>Link BOQ Line (optional)</Form.Label>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={activeLine ? 'Edit Package BOQ Line' : 'Add Package BOQ Line'}
+      size="lg"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitLabel={activeLine ? 'Update Line' : 'Add Line'}
+      submitting={Boolean(submitting || isSubmitting)}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextInput
+            name="description"
+            label="Description"
+            required
+            placeholder="Enter item description"
+          />
+        </Col>
+        <Col md={12}>
+          <Form.Label className="fs-12 fw-semibold mb-1">
+            Link BOQ Line (optional)
+          </Form.Label>
+          <Controller
+            control={control}
+            name="boq_line"
+            render={({ field }) => (
               <UniversalSearchableDropdown
                 options={options.boq_line || []}
-                value={form.boq_line || ''}
-                onChange={(e) => set('boq_line', e.target.value)}
-                placeholder={project ? "Select BOQ line" : "No project on package"}
+                value={field.value || ''}
+                onChange={(e) => field.onChange(readEventValue(e))}
+                placeholder={
+                  project ? 'Select BOQ line' : 'No project on package'
+                }
                 disabled={!project}
                 showIcon={false}
-                valueKey="value"
-                labelKey="label"
               />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Quantity</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                value={form.quantity || ''}
-                onChange={(e) => set('quantity', e.target.value)}
-                placeholder="0.000"
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Unit</Form.Label>
+            )}
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput name="quantity" label="Quantity" step="0.001" />
+        </Col>
+        <Col md={4}>
+          <Form.Label className="fs-12 fw-semibold mb-1">Unit</Form.Label>
+          <Controller
+            control={control}
+            name="unit"
+            render={({ field }) => (
               <UniversalSearchableDropdown
                 options={options.uom || []}
-                value={form.unit || ''}
-                onChange={(e) => set('unit', e.target.value)}
+                value={field.value || ''}
+                onChange={(e) => field.onChange(readEventValue(e))}
                 placeholder="Select Unit"
                 showIcon={false}
-                valueKey="value"
-                labelKey="label"
               />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Amount (Auto-calculated)</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                value={form.amount || ''}
-                onChange={(e) => set('amount', e.target.value)}
-                placeholder="0.000"
-                disabled
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Sub Rate</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                value={form.sub_rate || ''}
-                onChange={(e) => set('sub_rate', e.target.value)}
-                placeholder="0.000"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Client Rate</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                value={form.client_rate || ''}
-                onChange={(e) => set('client_rate', e.target.value)}
-                placeholder="0.000"
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel={line ? 'Update Line' : 'Add Line'}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
-}
+            )}
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput
+            name="amount"
+            label="Amount (Auto-calculated)"
+            step="0.001"
+            disabled
+          />
+        </Col>
+        <Col md={6}>
+          <RHFNumberInput name="sub_rate" label="Sub Rate" step="0.001" />
+        </Col>
+        <Col md={6}>
+          <RHFNumberInput name="client_rate" label="Client Rate" step="0.001" />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
 
-export default PackageLineModal
+export default PackageLineModal;

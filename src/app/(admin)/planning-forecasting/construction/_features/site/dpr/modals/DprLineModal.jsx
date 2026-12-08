@@ -1,223 +1,249 @@
-'use client'
+'use client';
 
-import React, { useEffect, useState } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AppModal from '@/components/ui/AppModal'
-import { showToast } from '@/utils/toast'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { dprApi } from '../../utils/siteApi'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
+import { useEffect, useRef } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFNumberInput,
+  RHFTextarea,
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  handleFormError,
+  readEventValue,
+  showToast,
+  zodResolver,
+} from '@/core';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { dprApi } from '../../utils/siteApi';
+import {
+  buildDprLinePayload,
+  dprLineSchema,
+} from '../../../../daily-progress/[id]/config/form.config';
 
-const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }) => {
-  const [form, setForm] = useState({
-    line_type: 'work_done',
-    trade_resource_ref: '',
-    headcount: '',
-    hours: '',
-    boq_line: '',
-    quantity_done: '',
-    remarks: '',
-  })
-  const [submitting, setSubmitting] = useState(false)
+const DprLineModal = ({
+  show = false,
+  onHide = () => {},
+  dprId,
+  project,
+  company = '',
+  companyId = '',
+  line = null,
+  record = null,
+  onSaved,
+  onSubmit,
+  submitting = false,
+}) => {
+  const activeLine = line || record || null;
+  const resolvedCompany = company || companyId || '';
+
+  const form = useForm({
+    resolver: zodResolver(dprLineSchema),
+    defaultValues: {
+      line_type: 'work_done',
+      trade_resource_ref: '',
+      headcount: '',
+      hours: '',
+      boq_line: '',
+      quantity_done: '',
+      remarks: '',
+    },
+    mode: 'onBlur',
+  });
+
   const {
-    options,
-    fetchers,
-    handleClearFilters,
-  } = useDependencyDropdowns(dprApi.getUtils, {
-    company: {
-      value: companyId || '',
-      queryParamKey: 'company_id',
-    },
-    project: {
-      value: project || '',
-      queryParamKey: 'project_code',
-    },
-    boq_line: {
-      dependsOn: 'project',
-      apiKey: 'boq_line',
-      queryParamKey: 'project_code',
-      valueKey: 'id',
-      labelKey: (item) => `${item.code} — ${item.item_name}`,
-    },
-    line_type: {
-      dependsOn: 'company',
-      apiKey: 'static',
-      responseKey: 'line_type_choice',
-      valueKey: 'id',
-      labelKey: 'name',
-    },
-  }, {
-    syncUrl: false,
-  })
+    control,
+    reset,
+    formState: { isSubmitting },
+  } = form;
 
+  const lineType = useWatch({ control, name: 'line_type' }) || 'work_done';
+  const isLabourOrEquipment =
+    lineType === 'labour' || lineType === 'equipment';
+
+  const { options, fetchers } = useDependencyDropdowns(
+    dprApi.getUtils,
+    {
+      company: {
+        value: show ? resolvedCompany : '',
+        queryParamKey: 'company_id',
+      },
+      project: {
+        value: show ? project || '' : '',
+        queryParamKey: 'project_code',
+      },
+      boq_line: {
+        dependsOn: 'project',
+        apiKey: 'boq_line',
+        queryParamKey: 'project_code',
+        valueKey: 'id',
+        labelKey: (item) => `${item.code} — ${item.item_name}`,
+      },
+      line_type: {
+        dependsOn: 'company',
+        apiKey: 'static',
+        responseKey: 'line_type_choice',
+        valueKey: 'id',
+        labelKey: 'name',
+      },
+    },
+    { syncUrl: false }
+  );
+
+  const initializedKeyRef = useRef(null);
   useEffect(() => {
-    if (show) {
-      if (line) {
-        setForm({
-          line_type: line.line_type || 'work_done',
-          trade_resource_ref: line.trade_resource_ref || '',
-          headcount: line.headcount != null ? String(line.headcount) : '',
-          hours: line.hours != null ? Number(line.hours).toFixed(3) : '',
-          boq_line: line.boq_line || '',
-          quantity_done: line.quantity_done != null ? Number(line.quantity_done).toFixed(3) : '',
-          remarks: line.remarks || '',
-        })
-      } else {
-        setForm({
-          line_type: 'work_done',
-          trade_resource_ref: '',
-          headcount: '',
-          hours: '',
-          boq_line: '',
-          quantity_done: '',
-          remarks: '',
-        })
-      }
-      handleClearFilters()
+    if (!show) {
+      initializedKeyRef.current = null;
+      return;
     }
-  }, [show, line, handleClearFilters])
+    const key = activeLine?.id ? `edit:${activeLine.id}` : 'create';
+    if (initializedKeyRef.current === key) return;
+    initializedKeyRef.current = key;
 
-  const set = (k, v) => setForm((f) => ({
-    ...f,
-    [k]: v,
-  }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.line_type) {
-      showToast('Line Type is required.', 'warning')
-      return
+    if (activeLine) {
+      reset({
+        line_type: activeLine.line_type || 'work_done',
+        trade_resource_ref: activeLine.trade_resource_ref || '',
+        headcount:
+          activeLine.headcount != null ? String(activeLine.headcount) : '',
+        hours:
+          activeLine.hours != null ? Number(activeLine.hours).toFixed(3) : '',
+        boq_line: activeLine.boq_line ? String(activeLine.boq_line) : '',
+        quantity_done:
+          activeLine.quantity_done != null
+            ? Number(activeLine.quantity_done).toFixed(3)
+            : '',
+        remarks: activeLine.remarks || '',
+      });
+    } else {
+      reset({
+        line_type: 'work_done',
+        trade_resource_ref: '',
+        headcount: '',
+        hours: '',
+        boq_line: '',
+        quantity_done: '',
+        remarks: '',
+      });
     }
-    setSubmitting(true)
+  }, [show, activeLine, reset]);
+
+  const handleValidSubmit = async (vals) => {
+    const payload = buildDprLinePayload(vals);
     try {
-      const payload = {
-        line_type: form.line_type,
-        trade_resource_ref: form.trade_resource_ref || '',
-        headcount: form.headcount ? parseInt(form.headcount, 10) : null,
-        hours: form.hours ? ceilTo3Decimals(form.hours).toFixed(3) : null,
-        boq_line: form.boq_line || null,
-        quantity_done: form.quantity_done ? ceilTo3Decimals(form.quantity_done).toFixed(3) : null,
-        remarks: form.remarks || '',
+      if (onSubmit) {
+        await onSubmit(payload, form);
+        return;
       }
-
-      if (line?.id) {
-        await dprApi.updateLine(line.id, payload)
-        showToast('DPR line updated.', 'success')
+      if (activeLine?.id) {
+        await dprApi.updateLine(activeLine.id, payload);
+        showToast('DPR line updated.', 'success');
       } else {
-        await dprApi.addLine(dprId, payload)
-        showToast('DPR line added.', 'success')
+        await dprApi.addLine(dprId, payload);
+        showToast('DPR line added.', 'success');
       }
-      onSaved()
-      onHide()
+      onSaved?.();
+      onHide?.();
     } catch (err) {
-      showToast(err.message || 'Failed to save DPR line.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, 'Failed to save DPR line.');
     }
-  }
-
-  const isLabourOrEquipment = form.line_type === 'labour' || form.line_type === 'equipment'
+  };
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       size="lg"
-      title={line ? 'Edit DPR Line' : 'Add DPR Line'}
-      onSubmit={submit}
-      submitLabel={line ? 'Update Line' : 'Add Line'}
-      submitting={submitting}
+      title={activeLine ? 'Edit DPR Line' : 'Add DPR Line'}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitLabel={activeLine ? 'Update Line' : 'Add Line'}
+      submitting={Boolean(submitting || isSubmitting)}
     >
       <Row className="g-3">
         <Col md={6}>
-          <Form.Label>Line Type <span className="text-danger">*</span></Form.Label>
-          <UniversalSearchableDropdown
-            options={options.line_type || []}
-            value={form.line_type ?? ''}
-            onChange={(e) => set('line_type', e.target.value)}
-            placeholder="Select Line Type"
-            showIcon={false}
-            valueKey="value"
-            labelKey="label"
+          <Form.Label className="fs-12 fw-semibold mb-1">
+            Line Type <span className="text-danger">*</span>
+          </Form.Label>
+          <Controller
+            control={control}
+            name="line_type"
+            render={({ field }) => (
+              <UniversalSearchableDropdown
+                options={options.line_type || []}
+                value={field.value || ''}
+                onChange={(e) => field.onChange(readEventValue(e))}
+                placeholder="Select Line Type"
+                showIcon={false}
+              />
+            )}
           />
         </Col>
 
         {isLabourOrEquipment ? (
           <>
             <Col md={6}>
-              <Form.Label>Resource / Trade Reference</Form.Label>
-              <Form.Control
-                value={form.trade_resource_ref ?? ''}
-                onChange={(e) => set('trade_resource_ref', e.target.value)}
+              <RHFTextInput
+                name="trade_resource_ref"
+                label="Resource / Trade Reference"
                 placeholder="e.g. Mason Crew, Excavator 01"
               />
             </Col>
             <Col md={6}>
-              <Form.Label>Headcount</Form.Label>
-              <Form.Control
-                type="number"
+              <RHFNumberInput
+                name="headcount"
+                label="Headcount"
                 step="1"
-                min="0"
-                value={form.headcount ?? ''}
-                onChange={(e) => set('headcount', e.target.value)}
-                placeholder="e.g. 5"
+                min={0}
               />
             </Col>
             <Col md={6}>
-              <Form.Label>Hours</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.1"
-                min="0"
-                value={form.hours ?? ''}
-                onChange={(e) => set('hours', e.target.value)}
-                placeholder="e.g. 40.0"
-              />
+              <RHFNumberInput name="hours" label="Hours" step="0.1" min={0} />
             </Col>
           </>
         ) : (
           <>
             <Col md={6}>
-              <Form.Label>BOQ Line</Form.Label>
-              <UniversalSearchableDropdown
-                options={options.boq_line || []}
-                fetchOptions={fetchers.boq_line}
-                value={form.boq_line ?? ''}
-                onChange={(e) => set('boq_line', e.target.value)}
-                placeholder="Select BOQ Line"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
+              <Form.Label className="fs-12 fw-semibold mb-1">
+                BOQ Line
+              </Form.Label>
+              <Controller
+                control={control}
+                name="boq_line"
+                render={({ field }) => (
+                  <UniversalSearchableDropdown
+                    options={options.boq_line || []}
+                    fetchOptions={fetchers.boq_line}
+                    value={field.value || ''}
+                    onChange={(e) => field.onChange(readEventValue(e))}
+                    placeholder="Select BOQ Line"
+                    showIcon={false}
+                  />
+                )}
               />
             </Col>
             <Col md={6}>
-              <Form.Label>Quantity Done</Form.Label>
-              <Form.Control
-                type="number"
+              <RHFNumberInput
+                name="quantity_done"
+                label="Quantity Done"
                 step="0.001"
-                min="0"
-                value={form.quantity_done ?? ''}
-                onChange={(e) => set('quantity_done', e.target.value)}
-                placeholder="0.000"
+                min={0}
               />
             </Col>
           </>
         )}
 
         <Col md={12}>
-          <Form.Label>Remarks</Form.Label>
-          <Form.Control
-            as="textarea"
+          <RHFTextarea
+            name="remarks"
+            label="Remarks"
             rows={2}
-            value={form.remarks ?? ''}
-            onChange={(e) => set('remarks', e.target.value)}
             placeholder="Enter remarks"
           />
         </Col>
       </Row>
-    </AppModal>
-  )
-}
+    </CrudModal>
+  );
+};
 
-export default DprLineModal
+export default DprLineModal;

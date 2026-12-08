@@ -208,6 +208,16 @@ export const VERIFIED_MODULES = [
   { path: 'production-management/production-orders', arch: 'D' },
   { path: 'production-management/production-execution/receipts/[id]', arch: 'D' },
   { path: 'production-management/overhead-true-up', arch: 'D' },
+
+  // Phase 5.9 — Arch D (Wave 9): Planning Construction Documents
+  { path: 'planning-forecasting/construction/contracts/[id]', arch: 'D' },
+  { path: 'planning-forecasting/construction/vo/[id]', arch: 'D' },
+  { path: 'planning-forecasting/construction/ipc/[id]', arch: 'D' },
+  { path: 'planning-forecasting/construction/ra/[id]', arch: 'D' },
+  { path: 'planning-forecasting/construction/revrec/[id]', arch: 'D' },
+  { path: 'planning-forecasting/construction/packages/[id]', arch: 'D' },
+  { path: 'planning-forecasting/construction/daily-progress/[id]', arch: 'D' },
+  { path: 'planning-forecasting/construction/wip-relief/[id]', arch: 'D' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -765,6 +775,44 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         'src/components/production/TrueUpLinesTable.jsx',
       ];
       for (const rel of retiredProductionFiles) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
+      }
+    });
+
+    it('keeps Construction APIs/modals Arch D compliant and retires legacy planning GLPreviewPanel & line hooks (Phase 5.9)', () => {
+      const constructionSupportFiles = [
+        'src/app/(admin)/planning-forecasting/construction/utils/constructionApi.js',
+        'src/app/(admin)/planning-forecasting/construction/utils/wipApi.js',
+        'src/app/(admin)/planning-forecasting/construction/_features/subcontracts/utils/subcontractApi.js',
+        'src/app/(admin)/planning-forecasting/construction/_features/site/utils/siteApi.js',
+        'src/app/(admin)/planning-forecasting/construction/_shared/constructionGl.js',
+        'src/app/(admin)/planning-forecasting/construction/_features/contracts/modals/MilestoneModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/vo/modals/VoLineModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/measurements/modals/CreateEditMeasurementModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/measurements/modals/ViewMeasurementModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/billing/ipc/modals/PostReceiptModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/billing/ra/modals/PayRaModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/billing/revrec/modals/RevRecModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/subcontracts/packages/modals/EditPackageModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/subcontracts/packages/modals/PackageLineModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/site/dpr/modals/DprModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/site/dpr/modals/DprLineModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/wip/relief/modals/EditReliefModal.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/wip/relief/modals/ReliefLineModal.jsx',
+      ];
+      for (const rel of constructionSupportFiles) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        expect(findArchitectureViolations(rel, src, { arch: 'D' })).toEqual([]);
+      }
+
+      const retiredConstructionFiles = [
+        'src/components/planning/GLPreviewPanel.jsx',
+        'src/app/(admin)/planning-forecasting/construction/_features/vo/hooks/useVoLinesTableConfig.js',
+        'src/app/(admin)/planning-forecasting/construction/_features/subcontracts/packages/hooks/usePackageLinesTableConfig.js',
+        'src/app/(admin)/planning-forecasting/construction/_features/site/dpr/hooks/useDprLinesTableConfig.js',
+        'src/app/(admin)/planning-forecasting/construction/_features/wip/relief/hooks/useReliefLinesTableConfig.js',
+      ];
+      for (const rel of retiredConstructionFiles) {
         expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
       }
     });

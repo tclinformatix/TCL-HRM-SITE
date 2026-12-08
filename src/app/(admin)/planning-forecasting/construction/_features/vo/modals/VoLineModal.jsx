@@ -1,251 +1,253 @@
-'use client'
+'use client';
 
-import React, { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalFooter from '@/components/ui/ModalFooter'
-import { showToast } from '@/utils/toast'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { variationOrderApi } from '../../../utils/constructionApi'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
+import { useEffect, useRef } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFNumberInput,
+  RHFTextarea,
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  erpMoney,
+  handleFormError,
+  readEventValue,
+  showToast,
+  zodResolver,
+} from '@/core';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { variationOrderApi } from '../../../utils/constructionApi';
+import {
+  VO_LINE_ACTION_OPTIONS,
+  buildVoLinePayload,
+  voLineSchema,
+} from '../../../vo/[id]/config/form.config';
 
-const VoLineModal = ({ show, onHide, voId, project, companyId, line, onSaved }) => {
-  const [form, setForm] = useState({
-    action: 'add',
-    boq_line: '',
-    new_item_code: '',
-    new_item_desc: '',
-    quantity: '',
-    rate: '',
-    amount: '',
-  })
-  const [submitting, setSubmitting] = useState(false)
+const VoLineModal = ({
+  show = false,
+  onHide = () => {},
+  voId,
+  project,
+  company = '',
+  companyId = '',
+  line = null,
+  record = null,
+  onSaved,
+  onSubmit,
+  submitting = false,
+}) => {
+  const activeLine = line || record || null;
+  const resolvedCompany = company || companyId || '';
+
+  const form = useForm({
+    resolver: zodResolver(voLineSchema),
+    defaultValues: {
+      action: 'add',
+      boq_line: '',
+      new_item_code: '',
+      new_item_desc: '',
+      quantity: '',
+      rate: '',
+      amount: '',
+    },
+    mode: 'onBlur',
+  });
 
   const {
-    options,
-    fetchers,
-    handleClearFilters,
-  } = useDependencyDropdowns(variationOrderApi.getUtils, {
-    company: {
-      value: companyId || '',
-      queryParamKey: 'company_id',
-    },
-    project: {
-      value: project || '',
-      queryParamKey: 'project_code',
-    },
-    boq_line: {
-      dependsOn: 'project',
-      apiKey: 'boq_line',
-      queryParamKey: 'project_code',
-      valueKey: 'id',
-      labelKey: (item) => `${item.code} — ${item.item_name}`,
-    },
-  }, {
-    syncUrl: false,
-  })
+    control,
+    reset,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = form;
 
+  const action = useWatch({ control, name: 'action' }) || 'add';
+  const quantity = useWatch({ control, name: 'quantity' });
+  const rate = useWatch({ control, name: 'rate' });
+
+  const { options, fetchers } = useDependencyDropdowns(
+    variationOrderApi.getUtils,
+    {
+      company: {
+        value: show ? resolvedCompany : '',
+        queryParamKey: 'company_id',
+      },
+      project: {
+        value: show ? project || '' : '',
+        queryParamKey: 'project_code',
+      },
+      boq_line: {
+        dependsOn: 'project',
+        apiKey: 'boq_line',
+        queryParamKey: 'project_code',
+        valueKey: 'id',
+        labelKey: (item) => `${item.code} — ${item.item_name}`,
+      },
+    },
+    { syncUrl: false }
+  );
+
+  const initializedKeyRef = useRef(null);
   useEffect(() => {
-    if (show) {
-      if (line) {
-        setForm({
-          action: line.action || 'add',
-          boq_line: line.boq_line || '',
-          new_item_code: line.new_item_payload?.code || '',
-          new_item_desc: line.new_item_payload?.description || '',
-          quantity: line.quantity != null ? Number(line.quantity).toFixed(3) : '',
-          rate: line.rate != null ? Number(line.rate).toFixed(3) : '',
-          amount: line.amount != null ? Number(line.amount).toFixed(3) : '',
-        })
-      } else {
-        setForm({
-          action: 'add',
-          boq_line: '',
-          new_item_code: '',
-          new_item_desc: '',
-          quantity: '',
-          rate: '',
-          amount: '',
-        })
-      }
-      handleClearFilters()
+    if (!show) {
+      initializedKeyRef.current = null;
+      return;
     }
-  }, [show, line, handleClearFilters])
+    const key = activeLine?.id ? `edit:${activeLine.id}` : 'create';
+    if (initializedKeyRef.current === key) return;
+    initializedKeyRef.current = key;
 
-  const set = (k, v) => setForm((f) => ({
- ...f,
-[k]: v 
-}))
+    if (activeLine) {
+      reset({
+        action: activeLine.action || 'add',
+        boq_line: activeLine.boq_line ? String(activeLine.boq_line) : '',
+        new_item_code: activeLine.new_item_payload?.code || '',
+        new_item_desc: activeLine.new_item_payload?.description || '',
+        quantity:
+          activeLine.quantity != null ? Number(activeLine.quantity).toFixed(3) : '',
+        rate: activeLine.rate != null ? Number(activeLine.rate).toFixed(3) : '',
+        amount:
+          activeLine.amount != null ? Number(activeLine.amount).toFixed(3) : '',
+      });
+    } else {
+      reset({
+        action: 'add',
+        boq_line: '',
+        new_item_code: '',
+        new_item_desc: '',
+        quantity: '',
+        rate: '',
+        amount: '',
+      });
+    }
+  }, [show, activeLine, reset]);
 
-  // Auto-calculate amount when quantity or rate changes
+  // Auto-calculate amount with fixed-point erpMoney whenever quantity & rate are set
   useEffect(() => {
-    const q = Number(form.quantity)
-    const r = Number(form.rate)
-    if (!isNaN(q) && !isNaN(r) && form.quantity !== '' && form.rate !== '') {
-      const computed = q * r
-      set('amount', ceilTo3Decimals(computed).toFixed(3))
+    if (!show) return;
+    if (
+      quantity !== '' &&
+      quantity != null &&
+      rate !== '' &&
+      rate != null &&
+      !Number.isNaN(Number(quantity)) &&
+      !Number.isNaN(Number(rate))
+    ) {
+      setValue('amount', erpMoney.multiply(quantity, rate, 3), {
+        shouldDirty: false,
+      });
     }
-  }, [form.quantity, form.rate])
+  }, [show, quantity, rate, setValue]);
 
-  const submit = async (e) => {
-    e.preventDefault()
-    if (form.action !== 'new_item' && !form.boq_line) {
-      showToast('Please select a BOQ Line.', 'warning')
-      return
-    }
-    if (form.action === 'new_item' && !form.new_item_code) {
-      showToast('Please enter a New Item Code.', 'warning')
-      return
-    }
-    setSubmitting(true)
+  const handleValidSubmit = async (vals) => {
+    const payload = buildVoLinePayload(vals);
     try {
-      const payload = {
-        action: form.action,
-        boq_line: form.action !== 'new_item' ? form.boq_line : null,
-        quantity: form.quantity ? ceilTo3Decimals(form.quantity).toFixed(3) : '0.000',
-        rate: form.rate ? ceilTo3Decimals(form.rate).toFixed(3) : '0.000',
-        amount: form.amount ? ceilTo3Decimals(form.amount).toFixed(3) : '0.000',
-        new_item_payload: form.action === 'new_item' ? {
-          code: form.new_item_code,
-          description: form.new_item_desc || '',
-        } : null,
+      if (onSubmit) {
+        await onSubmit(payload, form);
+        return;
       }
-
-      if (line?.id) {
-        await variationOrderApi.updateLine(line.id, payload)
-        showToast('Variation order line updated.', 'success')
+      if (activeLine?.id) {
+        await variationOrderApi.updateLine(activeLine.id, payload);
+        showToast('Variation order line updated.', 'success');
       } else {
-        await variationOrderApi.addLine(voId, payload)
-        showToast('Variation order line added.', 'success')
+        await variationOrderApi.addLine(voId, payload);
+        showToast('Variation order line added.', 'success');
       }
-      onSaved()
-      onHide()
+      onSaved?.();
+      onHide?.();
     } catch (err) {
-      showToast(err.message || 'Failed to save VO line.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, 'Failed to save VO line.');
     }
-  }
-
-  const actions = [
-    {
- value: 'add',
-label: 'Add Quantity' 
-},
-    {
- value: 'omit',
-label: 'Omit Quantity' 
-},
-    {
- value: 'rate_change',
-label: 'Rate Change' 
-},
-    {
- value: 'new_item',
-label: 'New Item' 
-},
-  ]
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {line ? 'Edit VO Line' : 'Add VO Line'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={6}>
-              <Form.Label>Action</Form.Label>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={activeLine ? 'Edit VO Line' : 'Add VO Line'}
+      size="lg"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitLabel={activeLine ? 'Update Line' : 'Add Line'}
+      submitting={Boolean(submitting || isSubmitting)}
+    >
+      <Row className="g-3">
+        <Col md={6}>
+          <Form.Label className="fs-12 fw-semibold mb-1">
+            Action <span className="text-danger">*</span>
+          </Form.Label>
+          <Controller
+            control={control}
+            name="action"
+            render={({ field }) => (
               <UniversalSearchableDropdown
-                options={actions}
-                value={form.action ?? ''}
-                onChange={(e) => set('action', e.target.value)}
+                options={VO_LINE_ACTION_OPTIONS}
+                value={field.value || ''}
+                onChange={(e) => field.onChange(readEventValue(e))}
                 placeholder="Select Action"
                 showIcon={false}
-                valueKey="value"
-                labelKey="label"
               />
-            </Col>
-            {form.action !== 'new_item' ? (
-              <Col md={6}>
-                <Form.Label>BOQ Line <span className="text-danger">*</span></Form.Label>
+            )}
+          />
+        </Col>
+
+        {action !== 'new_item' ? (
+          <Col md={6}>
+            <Form.Label className="fs-12 fw-semibold mb-1">
+              BOQ Line <span className="text-danger">*</span>
+            </Form.Label>
+            <Controller
+              control={control}
+              name="boq_line"
+              render={({ field }) => (
                 <UniversalSearchableDropdown
                   options={options.boq_line || []}
                   fetchOptions={fetchers.boq_line}
-                  value={form.boq_line ?? ''}
-                  onChange={(e) => set('boq_line', e.target.value)}
+                  value={field.value || ''}
+                  onChange={(e) => field.onChange(readEventValue(e))}
                   placeholder="Select BOQ Line"
                   showIcon={false}
-                  valueKey="value"
-                  labelKey="label"
                 />
-              </Col>
-            ) : (
-              <>
-                <Col md={6}>
-                  <Form.Label>New Item Code <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    value={form.new_item_code ?? ''}
-                    onChange={(e) => set('new_item_code', e.target.value)}
-                    placeholder="e.g. ITEM-001"
-                    required
-                  />
-                </Col>
-                <Col md={12}>
-                  <Form.Label>New Item Description</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={2}
-                    value={form.new_item_desc ?? ''}
-                    onChange={(e) => set('new_item_desc', e.target.value)}
-                    placeholder="Enter item description"
-                  />
-                </Col>
-              </>
+              )}
+            />
+            {errors.boq_line?.message && (
+              <div className="text-danger fs-11 mt-1">
+                {errors.boq_line.message}
+              </div>
             )}
-            <Col md={4}>
-              <Form.Label>Quantity</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                value={form.quantity ?? ''}
-                onChange={(e) => set('quantity', e.target.value)}
-                placeholder="0.000"
+          </Col>
+        ) : (
+          <>
+            <Col md={6}>
+              <RHFTextInput
+                name="new_item_code"
+                label="New Item Code"
+                required
+                placeholder="e.g. ITEM-001"
               />
             </Col>
-            <Col md={4}>
-              <Form.Label>Rate</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                value={form.rate ?? ''}
-                onChange={(e) => set('rate', e.target.value)}
-                placeholder="0.000"
+            <Col md={12}>
+              <RHFTextarea
+                name="new_item_desc"
+                label="New Item Description"
+                rows={2}
+                placeholder="Enter item description"
               />
             </Col>
-            <Col md={4}>
-              <Form.Label>Amount</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                value={form.amount ?? ''}
-                onChange={(e) => set('amount', e.target.value)}
-                placeholder="0.000"
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel={line ? "Update Line" : "Add Line"}
-          submitting={submitting}
-          submitDisabled={form.action !== 'new_item' ? !form.boq_line : !form.new_item_code}
-        />
-      </Form>
-    </Modal>
-  )
-}
+          </>
+        )}
 
-export default VoLineModal
+        <Col md={4}>
+          <RHFNumberInput name="quantity" label="Quantity" step="0.001" />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput name="rate" label="Rate" step="0.001" />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput name="amount" label="Amount" step="0.001" />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
+
+export default VoLineModal;
