@@ -1,124 +1,175 @@
-import { PM_BASE, getHeaders, handleApiError } from '../../_shared/planningApi'
+import { erpHttp, normalizeParams } from '@/core'
+import {
+  PM_PATH,
+  toPlanningCompanyParams,
+  unwrapPlanningRecord,
+} from '../../_shared/planningApi'
 
 /**
  * Resource Planning API (resources, teams, skills, assignments, capacity/heatmap, recommendations).
- * Verified against resource_feature / skill_feature / allocation_feature / optimisation_feature views.
- * Base path /api/project-management/resource-planning/...
+ * Migrated onto `erpHttp` with full backward compatibility for un-refactored Resource Pool hub tabs.
+ * Base path: /api/project-management/resource-planning/...
  */
 
-const RP = `${PM_BASE}/resource-planning`
-const qs = (params = {}) => {
-  const p = new URLSearchParams()
-  Object.entries(params).forEach(([k, v]) => (v ?? '') !== '' && p.set(k, String(v)))
-  const s = p.toString()
-  return s ? `?${s}` : ''
-}
-const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+const RP = `${PM_PATH}/resource-planning`
+export const RESOURCE_BASE_PATH = `${RP}/resources`
 
-const RES = `${RP}/resources`
+const RES = RESOURCE_BASE_PATH
 const TEAMS = `${RP}/teams`
 const SKILLS = `${RP}/skills`
 const ASSIGN = `${RP}/assignments`
 const CAP = `${RP}/capacity`
 const RECO = `${RP}/recommendations`
 
+const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
+
+const makeScopedUtils = (path) => {
+  const fn = (companyIdOrParams = {}) =>
+    erpHttp.get(path, { params: toPlanningCompanyParams(companyIdOrParams) })
+  fn._scopeKey = `${erpHttp.baseUrl || ''}${path}`
+  return fn
+}
+
+const getResourceUtils = makeScopedUtils(`${RES}/utils/`)
+const getResourceSkillUtils = makeScopedUtils(`${RES}/resource-skills/utils/`)
+const getResourceRateUtils = makeScopedUtils(`${RES}/resource-rates/utils/`)
+const getResourceAvailabilityUtils = makeScopedUtils(`${RES}/resource-availability/utils/`)
+
 export const resourceApi = {
-  list: (companyId, filters = {}) => GET(`${RES}/fetch-resources/${qs({ company_id: companyId, ...filters })}`),
-  get: (id) => GET(`${RES}/${id}/get-resource/`),
-  create: (data) => POST(`${RES}/create-resource/`, data),
-  registerFromSource: (data) => POST(`${RES}/register-from-source/`, data),
-  update: (id, data) => PATCH(`${RES}/${id}/update-resource/`, data),
-  remove: (id) => DELETE(`${RES}/${id}/delete-resource/`),
-  history: (id) => GET(`${RES}/${id}/get-resource-history/`),
-  modelHistory: () => GET(`${RES}/get-resource-model-history/`),
-  utils: (companyId) => GET(`${RES}/utils/${qs({ company_id: companyId })}`),
-  // skills
-  skills: (id) => GET(`${RES}/${id}/skills/`),
-  addSkill: (id, data) => POST(`${RES}/${id}/add-skill/`, data),
-  removeSkill: (id, rsId) => DELETE(`${RES}/${id}/remove-skill/${rsId}/`),
-  updateSkill: (id, rsId, data) => PATCH(`${RES}/${id}/update-skill/${rsId}/`, data),
-  skillMatrix: (companyId) => GET(`${RES}/skill-matrix/${qs({ company_id: companyId })}`),
-  skillHistory: (id) => GET(`${RES}/${id}/get-skill-history/`),
-  skillModelHistory: () => GET(`${RES}/get-skill-model-history/`),
-  skillUtils: (companyId) => GET(`${RES}/resource-skills/utils/${qs({ company_id: companyId })}`),
-  // rates
-  rates: (id) => GET(`${RES}/${id}/rates/`),
-  addRate: (id, data) => POST(`${RES}/${id}/add-rate/`, data),
-  updateRate: (id, rateId, data) => PATCH(`${RES}/${id}/update-rate/${rateId}/`, data),
-  deleteRate: (id, rateId) => DELETE(`${RES}/${id}/delete-rate/${rateId}/`),
-  rateHistory: (id) => GET(`${RES}/${id}/get-rate-history/`),
-  rateModelHistory: () => GET(`${RES}/get-rate-model-history/`),
-  rateUtils: (companyId) => GET(`${RES}/resource-rates/utils/${qs({ company_id: companyId })}`),
-  // availability
-  availability: (id, from, to) => GET(`${RES}/${id}/availability/${qs({ from, to })}`),
-  refreshAvailability: (id) => POST(`${RES}/${id}/refresh-availability/`, {}),
-  availabilityUtils: (companyId) => GET(`${RES}/resource-availability/utils/${qs({ company_id: companyId })}`),
-  forecastAvailability: (companyId, params = {}) => GET(`${RES}/forecast-availability/${qs({ company_id: companyId, ...params })}`),
-  shifts: (id) => GET(`${RES}/${id}/shifts/`),
+  basePath: RESOURCE_BASE_PATH,
+  list: (companyId, filters = {}) =>
+    erpHttp.get(`${RES}/fetch-resources/`, {
+      params: normalizeParams({ company_id: companyId, ...filters }),
+    }),
+  get: (id) => erpHttp.get(`${RES}/${id}/get-resource/`),
+  getById: async (id) => unwrapPlanningRecord(await erpHttp.get(`${RES}/${id}/get-resource/`)),
+  create: (data) => erpHttp.post(`${RES}/create-resource/`, data),
+  registerFromSource: (data) => erpHttp.post(`${RES}/register-from-source/`, data),
+  update: (id, data) => erpHttp.patch(`${RES}/${id}/update-resource/`, data),
+  remove: (id) => erpHttp.delete(`${RES}/${id}/delete-resource/`),
+  delete: (id) => erpHttp.delete(`${RES}/${id}/delete-resource/`),
+  history: (id) => erpHttp.get(`${RES}/${id}/get-resource-history/`),
+  getHistory: (id) => erpHttp.get(`${RES}/${id}/get-resource-history/`),
+  modelHistory: () => erpHttp.get(`${RES}/get-resource-model-history/`),
+  getModelHistory: () => erpHttp.get(`${RES}/get-resource-model-history/`),
+  utils: getResourceUtils,
+  getUtils: getResourceUtils,
+
+  // Skills
+  skills: (id) => erpHttp.get(`${RES}/${id}/skills/`),
+  addSkill: (id, data) => erpHttp.post(`${RES}/${id}/add-skill/`, data),
+  removeSkill: (id, rsId) => erpHttp.delete(`${RES}/${id}/remove-skill/${rsId}/`),
+  updateSkill: (id, rsId, data) => erpHttp.patch(`${RES}/${id}/update-skill/${rsId}/`, data),
+  skillMatrix: (companyId) =>
+    erpHttp.get(`${RES}/skill-matrix/`, { params: toPlanningCompanyParams(companyId) }),
+  skillHistory: (id) => erpHttp.get(`${RES}/${id}/get-skill-history/`),
+  skillModelHistory: () => erpHttp.get(`${RES}/get-skill-model-history/`),
+  skillUtils: getResourceSkillUtils,
+
+  // Rates
+  rates: (id) => erpHttp.get(`${RES}/${id}/rates/`),
+  addRate: (id, data) => erpHttp.post(`${RES}/${id}/add-rate/`, data),
+  updateRate: (id, rateId, data) => erpHttp.patch(`${RES}/${id}/update-rate/${rateId}/`, data),
+  deleteRate: (id, rateId) => erpHttp.delete(`${RES}/${id}/delete-rate/${rateId}/`),
+  rateHistory: (id) => erpHttp.get(`${RES}/${id}/get-rate-history/`),
+  rateModelHistory: () => erpHttp.get(`${RES}/get-rate-model-history/`),
+  rateUtils: getResourceRateUtils,
+
+  // Availability
+  availability: (id, from, to) =>
+    erpHttp.get(`${RES}/${id}/availability/`, { params: normalizeParams({ from, to }) }),
+  refreshAvailability: (id) => erpHttp.post(`${RES}/${id}/refresh-availability/`, {}),
+  availabilityUtils: getResourceAvailabilityUtils,
+  forecastAvailability: (companyId, params = {}) =>
+    erpHttp.get(`${RES}/forecast-availability/`, {
+      params: normalizeParams({ company_id: companyId, ...params }),
+    }),
+  shifts: (id) => erpHttp.get(`${RES}/${id}/shifts/`),
 }
 
 export const teamApi = {
-  list: (companyId, filters = {}) => GET(`${TEAMS}/fetch-teams/${qs({ company_id: companyId, ...filters })}`),
-  get: (id) => GET(`${TEAMS}/${id}/get-team/`),
-  create: (data) => POST(`${TEAMS}/create-team/`, data),
-  update: (id, data) => PATCH(`${TEAMS}/${id}/update-team/`, data),
-  remove: (id) => DELETE(`${TEAMS}/${id}/delete-team/`),
-  addMember: (id, data) => POST(`${TEAMS}/${id}/add-member/`, data),
-  removeMember: (id, memberId) => DELETE(`${TEAMS}/${id}/remove-member/${memberId}/`),
-  utils: (companyId) => GET(`${TEAMS}/utils/${qs({ company_id: companyId })}`),
-  history: (id) => GET(`${TEAMS}/${id}/get-team-history/`),
-  modelHistory: () => GET(`${TEAMS}/get-team-model-history/`),
+  list: (companyId, filters = {}) =>
+    erpHttp.get(`${TEAMS}/fetch-teams/`, {
+      params: normalizeParams({ company_id: companyId, ...filters }),
+    }),
+  get: (id) => erpHttp.get(`${TEAMS}/${id}/get-team/`),
+  create: (data) => erpHttp.post(`${TEAMS}/create-team/`, data),
+  update: (id, data) => erpHttp.patch(`${TEAMS}/${id}/update-team/`, data),
+  remove: (id) => erpHttp.delete(`${TEAMS}/${id}/delete-team/`),
+  addMember: (id, data) => erpHttp.post(`${TEAMS}/${id}/add-member/`, data),
+  removeMember: (id, memberId) => erpHttp.delete(`${TEAMS}/${id}/remove-member/${memberId}/`),
+  utils: makeScopedUtils(`${TEAMS}/utils/`),
+  history: (id) => erpHttp.get(`${TEAMS}/${id}/get-team-history/`),
+  modelHistory: () => erpHttp.get(`${TEAMS}/get-team-model-history/`),
 }
 
 export const skillApi = {
-  list: (companyId, filters = {}) => GET(`${SKILLS}/fetch-skills/${qs({ company_id: companyId, ...filters })}`),
-  get: (id) => GET(`${SKILLS}/${id}/get-skill/`),
-  create: (data) => POST(`${SKILLS}/create-skill/`, data),
-  update: (id, data) => PATCH(`${SKILLS}/${id}/update-skill/`, data),
-  remove: (id) => DELETE(`${SKILLS}/${id}/delete-skill/`),
-  history: (id) => GET(`${SKILLS}/${id}/get-skill-history/`),
-  modelHistory: () => GET(`${SKILLS}/get-skill-model-history/`),
-  utils: (companyId) => GET(`${SKILLS}/utils/${qs({ company_id: companyId })}`),
+  list: (companyId, filters = {}) =>
+    erpHttp.get(`${SKILLS}/fetch-skills/`, {
+      params: normalizeParams({ company_id: companyId, ...filters }),
+    }),
+  get: (id) => erpHttp.get(`${SKILLS}/${id}/get-skill/`),
+  create: (data) => erpHttp.post(`${SKILLS}/create-skill/`, data),
+  update: (id, data) => erpHttp.patch(`${SKILLS}/${id}/update-skill/`, data),
+  remove: (id) => erpHttp.delete(`${SKILLS}/${id}/delete-skill/`),
+  history: (id) => erpHttp.get(`${SKILLS}/${id}/get-skill-history/`),
+  modelHistory: () => erpHttp.get(`${SKILLS}/get-skill-model-history/`),
+  utils: makeScopedUtils(`${SKILLS}/utils/`),
 }
 
 export const assignmentApi = {
-  list: (filters = {}) => GET(`${ASSIGN}/fetch-assignments/${qs(filters)}`),
-  get: (id) => GET(`${ASSIGN}/${id}/get-assignment/`),
-  create: (data) => POST(`${ASSIGN}/create-assignment/`, data),
-  update: (id, data) => PATCH(`${ASSIGN}/${id}/update-assignment/`, data),
-  remove: (id) => DELETE(`${ASSIGN}/${id}/delete-assignment/`),
-  confirm: (id) => POST(`${ASSIGN}/${id}/confirm/`, {}),
-  release: (id) => POST(`${ASSIGN}/${id}/release/`, {}),
+  list: (filters = {}) =>
+    erpHttp.get(`${ASSIGN}/fetch-assignments/`, { params: normalizeParams(filters) }),
+  get: (id) => erpHttp.get(`${ASSIGN}/${id}/get-assignment/`),
+  create: (data) => erpHttp.post(`${ASSIGN}/create-assignment/`, data),
+  update: (id, data) => erpHttp.patch(`${ASSIGN}/${id}/update-assignment/`, data),
+  remove: (id) => erpHttp.delete(`${ASSIGN}/${id}/delete-assignment/`),
+  confirm: (id) => erpHttp.post(`${ASSIGN}/${id}/confirm/`, {}),
+  release: (id) => erpHttp.post(`${ASSIGN}/${id}/release/`, {}),
 }
 
 export const capacityApi = {
   utils: (companyIdOrProjectCode, scopeType) => {
-    const isProject = companyIdOrProjectCode && !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(companyIdOrProjectCode) && companyIdOrProjectCode !== 'all'
+    const isProject =
+      companyIdOrProjectCode &&
+      !UUID_REGEX.test(companyIdOrProjectCode) &&
+      companyIdOrProjectCode !== 'all'
     const params = {}
     if (isProject) {
       params.project = companyIdOrProjectCode
-    } else {
-      params.company_id = companyIdOrProjectCode || undefined
+    } else if (companyIdOrProjectCode) {
+      params.company_id = companyIdOrProjectCode
     }
     if (scopeType) {
       params.scope_type = scopeType
     }
-    return GET(`${CAP}/utils/${qs(params)}`)
+    return erpHttp.get(`${CAP}/utils/`, { params: normalizeParams(params) })
   },
-  heatmap: (companyId, params = {}) => GET(`${CAP}/heatmap/${qs({ company_id: companyId, ...params })}`),
-  utilisation: (resourceId, params = {}) => GET(`${CAP}/utilisation/${qs({ resource: resourceId, ...params })}`),
-  bench: (companyId, params = {}) => GET(`${CAP}/bench/${qs({ company_id: companyId, ...params })}`),
-  conflicts: (companyId, params = {}) => GET(`${CAP}/conflicts/${qs({ company_id: companyId, ...params })}`),
-  resolveConflict: (id, data) => POST(`${CAP}/${id}/resolve-conflict/`, data ?? {}),
+  heatmap: (companyId, params = {}) =>
+    erpHttp.get(`${CAP}/heatmap/`, {
+      params: normalizeParams({ company_id: companyId, ...params }),
+    }),
+  utilisation: (resourceId, params = {}) =>
+    erpHttp.get(`${CAP}/utilisation/`, {
+      params: normalizeParams({ resource: resourceId, ...params }),
+    }),
+  bench: (companyId, params = {}) =>
+    erpHttp.get(`${CAP}/bench/`, {
+      params: normalizeParams({ company_id: companyId, ...params }),
+    }),
+  conflicts: (companyId, params = {}) =>
+    erpHttp.get(`${CAP}/conflicts/`, {
+      params: normalizeParams({ company_id: companyId, ...params }),
+    }),
+  resolveConflict: (id, data) => erpHttp.post(`${CAP}/${id}/resolve-conflict/`, data ?? {}),
 }
 
 export const recommendationApi = {
-  list: (filters = {}) => GET(`${RECO}/fetch-recommendations/${qs(filters)}`),
-  generate: (companyId, data = {}) => POST(`${RECO}/generate/${qs({ company_id: companyId })}`, data),
-  accept: (id) => POST(`${RECO}/${id}/accept/`, {}),
-  dismiss: (id) => POST(`${RECO}/${id}/dismiss/`, {}),
-  utils: (companyId) => GET(`${RECO}/utils/${qs({ company_id: companyId })}`),
+  list: (filters = {}) =>
+    erpHttp.get(`${RECO}/fetch-recommendations/`, { params: normalizeParams(filters) }),
+  generate: (companyId, data = {}) =>
+    erpHttp.post(`${RECO}/generate/`, data, { params: toPlanningCompanyParams(companyId) }),
+  accept: (id) => erpHttp.post(`${RECO}/${id}/accept/`, {}),
+  dismiss: (id) => erpHttp.post(`${RECO}/${id}/dismiss/`, {}),
+  utils: makeScopedUtils(`${RECO}/utils/`),
 }

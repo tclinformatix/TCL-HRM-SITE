@@ -6,14 +6,15 @@ import * as coreExports from '@/core';
 const ROOT = process.cwd();
 const ADMIN_DIR = path.join(ROOT, 'src', 'app', '(admin)');
 
-const walkFiles = (dir, { includeTests = false } = {}, out = []) => {
+const walkFiles = (dir, { includeTests = false, excludeDirs = [] } = {}, out = []) => {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       if (!includeTests && entry.name === '__tests__') continue;
       if (entry.name === 'node_modules') continue;
-      walkFiles(full, { includeTests }, out);
+      if (excludeDirs.includes(entry.name)) continue;
+      walkFiles(full, { includeTests, excludeDirs }, out);
     } else {
       out.push(full);
     }
@@ -105,6 +106,11 @@ export const VERIFIED_MODULES = [
   { path: 'production-management/work-centers', arch: 'A' },
   { path: 'production-management/routings', arch: 'A' },
   { path: 'production-management/production-costing', arch: 'A' },
+
+  // Phase 2.7 — Arch A (Batch 7): Planning Standalone Entities
+  { path: 'planning-forecasting/calendars', arch: 'A' },
+  { path: 'planning-forecasting/projects', arch: 'A', excludeDirs: ['[code]'] },
+  { path: 'planning-forecasting/resources/[id]', arch: 'A' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -237,6 +243,12 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
       'CreateWarehouseModal',
       'CreateBinLocationModal',
       'RaisedRequisitionEditModal',
+      'CalendarFilters',
+      'CreateCalendarModal',
+      'CalendarTabsSection',
+      'ProjectFilters',
+      'AddRateModal',
+      'AddSkillModal',
     ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
     if (deletedModals.length > 0) {
       violations.push(`${relFile}: Arch A module must not reference deleted legacy modals/stats (${deletedModals.join(', ')})`);
@@ -424,7 +436,9 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         const modDir = path.join(ADMIN_DIR, entry.path);
         expect(fs.existsSync(modDir), `Missing verified module dir: ${entry.path}`).toBe(true);
 
-        const modFiles = walkFiles(modDir).filter((f) => /\.(js|jsx|ts|tsx)$/.test(f));
+        const modFiles = walkFiles(modDir, { excludeDirs: entry.excludeDirs || [] }).filter((f) =>
+          /\.(js|jsx|ts|tsx)$/.test(f)
+        );
         expect(modFiles.length).toBeGreaterThan(0);
 
         const allViolations = [];
@@ -447,5 +461,16 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         }
       });
     }
+
+    it('keeps shared Planning APIs (planningApi & resourceApi) free of raw fetch()', () => {
+      const apiFiles = [
+        'src/app/(admin)/planning-forecasting/_shared/planningApi.js',
+        'src/app/(admin)/planning-forecasting/resources/utils/resourceApi.js',
+      ];
+      for (const rel of apiFiles) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        expect(findArchitectureViolations(rel, src)).toEqual([]);
+      }
+    });
   });
 });

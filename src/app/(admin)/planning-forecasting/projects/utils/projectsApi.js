@@ -1,20 +1,28 @@
-import { PLANNING_BASE, getHeaders, handleApiError } from '../../_shared/planningApi'
+import { createCrudApi } from '@/core'
+import { PLANNING_PATH } from '../../_shared/planningApi'
 
-const PROJECTS = `${PLANNING_BASE}/projects`
-const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
+export const PLANNING_PROJECTS_BASE_PATH = `${PLANNING_PATH}/projects`
+
+const baseApi = createCrudApi(PLANNING_PROJECTS_BASE_PATH, {
+  service: 'erp',
+  companyParamKey: 'company_id',
+  defaultPageSize: 20,
+  listPath: '/fetch-projects/',
+  utilsUrl: `${PLANNING_PATH}/utility/utils/`,
+  includeDelete: false,
+  includeHistory: false,
+  custom: ({ base, http, normalizeParams }) => ({
+    getProjectUtils: (projectCode) =>
+      http.get(`${base}/utils/`, {
+        params: normalizeParams({ project: projectCode }),
+      }),
+  }),
+})
 
 export const projectsApi = {
-  getUtils: (projectCode) => {
-    const p = new URLSearchParams()
-    if (projectCode) p.set('project', projectCode)
-    return GET(`${PROJECTS}/utils/?${p.toString()}`)
-  },
-  list: (companyId, { page, page_size, search } = {}) => {
-    const p = new URLSearchParams()
-    if (companyId) p.set('company_id', companyId)
-    if (page) p.set('page', page)
-    if (page_size) p.set('page_size', page_size)
-    if (search) p.set('search', search)
-    return GET(`${PROJECTS}/fetch-projects/?${p.toString()}`)
-  },
+  ...baseApi,
+  list: (companyId, { page, page_size, search } = {}) =>
+    baseApi.get({ company_id: companyId, page, page_size, search }),
 }
+
+export default projectsApi

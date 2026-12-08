@@ -285,6 +285,11 @@ export const FEATURE_KEYS = {
   VOUCHER_MANAGEMENT: 'voucher-management',
   PAYMENT_MANAGEMENT: 'payment-management',
   RECEIPT_MANAGEMENT: 'receipt-management',
+
+  // ─── Planning & Forecasting (ERP) ──────────────────────────────────────────
+  PLANNING_CALENDAR: 'planning-calendar',
+  PLANNING_PROGRAM: 'planning-program',
+  RESOURCE_PLANNING: 'resource-planning',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -3065,6 +3070,38 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     icon: 'solar:hand-money-broken',
     keywords: ['receipt', 'ar', 'collection', 'maker checker', 'allocate', 'post', 'reverse'],
     actions: ['view', 'create', 'allocate', 'submit', 'approve', 'reject', 'post', 'cancel', 'reverse', 'audit-view', 'audit-view-model'],
+  },
+
+  // ─── Planning & Forecasting (ERP) ──────────────────────────────────────────
+  [FEATURE_KEYS.PLANNING_CALENDAR]: {
+    key: FEATURE_KEYS.PLANNING_CALENDAR,
+    label: 'Calendars',
+    url: '/planning-forecasting/calendars',
+    category: 'Planning & Forecasting',
+    parentKey: 'planning-forecasting',
+    icon: 'solar:calendar-broken',
+    keywords: ['planning calendar', 'working days', 'workdays', 'holidays', 'shifts', 'schedule'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.PLANNING_PROGRAM]: {
+    key: FEATURE_KEYS.PLANNING_PROGRAM,
+    label: 'Projects',
+    url: '/planning-forecasting/projects',
+    category: 'Planning & Forecasting',
+    parentKey: 'planning-forecasting',
+    icon: 'solar:folder-with-files-broken',
+    keywords: ['planning projects', 'projects explorer', 'workspace', 'program', 'portfolio'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.RESOURCE_PLANNING]: {
+    key: FEATURE_KEYS.RESOURCE_PLANNING,
+    label: 'Resource Pool',
+    url: '/planning-forecasting/resources',
+    category: 'Planning & Forecasting',
+    parentKey: 'planning-forecasting',
+    icon: 'solar:users-group-rounded-broken',
+    keywords: ['resource planning', 'resource pool', 'skills', 'rates', 'availability', 'capacity'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 });
 

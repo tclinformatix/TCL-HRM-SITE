@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import { AppBadge, smartHumanizeLabel } from '@/core'
 
-export const useCalendarTableConfig = ({ can, onConfigure, onEdit, onDelete, onHistory }) => {
+export const useCalendarTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -17,16 +17,20 @@ export const useCalendarTableConfig = ({ can, onConfigure, onEdit, onDelete, onH
         label: 'Type',
         align: 'center',
         render: (v) => (
-          <Badge bg="light" className="text-dark border text-capitalize font-monospace fs-12">
-            {v || '—'}
-          </Badge>
+          <AppBadge variant="secondary" size="sm" className="text-capitalize font-monospace">
+            {v ? smartHumanizeLabel(v) : '—'}
+          </AppBadge>
         ),
       },
       {
         key: 'is_default',
         label: 'Default',
         align: 'center',
-        render: (v) => (v ? <Badge bg="success" className="fw-semibold fs-11">Yes</Badge> : <Badge bg="danger" className="fw-semibold fs-11">No</Badge> ),
+        render: (v) => (
+          <AppBadge variant={v ? 'success' : 'danger'} size="sm">
+            {v ? 'Yes' : 'No'}
+          </AppBadge>
+        ),
       },
       {
         key: 'timezone',
@@ -49,27 +53,7 @@ export const useCalendarTableConfig = ({ can, onConfigure, onEdit, onDelete, onH
     []
   )
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        label: 'Configure',
-        title: 'Configure',
-        onClick: onConfigure,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onConfigure, onDelete, onHistory]
-  )
-
-  return { columns, actions, searchPlaceholder: 'Search calendars by name...' }
+  return { columns, searchPlaceholder: 'Search calendars by name...' }
 }
 
 export default useCalendarTableConfig
