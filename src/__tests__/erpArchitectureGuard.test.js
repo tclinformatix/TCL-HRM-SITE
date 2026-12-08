@@ -310,6 +310,23 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
     }
   }
 
+  // Enforce declarative Arch G (Hierarchical Tree & Grouped List) contract
+  if (arch === 'G') {
+    if (/\bTreeTableView\b/.test(src)) {
+      violations.push(`${relFile}: Arch G module must use CrudTreeTable / CrudTreeListPage from @/core instead of legacy TreeTableView`);
+    }
+    if (/\bGroupedSmartTableSection\b/.test(src)) {
+      violations.push(`${relFile}: Arch G module must use CrudGroupedTable / CrudListPage viewMode="grouped" from @/core instead of legacy GroupedSmartTableSection`);
+    }
+    if (
+      isRootModulePage &&
+      !/\b(CrudTreeListPage|CrudTreeTable|CrudGroupedTable)\b/.test(src) &&
+      !/\bviewMode\s*=\s*['"](?:tree|grouped)['"]/.test(src)
+    ) {
+      violations.push(`${relFile}: Arch G page.jsx must render CrudTreeListPage or CrudListPage with viewMode="tree"|"grouped"`);
+    }
+  }
+
   // Validate named imports from @/core resolve to real exports
   const importRegex = /import\s*\{([^}]*)\}\s*from\s*['"]@\/core['"]/g;
   let match;
@@ -449,6 +466,18 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       const violations = findArchitectureViolations('mod/page.jsx', legacyConfigPage, { arch: 'F' });
       expect(violations.some((v) => v.includes('legacy CompanyConfigPage'))).toBe(true);
       expect(violations.some((v) => v.includes('must render CrudConfigPage'))).toBe(true);
+    });
+
+    it('flags legacy TreeTableView / GroupedSmartTableSection and bypassed Arch G shells', () => {
+      const legacyTreePage = `
+        import TreeTableView from '@/components/table/TreeTableView';
+        import GroupedSmartTableSection from '@/components/table/GroupedSmartTableSection';
+        export default function BadTreePage() { return <><TreeTableView /><GroupedSmartTableSection /></>; }
+      `;
+      const violations = findArchitectureViolations('mod/page.jsx', legacyTreePage, { arch: 'G' });
+      expect(violations.some((v) => v.includes('legacy TreeTableView'))).toBe(true);
+      expect(violations.some((v) => v.includes('legacy GroupedSmartTableSection'))).toBe(true);
+      expect(violations.some((v) => v.includes('must render CrudTreeListPage or CrudListPage'))).toBe(true);
     });
   });
 

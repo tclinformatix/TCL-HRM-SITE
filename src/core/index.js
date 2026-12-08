@@ -130,4 +130,7 @@ export { createReportApi, buildReportQuery } from '@/utils/reportApi';
 // 11. Company-Singleton Configuration Architecture (Archetype F)
 export * from './components/config';
 
+// 12. Hierarchical Tree & Grouped List Architecture (Archetype G)
+export * from './components/tree';
+
 

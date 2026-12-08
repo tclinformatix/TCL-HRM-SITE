@@ -1,6 +1,6 @@
 # ERP Architecture-Wise Phased Execution Roadmap (37 Phases Across 8 Tracks)
 
-> **STATUS:** Live Execution Tracker — **Phase 3.2 🧪 Ready for Dev Check** (15 / 37 Phases Signed Off)  
+> **STATUS:** Live Execution Tracker — **Phase 4.1 🧪 Ready for Dev Check** (16 / 37 Phases Signed Off)  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — The 8 concrete `@/core` architectures (A–H), core engine specs, module-to-architecture matrix, and backend contract specs.
 > - [MODULE_REFACTORING_GUIDE.md](./MODULE_REFACTORING_GUIDE.md) — Core `@/core` Living Catalog and global setup synchronization rules.
@@ -25,12 +25,12 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Track 0** | Critical Bug Fixes + Dead-Code Purge + CI Guard | **2** (`0.1–0.2`) | Surgical fixes / dead-file deletions | ✅ Done |
 | **Track 1** | Core A–C Upgrade + Arch C (9) + Arch B (13) | **5** (`1.1–1.5`) | 1 core PR + 3–6 modules/phase | ✅ Done |
 | **Track 2** | Arch A — Full Lifecycle CRUD (~30 modules) | **7** (`2.1–2.7`) | 2–7 modules/phase | ✅ Done |
-| **Track 3** | Arch F — Company-Singleton Config (5 modules) | **2** (`3.1–3.2`) | 1 core PR + 5 config screens | 🔄 In Progress |
-| **Track 4** | Arch G — Tree & Grouped Lists (4 modules) | **2** (`4.1–4.2`) | 1 core PR + 4 tree/grouped screens | ⬜ Pending |
+| **Track 3** | Arch F — Company-Singleton Config (5 modules) | **2** (`3.1–3.2`) | 1 core PR + 5 config screens | ✅ Done |
+| **Track 4** | Arch G — Tree & Grouped Lists (4 modules) | **2** (`4.1–4.2`) | 1 core PR + 4 tree/grouped screens | 🔄 In Progress |
 | **Track 5** | Arch D — Multi-Line Documents (~39 docs) | **10** (`5.0–5.9`) | 1 core PR + 3–8 docs/phase | ⬜ Pending |
 | **Track 6** | Arch E — Workspace Hubs (14 hubs) | **6** (`6.0–6.5`) | 1 core PR + 1–3 hubs/phase | ⬜ Pending |
 | **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | ⬜ Pending |
-| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **15 / 37 Done** |
+| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **16 / 37 Done** |
 
 ---
 
@@ -74,7 +74,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | Phase | Scope | Exact Deliverables | Developer API & Codebase Check | SQA Handoff Scope | Status |
 |---|---|---|---|---|---|
 | **Phase 3.1** | **Build Arch F Core Engine (`CrudConfigPage`)** *(Pure `@/core`)* | Build & unit-test `src/core/components/config/CrudConfigPage.jsx` (RHF + Zod + TanStack Query + `useCompanySolver` + View/Edit + 404 init + `-1` sentinel + audit history + `extraTabs`). | Review `CrudConfigPage` API & Vitest suite. | None (pure core engine). | ✅ Done |
-| **Phase 3.2** | **Arch F Rollout — All 5 ERP Config Modules** *(5 modules)* | `sales-configuration`, `production-configuration`, `procurement-accounting-config`, `payroll-accounting-config`, prep `accounting-configuration` config panels. Retire legacy `CompanyConfigPage.jsx`. | Verify load/404-init/edit/save/cancel/`-1` sentinel/history & payroll component mapping APIs. | Full manual test of all 4 standalone config pages. | 🧪 Ready for Dev Check |
+| **Phase 3.2** | **Arch F Rollout — All 5 ERP Config Modules** *(5 modules)* | `sales-configuration`, `production-configuration`, `procurement-accounting-config`, `payroll-accounting-config`, prep `accounting-configuration` config panels. Retire legacy `CompanyConfigPage.jsx`. | Verify load/404-init/edit/save/cancel/`-1` sentinel/history & payroll component mapping APIs. | Full manual test of all 4 standalone config pages. | ✅ Done |
 
 ---
 
@@ -82,7 +82,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 
 | Phase | Scope | Exact Deliverables | Developer API & Codebase Check | SQA Handoff Scope | Status |
 |---|---|---|---|---|---|
-| **Phase 4.1** | **Build Arch G Core Engine (`useLazyTree` + `CrudTreeListPage`)** *(Pure `@/core`)* | Build & unit-test `src/core/components/tree/` (`useLazyTree`, `CrudTreeTable`, `CrudGroupedTable`, `CrudListPage` `viewMode='tree'\|'grouped'`). | Review tree hook & view engine tests. | None (pure core engine). | ⬜ Pending |
+| **Phase 4.1** | **Build Arch G Core Engine (`useLazyTree` + `CrudTreeListPage`)** *(Pure `@/core`)* | Build & unit-test `src/core/components/tree/` (`useLazyTree`, `CrudTreeTable`, `CrudGroupedTable`, `CrudListPage` `viewMode='tree'\|'grouped'`). | Review tree hook & view engine tests. | None (pure core engine). | 🧪 Ready for Dev Check |
 | **Phase 4.2** | **Arch G Rollout — All 4 ERP Hierarchy Modules** *(4 modules)* | `chart-of-accounts` (Tree/Flat + RHF/Zod `AccountModal`), `work-breakdown` (+ shared `useLazyTree` in picker), `budget-items` grouped list, `structure/HierarchyTab`. | Verify COA lazy tree/flat toggle (`company_uuid`), WBS lazy expand/CRUD/bulk, Budget Items grouped subtotals, Portfolio tree. | Full manual test of COA, WBS, Budget Items list, Portfolio Hierarchy tree. | ⬜ Pending |
 
 ---

@@ -224,6 +224,26 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.resolveFormConfigWithLookups).toBeDefined();
     expect(CoreExports.resolveConfigReadValue).toBeDefined();
   });
+
+  it('exports Hierarchical Tree & Grouped List Engine primitives (Archetype G)', () => {
+    expect(CoreExports.useLazyTree).toBeDefined();
+    expect(CoreExports.CrudTreeTable).toBeDefined();
+    expect(CoreExports.CrudGroupedTable).toBeDefined();
+    expect(CoreExports.CrudTreeListPage).toBeDefined();
+    expect(CoreExports.DEFAULT_GET_ID).toBeDefined();
+    expect(CoreExports.DEFAULT_GET_PARENT_ID).toBeDefined();
+    expect(CoreExports.DEFAULT_GET_HAS_CHILDREN).toBeDefined();
+    expect(CoreExports.normalizeTreeId).toBeDefined();
+    expect(CoreExports.getTreeNodeId).toBeDefined();
+    expect(CoreExports.getTreeParentId).toBeDefined();
+    expect(CoreExports.getTreeHasChildren).toBeDefined();
+    expect(CoreExports.unwrapTreeItems).toBeDefined();
+    expect(CoreExports.buildTreeFromFlat).toBeDefined();
+    expect(CoreExports.flattenVisibleTree).toBeDefined();
+    expect(CoreExports.groupRootsBy).toBeDefined();
+    expect(CoreExports.groupRecordsBy).toBeDefined();
+    expect(CoreExports.normalizeGroupedSections).toBeDefined();
+  });
 });
 
 
