@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CrudListPage,
+  downloadBlob,
+  handleFormError,
+  showToast,
   useCrudList,
   useModal,
-  showToast,
-  applyServerErrors,
 } from '@/core';
 import ExportButtons from '@/components/ui/ExportButtons';
 import { projectReportApi } from '../../utils/projectReportApi';
@@ -74,14 +75,7 @@ export default function BoqItemsAllPage() {
       setExportingRowId(row.id);
       try {
         const blob = await boqLineItemApi.exportPdf(row.id);
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `BOQ_Item_Statement_${row.code || row.id}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
+        downloadBlob(blob, `BOQ_Item_Statement_${row.code || row.id}.pdf`);
       } catch (err) {
         showToast(err?.message || 'Failed to export PDF.', 'danger');
       } finally {
@@ -119,9 +113,7 @@ export default function BoqItemsAllPage() {
         queryClient.invalidateQueries({ queryKey: [BOQ_ITEMS_CONFIG.queryKey] });
         crud.refetch();
       } catch (err) {
-        if (!applyServerErrors(err, form?.setError)) {
-          showToast(err?.message || 'Failed to update BOQ item.', 'danger');
-        }
+        handleFormError(err, form, 'Failed to update BOQ item.');
       } finally {
         setEditSubmitting(false);
       }

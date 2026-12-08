@@ -1,11 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { Badge, Card, CardBody, CardHeader, Col, Row, Table } from 'react-bootstrap';
-import { guideAnchor } from '@/core';
-import VoucherLink from '@/components/ui/VoucherLink';
-import { formatAmount as fmt } from '@/utils/numberFormatter';
+import {
+  AccountingTraceCard,
+  CrudDocumentLinesSection,
+  VoucherLink,
+  formatAmount as fmt,
+  guideAnchor,
+  sumMoney,
+} from '@/core';
 
 export function renderAdjustmentVoucher(adj) {
   if (!adj) return '—';
@@ -27,77 +32,144 @@ export function renderAdjustmentVoucher(adj) {
 }
 
 export function VendorAdjustmentLinesAndHistory({ record }) {
+  const lines = useMemo(
+    () => (Array.isArray(record?.lines) ? record.lines : []),
+    [record?.lines]
+  );
+
+  const totals = useMemo(() => {
+    const usedTotal = sumMoney(lines, 2, (l) => l?.amount ?? 0);
+    const aitReleased = sumMoney(lines, 2, (l) => l?.ait_released ?? 0);
+    const apSettled = sumMoney(lines, 2, (l) => l?.ap_settled ?? 0);
+    return { usedTotal, aitReleased, apSettled };
+  }, [lines]);
+
+  const columns = useMemo(
+    () => [
+      {
+        key: 'sequence',
+        label: '#',
+        width: 55,
+        render: (val) => (
+          <span className="text-muted small font-monospace">{val ?? '—'}</span>
+        ),
+      },
+      {
+        key: 'advance_no',
+        label: 'Advance / credit',
+        render: (_, l) => (
+          <div>
+            <div className="fw-semibold">{l.advance_no}</div>
+            <Badge bg="light" text="dark">
+              {l.advance_kind === 'AP_CREDIT' ? 'AP credit' : 'Advance'}
+            </Badge>
+          </div>
+        ),
+      },
+      {
+        key: 'bill_no',
+        label: 'Bill',
+        render: (_, l) => (
+          <div>
+            <div className="fw-semibold">
+              {l.vendor_bill ? (
+                <Link
+                  href={`/procurement-management/vendor-bill/${l.vendor_bill}${
+                    record?.company ? `?company_id=${record.company}` : ''
+                  }`}
+                  className="text-primary text-decoration-none font-monospace"
+                >
+                  {l.bill_no}
+                </Link>
+              ) : (
+                l.bill_no
+              )}
+            </div>
+            <div className="small text-muted">
+              Inv {l.supplier_invoice_no}
+              {l.po_no ? ` · PO ${l.po_no}` : ''}
+            </div>
+          </div>
+        ),
+      },
+      {
+        key: 'amount',
+        label: 'Used',
+        align: 'end',
+        width: 140,
+        render: (val) => <span className="font-monospace">{fmt(val)}</span>,
+      },
+      {
+        key: 'ait_released',
+        label: 'AIT released',
+        align: 'end',
+        width: 140,
+        render: (val) => <span className="font-monospace">{fmt(val)}</span>,
+      },
+      {
+        key: 'ap_settled',
+        label: 'AP settled',
+        align: 'end',
+        width: 140,
+        render: (val) => (
+          <span className="font-monospace fw-semibold">{fmt(val)}</span>
+        ),
+      },
+    ],
+    [record?.company]
+  );
+
   if (!record) return null;
-  const lines = record.lines || [];
   const history = record.status_history || [];
 
   return (
     <Row className="g-3 mb-3">
       <Col xs={12}>
-        <Card className="mb-0" {...guideAnchor('vendor-adjustment/detail.lines')}>
-          <CardHeader className="py-2 border-bottom">
-            <span className="fw-medium">Lines</span>
-          </CardHeader>
-          <CardBody className="p-0">
-            <Table className="align-middle mb-0">
-              <thead className="bg-light-subtle small">
-                <tr>
-                  <th>#</th>
-                  <th>Advance / credit</th>
-                  <th>Bill</th>
-                  <th className="text-end">Used</th>
-                  <th className="text-end">AIT released</th>
-                  <th className="text-end">AP settled</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((l) => (
-                  <tr key={l.id}>
-                    <td className="text-muted small">{l.sequence}</td>
-                    <td>
-                      <div className="fw-semibold">{l.advance_no}</div>
-                      <Badge bg="light" text="dark">
-                        {l.advance_kind === 'AP_CREDIT'
-                          ? 'AP credit'
-                          : 'Advance'}
-                      </Badge>
-                    </td>
-                    <td>
-                      <div className="fw-semibold">
-                        {l.vendor_bill ? (
-                          <Link
-                            href={`/procurement-management/vendor-bill/${l.vendor_bill}${
-                              record.company ? `?company_id=${record.company}` : ''
-                            }`}
-                            className="text-primary text-decoration-none font-monospace"
-                          >
-                            {l.bill_no}
-                          </Link>
-                        ) : (
-                          l.bill_no
-                        )}
-                      </div>
-                      <div className="small text-muted">
-                        Inv {l.supplier_invoice_no}
-                        {l.po_no ? ` · PO ${l.po_no}` : ''}
-                      </div>
-                    </td>
-                    <td className="text-end">{fmt(l.amount)}</td>
-                    <td className="text-end">{fmt(l.ait_released)}</td>
-                    <td className="text-end fw-semibold">{fmt(l.ap_settled)}</td>
-                  </tr>
-                ))}
-                {lines.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="text-center text-muted py-3">
-                      No adjustment lines.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </Table>
-          </CardBody>
-        </Card>
+        <AccountingTraceCard
+          companyId={record.company || ''}
+          vouchers={
+            record.journal_entry || record.journal_entry_no
+              ? [
+                  {
+                    label: 'Vendor Adjustment Voucher',
+                    entryId: record.journal_entry,
+                    docNo: record.journal_entry_no,
+                    status: record.status === 'POSTED' ? 'POSTED' : undefined,
+                  },
+                ]
+              : []
+          }
+          hideWhenEmpty={true}
+        />
+      </Col>
+
+      <Col xs={12}>
+        <CrudDocumentLinesSection
+          mode="modal"
+          title="Lines"
+          titleIcon="solar:scale-broken"
+          lines={lines}
+          columns={columns}
+          readOnly={true}
+          showSerial={false}
+          emptyText="No adjustment lines."
+          totals={
+            lines.length > 0
+              ? {
+                  subtotal: totals.usedTotal,
+                  aitTotal: totals.aitReleased,
+                  grandTotal: totals.apSettled,
+                }
+              : null
+          }
+          totalsProps={{
+            decimals: 2,
+            subtotalLabel: 'Total Credit Used',
+            aitLabel: 'Bill AIT Released',
+            totalLabel: 'Total AP Settled',
+          }}
+          guideId="vendor-adjustment/detail.lines"
+        />
       </Col>
 
       <Col xs={12}>

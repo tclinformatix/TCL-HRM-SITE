@@ -162,6 +162,18 @@ export const VERIFIED_MODULES = [
   { path: 'procurement-management/supplier-quotation', arch: 'D' },
   { path: 'procurement-management/comparative-statement', arch: 'D' },
   { path: 'procurement-management/purchase-order', arch: 'D' },
+
+  // Phase 5.5 — Arch D (Wave 5): Procurement AP & Project BOQ / Budget
+  { path: 'procurement-management/vendor-bill', arch: 'D' },
+  { path: 'procurement-management/vendor-adjustment', arch: 'D' },
+  { path: 'project-management/boq-management', arch: 'D' },
+  {
+    path: 'project-management/budget-management',
+    arch: 'D',
+    excludeDirs: ['budget-items'],
+    sharedDetailPath: 'project-management/budget-management/budget-items/[budgetHeaderId]',
+  },
+  { path: 'project-management/budget-management/budget-items/[budgetHeaderId]', arch: 'D' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {

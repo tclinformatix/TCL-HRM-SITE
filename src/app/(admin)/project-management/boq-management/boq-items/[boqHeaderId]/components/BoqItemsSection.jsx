@@ -5,21 +5,24 @@ import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import {
   AppButton,
+  DocumentTotalsCard,
+  HistoryViewModal,
   IconifyIcon,
+  ModelHistoryButton,
+  RecordHistoryModal,
   SmartTableSection,
   ActionConfirmModal,
   BulkActionsDropdown,
   BulkUploadModal,
   BulkJobHistoryModal,
+  downloadBlob,
   useModal,
   useFeaturePermissions,
   showToast,
   applyServerErrors,
   normalizePaginatedResponse,
+  sumMoney,
 } from '@/core';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { useBulkJobFocus } from '@/hooks/useBulkJobFocus';
 import { BOQ_ITEMS_CONFIG } from '../../config/module.config';
 import {
@@ -125,14 +128,7 @@ export default function BoqItemsSection({
       setExportingRowId(row.id);
       try {
         const blob = await boqLineItemApi.exportPdf(row.id);
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `BOQ_Item_Statement_${row.code || row.id}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
+        downloadBlob(blob, `BOQ_Item_Statement_${row.code || row.id}.pdf`);
       } catch (err) {
         showToast(err?.message || 'Failed to export PDF.', 'danger');
       } finally {
@@ -397,6 +393,29 @@ export default function BoqItemsSection({
         onRowClick={handleRowClick}
         emptyText="No BOQ items found. Add the first item."
       />
+
+      {items.length > 0 && (
+        <div className="mt-3">
+          <DocumentTotalsCard
+            compact
+            decimals={2}
+            subtotalLabel="Page BOQ Items Estimated Cost"
+            totalLabel="Page Total Estimated Cost"
+            totals={{
+              subtotal: sumMoney(
+                items,
+                2,
+                (item) => item?.estimated_cost ?? item?.total_amount ?? 0
+              ),
+              grandTotal: sumMoney(
+                items,
+                2,
+                (item) => item?.estimated_cost ?? item?.total_amount ?? 0
+              ),
+            }}
+          />
+        </div>
+      )}
 
       <BoqItemModal
         show={itemModal.open}

@@ -18,11 +18,11 @@ export default function VendorAdjustmentPage() {
       columns={columns}
       CreateModal={AdjustmentModal}
       createModalProps={{
-        companyId: crud.company,
+        companies: crud.companies,
       }}
       EditModal={AdjustmentModal}
       editModalProps={{
-        companyId: crud.company,
+        companies: crud.companies,
       }}
     />
   );

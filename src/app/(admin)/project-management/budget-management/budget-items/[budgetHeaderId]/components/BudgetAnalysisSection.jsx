@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardBody, CardHeader, Col, Row, Alert, Spinner, Table, Collapse } from 'react-bootstrap';
-import { AppButton, IconifyIcon, UniversalSearchableDropdown, showToast } from '@/core';
+import { AppButton, IconifyIcon, UniversalSearchableDropdown, downloadBlob, showToast } from '@/core';
 import { budgetApi } from '../../../utils/budgetApi';
 import ComposedAnalysisChart from './ComposedAnalysisChart';
 import ItemAnalysisModal from './ItemAnalysisModal';
@@ -56,14 +56,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
         try {
             setExporting(true);
             const blob = await budgetApi.exportPDF(budgetHeaderId);
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Budget_Version_Breakdown_${budgetHeaderId}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            window.URL.revokeObjectURL(url);
-            document.body.removeChild(a);
+            downloadBlob(blob, `Budget_Version_Breakdown_${budgetHeaderId}.pdf`);
         } catch (err) {
             showToast(err?.message || 'Failed to export budget breakdown PDF.', 'danger');
         } finally {

@@ -7,11 +7,18 @@ import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap';
 import {
   AppButton,
   CrudModal,
+  RHFCompanyField,
   RHFDatePicker,
   RHFNumberInput,
   RHFTextInput,
   UniversalSearchableDropdown,
+  addMoney,
+  handleFormError,
+  mulMoney,
+  readEventValue,
   showToast,
+  subMoney,
+  useCompanySolver,
   zodResolver,
 } from '@/core';
 import { vendorBillApi } from '../utils/vendorBillApi';
@@ -43,7 +50,8 @@ const newLineSelection = (r) => ({
 
 const VendorBillModal = ({
   show = false,
-  companyId = '',
+  companyId: propCompanyId = '',
+  companies: propCompanies,
   suppliers = [],
   onHide = () => {},
   onSaved = null,
@@ -53,9 +61,13 @@ const VendorBillModal = ({
   guideId = 'vendor-bill.create',
 }) => {
   const notify = showAlert || showToast;
+  const fixedCompanyId = propCompanyId || '';
   const form = useForm({
     resolver: zodResolver(CREATE_VENDOR_BILL_SCHEMA),
-    defaultValues: getCreateVendorBillDefaults(),
+    defaultValues: {
+      ...getCreateVendorBillDefaults(),
+      company: fixedCompanyId,
+    },
     mode: 'onBlur',
   });
 
@@ -66,6 +78,22 @@ const VendorBillModal = ({
     formState: { errors, isSubmitting },
   } = form;
 
+  const {
+    companies,
+    loading: companiesLoading,
+    companyId: solvedCompanyId,
+  } = useCompanySolver({
+    utilsApi: () => vendorBillApi.lookups.companies(),
+    companies: propCompanies,
+    companyId: fixedCompanyId,
+    setValue,
+    name: 'company',
+    autoSelectSingle: true,
+    enabled: show,
+  });
+
+  const watchedCompany = useWatch({ control, name: 'company' }) || '';
+  const companyId = watchedCompany || fixedCompanyId || solvedCompanyId || '';
   const supplierId = useWatch({ control, name: 'supplier' }) || '';
   const poId = useWatch({ control, name: 'purchase_order' }) || '';
   const otherCharges = useWatch({ control, name: 'other_charges' }) || '';
@@ -76,10 +104,14 @@ const VendorBillModal = ({
 
   useEffect(() => {
     if (!show) return;
-    reset(getCreateVendorBillDefaults());
+    reset({
+      ...getCreateVendorBillDefaults(),
+      company: fixedCompanyId || form.getValues('company') || '',
+    });
     setSelected({});
     setAdjustmentOverrides({});
     setLineError('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, reset]);
 
   const { data: fetchedSuppliersRes } = useQuery({
@@ -219,23 +251,35 @@ const VendorBillModal = ({
     let discount = 0;
     chosen.forEach((r) => {
       const l = selected[r.grn_line] || {};
-      goods += num(l.billed_quantity) * num(l.invoice_unit_price);
-      discount +=
+      goods = addMoney(
+        goods,
+        mulMoney(l.billed_quantity || 0, l.invoice_unit_price || 0, 3),
+        3
+      );
+      const lineDisc =
         l.discount_amount !== '' && l.discount_amount != null
-          ? num(l.discount_amount)
+          ? l.discount_amount
           : shareFor(r, l.billed_quantity, r.expected_discount);
+      discount = addMoney(discount, lineDisc, 3);
     });
     const adjustments = expectedAdjustments.reduce((sum, a) => {
       const override = adjustmentOverrides[a.po_adjustment];
       const amount =
         override !== undefined && override !== '' ? num(override) : a.amount;
-      return sum + (a.direction === 'DEDUCT' ? -amount : amount);
+      return a.direction === 'DEDUCT'
+        ? subMoney(sum, amount, 3)
+        : addMoney(sum, amount, 3);
     }, 0);
+    const net = addMoney(
+      addMoney(subMoney(goods, discount, 3), adjustments, 3),
+      otherCharges || 0,
+      3
+    );
     return {
       goods,
       discount,
       adjustments,
-      net: goods - discount + adjustments + num(otherCharges),
+      net,
     };
   }, [chosen, selected, expectedAdjustments, adjustmentOverrides, otherCharges]);
 
@@ -272,10 +316,15 @@ const VendorBillModal = ({
       return;
     }
 
-    const created = await vendorBillApi.create(payload);
-    notify('Vendor Bill created', 'success');
-    onSaved?.(created?.data ?? created);
-    onHide?.();
+    try {
+      const created = await vendorBillApi.create(payload);
+      notify('Vendor Bill created', 'success');
+      onSaved?.(created?.data ?? created);
+      onHide?.();
+    } catch (err) {
+      handleFormError(err, form, 'Failed to create Vendor Bill.');
+      throw err;
+    }
   };
 
   const busy = Boolean(submitting || isSubmitting);
@@ -309,6 +358,25 @@ const VendorBillModal = ({
       {displayError && <Alert variant="danger">{displayError}</Alert>}
 
       <Row className="g-3">
+        {!fixedCompanyId && (
+          <Col md={12}>
+            <RHFCompanyField
+              name="company"
+              label="Company"
+              companies={companies}
+              loading={companiesLoading}
+              required
+              disabled={busy}
+              onCompanyChange={() => {
+                setValue('supplier', '');
+                setValue('purchase_order', '');
+                setSelected({});
+                setAdjustmentOverrides({});
+              }}
+            />
+          </Col>
+        )}
+
         <Col md={4}>
           <Form.Label className="fw-semibold">
             Supplier <span className="text-danger">*</span>
@@ -323,12 +391,15 @@ const VendorBillModal = ({
                 serverSearch={Boolean(companyId)}
                 value={field.value || ''}
                 onChange={(val) => {
-                  const next = val ? String(val) : '';
+                  const next = readEventValue(val)
+                    ? String(readEventValue(val))
+                    : '';
                   field.onChange(next);
                   setValue('purchase_order', '');
                   setSelected({});
                   setAdjustmentOverrides({});
                 }}
+                disabled={!companyId && (!suppliers || suppliers.length === 0)}
                 placeholder="Select a supplier…"
                 showIcon={false}
                 isInvalid={Boolean(errors.supplier)}

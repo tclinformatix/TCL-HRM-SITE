@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { CrudListPage, useCrudList, showToast, applyServerErrors } from '@/core';
+import { CrudListPage, useCrudList, showToast, handleFormError } from '@/core';
 import ExportButtons from '@/components/ui/ExportButtons';
 import { projectReportApi } from '../utils/projectReportApi';
 import { BOQ_MANAGEMENT_CONFIG } from './config/module.config';
@@ -44,9 +44,7 @@ export default function BoqManagementPage() {
         queryClient.invalidateQueries({ queryKey: [BOQ_MANAGEMENT_CONFIG.queryKey] });
         crud.refetch();
       } catch (err) {
-        if (!applyServerErrors(err, form?.setError)) {
-          showToast(err?.message || 'Failed to create BOQ Header.', 'danger');
-        }
+        handleFormError(err, form, 'Failed to create BOQ Header.');
       } finally {
         setSubmitting(false);
       }

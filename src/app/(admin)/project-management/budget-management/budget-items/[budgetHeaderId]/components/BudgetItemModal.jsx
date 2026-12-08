@@ -427,7 +427,7 @@ export default function BudgetItemModal({
                       <CreateItemModal
                         show={showItem}
                         onHide={onClose}
-                        companyId={companyId}
+                        company={companyId}
                         submitting={creatingItem}
                         initialFilters={{
                           category_id: watchedCategory,

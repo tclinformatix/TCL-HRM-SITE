@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { CrudListPage, useCrudList, showToast, applyServerErrors } from '@/core';
+import { CrudListPage, useCrudList, showToast, handleFormError } from '@/core';
 import ExportButtons from '@/components/ui/ExportButtons';
 import { projectReportApi } from '../utils/projectReportApi';
 import { BUDGET_MANAGEMENT_CONFIG } from './config/module.config';
@@ -53,9 +53,7 @@ export default function BudgetManagementPage() {
           crud.refetch();
         }
       } catch (err) {
-        if (!applyServerErrors(err, form?.setError)) {
-          showToast(err?.message || 'Failed to create budgeting header.', 'danger');
-        }
+        handleFormError(err, form, 'Failed to create budgeting header.');
       } finally {
         setSubmitting(false);
       }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { todayDhaka } from '@/utils/dhakaDate';
+import { todayDhaka } from '@/core';
 
 export const blankValue = (v) => v === '' || v === null || v === undefined;
 
@@ -28,6 +28,7 @@ export const BILL_EDIT_LINE_FIELDS = [
 ];
 
 export const CREATE_VENDOR_BILL_SCHEMA = z.object({
+  company: z.string().optional().default(''),
   supplier: z.string().trim().min(1, 'Select a supplier.'),
   purchase_order: z.string().trim().min(1, 'Select a purchase order.'),
   bill_type: z.enum(['GOODS', 'FREIGHT']).default('GOODS'),
@@ -61,6 +62,7 @@ export const CREATE_VENDOR_BILL_SCHEMA = z.object({
 
 export function getCreateVendorBillDefaults() {
   return {
+    company: '',
     supplier: '',
     purchase_order: '',
     bill_type: 'GOODS',

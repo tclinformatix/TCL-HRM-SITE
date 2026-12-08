@@ -3,9 +3,18 @@
 import React from 'react';
 import Link from 'next/link';
 import { Badge, Col } from 'react-bootstrap';
-import { SmartTableSection } from '@/core';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import VoucherLink from '@/components/ui/VoucherLink';
+import {
+  AccountingTraceCard,
+  CrudDocumentLinesSection,
+  DetailsCard,
+  DetailsField,
+  SmartTableSection,
+  VoucherLink,
+  mulMoney,
+  roundMoney,
+  subMoney,
+  sumMoney,
+} from '@/core';
 import { fmt, MATCH_COLORS } from '../utils/helper';
 
 const num = (v) => Number(v || 0);
@@ -142,7 +151,7 @@ const buildLineItemColumns = (adjustments = []) => [
     width: 120,
     render: (_, row) => (
       <span className="font-monospace">
-        {fmt(num(row.billed_quantity) * num(row.invoice_unit_price))}
+        {fmt(mulMoney(row.billed_quantity || 0, row.invoice_unit_price || 0, 3))}
       </span>
     ),
   },
@@ -484,10 +493,16 @@ export function BillLinesAndTaxesSection({ bill }) {
   const lineItems = bill.line_items || [];
   const billAdjustments = bill.adjustments || [];
   const lineItemColumns = buildLineItemColumns(billAdjustments);
-  const sumOf = (pick) =>
-    lineItems.reduce((acc, row) => acc + num(pick(row)), 0);
-  const unplanned = num(bill.other_charges);
+  const sumOf = (pick) => sumMoney(lineItems, 3, (row) => pick(row) || 0);
+  const unplanned = roundMoney(bill.other_charges || 0, 3);
   const company = bill.company || 'vendor-bill';
+
+  const grossTotal = sumOf((r) =>
+    mulMoney(r.billed_quantity || 0, r.invoice_unit_price || 0, 3)
+  );
+  const discountTotal = sumOf((r) => r.discount_amount);
+  const vatTotal = sumOf((r) => r.vat_amount);
+  const aitTotal = sumOf((r) => r.ait_amount);
 
   const lineFooterCells = lineItems.length
     ? [
@@ -498,20 +513,14 @@ export function BillLinesAndTaxesSection({ bill }) {
         },
         {
           content: (
-            <span className="fw-semibold font-monospace">
-              {fmt(
-                sumOf(
-                  (r) => num(r.billed_quantity) * num(r.invoice_unit_price)
-                )
-              )}
-            </span>
+            <span className="fw-semibold font-monospace">{fmt(grossTotal)}</span>
           ),
           align: 'end',
         },
         {
           content: (
             <span className="fw-semibold">
-              <DeductionAmount value={sumOf((r) => r.discount_amount)} />
+              <DeductionAmount value={discountTotal} />
             </span>
           ),
           align: 'end',
@@ -532,16 +541,14 @@ export function BillLinesAndTaxesSection({ bill }) {
         })),
         {
           content: (
-            <span className="fw-semibold font-monospace">
-              {fmt(sumOf((r) => r.vat_amount))}
-            </span>
+            <span className="fw-semibold font-monospace">{fmt(vatTotal)}</span>
           ),
           align: 'end',
         },
         {
           content: (
             <span className="fw-semibold">
-              <DeductionAmount value={sumOf((r) => r.ait_amount)} />
+              <DeductionAmount value={aitTotal} />
             </span>
           ),
           align: 'end',
@@ -575,18 +582,64 @@ export function BillLinesAndTaxesSection({ bill }) {
   return (
     <>
       <Col xs={12}>
-        <SmartTableSection
-          data={lineItems}
-          columns={lineItemColumns}
-          actions={[]}
-          company={company}
-          label="Line Items"
+        <AccountingTraceCard
+          companyId={bill.company || ''}
+          vouchers={
+            bill.journal_entry || bill.journal_doc_no
+              ? [
+                  {
+                    label: 'Vendor Bill Voucher',
+                    entryId: bill.journal_entry,
+                    docNo: bill.journal_doc_no,
+                    status: bill.journal_entry_status,
+                  },
+                ]
+              : []
+          }
+          hideWhenEmpty={true}
+        />
+      </Col>
+
+      <Col xs={12}>
+        <CrudDocumentLinesSection
+          mode="modal"
+          title="Line Items"
           titleIcon="solar:list-check-broken"
-          recordCount={lineItems.length}
+          lines={lineItems}
+          columns={lineItemColumns}
+          readOnly={true}
           showSerial={false}
-          bordered
           emptyText="No line items."
           footerCells={lineFooterCells}
+          totals={
+            lineItems.length > 0
+              ? {
+                  subtotal: roundMoney(bill.gross_amount ?? grossTotal, 2),
+                  discountTotal: roundMoney(bill.discount_amount ?? discountTotal, 2),
+                  netTotal: subMoney(
+                    bill.gross_amount ?? grossTotal,
+                    bill.discount_amount ?? discountTotal,
+                    2
+                  ),
+                  taxTotal: roundMoney(bill.vat_amount ?? vatTotal, 2),
+                  aitTotal: roundMoney(bill.ait_amount ?? aitTotal, 2),
+                  otherCharges: roundMoney(bill.other_charges || 0, 2),
+                  grandTotal: roundMoney(bill.total_payable || 0, 2),
+                }
+              : null
+          }
+          totalsProps={{
+            decimals: 2,
+            deductAit: true,
+            subtotalLabel: 'Gross Amount',
+            discountLabel: 'Discount',
+            netLabel: 'Net Amount',
+            taxLabel: 'VAT',
+            aitLabel: 'AIT (Withheld)',
+            otherChargesLabel: 'Unplanned Charges (PPV)',
+            totalLabel: 'Total Payable',
+          }}
+          guideId="vendor-bill/detail.lines"
         />
       </Col>
 
