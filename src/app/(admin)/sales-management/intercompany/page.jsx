@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import { useMemo } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
 import { INTERCOMPANY_CONFIG } from './config/module.config';
 import { intercompanyApi } from './utils/intercompanyApi';
@@ -11,19 +11,20 @@ export default function IntercompanyPage() {
   const crud = useCrudList(INTERCOMPANY_CONFIG, intercompanyApi);
   const { columns } = useIntercompanyTableConfig();
 
+  const modalProps = useMemo(
+    () => (crud.company ? { defaultCompany: crud.company } : {}),
+    [crud.company]
+  );
+
   return (
     <CrudListPage
       config={INTERCOMPANY_CONFIG}
       crud={crud}
       columns={columns}
       CreateModal={RelationModal}
-      createModalProps={{
-        defaultCompany: crud.company,
-      }}
+      createModalProps={modalProps}
       EditModal={RelationModal}
-      editModalProps={{
-        defaultCompany: crud.company,
-      }}
+      editModalProps={modalProps}
     />
   );
 }

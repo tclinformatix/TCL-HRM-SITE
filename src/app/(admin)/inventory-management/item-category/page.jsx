@@ -1,29 +1,24 @@
 'use client';
 
-import { Suspense, useMemo, useState } from 'react';
-import {
-  AnalyticsButton,
-  CrudListPage,
-  FEATURE_KEYS,
-  useCrudList,
-  useFeaturePermissions,
-} from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import ExportButtons from '@/components/ui/ExportButtons';
+import { useMemo, useState } from 'react';
+import { AnalyticsButton, CrudListPage, useCrudList } from '@/core';
+import { useInventoryReportExport } from '../../utils/useInventoryReportExport';
 import { itemCategoryApi, itemCategoryBulkApi } from './utils/itemCategoryApi';
 import { ITEM_CATEGORY_CONFIG } from './config/module.config';
+import { buildItemCategoryFormConfig } from './config/form.config';
 import { useItemCategoryTableConfig } from './hooks/useItemCategoryTableConfig';
-import CreateCategoryModal from './modals/CreateCategoryModal';
 import CategoryAnalyticsStrip from './components/CategoryAnalyticsStrip';
 
-function ItemCategoryListContent() {
+export default function ItemCategoryPage() {
   const crud = useCrudList(ITEM_CATEGORY_CONFIG, itemCategoryApi);
-  const { can: reportsCan } = useFeaturePermissions(FEATURE_KEYS.INVENTORY_REPORTS, ['export']);
   const [showStats, setShowStats] = useState(false);
 
   const { columns } = useItemCategoryTableConfig();
 
-  const actions = useMemo(() => [{ key: 'view' }, { key: 'delete' }, { key: 'history' }], []);
+  const formConfig = useMemo(
+    () => buildItemCategoryFormConfig({ initialFilters: crud.activeFilters }),
+    [crud.activeFilters]
+  );
 
   const bulkUpload = useMemo(
     () => ({
@@ -34,28 +29,24 @@ function ItemCategoryListContent() {
     []
   );
 
+  const reportExport = useInventoryReportExport({
+    slug: 'item-category',
+    companyId: crud.company,
+  });
+
   return (
     <CrudListPage
       config={ITEM_CATEGORY_CONFIG}
       crud={crud}
       columns={columns}
-      actions={actions}
-      CreateModal={CreateCategoryModal}
-      createModalProps={{ initialFilters: crud.activeFilters }}
+      formConfig={formConfig}
       createLabel="Create Category"
       bulkUpload={bulkUpload}
+      reportExport={reportExport}
       titleIcon="solar:folder-with-files-broken"
       tableTitle="Item Categories"
       preActions={
         <AnalyticsButton show={showStats} onClick={() => setShowStats((prev) => !prev)} />
-      }
-      extraActions={
-        <ExportButtons
-          slug="item-category"
-          companyId={crud.company}
-          canExport={Boolean(reportsCan?.export)}
-          disabled={!crud.company}
-        />
       }
       beforeTable={
         <CategoryAnalyticsStrip
@@ -71,21 +62,5 @@ function ItemCategoryListContent() {
         selectCompanyText: 'Select A Company To Load Item Categories.',
       }}
     />
-  );
-}
-
-export default function ItemCategoryPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Item Categories"
-          message="Loading item categories…"
-        />
-      }
-    >
-      <ItemCategoryListContent />
-    </Suspense>
   );
 }

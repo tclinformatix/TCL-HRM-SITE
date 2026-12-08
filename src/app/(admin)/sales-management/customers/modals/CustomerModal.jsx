@@ -8,6 +8,7 @@ import {
   AppButton,
   CrudModal,
   IconifyIcon,
+  RHFCompanyField,
   RHFNumberInput,
   RHFSwitch,
   RHFTextInput,
@@ -56,6 +57,7 @@ const mapOpts = (rows, valueKey, labelKey) =>
 const CustomerModal = ({
   show = false,
   onHide = () => {},
+  company = '',
   companyId = '',
   customer = null,
   record = null,
@@ -69,12 +71,11 @@ const CustomerModal = ({
   const activeCustomer = customer || record || null;
   const resolvedId = activeCustomer?.id || recordId || null;
   const isEdit = Boolean(resolvedId);
-  const resolvedCompanyId =
-    companyId || activeCustomer?.company || '';
+  const propCompanyId = companyId || company || activeCustomer?.company || '';
 
   const form = useForm({
     resolver: zodResolver(CUSTOMER_SCHEMA),
-    defaultValues: getCustomerDefaults(null),
+    defaultValues: { ...getCustomerDefaults(null), _company: String(propCompanyId || '') },
     mode: 'onBlur',
   });
 
@@ -85,6 +86,8 @@ const CustomerModal = ({
     formState: { errors, isSubmitting },
   } = form;
 
+  const watchedCompany = useWatch({ control, name: '_company' }) || '';
+  const resolvedCompanyId = propCompanyId || watchedCompany || '';
   const customerType = useWatch({ control, name: 'customer_type' }) || 'COMPANY';
   const vdsApplicable = Boolean(useWatch({ control, name: 'vds_applicable' }));
   const aitApplicable = Boolean(useWatch({ control, name: 'ait_applicable' }));
@@ -122,12 +125,15 @@ const CustomerModal = ({
     if (!show) return;
     if (isEdit) {
       if (resolvedDetail && Array.isArray(resolvedDetail.contacts)) {
-        reset(getCustomerDefaults(resolvedDetail));
+        reset({
+          ...getCustomerDefaults(resolvedDetail),
+          _company: String(resolvedDetail.company || propCompanyId || ''),
+        });
       }
     } else {
-      reset(getCustomerDefaults(null));
+      reset({ ...getCustomerDefaults(null), _company: String(propCompanyId || '') });
     }
-  }, [show, isEdit, resolvedDetail, reset]);
+  }, [show, isEdit, resolvedDetail, propCompanyId, reset]);
 
   const lookups = useMemo(() => lookupRes?.data || {}, [lookupRes]);
 
@@ -241,6 +247,24 @@ const CustomerModal = ({
         </div>
       ) : (
         <Row className="g-3">
+          {!isEdit && !propCompanyId && (
+            <RHFCompanyField
+              name="_company"
+              col={12}
+              utilsApi={customersCrudApi.getUtils}
+              resetFieldsOnChange={[
+                'customer_group',
+                'payment_term',
+                'currency',
+                'salesperson',
+                'ar_account',
+                'default_tax_code',
+                'intercompany_company',
+              ]}
+              required
+              disabled={busy}
+            />
+          )}
           <SectionHeading title="Profile" icon="solar:user-id-broken" />
           <Col md={6}>
             <RHFTextInput

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AnalyticsButton,
@@ -38,6 +38,11 @@ export default function RaisedRequisitionsPage() {
     [crud, router]
   );
 
+  const createModalProps = useMemo(
+    () => (crud.company ? { company: crud.company } : {}),
+    [crud.company]
+  );
+
   return (
     <CrudListPage
       config={RAISED_REQUISITION_CONFIG}
@@ -46,7 +51,7 @@ export default function RaisedRequisitionsPage() {
       tableTitle="All Raised Requisitions"
       titleIcon="solar:clipboard-list-broken"
       CreateModal={RaiseRequisitionModal}
-      createModalProps={{ company: crud.company }}
+      createModalProps={createModalProps}
       onCreateSubmit={handleRaiseSubmit}
       preActions={
         <AnalyticsButton

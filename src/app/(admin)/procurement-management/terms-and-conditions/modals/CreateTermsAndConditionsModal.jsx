@@ -6,9 +6,12 @@ import { Controller, useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import 'react-quill/dist/quill.snow.css';
-import { CrudModal, RHFSwitch, RHFTextInput, zodResolver } from '@/core';
+import { CrudModal, RHFCompanyField, RHFSwitch, RHFTextInput, zodResolver } from '@/core';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import { fetchAllTermsSuppliers } from '../utils/termsAndConditionsApi';
+import {
+  fetchAllTermsSuppliers,
+  termsAndConditionsApi,
+} from '../utils/termsAndConditionsApi';
 import {
   TERMS_AND_CONDITIONS_SCHEMA,
   TERMS_DEFAULTS,
@@ -32,33 +35,38 @@ export function CreateTermsAndConditionsModal({
   onHide,
   onSubmit,
   company,
-  companyId: propCompanyId,
+  companyId: initialCompanyId,
   record = null,
   form: externalForm,
   submitting = false,
   guideId,
 }) {
   const isEdit = Boolean(record?.id);
-  const resolvedCompanyId =
+  const propCompanyId =
     company ||
-    propCompanyId ||
+    initialCompanyId ||
     record?.company_id ||
     (typeof record?.company === 'object' ? record?.company?.id : record?.company) ||
     '';
 
   const internalForm = useForm({
     resolver: zodResolver(TERMS_AND_CONDITIONS_SCHEMA),
-    defaultValues: TERMS_DEFAULTS,
+    defaultValues: { ...TERMS_DEFAULTS, _company: String(propCompanyId || '') },
   });
 
   const form = externalForm || internalForm;
   const { control, reset, watch, setValue, formState: { errors } } = form;
+  const watchedCompany = watch('_company') || '';
+  const resolvedCompanyId = propCompanyId || watchedCompany || '';
   const selectedSupplierIds = (watch('for_supplier') || []).map(String);
 
   useEffect(() => {
     if (!show) return;
-    reset(isEdit ? getTermsFormValues(record) : { ...TERMS_DEFAULTS });
-  }, [show, isEdit, record, reset]);
+    reset({
+      ...(isEdit ? getTermsFormValues(record) : { ...TERMS_DEFAULTS }),
+      _company: String(propCompanyId || ''),
+    });
+  }, [show, isEdit, record, propCompanyId, reset]);
 
   const { data: suppliers = [], isLoading: loadingSuppliers } = useQuery({
     queryKey: ['terms-and-conditions', 'suppliers', resolvedCompanyId],
@@ -121,6 +129,16 @@ export function CreateTermsAndConditionsModal({
       guideId={guideId}
     >
       <Row className="g-3">
+        {!isEdit && !propCompanyId && (
+          <RHFCompanyField
+            name="_company"
+            col={12}
+            utilsApi={termsAndConditionsApi.getUtils}
+            resetFieldsOnChange={['for_supplier']}
+            required
+            disabled={submitting}
+          />
+        )}
         <Col md={12}>
           <RHFTextInput
             name="title"

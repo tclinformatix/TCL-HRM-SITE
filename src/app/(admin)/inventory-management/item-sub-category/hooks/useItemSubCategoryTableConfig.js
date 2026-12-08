@@ -48,7 +48,16 @@ export const useItemSubCategoryTableConfig = () => {
     []
   );
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      { key: 'delete', visibleWhen: (record) => record?.is_active !== false },
+      { key: 'history' },
+    ],
+    []
+  );
+
+  return { columns, actions };
 };
 
 export default useItemSubCategoryTableConfig;

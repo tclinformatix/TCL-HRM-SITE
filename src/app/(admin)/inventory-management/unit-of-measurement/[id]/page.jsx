@@ -1,15 +1,14 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { CrudDetailsPage } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { uomApi } from '../utils/uomApi';
 import { UOM_CONFIG } from '../config/module.config';
 import { UOM_DETAIL_CONFIG } from '../config/detail.config';
-import CreateUomModal from '../modals/CreateUomModal';
+import { UOM_FORM_CONFIG } from '../config/form.config';
 
-function UomDetailContent() {
+export default function UomDetailPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
 
@@ -23,32 +22,13 @@ function UomDetailContent() {
     };
   }, [searchParams]);
 
-  const actions = useMemo(() => [{ key: 'edit' }, { key: 'delete' }, { key: 'history' }], []);
-
   return (
     <CrudDetailsPage
       config={UOM_CONFIG}
       detailConfig={detailConfig}
       api={uomApi}
       recordId={id}
-      actions={actions}
-      EditModal={CreateUomModal}
+      formConfig={UOM_FORM_CONFIG}
     />
-  );
-}
-
-export default function UomDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="UOM Details"
-          message="Loading UOM details…"
-        />
-      }
-    >
-      <UomDetailContent />
-    </Suspense>
   );
 }

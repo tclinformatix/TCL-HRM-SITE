@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -8,17 +8,14 @@ import {
   AnalyticsButton,
   AppButton,
   CrudListPage,
-  FEATURE_KEYS,
   IconifyIcon,
   makeSelectionColumn,
   showToast,
   useCrudList,
-  useFeaturePermissions,
   useModal,
   useRowSelection,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import ExportButtons from '@/components/ui/ExportButtons';
+import { useInventoryReportExport } from '../../utils/useInventoryReportExport';
 import { itemApi, itemBulkApi } from './utils/itemApi';
 import { ITEM_CONFIG } from './config/module.config';
 import { useItemTableConfig } from './hooks/useItemTableConfig';
@@ -26,11 +23,10 @@ import CreateItemModal from './modals/CreateItemModal';
 import CloneItemModal from './modals/CloneItemModal';
 import ItemSummarySection from './components/ItemSummarySection';
 
-function ItemListContent() {
+export default function ItemsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const crud = useCrudList(ITEM_CONFIG, itemApi);
-  const { can: reportsCan } = useFeaturePermissions(FEATURE_KEYS.INVENTORY_REPORTS, ['export']);
 
   const [showSummary, setShowSummary] = useState(false);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -51,31 +47,24 @@ function ItemListContent() {
     selection.clear();
   }, [selection]);
 
+  const handleCloneClick = useCallback(
+    (row) => {
+      setCloneTarget(row);
+      cloneModal.show();
+    },
+    [cloneModal]
+  );
+
   const selectionColumn = useMemo(
     () => (isSelectionMode ? makeSelectionColumn(selection) : null),
     [isSelectionMode, selection]
   );
 
-  const { columns } = useItemTableConfig({
+  const { columns, actions } = useItemTableConfig({
     company: crud.company,
     selectionColumn,
+    onCloneClick: handleCloneClick,
   });
-
-  const actions = useMemo(
-    () => [
-      { key: 'view' },
-      {
-        key: 'clone',
-        onClick: (row) => {
-          setCloneTarget(row);
-          cloneModal.show();
-        },
-      },
-      { key: 'delete', visibleWhen: (record) => record?.is_active !== false },
-      { key: 'history' },
-    ],
-    [cloneModal]
-  );
 
   const invalidateItems = useCallback(
     () => queryClient.invalidateQueries({ queryKey: [ITEM_CONFIG.queryKey] }),
@@ -155,6 +144,17 @@ function ItemListContent() {
     [crud.activeFilters]
   );
 
+  const reportExport = useInventoryReportExport({
+    slug: 'item-master',
+    companyId: crud.company,
+    filters: exportFilters,
+  });
+
+  const createModalProps = useMemo(
+    () => ({ initialFilters: crud.activeFilters }),
+    [crud.activeFilters]
+  );
+
   const canBulkToggle = Boolean(crud.can?.update);
 
   return (
@@ -165,9 +165,10 @@ function ItemListContent() {
         columns={columns}
         actions={actions}
         CreateModal={CreateItemModal}
-        createModalProps={{ initialFilters: crud.activeFilters }}
+        createModalProps={createModalProps}
         createLabel="Create Item"
         bulkUpload={bulkUpload}
+        reportExport={reportExport}
         titleIcon="solar:box-broken"
         tableTitle="Items"
         preActions={
@@ -198,37 +199,28 @@ function ItemListContent() {
           </div>
         }
         extraActions={
-          <div className="d-inline-flex align-items-center gap-2">
-            {isSelectionMode && selection.count > 0 && canBulkToggle && (
-              <>
-                <AppButton
-                  variant="soft-success"
-                  size="sm"
-                  onClick={bulkActivateConfirm.show}
-                  className="d-inline-flex align-items-center gap-1"
-                >
-                  <IconifyIcon icon="solar:check-circle-broken" className="fs-15" />
-                  Activate ({selection.count})
-                </AppButton>
-                <AppButton
-                  variant="soft-danger"
-                  size="sm"
-                  onClick={bulkDeactivateConfirm.show}
-                  className="d-inline-flex align-items-center gap-1"
-                >
-                  <IconifyIcon icon="solar:close-circle-broken" className="fs-15" />
-                  Deactivate ({selection.count})
-                </AppButton>
-              </>
-            )}
-            <ExportButtons
-              slug="item-master"
-              companyId={crud.company}
-              filters={exportFilters}
-              canExport={Boolean(reportsCan?.export)}
-              disabled={!crud.company}
-            />
-          </div>
+          isSelectionMode && selection.count > 0 && canBulkToggle ? (
+            <div className="d-inline-flex align-items-center gap-2">
+              <AppButton
+                variant="soft-success"
+                size="sm"
+                onClick={bulkActivateConfirm.show}
+                className="d-inline-flex align-items-center gap-1"
+              >
+                <IconifyIcon icon="solar:check-circle-broken" className="fs-15" />
+                Activate ({selection.count})
+              </AppButton>
+              <AppButton
+                variant="soft-danger"
+                size="sm"
+                onClick={bulkDeactivateConfirm.show}
+                className="d-inline-flex align-items-center gap-1"
+              >
+                <IconifyIcon icon="solar:close-circle-broken" className="fs-15" />
+                Deactivate ({selection.count})
+              </AppButton>
+            </div>
+          ) : null
         }
         beforeTable={
           <ItemSummarySection
@@ -278,21 +270,5 @@ function ItemListContent() {
         submitting={actionSubmitting}
       />
     </>
-  );
-}
-
-export default function ItemsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Items"
-          message="Loading items…"
-        />
-      }
-    >
-      <ItemListContent />
-    </Suspense>
   );
 }

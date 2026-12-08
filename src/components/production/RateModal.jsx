@@ -10,6 +10,7 @@ import {
   UniversalSearchableDropdown,
   applyServerErrors,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { workCenterApi } from './productionApi';
@@ -71,7 +72,7 @@ const RateModal = ({ show = false, onHide = () => {}, workCenterId, rate, onSave
         ? Object.fromEntries(
             Object.keys(EMPTY).map((k) => [k, String(rate[k] ?? '')])
           )
-        : { ...EMPTY, valid_from: new Date().toISOString().slice(0, 10) }
+        : { ...EMPTY, valid_from: todayDhaka() }
     );
   }, [show, rate, reset]);
 

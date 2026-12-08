@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Badge, Button, Col, Form, Row, Table } from 'react-bootstrap';
+import { Badge, Col, Form, Row, Table } from 'react-bootstrap';
 import {
   ActionConfirmModal,
   AppButton,
@@ -39,7 +39,6 @@ const DocLink = ({ href, children }) =>
   );
 
 function ItemMapTab({ relation, canUpdate, onChanged }) {
-  const [lookups, setLookups] = useState(null);
   const [row, setRow] = useState({
     seller_item: '',
     buyer_item: '',
@@ -49,13 +48,13 @@ function ItemMapTab({ relation, canUpdate, onChanged }) {
   const [saving, setSaving] = useState(false);
   const confirm = useModal();
 
-  useEffect(() => {
-    if (!canUpdate || !relation) return;
-    intercompanyApi
-      .getLookups(relation.company, relation.buyer_company)
-      .then((res) => setLookups(res?.data || null))
-      .catch(() => {});
-  }, [relation, canUpdate]);
+  const { data: lookupRes } = useQuery({
+    queryKey: ['intercompany-lookups', relation?.company, relation?.buyer_company],
+    enabled: Boolean(canUpdate && relation?.company && relation?.buyer_company),
+    staleTime: 30_000,
+    queryFn: () => intercompanyApi.getLookups(relation.company, relation.buyer_company),
+  });
+  const lookups = lookupRes?.data || null;
 
   const add = async () => {
     if (!row.seller_item || !row.buyer_item) {
@@ -154,14 +153,14 @@ function ItemMapTab({ relation, canUpdate, onChanged }) {
             />
           </Col>
           <Col md={2}>
-            <Button
+            <AppButton
               size="sm"
               className="w-100"
               onClick={add}
               disabled={saving}
             >
               Add Map
-            </Button>
+            </AppButton>
           </Col>
         </Row>
       )}
@@ -198,7 +197,7 @@ function ItemMapTab({ relation, canUpdate, onChanged }) {
                   <td>{m.buyer_uom_symbol || 'Purchase unit'}</td>
                   {canUpdate && (
                     <td className="text-center">
-                      <Button
+                      <AppButton
                         size="sm"
                         variant="soft-danger"
                         onClick={() => {
@@ -207,7 +206,7 @@ function ItemMapTab({ relation, canUpdate, onChanged }) {
                         }}
                       >
                         Remove
-                      </Button>
+                      </AppButton>
                     </td>
                   )}
                 </tr>

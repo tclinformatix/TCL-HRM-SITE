@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Form, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFCompanyField,
   UniversalSearchableDropdown,
   applyServerErrors,
   showToast,
@@ -100,11 +101,11 @@ const WorkCenterModal = ({
 }) => {
   const resolvedId = workCenterId || record?.id || recordId || null;
   const isEdit = Boolean(resolvedId);
-  const resolvedCompanyId = companyId || company || record?.company || '';
+  const propCompanyId = companyId || company || record?.company || '';
 
   const form = useForm({
     resolver: zodResolver(workCenterSchema),
-    defaultValues: EMPTY,
+    defaultValues: { ...EMPTY, _company: String(propCompanyId || '') },
     mode: 'onBlur',
   });
   const {
@@ -113,6 +114,8 @@ const WorkCenterModal = ({
     formState: { errors, isSubmitting },
   } = form;
 
+  const watchedCompany = useWatch({ control, name: '_company' }) || '';
+  const resolvedCompanyId = propCompanyId || watchedCompany || '';
   const hoursPerDay = useWatch({ control, name: 'hours_per_day' });
   const workingDays = useWatch({ control, name: 'working_days' }) || [];
 
@@ -147,11 +150,12 @@ const WorkCenterModal = ({
             return [k, doc[k] == null ? '' : String(doc[k])];
           })
         ),
+        _company: String(doc.company || propCompanyId || ''),
       });
     } else {
-      reset(EMPTY);
+      reset({ ...EMPTY, _company: String(propCompanyId || '') });
     }
-  }, [show, isEdit, detailRes, reset]);
+  }, [show, isEdit, detailRes, propCompanyId, reset]);
 
   const lookups = lookupRes?.data || {};
   const parents = opts(
@@ -218,6 +222,16 @@ const WorkCenterModal = ({
       guideId={guideId}
     >
       <Row className="g-3">
+        {!isEdit && !propCompanyId && (
+          <RHFCompanyField
+            name="_company"
+            col={12}
+            utilsApi={workCenterApi.getUtils}
+            resetFieldsOnChange={['parent', 'cost_center', 'warehouse', 'capacity_uom']}
+            required
+            disabled={submitting || isSubmitting}
+          />
+        )}
         <Section title="Work Center" icon="solar:settings-minimalistic-broken" />
         <Field label="Name" required md={6} error={errors.name?.message}>
           <Controller

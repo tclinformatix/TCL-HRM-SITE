@@ -149,10 +149,19 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
       }
     });
 
-    it('Inventory Create modals resolve company autonomously via RHFCompanyField when no companyId prop is passed', () => {
+    it('Inventory Create forms resolve company autonomously via RHFCompanyField / declarative type: company', () => {
+      const invFormConfigs = [
+        'src/app/(admin)/inventory-management/item-sub-category/config/form.config.js',
+        'src/app/(admin)/inventory-management/warehouse-management/config/form.config.js',
+      ];
+      for (const rel of invFormConfigs) {
+        const src = readSrc(rel);
+        expect(src, `${rel} must declare type: 'company' for CrudFormModal autonomous resolution`).toMatch(
+          /name:\s*['"]company['"][\s\S]*?type:\s*['"]company['"]/
+        );
+      }
+
       const invModals = [
-        'src/app/(admin)/inventory-management/item-sub-category/modals/CreateSubCategoryModal.jsx',
-        'src/app/(admin)/inventory-management/warehouse-management/modals/CreateWarehouseModal.jsx',
         'src/app/(admin)/inventory-management/batch/modals/CreateBatchModal.jsx',
         'src/app/(admin)/inventory-management/serial/modals/CreateSerialModal.jsx',
       ];

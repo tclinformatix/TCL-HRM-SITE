@@ -3,7 +3,14 @@ import { erpHttp, isErpPath, DROPDOWN_REGISTRY } from '@/core';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
-import { ITEM_CONFIG } from '../config/module.config';
+import {
+  ITEM_CONFIG,
+  ITEM_SUPPLIERS_TAB,
+  ITEM_UOMS_TAB,
+  ITEM_UOM_CONVERSIONS_TAB,
+  ITEM_SERIALS_TAB,
+  ITEM_BATCHES_TAB,
+} from '../config/module.config';
 import { ITEM_DETAIL_CONFIG } from '../config/detail.config';
 import {
   itemCreateSchema,
@@ -11,6 +18,7 @@ import {
   supplierLinkCreateSchema,
   normalizeItemPayload,
   normalizeSupplierLinkPayload,
+  buildSupplierLinkFormConfig,
 } from '../config/form.config';
 import {
   itemApi,
@@ -203,5 +211,20 @@ describe('Item Module (PR 3A)', () => {
         is_stock_item: true,
       }).success
     ).toBe(true);
+
+    expect(ITEM_SUPPLIERS_TAB.parentKey).toBe('item_id');
+    expect(ITEM_UOMS_TAB.key).toBe('uom');
+    expect(ITEM_UOM_CONVERSIONS_TAB.key).toBe('uomConversion');
+    expect(ITEM_SERIALS_TAB.parentKey).toBe('item_id');
+    expect(ITEM_BATCHES_TAB.parentKey).toBe('item_id');
+    const supForm = buildSupplierLinkFormConfig({ defaultCompanyId: '3' });
+    expect(supForm.defaultValues.company).toBe('3');
+    expect(supForm.transformSubmit({ supplier_sku: 'S-1' }, { record: { id: 9 } })).toEqual({
+      link_id: 9,
+      supplier_sku: 'S-1',
+      last_purchase_price: null,
+      lead_time_days: null,
+      is_preferred: false,
+    });
   });
 });

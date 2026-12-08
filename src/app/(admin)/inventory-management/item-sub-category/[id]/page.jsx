@@ -1,22 +1,16 @@
 'use client';
 
-import { Suspense, useMemo, useState } from 'react';
-import { Col, Row } from 'react-bootstrap';
+import { useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import {
-  AppBadge,
-  AppButton,
-  CrudDetailsPage,
-  FEATURE_KEYS,
-  SmartTableSection,
-  useFeaturePermissions,
-} from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import { AppButton, CrudDetailsPage, CrudTabTable } from '@/core';
 import { itemSubcategoryApi } from '../utils/itemSubcategoryApi';
-import { ITEM_SUB_CATEGORY_CONFIG } from '../config/module.config';
+import {
+  ITEM_SUB_CATEGORY_CONFIG,
+  ITEM_SUBCATEGORY_ITEMS_TAB,
+} from '../config/module.config';
 import { ITEM_SUB_CATEGORY_DETAIL_CONFIG } from '../config/detail.config';
-import CreateSubCategoryModal from '../modals/CreateSubCategoryModal';
+import { ITEM_SUBCATEGORY_FORM_CONFIG } from '../config/form.config';
+import { itemApi } from '../../item/utils/itemApi';
 import { useItemTableConfig } from '../../item/hooks/useItemTableConfig';
 
 function SubcategoryItemsSection({ record }) {
@@ -24,23 +18,14 @@ function SubcategoryItemsSection({ record }) {
   const searchParams = useSearchParams();
   const subcategoryId = record?.id;
   const companyId = record?.company?.id ?? record?.company ?? searchParams.get('company') ?? '';
+  const categoryId = record?.category?.id ?? record?.category ?? '';
 
-  const { can: itemCan } = useFeaturePermissions(FEATURE_KEYS.ITEM, ['create']);
+  const parentRecord = useMemo(
+    () => ({ ...record, company_id: companyId }),
+    [record, companyId]
+  );
 
-  const [itemSearchText, setItemSearchText] = useState('');
-  const [itemPage, setItemPage] = useState(1);
-  const [itemPageSize, setItemPageSize] = useState(10);
-
-  const { data: items = [], isLoading: itemsLoading } = useQuery({
-    queryKey: ['item-subcategory-items', companyId, subcategoryId],
-    queryFn: async () => {
-      const res = await itemSubcategoryApi.getItems(companyId, subcategoryId);
-      return Array.isArray(res) ? res : res?.results || [];
-    },
-    enabled: Boolean(companyId && subcategoryId),
-  });
-
-  const { columns: rawItemColumns } = useItemTableConfig({});
+  const { columns: rawItemColumns } = useItemTableConfig({ company: companyId });
   const itemColumns = useMemo(
     () =>
       (rawItemColumns || []).filter(
@@ -49,36 +34,14 @@ function SubcategoryItemsSection({ record }) {
     [rawItemColumns]
   );
 
-  const filteredItems = useMemo(() => {
-    const q = itemSearchText.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (item) =>
-        item.name?.toLowerCase().includes(q) ||
-        item.sku?.toLowerCase().includes(q) ||
-        item.brand?.toLowerCase().includes(q) ||
-        item.manufacturer?.toLowerCase().includes(q)
-    );
-  }, [items, itemSearchText]);
-
-  const paginatedItems = useMemo(() => {
-    const start = (itemPage - 1) * itemPageSize;
-    return filteredItems.slice(start, start + itemPageSize);
-  }, [filteredItems, itemPage, itemPageSize]);
-
-  const itemPagination = useMemo(
-    () => ({
-      currentPage: itemPage,
-      totalPage: Math.max(1, Math.ceil(filteredItems.length / itemPageSize)),
-      totalRecords: filteredItems.length,
-    }),
-    [filteredItems.length, itemPage, itemPageSize]
-  );
-
-  const itemActions = useMemo(
-    () => [
+  const rowActions = useMemo(
+    () => () => [
       {
         key: 'view',
+        label: 'View Details',
+        icon: 'solar:eye-broken',
+        variant: 'soft-primary',
+        permission: 'view',
         onClick: (row) =>
           router.push(
             `/inventory-management/item/${row.id}?company=${encodeURIComponent(companyId)}&from=item-sub-category&source_id=${subcategoryId}`
@@ -89,64 +52,40 @@ function SubcategoryItemsSection({ record }) {
   );
 
   return (
-    <Row className="g-3 mt-3">
-      <Col xl={12}>
-        <div className="d-flex align-items-center gap-2 mb-2">
-          <h6 className="mb-0 fs-14 text-dark fw-bold">Associated Items</h6>
-          <AppBadge variant="light" size="sm" className="text-dark border font-monospace">
-            {items.length}
-          </AppBadge>
-        </div>
-        <SmartTableSection
-          data={paginatedItems}
-          columns={itemColumns}
-          actions={itemActions}
-          can={{ view: true, delete: false, auditView: false }}
-          searchPlaceholder="Search by name, SKU, brand…"
-          pagination={itemPagination}
-          tableLoading={itemsLoading}
-          searchText={itemSearchText}
-          onSearchChange={(val) => {
-            setItemSearchText(val);
-            setItemPage(1);
-          }}
-          searchActions={
-            itemCan?.create && (
-              <AppButton
-                variant="soft-primary"
-                size="sm"
-                icon="solar:add-circle-broken"
-                onClick={() => {
-                  const categoryId = record?.category?.id ?? record?.category ?? '';
-                  router.push(
-                    `/inventory-management/item?company=${encodeURIComponent(companyId)}&category_id=${categoryId}&sub_category_id=${subcategoryId}&create=true`
-                  );
-                }}
-              >
-                Create Item
-              </AppButton>
-            )
-          }
-          pageSize={itemPageSize}
-          onPageSizeChange={(size) => {
-            setItemPageSize(size);
-            setItemPage(1);
-          }}
-          onPageChange={setItemPage}
-          company={companyId || '1'}
-          onRowClick={(row) =>
-            router.push(
-              `/inventory-management/item/${row.id}?company=${encodeURIComponent(companyId)}&from=item-sub-category&source_id=${subcategoryId}`
-            )
-          }
-          emptyText="No Items Found."
-        />
-      </Col>
-    </Row>
+    <CrudTabTable
+      config={ITEM_SUBCATEGORY_ITEMS_TAB}
+      api={itemApi}
+      parentRecord={parentRecord}
+      columns={itemColumns}
+      rowActions={rowActions}
+      headerActions={({ can }) =>
+        can?.create ? (
+          <AppButton
+            variant="soft-primary"
+            size="sm"
+            icon="solar:add-circle-broken"
+            onClick={() =>
+              router.push(
+                `/inventory-management/item?company=${encodeURIComponent(companyId)}&category_id=${categoryId}&sub_category_id=${subcategoryId}&create=true`
+              )
+            }
+          >
+            Create Item
+          </AppButton>
+        ) : null
+      }
+      onRowClick={(row) =>
+        router.push(
+          `/inventory-management/item/${row.id}?company=${encodeURIComponent(companyId)}&from=item-sub-category&source_id=${subcategoryId}`
+        )
+      }
+      colProps={false}
+      wrapperClassName="mt-3"
+    />
   );
 }
 
-function ItemSubCategoryDetailContent() {
+export default function ItemSubCategoryDetailPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
 
@@ -169,33 +108,14 @@ function ItemSubCategoryDetailContent() {
     };
   }, [searchParams]);
 
-  const actions = useMemo(() => [{ key: 'edit' }, { key: 'delete' }, { key: 'history' }], []);
-
   return (
     <CrudDetailsPage
       config={ITEM_SUB_CATEGORY_CONFIG}
       detailConfig={detailConfig}
       api={itemSubcategoryApi}
       recordId={id}
-      actions={actions}
-      EditModal={CreateSubCategoryModal}
+      formConfig={ITEM_SUBCATEGORY_FORM_CONFIG}
       afterSections={({ record }) => (record ? <SubcategoryItemsSection record={record} /> : null)}
     />
-  );
-}
-
-export default function ItemSubCategoryDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Item Subcategory Details"
-          message="Loading item subcategory details…"
-        />
-      }
-    >
-      <ItemSubCategoryDetailContent />
-    </Suspense>
   );
 }

@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Form, Alert, Row, Col } from 'react-bootstrap';
 import {
   CrudModal,
+  CrudFormModal,
   AppModal,
   AppButton,
   ActionConfirmModal,
@@ -20,9 +21,9 @@ import {
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
 import { formatNumber } from '@/utils/numberFormatter';
 import { itemCategoryApi } from '@/app/(admin)/inventory-management/item-category/utils/itemCategoryApi';
+import { buildItemCategoryFormConfig } from '@/app/(admin)/inventory-management/item-category/config/form.config';
 import { itemSubcategoryApi } from '@/app/(admin)/inventory-management/item-sub-category/utils/itemSubcategoryApi';
 import { itemApi } from '@/app/(admin)/inventory-management/item/utils/itemApi';
-import CreateCategoryModal from '@/app/(admin)/inventory-management/item-category/modals/CreateCategoryModal';
 import CreateItemModal from '@/app/(admin)/inventory-management/item/modals/CreateItemModal';
 import {
   budgetLineApi,
@@ -340,10 +341,15 @@ export default function BudgetItemModal({
                   addButtonTitle="Add new category"
                   entityLabel="category"
                   renderCreateModal={({ show: showCat, onClose, onCreated }) => (
-                    <CreateCategoryModal
+                    <CrudFormModal
                       show={showCat}
                       onHide={onClose}
-                      companyId={companyId}
+                      title="Create Item Category"
+                      submitLabel="Create Category"
+                      formConfig={buildItemCategoryFormConfig({
+                        defaultCompanyId: String(companyId || ''),
+                        lockCompany: true,
+                      })}
                       submitting={creatingCategory}
                       onSubmit={(payload) => handleCreateCategory(payload, onCreated)}
                     />

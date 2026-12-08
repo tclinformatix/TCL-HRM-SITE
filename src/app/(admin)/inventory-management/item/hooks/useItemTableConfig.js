@@ -2,7 +2,11 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { AppBadge, StatusBadge } from '@/core';
 
-export const useItemTableConfig = ({ company = '', selectionColumn = null } = {}) => {
+export const useItemTableConfig = ({
+  company = '',
+  selectionColumn = null,
+  onCloneClick = null,
+} = {}) => {
   const columns = useMemo(
     () => [
       ...(selectionColumn ? [selectionColumn] : []),
@@ -168,7 +172,19 @@ export const useItemTableConfig = ({ company = '', selectionColumn = null } = {}
     [company, selectionColumn]
   );
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      ...(typeof onCloneClick === 'function'
+        ? [{ key: 'clone', onClick: (row) => onCloneClick(row) }]
+        : []),
+      { key: 'delete', visibleWhen: (record) => record?.is_active !== false },
+      { key: 'history' },
+    ],
+    [onCloneClick]
+  );
+
+  return { columns, actions };
 };
 
 export default useItemTableConfig;

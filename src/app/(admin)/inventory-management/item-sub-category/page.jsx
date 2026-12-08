@@ -1,35 +1,23 @@
 'use client';
 
-import { Suspense, useMemo, useState } from 'react';
-import {
-  AnalyticsButton,
-  CrudListPage,
-  FEATURE_KEYS,
-  useCrudList,
-  useFeaturePermissions,
-} from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import ExportButtons from '@/components/ui/ExportButtons';
+import { useMemo, useState } from 'react';
+import { AnalyticsButton, CrudListPage, useCrudList } from '@/core';
+import { useInventoryReportExport } from '../../utils/useInventoryReportExport';
 import { itemSubcategoryApi, itemSubcategoryBulkApi } from './utils/itemSubcategoryApi';
 import { ITEM_SUB_CATEGORY_CONFIG } from './config/module.config';
+import { buildItemSubcategoryFormConfig } from './config/form.config';
 import { useItemSubCategoryTableConfig } from './hooks/useItemSubCategoryTableConfig';
-import CreateSubCategoryModal from './modals/CreateSubCategoryModal';
 import CategoryAnalyticsStrip from '../item-category/components/CategoryAnalyticsStrip';
 
-function ItemSubCategoryListContent() {
+export default function ItemSubCategoryPage() {
   const crud = useCrudList(ITEM_SUB_CATEGORY_CONFIG, itemSubcategoryApi);
-  const { can: reportsCan } = useFeaturePermissions(FEATURE_KEYS.INVENTORY_REPORTS, ['export']);
   const [showStats, setShowStats] = useState(false);
 
-  const { columns } = useItemSubCategoryTableConfig();
+  const { columns, actions } = useItemSubCategoryTableConfig();
 
-  const actions = useMemo(
-    () => [
-      { key: 'view' },
-      { key: 'delete', visibleWhen: (record) => record?.is_active !== false },
-      { key: 'history' },
-    ],
-    []
+  const formConfig = useMemo(
+    () => buildItemSubcategoryFormConfig({ initialFilters: crud.activeFilters }),
+    [crud.activeFilters]
   );
 
   const bulkUpload = useMemo(
@@ -46,29 +34,26 @@ function ItemSubCategoryListContent() {
     [crud.activeFilters]
   );
 
+  const reportExport = useInventoryReportExport({
+    slug: 'item-subcategory',
+    companyId: crud.company,
+    filters: exportFilters,
+  });
+
   return (
     <CrudListPage
       config={ITEM_SUB_CATEGORY_CONFIG}
       crud={crud}
       columns={columns}
       actions={actions}
-      CreateModal={CreateSubCategoryModal}
-      createModalProps={{ initialFilters: crud.activeFilters }}
+      formConfig={formConfig}
       createLabel="Create Subcategory"
       bulkUpload={bulkUpload}
+      reportExport={reportExport}
       titleIcon="solar:folder-open-broken"
       tableTitle="Item Sub-Categories"
       preActions={
         <AnalyticsButton show={showStats} onClick={() => setShowStats((prev) => !prev)} />
-      }
-      extraActions={
-        <ExportButtons
-          slug="item-subcategory"
-          companyId={crud.company}
-          filters={exportFilters}
-          canExport={Boolean(reportsCan?.export)}
-          disabled={!crud.company}
-        />
       }
       beforeTable={
         <CategoryAnalyticsStrip
@@ -84,21 +69,5 @@ function ItemSubCategoryListContent() {
         selectCompanyText: 'Select A Company To Load Item Subcategories.',
       }}
     />
-  );
-}
-
-export default function ItemSubCategoryPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Item Sub-Categories"
-          message="Loading item sub-categories…"
-        />
-      }
-    >
-      <ItemSubCategoryListContent />
-    </Suspense>
   );
 }

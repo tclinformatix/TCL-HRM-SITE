@@ -8,18 +8,18 @@ import {
   CrudDetailsPage,
   FEATURE_KEYS,
   IconifyIcon,
+  SmartTableSection,
   StatusBadge,
   formatCurrency,
   guideAnchor,
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import SmartTableSection from '@/components/table/SmartTableSection';
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal';
 import { RAISED_REQUISITION_CONFIG } from '../config/module.config';
 import { RAISED_REQUISITION_DETAIL_CONFIG } from '../config/detail.config';
+import { RAISED_REQUISITION_EDIT_FORM_CONFIG } from '../config/form.config';
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi';
-import RaisedRequisitionEditModal from '../modals/RaisedRequisitionEditModal';
 
 const getOrderStatusVariant = (statusValue) => {
   if (!statusValue) return 'secondary';
@@ -246,7 +246,7 @@ export default function RaisedRequisitionDetailsPage() {
           ? `Project: ${record.requisition_info.project_name}`
           : ''
       }
-      EditModal={RaisedRequisitionEditModal}
+      formConfig={RAISED_REQUISITION_EDIT_FORM_CONFIG}
       onDeleteSuccess={handleDeleteSuccess}
       headerExtra={({ record }) => (
         <>
@@ -340,7 +340,7 @@ export default function RaisedRequisitionDetailsPage() {
         <CreateRfqModal
           show={raiseRfqModal.open}
           onHide={raiseRfqModal.hide}
-          companyId={companyId}
+          company={companyId}
           prefilledRequisitionId={record?.id}
           onSuccess={(newRfq) => {
             if (newRfq?.id) {

@@ -5,7 +5,13 @@ import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { UOM_CONFIG } from '../config/module.config';
 import { UOM_DETAIL_CONFIG } from '../config/detail.config';
-import { uomCreateSchema, uomEditSchema, normalizeUomPayload } from '../config/form.config';
+import {
+  uomCreateSchema,
+  uomEditSchema,
+  normalizeUomPayload,
+  buildUomFormConfig,
+  UOM_FORM_CONFIG,
+} from '../config/form.config';
 import { uomApi, uomBulkApi, UOM_BASE_PATH, UOM_UTILS_URL } from '../utils/uomApi';
 
 describe('Unit of Measurement Module (PR 3A)', () => {
@@ -84,5 +90,12 @@ describe('Unit of Measurement Module (PR 3A)', () => {
     });
 
     expect(uomEditSchema.safeParse({ name: 'Meter', symbol: 'm' }).success).toBe(true);
+
+    expect(UOM_FORM_CONFIG.modelName).toBe('UOM');
+    expect(UOM_FORM_CONFIG.fields.map((f) => f.name)).toEqual(['company', 'name', 'symbol']);
+    expect(UOM_FORM_CONFIG.fields[0].editDisabled).toBe(true);
+    const scopedForm = buildUomFormConfig({ defaultCompanyId: '4', lockCompany: true });
+    expect(scopedForm.defaultValues.company).toBe('4');
+    expect(scopedForm.fields[0].disabled).toBe(true);
   });
 });

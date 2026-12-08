@@ -3,12 +3,18 @@ import { erpHttp, isErpPath, DROPDOWN_REGISTRY } from '@/core';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
-import { ITEM_CATEGORY_CONFIG } from '../config/module.config';
+import {
+  ITEM_CATEGORY_CONFIG,
+  ITEM_CATEGORY_SUBCATEGORIES_TAB,
+  ITEM_CATEGORY_ITEMS_TAB,
+} from '../config/module.config';
 import { ITEM_CATEGORY_DETAIL_CONFIG } from '../config/detail.config';
 import {
   itemCategoryCreateSchema,
   itemCategoryEditSchema,
   normalizeItemCategoryPayload,
+  buildItemCategoryFormConfig,
+  ITEM_CATEGORY_FORM_CONFIG,
 } from '../config/form.config';
 import {
   itemCategoryApi,
@@ -137,5 +143,19 @@ describe('Item Category Module (PR 3A)', () => {
         is_active: true,
       }).success
     ).toBe(true);
+
+    expect(
+      itemCategoryEditSchema.safeParse({
+        _selfId: '5',
+        parent: '5',
+        name: 'Steel',
+        valuation_method: 'WEIGHTED_AVG',
+      }).success
+    ).toBe(false);
+
+    expect(ITEM_CATEGORY_FORM_CONFIG.fields[0].editDisabled).toBe(true);
+    expect(ITEM_CATEGORY_SUBCATEGORIES_TAB.parentKey).toBe('category_id');
+    expect(ITEM_CATEGORY_ITEMS_TAB.parentKey).toBe('category_id');
+    expect(buildItemCategoryFormConfig({ defaultCompanyId: '2' }).defaultValues.company).toBe('2');
   });
 });

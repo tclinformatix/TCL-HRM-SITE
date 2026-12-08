@@ -88,6 +88,23 @@ export const VERIFIED_MODULES = [
   { path: 'project-management/project-types', arch: 'A' },
   { path: 'project-management/work-type', arch: 'A' },
   { path: 'project-management/project', arch: 'A' },
+
+  // Phase 2.5 — Arch A (Batch 5): Inventory Masters & Warehouses
+  { path: 'inventory-management/unit-of-measurement', arch: 'A' },
+  { path: 'inventory-management/uom-conversion', arch: 'A' },
+  { path: 'inventory-management/item-category', arch: 'A' },
+  { path: 'inventory-management/item-sub-category', arch: 'A' },
+  { path: 'inventory-management/item', arch: 'A' },
+  { path: 'inventory-management/warehouse-management', arch: 'A' },
+
+  // Phase 2.6 — Arch A (Batch 6): Procurement, Sales & Production Entities
+  { path: 'procurement-management/terms-and-conditions', arch: 'A' },
+  { path: 'procurement-management/raised-requisitions-for-purchase', arch: 'A' },
+  { path: 'sales-management/customers', arch: 'A' },
+  { path: 'sales-management/intercompany', arch: 'A' },
+  { path: 'production-management/work-centers', arch: 'A' },
+  { path: 'production-management/routings', arch: 'A' },
+  { path: 'production-management/production-costing', arch: 'A' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -213,6 +230,13 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
       'ProjectTypeModal',
       'WorkTypeModal',
       'WorkTypeStatsStrip',
+      'CreateUomModal',
+      'CreateCategoryModal',
+      'CreateSubCategoryModal',
+      'SupplierLinkModal',
+      'CreateWarehouseModal',
+      'CreateBinLocationModal',
+      'RaisedRequisitionEditModal',
     ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
     if (deletedModals.length > 0) {
       violations.push(`${relFile}: Arch A module must not reference deleted legacy modals/stats (${deletedModals.join(', ')})`);

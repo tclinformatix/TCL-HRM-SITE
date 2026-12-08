@@ -1,21 +1,16 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
-import { CrudListPage, useCrudList, useFeaturePermissions, FEATURE_KEYS } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import ExportButtons from '@/components/ui/ExportButtons';
+import { useMemo } from 'react';
+import { CrudListPage, useCrudList } from '@/core';
+import { useInventoryReportExport } from '../../utils/useInventoryReportExport';
 import { uomApi, uomBulkApi } from './utils/uomApi';
 import { UOM_CONFIG } from './config/module.config';
+import { UOM_FORM_CONFIG } from './config/form.config';
 import { useUomTableConfig } from './hooks/useUomTableConfig';
-import CreateUomModal from './modals/CreateUomModal';
 
-function UomListContent() {
+export default function UomPage() {
   const crud = useCrudList(UOM_CONFIG, uomApi);
-  const { can: reportsCan } = useFeaturePermissions(FEATURE_KEYS.INVENTORY_REPORTS, ['export']);
-
   const { columns } = useUomTableConfig();
-
-  const actions = useMemo(() => [{ key: 'view' }, { key: 'delete' }, { key: 'history' }], []);
 
   const bulkUpload = useMemo(
     () => ({
@@ -26,45 +21,26 @@ function UomListContent() {
     []
   );
 
+  const reportExport = useInventoryReportExport({
+    slug: 'uom',
+    companyId: crud.company,
+  });
+
   return (
     <CrudListPage
       config={UOM_CONFIG}
       crud={crud}
       columns={columns}
-      actions={actions}
-      CreateModal={CreateUomModal}
+      formConfig={UOM_FORM_CONFIG}
       createLabel="Create UOM"
       bulkUpload={bulkUpload}
+      reportExport={reportExport}
       titleIcon="solar:ruler-pen-broken"
       tableTitle="Units of Measurement"
-      extraActions={
-        <ExportButtons
-          slug="uom"
-          companyId={crud.company}
-          canExport={Boolean(reportsCan?.export)}
-          disabled={!crud.company}
-        />
-      }
       tableProps={{
         rowClassName: 'entity-list-row cursor-pointer',
         selectCompanyText: 'Select A Company To Load Unit of Measurement Records.',
       }}
     />
-  );
-}
-
-export default function UomPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Unit of Measurement"
-          message="Loading units of measurement…"
-        />
-      }
-    >
-      <UomListContent />
-    </Suspense>
   );
 }

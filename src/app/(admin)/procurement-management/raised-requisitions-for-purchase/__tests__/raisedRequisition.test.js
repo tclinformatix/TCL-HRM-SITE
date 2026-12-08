@@ -6,6 +6,7 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { RAISED_REQUISITION_CONFIG } from '../config/module.config';
 import { RAISED_REQUISITION_DETAIL_CONFIG } from '../config/detail.config';
 import {
+  RAISED_REQUISITION_EDIT_FORM_CONFIG,
   RAISED_REQUISITION_EDIT_SCHEMA,
   RAISE_REQUISITION_FORM_TEST_CASES,
   RAISE_REQUISITION_SCHEMA,
@@ -119,5 +120,10 @@ describe('Raised Requisitions For Purchase Module (PR 4A)', () => {
       line_item_ids: ['101', '102'],
       remarks: 'Partial',
     });
+
+    expect(RAISED_REQUISITION_EDIT_FORM_CONFIG.fields.map((f) => f.name)).toEqual(['remarks']);
+    expect(
+      RAISED_REQUISITION_EDIT_FORM_CONFIG.transformSubmit({ remarks: 'Note' })
+    ).toEqual({ remarks: 'Note' });
   });
 });

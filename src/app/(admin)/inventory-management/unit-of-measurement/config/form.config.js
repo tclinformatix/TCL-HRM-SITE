@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { uomApi } from '../utils/uomApi';
 
 const requiredCompany = z
   .union([z.string(), z.number()])
@@ -55,7 +56,55 @@ export function normalizeUomPayload(values, { isEdit = false } = {}) {
 
   const companyNum = Number(values?.company);
   return {
-    company: Number.isFinite(companyNum) && String(values?.company).trim() !== '' ? companyNum : values?.company,
+    company:
+      Number.isFinite(companyNum) && String(values?.company).trim() !== ''
+        ? companyNum
+        : values?.company,
     ...base,
   };
 }
+
+export function buildUomFormConfig({ defaultCompanyId = '', lockCompany = false } = {}) {
+  return {
+    modelName: 'UOM',
+    icon: 'solar:ruler-pen-broken',
+    size: 'md',
+    fetchDetail: false,
+    utilsApi: uomApi.getUtils,
+    schema: uomCreateSchema,
+    editSchema: uomEditSchema,
+    defaultValues: getDefaultUomValues(null, defaultCompanyId),
+    initialValues: (record) => getDefaultUomValues(record, defaultCompanyId),
+    transformSubmit: (values, { isEdit }) => normalizeUomPayload(values, { isEdit }),
+    fields: [
+      {
+        name: 'company',
+        label: 'Company',
+        type: 'company',
+        col: 12,
+        editDisabled: true,
+        disabled: lockCompany,
+        companyName: (record) => record?.company_name || record?.company?.company_name,
+        required: true,
+      },
+      {
+        name: 'name',
+        label: 'UOM Name',
+        type: 'text',
+        col: 12,
+        required: true,
+        placeholder: 'e.g. Kilogram',
+      },
+      {
+        name: 'symbol',
+        label: 'Symbol',
+        type: 'text',
+        col: 12,
+        required: true,
+        placeholder: 'e.g. KG',
+      },
+    ],
+  };
+}
+
+export const UOM_FORM_CONFIG = buildUomFormConfig();

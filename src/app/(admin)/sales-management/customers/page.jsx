@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import { useMemo } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
 import { CUSTOMERS_CONFIG } from './config/module.config';
 import { customerBulkApi, customersCrudApi } from './utils/customerApi';
@@ -11,24 +11,30 @@ export default function CustomersPage() {
   const crud = useCrudList(CUSTOMERS_CONFIG, customersCrudApi);
   const { columns } = useCustomerTableConfig();
 
+  const modalProps = useMemo(
+    () => (crud.company ? { company: crud.company } : {}),
+    [crud.company]
+  );
+
+  const bulkUpload = useMemo(
+    () => ({
+      api: customerBulkApi,
+      title: 'Bulk Upload Customers',
+      historyTitle: 'Customer Bulk Upload History',
+    }),
+    []
+  );
+
   return (
     <CrudListPage
       config={CUSTOMERS_CONFIG}
       crud={crud}
       columns={columns}
       CreateModal={CustomerModal}
-      createModalProps={{
-        companyId: crud.company,
-      }}
+      createModalProps={modalProps}
       EditModal={CustomerModal}
-      editModalProps={{
-        companyId: crud.company,
-      }}
-      bulkUpload={{
-        api: customerBulkApi,
-        title: 'Bulk Upload Customers',
-        historyTitle: 'Customer Bulk Upload History',
-      }}
+      editModalProps={modalProps}
+      bulkUpload={bulkUpload}
     />
   );
 }

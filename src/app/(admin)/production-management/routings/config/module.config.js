@@ -20,7 +20,7 @@ export const ROUTINGS_CONFIG = defineModuleConfig(FEATURE_KEYS.ROUTINGS, {
   filterKeys: ['erp_prod_is_active'],
   headerActions: [HEADER_ACTIONS.CREATE, HEADER_ACTIONS.MODEL_HISTORY],
   listActions: [LIST_ACTIONS.VIEW, LIST_ACTIONS.HISTORY],
-  detailsActions: [DETAILS_ACTIONS.HISTORY],
+  detailsActions: [DETAILS_ACTIONS.EDIT, DETAILS_ACTIONS.HISTORY],
   listPermissions: [
     PERMISSIONS.VIEW,
     PERMISSIONS.CREATE,

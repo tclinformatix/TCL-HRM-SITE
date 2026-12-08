@@ -70,7 +70,7 @@ export default function RoutingDetailPage() {
       }
       status={(doc) => (doc?.is_active ? 'active' : 'inactive')}
       EditModal={RoutingModal}
-      headerExtra={({ record: doc, can, openEdit }) => {
+      headerExtra={({ record: doc, can }) => {
         if (!doc) return null;
         const buttons = [
           can?.delete && !(doc.boms || []).length && 'delete',
@@ -90,16 +90,6 @@ export default function RoutingDetailPage() {
                 <span>{ROUTING_STEPS[key].label}</span>
               </AppButton>
             ))}
-            {can?.update && (
-              <AppButton
-                variant="soft-warning"
-                size="sm"
-                icon="solar:pen-2-broken"
-                onClick={openEdit}
-              >
-                <span>Edit</span>
-              </AppButton>
-            )}
           </div>
         );
       }}

@@ -3,9 +3,8 @@
 import { useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { erpHttp, SmoothCollapse } from '@/core';
+import { KpiStrip, SmoothCollapse, erpHttp } from '@/core';
 import CollapsibleDashboardSection from '@/components/dashboard/CollapsibleDashboardSection';
-import StatTile from '../../warehouse-management/components/dashboard/StatTile';
 import RankedBarChart from '../../warehouse-management/components/dashboard/RankedBarChart';
 
 const fmtInt = (v) =>
@@ -57,10 +56,46 @@ const CategoryAnalyticsStrip = ({
     [categories]
   );
 
-  if (!companyId) return null;
-
   const totalItems =
     dist?.total_items ?? categories.reduce((s, c) => s + (c.total_items || 0), 0);
+
+  const kpiItems = useMemo(
+    () => [
+      {
+        key: 'total_categories',
+        label: 'Total Categories',
+        value: fmtInt(categories.length),
+        icon: 'solar:widget-4-broken',
+        variant: 'primary',
+      },
+      {
+        key: 'total_items',
+        label: 'Total Active Items',
+        value: fmtInt(totalItems),
+        icon: 'solar:box-broken',
+        variant: 'info',
+      },
+      {
+        key: 'stock_items',
+        label: 'Stock Items',
+        value: fmtInt(dist?.stock_items),
+        sub: `${fmtInt(dist?.service_items)} service`,
+        icon: 'solar:archive-check-broken',
+        variant: 'success',
+      },
+      {
+        key: 'producible_tools',
+        label: 'Producible / Tools',
+        value: `${fmtInt(dist?.producible_items)} / ${fmtInt(dist?.tool_items)}`,
+        icon: 'solar:shield-check-broken',
+        variant: 'secondary',
+      },
+    ],
+    [categories.length, dist, totalItems]
+  );
+
+  if (!companyId) return null;
+
   const loading = (catLoading || distLoading) && categories.length === 0;
 
   return (
@@ -76,50 +111,11 @@ const CategoryAnalyticsStrip = ({
         loading={loading}
         loadingText="Loading catalogue analytics…"
       >
-        <Row className="align-items-stretch g-3">
-          <Col md={5} className="d-flex">
-            <Row className="g-3 flex-fill">
-              <Col sm={6} md={12} xl={6}>
-                <StatTile
-                  label="Total Categories"
-                  value={fmtInt(categories.length)}
-                  icon="solar:widget-4-broken"
-                  variant="primary"
-                  compact
-                />
-              </Col>
-              <Col sm={6} md={12} xl={6}>
-                <StatTile
-                  label="Total Active Items"
-                  value={fmtInt(totalItems)}
-                  icon="solar:box-broken"
-                  variant="info"
-                  compact
-                />
-              </Col>
-              <Col sm={6} md={12} xl={6}>
-                <StatTile
-                  label="Stock Items"
-                  value={fmtInt(dist?.stock_items)}
-                  icon="solar:archive-check-broken"
-                  variant="success"
-                  sub={`${fmtInt(dist?.service_items)} service`}
-                  compact
-                />
-              </Col>
-              <Col sm={6} md={12} xl={6}>
-                <StatTile
-                  label="Producible / Tools"
-                  value={`${fmtInt(dist?.producible_items)} / ${fmtInt(dist?.tool_items)}`}
-                  icon="solar:shield-check-broken"
-                  variant="secondary"
-                  compact
-                />
-              </Col>
-            </Row>
-          </Col>
-
-          <Col md={7}>
+        <div className="mb-3">
+          <KpiStrip items={kpiItems} minWidth={180} />
+        </div>
+        <Row>
+          <Col xs={12}>
             <RankedBarChart
               title="Items per Category"
               icon="solar:pie-chart-2-broken"

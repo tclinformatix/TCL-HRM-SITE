@@ -20,7 +20,7 @@ export const WORK_CENTERS_CONFIG = defineModuleConfig(FEATURE_KEYS.WORK_CENTERS,
   filterKeys: ['erp_prod_wc_kind', 'erp_prod_is_active'],
   headerActions: [HEADER_ACTIONS.CREATE, HEADER_ACTIONS.MODEL_HISTORY],
   listActions: [LIST_ACTIONS.VIEW, LIST_ACTIONS.HISTORY],
-  detailsActions: [DETAILS_ACTIONS.HISTORY],
+  detailsActions: [DETAILS_ACTIONS.EDIT, DETAILS_ACTIONS.HISTORY],
   listPermissions: [
     PERMISSIONS.VIEW,
     PERMISSIONS.CREATE,
