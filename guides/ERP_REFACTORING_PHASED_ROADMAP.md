@@ -1,6 +1,6 @@
 # ERP Architecture-Wise Phased Execution Roadmap (37 Phases Across 8 Tracks)
 
-> **STATUS:** Live Execution Tracker — **Phase 4.2 🧪 Ready for Dev Check** (17 / 37 Phases Signed Off)  
+> **STATUS:** Live Execution Tracker — **Phase 5.0 🧪 Ready for Dev Check** (18 / 37 Phases Signed Off)  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — The 8 concrete `@/core` architectures (A–H), core engine specs, module-to-architecture matrix, and backend contract specs.
 > - [MODULE_REFACTORING_GUIDE.md](./MODULE_REFACTORING_GUIDE.md) — Core `@/core` Living Catalog and global setup synchronization rules.
@@ -26,11 +26,11 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Track 1** | Core A–C Upgrade + Arch C (9) + Arch B (13) | **5** (`1.1–1.5`) | 1 core PR + 3–6 modules/phase | ✅ Done |
 | **Track 2** | Arch A — Full Lifecycle CRUD (~30 modules) | **7** (`2.1–2.7`) | 2–7 modules/phase | ✅ Done |
 | **Track 3** | Arch F — Company-Singleton Config (5 modules) | **2** (`3.1–3.2`) | 1 core PR + 5 config screens | ✅ Done |
-| **Track 4** | Arch G — Tree & Grouped Lists (4 modules) | **2** (`4.1–4.2`) | 1 core PR + 4 tree/grouped screens | 🔄 In Progress |
-| **Track 5** | Arch D — Multi-Line Documents (~39 docs) | **10** (`5.0–5.9`) | 1 core PR + 3–8 docs/phase | ⬜ Pending |
+| **Track 4** | Arch G — Tree & Grouped Lists (4 modules) | **2** (`4.1–4.2`) | 1 core PR + 4 tree/grouped screens | ✅ Done |
+| **Track 5** | Arch D — Multi-Line Documents (~39 docs) | **10** (`5.0–5.9`) | 1 core PR + 3–8 docs/phase | 🔄 In Progress |
 | **Track 6** | Arch E — Workspace Hubs (14 hubs) | **6** (`6.0–6.5`) | 1 core PR + 1–3 hubs/phase | ⬜ Pending |
 | **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | ⬜ Pending |
-| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **17 / 37 Done** |
+| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **18 / 37 Done** |
 
 ---
 
@@ -83,7 +83,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | Phase | Scope | Exact Deliverables | Developer API & Codebase Check | SQA Handoff Scope | Status |
 |---|---|---|---|---|---|
 | **Phase 4.1** | **Build Arch G Core Engine (`useLazyTree` + `CrudTreeListPage`)** *(Pure `@/core`)* | Build & unit-test `src/core/components/tree/` (`useLazyTree`, `CrudTreeTable`, `CrudGroupedTable`, `CrudListPage` `viewMode='tree'\|'grouped'`). | Review tree hook & view engine tests. | None (pure core engine). | ✅ Done |
-| **Phase 4.2** | **Arch G Rollout — All 4 ERP Hierarchy Modules** *(4 modules)* | `chart-of-accounts` (Tree/Flat + RHF/Zod `AccountModal`), `work-breakdown` (+ shared `useLazyTree` in picker), `budget-items` grouped list, `structure/HierarchyTab`. | Verify COA lazy tree/flat toggle (`company_uuid`), WBS lazy expand/CRUD/bulk, Budget Items grouped subtotals, Portfolio tree. | Full manual test of COA, WBS, Budget Items list, Portfolio Hierarchy tree. | 🧪 Ready for Dev Check |
+| **Phase 4.2** | **Arch G Rollout — All 4 ERP Hierarchy Modules** *(4 modules)* | `chart-of-accounts` (Tree/Flat + RHF/Zod `AccountModal`), `work-breakdown` (+ shared `useLazyTree` in picker), `budget-items` grouped list, `structure/HierarchyTab`. | Verify COA lazy tree/flat toggle (`company_uuid`), WBS lazy expand/CRUD/bulk, Budget Items grouped subtotals, Portfolio tree. | Full manual test of COA, WBS, Budget Items list, Portfolio Hierarchy tree. | ✅ Done |
 
 ---
 
@@ -91,7 +91,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 
 | Phase | Scope | Exact Deliverables | Developer API & Codebase Check | SQA Handoff Scope | Status |
 |---|---|---|---|---|---|
-| **Phase 5.0** | **Build Arch D Core Engine (`src/core/components/document/`)** *(Pure `@/core`)* | Build & unit-test `RHFLineItemsGrid`, `DocumentTotalsCard`, `CrudDocumentLinesSection` (`modal` + `inline`), `AccountingTraceCard` (`VoucherLink` + `GLPreviewPanel`), `DocumentAttachmentsSection`. | Review Arch D core engine + full Vitest suite (`erpMoney`, grid, totals, inline/modal lines). | None (pure core engine). | ⬜ Pending |
+| **Phase 5.0** | **Build Arch D Core Engine (`src/core/components/document/`)** *(Pure `@/core`)* | Build & unit-test `RHFLineItemsGrid`, `DocumentTotalsCard`, `CrudDocumentLinesSection` (`modal` + `inline`), `AccountingTraceCard` (`VoucherLink` + `GLPreviewPanel`), `DocumentAttachmentsSection`. | Review Arch D core engine + full Vitest suite (`erpMoney`, grid, totals, inline/modal lines). | None (pure core engine). | 🧪 Ready for Dev Check |
 | **Phase 5.1** | **Arch D (Wave 1) — Inventory Receiving & Issue Docs** *(5 modules)* | `opening-stock`, `manage-meterials-received` (GRN), `qc-inspection`, `debit-note`, `material-issue`. | Verify Opening Stock, PO/General GRN, QC inline + Debit Note, Material Issue, draft bulk-submit, reverse, PDF, vouchers. | Full manual E2E of Inventory Receiving → QC → Debit Note → Issue → Opening Stock. | ⬜ Pending |
 | **Phase 5.2** | **Arch D (Wave 2) — Inventory Adjustments/Transfers & Requisition Suite** *(5 modules)* | `stock-adjustment`, `physical-count`, `stock-transfer`, `requisition-list`, `approved-requisitions`, `requisition-details/[id]`. | Verify Stock Adj/Count/Transfer lines & reverse; Requisition create/edit/BOQ line add/qty adjustment/raise-for-PO/signatory. | Full manual E2E of Adjustments, Counts, Transfers & Requisition suite. | ⬜ Pending |
 | **Phase 5.3** | **Arch D (Wave 3) — Accounting Financial Documents** *(3 modules)* | `voucher-management` + `voucher-details/[entryId]`, `payment-management/[paymentId]`, `receipt-management/[receiptId]` (all on `CrudDetailsPage` + real RHF/Zod + `WorkflowActionModal`). | Verify double-entry Voucher inline lines/attachments/post/reverse/revise, Payment allocations/maker-checker/signatory, Receipt allocations/post/reverse. | Full manual E2E of Vouchers, Payments & Receipts (list + details + allocations). | ⬜ Pending |

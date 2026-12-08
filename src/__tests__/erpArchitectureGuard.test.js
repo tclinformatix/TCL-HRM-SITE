@@ -133,7 +133,7 @@ const ARCH_REQUIRED_CORE_PRIMITIVE = {
   A: /\b(CrudListPage|CrudDetailsPage|useCrudList|useCrudDetails)\b/,
   B: /\b(CrudListPage|CrudFormModal|CrudModal|useCrudList)\b/,
   C: /\b(ReportHubPage|ReportExplorerFrame|defineReportConfig)\b/,
-  D: /\b(RHFLineItemsGrid|CrudDocumentLinesSection|DocumentTotalsCard|AccountingTraceCard)\b/,
+  D: /\b(RHFLineItemsGrid|CrudDocumentLinesSection|DocumentTotalsCard|AccountingTraceCard|GLPreviewPanel|DocumentAttachmentsSection)\b/,
   E: /\b(CrudWorkspaceHub|useWorkspaceScope|CrudTabs|CrudTabTable)\b/,
   F: /\b(CrudConfigPage)\b/,
   G: /(?:\b(?:CrudTreeListPage|useLazyTree|CrudTreeTable|CrudGroupedTable)\b|\bviewMode\s*=\s*['"](?:tree|grouped)['"])/,
@@ -307,6 +307,24 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
     }
     if (/\bconst\s+actions\s*=\s*useMemo\s*\(/.test(src)) {
       violations.push(`${relFile}: Arch B page.jsx must keep row actions in config.listActions or use*TableConfig, not inline const actions = useMemo(...)`);
+    }
+  }
+
+  // Enforce declarative Arch D (Multi-Line Commercial & Financial Document) contract
+  if (arch === 'D') {
+    const legacyDocumentComponents = [
+      'SalesDocumentModal',
+      'SalesLinesEditor',
+      'PickLinesModal',
+      'ReasonModal',
+    ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
+    if (legacyDocumentComponents.length > 0) {
+      violations.push(
+        `${relFile}: Arch D module must use @/core document primitives instead of legacy ${legacyDocumentComponents.join(', ')}`
+      );
+    }
+    if (isDetailPage && !/\bCrudDetailsPage\b/.test(src)) {
+      violations.push(`${relFile}: Arch D detail page.jsx must use CrudDetailsPage`);
     }
   }
 
@@ -488,6 +506,17 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       expect(violations.some((v) => v.includes('legacy TreeTableView'))).toBe(true);
       expect(violations.some((v) => v.includes('legacy GroupedSmartTableSection'))).toBe(true);
       expect(violations.some((v) => v.includes('must render CrudTreeListPage or CrudListPage'))).toBe(true);
+    });
+
+    it('flags legacy SalesLinesEditor/SalesDocumentModal and bypassed CrudDetailsPage on Arch D modules', () => {
+      const legacyDocDetail = `
+        import SalesLinesEditor from '@/components/sales/SalesLinesEditor';
+        import SalesDocumentModal from '@/components/sales/SalesDocumentModal';
+        export default function BadDocDetail() { return <><SalesLinesEditor /><SalesDocumentModal /></>; }
+      `;
+      const violations = findArchitectureViolations('mod/[id]/page.jsx', legacyDocDetail, { arch: 'D' });
+      expect(violations.some((v) => v.includes('legacy SalesDocumentModal, SalesLinesEditor'))).toBe(true);
+      expect(violations.some((v) => v.includes('Arch D detail page.jsx must use CrudDetailsPage'))).toBe(true);
     });
   });
 

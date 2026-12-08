@@ -244,6 +244,24 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.groupRecordsBy).toBeDefined();
     expect(CoreExports.normalizeGroupedSections).toBeDefined();
   });
+
+  it('exports Multi-Line Document Engine primitives (Archetype D)', () => {
+    expect(CoreExports.RHFLineItemsGrid).toBeDefined();
+    expect(CoreExports.DocumentTotalsCard).toBeDefined();
+    expect(CoreExports.CrudDocumentLinesSection).toBeDefined();
+    expect(CoreExports.AccountingTraceCard).toBeDefined();
+    expect(CoreExports.GLPreviewPanel).toBeDefined();
+    expect(CoreExports.DocumentAttachmentsSection).toBeDefined();
+    expect(CoreExports.computeCommercialTotals).toBeDefined();
+    expect(CoreExports.computeJournalTotals).toBeDefined();
+    expect(CoreExports.getRowFieldError).toBeDefined();
+    expect(CoreExports.getArrayRootError).toBeDefined();
+    expect(CoreExports.formatAttachmentSize).toBeDefined();
+    expect(CoreExports.isImageAttachment).toBeDefined();
+    expect(CoreExports.isPdfAttachment).toBeDefined();
+    expect(CoreExports.normalizeDocumentAttachments).toBeDefined();
+    expect(CoreExports.normalizeAccountingVouchers).toBeDefined();
+  });
 });
 
 

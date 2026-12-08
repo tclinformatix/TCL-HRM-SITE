@@ -133,4 +133,7 @@ export * from './components/config';
 // 12. Hierarchical Tree & Grouped List Architecture (Archetype G)
 export * from './components/tree';
 
+// 13. Multi-Line Commercial & Financial Document Architecture (Archetype D)
+export * from './components/document';
+
 
