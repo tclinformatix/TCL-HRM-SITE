@@ -1,19 +1,37 @@
-import { useState, useEffect, useMemo } from 'react'
-import { Modal, Form, Spinner, Alert } from 'react-bootstrap'
-import { AppButton, IconifyIcon, UniversalSearchableDropdown, showToast } from '@/core'
+'use client';
 
+import React, { useEffect, useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Alert } from 'react-bootstrap';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi';
+import { toArray } from '../utils/helper';
 
-import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
-import { toArray } from '../utils/helper'
-
-
+export const chequeReprintSchema = z.object({
+  template: z.string().optional().default(''),
+  reason: z.string().trim().min(1, 'A reason is required to reprint'),
+});
 
 /** Reprint a previously-printed cheque. A reason is mandatory and audit-logged. */
 const ChequeReprintModal = ({ cheque, companyId, onHide, onReprinted, showAlert }) => {
-  const [templates, setTemplates] = useState([])
-  const [reason, setReason] = useState('')
-  const [templateId, setTemplateId] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [templates, setTemplates] = useState([]);
+  const [busy, setBusy] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(chequeReprintSchema),
+    defaultValues: { template: '', reason: '' },
+  });
+
+  const { reset, setValue } = form;
 
   const baseOptions = useMemo(
     () =>
@@ -22,89 +40,101 @@ const ChequeReprintModal = ({ cheque, companyId, onHide, onReprinted, showAlert 
         label: `${t.name}${t.is_default ? ' (default)' : ''}`,
       })),
     [templates]
-  )
+  );
 
-  const templateOptions = useMemo(() => {
-    return [
-      { value: '', label: 'Auto (bank / company default)' },
-      ...baseOptions
-    ]
-  }, [baseOptions])
+  const templateOptions = useMemo(
+    () => [{ value: '', label: 'Auto (bank / company default)' }, ...baseOptions],
+    [baseOptions]
+  );
 
   useEffect(() => {
-    if (cheque) {
-      setReason('')
-      // The register list serializer omits `company`, so fall back to the
-      // company selected in the page (passed down from ChequeTableSection).
-      const cid = cheque.company_id || cheque.company || companyId
-      if (cid) {
-        chequePrintApi.templates.fetch({ company: cid })
-          .then((res) => {
-            const fetched = toArray(res?.data ?? res?.results ?? res)
-            setTemplates(fetched)
-            const def = fetched.find((t) => t.is_default) || fetched[0]
-            setTemplateId(def?.id || '')
-          })
-          .catch((e) => {
-            setTemplates([])
-            showToast(e.message || 'Failed to fetch templates', 'danger')
-          })
-      }
-    } else {
-      setTemplates([])
+    if (!cheque) {
+      setTemplates([]);
+      return;
     }
-  }, [cheque, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
+    reset({ template: '', reason: '' });
 
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!reason.trim()) { showToast('A reason is required to reprint.', 'danger'); return }
+    const cid = cheque.company_id || cheque.company || companyId;
+    if (!cid) return;
+
+    let active = true;
+    chequePrintApi.templates
+      .list({ company: cid })
+      .then((res) => {
+        if (!active) return;
+        const fetched = toArray(res?.data ?? res?.results ?? res);
+        setTemplates(fetched);
+        const def = fetched.find((t) => t.is_default) || fetched[0];
+        if (def?.id) setValue('template', String(def.id));
+      })
+      .catch((e) => {
+        if (!active) return;
+        setTemplates([]);
+        showToast(e.message || 'Failed to load templates', 'danger');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [cheque, companyId, reset, setValue]);
+
+  const handleValidatedSubmit = async (values) => {
     try {
-      setBusy(true)
-      const blob = await chequePrintApi.cheque.reprint(cheque.id, { reason: reason.trim(), template: templateId || undefined })
-      openPdfBlob(blob)
-      showAlert?.('Cheque reprinted', 'success')
-      onReprinted?.()
+      setBusy(true);
+      const blob = await chequePrintApi.cheque.reprint(cheque.id, {
+        reason: values.reason.trim(),
+        template: values.template || undefined,
+      });
+      openPdfBlob(blob);
+      if (showAlert) showAlert('Cheque reprinted', 'success');
+      else showToast('Cheque reprinted', 'success');
+      onReprinted?.();
     } catch (err) {
-      showToast(err.message || 'An error occurred', 'danger')
+      handleFormError(err, form, { fallbackMessage: 'Failed to reprint cheque' });
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   return (
-    <Modal show={!!cheque} onHide={onHide} centered>
-      <Modal.Header closeButton>
-        <Modal.Title><IconifyIcon icon="solar:refresh-square-broken" className="me-2" />Reprint Cheque {cheque ? `#${cheque.cheque_number}` : ''}</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Alert variant="warning" className="py-2">
-            This cheque has been printed <strong>{cheque?.print_count || 0}×</strong>. A reprint is audit-logged.
-          </Alert>
-          <Form.Group className="mb-3">
-            <UniversalSearchableDropdown
-              label="Template"
-              options={templateOptions}
-              value={templateId}
-              onChange={(e) => setTemplateId(e.target.value)}
-              placeholder="Select Template..."
-              showIcon={false}
-            />
-          </Form.Group>
-          <Form.Group>
-            <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
-            <Form.Control as="textarea" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g., printer jam / misalignment / cheque spoiled" />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer>
-          <AppButton variant="outline-secondary" onClick={onHide} disabled={busy}>Cancel</AppButton>
-          <AppButton variant="primary" type="submit" disabled={busy}>
-            {busy ? <><Spinner animation="border" size="sm" className="" />Reprinting…</> : <><IconifyIcon icon="solar:printer-broken" className="" />Reprint</>}
-          </AppButton>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+    <CrudModal
+      show={Boolean(cheque)}
+      onHide={onHide}
+      size="md"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={busy}
+      submitLabel="Reprint"
+      submitIcon={<IconifyIcon icon="solar:printer-broken" className="me-1" />}
+      title={
+        <span className="d-inline-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:refresh-square-broken" />
+          Reprint Cheque {cheque ? `#${cheque.cheque_number}` : ''}
+        </span>
+      }
+    >
+      <Alert variant="warning" className="py-2 mb-3">
+        This cheque has been printed <strong>{cheque?.print_count || 0}×</strong>. A reprint is
+        audit-logged.
+      </Alert>
+      <div className="mb-3">
+        <RHFSearchableDropdown
+          name="template"
+          label="Template"
+          options={templateOptions}
+          placeholder="Select Template..."
+          showIcon={false}
+        />
+      </div>
+      <RHFTextarea
+        name="reason"
+        label="Reason"
+        rows={3}
+        placeholder="e.g., printer jam / misalignment / cheque spoiled"
+        required
+      />
+    </CrudModal>
+  );
+};
 
-export default ChequeReprintModal
+export default ChequeReprintModal;

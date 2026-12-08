@@ -4,16 +4,17 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
-  IconifyIcon,
+  HistoryViewModal,
   SmartTableSection,
   getDropdownConfig,
+  handleFormError,
   normalizePaginatedResponse,
   parseDropdownOptions,
   showToast,
   useModal,
   useUrlFilter,
+  useWorkspaceScope,
 } from '@/core';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import BankFilters from './BankFilters';
 import BankAccountModal from '../modals/BankAccountModal';
 import ChangeStatusModal from '../modals/ChangeStatusModal';
@@ -21,7 +22,18 @@ import AccountDetailsModal from '../modals/AccountDetailsModal';
 import { bankApi } from '../utils/bankApi';
 import { useBankAccountTableConfig } from '../hooks/useBankAccountTableConfig';
 
-const BankAccountTab = ({ companyId, companies = [], onCompanyChange, uiPermissions }) => {
+const BankAccountTab = ({
+  companyId: companyIdProp,
+  companies: companiesProp,
+  onCompanyChange: onCompanyChangeProp,
+  uiPermissions: uiPermissionsProp,
+}) => {
+  const workspace = useWorkspaceScope({ optional: true });
+  const companyId = companyIdProp ?? workspace?.companyId ?? '';
+  const companies = companiesProp ?? workspace?.companies ?? [];
+  const onCompanyChange = onCompanyChangeProp ?? workspace?.setCompanyId;
+  const uiPermissions = uiPermissionsProp ?? workspace?.uiPermissions ?? {};
+
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
 
@@ -72,7 +84,7 @@ const BankAccountTab = ({ companyId, companies = [], onCompanyChange, uiPermissi
     placeholderData: keepPreviousData,
     staleTime: 30_000,
     queryFn: () =>
-      bankApi.accounts.fetch({
+      bankApi.accounts.list({
         company: companyId,
         bank: bankFilter,
         status: statusFilter,
@@ -124,7 +136,7 @@ const BankAccountTab = ({ companyId, companies = [], onCompanyChange, uiPermissi
     [accountModal]
   );
 
-  const handleSave = async (payload) => {
+  const handleSave = async (payload, form) => {
     setSubmitting(true);
     setModalError('');
     try {
@@ -138,13 +150,17 @@ const BankAccountTab = ({ companyId, companies = [], onCompanyChange, uiPermissi
       accountModal.hide();
       refetch();
     } catch (err) {
-      setModalError(err?.message || 'Failed to save bank account');
+      const msg = handleFormError(err, form, {
+        fallbackMessage: 'Failed to save bank account',
+        toast: false,
+      });
+      setModalError(msg);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleStatusChange = async ({ status: to, note }) => {
+  const handleStatusChange = async ({ status: to, note }, form) => {
     setSubmitting(true);
     setModalError('');
     try {
@@ -153,7 +169,11 @@ const BankAccountTab = ({ companyId, companies = [], onCompanyChange, uiPermissi
       statusModal.hide();
       refetch();
     } catch (err) {
-      setModalError(err?.message || 'Failed to change status');
+      const msg = handleFormError(err, form, {
+        fallbackMessage: 'Failed to change status',
+        toast: false,
+      });
+      setModalError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -180,20 +200,21 @@ const BankAccountTab = ({ companyId, companies = [], onCompanyChange, uiPermissi
     openEdit,
     onViewDetails,
     onChangeStatus,
-    canUpdate: uiPermissions.canUpdate,
+    canUpdate: Boolean(uiPermissions.canUpdate),
   });
 
   const tablePermissions = {
-    view: uiPermissions.canView,
-    update: uiPermissions.canUpdate,
-    delete: uiPermissions.canDelete,
-    auditView: uiPermissions.canAuditView,
-    auditViewModel: uiPermissions.canAuditViewModel,
+    view: Boolean(uiPermissions.canView),
+    update: Boolean(uiPermissions.canUpdate),
+    delete: Boolean(uiPermissions.canDelete),
+    auditView: Boolean(uiPermissions.canAuditView),
+    auditViewModel: Boolean(uiPermissions.canAuditViewModel),
   };
 
   return (
-    <div className="p-3 pt-2">
+    <div>
       <BankFilters
+        showCompany={false}
         companies={companies}
         company={companyId}
         onCompanyChange={onCompanyChange}
@@ -206,18 +227,11 @@ const BankAccountTab = ({ companyId, companies = [], onCompanyChange, uiPermissi
         onResetFilters={() => patchUrl({ bank: '', status: '', search: '', page: '1' })}
         createLabel="Add Bank Account"
         onCreate={openCreate}
-        canCreate={uiPermissions.canCreate}
-        canAuditViewModel={uiPermissions.canAuditViewModel}
+        canCreate={Boolean(uiPermissions.canCreate)}
+        canAuditViewModel={Boolean(uiPermissions.canAuditViewModel)}
         onOpenHistory={historyModal.show}
         guideId="bank-management"
       />
-
-      {!companyId && (
-        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
-          <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
-          <span>Select a company to view and manage its bank accounts.</span>
-        </div>
-      )}
 
       <SmartTableSection
         title="Bank Accounts"

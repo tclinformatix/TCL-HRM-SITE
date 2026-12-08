@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { useMemo } from 'react';
+import { formatAmount } from '@/core';
 
 export const useReconciliationTableConfig = ({ onReopen, onClose, busy, canUpdate }) => {
   const columns = useMemo(

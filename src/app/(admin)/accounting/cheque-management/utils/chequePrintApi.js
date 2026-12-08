@@ -22,6 +22,18 @@ export const printTemplateCrudApi = createCrudApi(PRINT_TEMPLATE_BASE_PATH, {
 
 export const chequePrintApi = {
   templates: {
+    list: ({ company, company_id, bank, page, page_size, pageSize, search } = {}) =>
+      erpHttp.get(`${PRINT_TEMPLATE_BASE_PATH}/fetch/`, {
+        params: normalizeParams({
+          company: company || company_id,
+          company_id: company_id || company,
+          bank,
+          page,
+          page_size: page_size ?? pageSize,
+          search,
+        }),
+      }),
+
     fetch: ({ company, company_id, bank, page, page_size, pageSize, search } = {}) =>
       erpHttp.get(`${PRINT_TEMPLATE_BASE_PATH}/fetch/`, {
         params: normalizeParams({

@@ -1,10 +1,16 @@
-'use client'
+'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Form, Row, Col, Alert } from 'react-bootstrap';
-import { AppButton, IconifyIcon } from '@/core';
+import { AppButton, IconifyIcon, UniversalSearchableDropdown } from '@/core';
 import AssetAccountPicker from './AssetAccountPicker';
 import { accountApi } from '../../chart-of-accounts/utils/accountApi';
+import { readDropdownVal } from '../../_shared/accountingApiUtils';
+
+const NORMAL_BALANCE_OPTIONS = [
+  { value: 'DEBIT', label: 'Debit' },
+  { value: 'CREDIT', label: 'Credit' },
+];
 
 /**
  * Inline (non-modal) soft-create of a cash/ledger ASSET account, rendered inside
@@ -17,20 +23,20 @@ import { accountApi } from '../../chart-of-accounts/utils/accountApi';
  * Enter is intercepted to avoid submitting the parent bank-account form.
  */
 const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
-  const [parent, setParent] = useState(null) // full ASSET account object
-  const [name, setName] = useState('')
-  const [normalBalance, setNormalBalance] = useState('DEBIT')
-  const [description, setDescription] = useState('')
-  const [isActive, setIsActive] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState('')
+  const [parent, setParent] = useState(null); // full ASSET account object
+  const [name, setName] = useState('');
+  const [normalBalance, setNormalBalance] = useState('DEBIT');
+  const [description, setDescription] = useState('');
+  const [isActive, setIsActive] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const canSubmit = parent?.id && name.trim() && !submitting
+  const canSubmit = Boolean(parent?.id && name.trim() && !submitting);
 
   const handleCreate = async () => {
-    if (!parent?.id || !name.trim()) return
-    setSubmitting(true)
-    setError('')
+    if (!parent?.id || !name.trim()) return;
+    setSubmitting(true);
+    setError('');
     try {
       const payload = {
         code: '', // auto-generated server-side
@@ -41,29 +47,29 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
         description: description.trim(),
         is_active: isActive,
         company: companyId,
-      }
+      };
       if (parent.coa_entity_id) {
-        payload.coa_entity_type = parent.coa_entity_type || ''
-        payload.coa_entity_id = parent.coa_entity_id
+        payload.coa_entity_type = parent.coa_entity_type || '';
+        payload.coa_entity_id = parent.coa_entity_id;
       }
-      const res = await accountApi.create(payload)
-      const created = res?.data ?? res
-      if (!created?.id) throw new Error('Account was created but no id was returned.')
-      showAlert?.('Account created', 'success')
-      onCreated?.({ id: created.id, code: created.code || '', name: created.name || name.trim() })
+      const res = await accountApi.create(payload);
+      const created = res?.data ?? res;
+      if (!created?.id) throw new Error('Account was created but no id was returned.');
+      showAlert?.('Account created', 'success');
+      onCreated?.({ id: created.id, code: created.code || '', name: created.name || name.trim() });
     } catch (err) {
-      setError(err.message || 'Failed to create account')
+      setError(err.message || 'Failed to create account');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   const onEnter = (e) => {
     if (e.key === 'Enter') {
-      e.preventDefault()
-      handleCreate()
+      e.preventDefault();
+      handleCreate();
     }
-  }
+  };
 
   return (
     <div className="border rounded p-3 mt-2 bg-light-subtle">
@@ -71,12 +77,16 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
         <span className="fw-semibold d-inline-flex align-items-center gap-1">
           <IconifyIcon icon="solar:add-square-broken" className="text-primary" /> New Cash / Ledger Account
         </span>
-        <AppButton variant="link" size="sm" className="text-muted p-0" onClick={onCancel} title="Cancel">
+        <AppButton variant="link" size="sm" type="button" className="text-muted p-0" onClick={onCancel} title="Cancel">
           <IconifyIcon icon="solar:close-circle-broken" />
         </AppButton>
       </div>
 
-      {error && <Alert variant="danger" className="py-2">{error}</Alert>}
+      {error && (
+        <Alert variant="danger" className="py-2">
+          {error}
+        </Alert>
+      )}
 
       <Row className="g-3">
         <Col md={12}>
@@ -88,28 +98,52 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
             includeHeaders
             onChange={setParent}
           />
-          <small className="text-muted">Type is inherited and the account code is generated automatically.</small>
+          <small className="text-muted">
+            Type is inherited and the account code is generated automatically.
+          </small>
         </Col>
 
         <Col md={6}>
-          <Form.Label>Account Name <span className="text-danger">*</span></Form.Label>
-          <Form.Control value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter} placeholder="e.g., HBL Operating Account" maxLength={255} />
+          <Form.Label>
+            Account Name <span className="text-danger">*</span>
+          </Form.Label>
+          <Form.Control
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={onEnter}
+            placeholder="e.g., HBL Operating Account"
+            maxLength={255}
+          />
         </Col>
         <Col md={3}>
           <Form.Label>Account Type</Form.Label>
-          <Form.Control value={parent ? (parent.account_type || 'ASSET') : 'ASSET'} readOnly plaintext={false} disabled />
+          <Form.Control
+            value={parent ? parent.account_type || 'ASSET' : 'ASSET'}
+            readOnly
+            plaintext={false}
+            disabled
+          />
         </Col>
         <Col md={3}>
-          <Form.Label>Normal Balance</Form.Label>
-          <Form.Select value={normalBalance} onChange={(e) => setNormalBalance(e.target.value)}>
-            <option value="DEBIT">Debit</option>
-            <option value="CREDIT">Credit</option>
-          </Form.Select>
+          <UniversalSearchableDropdown
+            label="Normal Balance"
+            options={NORMAL_BALANCE_OPTIONS}
+            value={normalBalance}
+            onChange={(e) => setNormalBalance(readDropdownVal(e) || 'DEBIT')}
+            showIcon={false}
+            isClearable={false}
+          />
         </Col>
 
         <Col md={12}>
           <Form.Label>Description</Form.Label>
-          <Form.Control as="textarea" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional description" />
+          <Form.Control
+            as="textarea"
+            rows={2}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Optional description"
+          />
         </Col>
         <Col md={12}>
           <Form.Check
@@ -123,15 +157,30 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
       </Row>
 
       <div className="d-flex justify-content-end gap-2 mt-3">
-        <AppButton variant="light" size="sm" type="button" onClick={onCancel} disabled={submitting} className="d-inline-flex align-items-center gap-1">
+        <AppButton
+          variant="light"
+          size="sm"
+          type="button"
+          onClick={onCancel}
+          disabled={submitting}
+          className="d-inline-flex align-items-center gap-1"
+        >
           <IconifyIcon icon="solar:close-circle-broken" className="fs-14" /> Cancel
         </AppButton>
-        <AppButton variant="primary" size="sm" type="button" onClick={handleCreate} disabled={!canSubmit} className="d-inline-flex align-items-center gap-1">
-          <IconifyIcon icon="solar:diskette-broken" className="fs-14" /> {submitting ? 'Creating…' : 'Create & Select'}
+        <AppButton
+          variant="primary"
+          size="sm"
+          type="button"
+          onClick={handleCreate}
+          disabled={!canSubmit}
+          className="d-inline-flex align-items-center gap-1"
+        >
+          <IconifyIcon icon="solar:diskette-broken" className="fs-14" />{' '}
+          {submitting ? 'Creating…' : 'Create & Select'}
         </AppButton>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default QuickAccountForm
+export default QuickAccountForm;

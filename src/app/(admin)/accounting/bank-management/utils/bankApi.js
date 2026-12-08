@@ -69,6 +69,14 @@ export const bankApi = {
   },
 
   banks: {
+    list: ({ company, company_id, status, page, pageSize, page_size, search } = {}) =>
+      banksCrudApi.get({
+        company_id: company_id || company,
+        status,
+        page,
+        page_size: page_size ?? pageSize,
+        search,
+      }),
     fetch: ({ company, company_id, status, page, pageSize, page_size, search } = {}) =>
       banksCrudApi.get({
         company_id: company_id || company,
@@ -85,6 +93,10 @@ export const bankApi = {
   },
 
   branches: {
+    listByBank: (bankId) =>
+      erpHttp.get(`${BANK_BRANCH_BASE_PATH}/fetch/`, {
+        params: normalizeParams({ bank: bankId }),
+      }),
     fetchByBank: (bankId) =>
       erpHttp.get(`${BANK_BRANCH_BASE_PATH}/fetch/`, {
         params: normalizeParams({ bank: bankId }),
@@ -93,6 +105,15 @@ export const bankApi = {
   },
 
   accounts: {
+    list: ({ company, company_id, bank, status, page, pageSize, page_size, search } = {}) =>
+      bankAccountsCrudApi.get({
+        company_id: company_id || company,
+        bank,
+        status,
+        page,
+        page_size: page_size ?? pageSize,
+        search,
+      }),
     fetch: ({ company, company_id, bank, status, page, pageSize, page_size, search } = {}) =>
       bankAccountsCrudApi.get({
         company_id: company_id || company,

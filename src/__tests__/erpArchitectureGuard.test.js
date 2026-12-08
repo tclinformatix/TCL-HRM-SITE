@@ -218,6 +218,11 @@ export const VERIFIED_MODULES = [
   { path: 'planning-forecasting/construction/packages/[id]', arch: 'D' },
   { path: 'planning-forecasting/construction/daily-progress/[id]', arch: 'D' },
   { path: 'planning-forecasting/construction/wip-relief/[id]', arch: 'D' },
+
+  // Phase 6.1 — Arch E (Wave 1): Accounting Operational Hubs
+  { path: 'accounting/bank-management', arch: 'E' },
+  { path: 'accounting/bank-reconciliation', arch: 'E' },
+  { path: 'accounting/cheque-management', arch: 'E' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -849,6 +854,16 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         'src/app/(admin)/planning-forecasting/construction/_features/wip/relief/hooks/useReliefLinesTableConfig.js',
       ];
       for (const rel of retiredConstructionFiles) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
+      }
+    });
+
+    it('retires legacy Phase 6.1 Accounting hub inner wrappers (replaced by CrudWorkspaceHub)', () => {
+      const retiredHubWrappers = [
+        'src/app/(admin)/accounting/bank-reconciliation/components/ReconciliationManagement.jsx',
+        'src/app/(admin)/accounting/cheque-management/components/ChequeManagement.jsx',
+      ];
+      for (const rel of retiredHubWrappers) {
         expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
       }
     });

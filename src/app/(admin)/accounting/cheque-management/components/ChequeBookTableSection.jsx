@@ -7,37 +7,40 @@ import { Col, Row } from 'react-bootstrap';
 import {
   ActionConfirmModal,
   AppButton,
-  GlobalDropdown,
+  ModelHistoryButton,
   ModuleActionModals,
   SmartTableSection,
   UniversalSearchableDropdown,
   getDropdownConfig,
   normalizePaginatedResponse,
+  showToast,
   useRecordActions,
   useUrlFilter,
+  useWorkspaceScope,
 } from '@/core';
 import FilterContainer from '@/components/ui/FilterContainer';
 import ResetButton from '@/components/ui/buttons/ResetButton';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { useChequeBookTableConfig } from '../hooks/useChequeBookTableConfig';
+import { useChequeBankAccounts } from '../hooks/useChequeBankAccounts';
 import ChequeBookModal from '../modals/ChequeBookModal';
 import ChequeLeavesModal from '../modals/ChequeLeavesModal';
 import { chequeApi } from '../utils/chequeApi';
 import { readDropdownVal } from '../../_shared/accountingApiUtils';
 
 const ChequeBookTableSection = ({
-  companyId,
-  companies = [],
-  onCompany,
-  bankAccount,
-  bankAccounts = [],
-  bankAccountOptions = [],
-  onBank,
-  uiPermissions,
-  showAlert,
+  companyId: companyIdProp,
+  uiPermissions: uiPermissionsProp,
+  showAlert = showToast,
 }) => {
+  const workspace = useWorkspaceScope({ optional: true });
+  const companyId = companyIdProp ?? workspace?.companyId ?? '';
+  const uiPermissions = uiPermissionsProp ?? workspace?.uiPermissions ?? {};
+
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
+
+  const bankAccount = searchParams.get('bank') || '';
+  const { bankAccounts } = useChequeBankAccounts(companyId);
 
   const pageNo = parseInt(searchParams.get('page') || '1', 10);
   const pageSize = parseInt(searchParams.get('page_size') || '20', 10);
@@ -77,7 +80,7 @@ const ChequeBookTableSection = ({
     placeholderData: keepPreviousData,
     staleTime: 20_000,
     queryFn: () =>
-      chequeApi.books.fetch({
+      chequeApi.books.list({
         bank_account: bankAccount || undefined,
         company_id: companyId,
         status: statusFilter || undefined,
@@ -120,8 +123,8 @@ const ChequeBookTableSection = ({
   };
 
   const { columns, actions } = useChequeBookTableConfig({
-    canUpdate: uiPermissions.canUpdate,
-    canAuditView: uiPermissions.canAuditView,
+    canUpdate: Boolean(uiPermissions.canUpdate),
+    canAuditView: Boolean(uiPermissions.canAuditView),
     setLeavesBook,
     setEditBook,
     setBookToClose,
@@ -129,24 +132,15 @@ const ChequeBookTableSection = ({
   });
 
   const tablePermissions = {
-    view: uiPermissions.canView,
-    update: uiPermissions.canUpdate,
-    delete: uiPermissions.canDelete,
-    auditView: uiPermissions.canAuditView,
-    auditViewModel: uiPermissions.canAuditViewModel,
+    view: Boolean(uiPermissions.canView),
+    update: Boolean(uiPermissions.canUpdate),
+    delete: Boolean(uiPermissions.canDelete),
+    auditView: Boolean(uiPermissions.canAuditView),
+    auditViewModel: Boolean(uiPermissions.canAuditViewModel),
   };
 
   const appliedFilters = useMemo(() => {
     const list = [];
-    if (bankAccount) {
-      list.push({
-        key: 'bank',
-        label: 'Bank Account',
-        value:
-          bankAccountOptions.find((o) => String(o.value) === String(bankAccount))?.label ??
-          bankAccount,
-      });
-    }
     if (statusFilter) {
       list.push({
         key: 'status',
@@ -157,20 +151,19 @@ const ChequeBookTableSection = ({
       });
     }
     return list;
-  }, [bankAccount, bankAccountOptions, statusFilter, bookStatusOptions]);
+  }, [statusFilter, bookStatusOptions]);
 
   const handleRemoveFilter = (key) => {
-    if (key === 'bank') onBank?.('');
-    else patchUrl({ [key]: '', page: '1' });
+    patchUrl({ [key]: '', page: '1' });
   };
 
   const handleClearFilters = useCallback(() => {
-    patchUrl({ bank: '', status: '', search: '', page: '1' });
+    patchUrl({ status: '', search: '', page: '1' });
   }, [patchUrl]);
 
   return (
-    <>
-      <div className="px-3 pt-2">
+    <div>
+      <div className="mb-3">
         <FilterContainer
           sticky={false}
           activeFilterCount={appliedFilters.length}
@@ -179,25 +172,7 @@ const ChequeBookTableSection = ({
           onClearFilters={handleClearFilters}
         >
           <Row className="g-2 align-items-end">
-            <Col md={4}>
-              <GlobalDropdown
-                type="company"
-                options={companies}
-                value={companyId}
-                onChange={(e) => onCompany?.(readDropdownVal(e))}
-              />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="Bank Account"
-                options={bankAccountOptions}
-                value={bankAccount}
-                onChange={(e) => onBank?.(readDropdownVal(e))}
-                placeholder="All bank accounts"
-                showIcon={false}
-              />
-            </Col>
-            <Col md={4}>
+            <Col xs={12} sm={6} md={4} lg={3}>
               <UniversalSearchableDropdown
                 label="Status"
                 options={bookStatusOptions}
@@ -207,15 +182,19 @@ const ChequeBookTableSection = ({
                 showIcon={false}
               />
             </Col>
-          </Row>
-          <Row className="mt-2" data-filter-actions="true">
-            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
+            <Col
+              xs={12}
+              sm={6}
+              md={8}
+              lg={9}
+              className="d-flex justify-content-end align-items-center gap-2 pb-1"
+            >
               <ResetButton
                 onClick={handleClearFilters}
                 disabled={appliedFilters.length === 0}
               />
               <ModelHistoryButton
-                show={uiPermissions.canAuditViewModel}
+                show={Boolean(uiPermissions.canAuditViewModel)}
                 onClick={recordActions.modelHistoryModal.show}
               />
               {uiPermissions.canCreate && (
@@ -237,30 +216,28 @@ const ChequeBookTableSection = ({
         </FilterContainer>
       </div>
 
-      <div className="px-3 pb-3">
-        <SmartTableSection
-          title="Cheque Books"
-          titleIcon="solar:notebook-broken"
-          company={companyId}
-          data={items}
-          columns={columns}
-          actions={actions}
-          can={tablePermissions}
-          pagination={pagination}
-          tableLoading={loading}
-          searchText={searchText}
-          onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
-          pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-          onPageChange={(p) => patchUrl({ page: String(p) })}
-          onRowClick={(r) => setLeavesBook(r)}
-          rowClassName="entity-list-row cursor-pointer"
-          emptyText={
-            bankAccount ? 'No cheque books found.' : 'Pick a bank account above to view cheque books.'
-          }
-          guideId="cheque-management.books"
-        />
-      </div>
+      <SmartTableSection
+        title="Cheque Books"
+        titleIcon="solar:notebook-broken"
+        company={companyId}
+        data={items}
+        columns={columns}
+        actions={actions}
+        can={tablePermissions}
+        pagination={pagination}
+        tableLoading={loading}
+        searchText={searchText}
+        onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        onRowClick={(r) => setLeavesBook(r)}
+        rowClassName="entity-list-row cursor-pointer"
+        emptyText={
+          bankAccount ? 'No cheque books found.' : 'Pick a bank account above to view cheque books.'
+        }
+        guideId="cheque-management.books"
+      />
 
       <ChequeBookModal
         show={showModal || Boolean(editBook)}
@@ -302,7 +279,7 @@ const ChequeBookTableSection = ({
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </>
+    </div>
   );
 };
 
