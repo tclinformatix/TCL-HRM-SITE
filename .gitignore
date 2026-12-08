@@ -80,3 +80,6 @@ playwright-report/
 
 # Page-guide PDF builder scratch (scripts/guidance-manual)
 .guide-build/
+
+# Pre-True-Test .env original, restored when the campaign ends
+.env.local.pre-truetest
