@@ -1,5 +1,4 @@
-import Link from 'next/link';
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS, VoucherLink } from '@/core';
 import { overheadTrueUpApi } from '@/components/production/productionApi';
 
 export const OVERHEAD_STEPS = {
@@ -20,6 +19,59 @@ export const OVERHEAD_STEPS = {
   },
 };
 
+export const OVERHEAD_TRUE_UP_DETAIL_ACTIONS = [
+  {
+    key: 'recompute',
+    permission: PERMISSIONS.UPDATE,
+    label: OVERHEAD_STEPS.recompute.label,
+    icon: OVERHEAD_STEPS.recompute.icon,
+    placement: 'primary',
+    variant: 'soft-info',
+    visible: (doc) => Boolean(doc?.is_editable),
+    confirm: {
+      title: 'Recompute Overhead True-up',
+      message: OVERHEAD_STEPS.recompute.message,
+      confirmLabel: OVERHEAD_STEPS.recompute.label,
+      variant: 'info',
+      icon: OVERHEAD_STEPS.recompute.icon,
+      irreversible: false,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.SUBMIT,
+    permission: PERMISSIONS.SUBMIT,
+    label: OVERHEAD_STEPS.submit.label,
+    icon: OVERHEAD_STEPS.submit.icon,
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => Boolean(doc?.is_editable),
+    confirm: {
+      title: OVERHEAD_STEPS.submit.label,
+      message: OVERHEAD_STEPS.submit.message,
+      confirmLabel: OVERHEAD_STEPS.submit.label,
+      variant: 'success',
+      icon: OVERHEAD_STEPS.submit.icon,
+      irreversible: false,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.CANCEL,
+    permission: PERMISSIONS.CANCEL,
+    label: 'Cancel True-up',
+    icon: 'solar:close-circle-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    irreversible: true,
+    modalTitle: 'Cancel True-up',
+    modalMessage:
+      'If posted, the voucher is reversed; if draft, the run is set aside. Either way, the period can be trued-up again.',
+    submitLabel: 'Cancel It',
+    visible: (doc) => ['DRAFT', 'REJECTED', 'POSTED'].includes(doc?.status),
+  },
+  DETAILS_ACTIONS.HISTORY,
+];
+
 export const buildOverheadSections = (record) => {
   if (!record) return [];
   return [
@@ -38,19 +90,9 @@ export const buildOverheadSections = (record) => {
         {
           label: 'Voucher',
           key: 'voucher',
-          render: (v, rec) =>
-            v ? (
-              <Link
-                href={`/accounting/voucher-details/${v.id}?company=${rec.company || ''}`}
-              >
-                {v.doc_no}{' '}
-                <span className="text-muted fs-11">
-                  {String(v.status || '').toLowerCase()}
-                </span>
-              </Link>
-            ) : (
-              '—'
-            ),
+          render: (v, rec) => (
+            <VoucherLink voucher={v} companyId={rec?.company} />
+          ),
         },
         {
           label: 'Posted',
@@ -89,7 +131,7 @@ export const buildOverheadSections = (record) => {
 
 export const OVERHEAD_TRUE_UP_DETAIL_CONFIG = {
   guideId: 'production-overhead/detail',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: OVERHEAD_TRUE_UP_DETAIL_ACTIONS,
   sections: buildOverheadSections,
 };
 

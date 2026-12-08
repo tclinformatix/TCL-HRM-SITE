@@ -18,7 +18,7 @@ import {
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import OrderModal from '@/components/production/OrderModal';
+import ProductionOrderFormModal from '../../../production-management/production-orders/modals/ProductionOrderFormModal';
 import NewSalesInvoiceModal from '../../sales-invoices/modals/NewSalesInvoiceModal';
 import {
   DELIVERY_STATUSES,
@@ -761,10 +761,10 @@ export default function SalesOrderDetailPage() {
               );
             }}
           />
-          <OrderModal
+          <ProductionOrderFormModal
             show={Boolean(mtoLine)}
             onHide={() => setMtoLine(null)}
-            companyId={company || doc?.company}
+            company={company || doc?.company}
             salesOrderLine={mtoLine}
             onSaved={(order) => {
               setMtoLine(null);

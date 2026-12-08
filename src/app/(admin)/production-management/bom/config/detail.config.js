@@ -1,4 +1,4 @@
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
 
 export const BOM_STEPS = {
   submit: {
@@ -28,6 +28,88 @@ export const BOM_STEPS = {
     message: 'Delete this draft BOM?',
   },
 };
+
+export const BOM_DETAIL_ACTIONS = [
+  {
+    key: DETAILS_ACTIONS.EDIT,
+    permission: PERMISSIONS.UPDATE,
+    label: 'Edit',
+    icon: 'solar:pen-2-broken',
+    placement: 'primary',
+    variant: 'soft-warning',
+    visible: (doc) => Boolean(doc?.is_editable),
+  },
+  {
+    key: DETAILS_ACTIONS.SUBMIT,
+    permission: PERMISSIONS.SUBMIT,
+    label: BOM_STEPS.submit.label,
+    icon: BOM_STEPS.submit.icon,
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => Boolean(doc?.is_editable),
+    confirm: {
+      title: BOM_STEPS.submit.label,
+      message: BOM_STEPS.submit.message,
+      confirmLabel: BOM_STEPS.submit.label,
+      variant: 'success',
+      icon: BOM_STEPS.submit.icon,
+      irreversible: false,
+    },
+  },
+  {
+    key: 'version',
+    permission: PERMISSIONS.CREATE,
+    label: BOM_STEPS.version.label,
+    icon: BOM_STEPS.version.icon,
+    placement: 'primary',
+    variant: 'soft-primary',
+    visible: (doc) =>
+      doc?.status === 'APPROVED' && doc?.versions?.[0]?.id === doc?.id,
+    confirm: {
+      title: 'Create New BOM Version',
+      message: BOM_STEPS.version.message,
+      confirmLabel: BOM_STEPS.version.label,
+      variant: 'primary',
+      icon: BOM_STEPS.version.icon,
+      irreversible: false,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.ARCHIVE,
+    permission: PERMISSIONS.UPDATE,
+    label: BOM_STEPS.archive.label,
+    icon: BOM_STEPS.archive.icon,
+    placement: 'dropdown',
+    variant: 'danger',
+    visible: (doc) => doc?.status === 'APPROVED',
+    confirm: {
+      title: 'Archive BOM',
+      message: BOM_STEPS.archive.message,
+      confirmLabel: BOM_STEPS.archive.label,
+      variant: 'danger',
+      icon: BOM_STEPS.archive.icon,
+      irreversible: true,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.DELETE,
+    permission: PERMISSIONS.DELETE,
+    label: BOM_STEPS.delete.label,
+    icon: BOM_STEPS.delete.icon,
+    placement: 'dropdown',
+    variant: 'danger',
+    visible: (doc) => doc?.status === 'DRAFT',
+    confirm: {
+      title: 'Delete BOM',
+      message: BOM_STEPS.delete.message,
+      confirmLabel: BOM_STEPS.delete.label,
+      variant: 'danger',
+      icon: BOM_STEPS.delete.icon,
+      irreversible: true,
+    },
+  },
+  DETAILS_ACTIONS.HISTORY,
+];
 
 export const buildBomSections = (record) => {
   if (!record) return [];
@@ -89,7 +171,7 @@ export const buildBomSections = (record) => {
 
 export const BOM_DETAIL_CONFIG = {
   guideId: 'bom/detail',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: BOM_DETAIL_ACTIONS,
   sections: buildBomSections,
 };
 

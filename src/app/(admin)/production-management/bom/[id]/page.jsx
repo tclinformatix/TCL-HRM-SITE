@@ -1,73 +1,193 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Badge, Card, CardBody, Col, Row, Table } from 'react-bootstrap';
+import { useQueryClient } from '@tanstack/react-query';
+import { Badge, Col, Row, Table } from 'react-bootstrap';
 import {
-  ActionConfirmModal,
-  AppButton,
   CrudDetailsPage,
+  CrudDocumentLinesSection,
   CrudTabs,
   DetailsCard,
   StatusBadge,
+  formatAmount,
   showToast,
 } from '@/core';
 import { bomApi } from '@/components/production/productionApi';
-import BomModal from '@/components/production/BomModal';
-import BomCostPanel from '@/components/production/BomCostPanel';
 import {
   BOM_STATUSES,
   ISSUE_METHODS,
   OUTPUT_TYPES,
   grossQuantity,
   labelOf,
-  money,
 } from '@/components/production/productionHelpers';
 import { BOM_CONFIG } from '../config/module.config';
-import { BOM_DETAIL_CONFIG, BOM_STEPS } from '../config/detail.config';
+import { BOM_DETAIL_CONFIG } from '../config/detail.config';
+import BomFormModal from '../modals/BomFormModal';
+import BomCostPanel from '../components/BomCostPanel';
 
 const BASE = '/production-management/bom';
+
+const COMPONENT_COLUMNS = [
+  {
+    key: 'item_name',
+    label: 'Item',
+    render: (_, c) => (
+      <span>
+        <span className="fw-semibold text-body">{c.item_name}</span>{' '}
+        <span className="text-muted fs-11">{c.item_sku}</span>
+        {c.is_producible && (
+          <Badge bg="soft-primary" className="text-primary ms-1">
+            Producible
+          </Badge>
+        )}
+      </span>
+    ),
+  },
+  {
+    key: 'quantity',
+    label: 'Quantity',
+    align: 'end',
+    render: (v, c) => (
+      <span className="font-monospace">
+        {Number(v ?? 0)} {c.uom_symbol || ''}
+      </span>
+    ),
+  },
+  {
+    key: 'scrap_percent',
+    label: 'Scrap %',
+    align: 'end',
+    render: (v) => <span className="font-monospace">{Number(v ?? 0)}</span>,
+  },
+  {
+    key: 'gross',
+    label: 'Gross',
+    align: 'end',
+    render: (_, c) => (
+      <span className="font-monospace">
+        {grossQuantity(c.quantity, c.scrap_percent).toFixed(3)}{' '}
+        {c.uom_symbol || ''}
+      </span>
+    ),
+  },
+  {
+    key: 'issue_method',
+    label: 'Issue',
+    render: (v) => labelOf(ISSUE_METHODS, v),
+  },
+  {
+    key: 'operation_sequence',
+    label: 'At Operation',
+    render: (v) => v ?? 'Start',
+  },
+];
+
+const OUTPUT_COLUMNS = [
+  {
+    key: 'item_name',
+    label: 'Item',
+    render: (_, o) => (
+      <span>
+        <span className="fw-semibold text-body">{o.item_name}</span>{' '}
+        <span className="text-muted fs-11">{o.item_sku}</span>
+      </span>
+    ),
+  },
+  {
+    key: 'output_type',
+    label: 'Type',
+    render: (v) => labelOf(OUTPUT_TYPES, v),
+  },
+  {
+    key: 'quantity',
+    label: 'Quantity',
+    align: 'end',
+    render: (v, o) => (
+      <span className="font-monospace">
+        {Number(v ?? 0)} {o.uom_symbol || ''}
+      </span>
+    ),
+  },
+  {
+    key: 'cost_share_percent',
+    label: 'Cost Share %',
+    align: 'end',
+    render: (v, o) => (
+      <span className="font-monospace">
+        {o.output_type === 'CO_PRODUCT' ? Number(v ?? 0) : '—'}
+      </span>
+    ),
+  },
+  {
+    key: 'recovery_unit_value',
+    label: 'Recovery / unit',
+    align: 'end',
+    render: (v, o) => (
+      <span className="font-monospace">
+        {o.output_type === 'BY_PRODUCT' ? formatAmount(v) : '—'}
+      </span>
+    ),
+  },
+];
 
 export default function BomDetailPage() {
   const { id } = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const company = useSearchParams().get('company') || '';
 
-  const [step, setStep] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const invalidateBom = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: [BOM_CONFIG.queryKey] }),
+    [queryClient]
+  );
 
-  const runStep = async (doc, reload) => {
-    setBusy(true);
-    try {
-      const targetCompany = company || doc?.company || '';
-      const q = targetCompany ? `?company=${targetCompany}` : '';
-      if (step === 'delete') {
-        await bomApi.delete(id);
-        showToast('BOM deleted', 'success');
-        router.push(`${BASE}${q}`);
-        return;
-      }
-      const res =
-        step === 'submit'
-          ? await bomApi.submitApproval(id)
-          : await bomApi.postAction(
-              id,
-              step === 'version' ? 'new-version' : 'archive'
+  const customHandlers = useMemo(
+    () => ({
+      submit: async () => {
+        try {
+          const res = await bomApi.submitApproval(id);
+          showToast(res?.message || 'Submitted for approval', 'success');
+          (res?.warnings || []).forEach((w) => showToast(w, 'warning'));
+          await invalidateBom();
+        } catch (err) {
+          showToast(err?.message || 'Action failed', 'danger');
+          throw err;
+        }
+      },
+      version: async () => {
+        try {
+          const res = await bomApi.postAction(id, 'new-version');
+          showToast(res?.message || 'New version created', 'success');
+          (res?.warnings || []).forEach((w) => showToast(w, 'warning'));
+          await invalidateBom();
+          if (res?.data?.id) {
+            const targetCompany = company || res?.data?.company || '';
+            router.push(
+              targetCompany
+                ? `${BASE}/${res.data.id}?company=${targetCompany}`
+                : `${BASE}/${res.data.id}`
             );
-      showToast(res?.message || 'Done', 'success');
-      (res?.warnings || []).forEach((w) => showToast(w, 'warning'));
-      setStep(null);
-      if (step === 'version' && res?.data?.id) {
-        router.push(`${BASE}/${res.data.id}${q}`);
-      } else {
-        await reload?.();
-      }
-    } catch (err) {
-      showToast(err?.message || 'Action failed', 'danger');
-    } finally {
-      setBusy(false);
-    }
-  };
+          }
+        } catch (err) {
+          showToast(err?.message || 'Action failed', 'danger');
+          throw err;
+        }
+      },
+      archive: async () => {
+        try {
+          const res = await bomApi.postAction(id, 'archive');
+          showToast(res?.message || 'BOM archived', 'success');
+          (res?.warnings || []).forEach((w) => showToast(w, 'warning'));
+          await invalidateBom();
+        } catch (err) {
+          showToast(err?.message || 'Action failed', 'danger');
+          throw err;
+        }
+      },
+    }),
+    [id, company, router, invalidateBom]
+  );
 
   return (
     <CrudDetailsPage
@@ -75,6 +195,10 @@ export default function BomDetailPage() {
       api={bomApi}
       detailsConfig={BOM_DETAIL_CONFIG}
       recordId={id}
+      customHandlers={customHandlers}
+      onDeleteSuccess={() =>
+        router.push(company ? `${BASE}?company=${company}` : BASE)
+      }
       title={(doc) => (
         <div className="d-flex align-items-center gap-2">
           <span className="font-monospace">{doc?.code || ''}</span>
@@ -93,187 +217,51 @@ export default function BomDetailPage() {
       }
       status={(doc) => doc?.status}
       status_display={(doc) => labelOf(BOM_STATUSES, doc?.status)}
-      EditModal={BomModal}
-      headerExtra={({ record: doc, can, openEdit }) => {
-        if (!doc) return null;
-        const latest = doc.versions?.[0]?.id === doc.id;
-        const buttons = [
-          doc.status === 'DRAFT' && can?.delete && 'delete',
-          doc.status === 'APPROVED' && can?.update && 'archive',
-          doc.status === 'APPROVED' && latest && can?.create && 'version',
-          doc.is_editable && can?.submit && 'submit',
-        ].filter(Boolean);
-
-        return (
-          <div className="d-flex flex-wrap align-items-center gap-2">
-            {doc.is_editable && can?.update && (
-              <AppButton
-                variant="soft-warning"
-                size="sm"
-                icon="solar:pen-2-broken"
-                onClick={openEdit}
-              >
-                <span>Edit</span>
-              </AppButton>
-            )}
-            {buttons.map((key) => (
-              <AppButton
-                key={key}
-                variant={`soft-${BOM_STEPS[key].variant}`}
-                size="sm"
-                icon={BOM_STEPS[key].icon}
-                onClick={() => setStep(key)}
-              >
-                <span>{BOM_STEPS[key].label}</span>
-              </AppButton>
-            ))}
-          </div>
-        );
-      }}
+      EditModal={BomFormModal}
       afterSections={({ record: doc, can, reload }) => {
         if (!doc) return null;
         const targetCompany = company || doc.company || '';
         const components = doc.components || [];
         const outputs = doc.outputs || [];
 
-        const tabs = [
-          {
-            key: 'structure',
-            label: 'Structure',
-            icon: 'solar:layers-minimalistic-broken',
-            badge: components.length,
-            component: () => (
-              <Row className="gy-3">
+        function StructureTab() {
+          return (
+            <Row className="gy-3">
+              <Col xs={12}>
+                <CrudDocumentLinesSection
+                  mode="modal"
+                  title="Components"
+                  titleIcon="solar:box-broken"
+                  lines={components}
+                  columns={COMPONENT_COLUMNS}
+                  readOnly={true}
+                  showSerial={false}
+                  emptyText="No components configured."
+                  className="mb-0"
+                />
+              </Col>
+              {outputs.length > 0 && (
                 <Col xs={12}>
-                  <Card className="border-0 shadow-sm mb-0">
-                    <CardBody className="p-3">
-                      <h6 className="fw-bold mb-2">
-                        Components ({components.length})
-                      </h6>
-                      <div className="table-responsive">
-                        <Table
-                          bordered
-                          hover
-                          size="sm"
-                          className="align-middle fs-13 mb-0"
-                        >
-                          <thead className="table-light">
-                            <tr>
-                              <th>Item</th>
-                              <th className="text-end">Quantity</th>
-                              <th className="text-end">Scrap %</th>
-                              <th className="text-end">Gross</th>
-                              <th>Issue</th>
-                              <th>At Operation</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {components.map((c) => (
-                              <tr key={c.id}>
-                                <td>
-                                  <span className="fw-semibold">
-                                    {c.item_name}
-                                  </span>{' '}
-                                  <span className="text-muted fs-11">
-                                    {c.item_sku}
-                                  </span>
-                                  {c.is_producible && (
-                                    <Badge
-                                      bg="soft-primary"
-                                      className="text-primary ms-1"
-                                    >
-                                      Producible
-                                    </Badge>
-                                  )}
-                                </td>
-                                <td className="text-end font-monospace">
-                                  {Number(c.quantity)} {c.uom_symbol}
-                                </td>
-                                <td className="text-end font-monospace">
-                                  {Number(c.scrap_percent)}
-                                </td>
-                                <td className="text-end font-monospace">
-                                  {grossQuantity(
-                                    c.quantity,
-                                    c.scrap_percent
-                                  ).toFixed(3)}{' '}
-                                  {c.uom_symbol}
-                                </td>
-                                <td>{labelOf(ISSUE_METHODS, c.issue_method)}</td>
-                                <td>{c.operation_sequence ?? 'Start'}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </Table>
-                      </div>
-                    </CardBody>
-                  </Card>
+                  <CrudDocumentLinesSection
+                    mode="modal"
+                    title="Co-products & By-products"
+                    titleIcon="solar:share-circle-broken"
+                    lines={outputs}
+                    columns={OUTPUT_COLUMNS}
+                    readOnly={true}
+                    showSerial={false}
+                    emptyText="No co-products or by-products."
+                    className="mb-0"
+                  />
                 </Col>
-                {outputs.length > 0 && (
-                  <Col xs={12}>
-                    <Card className="border-0 shadow-sm mb-0">
-                      <CardBody className="p-3">
-                        <h6 className="fw-bold mb-2">
-                          Co-products & By-products ({outputs.length})
-                        </h6>
-                        <Table
-                          bordered
-                          hover
-                          size="sm"
-                          className="align-middle fs-13 mb-0"
-                        >
-                          <thead className="table-light">
-                            <tr>
-                              <th>Item</th>
-                              <th>Type</th>
-                              <th className="text-end">Quantity</th>
-                              <th className="text-end">Cost Share %</th>
-                              <th className="text-end">Recovery / unit</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {outputs.map((o) => (
-                              <tr key={o.id}>
-                                <td>
-                                  <span className="fw-semibold">
-                                    {o.item_name}
-                                  </span>{' '}
-                                  <span className="text-muted fs-11">
-                                    {o.item_sku}
-                                  </span>
-                                </td>
-                                <td>{labelOf(OUTPUT_TYPES, o.output_type)}</td>
-                                <td className="text-end font-monospace">
-                                  {Number(o.quantity)} {o.uom_symbol}
-                                </td>
-                                <td className="text-end font-monospace">
-                                  {o.output_type === 'CO_PRODUCT'
-                                    ? Number(o.cost_share_percent)
-                                    : '—'}
-                                </td>
-                                <td className="text-end font-monospace">
-                                  {o.output_type === 'BY_PRODUCT'
-                                    ? money(o.recovery_unit_value)
-                                    : '—'}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </Table>
-                      </CardBody>
-                    </Card>
-                  </Col>
-                )}
-              </Row>
-            ),
-          },
-          {
-            key: 'cost',
-            label: 'Explosion & Cost',
-            icon: 'solar:calculator-broken',
-            component: () => <BomCostPanel bom={doc} />,
-          },
-        ];
+              )}
+            </Row>
+          );
+        }
+
+        function CostTab() {
+          return <BomCostPanel bom={doc} />;
+        }
 
         return (
           <>
@@ -292,7 +280,9 @@ export default function BomDetailPage() {
                             onClick={() =>
                               v.id !== doc.id &&
                               router.push(
-                                `${BASE}/${v.id}?company=${targetCompany}`
+                                targetCompany
+                                  ? `${BASE}/${v.id}?company=${targetCompany}`
+                                  : `${BASE}/${v.id}`
                               )
                             }
                           >
@@ -314,25 +304,27 @@ export default function BomDetailPage() {
             </Row>
 
             <CrudTabs
-              tabs={tabs}
+              tabs={[
+                {
+                  key: 'structure',
+                  label: 'Structure',
+                  icon: 'solar:layers-minimalistic-broken',
+                  badge: components.length,
+                  component: StructureTab,
+                },
+                {
+                  key: 'cost',
+                  label: 'Explosion & Cost',
+                  icon: 'solar:calculator-broken',
+                  component: CostTab,
+                },
+              ]}
               tabKey="tab"
               defaultTab="structure"
               can={can}
               record={doc}
               reload={reload}
               cardWrapper={false}
-            />
-
-            <ActionConfirmModal
-              show={Boolean(step)}
-              onHide={() => setStep(null)}
-              onConfirm={() => runStep(doc, reload)}
-              actionName={step ? BOM_STEPS[step].label : ''}
-              variant={step ? BOM_STEPS[step].variant : 'primary'}
-              icon={step ? BOM_STEPS[step].icon : undefined}
-              message={step ? BOM_STEPS[step].message : ''}
-              itemName={`${doc.code} v${doc.version}`}
-              submitting={busy}
             />
           </>
         );

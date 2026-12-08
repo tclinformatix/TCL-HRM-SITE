@@ -2,17 +2,24 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Card, CardBody, Col, Form, Row, Table } from 'react-bootstrap';
-import { AppButton, KpiTile, showToast } from '@/core';
-import TreeTableView from '@/components/table/TreeTableView';
-import { bomApi } from './productionApi';
+import {
+  AppButton,
+  CrudTreeTable,
+  KpiTile,
+  UniversalDatePicker,
+  formatAmount,
+  readEventValue,
+  showToast,
+  todayDhaka,
+} from '@/core';
+import { bomApi } from '@/components/production/productionApi';
 import {
   COST_SOURCES,
   OUTPUT_TYPES,
   expandableIds,
   labelOf,
-  money,
   visibleTreeRows,
-} from './productionHelpers';
+} from '@/components/production/productionHelpers';
 
 const qty = (value) =>
   Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 3 });
@@ -20,7 +27,7 @@ const qty = (value) =>
 /** Explosion + cost roll-up preview for a BOM at a quantity and a date (nothing is posted). */
 const BomCostPanel = ({ bom }) => {
   const [quantity, setQuantity] = useState(String(Number(bom.output_quantity)));
-  const [onDate, setOnDate] = useState(new Date().toISOString().slice(0, 10));
+  const [onDate, setOnDate] = useState(todayDhaka());
   const [data, setData] = useState(null);
   const [expanded, setExpanded] = useState(new Set());
   const [loading, setLoading] = useState(false);
@@ -38,7 +45,6 @@ const BomCostPanel = ({ bom }) => {
       setError('');
       setExpanded(expandableIds(res?.data?.rows));
     } catch (err) {
-      // Kept on the panel: a structural error (e.g. a cycle) is why the preview is empty.
       setData(null);
       setError(err?.message || 'Failed to cost the BOM');
     } finally {
@@ -50,14 +56,21 @@ const BomCostPanel = ({ bom }) => {
     load();
   }, [bom.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const rows = useMemo(() => visibleTreeRows(data?.rows, expanded), [data, expanded]);
-  const toggle = (row) =>
-    setExpanded((ids) => {
-      const next = new Set(ids);
-      if (next.has(row.id)) next.delete(row.id);
-      else next.add(row.id);
-      return next;
-    });
+  const rows = useMemo(
+    () => visibleTreeRows(data?.rows, expanded),
+    [data, expanded]
+  );
+
+  const toggle = useCallback(
+    (row) =>
+      setExpanded((ids) => {
+        const next = new Set(ids);
+        if (next.has(row.id)) next.delete(row.id);
+        else next.add(row.id);
+        return next;
+      }),
+    []
+  );
 
   const columns = useMemo(
     () => [
@@ -80,6 +93,7 @@ const BomCostPanel = ({ bom }) => {
       {
         key: 'quantity',
         label: 'Gross Qty',
+        align: 'end',
         width: 130,
         render: (v, r) => (
           <span className="font-monospace">
@@ -90,12 +104,14 @@ const BomCostPanel = ({ bom }) => {
       {
         key: 'scrap_percent',
         label: 'Scrap',
+        align: 'end',
         width: 80,
         render: (v) => (Number(v) ? `${Number(v)}%` : '—'),
       },
       {
         key: 'base_quantity',
         label: 'Base Qty',
+        align: 'end',
         width: 130,
         render: (v, r) => (
           <span className="font-monospace">
@@ -106,15 +122,17 @@ const BomCostPanel = ({ bom }) => {
       {
         key: 'unit_cost',
         label: 'Unit Cost',
+        align: 'end',
         width: 120,
-        render: (v) => <span className="font-monospace">{money(v)}</span>,
+        render: (v) => <span className="font-monospace">{formatAmount(v)}</span>,
       },
       {
         key: 'cost',
         label: 'Cost',
+        align: 'end',
         width: 130,
         render: (v) => (
-          <span className="font-monospace fw-semibold">{money(v)}</span>
+          <span className="font-monospace fw-semibold">{formatAmount(v)}</span>
         ),
       },
       {
@@ -140,6 +158,7 @@ const BomCostPanel = ({ bom }) => {
   );
 
   const t = data?.totals;
+
   return (
     <div className="d-flex flex-column gap-3">
       <Card className="border-0 shadow-sm">
@@ -162,32 +181,17 @@ const BomCostPanel = ({ bom }) => {
               <Form.Label className="fs-12 fw-semibold mb-1">
                 Costs and Rates as of
               </Form.Label>
-              <Form.Control
-                size="sm"
+              <UniversalDatePicker
                 type="date"
                 value={onDate}
-                onChange={(e) => setOnDate(e.target.value)}
+                onChange={(e) => setOnDate(readEventValue(e))}
               />
             </Col>
-            <Col xs={12} md={6} className="d-flex gap-2 justify-content-md-end">
-              <AppButton
-                size="sm"
-                variant="soft-secondary"
-                icon="solar:minimize-square-broken"
-                onClick={() => setExpanded(new Set())}
-                disabled={!data}
-              >
-                Collapse All
-              </AppButton>
-              <AppButton
-                size="sm"
-                variant="soft-secondary"
-                icon="solar:maximize-square-broken"
-                onClick={() => setExpanded(expandableIds(data?.rows))}
-                disabled={!data}
-              >
-                Expand All
-              </AppButton>
+            <Col
+              xs={12}
+              md={6}
+              className="d-flex gap-2 justify-content-md-end"
+            >
               <AppButton
                 size="sm"
                 variant="primary"
@@ -200,8 +204,8 @@ const BomCostPanel = ({ bom }) => {
             </Col>
           </Row>
           <div className="text-muted fs-12 mt-2">
-            A preview at today&apos;s stock costs and work-center rates. Production
-            orders cost at what is actually issued and logged.
+            A preview at today&apos;s stock costs and work-center rates.
+            Production orders cost at what is actually issued and logged.
           </div>
         </CardBody>
       </Card>
@@ -214,7 +218,7 @@ const BomCostPanel = ({ bom }) => {
             <Col sm={6} xl={3}>
               <KpiTile
                 label="Material"
-                value={money(t.material)}
+                value={formatAmount(t.material)}
                 icon="solar:box-broken"
                 variant="primary"
               />
@@ -222,21 +226,21 @@ const BomCostPanel = ({ bom }) => {
             <Col sm={6} xl={3}>
               <KpiTile
                 label="Conversion"
-                value={money(t.conversion)}
+                value={formatAmount(t.conversion)}
                 icon="solar:settings-minimalistic-broken"
                 variant="info"
-                sub={`Labour ${money(t.labour)} · Machine ${money(t.machine)} · Overhead ${money(t.overhead)}`}
+                sub={`Labour ${formatAmount(t.labour)} · Machine ${formatAmount(t.machine)} · Overhead ${formatAmount(t.overhead)}`}
               />
             </Col>
             <Col sm={6} xl={3}>
               <KpiTile
                 label="Batch Cost"
-                value={money(t.batch_cost)}
+                value={formatAmount(t.batch_cost)}
                 icon="solar:wallet-money-broken"
                 variant="warning"
                 sub={
                   Number(t.by_product_recovery)
-                    ? `After ${money(t.by_product_recovery)} by-product recovery`
+                    ? `After ${formatAmount(t.by_product_recovery)} by-product recovery`
                     : undefined
                 }
               />
@@ -244,13 +248,14 @@ const BomCostPanel = ({ bom }) => {
             <Col sm={6} xl={3}>
               <KpiTile
                 label={`Unit Cost / ${data.base_uom_symbol}`}
-                value={money(t.unit_cost)}
+                value={formatAmount(t.unit_cost)}
                 icon="solar:tag-price-broken"
                 variant="success"
-                sub={`Main product carries ${Number(t.main_cost_share_percent)}% = ${money(t.main_cost)}`}
+                sub={`Main product carries ${Number(t.main_cost_share_percent)}% = ${formatAmount(t.main_cost)}`}
               />
             </Col>
           </Row>
+
           {data.warnings?.length > 0 && (
             <div className="alert alert-warning fs-13 mb-0">
               <ul className="mb-0 ps-3">
@@ -260,20 +265,22 @@ const BomCostPanel = ({ bom }) => {
               </ul>
             </div>
           )}
-          <Card className="border-0 shadow-sm">
-            <CardBody className="p-3">
-              <h6 className="fw-bold mb-2">
-                Materials — {qty(data.quantity)} {data.uom_symbol}
-              </h6>
-              <TreeTableView
-                data={rows}
-                columns={columns}
-                expandedIds={expanded}
-                onToggleExpand={toggle}
-                treeKey="name"
-              />
-            </CardBody>
-          </Card>
+
+          <CrudTreeTable
+            title={`Materials — ${qty(data.quantity)} ${data.uom_symbol}`}
+            titleIcon="solar:layers-minimalistic-broken"
+            data={rows}
+            columns={columns}
+            expandedIds={expanded}
+            onToggleExpand={toggle}
+            onExpandAll={() => setExpanded(expandableIds(data?.rows))}
+            onCollapseAll={() => setExpanded(new Set())}
+            treeKey="name"
+            isNavigation={false}
+            hideSubHeader={true}
+            emptyText="No exploded material lines."
+          />
+
           <Row className="g-3">
             <Col lg={7}>
               <Card className="border-0 shadow-sm h-100">
@@ -306,13 +313,21 @@ const BomCostPanel = ({ bom }) => {
                             </td>
                             <td>{o.work_center}</td>
                             <td className="text-end font-monospace">
-                              {o.rate_basis === 'PER_UNIT' ? 'per unit' : qty(o.hours)}
+                              {o.rate_basis === 'PER_UNIT'
+                                ? 'per unit'
+                                : qty(o.hours)}
                             </td>
-                            <td className="text-end font-monospace">{money(o.labour)}</td>
-                            <td className="text-end font-monospace">{money(o.machine)}</td>
-                            <td className="text-end font-monospace">{money(o.overhead)}</td>
+                            <td className="text-end font-monospace">
+                              {formatAmount(o.labour)}
+                            </td>
+                            <td className="text-end font-monospace">
+                              {formatAmount(o.machine)}
+                            </td>
+                            <td className="text-end font-monospace">
+                              {formatAmount(o.overhead)}
+                            </td>
                             <td className="text-end font-monospace fw-semibold">
-                              {money(o.total)}
+                              {formatAmount(o.total)}
                             </td>
                           </tr>
                         ))}
@@ -343,8 +358,12 @@ const BomCostPanel = ({ bom }) => {
                         <td className="text-end font-monospace">
                           {qty(data.base_quantity)} {data.base_uom_symbol}
                         </td>
-                        <td className="text-end font-monospace">{money(t.main_cost)}</td>
-                        <td className="text-end font-monospace">{money(t.unit_cost)}</td>
+                        <td className="text-end font-monospace">
+                          {formatAmount(t.main_cost)}
+                        </td>
+                        <td className="text-end font-monospace">
+                          {formatAmount(t.unit_cost)}
+                        </td>
                       </tr>
                       {data.outputs.map((o) => (
                         <tr key={o.item}>
@@ -360,10 +379,12 @@ const BomCostPanel = ({ bom }) => {
                           </td>
                           <td className="text-end font-monospace">
                             {o.output_type === 'BY_PRODUCT'
-                              ? `−${money(o.cost)}`
-                              : money(o.cost)}
+                              ? `−${formatAmount(o.cost)}`
+                              : formatAmount(o.cost)}
                           </td>
-                          <td className="text-end font-monospace">{money(o.unit_cost)}</td>
+                          <td className="text-end font-monospace">
+                            {formatAmount(o.unit_cost)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

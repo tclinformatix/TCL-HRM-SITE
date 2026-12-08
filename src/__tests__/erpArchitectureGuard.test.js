@@ -202,6 +202,12 @@ export const VERIFIED_MODULES = [
     arch: 'D',
     sharedDetailPath: 'sales-management/_shared',
   },
+
+  // Phase 5.8 — Arch D (Wave 8): Production Manufacturing Documents
+  { path: 'production-management/bom', arch: 'D' },
+  { path: 'production-management/production-orders', arch: 'D' },
+  { path: 'production-management/production-execution/receipts/[id]', arch: 'D' },
+  { path: 'production-management/overhead-true-up', arch: 'D' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -738,6 +744,27 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         'src/components/sales/NoteModals.jsx',
       ];
       for (const rel of retiredSalesFiles) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
+      }
+    });
+
+    it('retires legacy Phase 5.8 Production manufacturing modals & panels and keeps receipt detail config compliant', () => {
+      const receiptConfigRel = 'src/app/(admin)/production-management/production-execution/config/detail.config.js';
+      const receiptConfigSrc = fs.readFileSync(path.join(ROOT, receiptConfigRel), 'utf8');
+      expect(findArchitectureViolations(receiptConfigRel, receiptConfigSrc, { arch: 'D' })).toEqual([]);
+
+      const retiredProductionFiles = [
+        'src/components/production/BomModal.jsx',
+        'src/components/production/BomCostPanel.jsx',
+        'src/components/production/OrderModal.jsx',
+        'src/components/production/IssueModal.jsx',
+        'src/components/production/LogModal.jsx',
+        'src/components/production/ReceiptModal.jsx',
+        'src/components/production/OrderCostPanel.jsx',
+        'src/components/production/TrueUpModal.jsx',
+        'src/components/production/TrueUpLinesTable.jsx',
+      ];
+      for (const rel of retiredProductionFiles) {
         expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
       }
     });
