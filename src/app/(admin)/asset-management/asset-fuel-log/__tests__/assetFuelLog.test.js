@@ -98,4 +98,28 @@ describe('Asset Fuel Log Module (PR 2A)', () => {
       notes: 'Refuel',
     });
   });
+
+  it('exports declarative ASSET_FUEL_LOG_FORM_CONFIG with Dhaka default date and edit/locked support', async () => {
+    const {
+      ASSET_FUEL_LOG_FORM_CONFIG,
+      buildAssetFuelLogFormConfig,
+    } = await import('../config/form.config');
+
+    expect(ASSET_FUEL_LOG_FORM_CONFIG.fetchDetail).toBe(true);
+    expect(ASSET_FUEL_LOG_FORM_CONFIG.defaultValues.fuel_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const supplierField = ASSET_FUEL_LOG_FORM_CONFIG.fields.find((f) => f.name === 'supplier');
+    expect(supplierField?.required({}, { isEdit: false })).toBe(true);
+    expect(supplierField?.required({}, { isEdit: true })).toBe(false);
+
+    const lockedCfg = buildAssetFuelLogFormConfig({
+      lockedAssetId: '22',
+      lockedAssetLabel: 'Crane (CRN-22)',
+      defaultCompanyId: 'co-5',
+    });
+    expect(lockedCfg.defaultValues.asset).toBe('22');
+    expect(lockedCfg.defaultValues.company).toBe('co-5');
+    expect(lockedCfg.fields.find((f) => f.name === 'asset')?.when({}, { isEdit: false })).toBe(
+      false
+    );
+  });
 });

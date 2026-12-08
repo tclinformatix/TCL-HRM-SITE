@@ -166,5 +166,33 @@ describe('Asset Directory Module (PR 2A)', () => {
       expect(getDropdownConfig('erp_asset_list_sub_category')?.apiKey).toBe('asset_sub_categories');
       expect(ASSET_DETAIL_CONFIG.guideId).toBe('asset/detail');
     });
+
+    it('exports declarative asset log tab configs and supports company field default/normalization', async () => {
+      const {
+        ASSET_WORK_LOGS_TAB,
+        ASSET_METER_READINGS_TAB,
+        ASSET_FUEL_LOGS_TAB,
+        ASSET_MAINTENANCE_PLANS_TAB,
+      } = await import('../config/module.config');
+      const { getDefaultAssetValues } = await import('../config/form.config');
+
+      expect(ASSET_WORK_LOGS_TAB.parentKey).toBe('asset_id');
+      expect(ASSET_METER_READINGS_TAB.requiresParentEdit).toBe(false);
+      expect(ASSET_FUEL_LOGS_TAB.companyParamKey).toBe('company_id');
+      expect(ASSET_MAINTENANCE_PLANS_TAB.defaultPageSize).toBe(10);
+
+      const defaults = getDefaultAssetValues(null, { defaultCompanyId: 'co-77' });
+      expect(defaults.company).toBe('co-77');
+
+      const fromFormCompany = normalizeAssetPayload({
+        company: 'co-88',
+        name: 'Loader',
+        category: '1',
+        sub_category: '2',
+        current_location: 'loc-1',
+        custodian: 'EMP-2',
+      });
+      expect(fromFormCompany.company).toBe('co-88');
+    });
   });
 });

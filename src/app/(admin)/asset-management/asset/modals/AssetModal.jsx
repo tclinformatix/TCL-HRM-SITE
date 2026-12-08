@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Alert, Col, Form, Row, Spinner } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
   RHFNumberInput,
@@ -43,43 +45,36 @@ export default function AssetModal({
   guideId,
 }) {
   const isEdit = Boolean(record?.id);
-  const resolvedCompanyId = String(companyId || record?.company || '');
+  const hasLockedHierarchy = Boolean(lockedCategoryId || lockedSubCategoryId);
 
-  const [requirementMap, setRequirementMap] = useState({});
-  const [schemaLoading, setSchemaLoading] = useState(false);
-  const subCatCacheRef = useRef({});
-
-  const activeSchema = useMemo(
+  const formDefaults = useMemo(
     () =>
-      isEdit ? buildAssetEditSchema(requirementMap) : buildAssetCreateSchema(requirementMap),
-    [isEdit, requirementMap]
-  );
-
-  const form = useForm({
-    resolver: zodResolver(activeSchema),
-    defaultValues: getDefaultAssetValues(record, {
-      initialCategoryId: lockedCategoryId,
-      initialSubCategoryId: lockedSubCategoryId,
-    }),
-  });
-
-  useEffect(() => {
-    if (!show) return;
-    form.reset(
       getDefaultAssetValues(record, {
         initialCategoryId: lockedCategoryId,
         initialSubCategoryId: lockedSubCategoryId,
-      })
-    );
-    if (isEdit) {
-      setRequirementMap(resolveRequirementMap({ schemaObject: record?.field_requirements }));
-    } else {
-      setRequirementMap({});
-    }
-  }, [show, record, isEdit, lockedCategoryId, lockedSubCategoryId, form]);
+        defaultCompanyId: companyId,
+      }),
+    [record, lockedCategoryId, lockedSubCategoryId, companyId]
+  );
 
+  const dynamicSchemaRef = useRef(buildAssetCreateSchema({}));
+
+  const form = useForm({
+    resolver: (values, ctx, opts) => zodResolver(dynamicSchemaRef.current)(values, ctx, opts),
+    defaultValues: formDefaults,
+  });
+
+  useEffect(() => {
+    if (show) {
+      form.reset(formDefaults);
+    }
+  }, [show, formDefaults, form]);
+
+  const watchedCompany = useWatch({ control: form.control, name: 'company' });
   const selectedCategory = useWatch({ control: form.control, name: 'category' });
   const selectedSubCategory = useWatch({ control: form.control, name: 'sub_category' });
+
+  const resolvedCompanyId = String(watchedCompany || companyId || record?.company || '');
 
   // Reset sub_category whenever user changes category in create mode
   const prevCategoryRef = useRef(selectedCategory);
@@ -95,73 +90,59 @@ export default function AssetModal({
     prevCategoryRef.current = selectedCategory;
   }, [selectedCategory, isEdit, show, lockedSubCategoryId, form]);
 
-  // Load dynamic field requirements via MetadataBuilder when category/sub_category changes in create mode
-  useEffect(() => {
-    if (!show || isEdit || !resolvedCompanyId || !selectedCategory) {
-      if (!isEdit) setRequirementMap({});
-      return;
-    }
+  // Load dynamic field requirements via TanStack Query when category/sub_category changes in create mode
+  const { data: dynamicSchemaMap, isFetching: schemaLoading } = useQuery({
+    queryKey: [
+      'erp-asset-dynamic-schema',
+      resolvedCompanyId,
+      selectedCategory,
+      selectedSubCategory,
+    ],
+    enabled: Boolean(show && !isEdit && resolvedCompanyId && selectedCategory),
+    staleTime: 60 * 1000,
+    queryFn: async () => {
+      const res = await assetApi.getSubCategoriesWithRequirements(
+        resolvedCompanyId,
+        selectedCategory
+      );
+      const raw = res?.asset_sub_categories;
+      const subCats = Array.isArray(raw?.results)
+        ? raw.results
+        : Array.isArray(raw)
+          ? raw
+          : [];
 
-    let cancelled = false;
-
-    const loadSchema = async () => {
-      setSchemaLoading(true);
-      try {
-        const cacheKey = `${resolvedCompanyId}:${selectedCategory}`;
-        let subCats = subCatCacheRef.current[cacheKey];
-        if (!subCats) {
-          const res = await assetApi.getSubCategoriesWithRequirements(
-            resolvedCompanyId,
-            selectedCategory
-          );
-          const raw = res?.asset_sub_categories;
-          subCats = Array.isArray(raw?.results)
-            ? raw.results
-            : Array.isArray(raw)
-              ? raw
-              : [];
-          subCatCacheRef.current[cacheKey] = subCats;
+      if (selectedSubCategory) {
+        const matched = subCats.find((sc) => String(sc?.id) === String(selectedSubCategory));
+        if (matched) {
+          return resolveRequirementMap({
+            inherited: matched.inherited_field_requirements || [],
+            specific: matched.asset_sub_category_field_requirements || [],
+          });
         }
-
-        if (cancelled) return;
-
-        if (selectedSubCategory) {
-          const matched = subCats.find(
-            (sc) => String(sc?.id) === String(selectedSubCategory)
-          );
-          if (matched) {
-            setRequirementMap(
-              resolveRequirementMap({
-                inherited: matched.inherited_field_requirements || [],
-                specific: matched.asset_sub_category_field_requirements || [],
-              })
-            );
-            return;
-          }
-        }
-
-        const catDetail = await assetCategoryApi.getById(selectedCategory).catch(() => null);
-        if (!cancelled) {
-          setRequirementMap(
-            resolveRequirementMap({
-              specific: Array.isArray(catDetail?.asset_field_requirements)
-                ? catDetail.asset_field_requirements
-                : [],
-            })
-          );
-        }
-      } catch {
-        if (!cancelled) setRequirementMap({});
-      } finally {
-        if (!cancelled) setSchemaLoading(false);
       }
-    };
 
-    loadSchema();
-    return () => {
-      cancelled = true;
-    };
-  }, [show, isEdit, resolvedCompanyId, selectedCategory, selectedSubCategory]);
+      const catDetail = await assetCategoryApi.getById(selectedCategory).catch(() => null);
+      return resolveRequirementMap({
+        specific: Array.isArray(catDetail?.asset_field_requirements)
+          ? catDetail.asset_field_requirements
+          : [],
+      });
+    },
+  });
+
+  const requirementMap = useMemo(() => {
+    if (isEdit) {
+      return resolveRequirementMap({ schemaObject: record?.field_requirements });
+    }
+    if (!resolvedCompanyId || !selectedCategory) return {};
+    return dynamicSchemaMap || {};
+  }, [isEdit, record?.field_requirements, resolvedCompanyId, selectedCategory, dynamicSchemaMap]);
+
+  dynamicSchemaRef.current = useMemo(
+    () => (isEdit ? buildAssetEditSchema(requirementMap) : buildAssetCreateSchema(requirementMap)),
+    [isEdit, requirementMap]
+  );
 
   const visibleDynamicFields = useMemo(
     () =>
@@ -217,6 +198,24 @@ export default function AssetModal({
       )}
 
       <Row className="g-3">
+        {!(hasLockedHierarchy && companyId) && (
+          <RHFCompanyField
+            name="company"
+            isEdit={isEdit}
+            record={record}
+            utilsApi={assetApi.getUtils}
+            resetFieldsOnChange={[
+              ...(lockedCategoryId ? [] : ['category']),
+              ...(lockedSubCategoryId ? [] : ['sub_category']),
+              'current_location',
+              'project',
+              'custodian',
+            ]}
+            required
+            col={12}
+          />
+        )}
+
         <Col md={isEdit ? 12 : 4}>
           <RHFTextInput
             control={form.control}
@@ -288,6 +287,11 @@ export default function AssetModal({
             required
             companyId={resolvedCompanyId}
             utilsApi={assetApi.getUtils}
+            initialOption={
+              record?.current_location && record?.current_location_name
+                ? { value: String(record.current_location), label: record.current_location_name }
+                : undefined
+            }
             disabled={submitting}
           />
         </Col>
@@ -301,6 +305,11 @@ export default function AssetModal({
             required={isFieldRequired('project')}
             companyId={resolvedCompanyId}
             utilsApi={assetApi.getUtils}
+            initialOption={
+              record?.project && record?.project_name
+                ? { value: String(record.project), label: record.project_name }
+                : undefined
+            }
             isClearable
             disabled={submitting}
           />
@@ -315,6 +324,11 @@ export default function AssetModal({
             required
             companyId={resolvedCompanyId}
             utilsApi={assetApi.getUtils}
+            initialOption={
+              record?.custodian && record?.custodian_name
+                ? { value: String(record.custodian), label: record.custodian_name }
+                : undefined
+            }
             disabled={submitting}
           />
         </Col>

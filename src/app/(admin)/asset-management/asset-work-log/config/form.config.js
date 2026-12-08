@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { ceilTo3Decimals } from '@/utils/numberFormatter';
+import { ceilTo3Decimals, todayDhaka } from '@/core';
+
+const optionalStringId = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v === null || v === undefined ? '' : String(v).trim()));
 
 const numericField = (label) =>
   z
@@ -40,6 +45,7 @@ export const calculateLiveRunHours = (startTime, endTime) => {
 };
 
 const commonFields = {
+  company: optionalStringId,
   work_date: z.string().trim().min(1, 'Work Date is required.'),
   start_time: z.string().trim().min(1, 'Start Time is required.'),
   end_time: z.string().trim().min(1, 'End Time is required.'),
@@ -83,7 +89,14 @@ export const assetWorkLogEditSchema = z
 
 export const assetWorkLogSchema = assetWorkLogCreateSchema;
 
-export const getDefaultAssetWorkLogValues = (record = null, lockedAssetId = '') => ({
+export const getDefaultAssetWorkLogValues = (
+  record = null,
+  lockedAssetId = '',
+  defaultCompanyId = ''
+) => ({
+  company: String(
+    record?.company_id || record?.company?.id || record?.company || defaultCompanyId || ''
+  ),
   asset: String(record?.asset ?? lockedAssetId ?? ''),
   asset_meter_reading:
     record?.asset_meter_reading !== undefined && record?.asset_meter_reading !== null
@@ -93,7 +106,7 @@ export const getDefaultAssetWorkLogValues = (record = null, lockedAssetId = '') 
     record?.asset_fuel_reading !== undefined && record?.asset_fuel_reading !== null
       ? String(record.asset_fuel_reading)
       : '',
-  work_date: record?.work_date ? String(record.work_date).slice(0, 10) : '',
+  work_date: record?.work_date ? String(record.work_date).slice(0, 10) : todayDhaka(),
   start_time: record?.start_time ?? '',
   end_time: record?.end_time ?? '',
   start_meter:

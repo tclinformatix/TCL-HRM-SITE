@@ -272,6 +272,7 @@ export default function DetailsHeader({
               <AppButton
                 key={act.key}
                 variant={act.variant || 'primary'}
+                size={act.size || 'sm'}
                 onClick={() => handleActionClick(act)}
                 disabled={isBusy || Boolean(act.disabled)}
                 title={act.tooltip || act.disabledReason || undefined}

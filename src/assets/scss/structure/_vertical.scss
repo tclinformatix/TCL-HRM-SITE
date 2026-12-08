@@ -271,7 +271,12 @@
   padding: 0 20px $footer-height 20px;
 
   @media (max-width: 575.98px) {
-    padding: 0 12px calc($footer-height + 25px) 12px;
+    padding: 0 6px calc($footer-height + 25px) 6px;
+
+    > .container-fluid {
+      padding-left: 6px;
+      padding-right: 6px;
+    }
   }
   margin-left: $main-nav-width;
 }

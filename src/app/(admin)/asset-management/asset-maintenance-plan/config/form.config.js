@@ -1,9 +1,16 @@
 import { z } from 'zod';
-import { ceilTo3Decimals } from '@/utils/numberFormatter';
+import { ceilTo3Decimals, todayDhaka } from '@/core';
+import { assetMaintenancePlanApi } from '../utils/assetMaintenancePlanApi';
 
 const hasVal = (v) => v !== '' && v !== null && v !== undefined;
 
+const optionalStringId = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v === null || v === undefined ? '' : String(v).trim()));
+
 const baseSchemaShape = {
+  company: optionalStringId,
   name: z
     .string()
     .trim()
@@ -81,8 +88,26 @@ export const assetMaintenancePlanEditSchema = addMaintenanceRefinements(
 
 export const assetMaintenancePlanSchema = assetMaintenancePlanCreateSchema;
 
-export const getDefaultAssetMaintenancePlanValues = (record = null, lockedAssetId = '') => ({
+const formatAssetDisplayLabel = (record, lockedAssetId = '', lockedAssetLabel = '') => {
+  if (record?.asset_name) {
+    return record?.asset_code ? `${record.asset_name} (${record.asset_code})` : record.asset_name;
+  }
+  if (record?.asset_code) return record.asset_code;
+  if (record?.asset) return `Asset #${record.asset}`;
+  return lockedAssetLabel || (lockedAssetId ? `Asset #${lockedAssetId}` : '');
+};
+
+export const getDefaultAssetMaintenancePlanValues = (
+  record = null,
+  lockedAssetId = '',
+  defaultCompanyId = '',
+  lockedAssetLabel = ''
+) => ({
+  company: String(
+    record?.company_id || record?.company?.id || record?.company || defaultCompanyId || ''
+  ),
   asset: String(record?.asset ?? lockedAssetId ?? ''),
+  asset_display: formatAssetDisplayLabel(record, lockedAssetId, lockedAssetLabel),
   name: record?.name ?? '',
   interval_days:
     record?.interval_days !== null && record?.interval_days !== undefined
@@ -121,3 +146,124 @@ export const normalizeAssetMaintenancePlanPayload = (values, { isEdit = false } 
 
   return payload;
 };
+
+export const buildAssetMaintenancePlanFormConfig = ({
+  lockedAssetId = '',
+  lockedAssetLabel = '',
+  defaultCompanyId = '',
+} = {}) => {
+  const hasLockedAsset = Boolean(lockedAssetId);
+
+  return {
+    modelName: 'Asset Maintenance Plan',
+    icon: 'solar:calendar-add-broken',
+    size: 'lg',
+    fetchDetail: true,
+    utilsApi: assetMaintenancePlanApi.getUtils,
+    schema: assetMaintenancePlanCreateSchema,
+    editSchema: assetMaintenancePlanEditSchema,
+    defaultValues: getDefaultAssetMaintenancePlanValues(
+      null,
+      lockedAssetId,
+      defaultCompanyId,
+      lockedAssetLabel
+    ),
+    initialValues: (record) =>
+      getDefaultAssetMaintenancePlanValues(
+        record,
+        lockedAssetId,
+        defaultCompanyId,
+        lockedAssetLabel
+      ),
+    transformSubmit: (values, { isEdit }) =>
+      normalizeAssetMaintenancePlanPayload(values, { isEdit }),
+    fields: [
+      ...(!(hasLockedAsset && defaultCompanyId)
+        ? [
+            {
+              name: 'company',
+              label: 'Company',
+              type: 'company',
+              col: 12,
+              editDisabled: true,
+              resetOnChange: ['asset'],
+              required: true,
+            },
+          ]
+        : []),
+      {
+        name: 'asset_display',
+        label: 'Asset',
+        type: 'text',
+        col: 12,
+        disabled: true,
+        when: (_, { isEdit }) => isEdit || hasLockedAsset,
+      },
+      {
+        name: 'asset',
+        label: 'Asset',
+        type: 'dropdown',
+        registryType: 'erp_asset_item',
+        utilsApi: assetMaintenancePlanApi.getUtils,
+        dependsOn: 'company',
+        required: true,
+        isClearable: false,
+        col: 12,
+        when: (_, { isEdit }) => !isEdit && !hasLockedAsset,
+      },
+      {
+        name: 'name',
+        label: 'Maintenance Plan Name',
+        type: 'text',
+        required: true,
+        maxLength: 150,
+        placeholder: 'e.g. Komatsu Excavator Service A',
+        col: 12,
+      },
+      {
+        name: 'interval_days',
+        label: 'Interval (Days)',
+        type: 'number',
+        min: 1,
+        step: '1',
+        placeholder: 'e.g. 30',
+        disabled: (values) => hasVal(values?.interval_hours),
+        col: 6,
+      },
+      {
+        name: 'interval_hours',
+        label: 'Interval (Hours)',
+        type: 'number',
+        min: 0.01,
+        step: '0.01',
+        placeholder: 'e.g. 250.00',
+        disabled: (values) => hasVal(values?.interval_days),
+        col: 6,
+      },
+      {
+        name: 'last_service_date',
+        label: 'Last Service Date',
+        type: 'date',
+        max: () => todayDhaka(),
+        col: 6,
+      },
+      {
+        name: 'last_service_hour_meter',
+        label: 'Last Service Hour Meter (hrs)',
+        type: 'number',
+        min: 0,
+        step: '0.001',
+        placeholder: 'e.g. 1500.000',
+        col: 6,
+      },
+      {
+        name: 'active',
+        label: 'Active Plan',
+        type: 'switch',
+        col: 12,
+      },
+    ],
+  };
+};
+
+export const ASSET_MAINTENANCE_PLAN_FORM_CONFIG = buildAssetMaintenancePlanFormConfig();

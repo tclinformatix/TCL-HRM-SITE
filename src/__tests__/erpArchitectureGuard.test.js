@@ -75,6 +75,14 @@ export const VERIFIED_MODULES = [
   { path: 'asset-management/my-asset-requests', arch: 'A' },
   { path: 'asset-management/all-asset-return-requests', arch: 'A' },
   { path: 'asset-management/my-asset-return-requests', arch: 'A' },
+
+  // Phase 2.3 — Arch A (Batch 3): Asset Core & Operational Logs
+  { path: 'asset-management/asset', arch: 'A' },
+  { path: 'asset-management/asset-assignment', arch: 'A' },
+  { path: 'asset-management/asset-meter-reading', arch: 'A' },
+  { path: 'asset-management/asset-fuel-log', arch: 'A' },
+  { path: 'asset-management/asset-work-log', arch: 'A' },
+  { path: 'asset-management/asset-maintenance-plan', arch: 'A' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -121,8 +129,16 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
     violations.push(`${relFile}: erpMoney is an arithmetic object, not a function (use formatAmount from @/core for formatting)`);
   }
 
-  if (arch && /new\s+Date\s*\(\s*\)\s*\.toISOString\s*\(\s*\)\s*\.slice\s*\(\s*0\s*,\s*10\s*\)/.test(src)) {
-    violations.push(`${relFile}: uses UTC date slice instead of todayDhaka() from @/core`);
+  if (arch && /new\s+Date\s*\(\s*\)\s*\.toISOString\s*\(\s*\)\s*\.(?:slice\s*\(\s*0\s*,\s*10\s*\)|split\s*\(\s*['"]T['"]\s*\))/.test(src)) {
+    violations.push(`${relFile}: uses UTC date slice/split instead of todayDhaka() from @/core`);
+  }
+
+  if (arch && /<Modal\b/.test(src)) {
+    violations.push(`${relFile}: uses raw react-bootstrap <Modal> instead of AppModal / CrudModal / CrudFormModal`);
+  }
+
+  if ((arch === 'A' || arch === 'B') && /<Form\.Select\b/.test(src)) {
+    violations.push(`${relFile}: uses raw <Form.Select> instead of RHFDropdown / RHFSearchableDropdown`);
   }
 
   if (arch && normalizedRel.endsWith('/page.jsx') && /<Suspense\b/.test(src)) {
@@ -172,10 +188,7 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
     }
   }
 
-  if (arch === 'A' && isDetailPage) {
-    if (!/\bCrudDetailsPage\b/.test(src)) {
-      violations.push(`${relFile}: Arch A detail page.jsx must use CrudDetailsPage`);
-    }
+  if (arch === 'A') {
     const deletedModals = [
       'CreateEngineModal',
       'EditEngineModal',
@@ -186,9 +199,22 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
       'AssetCategoryModal',
       'AssetSubCategoryModal',
       'AssetAssignModal',
+      'AssetAssignmentModal',
+      'AssetMeterReadingModal',
+      'AssetFuelLogModal',
+      'AssetMaintenancePlanModal',
+      'AssetFuelLogStats',
+      'AssetWorkLogStats',
+      'AssetMaintenancePlanStats',
     ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
     if (deletedModals.length > 0) {
-      violations.push(`${relFile}: Arch A detail page.jsx must not reference deleted legacy modals (${deletedModals.join(', ')})`);
+      violations.push(`${relFile}: Arch A module must not reference deleted legacy modals/stats (${deletedModals.join(', ')})`);
+    }
+  }
+
+  if (arch === 'A' && isDetailPage) {
+    if (!/\bCrudDetailsPage\b/.test(src)) {
+      violations.push(`${relFile}: Arch A detail page.jsx must use CrudDetailsPage`);
     }
     if (/\bBoundEditModal\b/.test(src) && /\bcompanyId\b/.test(src)) {
       violations.push(`${relFile}: Arch A detail page.jsx must not wrap BoundEditModal with companyId prop`);
@@ -343,7 +369,17 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       `;
       const detailViolations = findArchitectureViolations('mod/[pk]/page.jsx', badDetail, { arch: 'A' });
       expect(detailViolations.some((v) => v.includes('CrudDetailsPage'))).toBe(true);
-      expect(detailViolations.some((v) => v.includes('deleted legacy modals'))).toBe(true);
+      expect(detailViolations.some((v) => v.includes('deleted legacy modals/stats'))).toBe(true);
+
+      const badUiPrimitives = `
+        import { Modal, Form } from 'react-bootstrap';
+        const today = new Date().toISOString().split('T')[0];
+        export function Legacy() { return <Modal><Form.Select /></Modal>; }
+      `;
+      const uiViolations = findArchitectureViolations('mod/components/Legacy.jsx', badUiPrimitives, { arch: 'A' });
+      expect(uiViolations.some((v) => v.includes('<Modal>'))).toBe(true);
+      expect(uiViolations.some((v) => v.includes('<Form.Select>'))).toBe(true);
+      expect(uiViolations.some((v) => v.includes('todayDhaka()'))).toBe(true);
     });
   });
 

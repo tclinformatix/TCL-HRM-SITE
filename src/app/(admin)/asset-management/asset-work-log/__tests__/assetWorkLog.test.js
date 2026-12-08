@@ -119,5 +119,25 @@ describe('Asset Work Log Module (PR 2A)', () => {
       expect(payload.end_time).toBe('16:30:00');
       expect(payload.asset).toBe(5);
     });
+
+    it('defaults work_date to Dhaka today and validates end_meter >= start_meter on edit', async () => {
+      const { getDefaultAssetWorkLogValues, assetWorkLogEditSchema } = await import(
+        '../config/form.config'
+      );
+      const defaults = getDefaultAssetWorkLogValues(null, '9', 'co-3');
+      expect(defaults.company).toBe('co-3');
+      expect(defaults.asset).toBe('9');
+      expect(defaults.work_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+      const invalidEdit = assetWorkLogEditSchema.safeParse({
+        work_date: '2026-12-05',
+        start_time: '08:00',
+        end_time: '12:00',
+        start_meter: '50',
+        end_meter: '40',
+        work_description: 'Excavation',
+      });
+      expect(invalidEdit.success).toBe(false);
+    });
   });
 });

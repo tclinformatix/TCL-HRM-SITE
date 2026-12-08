@@ -1,18 +1,6 @@
 import { useMemo } from 'react';
-import { AppBadge } from '@/core';
+import { AppBadge, formatCeil3Decimals, formatDateText } from '@/core';
 import { truncateText } from '@/utils/text';
-
-const formatNum3 = (value) =>
-  new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  }).format(value);
-
-const formatDate = (value) => {
-  if (!value) return '—';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-GB');
-};
 
 export const useAssetMaintenancePlanTableConfig = () => {
   const columns = useMemo(
@@ -51,13 +39,13 @@ export const useAssetMaintenancePlanTableConfig = () => {
         key: 'next_due_date',
         label: 'Next Due Date',
         align: 'center',
-        render: formatDate,
+        render: (value) => (value ? formatDateText(value) : '—'),
       },
       {
         key: 'last_service_date',
         label: 'Last Service Date',
         align: 'center',
-        render: formatDate,
+        render: (value) => (value ? formatDateText(value) : '—'),
       },
       {
         key: 'last_service_hour_meter',
@@ -65,7 +53,7 @@ export const useAssetMaintenancePlanTableConfig = () => {
         align: 'end',
         render: (value) =>
           value !== null && value !== undefined && value !== '' ? (
-            <span className="font-monospace">{formatNum3(value)} hrs</span>
+            <span className="font-monospace">{formatCeil3Decimals(value)} hrs</span>
           ) : (
             '—'
           ),
@@ -76,7 +64,7 @@ export const useAssetMaintenancePlanTableConfig = () => {
         align: 'end',
         render: (value) =>
           value !== null && value !== undefined && value !== '' ? (
-            <span className="font-monospace">{formatNum3(value)} hrs</span>
+            <span className="font-monospace">{formatCeil3Decimals(value)} hrs</span>
           ) : (
             '—'
           ),

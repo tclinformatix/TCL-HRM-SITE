@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { StatusBadge } from '@/core';
+import { formatAmount, formatDateText, StatusBadge } from '@/core';
 import { truncateText } from '@/utils/text';
 
 export const useAssetTableConfig = () => {
@@ -47,11 +47,7 @@ export const useAssetTableConfig = () => {
         key: 'purchase_date',
         label: 'Purchase Date',
         align: 'center',
-        render: (value) => {
-          if (!value) return '—';
-          const d = new Date(value);
-          return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-GB');
-        },
+        render: (value) => (value ? formatDateText(value) : '—'),
       },
       {
         key: 'purchase_cost',
@@ -59,14 +55,7 @@ export const useAssetTableConfig = () => {
         align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—';
-          return (
-            <span className="font-monospace text-dark">
-              {new Intl.NumberFormat('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              }).format(value)}
-            </span>
-          );
+          return <span className="font-monospace text-dark">{formatAmount(value)}</span>;
         },
       },
       {
@@ -79,7 +68,19 @@ export const useAssetTableConfig = () => {
     []
   );
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      {
+        key: 'delete',
+        visibleWhen: (row) => Boolean(row?.can_delete),
+      },
+      { key: 'history' },
+    ],
+    []
+  );
+
+  return { columns, actions };
 };
 
 export default useAssetTableConfig;

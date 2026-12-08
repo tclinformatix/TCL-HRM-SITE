@@ -1,26 +1,16 @@
-import { AppBadge } from '@/core';
-import { formatCeil3Decimals } from '@/utils/numberFormatter';
-
-const formatEnum = (value) => {
-  if (!value) return '—';
-  return String(value)
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-};
-
-const formatDate = (value) => {
-  if (!value) return '—';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-GB');
-};
+import { AppBadge, formatCeil3Decimals, formatDateText, smartHumanizeLabel } from '@/core';
 
 export const ASSET_FUEL_LOG_DETAIL_CONFIG = {
   title: (record) =>
     record?.asset_name
       ? `${record.asset_name} (${record.asset_code})`
       : record?.asset_code || 'Fuel Log',
-  subtitle: (record) => (record?.slip_no ? `Slip #${record.slip_no}` : formatEnum(record?.fuel_type)),
+  subtitle: (record) =>
+    record?.slip_no
+      ? `Slip #${record.slip_no}`
+      : record?.fuel_type
+        ? smartHumanizeLabel(record.fuel_type)
+        : '',
   fallbackUrl: '/asset-management/asset-fuel-log',
   guideId: 'asset-fuel-log/detail',
   sections: (record) => [
@@ -47,13 +37,13 @@ export const ASSET_FUEL_LOG_DETAIL_CONFIG = {
         },
         {
           label: 'Fuel Date',
-          value: formatDate(record?.fuel_date),
+          value: record?.fuel_date ? formatDateText(record.fuel_date) : '—',
         },
         {
           label: 'Fuel Type',
           render: () => (
             <AppBadge variant="secondary" size="sm">
-              {formatEnum(record?.fuel_type)}
+              {record?.fuel_type ? smartHumanizeLabel(record.fuel_type) : '—'}
             </AppBadge>
           ),
         },

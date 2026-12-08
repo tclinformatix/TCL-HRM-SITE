@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Col, Dropdown, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
@@ -12,7 +12,6 @@ import {
   UniversalSearchableDropdown,
   useModal,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { assetApi } from '../utils/assetApi';
 import { ASSET_CONFIG } from '../config/module.config';
@@ -131,10 +130,9 @@ function AssetHeaderControls({
   );
 }
 
-function AssetDetailContent() {
+export default function AssetDetailPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-  const urlCompany = searchParams.get('company_id') || searchParams.get('company') || '';
 
   const auditHistoryModal = useModal();
   const custodianHistoryModal = useModal();
@@ -170,16 +168,6 @@ function AssetDetailContent() {
     []
   );
 
-  const BoundEditModal = useMemo(() => {
-    const ModalWithCompany = (props) => (
-      <AssetModal
-        {...props}
-        companyId={urlCompany || props.record?.company}
-      />
-    );
-    return ModalWithCompany;
-  }, [urlCompany]);
-
   return (
     <CrudDetailsPage
       config={ASSET_CONFIG}
@@ -187,7 +175,7 @@ function AssetDetailContent() {
       api={assetApi}
       recordId={id}
       actions={actions}
-      EditModal={BoundEditModal}
+      EditModal={AssetModal}
       headerExtra={({ record, can, reload }) => (
         <AssetHeaderControls
           record={record}
@@ -236,21 +224,5 @@ function AssetDetailContent() {
         ) : null
       }
     </CrudDetailsPage>
-  );
-}
-
-export default function AssetDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Asset Details"
-          message="Loading asset details..."
-        />
-      }
-    >
-      <AssetDetailContent />
-    </Suspense>
   );
 }

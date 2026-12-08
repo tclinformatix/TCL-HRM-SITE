@@ -1,26 +1,17 @@
-import { AppBadge } from '@/core';
-import { formatCeil3Decimals } from '@/utils/numberFormatter';
-
-const formatMeterType = (value) => {
-  if (!value) return '—';
-  return String(value)
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-};
-
-const formatDateTime = (value) => {
-  if (!value) return '—';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString('en-GB');
-};
+import {
+  AppBadge,
+  formatCeil3Decimals,
+  formatDateText,
+  formatTime,
+  smartHumanizeLabel,
+} from '@/core';
 
 export const ASSET_METER_READING_DETAIL_CONFIG = {
   title: (record) =>
     record?.asset_name
       ? `${record.asset_name} (${record.asset_code})`
       : record?.asset_code || 'Meter Reading',
-  subtitle: (record) => formatMeterType(record?.meter_type),
+  subtitle: (record) => (record?.meter_type ? smartHumanizeLabel(record.meter_type) : ''),
   fallbackUrl: '/asset-management/asset-meter-reading',
   guideId: 'asset-meter-reading/detail',
   sections: (record) => [
@@ -44,7 +35,7 @@ export const ASSET_METER_READING_DETAIL_CONFIG = {
           label: 'Meter Type',
           render: () => (
             <AppBadge variant="secondary" size="sm">
-              {formatMeterType(record?.meter_type)}
+              {record?.meter_type ? smartHumanizeLabel(record.meter_type) : '—'}
             </AppBadge>
           ),
         },
@@ -56,7 +47,9 @@ export const ASSET_METER_READING_DETAIL_CONFIG = {
         },
         {
           label: 'Reading At',
-          value: formatDateTime(record?.reading_at),
+          value: record?.reading_at
+            ? `${formatDateText(record.reading_at)} ${formatTime(record.reading_at)}`.trim()
+            : '—',
         },
         {
           label: 'Source Note',

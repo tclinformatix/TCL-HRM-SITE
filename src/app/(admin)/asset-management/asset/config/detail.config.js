@@ -1,24 +1,9 @@
-import { AppBadge, StatusBadge } from '@/core';
+import { AppBadge, formatAmount, formatDateText, StatusBadge } from '@/core';
 import {
   BOOLEAN_FIELD_KEYS,
   humanizeAssetFieldKey,
   normalizeRequirementLevel,
 } from './form.config';
-
-const formatNumber = (value) => {
-  if (value === null || value === undefined || value === '') return '—';
-  const raw = String(value).replace(/,/g, '').trim();
-  if (!/^-?\d+(\.\d+)?$/.test(raw)) return String(value);
-  const [intPart, decPart] = raw.split('.');
-  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return decPart !== undefined ? `${grouped}.${decPart}` : grouped;
-};
-
-const formatDate = (value) => {
-  if (!value) return '—';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-GB');
-};
 
 const SPEC_KEYS = [
   'brand',
@@ -132,12 +117,39 @@ export const ASSET_DETAIL_CONFIG = {
         title: 'Financial, Warranty & Insurance',
         icon: 'solar:wallet-money-broken',
         fields: [
-          { label: 'Purchase Date', value: formatDate(record?.purchase_date) },
-          { label: 'Purchase Cost', value: formatNumber(record?.purchase_cost), mono: true },
-          { label: 'Warranty End Date', value: formatDate(record?.warranty_end_date) },
+          {
+            label: 'Purchase Date',
+            value: record?.purchase_date ? formatDateText(record.purchase_date) : '—',
+          },
+          {
+            label: 'Purchase Cost',
+            value:
+              record?.purchase_cost !== null &&
+              record?.purchase_cost !== undefined &&
+              record?.purchase_cost !== ''
+                ? formatAmount(record.purchase_cost)
+                : '—',
+            mono: true,
+          },
+          {
+            label: 'Warranty End Date',
+            value: record?.warranty_end_date ? formatDateText(record.warranty_end_date) : '—',
+          },
           { label: 'Insurance Policy No', value: record?.insurance_policy_no || '—', mono: true },
-          { label: 'Insurance Expiry', value: formatDate(record?.insurance_expiry) },
-          { label: 'Insured Value', value: formatNumber(record?.insured_value), mono: true },
+          {
+            label: 'Insurance Expiry',
+            value: record?.insurance_expiry ? formatDateText(record.insurance_expiry) : '—',
+          },
+          {
+            label: 'Insured Value',
+            value:
+              record?.insured_value !== null &&
+              record?.insured_value !== undefined &&
+              record?.insured_value !== ''
+                ? formatAmount(record.insured_value)
+                : '—',
+            mono: true,
+          },
         ],
       },
       {

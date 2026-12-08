@@ -1,18 +1,16 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { CrudDetailsPage } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { assetAssignmentApi } from '../utils/assetAssignmentApi';
 import { ASSET_ASSIGNMENT_CONFIG } from '../config/module.config';
 import { ASSET_ASSIGNMENT_DETAIL_CONFIG } from '../config/detail.config';
-import AssetAssignmentModal from '../modals/AssetAssignmentModal';
+import { ASSET_ASSIGNMENT_FORM_CONFIG } from '../config/form.config';
 
-function AssetAssignmentDetailContent() {
+export default function AssetAssignmentDetailPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-  const urlCompany = searchParams.get('company_id') || searchParams.get('company') || '';
 
   const detailConfig = useMemo(() => {
     const qs = searchParams.toString();
@@ -38,16 +36,6 @@ function AssetAssignmentDetailContent() {
     []
   );
 
-  const BoundEditModal = useMemo(() => {
-    const ModalWithCompany = (props) => (
-      <AssetAssignmentModal
-        {...props}
-        companyId={urlCompany || props.record?.company_id || props.record?.company}
-      />
-    );
-    return ModalWithCompany;
-  }, [urlCompany]);
-
   return (
     <CrudDetailsPage
       config={ASSET_ASSIGNMENT_CONFIG}
@@ -55,23 +43,7 @@ function AssetAssignmentDetailContent() {
       api={assetAssignmentApi}
       recordId={id}
       actions={actions}
-      EditModal={BoundEditModal}
+      formConfig={ASSET_ASSIGNMENT_FORM_CONFIG}
     />
-  );
-}
-
-export default function AssetAssignmentDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Asset Assignment Details"
-          message="Loading assignment details..."
-        />
-      }
-    >
-      <AssetAssignmentDetailContent />
-    </Suspense>
   );
 }

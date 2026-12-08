@@ -102,4 +102,30 @@ describe('Asset Maintenance Plan Module (PR 2A)', () => {
       active: true,
     });
   });
+
+  it('exports declarative ASSET_MAINTENANCE_PLAN_FORM_CONFIG with mutual XOR interval disabling', async () => {
+    const {
+      ASSET_MAINTENANCE_PLAN_FORM_CONFIG,
+      buildAssetMaintenancePlanFormConfig,
+    } = await import('../config/form.config');
+
+    expect(ASSET_MAINTENANCE_PLAN_FORM_CONFIG.fetchDetail).toBe(true);
+    const daysField = ASSET_MAINTENANCE_PLAN_FORM_CONFIG.fields.find(
+      (f) => f.name === 'interval_days'
+    );
+    const hoursField = ASSET_MAINTENANCE_PLAN_FORM_CONFIG.fields.find(
+      (f) => f.name === 'interval_hours'
+    );
+    expect(daysField?.disabled({ interval_hours: '250' })).toBe(true);
+    expect(daysField?.disabled({ interval_hours: '' })).toBe(false);
+    expect(hoursField?.disabled({ interval_days: '30' })).toBe(true);
+
+    const lockedCfg = buildAssetMaintenancePlanFormConfig({
+      lockedAssetId: '18',
+      lockedAssetLabel: 'Bulldozer',
+      defaultCompanyId: 'co-4',
+    });
+    expect(lockedCfg.defaultValues.asset).toBe('18');
+    expect(lockedCfg.defaultValues.company).toBe('co-4');
+  });
 });

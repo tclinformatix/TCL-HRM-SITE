@@ -1,13 +1,11 @@
 import { useMemo } from 'react';
-import { AppBadge } from '@/core';
-
-const formatMeterType = (value) => {
-  if (!value) return '—';
-  return String(value)
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-};
+import {
+  AppBadge,
+  formatCeil3Decimals,
+  formatDateText,
+  formatTime,
+  smartHumanizeLabel,
+} from '@/core';
 
 export const useAssetMeterReadingTableConfig = () => {
   const columns = useMemo(
@@ -28,7 +26,7 @@ export const useAssetMeterReadingTableConfig = () => {
       {
         key: 'meter_type',
         label: 'Meter Type',
-        render: formatMeterType,
+        render: (v) => (v ? smartHumanizeLabel(v) : '—'),
       },
       {
         key: 'reading_value',
@@ -36,14 +34,7 @@ export const useAssetMeterReadingTableConfig = () => {
         align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—';
-          return (
-            <span className="font-monospace text-dark">
-              {new Intl.NumberFormat('en-US', {
-                minimumFractionDigits: 3,
-                maximumFractionDigits: 3,
-              }).format(value)}
-            </span>
-          );
+          return <span className="font-monospace text-dark">{formatCeil3Decimals(value)}</span>;
         },
       },
       {
@@ -52,18 +43,10 @@ export const useAssetMeterReadingTableConfig = () => {
         align: 'center',
         render: (value) => {
           if (!value) return '—';
-          const date = new Date(value);
-          if (Number.isNaN(date.getTime())) return String(value);
           return (
             <div className="d-flex flex-column align-items-center">
-              <span className="text-dark">{date.toLocaleDateString('en-GB')}</span>
-              <small className="text-muted">
-                {date.toLocaleTimeString('en-US', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
-                })}
-              </small>
+              <span className="text-dark">{formatDateText(value)}</span>
+              <small className="text-muted">{formatTime(value)}</small>
             </div>
           );
         },
@@ -72,7 +55,19 @@ export const useAssetMeterReadingTableConfig = () => {
     []
   );
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      {
+        key: 'delete',
+        visibleWhen: (row) => row?.can_delete === true,
+      },
+      { key: 'history' },
+    ],
+    []
+  );
+
+  return { columns, actions };
 };
 
 export default useAssetMeterReadingTableConfig;
