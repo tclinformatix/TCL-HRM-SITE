@@ -1,9 +1,8 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { vendorCrudApi, withCompanyScope } from './utils/vendorApi';
 import { VENDORS_CONFIG } from './config/module.config';
 import { useVendorTableConfig } from './hooks/useVendorTableConfig';
@@ -21,11 +20,6 @@ function VendorsContent() {
   const crud = useCrudList(VENDORS_CONFIG, scopedApi);
   const { columns } = useVendorTableConfig();
 
-  const modalProps = useMemo(
-    () => ({ companyId: crud.company }),
-    [crud.company]
-  );
-
   return (
     <CrudListPage
       config={VENDORS_CONFIG}
@@ -33,8 +27,6 @@ function VendorsContent() {
       columns={columns}
       CreateModal={VendorModal}
       EditModal={VendorModal}
-      createModalProps={modalProps}
-      editModalProps={modalProps}
       createLabel="Add Vendor"
       titleIcon="solar:buildings-2-broken"
       tableTitle="All Vendors"
@@ -47,17 +39,5 @@ function VendorsContent() {
 }
 
 export default function VendorsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Vendor Management"
-          title="Vendors"
-          message="Loading vendors..."
-        />
-      }
-    >
-      <VendorsContent />
-    </Suspense>
-  );
+  return <VendorsContent />;
 }

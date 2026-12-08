@@ -32,7 +32,7 @@ export const SIGNATORY_LAYER_TAB_CONFIG = defineTabConfig(FEATURE_KEYS.ERP_SIGNA
   requiresParentEdit: false,
   bulkUpload: false,
   headerActions: [HEADER_ACTIONS.CREATE],
-  listActions: [LIST_ACTIONS.EDIT, LIST_ACTIONS.HISTORY, LIST_ACTIONS.DELETE],
+  listActions: [LIST_ACTIONS.VIEW, LIST_ACTIONS.EDIT, LIST_ACTIONS.HISTORY, LIST_ACTIONS.DELETE],
   searchable: true,
   searchPlaceholder: 'Search approval layers...',
   emptyText: 'No approval layers configured for this engine yet. Add Layer 1 to start the approval chain.',

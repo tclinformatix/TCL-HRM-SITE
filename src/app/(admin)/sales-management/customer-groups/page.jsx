@@ -1,8 +1,6 @@
 'use client';
 
-import { Suspense } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { CUSTOMER_GROUPS_CONFIG } from './config/module.config';
 import { CUSTOMER_GROUP_FORM_CONFIG } from './config/form.config';
 import { CUSTOMER_GROUP_DETAIL_CONFIG } from './config/detail.config';
@@ -33,17 +31,5 @@ function CustomerGroupsContent() {
 }
 
 export default function CustomerGroupsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Sales Management"
-          title="Customer Groups"
-          message="Loading customer groups…"
-        />
-      }
-    >
-      <CustomerGroupsContent />
-    </Suspense>
-  );
+  return <CustomerGroupsContent />;
 }

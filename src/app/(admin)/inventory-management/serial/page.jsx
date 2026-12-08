@@ -1,8 +1,7 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { serialApi } from './utils/serialApi';
 import { SERIAL_CONFIG } from './config/module.config';
 import { SERIAL_DETAIL_CONFIG } from './config/detail.config';
@@ -38,17 +37,5 @@ function SerialListContent() {
 }
 
 export default function SerialPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Serial Number Management"
-          message="Loading serial numbers…"
-        />
-      }
-    >
-      <SerialListContent />
-    </Suspense>
-  );
+  return <SerialListContent />;
 }

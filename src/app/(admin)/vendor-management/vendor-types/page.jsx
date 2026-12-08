@@ -1,9 +1,8 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CrudListPage, useCrudList, useModal } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { vendorTypeApi, withCompanyScope } from '../vendors/utils/vendorApi';
 import { VENDOR_TYPES_CONFIG } from './config/module.config';
 import { VENDOR_TYPE_FORM_CONFIG } from './config/form.config';
@@ -88,17 +87,5 @@ function VendorTypesContent() {
 }
 
 export default function VendorTypesPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Vendor Management"
-          title="Vendor Types"
-          message="Loading vendor types..."
-        />
-      }
-    >
-      <VendorTypesContent />
-    </Suspense>
-  );
+  return <VendorTypesContent />;
 }

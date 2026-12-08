@@ -4,14 +4,17 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   ActionConfirmModal,
   AppButton,
+  CrudFormModal,
   CrudSubTable,
   IconifyIcon,
+  handleFormError,
   showToast,
   useModal,
 } from '@/core';
-import CapabilityMetaModal from '../modals/CapabilityMetaModal';
 import { useVendorCapabilityTableConfig } from '../hooks/useVendorCapabilityTableConfig';
 import { VENDOR_CAPABILITIES_TAB_CONFIG } from '../config/module.config';
+import { CAPABILITY_META_FORM_CONFIG } from '../config/form.config';
+import { capabilityTypeLabel } from '../utils/helper';
 import { vendorCrudApi } from '../utils/vendorApi';
 
 /**
@@ -64,6 +67,25 @@ const VendorCapabilitiesTab = ({
       }
     },
     [vendorId, companyId, onChanged]
+  );
+
+  const handleSaveMeta = useCallback(
+    async (payload, form) => {
+      if (!selected) return;
+      setSubmitting(true);
+      try {
+        await vendorCrudApi.updateCapability(vendorId, companyId, payload);
+        showToast('Capability updated', 'success');
+        metaModal.hide();
+        setSelected(null);
+        onChanged?.();
+      } catch (err) {
+        handleFormError(err, form, 'Failed to update capability.');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [selected, vendorId, companyId, metaModal, onChanged]
   );
 
   const handleRemoveConfirm = async () => {
@@ -125,6 +147,12 @@ const VendorCapabilitiesTab = ({
     [canManage, onEditTags]
   );
 
+  const metaTitle = selected
+    ? `${capabilityTypeLabel(selected.capability_type)} — ${
+        selected.target_label || selected.custom_label || ''
+      }`
+    : 'Edit Capability';
+
   return (
     <>
       <div className="d-flex align-items-center gap-1 mb-2 text-muted fs-12">
@@ -163,20 +191,19 @@ const VendorCapabilitiesTab = ({
         guideId="vendors/detail.capabilities-table"
       />
 
-      <CapabilityMetaModal
+      <CrudFormModal
         show={metaModal.open}
         onHide={() => {
           metaModal.hide();
           setSelected(null);
         }}
-        vendorId={vendorId}
-        companyId={companyId}
-        capability={selected}
-        onSaved={() => {
-          metaModal.hide();
-          setSelected(null);
-          onChanged?.();
-        }}
+        title={metaTitle}
+        formConfig={CAPABILITY_META_FORM_CONFIG}
+        record={selected}
+        isEdit={true}
+        onSubmit={handleSaveMeta}
+        submitting={submitting}
+        guideId="vendors/detail.capability-meta"
       />
 
       <ActionConfirmModal

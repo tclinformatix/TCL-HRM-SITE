@@ -1,74 +1,63 @@
 'use client';
 
-import React, { useState, useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { CrudDetailsPage, CrudTabTable, guideAnchor } from '@/core';
 import { SIGNATORY_ENGINE_CONFIG } from '../config/module.config';
 import { SIGNATORY_ENGINE_DETAIL_CONFIG } from '../config/detail.config';
+import { ENGINE_FORM_CONFIG } from '../config/form.config';
 import { signatoryEngineApi } from '../utils/signatoryEngineApi';
-import EditEngineModal from '../modals/EditEngineModal';
 
 import { SIGNATORY_LAYER_TAB_CONFIG } from '../../erp-signatory-layers/config/module.config';
+import { SIGNATORY_LAYER_DETAIL_CONFIG } from '../../erp-signatory-layers/config/detail.config';
+import { buildSignatoryLayerFormConfig } from '../../erp-signatory-layers/config/form.config';
 import { signatoryLayerApi } from '../../erp-signatory-layers/utils/signatoryLayerApi';
 import { useSignatoryLayerTableConfig } from '../../erp-signatory-layers/hooks/useSignatoryLayerTableConfig';
-import CreateLayerModal from '../../erp-signatory-layers/modals/CreateLayerModal';
-import EditLayerModal from '../../erp-signatory-layers/modals/EditLayerModal';
-import ViewLayerModal from '../../erp-signatory-layers/modals/ViewLayerModal';
 
-export default function SignatoryEngineDetailsPage() {
-  const [viewingLayer, setViewingLayer] = useState(null);
+function EngineLayersSection({ record, columns }) {
+  const companyId = record?.company || record?.company_id || '';
 
-  const handleViewLayer = useCallback((row) => {
-    setViewingLayer(row);
-  }, []);
-
-  const { columns: layerColumns } = useSignatoryLayerTableConfig({
-    onViewSignatories: handleViewLayer,
-  });
-
-  const buildLayerRowActions = useMemo(
-    () => (defaultActions) => [
-      {
-        key: 'view',
-        label: 'View Signatories',
-        icon: 'solar:eye-broken',
-        variant: 'info',
-        onClick: handleViewLayer,
-      },
-      ...defaultActions,
-    ],
-    [handleViewLayer]
+  const formConfig = useMemo(
+    () =>
+      buildSignatoryLayerFormConfig({
+        companyId,
+        engine: record,
+        utilsApi: signatoryLayerApi.getUtils,
+      }),
+    [companyId, record]
   );
+
+  return (
+    <div {...guideAnchor('erp-signatory-engine/detail.layers')}>
+      <CrudTabTable
+        config={SIGNATORY_LAYER_TAB_CONFIG}
+        api={signatoryLayerApi}
+        parentRecord={record}
+        columns={columns}
+        formConfig={formConfig}
+        detailConfig={SIGNATORY_LAYER_DETAIL_CONFIG}
+        colProps={false}
+      />
+    </div>
+  );
+}
+
+function SignatoryEngineDetailsContent() {
+  const { columns: layerColumns } = useSignatoryLayerTableConfig();
 
   return (
     <CrudDetailsPage
       config={SIGNATORY_ENGINE_CONFIG}
       detailConfig={SIGNATORY_ENGINE_DETAIL_CONFIG}
       api={signatoryEngineApi}
-      EditModal={EditEngineModal}
-      extraModals={
-        <ViewLayerModal
-          show={Boolean(viewingLayer)}
-          onHide={() => setViewingLayer(null)}
-          layer={viewingLayer}
-        />
-      }
+      formConfig={ENGINE_FORM_CONFIG}
     >
       {({ record }) =>
-        record ? (
-          <div {...guideAnchor('erp-signatory-engine/detail.layers')}>
-            <CrudTabTable
-              config={SIGNATORY_LAYER_TAB_CONFIG}
-              api={signatoryLayerApi}
-              parentRecord={record}
-              columns={layerColumns}
-              rowActions={buildLayerRowActions}
-              CreateModal={CreateLayerModal}
-              EditModal={EditLayerModal}
-              colProps={false}
-            />
-          </div>
-        ) : null
+        record ? <EngineLayersSection record={record} columns={layerColumns} /> : null
       }
     </CrudDetailsPage>
   );
+}
+
+export default function SignatoryEngineDetailsPage() {
+  return <SignatoryEngineDetailsContent />;
 }

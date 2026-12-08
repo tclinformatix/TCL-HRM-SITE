@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
+const optionalText = () =>
+  z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => (v == null ? '' : v));
+
 export const VENDOR_FORM_DEFAULTS = {
+  company: '',
   vendor_name: '',
   contact_no: '',
   email: '',
@@ -36,12 +44,7 @@ const FULL_SUPPLIER_REQUIRED = [
   ['bank_routing_no', 'Routing number'],
 ];
 
-const optionalText = () =>
-  z
-    .string()
-    .nullable()
-    .optional()
-    .transform((v) => (v == null ? '' : v));
+
 
 /**
  * Matches backend `VendorCreateSerializer` / `_LocalShopRulesMixin`:
@@ -51,6 +54,7 @@ const optionalText = () =>
  */
 export const vendorSchema = z
   .object({
+    company: optionalText(),
     vendor_name: z
       .string({ required_error: 'Vendor name is required' })
       .trim()
@@ -141,3 +145,66 @@ export const normalizeCapabilityMetaPayload = (capability, values) => ({
   notes: String(values.notes || '').trim(),
   sync_to_item_supplier: Boolean(values.sync_to_item_supplier),
 });
+
+export const CAPABILITY_META_FORM_CONFIG = {
+  modelName: 'Capability',
+  size: 'md',
+  submitLabel: 'Save',
+  schema: capabilityMetaSchema,
+  defaultValues: CAPABILITY_META_DEFAULTS,
+  initialValues: (capability) => ({
+    lead_time_days:
+      capability?.lead_time_days !== null && capability?.lead_time_days !== undefined
+        ? String(capability.lead_time_days)
+        : '',
+    price:
+      capability?.price !== null && capability?.price !== undefined
+        ? String(capability.price)
+        : '',
+    is_preferred: Boolean(capability?.is_preferred),
+    notes: capability?.notes || '',
+    sync_to_item_supplier: false,
+  }),
+  transformSubmit: (values, { record }) => normalizeCapabilityMetaPayload(record, values),
+  fields: [
+    {
+      name: 'lead_time_days',
+      type: 'number',
+      label: 'Lead time (days)',
+      min: 0,
+      placeholder: 'e.g. 7',
+      col: 6,
+    },
+    {
+      name: 'price',
+      type: 'number',
+      label: 'Price',
+      step: '0.001',
+      min: 0,
+      placeholder: 'e.g. 1250.00',
+      col: 6,
+    },
+    {
+      name: 'notes',
+      type: 'textarea',
+      label: 'Notes',
+      rows: 2,
+      placeholder: 'Sourcing terms, MOQ, delivery remarks...',
+      col: 12,
+    },
+    {
+      name: 'is_preferred',
+      type: 'switch',
+      label: 'Preferred supplier for this target',
+      col: 12,
+    },
+    {
+      name: 'sync_to_item_supplier',
+      type: 'switch',
+      label: "Also sync to the item's supplier link (Item ↔ Supplier)",
+      when: (_vals, { record }) =>
+        record?.capability_type === 'ITEM' || record?.capability_type === 'SERVICE',
+      col: 12,
+    },
+  ],
+};

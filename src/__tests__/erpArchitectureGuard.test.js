@@ -62,6 +62,10 @@ export const VERIFIED_MODULES = [
   { path: 'accounting/voucher-type-management', arch: 'B' },
   { path: 'accounting/cash-management', arch: 'B' },
   { path: 'accounting/electronic-banking', arch: 'B' },
+
+  // Phase 2.1 — Arch A (Batch 1): Signatory Engine & Vendors
+  { path: 'erp-signatory/erp-signatory-engine', arch: 'A' },
+  { path: 'vendor-management/vendors', arch: 'A' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -124,6 +128,47 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
   }
   if (arch && /<(?:Create|Edit)[A-Za-z0-9_]*Modal\b[^>]*\bcompanyId\s*=/.test(src)) {
     violations.push(`${relFile}: passes companyId={...} to Create/Edit modal instead of autonomous RHFCompanyField`);
+  }
+
+  // Enforce declarative Arch A contract on root page.jsx and [id]/page.jsx
+  const isRootModulePage =
+    normalizedRel.endsWith('/page.jsx') &&
+    !normalizedRel.endsWith('/[id]/page.jsx') &&
+    !/\/\[[^/]+\]\//.test(normalizedRel);
+  const isDetailPage = normalizedRel.endsWith('/[id]/page.jsx');
+
+  if (arch === 'A' && isRootModulePage) {
+    if (!/\bCrudListPage\b/.test(src) || !/\buseCrudList\b/.test(src)) {
+      violations.push(`${relFile}: Arch A page.jsx must use CrudListPage + useCrudList (no imperative page shell)`);
+    }
+    const imperativeLeaks = ['useCompanySolver', 'ModuleActionModals', 'ModuleGuard', 'PageTitle']
+      .filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
+    if (/\buseFeaturePermissions\s*\(\s*[A-Z0-9_]+_CONFIG\b/.test(src)) {
+      imperativeLeaks.push('useFeaturePermissions(*_CONFIG)');
+    }
+    if (imperativeLeaks.length > 0) {
+      violations.push(`${relFile}: Arch A page.jsx must not hand-roll ${imperativeLeaks.join(', ')} (CrudListPage owns these)`);
+    }
+    if (/\bconst\s+actions\s*=\s*useMemo\s*\(/.test(src)) {
+      violations.push(`${relFile}: Arch A page.jsx must keep row actions in config.listActions or use*TableConfig, not inline const actions = useMemo(...)`);
+    }
+  }
+
+  if (arch === 'A' && isDetailPage) {
+    if (!/\bCrudDetailsPage\b/.test(src)) {
+      violations.push(`${relFile}: Arch A [id]/page.jsx must use CrudDetailsPage`);
+    }
+    const deletedModals = [
+      'CreateEngineModal',
+      'EditEngineModal',
+      'CreateLayerModal',
+      'EditLayerModal',
+      'ViewLayerModal',
+      'CapabilityMetaModal',
+    ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
+    if (deletedModals.length > 0) {
+      violations.push(`${relFile}: Arch A [id]/page.jsx must not reference deleted legacy modals (${deletedModals.join(', ')})`);
+    }
   }
 
   // Enforce declarative Arch B page contract on module root page.jsx
@@ -252,6 +297,27 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       expect(violations.some((v) => v.includes('must not hand-roll'))).toBe(true);
       expect(violations.some((v) => v.includes('declarative formConfig'))).toBe(true);
       expect(violations.some((v) => v.includes('companyId inside createModalProps/editModalProps'))).toBe(true);
+    });
+
+    it('flags imperative Arch A list/detail pages and deleted modal imports', () => {
+      const badList = `
+        import { ModuleGuard, PageTitle, useCompanySolver } from '@/core';
+        export default function BadList() {
+          const { companyId } = useCompanySolver();
+          return <ModuleGuard><PageTitle title="Bad" /></ModuleGuard>;
+        }
+      `;
+      const listViolations = findArchitectureViolations('mod/page.jsx', badList, { arch: 'A' });
+      expect(listViolations.some((v) => v.includes('CrudListPage + useCrudList'))).toBe(true);
+      expect(listViolations.some((v) => v.includes('must not hand-roll'))).toBe(true);
+
+      const badDetail = `
+        import EditEngineModal from './modals/EditEngineModal';
+        export default function BadDetail() { return <EditEngineModal />; }
+      `;
+      const detailViolations = findArchitectureViolations('mod/[id]/page.jsx', badDetail, { arch: 'A' });
+      expect(detailViolations.some((v) => v.includes('CrudDetailsPage'))).toBe(true);
+      expect(detailViolations.some((v) => v.includes('deleted legacy modals'))).toBe(true);
     });
   });
 

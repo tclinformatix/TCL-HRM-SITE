@@ -1,6 +1,5 @@
 'use client'
 
-import { Suspense } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -27,9 +26,7 @@ const GeneralLedgerPage = () => {
           <Col xl={12}>
             <Card>
               <CardBody className="p-0">
-                <Suspense fallback={<LoadingComponent subName="Accounting" title="General Ledger" message="Loading…" />}>
-                  <LedgerTab />
-                </Suspense>
+                <LedgerTab />
               </CardBody>
             </Card>
           </Col>

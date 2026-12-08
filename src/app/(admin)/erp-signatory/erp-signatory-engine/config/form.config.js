@@ -1,9 +1,13 @@
+import React from 'react';
 import { z } from 'zod';
+import { AppBadge } from '@/core';
 import {
+  signatoryEngineApi,
   parseTaskTypeSelection,
   parseTimeLimit,
   formatTimeLimit,
 } from '../utils/signatoryEngineApi';
+import EngineRulesFields from '../components/EngineRulesFields';
 
 const nonNegInt = (max, label) =>
   z.coerce
@@ -60,6 +64,7 @@ export const createEngineSchema = z
 
 export const editEngineSchema = z
   .object({
+    company: z.union([z.string(), z.number()]).optional().default(''),
     ...baseEngineFields,
   })
   .superRefine(refineTimeLimit);
@@ -87,6 +92,7 @@ export function mapEngineRecordToFormValues(record) {
   if (!record) return { ...ENGINE_DEFAULT_VALUES };
   const parsed = parseTimeLimit(record.time_limit);
   return {
+    company: String(record.company || record.company_id || ''),
     name: record.name || '',
     description: record.description || '',
     is_active: record.is_active ?? true,
@@ -142,3 +148,54 @@ export function buildEngineCreatePayload(values) {
 export function buildEngineUpdatePayload(values) {
   return buildMutableEnginePayload(values);
 }
+
+export const ENGINE_FORM_CONFIG = {
+  modelName: 'Signatory Engine',
+  size: 'lg',
+  fetchDetail: true,
+  schema: createEngineSchema,
+  editSchema: editEngineSchema,
+  utilsApi: signatoryEngineApi.getUtils,
+  defaultValues: ENGINE_DEFAULT_VALUES,
+  initialValues: (record) => mapEngineRecordToFormValues(record),
+  transformSubmit: (values, { isEdit }) =>
+    isEdit ? buildEngineUpdatePayload(values) : buildEngineCreatePayload(values),
+  beforeFields: ({ isEdit, record }) =>
+    isEdit && record?.task_type ? (
+      <div className="d-flex align-items-center justify-content-between mb-3 px-1">
+        <span className="text-muted fs-12">
+          Scope: <strong>{record.location_name || 'All Locations'}</strong> · Immutable after creation
+        </span>
+        <AppBadge variant="primary" size="sm">
+          {record.task_type}
+        </AppBadge>
+      </div>
+    ) : null,
+  afterFields: ({ form, guideId }) => <EngineRulesFields control={form.control} guideId={guideId} />,
+  fields: [
+    {
+      name: 'company',
+      type: 'company',
+      col: 6,
+      editDisabled: true,
+    },
+    {
+      name: 'task_type_selection',
+      type: 'dropdown',
+      registryType: 'erp_signatory_content_type',
+      label: 'Task Type',
+      placeholder: 'Select Task Type...',
+      required: true,
+      when: (_vals, { isEdit }) => !isEdit,
+      col: 6,
+    },
+    {
+      name: 'name',
+      type: 'text',
+      label: 'Engine Name',
+      placeholder: 'e.g., Purchase Order Approval Engine',
+      required: true,
+      col: 12,
+    },
+  ],
+};

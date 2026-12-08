@@ -1,9 +1,8 @@
 'use client';
 
-import { Suspense, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CrudListPage, WorkflowActionModal, showToast, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { eftApi } from './utils/eftApi';
 import { ELECTRONIC_BANKING_CONFIG } from './config/module.config';
 import { EFT_GENERATE_FORM_CONFIG } from './config/form.config';
@@ -127,17 +126,5 @@ function ElectronicBankingContent() {
 }
 
 export default function ElectronicBankingPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Accounting"
-          title="Electronic Banking"
-          message="Loading EFT instructions…"
-        />
-      }
-    >
-      <ElectronicBankingContent />
-    </Suspense>
-  );
+  return <ElectronicBankingContent />;
 }

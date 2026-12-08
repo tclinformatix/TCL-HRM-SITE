@@ -1,14 +1,12 @@
 'use client';
 
-import React from 'react';
 import { CrudListPage, useCrudList } from '@/core';
 import { SIGNATORY_ENGINE_CONFIG } from './config/module.config';
+import { ENGINE_FORM_CONFIG } from './config/form.config';
 import { signatoryEngineApi } from './utils/signatoryEngineApi';
 import { useSignatoryEngineTableConfig } from './hooks/useSignatoryEngineTableConfig';
-import CreateEngineModal from './modals/CreateEngineModal';
-import EditEngineModal from './modals/EditEngineModal';
 
-export default function SignatoryEnginePage() {
+function SignatoryEngineContent() {
   const crud = useCrudList(SIGNATORY_ENGINE_CONFIG, signatoryEngineApi);
   const { columns } = useSignatoryEngineTableConfig({ companyId: crud.company });
 
@@ -17,8 +15,15 @@ export default function SignatoryEnginePage() {
       config={SIGNATORY_ENGINE_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={CreateEngineModal}
-      EditModal={EditEngineModal}
+      formConfig={ENGINE_FORM_CONFIG}
+      tableProps={{
+        rowClassName: 'entity-list-row cursor-pointer',
+        selectCompanyText: 'Select A Company To Load Signatory Engines.',
+      }}
     />
   );
+}
+
+export default function SignatoryEnginePage() {
+  return <SignatoryEngineContent />;
 }

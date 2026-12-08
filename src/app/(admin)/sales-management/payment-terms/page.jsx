@@ -1,8 +1,6 @@
 'use client';
 
-import { Suspense } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { PAYMENT_TERMS_CONFIG } from './config/module.config';
 import { PAYMENT_TERM_FORM_CONFIG } from './config/form.config';
 import { PAYMENT_TERM_DETAIL_CONFIG } from './config/detail.config';
@@ -33,17 +31,5 @@ function PaymentTermsContent() {
 }
 
 export default function PaymentTermsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Sales Management"
-          title="Payment Terms"
-          message="Loading payment terms…"
-        />
-      }
-    >
-      <PaymentTermsContent />
-    </Suspense>
-  );
+  return <PaymentTermsContent />;
 }
