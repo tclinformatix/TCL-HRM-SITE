@@ -117,6 +117,16 @@ export const VERIFIED_MODULES = [
   { path: 'production-management/production-configuration', arch: 'F' },
   { path: 'procurement-management/procurement-accounting-config', arch: 'F' },
   { path: 'accounting/payroll-accounting-config', arch: 'F' },
+
+  // Phase 4.2 — Arch G: Hierarchical Tree & Grouped List Modules
+  { path: 'accounting/chart-of-accounts', arch: 'G' },
+  { path: 'project-management/work-breakdown', arch: 'G' },
+  {
+    path: 'project-management/budget-management/budget-items',
+    arch: 'G',
+    excludeDirs: ['[budgetHeaderId]'],
+  },
+  { path: 'planning-forecasting/structure/_features/hierarchy', arch: 'G' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -126,7 +136,7 @@ const ARCH_REQUIRED_CORE_PRIMITIVE = {
   D: /\b(RHFLineItemsGrid|CrudDocumentLinesSection|DocumentTotalsCard|AccountingTraceCard)\b/,
   E: /\b(CrudWorkspaceHub|useWorkspaceScope|CrudTabs|CrudTabTable)\b/,
   F: /\b(CrudConfigPage)\b/,
-  G: /\b(CrudTreeListPage|useLazyTree|CrudTreeTable|CrudGroupedTable)\b/,
+  G: /(?:\b(?:CrudTreeListPage|useLazyTree|CrudTreeTable|CrudGroupedTable)\b|\bviewMode\s*=\s*['"](?:tree|grouped)['"])/,
   H: /\b(CrudWorkbenchPage)\b/,
 };
 
@@ -543,6 +553,30 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
         expect(findArchitectureViolations(rel, src, { arch: 'F' })).toEqual([]);
       }
+    });
+
+    it('retires legacy GroupedSmartTableSection & COA tree clones, and keeps structureApi + WBS picker compliant', () => {
+      expect(
+        fs.existsSync(path.join(ROOT, 'src/components/table/GroupedSmartTableSection.jsx')),
+        'Legacy GroupedSmartTableSection.jsx must stay deleted'
+      ).toBe(false);
+      expect(
+        fs.existsSync(path.join(ROOT, 'src/app/(admin)/accounting/chart-of-accounts/hooks/useLazyAccountTree.js')),
+        'Legacy useLazyAccountTree.js must stay deleted'
+      ).toBe(false);
+      expect(
+        fs.existsSync(path.join(ROOT, 'src/app/(admin)/accounting/chart-of-accounts/components/AccountTreeNode.jsx')),
+        'Legacy AccountTreeNode.jsx must stay deleted'
+      ).toBe(false);
+
+      const structureApiRel = 'src/app/(admin)/planning-forecasting/structure/utils/structureApi.js';
+      const structureApiSrc = fs.readFileSync(path.join(ROOT, structureApiRel), 'utf8');
+      expect(findArchitectureViolations(structureApiRel, structureApiSrc)).toEqual([]);
+
+      const wbsPickerRel = 'src/app/(admin)/project-management/boq-management/boq-items/modals/SelectWorkBreakdownModal.jsx';
+      const wbsPickerSrc = fs.readFileSync(path.join(ROOT, wbsPickerRel), 'utf8');
+      expect(findArchitectureViolations(wbsPickerRel, wbsPickerSrc, { arch: 'G' })).toEqual([]);
+      expect(wbsPickerSrc).toMatch(/\buseLazyTree\b/);
     });
   });
 });

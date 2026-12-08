@@ -2,24 +2,16 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Row, Col } from 'react-bootstrap';
 import {
-  ModuleGuard,
-  PageTitle,
-  CrudHeaderActions,
-  CrudFilterPanel,
-  ModuleActionModals,
-  BulkUploadModal,
-  BulkJobHistoryModal,
+  CrudListPage,
+  formatNumber,
+  handleFormError,
+  showToast,
   useCrudList,
   useModal,
   useUrlFilter,
-  showToast,
-  applyServerErrors,
 } from '@/core';
-import GroupedSmartTableSection from '@/components/table/GroupedSmartTableSection';
 import ExportButtons from '@/components/ui/ExportButtons';
-import { formatNumber } from '@/utils/numberFormatter';
 import { projectReportApi } from '../../utils/projectReportApi';
 import {
   budgetApi,
@@ -91,17 +83,25 @@ export default function BudgetItemsAllPage() {
     [crud, patchUrl]
   );
 
+  const crudWithFilterOverride = useMemo(
+    () => ({
+      ...crud,
+      filterProps: {
+        ...crud.filterProps,
+        onFilterChange: handleFilterChange,
+      },
+    }),
+    [crud, handleFilterChange]
+  );
+
   // Parse grouped response from crud.rawData
   const { sections, grandTotal, pageTotal, pagination } = useMemo(
     () => parseGroupedBudgetLines(crud.rawData),
     [crud.rawData]
   );
 
-  // Modals
+  // Create / Edit modal state
   const itemModal = useModal();
-  const bulkUploadModal = useModal();
-  const bulkHistoryModal = useModal();
-
   const [selected, setSelected] = useState(null);
   const [modalMode, setModalMode] = useState('create');
   const [submitting, setSubmitting] = useState(false);
@@ -173,9 +173,7 @@ export default function BudgetItemsAllPage() {
         queryClient.invalidateQueries({ queryKey: [BUDGET_ITEMS_CONFIG.queryKey] });
         crud.refetch();
       } catch (err) {
-        if (!applyServerErrors(err, context.form?.setError)) {
-          showToast(err?.message || 'Failed to save budget item.', 'danger');
-        }
+        handleFormError(err, context.form, 'Failed to save budget item.');
       } finally {
         setSubmitting(false);
       }
@@ -226,106 +224,79 @@ export default function BudgetItemsAllPage() {
   };
 
   return (
-    <ModuleGuard
+    <CrudListPage
       config={BUDGET_ITEMS_CONFIG}
-      can={crud.can}
-      permissionsLoading={crud.permissionsLoading}
-      initLoading={crud.companyLoading}
-      apiError={crud.apiError}
-      onRetry={crud.refetch}
+      crud={crudWithFilterOverride}
+      viewMode="grouped"
+      tableTitle="Budget Items"
+      titleIcon="solar:clipboard-list-broken"
+      createLabel="Add Budget Item"
+      onCreateClick={openCreateModal}
+      beforeTable={<BudgetGrandTotalCard grandTotal={grandTotal} loading={crud.tableLoading} />}
+      extraActions={
+        <ExportButtons
+          slug="budget-items"
+          companyId={crud.company}
+          reportApi={projectReportApi}
+          filters={exportFilters}
+          canExport={crud.can?.export}
+          disabled={!crud.company}
+        />
+      }
+      bulkUpload={{
+        api: boqBudgetingLineBulkApi,
+        title: 'Bulk Upload Budget Items',
+        historyTitle: 'Budget Item Bulk Upload History',
+        disabled: !crud.company || !selectedBudgetHeaderId,
+        templateParams: { budget_header_id: selectedBudgetHeaderId, mode: bulkMode },
+        settings: (
+          <BudgetBulkUploadSettings
+            headerStatus={budgetHeaderData?.status_display}
+            mode={bulkMode}
+            onModeChange={setBulkMode}
+          />
+        ),
+        onCompleted: () => {
+          refetchBudgetHeader();
+          queryClient.invalidateQueries({ queryKey: [BUDGET_ITEMS_CONFIG.queryKey] });
+        },
+      }}
+      groupedProps={{
+        sections,
+        labelMap: itemTypes,
+        pagination,
+        searchPlaceholder: BUDGET_ITEMS_CONFIG.search.placeholder,
+        selectCompanyText: BUDGET_ITEMS_CONFIG.selectCompanyText,
+        renderSectionTable: (_typeKey, typeData) => (
+          <BudgetItemsTable
+            categories={typeData.categories}
+            typeTotalCost={typeData.total_cost}
+            typeTotalQuantity={typeData.total_quantity}
+            actions={tableActions}
+          />
+        ),
+        pageTotalComponent: pageTotal ? (
+          <div
+            className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light"
+            style={{ fontSize: '0.8rem', letterSpacing: '0.06em' }}
+          >
+            <small className="text-uppercase text-muted fw-semibold">
+              Page {pagination.currentPage} Total
+            </small>
+            <span className="text-muted">
+              Quantity:{' '}
+              <strong className="text-dark">
+                {formatQuantity(pageTotal.total_quantity)}
+              </strong>
+            </span>
+            <span className="text-muted">
+              Cost:{' '}
+              <strong className="text-primary">{formatCost(pageTotal.total_cost)}</strong>
+            </span>
+          </div>
+        ) : null,
+      }}
     >
-      <PageTitle
-        title={BUDGET_ITEMS_CONFIG.title}
-        guideKey={BUDGET_ITEMS_CONFIG.guideId}
-        actions={
-          <CrudHeaderActions
-            config={BUDGET_ITEMS_CONFIG}
-            hasFilters={crud.totalFilterCount > 0}
-            activeFilterCount={crud.activeFilterCount}
-            onResetFilters={crud.handleResetFilters}
-            canCreate={Boolean(crud.can?.create)}
-            onCreateClick={openCreateModal}
-            createLabel="Add Budget Item"
-            canAuditViewModel={Boolean(crud.can?.auditViewModel)}
-            onOpenHistory={crud.onOpenHistory}
-            canBulkUpload={crud.canBulkUpload}
-            bulkCan={crud.can}
-            bulkDisabled={!crud.company || !selectedBudgetHeaderId}
-            onBulkUpload={bulkUploadModal.show}
-            onBulkHistory={bulkHistoryModal.show}
-            guideId={BUDGET_ITEMS_CONFIG.guideId}
-            extraActions={
-              <ExportButtons
-                slug="budget-items"
-                companyId={crud.company}
-                reportApi={projectReportApi}
-                filters={exportFilters}
-                canExport={crud.can?.export}
-                disabled={!crud.company}
-              />
-            }
-          />
-        }
-      />
-
-      <Row>
-        <Col xl={12}>
-          <CrudFilterPanel
-            {...crud.filterProps}
-            onFilterChange={handleFilterChange}
-            guideId={BUDGET_ITEMS_CONFIG.guideId}
-          />
-
-          <BudgetGrandTotalCard grandTotal={grandTotal} loading={crud.tableLoading} />
-
-          <GroupedSmartTableSection
-            sections={sections}
-            renderSectionTable={(_typeKey, typeData) => (
-              <BudgetItemsTable
-                categories={typeData.categories}
-                typeTotalCost={typeData.total_cost}
-                typeTotalQuantity={typeData.total_quantity}
-                actions={tableActions}
-              />
-            )}
-            labelMap={itemTypes}
-            pagination={pagination}
-            tableLoading={crud.tableLoading}
-            searchPlaceholder={BUDGET_ITEMS_CONFIG.search.placeholder}
-            searchText={crud.searchText}
-            onSearchChange={crud.onSearchChange}
-            pageSize={crud.pageSize}
-            onPageSizeChange={crud.onPageSizeChange}
-            onPageChange={crud.onPageChange}
-            company={crud.company}
-            emptyText={BUDGET_ITEMS_CONFIG.emptyText}
-            selectCompanyText={BUDGET_ITEMS_CONFIG.selectCompanyText}
-            pageTotalComponent={
-              pageTotal && (
-                <div
-                  className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light"
-                  style={{ fontSize: '0.8rem', letterSpacing: '0.06em' }}
-                >
-                  <small className="text-uppercase text-muted fw-semibold">
-                    Page {pagination.currentPage} Total
-                  </small>
-                  <span className="text-muted">
-                    Quantity:{' '}
-                    <strong className="text-dark">
-                      {formatQuantity(pageTotal.total_quantity)}
-                    </strong>
-                  </span>
-                  <span className="text-muted">
-                    Cost:{' '}
-                    <strong className="text-primary">{formatCost(pageTotal.total_cost)}</strong>
-                  </span>
-                </div>
-              )
-            }
-          />
-        </Col>
-      </Row>
-
       <BudgetItemAllModal
         show={itemModal.open}
         mode={modalMode}
@@ -341,37 +312,6 @@ export default function BudgetItemsAllPage() {
         initialBudgetHeaderPk={selectedBudgetHeaderId}
         initialVersionPk={selectedVersionId}
       />
-
-      <BulkUploadModal
-        show={bulkUploadModal.open}
-        onHide={bulkUploadModal.hide}
-        api={boqBudgetingLineBulkApi}
-        company={crud.company}
-        title="Bulk Upload Budget Items"
-        templateParams={{ budget_header_id: selectedBudgetHeaderId, mode: bulkMode }}
-        settings={
-          <BudgetBulkUploadSettings
-            headerStatus={budgetHeaderData?.status_display}
-            mode={bulkMode}
-            onModeChange={setBulkMode}
-          />
-        }
-        onCompleted={() => {
-          refetchBudgetHeader();
-          queryClient.invalidateQueries({ queryKey: [BUDGET_ITEMS_CONFIG.queryKey] });
-          crud.refetch();
-        }}
-      />
-
-      <BulkJobHistoryModal
-        show={bulkHistoryModal.open}
-        onHide={bulkHistoryModal.hide}
-        api={boqBudgetingLineBulkApi}
-        company={crud.company}
-        title="Budget Item Bulk Upload History"
-      />
-
-      <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
+    </CrudListPage>
   );
 }

@@ -1,19 +1,43 @@
 'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
-
-import { useEffect, useState, useMemo } from 'react'
-import { Modal, Form, Row, Col } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalFooter from '@/components/ui/ModalFooter'
+import { useEffect, useMemo, useState } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import { Controller, useForm } from 'react-hook-form'
+import { z } from 'zod'
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFTextInput,
+  RHFTextarea,
+  UniversalSearchableDropdown,
+  handleFormError,
+  readEventValue,
+  showToast,
+  zodResolver,
+} from '@/core'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
 import { portfolioApi, programApi } from '../../../utils/structureApi'
 
+function buildStructureSchema(isPortfolio) {
+  return z.object({
+    name: z.string().trim().min(1, 'Name is required.'),
+    manager: z
+      .union([z.string(), z.number()])
+      .refine((v) => String(v ?? '').trim().length > 0, {
+        message: isPortfolio ? 'Portfolio Manager is required.' : 'Program Manager is required.',
+      }),
+    status: z.string().default('draft'),
+    start_date: z.string().optional().default(''),
+    end_date: z.string().optional().default(''),
+    description: z.string().optional().default(''),
+    portfolio: z.union([z.string(), z.number()]).optional().default(''),
+    strategic_intent: z.string().optional().default(''),
+  })
+}
+
 /**
- * Reusable modal for creating/editing Portfolios and Programs.
+ * Reusable RHF/Zod modal for creating/editing Portfolios and Programs.
  * @param {'portfolio' | 'program'} type
  */
 const StructureModal = ({
@@ -28,22 +52,40 @@ const StructureModal = ({
 }) => {
   const isPortfolio = type === 'portfolio'
   const isEdit = Boolean(record)
-
-  // Common fields
-  const [name, setName] = useState('')
-  const [manager, setManager] = useState('') // owner for portfolio, manager for program
-  const [status, setStatus] = useState('draft')
-
-  // Portfolio-specific fields
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
-  const [description, setDescription] = useState('')
-
-  // Program-specific fields
-  const [portfolio, setPortfolio] = useState('')
-  const [strategicIntent, setStrategicIntent] = useState('')
-
   const [submitting, setSubmitting] = useState(false)
+
+  const schema = useMemo(() => buildStructureSchema(isPortfolio), [isPortfolio])
+
+  const defaultValues = useMemo(
+    () => ({
+      name: record?.name || '',
+      manager: isPortfolio ? record?.owner || '' : record?.manager || '',
+      status: record?.status || 'draft',
+      start_date: isPortfolio ? record?.start_date || '' : '',
+      end_date: isPortfolio ? record?.end_date || '' : '',
+      description: isPortfolio ? record?.description || '' : '',
+      portfolio: !isPortfolio
+        ? record?.portfolio
+          ? String(record.portfolio)
+          : defaultPortfolio
+          ? String(defaultPortfolio)
+          : ''
+        : '',
+      strategic_intent: !isPortfolio ? record?.strategic_intent || '' : '',
+    }),
+    [record, isPortfolio, defaultPortfolio]
+  )
+
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues,
+  })
+
+  useEffect(() => {
+    if (show) {
+      form.reset(defaultValues)
+    }
+  }, [show, defaultValues, form])
 
   const {
     status: statusData = {},
@@ -71,67 +113,35 @@ const StructureModal = ({
   )
 
   const statusOptions = useOpt(statusData)
+  const watchedPortfolio = form.watch('portfolio')
 
-
-
-  useEffect(() => {
-    if (!show) return
-    setName(record?.name || '')
-    setStatus(record?.status || 'draft')
-
-    if (isPortfolio) {
-      setManager(record?.owner || '')
-      setStartDate(record?.start_date || '')
-      setEndDate(record?.end_date || '')
-      setDescription(record?.description || '')
-    } else {
-      setManager(record?.manager || '')
-      setPortfolio(record?.portfolio ? String(record.portfolio) : (defaultPortfolio ? String(defaultPortfolio) : ''))
-      setStrategicIntent(record?.strategic_intent || '')
-    }
-  }, [show, record, isPortfolio, defaultPortfolio])
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    if (!name.trim()) return showToast('Name is required.', 'danger')
-    // Portfolio.owner and Program.manager are both non-null FKs, so submitting
-    // without one 400s on the serializer. Say so here rather than letting the
-    // request fail on a field the form presented as optional.
-    if (!manager) {
-      return showToast(
-        isPortfolio ? 'Portfolio Manager is required.' : 'Program Manager is required.', 'danger')
-    }
+  const handleValidSubmit = async (values) => {
     setSubmitting(true)
-
     try {
       let res
       if (isPortfolio) {
         const body = {
-          name: name.trim(),
-          owner: manager,
-          status,
-          start_date: startDate || null,
-          end_date: endDate || null,
-          description,
+          name: values.name.trim(),
+          owner: values.manager,
+          status: values.status,
+          start_date: values.start_date || null,
+          end_date: values.end_date || null,
+          description: values.description || '',
         }
-        if (isEdit) {
-          res = await portfolioApi.update(record.id, body)
-        } else {
-          res = await portfolioApi.create({ company: companyId, ...body })
-        }
+        res = isEdit
+          ? await portfolioApi.update(record.id, body)
+          : await portfolioApi.create({ company: companyId, ...body })
       } else {
         const body = {
-          name: name.trim(),
-          portfolio: portfolio || null,
-          status,
-          strategic_intent: strategicIntent,
-          manager: manager,
+          name: values.name.trim(),
+          portfolio: values.portfolio || null,
+          status: values.status,
+          strategic_intent: values.strategic_intent || '',
+          manager: values.manager,
         }
-        if (isEdit) {
-          res = await programApi.update(record.id, body)
-        } else {
-          res = await programApi.create({ company: companyId, ...body })
-        }
+        res = isEdit
+          ? await programApi.update(record.id, body)
+          : await programApi.create({ company: companyId, ...body })
       }
 
       const entityName = isPortfolio ? 'Portfolio' : 'Program'
@@ -140,7 +150,7 @@ const StructureModal = ({
       onHide()
     } catch (err) {
       const entityName = isPortfolio ? 'portfolio' : 'program'
-      showToast(err.message || `Failed to save ${entityName}.`, 'danger')
+      handleFormError(err, form, `Failed to save ${entityName}.`)
     } finally {
       setSubmitting(false)
     }
@@ -153,104 +163,147 @@ const StructureModal = ({
   const iconName = isPortfolio ? 'solar:folder-with-files-broken' : 'solar:folder-broken'
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-18 fw-semibold text-primary d-flex align-items-center gap-2">
-          <IconifyIcon icon={iconName} />
-          {modalTitle}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-            <Form.Control value={name} onChange={(e) => setName(e.target.value)} placeholder={isPortfolio ? "e.g. Infrastructure" : "e.g. Bridges 2026"} autoFocus />
-          </div>
-          <div className="mb-3">
-            <UniversalSearchableDropdown
-              value={manager}
-              onChange={(e) => setManager(e.target.value)}
-              placeholder={isPortfolio ? "Select portfolio manager..." : "Select program manager..."}
-              emptyPlaceholder="Type to search employees..."
-              label={isPortfolio ? "Portfolio Manager" : "Program Manager"}
-              required
-              showIcon={false}
-              fetchOptions={fetchEmployees}
-              initialLabel={isPortfolio ? record?.owner_name : record?.manager_name}
-              valueKey="employee_id"
-              labelKey="{employee_full_name} ({employee_id})"
-            />
-          </div>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={modalTitle}
+      icon={iconName}
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : isPortfolio ? 'Create Portfolio' : 'Create Program'}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextInput
+            control={form.control}
+            name="name"
+            label="Name"
+            required
+            placeholder={isPortfolio ? 'e.g. Infrastructure' : 'e.g. Bridges 2026'}
+            disabled={submitting}
+          />
+        </Col>
 
-          {isPortfolio ? (
-            <Row className="g-3">
-              <Col md={12}>
-                <UniversalSearchableDropdown
-                  options={statusOptions}
-                  value={status}
-                  label="Status"
-                  onChange={(e) => setStatus(e.target.value)}
-                  showIcon={false}
-                  hidePlaceholderOption
-                  disabled={utilsLoading}
-                />
-              </Col>
-              <Col md={6}>
-                <Form.Label>Start Date</Form.Label>
-                <UniversalDatePicker type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              </Col>
-              <Col md={6}>
-                <Form.Label>End Date</Form.Label>
-                <UniversalDatePicker type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-              </Col>
-            </Row>
-          ) : (
-            <Row className="g-3">
-              <Col md={6}>
-                <UniversalSearchableDropdown
-                  fetchOptions={fetchPortfolios}
-                  initialLabel={record?.portfolio_name || portfolioOptions.find(o => String(o.value) === String(portfolio))?.label}
-                  value={portfolio}
-                  label="Portfolio"
-                  onChange={(e) => setPortfolio(e.target.value)}
-                  placeholder="Unassigned"
-                  showIcon={false}
-                  valueKey="id"
-                  labelKey="{name} ({code})"
-                />
-              </Col>
-              <Col md={6}>
-                <UniversalSearchableDropdown
-                  options={statusOptions}
-                  value={status}
-                  label="Status"
-                  onChange={(e) => setStatus(e.target.value)}
-                  showIcon={false}
-                  hidePlaceholderOption
-                  disabled={utilsLoading}
-                />
-              </Col>
-            </Row>
-          )}
+        <Col md={12}>
+          <Controller
+            control={form.control}
+            name="manager"
+            render={({ field, fieldState }) => (
+              <UniversalSearchableDropdown
+                value={field.value}
+                onChange={(e) => field.onChange(readEventValue(e))}
+                placeholder={
+                  isPortfolio ? 'Select portfolio manager...' : 'Select program manager...'
+                }
+                emptyPlaceholder="Type to search employees..."
+                label={isPortfolio ? 'Portfolio Manager' : 'Program Manager'}
+                required
+                showIcon={false}
+                fetchOptions={fetchEmployees}
+                initialLabel={isPortfolio ? record?.owner_name : record?.manager_name}
+                valueKey="employee_id"
+                labelKey="{employee_full_name} ({employee_id})"
+                error={fieldState.error?.message}
+                disabled={submitting}
+              />
+            )}
+          />
+        </Col>
 
-          <div className="mt-3">
-            <Form.Label>{isPortfolio ? 'Description' : 'Strategic Intent'}</Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={2}
-              value={isPortfolio ? description : strategicIntent}
-              onChange={(e) => isPortfolio ? setDescription(e.target.value) : setStrategicIntent(e.target.value)}
-            />
-          </div>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          cancelVariant="light"
-          submitLabel={isEdit ? 'Save Changes' : (isPortfolio ? 'Create Portfolio' : 'Create Program')}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
+        {isPortfolio ? (
+          <>
+            <Col md={12}>
+              <Controller
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <UniversalSearchableDropdown
+                    options={statusOptions}
+                    value={field.value}
+                    label="Status"
+                    onChange={(e) => field.onChange(readEventValue(e))}
+                    showIcon={false}
+                    hidePlaceholderOption
+                    disabled={utilsLoading || submitting}
+                  />
+                )}
+              />
+            </Col>
+            <Col md={6}>
+              <RHFDatePicker
+                control={form.control}
+                name="start_date"
+                label="Start Date"
+                disabled={submitting}
+              />
+            </Col>
+            <Col md={6}>
+              <RHFDatePicker
+                control={form.control}
+                name="end_date"
+                label="End Date"
+                disabled={submitting}
+              />
+            </Col>
+          </>
+        ) : (
+          <>
+            <Col md={6}>
+              <Controller
+                control={form.control}
+                name="portfolio"
+                render={({ field }) => (
+                  <UniversalSearchableDropdown
+                    fetchOptions={fetchPortfolios}
+                    initialLabel={
+                      record?.portfolio_name ||
+                      portfolioOptions.find((o) => String(o.value) === String(watchedPortfolio))
+                        ?.label
+                    }
+                    value={field.value}
+                    label="Portfolio"
+                    onChange={(e) => field.onChange(readEventValue(e))}
+                    placeholder="Unassigned"
+                    showIcon={false}
+                    valueKey="id"
+                    labelKey="{name} ({code})"
+                    disabled={submitting}
+                  />
+                )}
+              />
+            </Col>
+            <Col md={6}>
+              <Controller
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <UniversalSearchableDropdown
+                    options={statusOptions}
+                    value={field.value}
+                    label="Status"
+                    onChange={(e) => field.onChange(readEventValue(e))}
+                    showIcon={false}
+                    hidePlaceholderOption
+                    disabled={utilsLoading || submitting}
+                  />
+                )}
+              />
+            </Col>
+          </>
+        )}
+
+        <Col md={12}>
+          <RHFTextarea
+            control={form.control}
+            name={isPortfolio ? 'description' : 'strategic_intent'}
+            label={isPortfolio ? 'Description' : 'Strategic Intent'}
+            rows={2}
+            disabled={submitting}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
   )
 }
 

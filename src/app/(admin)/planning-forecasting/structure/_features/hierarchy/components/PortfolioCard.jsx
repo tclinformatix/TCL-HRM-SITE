@@ -1,7 +1,6 @@
 import React from 'react'
 import { Card, CardBody, Collapse, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
+import { AppButton, IconifyIcon } from '@/core'
 import ViewButton from '@/components/ui/buttons/ViewButton'
 import EditButton from '@/components/ui/buttons/EditButton'
 import DeleteButton from '@/components/ui/buttons/DeleteButton'
@@ -13,15 +12,7 @@ import ProgramItem from './ProgramItem'
 
 const PortfolioCard = ({
   portfolio,
-  expanded,
-  onToggle,
-  programs = [],
-  programsLoading = false,
-  programsHasMore = false,
-  onLoadMorePrograms,
-  expandedPrograms,
-  onToggleProgram,
-  programDetails,
+  tree,
   can,
   onViewPortfolio,
   onViewHealth,
@@ -33,13 +24,33 @@ const PortfolioCard = ({
   onDeleteProgram,
   onDetachProject,
 }) => {
-  const open = !!expanded[portfolio.id]
+  const nodeKey = portfolio._nodeId || `pf:${portfolio.id}`
+  const open = tree.isExpanded(nodeKey)
+  const programs = tree.getChildNodes(nodeKey)
+  const pageInfo = tree.getChildPagination(nodeKey)
+  const programsLoading = tree.isLoading(nodeKey) || Boolean(pageInfo?.loading)
+  const programsHasMore = Boolean(pageInfo?.hasMore)
 
   return (
     <Card className="border mb-2">
       <div className="d-flex align-items-center justify-content-between px-3 py-2">
-        <div className="d-flex align-items-center gap-2" role="button" onClick={() => onToggle(portfolio.id)}>
-          <IconifyIcon icon={open ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-right-broken'} className="text-muted" />
+        <div
+          className="d-flex align-items-center gap-2"
+          role="button"
+          tabIndex={0}
+          aria-expanded={open}
+          onClick={() => tree.toggle(portfolio)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              tree.toggle(portfolio)
+            }
+          }}
+        >
+          <IconifyIcon
+            icon={open ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-right-broken'}
+            className="text-muted"
+          />
           <IconifyIcon icon="solar:folder-with-files-broken" className="text-primary" />
           <span className="fw-semibold">{portfolio.name}</span>
           <span className="text-muted font-monospace small">{portfolio.code}</span>
@@ -48,8 +59,24 @@ const PortfolioCard = ({
         </div>
         <div className="d-flex gap-1">
           {can.view && <ViewButton onClick={() => onViewPortfolio(portfolio)} />}
-          {can.view && <AppButton variant="soft-success" size="sm" icon="solar:heart-pulse-broken" title="View Health" onClick={() => onViewHealth(portfolio)} />}
-          {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" title="Add Program" onClick={() => onAddProgram(String(portfolio.id))} />}
+          {can.view && (
+            <AppButton
+              variant="soft-success"
+              size="sm"
+              icon="solar:heart-pulse-broken"
+              title="View Health"
+              onClick={() => onViewHealth(portfolio)}
+            />
+          )}
+          {can.update && (
+            <AppButton
+              variant="soft-primary"
+              size="sm"
+              icon="solar:add-circle-broken"
+              title="Add Program"
+              onClick={() => onAddProgram(String(portfolio.id))}
+            />
+          )}
           {can.update && <EditButton onClick={() => onEditPortfolio(portfolio)} />}
           {can.delete && <DeleteButton onClick={() => onDeletePortfolio(portfolio)} />}
           {can.view && (
@@ -78,9 +105,7 @@ const PortfolioCard = ({
                   <ProgramItem
                     key={pg.id}
                     program={pg}
-                    expanded={expandedPrograms}
-                    onToggle={onToggleProgram}
-                    programDetails={programDetails}
+                    tree={tree}
                     can={can}
                     onAttach={onAttachProject}
                     onEdit={onEditProgram}
@@ -93,7 +118,7 @@ const PortfolioCard = ({
                     <AppButton
                       variant="soft-secondary"
                       size="sm"
-                      onClick={onLoadMorePrograms}
+                      onClick={() => tree.loadMoreChildren(nodeKey)}
                       loading={programsLoading}
                     >
                       Load More Programs

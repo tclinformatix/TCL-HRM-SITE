@@ -1,26 +1,16 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Card, CardBody, CardHeader, Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
+import { useCallback, useMemo, useState } from 'react';
 import {
   AnalyticsButton,
-  AppButton,
-  BulkJobHistoryModal,
-  BulkUploadModal,
-  CrudFilterPanel,
-  CrudHeaderActions,
-  guideAnchor,
-  IconifyIcon,
-  ModuleActionModals,
-  ModuleGuard,
-  PageTitle,
+  CrudTreeListPage,
+  handleFormError,
   showToast,
   useCrudList,
+  useLazyTree,
   useModal,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import ExportButtons from '@/components/ui/ExportButtons';
-import TreeTableView from '@/components/table/TreeTableView';
 import { projectReportApi } from '../utils/projectReportApi';
 import { workBreakdownApi, workBreakdownBulkApi } from './utils/workBreakdownApi';
 import { WORK_BREAKDOWN_CONFIG } from './config/module.config';
@@ -28,7 +18,16 @@ import { useWorkBreakdownTableConfig } from './hooks/useWorkBreakdownTableConfig
 import WorkBreakdownStatsStrip from './components/WorkBreakdownStatsStrip';
 import WorkBreakdownModal from './modals/WorkBreakdownModal';
 
-function WorkBreakdownContent() {
+const EMPTY_PRESELECT = {
+  project: '',
+  projectLabel: '',
+  workType: '',
+  workTypeLabel: '',
+  parent: '',
+  parentLabel: '',
+};
+
+export default function WorkBreakdownPage() {
   const [showStats, setShowStats] = useState(false);
   const [statsRefreshKey, setStatsRefreshKey] = useState(0);
 
@@ -41,124 +40,49 @@ function WorkBreakdownContent() {
 
   const { columns } = useWorkBreakdownTableConfig();
 
-  // Tree state for lazy parent-child expansion
-  const [items, setItems] = useState([]);
-  const [expandedIds, setExpandedIds] = useState(() => new Set());
-  const [loadingIds, setLoadingIds] = useState(() => new Set());
-
-  useEffect(() => {
-    setItems((crud.records || []).map((wb) => ({ ...wb, level: 0 })));
-    setExpandedIds(new Set());
-    setLoadingIds(new Set());
-  }, [crud.records]);
-
-  const expandNode = useCallback(
-    async (id, level) => {
-      setLoadingIds((prev) => {
-        const next = new Set(prev);
-        next.add(id);
-        return next;
-      });
-      try {
-        const res = await workBreakdownApi.get({
-          company_id: crud.company,
-          parent_id: id,
-        });
-        const children = Array.isArray(res) ? res : res?.results || [];
-        const mappedChildren = children.map((c) => ({ ...c, level: level + 1 }));
-
-        setItems((prev) => {
-          const idx = prev.findIndex((item) => item.id === id);
-          if (idx === -1) return prev;
-          const updated = [...prev];
-          updated.splice(idx + 1, 0, ...mappedChildren);
-          return updated;
-        });
-
-        setExpandedIds((prev) => {
-          const next = new Set(prev);
-          next.add(id);
-          return next;
-        });
-      } catch (err) {
-        showToast(err?.message || 'Failed to load child breakdowns.', 'danger');
-      } finally {
-        setLoadingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
-      }
+  // Unified @/core lazy tree engine synchronized with useCrudList root records
+  const tree = useLazyTree({
+    roots: crud.records || [],
+    fetchChildren: async (parentNode) =>
+      workBreakdownApi.get({
+        company_id: crud.company,
+        parent_id: parentNode.id,
+      }),
+    onError: (err) => {
+      showToast(err?.message || 'Failed to load child breakdowns.', 'danger');
     },
-    [crud.company]
-  );
+  });
 
-  const collapseNode = useCallback((id, level) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-
-    setItems((prev) => {
-      const idx = prev.findIndex((item) => item.id === id);
-      if (idx === -1) return prev;
-
-      let count = 0;
-      for (let i = idx + 1; i < prev.length; i++) {
-        if (prev[i].level > level) {
-          count++;
-        } else {
-          break;
-        }
-      }
-      if (count === 0) return prev;
-      const updated = [...prev];
-      updated.splice(idx + 1, count);
-      return updated;
-    });
-  }, []);
-
-  // Modals
+  // Create (root / child) and detail-backed Edit modal state
   const createModal = useModal();
   const editModal = useModal();
-  const bulkUploadModal = useModal();
-  const bulkHistoryModal = useModal();
-
   const [submitting, setSubmitting] = useState(false);
   const [editRecord, setEditRecord] = useState(null);
-  const [preselect, setPreselect] = useState({
-    project: '',
-    projectLabel: '',
-    workType: '',
-    workTypeLabel: '',
-    parent: '',
-    parentLabel: '',
-  });
+  const [preselect, setPreselect] = useState(EMPTY_PRESELECT);
+
+  const projectCode = crud.filterValues?.project_code || '';
+  const workTypeId = crud.filterValues?.work_type_id || '';
 
   const handleOpenCreateRoot = useCallback(() => {
     setPreselect({
-      project: crud.filterValues?.project_code || '',
-      projectLabel: '',
-      workType: crud.filterValues?.work_type_id || '',
-      workTypeLabel: '',
-      parent: '',
-      parentLabel: '',
+      ...EMPTY_PRESELECT,
+      project: projectCode,
+      workType: workTypeId,
     });
     createModal.show();
-  }, [createModal, crud.filterValues]);
+  }, [createModal, projectCode, workTypeId]);
 
   const handleOpenCreateChild = useCallback(
     async (row) => {
       try {
         const detail = await workBreakdownApi.getById(row.id);
-        const projectCode = detail?.project?.project_code || '';
-        const projectLabel = detail?.project?.project_name
-          ? `${detail.project.project_name} (${projectCode})`
-          : projectCode;
+        const pCode = detail?.project?.project_code || '';
+        const pLabel = detail?.project?.project_name
+          ? `${detail.project.project_name} (${pCode})`
+          : pCode;
         setPreselect({
-          project: projectCode,
-          projectLabel,
+          project: pCode,
+          projectLabel: pLabel,
           workType: String(detail?.work_type?.id || ''),
           workTypeLabel: detail?.work_type?.work_type || '',
           parent: String(row.id),
@@ -186,62 +110,57 @@ function WorkBreakdownContent() {
   );
 
   const handleCreateSubmit = useCallback(
-    async (payload) => {
+    async (payload, form) => {
       setSubmitting(true);
       try {
         await workBreakdownApi.create(payload);
         showToast('Work Breakdown created successfully.', 'success');
+        const createdParentId = preselect.parent || payload?.parent || null;
         createModal.hide();
         setStatsRefreshKey((prev) => prev + 1);
-        crud.refetch?.();
+        if (createdParentId) {
+          await tree.reloadParent(createdParentId);
+        } else {
+          crud.refetch?.();
+        }
       } catch (err) {
-        showToast(err?.message || 'Failed to create work breakdown.', 'danger');
+        handleFormError(err, form, 'Failed to create work breakdown.');
       } finally {
         setSubmitting(false);
       }
     },
-    [createModal, crud]
+    [createModal, crud, preselect.parent, tree]
   );
 
   const handleEditSubmit = useCallback(
-    async (payload) => {
+    async (payload, form) => {
       if (!editRecord?.id) return;
       setSubmitting(true);
       try {
         await workBreakdownApi.update(editRecord.id, payload);
         showToast('Work Breakdown updated successfully.', 'success');
+        const parentId = editRecord?.parent?.id ?? editRecord?.parent ?? null;
         editModal.hide();
         setEditRecord(null);
-        crud.refetch?.();
+        if (parentId) {
+          await tree.reloadParent(parentId);
+        } else {
+          crud.refetch?.();
+        }
       } catch (err) {
-        showToast(err?.message || 'Failed to update work breakdown.', 'danger');
+        handleFormError(err, form, 'Failed to update work breakdown.');
       } finally {
         setSubmitting(false);
       }
     },
-    [crud, editModal, editRecord]
+    [crud, editModal, editRecord, tree]
   );
 
-  const handleRowClick = useCallback(
-    (row, e) => {
-      if (
-        e?.target?.closest('button') ||
-        e?.target?.closest('a') ||
-        e?.target?.closest('.btn') ||
-        e?.target?.closest('.RichActionDropdown') ||
-        e?.target?.closest('.copy-btn')
-      ) {
-        return;
-      }
-      crud.recordActions?.handleView?.(row);
-    },
-    [crud.recordActions]
-  );
-
-  const tableActions = useMemo(
+  const actions = useMemo(
     () => [
       {
         key: 'create_child',
+        label: 'Create Child Breakdown',
         title: 'Create Child Breakdown',
         icon: 'solar:add-folder-bold',
         variant: 'soft-success',
@@ -251,7 +170,6 @@ function WorkBreakdownContent() {
       {
         key: 'view',
         title: 'View Details',
-        onClick: (row) => crud.recordActions?.handleView?.(row),
       },
       {
         key: 'edit',
@@ -263,187 +181,76 @@ function WorkBreakdownContent() {
         key: 'delete',
         title: 'Delete Work Breakdown',
         visible: (row) => Boolean(crud.can?.delete) && !row?.has_children,
-        onClick: (row) => crud.recordActions?.deleteConfirmModal?.show(row),
       },
       {
         key: 'history',
         title: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
         visible: () => Boolean(crud.can?.auditView || crud.can?.auditViewModel),
-        onClick: (row) => crud.recordActions?.recordHistoryModal?.show(row),
       },
     ],
-    [crud.can, crud.recordActions, handleOpenCreateChild, handleOpenEdit]
+    [crud.can, handleOpenCreateChild, handleOpenEdit]
   );
-
-  const canBulk = Boolean(
-    crud.can?.bulkUploadExcel || crud.can?.bulkUploadCsv || crud.can?.bulkUploadJson
-  );
-
-  const projectCode = crud.filterValues?.project_code || '';
-  const workTypeId = crud.filterValues?.work_type_id || '';
 
   return (
-    <ModuleGuard
-      feature={WORK_BREAKDOWN_CONFIG.featureKey}
-      loading={crud.initLoading}
-      apiError={crud.apiError}
-      onClearError={() => crud.setApiError?.(null)}
-      subName={WORK_BREAKDOWN_CONFIG.subName}
-      title={WORK_BREAKDOWN_CONFIG.title}
+    <CrudTreeListPage
+      config={WORK_BREAKDOWN_CONFIG}
+      crud={crud}
+      tree={tree}
+      treeKey="name"
+      indentSize={28}
+      tableTitle="Work Breakdown Tree"
+      titleIcon="solar:folder-open-broken"
+      columns={columns}
+      actions={actions}
+      createLabel="Create Breakdown"
+      onCreateClick={handleOpenCreateRoot}
+      onEdit={handleOpenEdit}
+      preActions={
+        <AnalyticsButton show={showStats} onClick={() => setShowStats((prev) => !prev)} />
+      }
+      extraActions={
+        <ExportButtons
+          slug="work-breakdowns"
+          companyId={crud.company}
+          reportApi={projectReportApi}
+          filters={{
+            project_code: projectCode || undefined,
+            work_type_id: workTypeId || undefined,
+            search: crud.searchText || undefined,
+          }}
+          canExport={crud.can?.export}
+          disabled={!crud.company}
+        />
+      }
+      beforeTable={
+        crud.company ? (
+          <WorkBreakdownStatsStrip
+            companyId={crud.company}
+            projectCode={projectCode}
+            isOpen={showStats}
+            onClose={() => setShowStats(false)}
+            refreshTrigger={statsRefreshKey}
+          />
+        ) : null
+      }
+      bulkUpload={{
+        api: workBreakdownBulkApi,
+        title: 'Bulk Upload Work Breakdowns',
+        historyTitle: 'Work Breakdown Bulk Upload History',
+        onCompleted: () => {
+          setStatsRefreshKey((prev) => prev + 1);
+        },
+      }}
+      treeProps={{
+        selectCompanyText: 'Select a company to load work breakdowns.',
+        emptyText: projectCode
+          ? 'This project has no work breakdowns yet.'
+          : 'Create the first work breakdown to get started.',
+      }}
     >
-      <PageTitle
-        title={WORK_BREAKDOWN_CONFIG.title}
-        subName={WORK_BREAKDOWN_CONFIG.subName}
-        actions={
-          <CrudHeaderActions
-            config={WORK_BREAKDOWN_CONFIG}
-            hasFilters={true}
-            activeFilterCount={crud.activeFilterCount}
-            onResetFilters={crud.handleResetFilters}
-            canCreate={Boolean(crud.can?.create)}
-            onCreateClick={handleOpenCreateRoot}
-            createLabel="Create Breakdown"
-            canAuditViewModel={Boolean(crud.can?.auditViewModel)}
-            onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
-            canBulkUpload={canBulk}
-            onBulkUpload={bulkUploadModal.show}
-            onBulkHistory={bulkHistoryModal.show}
-            bulkCan={crud.can}
-            bulkDisabled={!crud.company}
-            preActions={
-              <AnalyticsButton show={showStats} onClick={() => setShowStats((prev) => !prev)} />
-            }
-            extraActions={
-              <ExportButtons
-                slug="work-breakdowns"
-                companyId={crud.company}
-                reportApi={projectReportApi}
-                filters={{
-                  project_code: projectCode || undefined,
-                  work_type_id: workTypeId || undefined,
-                  search: crud.searchText || undefined,
-                }}
-                canExport={crud.can?.export}
-                disabled={!crud.company}
-              />
-            }
-          />
-        }
-      />
-
-      <Row>
-        <Col xl={12}>
-          <CrudFilterPanel
-            {...crud.filterProps}
-            guideId="work-breakdown.filters"
-          />
-
-          {crud.company && (
-            <WorkBreakdownStatsStrip
-              companyId={crud.company}
-              projectCode={projectCode}
-              isOpen={showStats}
-              onClose={() => setShowStats(false)}
-              refreshTrigger={statsRefreshKey}
-            />
-          )}
-
-          <Card className="border shadow-sm mb-3" {...guideAnchor('work-breakdown.list')}>
-            <CardHeader className="py-2 border-bottom bg-transparent">
-              <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                <span className="fw-medium d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:folder-open-broken" className="fs-16 text-primary" />
-                  Work Breakdown Tree
-                  {crud.company && items.length > 0 && (
-                    <Badge bg="soft-primary" text="primary" className="px-2 py-1">
-                      {items.length} records
-                    </Badge>
-                  )}
-                </span>
-
-                <div style={{ maxWidth: 320, width: '100%' }}>
-                  <InputGroup size="sm">
-                    <InputGroup.Text className="bg-light border-end-0">
-                      <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                    </InputGroup.Text>
-                    <Form.Control
-                      className="border-start-0 bg-light"
-                      placeholder={WORK_BREAKDOWN_CONFIG.searchPlaceholder}
-                      value={crud.searchText}
-                      onChange={(e) => crud.setSearchText?.(e.target.value)}
-                    />
-                    {crud.searchText && (
-                      <AppButton
-                        variant="outline-secondary"
-                        size="sm"
-                        onClick={() => crud.setSearchText?.('')}
-                      >
-                        <IconifyIcon icon="solar:close-circle-broken" />
-                      </AppButton>
-                    )}
-                  </InputGroup>
-                </div>
-              </div>
-            </CardHeader>
-
-            <CardBody className="p-0">
-              {!crud.company ? (
-                <div className="text-center py-5 text-muted">
-                  <IconifyIcon icon="solar:folder-open-broken" className="fs-48 mb-3" />
-                  <h5>No Company Selected</h5>
-                  <p>Select a company to load work breakdowns.</p>
-                </div>
-              ) : crud.tableLoading ? (
-                <div className="text-center py-5">
-                  <Spinner animation="border" role="status">
-                    <span className="visually-hidden">Loading...</span>
-                  </Spinner>
-                  <p className="mt-2 text-muted">Loading work breakdowns...</p>
-                </div>
-              ) : items.length > 0 ? (
-                <TreeTableView
-                  data={items}
-                  columns={columns}
-                  actions={tableActions}
-                  expandedIds={expandedIds}
-                  loadingIds={loadingIds}
-                  onToggleExpand={(row) => {
-                    if (expandedIds.has(row.id)) {
-                      collapseNode(row.id, row.level);
-                    } else {
-                      expandNode(row.id, row.level);
-                    }
-                  }}
-                  onRowClick={handleRowClick}
-                />
-              ) : (
-                <div className="text-center py-5 text-muted">
-                  <IconifyIcon icon="solar:folder-open-broken" className="fs-48 mb-3" />
-                  <h5>No Work Breakdowns Found</h5>
-                  <p>
-                    {projectCode
-                      ? 'This project has no work breakdowns yet.'
-                      : 'Create the first work breakdown to get started.'}
-                  </p>
-                  {crud.can?.create && (
-                    <AppButton variant="primary" size="sm" onClick={handleOpenCreateRoot}>
-                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                      Create Work Breakdown
-                    </AppButton>
-                  )}
-                </div>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
-
       <WorkBreakdownModal
         show={createModal.open}
         onHide={createModal.hide}
-        companyId={crud.company}
         preselectedProject={preselect.project}
         preselectedProjectLabel={preselect.projectLabel}
         preselectedWorkType={preselect.workType}
@@ -462,52 +269,10 @@ function WorkBreakdownContent() {
           setEditRecord(null);
         }}
         record={editRecord}
-        companyId={crud.company}
         onSubmit={handleEditSubmit}
         submitting={submitting}
         guideId="work-breakdown.edit"
       />
-
-      {canBulk && (
-        <BulkUploadModal
-          show={bulkUploadModal.open}
-          onHide={bulkUploadModal.hide}
-          api={workBreakdownBulkApi}
-          company={crud.company}
-          can={crud.can}
-          title="Bulk Upload Work Breakdowns"
-          onCompleted={() => {
-            setStatsRefreshKey((prev) => prev + 1);
-            crud.refetch?.();
-          }}
-        />
-      )}
-
-      <BulkJobHistoryModal
-        show={bulkHistoryModal.open}
-        onHide={bulkHistoryModal.hide}
-        api={workBreakdownBulkApi}
-        company={crud.company}
-        title="Work Breakdown Bulk Upload History"
-      />
-
-      <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
-  );
-}
-
-export default function WorkBreakdownPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Project Management"
-          title="Work Breakdowns"
-          message="Loading work breakdowns..."
-        />
-      }
-    >
-      <WorkBreakdownContent />
-    </Suspense>
+    </CrudTreeListPage>
   );
 }
