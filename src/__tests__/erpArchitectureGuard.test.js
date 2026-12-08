@@ -223,6 +223,9 @@ export const VERIFIED_MODULES = [
   { path: 'accounting/bank-management', arch: 'E' },
   { path: 'accounting/bank-reconciliation', arch: 'E' },
   { path: 'accounting/cheque-management', arch: 'E' },
+
+  // Phase 6.2 — Arch E (Wave 2): Accounting Configuration Mega-Hub
+  { path: 'accounting/accounting-configuration', arch: 'E' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {

@@ -1,178 +1,202 @@
-import { useState, useEffect } from 'react';
-import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+'use client';
+
+import React, { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Alert, Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFSwitch,
+  RHFTextInput,
+  zodResolver,
+} from '@/core';
 import AccountPicker from '@/components/form/AccountPicker';
 import { TAX_TYPES } from '../../utils/taxCodeApi';
 
-const empty = { code: '', name: '', tax_type: 'VAT_INPUT', rate: '', gl_account: '', is_active: true };
+const rateSchema = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? NaN : Number(v)),
+  z
+    .number({ invalid_type_error: 'Rate is required' })
+    .min(0, 'Rate must be between 0 and 100')
+    .max(100, 'Rate must be between 0 and 100')
+);
 
-const TaxCodeModal = ({ show, mode, taxCode, companyId, onHide, onSave, submitting, error = '' }) => {
-    const [formData, setFormData] = useState(empty);
-    const [errors, setErrors] = useState({});
+export const taxCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, 'Code is required')
+    .max(20, 'Code must be at most 20 characters'),
+  name: z.string().trim().min(1, 'Name is required'),
+  tax_type: z.string().min(1, 'Tax type is required'),
+  rate: rateSchema,
+  gl_account: z
+    .union([z.string(), z.number()])
+    .refine((v) => v !== '' && v !== null && v !== undefined, 'GL account is required'),
+  is_active: z.boolean().default(true),
+});
 
-    useEffect(() => {
-        if (!show) return;
-        if (mode === 'edit' && taxCode) {
-            setFormData({
-                code: taxCode.code || '',
-                name: taxCode.name || '',
-                tax_type: taxCode.tax_type || 'VAT_INPUT',
-                rate: taxCode.rate ?? '',
-                gl_account: taxCode.gl_account ?? '',
-                is_active: taxCode.is_active ?? true,
-            });
-        } else {
-            setFormData(empty);
-        }
-        setErrors({});
-    }, [show, mode, taxCode]);
+const EMPTY = {
+  code: '',
+  name: '',
+  tax_type: 'VAT_INPUT',
+  rate: '',
+  gl_account: '',
+  is_active: true,
+};
 
-    const change = (field, value) => {
-        setFormData((p) => ({ ...p, [field]: value }));
-        if (errors[field]) setErrors((p) => { const n = { ...p }; delete n[field]; return n; });
-    };
+const TaxCodeModal = ({
+  show,
+  mode = 'create',
+  taxCode,
+  companyId,
+  onHide,
+  onSave,
+  submitting = false,
+  error = '',
+}) => {
+  const form = useForm({
+    resolver: zodResolver(taxCodeSchema),
+    defaultValues: EMPTY,
+  });
 
-    const validate = () => {
-        const e = {};
-        if (!formData.code.trim()) e.code = 'Code is required';
-        if (!formData.name.trim()) e.name = 'Name is required';
-        if (!formData.tax_type) e.tax_type = 'Tax type is required';
-        if (formData.rate === '' || formData.rate === null) e.rate = 'Rate is required';
-        else if (Number(formData.rate) < 0 || Number(formData.rate) > 100) e.rate = 'Rate must be between 0 and 100';
-        if (!formData.gl_account) e.gl_account = 'GL account is required';
-        setErrors(e);
-        return Object.keys(e).length === 0;
-    };
+  const {
+    reset,
+    watch,
+    setValue,
+    formState: { errors },
+  } = form;
 
-    const submit = (e) => {
-        e.preventDefault();
-        if (!validate()) return;
-        onSave({ ...formData, rate: Number(formData.rate), gl_account: Number(formData.gl_account) });
-    };
+  const glAccountValue = watch('gl_account');
+  const isActive = watch('is_active');
 
-    const title = mode === 'create' ? 'Add Tax Code' : 'Edit Tax Code';
+  useEffect(() => {
+    if (!show) return;
+    if (mode === 'edit' && taxCode) {
+      reset({
+        code: taxCode.code || '',
+        name: taxCode.name || '',
+        tax_type: taxCode.tax_type || 'VAT_INPUT',
+        rate: taxCode.rate ?? '',
+        gl_account: taxCode.gl_account ?? '',
+        is_active: taxCode.is_active ?? true,
+      });
+    } else {
+      reset(EMPTY);
+    }
+  }, [show, mode, taxCode, reset]);
 
-    return (
-        <Modal show={show} onHide={onHide} size="lg" centered>
-            <Modal.Header closeButton>
-                <Modal.Title>
-                    <IconifyIcon icon="solar:tag-price-broken" className="me-2" />
-                    {title}
-                </Modal.Title>
-            </Modal.Header>
-            <Form onSubmit={submit}>
-                <Modal.Body>
-                    {error && (
-                        <Alert variant="danger" className="mb-3">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            {error}
-                        </Alert>
-                    )}
-                    <Row>
-                        <Col md={4}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Code <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
-                                    type="text"
-                                    placeholder="e.g., VAT15"
-                                    value={formData.code}
-                                    onChange={(e) => change('code', e.target.value.toUpperCase())}
-                                    isInvalid={!!errors.code}
-                                    disabled={mode === 'edit'}
-                                    maxLength={20}
-                                />
-                                <Form.Control.Feedback type="invalid">{errors.code}</Form.Control.Feedback>
-                            </Form.Group>
-                        </Col>
-                        <Col md={8}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
-                                    type="text"
-                                    placeholder="e.g., Input VAT 15%"
-                                    value={formData.name}
-                                    onChange={(e) => change('name', e.target.value)}
-                                    isInvalid={!!errors.name}
-                                />
-                                <Form.Control.Feedback type="invalid">{errors.name}</Form.Control.Feedback>
-                            </Form.Group>
-                        </Col>
-                    </Row>
-                    <Row>
-                        <Col md={5}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Tax Type <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
-                                    value={formData.tax_type}
-                                    onChange={(e) => change('tax_type', e.target.value)}
-                                    isInvalid={!!errors.tax_type}
-                                >
-                                    {TAX_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                                </Form.Select>
-                                <Form.Control.Feedback type="invalid">{errors.tax_type}</Form.Control.Feedback>
-                            </Form.Group>
-                        </Col>
-                        <Col md={3}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Rate (%) <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
-                                    type="number"
-                                    step="0.001"
-                                    min="0"
-                                    max="100"
-                                    placeholder="15"
-                                    value={formData.rate}
-                                    onChange={(e) => change('rate', e.target.value)}
-                                    isInvalid={!!errors.rate}
-                                />
-                                <Form.Control.Feedback type="invalid">{errors.rate}</Form.Control.Feedback>
-                            </Form.Group>
-                        </Col>
-                        <Col md={4}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Status</Form.Label>
-                                <Form.Check
-                                    type="switch"
-                                    id="tax-active-switch"
-                                    label={formData.is_active ? 'Active' : 'Inactive'}
-                                    checked={formData.is_active}
-                                    onChange={(e) => change('is_active', e.target.checked)}
-                                    className="mt-2"
-                                />
-                            </Form.Group>
-                        </Col>
-                    </Row>
-                    <Form.Group className="mb-3">
-                        <Form.Label>GL Account <span className="text-danger">*</span></Form.Label>
-                        <AccountPicker
-                            companyId={companyId}
-                            value={formData.gl_account}
-                            onChange={(id) => change('gl_account', id)}
-                            initialCode={mode === 'edit' ? taxCode?.gl_account_code : null}
-                            initialName={mode === 'edit' ? taxCode?.gl_account_name : null}
-                            isInvalid={!!errors.gl_account}
-                            required
-                        />
-                        {errors.gl_account && <div className="text-danger small mt-1">{errors.gl_account}</div>}
-                        <Form.Text className="text-muted">
-                            Input VAT routes to a recoverable asset; withholding AIT routes to a liability.
-                        </Form.Text>
-                    </Form.Group>
-                </Modal.Body>
-                <Modal.Footer>
-                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-                    <AppButton variant="primary" type="submit" disabled={submitting}>
-                        {submitting ? (
-                            <><Spinner animation="border" size="sm" className="" />Saving…</>
-                        ) : (
-                            <><IconifyIcon icon="solar:check-circle-broken" className="" />{mode === 'create' ? 'Create' : 'Update'}</>
-                        )}
-                    </AppButton>
-                </Modal.Footer>
-            </Form>
-        </Modal>
+  const handleValidatedSubmit = async (values) => {
+    const numericAccount = Number(values.gl_account);
+    await onSave(
+      {
+        ...values,
+        code: values.code.trim().toUpperCase(),
+        rate: Number(values.rate),
+        gl_account: Number.isNaN(numericAccount) ? values.gl_account : numericAccount,
+      },
+      form
     );
+  };
+
+  const title = mode === 'create' ? 'Add Tax Code' : 'Edit Tax Code';
+
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={submitting}
+      submitLabel={mode === 'create' ? 'Create' : 'Update'}
+      submitIcon={<IconifyIcon icon="solar:check-circle-broken" className="me-1" />}
+      title={
+        <span className="d-inline-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:tag-price-broken" />
+          {title}
+        </span>
+      }
+    >
+      {error && (
+        <Alert variant="danger" className="mb-3">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+          {error}
+        </Alert>
+      )}
+
+      <Row className="g-3 mb-3">
+        <Col md={4}>
+          <RHFTextInput
+            name="code"
+            label="Code"
+            placeholder="e.g., VAT15"
+            disabled={mode === 'edit'}
+            maxLength={20}
+            onValueChange={(val) => setValue('code', val.toUpperCase(), { shouldDirty: true })}
+            required
+          />
+        </Col>
+        <Col md={8}>
+          <RHFTextInput name="name" label="Name" placeholder="e.g., Input VAT 15%" required />
+        </Col>
+      </Row>
+
+      <Row className="g-3 mb-3">
+        <Col md={5}>
+          <RHFSearchableDropdown
+            name="tax_type"
+            label="Tax Type"
+            options={TAX_TYPES}
+            placeholder="Select tax type"
+            showIcon={false}
+            required
+          />
+        </Col>
+        <Col md={3}>
+          <RHFNumberInput
+            name="rate"
+            label="Rate (%)"
+            step="0.001"
+            min="0"
+            max="100"
+            placeholder="15"
+            required
+          />
+        </Col>
+        <Col md={4}>
+          <Form.Label className="fs-13 fw-semibold">Status</Form.Label>
+          <div className="mt-2">
+            <RHFSwitch name="is_active" label={isActive ? 'Active' : 'Inactive'} />
+          </div>
+        </Col>
+      </Row>
+
+      <Form.Group>
+        <Form.Label className="fs-13 fw-semibold">
+          GL Account <span className="text-danger">*</span>
+        </Form.Label>
+        <AccountPicker
+          companyId={companyId}
+          value={glAccountValue}
+          onChange={(id) => setValue('gl_account', id ?? '', { shouldValidate: true })}
+          initialCode={mode === 'edit' ? taxCode?.gl_account_code : null}
+          initialName={mode === 'edit' ? taxCode?.gl_account_name : null}
+          isInvalid={Boolean(errors.gl_account)}
+          required
+        />
+        {errors.gl_account && (
+          <div className="text-danger small mt-1">{errors.gl_account.message}</div>
+        )}
+        <Form.Text className="text-muted small">
+          Input VAT routes to a recoverable asset; withholding AIT routes to a liability.
+        </Form.Text>
+      </Form.Group>
+    </CrudModal>
+  );
 };
 
 export default TaxCodeModal;

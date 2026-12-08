@@ -1,253 +1,226 @@
-import { useState, useEffect } from 'react'
-import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatNumber } from '@/utils/numberFormatter'
+'use client';
 
-const formatFxRate = (value) => formatNumber(value, { minimumFractionDigits: 6, maximumFractionDigits: 6 })
+import React, { useEffect, useMemo } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Alert, Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  formatNumber,
+  zodResolver,
+} from '@/core';
 
-const FxRateModal = ({ show, mode, fxRate, currencies, onHide, onSave, submitting }) => {
-  // Form State
-  const [formData, setFormData] = useState({
-    from_currency: '',
-    to_currency: '',
-    rate: '',
+const formatFxRate = (value) =>
+  formatNumber(value, { minimumFractionDigits: 6, maximumFractionDigits: 6 });
+
+const positiveRateSchema = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? NaN : Number(v)),
+  z
+    .number({ invalid_type_error: 'Exchange rate must be a positive number' })
+    .positive('Exchange rate must be a positive number')
+);
+
+export const fxRateSchema = z
+  .object({
+    from_currency: z.string().min(1, 'From currency is required'),
+    to_currency: z.string().min(1, 'To currency is required'),
+    rate: positiveRateSchema,
   })
+  .superRefine((data, ctx) => {
+    if (data.from_currency && data.to_currency && data.from_currency === data.to_currency) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['to_currency'],
+        message: 'Cannot convert a currency to itself',
+      });
+    }
+  });
 
-  const [validationErrors, setValidationErrors] = useState({})
-  const [modalError, setModalError] = useState('')
+const EMPTY = {
+  from_currency: '',
+  to_currency: '',
+  rate: '',
+};
 
-  // Reset form when modal opens/closes
+const FxRateModal = ({
+  show,
+  mode = 'create',
+  fxRate,
+  currencies = [],
+  onHide,
+  onSave,
+  submitting = false,
+  error = '',
+}) => {
+  const isReadOnly = mode === 'view';
+  const modalTitle =
+    mode === 'create' ? 'Add FX Rate' : mode === 'edit' ? 'Edit FX Rate' : 'FX Rate Details';
+
+  const form = useForm({
+    resolver: zodResolver(fxRateSchema),
+    defaultValues: EMPTY,
+  });
+
+  const { reset, watch } = form;
+  const fromCurrency = watch('from_currency');
+  const toCurrency = watch('to_currency');
+  const rate = watch('rate');
+
   useEffect(() => {
-    if (show) {
-      if (mode === 'create') {
-        setFormData({
-          from_currency: '',
-          to_currency: '',
-          rate: '',
-        })
-      } else if (fxRate) {
-        setFormData({
-          from_currency: fxRate.from_currency || '',
-          to_currency: fxRate.to_currency || '',
-          rate: fxRate.rate || '',
-        })
-      }
-      setValidationErrors({})
-      setModalError('')
+    if (!show) return;
+    if (mode === 'create') {
+      reset(EMPTY);
+    } else if (fxRate) {
+      reset({
+        from_currency: fxRate.from_currency ? String(fxRate.from_currency) : '',
+        to_currency: fxRate.to_currency ? String(fxRate.to_currency) : '',
+        rate: fxRate.rate ?? '',
+      });
     }
-  }, [show, mode, fxRate])
+  }, [show, mode, fxRate, reset]);
 
-  // Validation
-  const validateForm = () => {
-    const errors = {}
+  const fromCurrencyOptions = useMemo(
+    () =>
+      (currencies || []).map((c) => ({
+        value: String(c.id),
+        label: `${c.code} - ${c.name}`,
+      })),
+    [currencies]
+  );
 
-    if (!formData.from_currency) {
-      errors.from_currency = 'From currency is required'
-    }
+  const toCurrencyOptions = useMemo(
+    () =>
+      (currencies || [])
+        .filter((c) => String(c.id) !== String(fromCurrency))
+        .map((c) => ({
+          value: String(c.id),
+          label: `${c.code} - ${c.name}`,
+        })),
+    [currencies, fromCurrency]
+  );
 
-    if (!formData.to_currency) {
-      errors.to_currency = 'To currency is required'
-    }
+  const fromCode = currencies.find((c) => String(c.id) === String(fromCurrency))?.code || '';
+  const toCode = currencies.find((c) => String(c.id) === String(toCurrency))?.code || '';
+  const numericRate = parseFloat(rate);
+  const reverseRate =
+    Number.isFinite(numericRate) && numericRate > 0 ? formatFxRate(1 / numericRate) : '';
 
-    if (formData.from_currency && formData.to_currency && formData.from_currency === formData.to_currency) {
-      errors.to_currency = 'Cannot convert a currency to itself'
-    }
-
-    if (!formData.rate || parseFloat(formData.rate) <= 0) {
-      errors.rate = 'Exchange rate must be a positive number'
-    }
-
-    setValidationErrors(errors)
-    return Object.keys(errors).length === 0
-  }
-
-  const handleChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-    // Clear error for this field
-    if (validationErrors[field]) {
-      setValidationErrors((prev) => {
-        const newErrors = { ...prev }
-        delete newErrors[field]
-        return newErrors
-      })
-    }
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    setModalError('')
-
-    if (!validateForm()) {
-      return
-    }
-
-    onSave(formData)
-  }
-
-  const isReadOnly = mode === 'view'
-  const modalTitle = mode === 'create' ? 'Add FX Rate' : mode === 'edit' ? 'Edit FX Rate' : 'FX Rate Details'
-
-  // Calculate reverse rate
-  const getReverseRate = () => {
-    if (formData.rate && parseFloat(formData.rate) > 0) {
-      return formatFxRate(1 / parseFloat(formData.rate))
-    }
-    return ''
-  }
+  const handleValidatedSubmit = async (values) => {
+    await onSave(values, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered>
-      <Modal.Header closeButton>
-        <Modal.Title>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      form={form}
+      onSubmit={isReadOnly ? undefined : handleValidatedSubmit}
+      showSubmit={!isReadOnly}
+      cancelLabel={isReadOnly ? 'Close' : 'Cancel'}
+      submitting={submitting}
+      submitLabel={mode === 'create' ? 'Create FX Rate' : 'Update FX Rate'}
+      submitIcon={<IconifyIcon icon="solar:check-circle-broken" className="me-1" />}
+      title={
+        <span className="d-inline-flex align-items-center gap-2">
           <IconifyIcon
-            icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
-            className="me-2"
+            icon={
+              mode === 'create'
+                ? 'solar:add-circle-broken'
+                : mode === 'edit'
+                  ? 'solar:pen-2-broken'
+                  : 'solar:eye-broken'
+            }
           />
           {modalTitle}
-        </Modal.Title>
-      </Modal.Header>
+        </span>
+      }
+    >
+      {error && (
+        <Alert variant="danger" className="py-2 mb-3">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+          {error}
+        </Alert>
+      )}
 
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          {modalError && (
-            <Alert variant="danger" dismissible onClose={() => setModalError('')}>
-              {modalError}
-            </Alert>
+      <Row className="g-3 mb-3">
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="from_currency"
+            label="From Currency"
+            options={fromCurrencyOptions}
+            placeholder="Select currency"
+            disabled={isReadOnly || mode === 'edit'}
+            showIcon={false}
+            required
+          />
+          {mode === 'edit' && (
+            <small className="text-muted">Currencies cannot be changed after creation</small>
           )}
+        </Col>
 
-          <Row>
-            <Col md={6}>
-              <Form.Group className="mb-3">
-                <Form.Label>
-                  From Currency <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select
-                  value={formData.from_currency}
-                  onChange={(e) => handleChange('from_currency', e.target.value)}
-                  isInvalid={!!validationErrors.from_currency}
-                  disabled={isReadOnly || mode === 'edit'}
-                  required>
-                  <option value="">Select currency</option>
-                  {currencies.map((currency) => (
-                    <option key={currency.id} value={currency.id}>
-                      {currency.code} - {currency.name}
-                    </option>
-                  ))}
-                </Form.Select>
-                <Form.Control.Feedback type="invalid">{validationErrors.from_currency}</Form.Control.Feedback>
-                {mode === 'edit' && <Form.Text className="text-muted">Currencies cannot be changed after creation</Form.Text>}
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group className="mb-3">
-                <Form.Label>
-                  To Currency <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select
-                  value={formData.to_currency}
-                  onChange={(e) => handleChange('to_currency', e.target.value)}
-                  isInvalid={!!validationErrors.to_currency}
-                  disabled={isReadOnly || mode === 'edit'}
-                  required>
-                  <option value="">Select currency</option>
-                  {currencies
-                    .filter((c) => c.id !== formData.from_currency)
-                    .map((currency) => (
-                      <option key={currency.id} value={currency.id}>
-                        {currency.code} - {currency.name}
-                      </option>
-                    ))}
-                </Form.Select>
-                <Form.Control.Feedback type="invalid">{validationErrors.to_currency}</Form.Control.Feedback>
-                {mode === 'edit' && <Form.Text className="text-muted">Currencies cannot be changed after creation</Form.Text>}
-              </Form.Group>
-            </Col>
-          </Row>
-
-          <Row>
-            <Col md={12}>
-              <Form.Group className="mb-3">
-                <Form.Label>
-                  Exchange Rate <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.000001"
-                  min="0"
-                  placeholder="e.g., 1.25"
-                  value={formData.rate}
-                  onChange={(e) => handleChange('rate', e.target.value)}
-                  isInvalid={!!validationErrors.rate}
-                  disabled={isReadOnly}
-                  required
-                />
-                <Form.Control.Feedback type="invalid">{validationErrors.rate}</Form.Control.Feedback>
-                <Form.Text className="text-muted">How much 1 unit of &quot;From&quot; currency equals in &quot;To&quot; currency</Form.Text>
-              </Form.Group>
-            </Col>
-          </Row>
-
-          {/* Exchange Rate Preview */}
-          {formData.from_currency && formData.to_currency && formData.rate && (
-            <Alert variant="info" className="mb-3">
-              <div className="d-flex align-items-center justify-content-between">
-                <div>
-                  <IconifyIcon icon="solar:transfer-horizontal-broken" className="me-2" />
-                  <strong>Forward Rate:</strong> 1 {currencies.find((c) => c.id === formData.from_currency)?.code} = {formatFxRate(formData.rate)}{' '}
-                  {currencies.find((c) => c.id === formData.to_currency)?.code}
-                </div>
-              </div>
-              <div className="mt-2">
-                <IconifyIcon icon="solar:transfer-horizontal-broken" className="me-2" />
-                <strong>Reverse Rate:</strong> 1 {currencies.find((c) => c.id === formData.to_currency)?.code} = {getReverseRate()}{' '}
-                {currencies.find((c) => c.id === formData.from_currency)?.code}
-              </div>
-            </Alert>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="to_currency"
+            label="To Currency"
+            options={toCurrencyOptions}
+            placeholder="Select currency"
+            disabled={isReadOnly || mode === 'edit'}
+            showIcon={false}
+            required
+          />
+          {mode === 'edit' && (
+            <small className="text-muted">Currencies cannot be changed after creation</small>
           )}
+        </Col>
 
-          {/* Info Box */}
-          <Alert variant="info" className="mb-0">
-            <div className="d-flex align-items-start">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
-              <div>
-                <strong>Guidelines:</strong>
-                <ul className="mb-0 mt-1">
-                  <li>Exchange rates are recorded with current date automatically</li>
-                  <li>Enter how much 1 unit of source currency equals in target currency</li>
-                  <li>Use at least 4 decimal places for accuracy</li>
-                  <li>Historical rates are preserved for reporting</li>
-                  <li>Once created, currencies cannot be changed (create new rate instead)</li>
-                </ul>
-              </div>
-            </div>
-          </Alert>
-        </Modal.Body>
+        <Col md={12}>
+          <RHFNumberInput
+            name="rate"
+            label="Exchange Rate"
+            step="0.000001"
+            min="0"
+            placeholder="e.g., 1.25"
+            disabled={isReadOnly}
+            helperText='How much 1 unit of "From" currency equals in "To" currency'
+            required
+          />
+        </Col>
+      </Row>
 
-        <Modal.Footer>
-          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
-            {isReadOnly ? 'Close' : 'Cancel'}
-          </AppButton>
-          {!isReadOnly && (
-            <AppButton variant="primary" type="submit" disabled={submitting || Object.keys(validationErrors).length > 0}>
-              {submitting ? (
-                <>
-                  <Spinner animation="border" size="sm" className="" />
-                  {mode === 'create' ? 'Creating...' : 'Updating...'}
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:check-circle-broken" className="" />
-                  {mode === 'create' ? 'Create FX Rate' : 'Update FX Rate'}
-                </>
-              )}
-            </AppButton>
-          )}
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+      {fromCurrency && toCurrency && Number.isFinite(numericRate) && numericRate > 0 && (
+        <Alert variant="info" className="mb-3">
+          <div>
+            <IconifyIcon icon="solar:transfer-horizontal-broken" className="me-2" />
+            <strong>Forward Rate:</strong> 1 {fromCode} = {formatFxRate(numericRate)} {toCode}
+          </div>
+          <div className="mt-2">
+            <IconifyIcon icon="solar:transfer-horizontal-broken" className="me-2" />
+            <strong>Reverse Rate:</strong> 1 {toCode} = {reverseRate} {fromCode}
+          </div>
+        </Alert>
+      )}
 
-export default FxRateModal
+      <Alert variant="info" className="mb-0">
+        <div className="d-flex align-items-start">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
+          <div>
+            <strong>Guidelines:</strong>
+            <ul className="mb-0 mt-1">
+              <li>Exchange rates are recorded with current date automatically</li>
+              <li>Enter how much 1 unit of source currency equals in target currency</li>
+              <li>Use at least 4 decimal places for accuracy</li>
+              <li>Historical rates are preserved for reporting</li>
+              <li>Once created, currencies cannot be changed (create new rate instead)</li>
+            </ul>
+          </div>
+        </div>
+      </Alert>
+    </CrudModal>
+  );
+};
+
+export default FxRateModal;

@@ -1,556 +1,475 @@
-import { useState, useEffect } from 'react';
-import { Modal, Form, Row, Col, Spinner, Alert, Accordion } from 'react-bootstrap';
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import { currencyApi, accountingUtilityApi } from '../utils/accountingConfigApi';
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Accordion, Alert, Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFSwitch,
+  RHFTextInput,
+  handleFormError,
+  zodResolver,
+} from '@/core';
+import { accountingUtilityApi, currencyApi } from '../utils/accountingConfigApi';
+
+const intRange = (min, max, msg) =>
+  z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? NaN : Number(v)),
+    z.number({ invalid_type_error: msg }).int(msg).min(min, msg).max(max, msg)
+  );
+
+export const accountingConfigSchema = z
+  .object({
+    coa_type: z.enum(['SINGLE', 'MULTIPLE']).default('SINGLE'),
+    coa_entity_type: z.string().optional().default(''),
+    sync_depth: intRange(0, 10, 'Sync depth must be between 0 and 10'),
+    code_format: z.string().default('HIERARCHICAL'),
+    spacing_strategy: z.string().default('INTELLIGENT'),
+    max_hierarchy_depth: intRange(2, 10, 'Max hierarchy depth must be between 2 and 10'),
+    allow_transactions_on_header: z.boolean().default(false),
+    enforce_parent_type_match: z.boolean().default(true),
+    fiscal_year_start_month: intRange(1, 12, 'Month must be between 1 and 12'),
+    fiscal_year_start_day: intRange(1, 31, 'Day must be between 1 and 31'),
+    currency: z.union([z.string(), z.number()]).optional().default(''),
+    enable_multi_currency: z.boolean().default(false),
+    industry_template: z.string().max(50).optional().default(''),
+  })
+  .superRefine((data, ctx) => {
+    if (data.coa_type === 'MULTIPLE' && !data.coa_entity_type) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['coa_entity_type'],
+        message: 'Entity type is required for Multiple COA',
+      });
+    }
+  });
+
+const EMPTY = {
+  coa_type: 'SINGLE',
+  coa_entity_type: '',
+  sync_depth: 0,
+  code_format: 'HIERARCHICAL',
+  spacing_strategy: 'INTELLIGENT',
+  max_hierarchy_depth: 5,
+  allow_transactions_on_header: false,
+  enforce_parent_type_match: true,
+  fiscal_year_start_month: 1,
+  fiscal_year_start_day: 1,
+  currency: '',
+  enable_multi_currency: false,
+  industry_template: '',
+};
+
+const CODE_FORMAT_OPTIONS = [
+  { value: 'HIERARCHICAL', label: 'Hierarchical (1000, 1100, 1110)' },
+  { value: 'SEQUENTIAL', label: 'Sequential (1000, 1001, 1002)' },
+];
+
+const SPACING_STRATEGY_OPTIONS = [
+  { value: 'SMALL', label: 'Small Spacing (10)' },
+  { value: 'MEDIUM', label: 'Medium Spacing (100)' },
+  { value: 'LARGE', label: 'Large Spacing (1000)' },
+  { value: 'INTELLIGENT', label: 'Intelligent (Auto-adjust)' },
+];
+
+const START_MONTH_OPTIONS = [
+  { value: '1', label: 'January' },
+  { value: '2', label: 'February' },
+  { value: '3', label: 'March' },
+  { value: '4', label: 'April' },
+  { value: '5', label: 'May' },
+  { value: '6', label: 'June' },
+  { value: '7', label: 'July' },
+  { value: '8', label: 'August' },
+  { value: '9', label: 'September' },
+  { value: '10', label: 'October' },
+  { value: '11', label: 'November' },
+  { value: '12', label: 'December' },
+];
 
 const AccountingConfigModal = ({
-    show,
-    mode,
-    config,
-    onHide,
-    onSave,
-    submitting,
-    companyId
+  show,
+  mode = 'create',
+  config,
+  onHide,
+  onSave,
+  submitting = false,
+  companyId,
 }) => {
-    // Form State
-    const [formData, setFormData] = useState({
-        coa_type: 'SINGLE',
-        coa_entity_type: '',
-        sync_depth: 0,
-        code_format: 'HIERARCHICAL',
-        spacing_strategy: 'INTELLIGENT',
-        max_hierarchy_depth: 5,
-        allow_transactions_on_header: false,
-        enforce_parent_type_match: true,
-        fiscal_year_start_month: 1,
-        fiscal_year_start_day: 1,
-        currency: '',
-        enable_multi_currency: false,
-        industry_template: '',
-    });
+  const isReadOnly = mode === 'view';
+  const modalTitle =
+    mode === 'create'
+      ? 'Create Accounting Configuration'
+      : mode === 'edit'
+        ? 'Edit Configuration'
+        : 'Configuration Details';
 
-    const [validationErrors, setValidationErrors] = useState({});
-    const [modalError, setModalError] = useState('');
-    const [currencies, setCurrencies] = useState([]);
-    const [entityTypes, setEntityTypes] = useState([]);
+  const form = useForm({
+    resolver: zodResolver(accountingConfigSchema),
+    defaultValues: EMPTY,
+  });
 
-    // Fetch currencies
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const [currenciesData, utilsData] = await Promise.all([
-                    currencyApi.getAll(companyId, 100, 1),
-                    accountingUtilityApi.getUtils(companyId)
-                ]);
-                setCurrencies(currenciesData?.results || []);
-                setEntityTypes(utilsData.entity_types || []); // Add this
-            } catch (error) {
-                console.error('Failed to fetch data:', error);
-            }
-        };
-        if (show) {
-            fetchData();
-        }
-    }, [show, companyId]);
+  const { reset, watch, setValue } = form;
+  const coaType = watch('coa_type');
 
-    // Reset form when modal opens/closes
-    useEffect(() => {
-        if (show) {
-            if (mode === 'create') {
-                setFormData({
-                    coa_type: 'SINGLE',
-                    coa_entity_type: '',
-                    sync_depth: 0,
-                    code_format: 'HIERARCHICAL',
-                    spacing_strategy: 'INTELLIGENT',
-                    max_hierarchy_depth: 5,
-                    allow_transactions_on_header: false,
-                    enforce_parent_type_match: true,
-                    fiscal_year_start_month: 1,
-                    fiscal_year_start_day: 1,
-                    currency: '',
-                    enable_multi_currency: false,
-                    industry_template: '',
-                });
-            } else if (config) {
-                setFormData({
-                    coa_type: config.coa_type || 'SINGLE',
-                    coa_entity_type: config.coa_entity_type || '',
-                    sync_depth: config.sync_depth || 0,
-                    code_format: config.code_format || 'HIERARCHICAL',
-                    spacing_strategy: config.spacing_strategy || 'INTELLIGENT',
-                    max_hierarchy_depth: config.max_hierarchy_depth || 5,
-                    allow_transactions_on_header: config.allow_transactions_on_header || false,
-                    enforce_parent_type_match: config.enforce_parent_type_match !== undefined ? config.enforce_parent_type_match : true,
-                    fiscal_year_start_month: config.fiscal_year_start_month || 1,
-                    fiscal_year_start_day: config.fiscal_year_start_day || 1,
-                    currency: config.currency || '',
-                    enable_multi_currency: config.enable_multi_currency || false,
-                    industry_template: config.industry_template || '',
-                });
-            }
-            setValidationErrors({});
-            setModalError('');
-        }
-    }, [show, mode, config]);
+  const [modalError, setModalError] = useState('');
+  const [currencies, setCurrencies] = useState([]);
+  const [entityTypes, setEntityTypes] = useState([]);
 
-    // Validation
-    const validateForm = () => {
-        const errors = {};
-
-        // COA validation
-        if (formData.coa_type === 'MULTIPLE') {
-            if (!formData.coa_entity_type) {
-                errors.coa_entity_type = 'Entity type is required for Multiple COA';
-            }
-        }
-
-        // Sync depth validation
-        if (formData.sync_depth < 0 || formData.sync_depth > 10) {
-            errors.sync_depth = 'Sync depth must be between 0 and 10';
-        }
-
-        // Hierarchy depth validation
-        if (formData.max_hierarchy_depth < 2 || formData.max_hierarchy_depth > 10) {
-            errors.max_hierarchy_depth = 'Max hierarchy depth must be between 2 and 10';
-        }
-
-        // Fiscal year validation
-        if (formData.fiscal_year_start_month < 1 || formData.fiscal_year_start_month > 12) {
-            errors.fiscal_year_start_month = 'Month must be between 1 and 12';
-        }
-
-        if (formData.fiscal_year_start_day < 1 || formData.fiscal_year_start_day > 31) {
-            errors.fiscal_year_start_day = 'Day must be between 1 and 31';
-        }
-
-        setValidationErrors(errors);
-        return Object.keys(errors).length === 0;
+  useEffect(() => {
+    if (!show || !companyId) return;
+    let active = true;
+    (async () => {
+      try {
+        const [currenciesData, utilsData] = await Promise.all([
+          currencyApi.getAll(companyId, 100, 1),
+          accountingUtilityApi.getUtils(companyId),
+        ]);
+        if (!active) return;
+        setCurrencies(currenciesData?.results || []);
+        setEntityTypes(utilsData?.entity_types || []);
+      } catch {
+        // Non-blocking lookup failure
+      }
+    })();
+    return () => {
+      active = false;
     };
+  }, [show, companyId]);
 
-    const handleChange = (field, value) => {
-        let newFormData = { ...formData, [field]: value };
+  useEffect(() => {
+    if (!show) return;
+    setModalError('');
+    if (mode === 'create') {
+      reset(EMPTY);
+    } else if (config) {
+      reset({
+        coa_type: config.coa_type || 'SINGLE',
+        coa_entity_type: config.coa_entity_type || '',
+        sync_depth: config.sync_depth ?? 0,
+        code_format: config.code_format || 'HIERARCHICAL',
+        spacing_strategy: config.spacing_strategy || 'INTELLIGENT',
+        max_hierarchy_depth: config.max_hierarchy_depth ?? 5,
+        allow_transactions_on_header: Boolean(config.allow_transactions_on_header),
+        enforce_parent_type_match:
+          config.enforce_parent_type_match !== undefined
+            ? Boolean(config.enforce_parent_type_match)
+            : true,
+        fiscal_year_start_month: String(config.fiscal_year_start_month || 1),
+        fiscal_year_start_day: config.fiscal_year_start_day ?? 1,
+        currency: config.currency ? String(config.currency) : '',
+        enable_multi_currency: Boolean(config.enable_multi_currency),
+        industry_template: config.industry_template || '',
+      });
+    }
+  }, [show, mode, config, reset]);
 
-        // If COA type is SINGLE, clear entity type and set sync_depth to 0
-        if (field === 'coa_type' && value === 'SINGLE') {
-            newFormData.coa_entity_type = '';
-            newFormData.sync_depth = 0;
-        }
+  const entityTypeOptions = useMemo(
+    () =>
+      (entityTypes || []).map((entry) =>
+        Array.isArray(entry)
+          ? { value: String(entry[0]), label: entry[1] }
+          : { value: String(entry.value ?? entry.id), label: entry.label ?? entry.name }
+      ),
+    [entityTypes]
+  );
 
-        setFormData(newFormData);
+  const currencyOptions = useMemo(
+    () =>
+      (currencies || []).map((c) => ({
+        value: String(c.id),
+        label: `${c.code} - ${c.name}`,
+      })),
+    [currencies]
+  );
 
-        // Clear error for this field
-        if (validationErrors[field]) {
-            setValidationErrors(prev => {
-                const newErrors = { ...prev };
-                delete newErrors[field];
-                return newErrors;
-            });
-        }
-    };
+  const handleCoaTypeChange = (nextType) => {
+    setValue('coa_type', nextType, { shouldValidate: true });
+    if (nextType === 'SINGLE') {
+      setValue('coa_entity_type', '');
+      setValue('sync_depth', 0);
+    }
+  };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setModalError('');
+  const handleValidatedSubmit = async (values) => {
+    setModalError('');
+    try {
+      await onSave(
+        {
+          ...values,
+          sync_depth: Number(values.sync_depth),
+          max_hierarchy_depth: Number(values.max_hierarchy_depth),
+          fiscal_year_start_month: Number(values.fiscal_year_start_month),
+          fiscal_year_start_day: Number(values.fiscal_year_start_day),
+        },
+        form
+      );
+    } catch (err) {
+      const msg = handleFormError(err, form, {
+        fallbackMessage: 'An error occurred while saving the configuration',
+        toast: false,
+      });
+      setModalError(msg);
+    }
+  };
 
-        if (!validateForm()) {
-            return;
-        }
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="xl"
+      scrollable
+      form={form}
+      onSubmit={isReadOnly ? undefined : handleValidatedSubmit}
+      showSubmit={!isReadOnly}
+      cancelLabel={isReadOnly ? 'Close' : 'Cancel'}
+      submitting={submitting}
+      submitLabel={mode === 'create' ? 'Create Configuration' : 'Update Configuration'}
+      submitIcon={<IconifyIcon icon="solar:check-circle-broken" className="me-1" />}
+      title={
+        <span className="d-inline-flex align-items-center gap-2">
+          <IconifyIcon
+            icon={
+              mode === 'create'
+                ? 'solar:add-circle-broken'
+                : mode === 'edit'
+                  ? 'solar:pen-2-broken'
+                  : 'solar:eye-broken'
+            }
+          />
+          {modalTitle}
+        </span>
+      }
+    >
+      {modalError && (
+        <Alert variant="danger" dismissible onClose={() => setModalError('')} className="mb-3">
+          {modalError}
+        </Alert>
+      )}
 
-        try {
-            await onSave(formData);
-        } catch (error) {
-            setModalError(error.message || 'An error occurred while saving the configuration');
-        }
-    };
-
-    const isReadOnly = mode === 'view';
-    const modalTitle = mode === 'create' ? 'Create Accounting Configuration' : mode === 'edit' ? 'Edit Configuration' : 'Configuration Details';
-
-    const entityTypeOptions = (entityTypes || []).map(([value, label]) => ({
-        value,
-        label,
-    }));
-
-    const currencyOptions = (currencies || []).map(currency => ({
-        value: currency.id,
-        label: `${currency.code} - ${currency.name}`,
-    }));
-
-    const codeFormatOptions = [
-        { value: 'HIERARCHICAL', label: 'Hierarchical (1000, 1100, 1110)' },
-        { value: 'SEQUENTIAL', label: 'Sequential (1000, 1001, 1002)' },
-    ];
-
-    const spacingStrategyOptions = [
-        { value: 'SMALL', label: 'Small Spacing (10)' },
-        { value: 'MEDIUM', label: 'Medium Spacing (100)' },
-        { value: 'LARGE', label: 'Large Spacing (1000)' },
-        { value: 'INTELLIGENT', label: 'Intelligent (Auto-adjust)' },
-    ];
-
-    const startMonthOptions = [
-        { value: 1, label: 'January' },
-        { value: 2, label: 'February' },
-        { value: 3, label: 'March' },
-        { value: 4, label: 'April' },
-        { value: 5, label: 'May' },
-        { value: 6, label: 'June' },
-        { value: 7, label: 'July' },
-        { value: 8, label: 'August' },
-        { value: 9, label: 'September' },
-        { value: 10, label: 'October' },
-        { value: 11, label: 'November' },
-        { value: 12, label: 'December' },
-    ];
-
-    return (
-        <Modal show={show} onHide={onHide} size="xl" centered scrollable>
-            <Modal.Header closeButton>
-                <Modal.Title>
-                    <IconifyIcon
-                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
-                        className="me-2"
+      <Accordion defaultActiveKey="0">
+        {/* COA Setup Section */}
+        <Accordion.Item eventKey="0">
+          <Accordion.Header>
+            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+            Chart of Accounts Setup
+          </Accordion.Header>
+          <Accordion.Body>
+            <Row className="g-3">
+              <Col md={12}>
+                <Form.Group>
+                  <Form.Label className="fs-13 fw-semibold">
+                    COA Type <span className="text-danger">*</span>
+                  </Form.Label>
+                  <div>
+                    <Form.Check
+                      inline
+                      type="radio"
+                      id="coa-type-single"
+                      label="Single COA"
+                      name="coa_type_radio"
+                      value="SINGLE"
+                      checked={coaType === 'SINGLE'}
+                      onChange={() => handleCoaTypeChange('SINGLE')}
+                      disabled={isReadOnly}
                     />
-                    {modalTitle}
-                </Modal.Title>
-            </Modal.Header>
+                    <Form.Check
+                      inline
+                      type="radio"
+                      id="coa-type-multiple"
+                      label="Multiple COA"
+                      name="coa_type_radio"
+                      value="MULTIPLE"
+                      checked={coaType === 'MULTIPLE'}
+                      onChange={() => handleCoaTypeChange('MULTIPLE')}
+                      disabled={isReadOnly}
+                    />
+                  </div>
+                </Form.Group>
+              </Col>
 
-            <Form onSubmit={handleSubmit}>
-                <Modal.Body>
-                    {modalError && (
-                        <Alert variant="danger" dismissible onClose={() => setModalError('')}>
-                            {modalError}
-                        </Alert>
-                    )}
+              {coaType === 'MULTIPLE' && (
+                <>
+                  <Col md={6}>
+                    <RHFSearchableDropdown
+                      name="coa_entity_type"
+                      label="Entity Type"
+                      required
+                      options={entityTypeOptions}
+                      placeholder="Select Entity Type"
+                      showIcon={false}
+                      disabled={isReadOnly}
+                    />
+                  </Col>
+                  <Col md={6}>
+                    <RHFNumberInput
+                      name="sync_depth"
+                      label="Sync Depth"
+                      min={0}
+                      max={10}
+                      step={1}
+                      disabled={isReadOnly}
+                      helperText="Hierarchy depth to sync with mother COA (0 = no sync)"
+                    />
+                  </Col>
+                </>
+              )}
+            </Row>
+          </Accordion.Body>
+        </Accordion.Item>
 
-                    <Accordion defaultActiveKey="0">
-                        {/* COA Setup Section */}
-                        <Accordion.Item eventKey="0">
-                            <Accordion.Header>
-                                <IconifyIcon icon="solar:document-text-broken" className="me-2" />
-                                Chart of Accounts Setup
-                            </Accordion.Header>
-                            <Accordion.Body>
-                                <Row>
-                                    <Col md={12}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>COA Type <span className="text-danger">*</span></Form.Label>
-                                            <div>
-                                                <Form.Check
-                                                    inline
-                                                    type="radio"
-                                                    label="Single COA"
-                                                    name="coa_type"
-                                                    value="SINGLE"
-                                                    checked={formData.coa_type === 'SINGLE'}
-                                                    onChange={(e) => handleChange('coa_type', e.target.value)}
-                                                    disabled={isReadOnly}
-                                                />
-                                                <Form.Check
-                                                    inline
-                                                    type="radio"
-                                                    label="Multiple COA"
-                                                    name="coa_type"
-                                                    value="MULTIPLE"
-                                                    checked={formData.coa_type === 'MULTIPLE'}
-                                                    onChange={(e) => handleChange('coa_type', e.target.value)}
-                                                    disabled={isReadOnly}
-                                                />
-                                            </div>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
+        {/* Code Generation Section */}
+        <Accordion.Item eventKey="1">
+          <Accordion.Header>
+            <IconifyIcon icon="solar:code-broken" className="me-2" />
+            Code Generation Settings
+          </Accordion.Header>
+          <Accordion.Body>
+            <Row className="g-3">
+              <Col md={6}>
+                <RHFSearchableDropdown
+                  name="code_format"
+                  label="Code Format"
+                  options={CODE_FORMAT_OPTIONS}
+                  placeholder="Select Code Format"
+                  showIcon={false}
+                  disabled={isReadOnly}
+                />
+              </Col>
+              <Col md={6}>
+                <RHFSearchableDropdown
+                  name="spacing_strategy"
+                  label="Spacing Strategy"
+                  options={SPACING_STRATEGY_OPTIONS}
+                  placeholder="Select Spacing Strategy"
+                  showIcon={false}
+                  disabled={isReadOnly}
+                />
+              </Col>
+              <Col md={12}>
+                <RHFNumberInput
+                  name="max_hierarchy_depth"
+                  label="Max Hierarchy Depth"
+                  min={2}
+                  max={10}
+                  step={1}
+                  disabled={isReadOnly}
+                  helperText="Maximum allowed hierarchy depth (2-10)"
+                />
+              </Col>
+            </Row>
+          </Accordion.Body>
+        </Accordion.Item>
 
-                                {formData.coa_type === 'MULTIPLE' && (
-                                    <>
-                                        <Row>
-                                            <Col md={6}>
-                                                <Form.Group className="mb-3">
-                                                    <UniversalSearchableDropdown
-                                                        label="Entity Type"
-                                                        required
-                                                        options={entityTypeOptions}
-                                                        value={formData.coa_entity_type}
-                                                        onChange={(e) => handleChange('coa_entity_type', e.target.value)}
-                                                        placeholder="Select Entity Type"
-                                                        showIcon={false}
-                                                        isInvalid={!!validationErrors.coa_entity_type}
-                                                        disabled={isReadOnly}
-                                                    />
-                                                    {validationErrors.coa_entity_type && (
-                                                        <div className="text-danger small mt-1">
-                                                            {validationErrors.coa_entity_type}
-                                                        </div>
-                                                    )}
-                                                </Form.Group>
-                                            </Col>
+        {/* Account Settings Section */}
+        <Accordion.Item eventKey="2">
+          <Accordion.Header>
+            <IconifyIcon icon="solar:bill-list-broken" className="me-2" />
+            Account Settings
+          </Accordion.Header>
+          <Accordion.Body>
+            <RHFSwitch
+              name="allow_transactions_on_header"
+              label="Allow Transactions on Header Accounts"
+              description="Allow direct transactions on header (parent) accounts"
+              disabled={isReadOnly}
+            />
+            <RHFSwitch
+              name="enforce_parent_type_match"
+              label="Enforce Parent Type Match"
+              description="Child accounts must have same type as parent"
+              disabled={isReadOnly}
+            />
+          </Accordion.Body>
+        </Accordion.Item>
 
-                                            <Col md={6}>
-                                                <Form.Group className="mb-3">
-                                                    <Form.Label>Sync Depth</Form.Label>
-                                                    <Form.Control
-                                                        type="number"
-                                                        min="0"
-                                                        max="10"
-                                                        value={formData.sync_depth}
-                                                        onChange={(e) => handleChange('sync_depth', parseInt(e.target.value))}
-                                                        isInvalid={!!validationErrors.sync_depth}
-                                                        disabled={isReadOnly}
-                                                    />
-                                                    <Form.Control.Feedback type="invalid">
-                                                        {validationErrors.sync_depth}
-                                                    </Form.Control.Feedback>
-                                                    <Form.Text className="text-muted">
-                                                        Hierarchy depth to sync with mother COA (0 = no sync)
-                                                    </Form.Text>
-                                                </Form.Group>
-                                            </Col>
-                                        </Row>
-                                    </>
-                                )}
-                            </Accordion.Body>
-                        </Accordion.Item>
+        {/* Fiscal Year Settings Section */}
+        <Accordion.Item eventKey="3">
+          <Accordion.Header>
+            <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+            Fiscal Year Settings
+          </Accordion.Header>
+          <Accordion.Body>
+            <Row className="g-3">
+              <Col md={6}>
+                <RHFSearchableDropdown
+                  name="fiscal_year_start_month"
+                  label="Fiscal Year Start Month"
+                  options={START_MONTH_OPTIONS}
+                  placeholder="Select Month"
+                  showIcon={false}
+                  disabled={isReadOnly}
+                />
+              </Col>
+              <Col md={6}>
+                <RHFNumberInput
+                  name="fiscal_year_start_day"
+                  label="Fiscal Year Start Day"
+                  min={1}
+                  max={31}
+                  step={1}
+                  disabled={isReadOnly}
+                />
+              </Col>
+            </Row>
+          </Accordion.Body>
+        </Accordion.Item>
 
-                        {/* Code Generation Section */}
-                        <Accordion.Item eventKey="1">
-                            <Accordion.Header>
-                                <IconifyIcon icon="solar:code-broken" className="me-2" />
-                                Code Generation Settings
-                            </Accordion.Header>
-                            <Accordion.Body>
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <UniversalSearchableDropdown
-                                                label="Code Format"
-                                                options={codeFormatOptions}
-                                                value={formData.code_format}
-                                                onChange={(e) => handleChange('code_format', e.target.value)}
-                                                placeholder="Select Code Format"
-                                                showIcon={false}
-                                                disabled={isReadOnly}
-                                            />
-                                        </Form.Group>
-                                    </Col>
+        {/* Currency Settings Section */}
+        <Accordion.Item eventKey="4">
+          <Accordion.Header>
+            <IconifyIcon icon="solar:dollar-broken" className="me-2" />
+            Currency Settings
+          </Accordion.Header>
+          <Accordion.Body>
+            <Row className="g-3">
+              <Col md={12}>
+                <RHFSearchableDropdown
+                  name="currency"
+                  label="Base Currency"
+                  options={currencyOptions}
+                  placeholder="Select Currency"
+                  showIcon={false}
+                  disabled={isReadOnly}
+                  isClearable
+                />
+              </Col>
+              <Col md={12}>
+                <RHFSwitch
+                  name="enable_multi_currency"
+                  label="Enable Multi-Currency Support"
+                  description="Allow transactions in multiple currencies"
+                  disabled={isReadOnly}
+                />
+              </Col>
+            </Row>
+          </Accordion.Body>
+        </Accordion.Item>
 
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <UniversalSearchableDropdown
-                                                label="Spacing Strategy"
-                                                options={spacingStrategyOptions}
-                                                value={formData.spacing_strategy}
-                                                onChange={(e) => handleChange('spacing_strategy', e.target.value)}
-                                                placeholder="Select Spacing Strategy"
-                                                showIcon={false}
-                                                disabled={isReadOnly}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={12}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Max Hierarchy Depth</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                min="2"
-                                                max="10"
-                                                value={formData.max_hierarchy_depth}
-                                                onChange={(e) => handleChange('max_hierarchy_depth', parseInt(e.target.value))}
-                                                isInvalid={!!validationErrors.max_hierarchy_depth}
-                                                disabled={isReadOnly}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {validationErrors.max_hierarchy_depth}
-                                            </Form.Control.Feedback>
-                                            <Form.Text className="text-muted">
-                                                Maximum allowed hierarchy depth (2-10)
-                                            </Form.Text>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-                            </Accordion.Body>
-                        </Accordion.Item>
-
-                        {/* Account Settings Section */}
-                        <Accordion.Item eventKey="2">
-                            <Accordion.Header>
-                                <IconifyIcon icon="solar:bill-list-broken" className="me-2" />
-                                Account Settings
-                            </Accordion.Header>
-                            <Accordion.Body>
-                                <Form.Group className="mb-3">
-                                    <Form.Check
-                                        type="checkbox"
-                                        label="Allow Transactions on Header Accounts"
-                                        checked={formData.allow_transactions_on_header}
-                                        onChange={(e) => handleChange('allow_transactions_on_header', e.target.checked)}
-                                        disabled={isReadOnly}
-                                    />
-                                    <Form.Text className="text-muted">
-                                        Allow direct transactions on header (parent) accounts
-                                    </Form.Text>
-                                </Form.Group>
-
-                                <Form.Group className="mb-3">
-                                    <Form.Check
-                                        type="checkbox"
-                                        label="Enforce Parent Type Match"
-                                        checked={formData.enforce_parent_type_match}
-                                        onChange={(e) => handleChange('enforce_parent_type_match', e.target.checked)}
-                                        disabled={isReadOnly}
-                                    />
-                                    <Form.Text className="text-muted">
-                                        Child accounts must have same type as parent
-                                    </Form.Text>
-                                </Form.Group>
-                            </Accordion.Body>
-                        </Accordion.Item>
-
-                        {/* Fiscal Year Settings Section */}
-                        <Accordion.Item eventKey="3">
-                            <Accordion.Header>
-                                <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                                Fiscal Year Settings
-                            </Accordion.Header>
-                            <Accordion.Body>
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <UniversalSearchableDropdown
-                                                label="Fiscal Year Start Month"
-                                                options={startMonthOptions}
-                                                value={formData.fiscal_year_start_month}
-                                                onChange={(e) => handleChange('fiscal_year_start_month', parseInt(e.target.value))}
-                                                placeholder="Select Month"
-                                                showIcon={false}
-                                                isInvalid={!!validationErrors.fiscal_year_start_month}
-                                                disabled={isReadOnly}
-                                            />
-                                            {validationErrors.fiscal_year_start_month && (
-                                                <div className="text-danger small mt-1">
-                                                    {validationErrors.fiscal_year_start_month}
-                                                </div>
-                                            )}
-                                        </Form.Group>
-                                    </Col>
-
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Fiscal Year Start Day</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                min="1"
-                                                max="31"
-                                                value={formData.fiscal_year_start_day}
-                                                onChange={(e) => handleChange('fiscal_year_start_day', parseInt(e.target.value))}
-                                                isInvalid={!!validationErrors.fiscal_year_start_day}
-                                                disabled={isReadOnly}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {validationErrors.fiscal_year_start_day}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-                            </Accordion.Body>
-                        </Accordion.Item>
-
-                        {/* Currency Settings Section */}
-                        <Accordion.Item eventKey="4">
-                            <Accordion.Header>
-                                <IconifyIcon icon="solar:dollar-broken" className="me-2" />
-                                Currency Settings
-                            </Accordion.Header>
-                            <Accordion.Body>
-                                <Row>
-                                    <Col md={12}>
-                                        <Form.Group className="mb-3">
-                                            <UniversalSearchableDropdown
-                                                label="Base Currency"
-                                                options={currencyOptions}
-                                                value={formData.currency}
-                                                onChange={(e) => handleChange('currency', e.target.value)}
-                                                placeholder="Select Currency"
-                                                showIcon={false}
-                                                disabled={isReadOnly}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Form.Group className="mb-3">
-                                    <Form.Check
-                                        type="checkbox"
-                                        label="Enable Multi-Currency Support"
-                                        checked={formData.enable_multi_currency}
-                                        onChange={(e) => handleChange('enable_multi_currency', e.target.checked)}
-                                        disabled={isReadOnly}
-                                    />
-                                    <Form.Text className="text-muted">
-                                        Allow transactions in multiple currencies
-                                    </Form.Text>
-                                </Form.Group>
-                            </Accordion.Body>
-                        </Accordion.Item>
-
-                        {/* Industry Template Section */}
-                        <Accordion.Item eventKey="5">
-                            <Accordion.Header>
-                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2" />
-                                Industry Template
-                            </Accordion.Header>
-                            <Accordion.Body>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Industry Template (Optional)</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="e.g., Construction, Retail, Manufacturing"
-                                        value={formData.industry_template}
-                                        onChange={(e) => handleChange('industry_template', e.target.value)}
-                                        disabled={isReadOnly}
-                                        maxLength={50}
-                                    />
-                                    <Form.Text className="text-muted">
-                                        Industry template used for initial COA setup
-                                    </Form.Text>
-                                </Form.Group>
-                            </Accordion.Body>
-                        </Accordion.Item>
-                    </Accordion>
-                </Modal.Body>
-
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>
-                        {isReadOnly ? 'Close' : 'Cancel'}
-                    </Button>
-                    {!isReadOnly && (
-                        <Button
-                            variant="primary"
-                            type="submit"
-                            disabled={submitting || Object.keys(validationErrors).length > 0}
-                        >
-                            {submitting ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="" />
-                                    {mode === 'create' ? 'Creating...' : 'Updating...'}
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="" />
-                                    {mode === 'create' ? 'Create Configuration' : 'Update Configuration'}
-                                </>
-                            )}
-                        </Button>
-                    )}
-                </Modal.Footer>
-            </Form>
-        </Modal>
-    );
+        {/* Industry Template Section */}
+        <Accordion.Item eventKey="5">
+          <Accordion.Header>
+            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2" />
+            Industry Template
+          </Accordion.Header>
+          <Accordion.Body>
+            <RHFTextInput
+              name="industry_template"
+              label="Industry Template (Optional)"
+              placeholder="e.g., Construction, Retail, Manufacturing"
+              disabled={isReadOnly}
+              maxLength={50}
+              helperText="Industry template used for initial COA setup"
+            />
+          </Accordion.Body>
+        </Accordion.Item>
+      </Accordion>
+    </CrudModal>
+  );
 };
 
 export default AccountingConfigModal;

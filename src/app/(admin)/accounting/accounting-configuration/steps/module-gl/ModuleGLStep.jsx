@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Nav, Spinner } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { IconifyIcon } from '@/core';
 import { voucherTypeApi } from '../../../voucher-type-management/utils/voucherTypeApi';
 import { toArray } from '../../shared/normalize';
 import ProcurementConfigPanel from './ProcurementConfigPanel';
@@ -20,11 +20,16 @@ const ModuleGLStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
 
     useEffect(() => {
         let alive = true;
+        if (!companyId) {
+            setJournals([]);
+            setLoading(false);
+            return () => { alive = false; };
+        }
         (async () => {
             setLoading(true);
-            const jrnls = await voucherTypeApi.getAll(companyId).catch(() => []);
+            const jrnls = await voucherTypeApi.get({ company_id: companyId }).catch(() => []);
             if (!alive) return;
-            setJournals(toArray(jrnls));
+            setJournals(toArray(jrnls?.results ?? jrnls));
             setLoading(false);
         })();
         return () => { alive = false; };

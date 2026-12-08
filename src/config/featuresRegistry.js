@@ -286,6 +286,11 @@ export const FEATURE_KEYS = {
   PAYMENT_MANAGEMENT: 'payment-management',
   RECEIPT_MANAGEMENT: 'receipt-management',
 
+  // ─── Accounting Configuration Mega-Hub (ERP) ───────────────────────────────
+  ACCOUNTING_CONFIGURATION: 'accounting-configuration',
+  SUBLEDGER_POLICY: 'subledger_policy',
+  SUBSIDIARY_ENTITY: 'subsidiary_entity',
+
   // ─── Planning & Forecasting (ERP) ──────────────────────────────────────────
   PLANNING_CALENDAR: 'planning-calendar',
   PLANNING_PROGRAM: 'planning-program',
@@ -3075,6 +3080,38 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     icon: 'solar:hand-money-broken',
     keywords: ['receipt', 'ar', 'collection', 'maker checker', 'allocate', 'post', 'reverse'],
     actions: ['view', 'create', 'allocate', 'submit', 'approve', 'reject', 'post', 'cancel', 'reverse', 'audit-view', 'audit-view-model'],
+  },
+
+  // ─── Accounting Configuration Mega-Hub (ERP) ───────────────────────────────
+  [FEATURE_KEYS.ACCOUNTING_CONFIGURATION]: {
+    key: FEATURE_KEYS.ACCOUNTING_CONFIGURATION,
+    label: 'Accounting Configuration',
+    url: '/accounting/accounting-configuration',
+    category: 'Accounting',
+    parentKey: 'accounting',
+    icon: 'solar:settings-broken',
+    keywords: ['accounting configuration', 'currency', 'fx rate', 'fiscal year', 'fiscal period', 'cost center', 'tax code', 'module gl', 'treasury'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.SUBLEDGER_POLICY]: {
+    key: FEATURE_KEYS.SUBLEDGER_POLICY,
+    label: 'Sub-ledger Policies',
+    url: '/accounting/accounting-configuration?step=subledger-policy',
+    category: 'Accounting',
+    parentKey: 'accounting-configuration',
+    icon: 'solar:shield-check-broken',
+    keywords: ['subledger policy', 'control account', 'ap', 'ar', 'tagging'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.SUBSIDIARY_ENTITY]: {
+    key: FEATURE_KEYS.SUBSIDIARY_ENTITY,
+    label: 'Subsidiary Entities',
+    url: '/accounting/accounting-configuration?step=subsidiary-entity',
+    category: 'Accounting',
+    parentKey: 'accounting-configuration',
+    icon: 'solar:users-group-rounded-broken',
+    keywords: ['subsidiary entity', 'subledger entity', 'supplier', 'customer', 'tagging'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 
   // ─── Planning & Forecasting (ERP) ──────────────────────────────────────────

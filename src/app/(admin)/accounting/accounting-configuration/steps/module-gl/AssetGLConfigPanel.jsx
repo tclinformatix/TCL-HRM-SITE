@@ -1,7 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Alert } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import SmartTableSection from '@/components/table/SmartTableSection';
+import { IconifyIcon, SmartTableSection, handleFormError } from '@/core';
 import AssetGLConfigModal from './AssetGLConfigModal';
 import { assetGLConfigApi } from '../../utils/moduleGLApi';
 import { toArray } from '../../shared/normalize';
@@ -16,7 +15,7 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
     const [selected, setSelected] = useState(null);
     const [modalError, setModalError] = useState('');
 
-    const load = async () => {
+    const load = useCallback(async () => {
         if (!companyId) return;
         try {
             setLoading(true);
@@ -27,9 +26,9 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
         } finally {
             setLoading(false);
         }
-    };
+    }, [companyId, showAlert]);
 
-    useEffect(() => { load(); }, [companyId]);
+    useEffect(() => { load(); }, [load]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -42,7 +41,7 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
         setSelected(row); setModalError(''); setShowModal(true);
     };
 
-    const handleSave = async (payload) => {
+    const handleSave = async (payload, form) => {
         try {
             setSubmitting(true); setModalError('');
             await assetGLConfigApi.update(selected.id, payload, companyId);
@@ -51,7 +50,11 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
             await load();
             onChanged?.();
         } catch (e) {
-            setModalError(e.message);
+            const msg = handleFormError(e, form, {
+                fallbackMessage: 'Failed to update asset GL config',
+                toast: false,
+            });
+            setModalError(msg);
         } finally {
             setSubmitting(false);
         }

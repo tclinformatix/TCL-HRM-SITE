@@ -1,245 +1,181 @@
 'use client';
 
-import PageTitle from '@/components/ui/PageTitle';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import FilterContainer from '@/components/ui/FilterContainer';
-import { showToast } from '@/utils/toast';
-import { useState, useEffect, useMemo } from 'react';
-import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
-import useOpt from '@/hooks/useOpt';
-import useUrlFilter from '@/hooks/useUrlFilter';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-
+import React, { useCallback, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { Card, CardBody } from 'react-bootstrap';
+import {
+  CrudWorkspaceHub,
+  FEATURE_KEYS,
+  IconifyIcon,
+  showToast,
+  useWorkspaceScope,
+} from '@/core';
 import { accountingUtilityApi } from './utils/accountingConfigApi';
 import { useSetupStatus } from './hooks/useSetupStatus';
-import { getStepByKey, STEPS } from './config/steps';
+import { ACCOUNTING_CONFIGURATION_CONFIG } from './config/module.config';
+import { STEPS, getStepByKey } from './config/steps';
 import SetupOverview from './components/SetupOverview';
 import ConfigPanel from './shared/ConfigPanel';
 
-const AccountingConfigPage = () => {
-    const router = useRouter();
-    const pathname = usePathname();
-    const searchParams = useSearchParams();
-    const patchUrl = useUrlFilter();
+const CLEAR_ON_STEP_CHANGE = ['page', 'page_size', 'search'];
+const CLEAR_ON_COMPANY_CHANGE = ['step', 'page', 'page_size', 'search'];
+const PRESERVE_PARAMS = ['company'];
 
-    const activeStepKey = searchParams.get('step');
-    const activeStep = activeStepKey ? getStepByKey(activeStepKey) : null;
+const HUB_TABS = [
+  {
+    key: 'overview',
+    label: 'Setup Overview',
+    icon: 'solar:checklist-minimalistic-broken',
+    feature: FEATURE_KEYS.ACCOUNTING_CONFIGURATION,
+  },
+  ...STEPS.map((step) => ({
+    key: step.key,
+    label: step.title,
+    icon: step.icon,
+    feature: step.permissionFeature || FEATURE_KEYS.ACCOUNTING_CONFIGURATION,
+    external: Boolean(step.external),
+    href: step.href,
+  })),
+];
 
-    const featuresConfig = useMemo(() => {
-        const config = {
-            'accounting-configuration': ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete']
-        };
-        STEPS.forEach(step => {
-            const feat = step.permissionFeature;
-            if (feat) {
-                if (!config[feat]) {
-                    config[feat] = [];
-                }
-                ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete'].forEach(act => {
-                    if (!config[feat].includes(act)) {
-                        config[feat].push(act);
-                    }
-                });
-            }
-        });
-        return config;
-    }, []);
+const AccountingSetupWorkspace = () => {
+  const router = useRouter();
+  const {
+    companyId,
+    companies,
+    setCompanyId,
+    activeTab,
+    navigateTab,
+    setActiveTab,
+    canByFeature,
+    uiPermissions,
+  } = useWorkspaceScope();
 
-    const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions(featuresConfig);
+  const activeStep = activeTab && activeTab !== 'overview' ? getStepByKey(activeTab) : null;
 
-    const activeFeature = activeStep?.permissionFeature || 'accounting-configuration';
+  const {
+    statuses,
+    loading: statusLoading,
+    refresh,
+    doneCount,
+    totalRequired,
+  } = useSetupStatus(companyId, canByFeature);
 
-    const uiPermissions = useMemo(() => ({
-        canView: hasPermission(activeFeature, 'view'),
-        canAuditViewModel: hasPermission(activeFeature, 'audit-view-model'),
-        canAuditView: hasPermission(activeFeature, 'audit-view'),
-        canCreate: hasPermission(activeFeature, 'create'),
-        canUpdate: hasPermission(activeFeature, 'update'),
-        canDelete: hasPermission(activeFeature, 'delete'),
-        isSuperUser,
-    }), [hasPermission, activeFeature, isSuperUser]);
+  const companyOptions = useMemo(
+    () =>
+      (companies || []).map((c) => ({
+        value: String(c.id),
+        label: c.company_name || c.name || String(c.id),
+      })),
+    [companies]
+  );
 
-    const [companies, setCompanies] = useState([]);
-    const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || searchParams.get('company_id') || '');
-    const [loadingUtils, setLoadingUtils] = useState(true);
-
-    const { statuses, loading: statusLoading, refresh, doneCount, totalRequired } =
-        useSetupStatus(selectedCompany);
-
-    const companyOptions = useOpt(companies, 'id', 'company_name');
-
-    const showAlert = (message, type) => {
-        showToast(message, type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'success');
-    };
-
-    // Sync searchParams -> state (autofill)
-    useEffect(() => {
-        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-        if (urlCompanyId && urlCompanyId !== selectedCompany) {
-            setSelectedCompany(urlCompanyId);
-        }
-    }, [searchParams, selectedCompany]);
-
-    // Sync state -> searchParams
-    useEffect(() => {
-        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-        if (urlCompanyId !== selectedCompany) {
-            if (selectedCompany) {
-                patchUrl('company', selectedCompany);
-            } else {
-                patchUrl({}, ['company', 'company_id']);
-            }
-        }
-    }, [selectedCompany, searchParams, patchUrl]);
-
-    const fetchUtilities = async () => {
-        try {
-            setLoadingUtils(true);
-            const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-            const data = await accountingUtilityApi.getUtils(urlCompanyId);
-            const companyList = data.companies || [];
-            setCompanies(companyList);
-
-            const hasUrlCompany = companyList.some(c => c.id.toString() === urlCompanyId?.toString());
-
-            if (urlCompanyId && hasUrlCompany) {
-                setSelectedCompany(urlCompanyId);
-            } else if (companyList.length > 0) {
-                const firstCompanyId = companyList[0].id.toString();
-                setSelectedCompany(firstCompanyId);
-            }
-        } catch (error) {
-            showAlert(`Failed to load companies: ${error.message}`, 'danger');
-        } finally {
-            setLoadingUtils(false);
-        }
-    };
-
-    useEffect(() => {
-        if (permissionsLoading) return;
-        if (uiPermissions.canView) fetchUtilities();
-        // Denied: clear the flag so render reaches PageAccessGuard instead of spinning
-        else setLoadingUtils(false);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [permissionsLoading, uiPermissions.canView]);
-
-    // A deep-link to an external (standalone-module) step should open that module,
-    // not try to render it inside the hub.
-    useEffect(() => {
-        if (activeStep?.external && activeStep.href) {
-            const q = selectedCompany ? `?company=${selectedCompany}` : '';
-            router.replace(`${activeStep.href}${q}`);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeStepKey, selectedCompany]);
-
-    const handleCompanyChange = (value) => {
-        setSelectedCompany(value);
-        patchUrl({ company: value }, ['step']);
-    };
-
-    const handleOpenStep = (step) => {
-        if (step.external && step.href) {
-            const q = selectedCompany ? `?company=${selectedCompany}` : '';
-            router.push(`${step.href}${q}`);
-            return;
-        }
-        patchUrl('step', step.key);
-    };
-
-    const handleBackToOverview = () => {
-        patchUrl({}, ['step']);
-        refresh();
-    };
-
-    // ---------- loading / guards ----------
-    if (permissionsLoading) {
-        return <LoadingComponent pageTitle="Accounting Configuration" pageSubName="Accounting" message="Checking permissions..." />;
-    }
-
-    if (loadingUtils) {
-        return <LoadingComponent pageTitle="Accounting Configuration" pageSubName="Accounting" message="Loading companies..." />;
-    }
-
-    if (companies.length === 0) {
-        return (
-            <PageAccessGuard featureName="accounting-configuration" requiredAction="view">
-                <PageTitle title="Accounting Configuration" />
-                <Row><Col xl={12}><Card><CardBody className="text-center py-5">
-                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
-                    <h5 className="text-muted">No Companies Available</h5>
-                    <p className="text-muted">Please create a company first to configure accounting settings.</p>
-                </CardBody></Card></Col></Row>
-            </PageAccessGuard>
-        );
-    }
-
-    return (
-        <PageAccessGuard featureName="accounting-configuration" requiredAction="view">
-            <PageTitle title="Accounting Configuration" />
-
-            {/* Company selector */}
-            {!activeStep && (
-                <FilterContainer
-                    defaultCollapsed={false}
-                    appliedFilters={selectedCompany ? [{ key: 'company', label: 'Company', value: companyOptions.find(c => c.value?.toString() === selectedCompany?.toString())?.label || selectedCompany }] : []}
-                >
-                    <Row className="g-2 align-items-stretch">
-                        <Col xs={12} sm={6} md={4} className="d-flex">
-                            <CompanyFilter
-                                options={companyOptions}
-                                value={selectedCompany}
-                                onChange={(e) => handleCompanyChange(e.target.value)}
-                            />
-                        </Col>
-                    </Row>
-                </FilterContainer>
-            )}
-
-            {!selectedCompany ? (
-                <Card><CardBody className="text-center py-5">
-                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
-                    <h5 className="text-muted">Please Select a Company</h5>
-                    <p className="text-muted">Choose a company above to begin accounting setup.</p>
-                </CardBody></Card>
-            ) : activeStep && activeStep.Component ? (
-                <ConfigPanel step={activeStep} state={statuses[activeStep.key]} onBack={handleBackToOverview}>
-                    {statuses[activeStep.key]?.status === 'permission-denied' ? (
-                        <Card className="border-danger-subtle bg-danger-subtle bg-opacity-10 mb-4 shadow-sm">
-                            <CardBody className="text-center py-5">
-                                <IconifyIcon icon="solar:lock-keyhole-bold" className="fs-48 text-danger mb-3" />
-                                <h5 className="text-danger fw-semibold">Access Denied</h5>
-                                <p className="text-muted mx-auto mb-0" style={{ maxWidth: '480px' }}>
-                                    {statuses[activeStep.key]?.summary || 'You do not have permission to view this section.'}
-                                </p>
-                            </CardBody>
-                        </Card>
-                    ) : (
-                        <activeStep.Component
-                            uiPermissions={uiPermissions}
-                            showAlert={showAlert}
-                            companyId={selectedCompany}
-                            companyOptions={companyOptions}
-                            onCompanyChange={handleCompanyChange}
-                            onChanged={refresh}
-                        />
-                    )}
-                </ConfigPanel>
-            ) : (
-                <SetupOverview
-                    statuses={statuses}
-                    loading={statusLoading}
-                    doneCount={doneCount}
-                    totalRequired={totalRequired}
-                    onOpen={handleOpenStep}
-                />
-            )}
-        </PageAccessGuard>
+  const showAlert = useCallback((message, type = 'success') => {
+    showToast(
+      message,
+      type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'success'
     );
+  }, []);
+
+  // Redirect direct deep-links to external standalone modules (Chart of Accounts, Journals)
+  useEffect(() => {
+    if (activeStep?.external && activeStep.href) {
+      const q = companyId ? `?company=${encodeURIComponent(companyId)}` : '';
+      router.replace(`${activeStep.href}${q}`);
+    }
+  }, [activeStep, companyId, router]);
+
+  const handleOpenStep = useCallback(
+    (step) => {
+      if (!step) return;
+      if (step.external && step.href) {
+        const q = companyId ? `?company=${encodeURIComponent(companyId)}` : '';
+        router.push(`${step.href}${q}`);
+        return;
+      }
+      navigateTab(step.key);
+    },
+    [companyId, navigateTab, router]
+  );
+
+  const handleBackToOverview = useCallback(() => {
+    setActiveTab('overview');
+    refresh();
+  }, [setActiveTab, refresh]);
+
+  if (activeStep?.Component) {
+    const StepComponent = activeStep.Component;
+    return (
+      <ConfigPanel
+        step={activeStep}
+        state={statuses[activeStep.key]}
+        onBack={handleBackToOverview}
+      >
+        {statuses[activeStep.key]?.status === 'permission-denied' ? (
+          <Card className="border-danger-subtle bg-danger-subtle bg-opacity-10 mb-4 shadow-sm">
+            <CardBody className="text-center py-5">
+              <IconifyIcon icon="solar:lock-keyhole-bold" className="fs-48 text-danger mb-3" />
+              <h5 className="text-danger fw-semibold">Access Denied</h5>
+              <p className="text-muted mx-auto mb-0" style={{ maxWidth: '480px' }}>
+                {statuses[activeStep.key]?.summary ||
+                  'You do not have permission to view this section.'}
+              </p>
+            </CardBody>
+          </Card>
+        ) : (
+          <StepComponent
+            uiPermissions={uiPermissions}
+            showAlert={showAlert}
+            companyId={companyId}
+            companyOptions={companyOptions}
+            onCompanyChange={setCompanyId}
+            onChanged={refresh}
+          />
+        )}
+      </ConfigPanel>
+    );
+  }
+
+  return (
+    <SetupOverview
+      statuses={statuses}
+      loading={statusLoading}
+      doneCount={doneCount}
+      totalRequired={totalRequired}
+      onOpen={handleOpenStep}
+    />
+  );
+};
+
+const AccountingConfigPage = () => {
+  const companyScope = useMemo(
+    () => ({
+      utilsApi: () => accountingUtilityApi.getUtils(),
+      urlKey: 'company',
+      autoSelectFirst: true,
+      syncUrl: true,
+      required: true,
+      showSelector: true,
+      clearParamsOnChange: CLEAR_ON_COMPANY_CHANGE,
+      emptyTitle: 'Select a Company',
+      emptyMessage: 'Choose a company above to begin accounting setup.',
+    }),
+    []
+  );
+
+  return (
+    <CrudWorkspaceHub
+      config={ACCOUNTING_CONFIGURATION_CONFIG}
+      tabs={HUB_TABS}
+      tabKey="step"
+      defaultTab="overview"
+      preserveParams={PRESERVE_PARAMS}
+      clearOnTabChange={CLEAR_ON_STEP_CHANGE}
+      companyScope={companyScope}
+    >
+      {() => <AccountingSetupWorkspace />}
+    </CrudWorkspaceHub>
+  );
 };
 
 export default AccountingConfigPage;

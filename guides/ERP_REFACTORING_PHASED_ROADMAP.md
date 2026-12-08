@@ -1,6 +1,6 @@
 # ERP Architecture-Wise Phased Execution Roadmap (37 Phases Across 8 Tracks)
 
-> **STATUS:** Live Execution Tracker — **Phase 6.1 🧪 Ready for Dev Check** (29 / 37 Phases Signed Off)  
+> **STATUS:** Live Execution Tracker — **Phase 6.2 🧪 Ready for Dev Check** (30 / 37 Phases Signed Off)  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — The 8 concrete `@/core` architectures (A–H), core engine specs, module-to-architecture matrix, and backend contract specs.
 > - [MODULE_REFACTORING_GUIDE.md](./MODULE_REFACTORING_GUIDE.md) — Core `@/core` Living Catalog and global setup synchronization rules.
@@ -30,7 +30,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Track 5** | Arch D — Multi-Line Documents (~39 docs) | **10** (`5.0–5.9`) | 1 core PR + 3–8 docs/phase | ✅ Done |
 | **Track 6** | Arch E — Workspace Hubs (14 hubs) | **6** (`6.0–6.5`) | 1 core PR + 1–3 hubs/phase | 🔄 In Progress |
 | **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | ⬜ Pending |
-| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **29 / 37 Done** |
+| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **30 / 37 Done** |
 
 ---
 
@@ -109,8 +109,8 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | Phase | Scope | Exact Deliverables | Developer API & Codebase Check | SQA Handoff Scope | Status |
 |---|---|---|---|---|---|
 | **Phase 6.0** | **Build Arch E Core Engine (`CrudWorkspaceHub` + `useWorkspaceScope`)** *(Pure `@/core`)* | Build & unit-test `src/core/components/workspace/` (`CrudWorkspaceHub`, `useWorkspaceScope()`, 1- & 2-level `?tab=&sub_tab=` URL sync, combined multi-feature RBAC). | Review `CrudWorkspaceHub` & Vitest suite. | None (pure core engine). | ✅ Done |
-| **Phase 6.1** | **Arch E (Wave 1) — Accounting Operational Hubs** *(3 hubs / 10 tabs)* | `bank-management`, `bank-reconciliation`, `cheque-management` (convert all 13 remaining non-RHF modals to RHF/Zod + `CrudWorkspaceHub`). | Verify Banks/Accounts/Branches, Manual Recon/Statements/Recons, Cheque Register/PDC/Books/Slips/Print PDFs. | Full manual E2E of Bank Management, Bank Reconciliation, Cheque Management. | 🧪 Ready for Dev Check |
-| **Phase 6.2** | **Arch E (Wave 2) — Accounting Configuration Mega-Hub** *(12 steps / 9.2k LOC)* | `accounting/accounting-configuration` (`CrudWorkspaceHub` hosting 8 Arch B + 2 Arch F steps, 6 raw `fetch()` APIs → `erpHttp`, 11 raw modals → RHF/Zod). | Verify all 10 in-hub steps (Currency, Config, FX, Fiscal Year/Period, Cost Center, Sub-Ledger, Subsidiary Entity, Tax Code, Module GL) + `statistics`. | Full manual E2E of Accounting Configuration (all steps). | ⬜ Pending |
+| **Phase 6.1** | **Arch E (Wave 1) — Accounting Operational Hubs** *(3 hubs / 10 tabs)* | `bank-management`, `bank-reconciliation`, `cheque-management` (convert all 13 remaining non-RHF modals to RHF/Zod + `CrudWorkspaceHub`). | Verify Banks/Accounts/Branches, Manual Recon/Statements/Recons, Cheque Register/PDC/Books/Slips/Print PDFs. | Full manual E2E of Bank Management, Bank Reconciliation, Cheque Management. | ✅ Done |
+| **Phase 6.2** | **Arch E (Wave 2) — Accounting Configuration Mega-Hub** *(12 steps / 9.2k LOC)* | `accounting/accounting-configuration` (`CrudWorkspaceHub` hosting 8 Arch B + 2 Arch F steps, 6 raw `fetch()` APIs → `erpHttp`, 11 raw modals → RHF/Zod). | Verify all 10 in-hub steps (Currency, Config, FX, Fiscal Year/Period, Cost Center, Sub-Ledger, Subsidiary Entity, Tax Code, Module GL) + `statistics`. | Full manual E2E of Accounting Configuration (all steps). | 🧪 Ready for Dev Check |
 | **Phase 6.3** | **Arch E (Wave 3) — Inventory, Sales & Production Hubs** *(7 hubs)* | `stock-management` (split 1,477L `StockAnalyticsTab`), `gl-reconciliation`, `qc-inspection`/`stock-adjustment` hubs, `receivables`, `revenue`, `production-execution`. | Verify Stock Balance/Ledger/Analytics, GL Recon, Receivables Ageing/Dunning/Statement, Revenue Runs/Schedules/Ledger, Production Execution tabs. | Full manual E2E of Stock Management, GL Reconciliation, Receivables, Revenue, Production Execution. | ⬜ Pending |
 | **Phase 6.4** | **Arch E (Wave 4) — Planning Structure, Resources & Construction Hubs** *(3 hubs)* | `structure` (5 tabs), `resources` (5 tabs), `construction` (2-level 7→16 leaf tabs); delete **14 `*Filters.jsx` clones**; unify Create/Edit/View modals. | Verify `?tab=&sub_tab=` navigation & RBAC across all 19 construction feature keys + structure & resources APIs. | Full manual E2E of Planning Structure, Resources, Construction & WIP hub tabs. | ⬜ Pending |
 | **Phase 6.5** | **Arch E (Wave 5) — Planning 11-Tab Project Workspace & Nested Details** *(1 mega-hub + 10 `[id]` routes)* | `planning-forecasting/projects/[code]` (11→32 tabs on `CrudWorkspaceHub`) + 10 nested `[id]`/`[responseId]` routes on `CrudDetailsPage`; fix `planningRoutes.js`; deduplicate `BaselineModal`. | Verify `?project=<code>` `MetadataBuilder` APIs across all 11 tabs + all 10 nested detail routes + `EntityLink` routing. | Full manual E2E of Project Workspace (`projects/[code]`) tabs & nested detail pages. | ⬜ Pending |

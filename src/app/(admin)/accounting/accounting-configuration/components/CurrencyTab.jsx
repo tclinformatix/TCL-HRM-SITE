@@ -1,13 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { HistoryViewModal, RecordHistoryModal, handleFormError } from '@/core';
 import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { useCurrencyTableConfig } from '../hooks/useCurrencyTableConfig';
 import CurrencyTableSection from './CurrencyTableSection';
 
-const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
+const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
     const [loading, setLoading] = useState(true);
     const [currencies, setCurrencies] = useState([]);
@@ -36,7 +35,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
     // Fetch currencies
-    const fetchCurrencies = async () => {
+    const fetchCurrencies = useCallback(async () => {
         if (!companyId) return;
 
         try {
@@ -54,7 +53,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
         } finally {
             setLoading(false);
         }
-    };
+    }, [companyId, pageSize, page, showAlert]);
 
     const fetchHistory = async (currId = null) => {
         return (currId) ? 
@@ -70,7 +69,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
         if (uiPermissions.canView && companyId) {
             fetchCurrencies();
         }
-    }, [uiPermissions.canView, companyId, pageSize, page]);
+    }, [uiPermissions.canView, companyId, fetchCurrencies]);
 
     // Filter currencies based on search
     useEffect(() => {
@@ -131,7 +130,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
         setModalError('');
     };
 
-    const handleSave = async (formData) => {
+    const handleSave = async (formData, form) => {
         try {
             setSubmitting(true);
             setModalError('');
@@ -150,9 +149,14 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
                 showAlert('Currency updated successfully', 'success');
             }
             await fetchCurrencies();
+            onChanged?.();
             handleCloseModal();
         } catch (error) {
-            setModalError(error.message);
+            const msg = handleFormError(error, form, {
+                fallbackMessage: 'Failed to save currency',
+                toast: false,
+            });
+            setModalError(msg);
         } finally {
             setSubmitting(false);
         }
@@ -181,6 +185,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
             await currencyApi.delete(currencyToDelete.id);
             showAlert('Currency deleted successfully', 'success');
             await fetchCurrencies();
+            onChanged?.();
             handleCloseDeleteModal();
         } catch (error) {
             setDeleteError(error.message);
@@ -224,8 +229,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
                 onHistoryClick={handleShowHistoryModal}
                 totalRecords={pagination.totalRecords}
                 companyId={companyId}
-                companyOptions={companyOptions}
-                onCompanyChange={onCompanyChange}
                 pagination={pagination}
                 pageSize={pageSize}
                 onPageChange={setPage}

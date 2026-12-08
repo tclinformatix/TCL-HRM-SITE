@@ -1,287 +1,230 @@
+'use client';
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import { useState, useEffect } from 'react';
-import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import React, { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Alert, Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFDatePicker,
+  RHFSwitch,
+  zodResolver,
+} from '@/core';
 
-const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, submitting }) => {
-    // Form State
-    const [formData, setFormData] = useState({
-        company: '',
+export const fiscalYearSchema = z
+  .object({
+    company: z.string().min(1, 'Company is required'),
+    start_date: z.string().min(1, 'Start date is required'),
+    end_date: z.string().min(1, 'End date is required'),
+    is_active: z.boolean().default(false),
+    is_closed: z.boolean().default(false),
+  })
+  .superRefine((data, ctx) => {
+    if (data.start_date && data.end_date) {
+      const start = new Date(data.start_date);
+      const end = new Date(data.end_date);
+      if (start >= end) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['end_date'],
+          message: 'End date must be after start date',
+        });
+      } else {
+        const durationDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+        if (durationDays < 28) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['end_date'],
+            message: 'Fiscal year must be at least 28 days',
+          });
+        } else if (durationDays > 400) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['end_date'],
+            message: 'Fiscal year cannot exceed 400 days',
+          });
+        }
+      }
+    }
+    if (data.is_closed && data.is_active) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['is_active'],
+        message: 'A closed fiscal year cannot be active',
+      });
+    }
+  });
+
+const FiscalYearModal = ({
+  show,
+  mode = 'create',
+  fiscalYear,
+  companyId,
+  onHide,
+  onSave,
+  submitting = false,
+  error = '',
+}) => {
+  const isReadOnly = mode === 'view';
+  const modalTitle =
+    mode === 'create'
+      ? 'Add Fiscal Year'
+      : mode === 'edit'
+        ? 'Edit Fiscal Year'
+        : 'Fiscal Year Details';
+
+  const form = useForm({
+    resolver: zodResolver(fiscalYearSchema),
+    defaultValues: {
+      company: companyId ? String(companyId) : '',
+      start_date: '',
+      end_date: '',
+      is_active: false,
+      is_closed: false,
+    },
+  });
+
+  const { reset, watch } = form;
+  const startDate = watch('start_date');
+  const endDate = watch('end_date');
+  const isClosed = watch('is_closed');
+
+  useEffect(() => {
+    if (!show) return;
+    if (mode === 'create') {
+      reset({
+        company: companyId ? String(companyId) : '',
         start_date: '',
         end_date: '',
         is_active: false,
         is_closed: false,
-    });
+      });
+    } else if (fiscalYear) {
+      reset({
+        company: fiscalYear.company ? String(fiscalYear.company) : String(companyId || ''),
+        start_date: fiscalYear.start_date || '',
+        end_date: fiscalYear.end_date || '',
+        is_active: Boolean(fiscalYear.is_active),
+        is_closed: Boolean(fiscalYear.is_closed),
+      });
+    }
+  }, [show, mode, fiscalYear, companyId, reset]);
 
-    const [validationErrors, setValidationErrors] = useState({});
-    const [modalError, setModalError] = useState('');
+  const durationText = (() => {
+    if (!startDate || !endDate) return '';
+    const days = Math.ceil((new Date(endDate) - new Date(startDate)) / (1000 * 60 * 60 * 24)) + 1;
+    return days > 0 ? `${days} days` : '';
+  })();
 
-    // Reset form when modal opens/closes
-    useEffect(() => {
-        if (show) {
-            if (mode === 'create') {
-                setFormData({
-                    company: companyId || '', // Change this line
-                    start_date: '',
-                    end_date: '',
-                    is_active: false,
-                    is_closed: false,
-                });
-            } else if (fiscalYear) {
-                setFormData({
-                    company: fiscalYear.company || '',
-                    start_date: fiscalYear.start_date || '',
-                    end_date: fiscalYear.end_date || '',
-                    is_active: fiscalYear.is_active || false,
-                    is_closed: fiscalYear.is_closed || false,
-                });
+  const handleValidatedSubmit = async (values) => {
+    await onSave(values, form);
+  };
+
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      form={form}
+      onSubmit={isReadOnly ? undefined : handleValidatedSubmit}
+      showSubmit={!isReadOnly}
+      cancelLabel={isReadOnly ? 'Close' : 'Cancel'}
+      submitting={submitting}
+      submitLabel={mode === 'create' ? 'Create Fiscal Year' : 'Update Fiscal Year'}
+      submitIcon={<IconifyIcon icon="solar:check-circle-broken" className="me-1" />}
+      title={
+        <span className="d-inline-flex align-items-center gap-2">
+          <IconifyIcon
+            icon={
+              mode === 'create'
+                ? 'solar:add-circle-broken'
+                : mode === 'edit'
+                  ? 'solar:pen-2-broken'
+                  : 'solar:eye-broken'
             }
-            setValidationErrors({});
-            setModalError('');
-        }
-    }, [show, mode, fiscalYear, companyId]);
+          />
+          {modalTitle}
+        </span>
+      }
+    >
+      {error && (
+        <Alert variant="danger" className="py-2 mb-3">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+          {error}
+        </Alert>
+      )}
 
-    // Validation
-    const validateForm = () => {
-        const errors = {};
+      <Row className="g-3 mb-3">
+        <Col md={6}>
+          <RHFDatePicker
+            name="start_date"
+            label="Start Date"
+            disabled={isReadOnly || isClosed}
+            required
+          />
+        </Col>
+        <Col md={6}>
+          <RHFDatePicker
+            name="end_date"
+            label="End Date"
+            min={startDate || undefined}
+            disabled={isReadOnly || isClosed}
+            required
+          />
+        </Col>
+      </Row>
 
-        if (!formData.company) {
-            errors.company = 'Company is required';
-        }
+      {durationText && (
+        <Alert variant="info" className="mb-3">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+          <strong>Duration:</strong> {durationText}
+        </Alert>
+      )}
 
-        if (!formData.start_date) {
-            errors.start_date = 'Start date is required';
-        }
+      <Row className="g-3 mb-3">
+        <Col md={6}>
+          <RHFSwitch
+            name="is_active"
+            label="Active Fiscal Year"
+            description="Only one fiscal year can be active per company"
+            disabled={isReadOnly || isClosed}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSwitch
+            name="is_closed"
+            label="Closed Fiscal Year"
+            description="Closed fiscal years cannot be modified"
+            disabled={isReadOnly}
+          />
+        </Col>
+      </Row>
 
-        if (!formData.end_date) {
-            errors.end_date = 'End date is required';
-        }
+      {isClosed && mode === 'edit' && (
+        <Alert variant="warning">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+          <strong>Warning:</strong> This fiscal year is closed. Dates cannot be modified.
+        </Alert>
+      )}
 
-        // Validate date range
-        if (formData.start_date && formData.end_date) {
-            const start = new Date(formData.start_date);
-            const end = new Date(formData.end_date);
-
-            if (start >= end) {
-                errors.end_date = 'End date must be after start date';
-            }
-
-            // Check if duration is reasonable (typically a fiscal year should be 365 days)
-            const durationDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
-            if (durationDays < 28) {
-                errors.end_date = 'Fiscal year must be at least 28 days';
-            }
-            if (durationDays > 400) {
-                errors.end_date = 'Fiscal year cannot exceed 400 days';
-            }
-        }
-
-        // Validate status consistency
-        if (formData.is_closed && formData.is_active) {
-            errors.is_active = 'A closed fiscal year cannot be active';
-        }
-
-        setValidationErrors(errors);
-        return Object.keys(errors).length === 0;
-    };
-
-    const handleChange = (field, value) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
-        // Clear error for this field
-        if (validationErrors[field]) {
-            setValidationErrors(prev => {
-                const newErrors = { ...prev };
-                delete newErrors[field];
-                return newErrors;
-            });
-        }
-    };
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        setModalError('');
-
-        if (!validateForm()) {
-            return;
-        }
-
-        onSave(formData);
-    };
-
-    const isReadOnly = mode === 'view';
-    const modalTitle = mode === 'create' ? 'Add Fiscal Year' : mode === 'edit' ? 'Edit Fiscal Year' : 'Fiscal Year Details';
-
-    // Calculate fiscal year duration
-    const getFiscalYearDuration = () => {
-        if (formData.start_date && formData.end_date) {
-            const start = new Date(formData.start_date);
-            const end = new Date(formData.end_date);
-            const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
-            return days > 0 ? `${days} days` : '';
-        }
-        return '';
-    };
-
-    return (
-        <Modal show={show} onHide={onHide} size="lg" centered>
-            <Modal.Header closeButton>
-                <Modal.Title>
-                    <IconifyIcon
-                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
-                        className="me-2"
-                    />
-                    {modalTitle}
-                </Modal.Title>
-            </Modal.Header>
-
-            <Form onSubmit={handleSubmit}>
-                <Modal.Body>
-                    {modalError && (
-                        <Alert variant="danger" dismissible onClose={() => setModalError('')}>
-                            {modalError}
-                        </Alert>
-                    )}
-
-                    <Row>
-                        <Col md={6}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Start Date <span className="text-danger">*</span>
-                                </Form.Label>
-                                <UniversalDatePicker
-                                    type="date"
-                                    value={formData.start_date}
-                                    onChange={(e) => handleChange('start_date', e.target.value)}
-                                    isInvalid={!!validationErrors.start_date}
-                                    disabled={isReadOnly || formData.is_closed}
-                                    required
-                                />
-                                <Form.Control.Feedback type="invalid">
-                                    {validationErrors.start_date}
-                                </Form.Control.Feedback>
-                            </Form.Group>
-                        </Col>
-
-                        <Col md={6}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>
-                                    End Date <span className="text-danger">*</span>
-                                </Form.Label>
-                                <UniversalDatePicker
-                                    type="date"
-                                    value={formData.end_date}
-                                    onChange={(e) => handleChange('end_date', e.target.value)}
-                                    isInvalid={!!validationErrors.end_date}
-                                    disabled={isReadOnly || formData.is_closed}
-                                    min={formData.start_date}
-                                    required
-                                />
-                                <Form.Control.Feedback type="invalid">
-                                    {validationErrors.end_date}
-                                </Form.Control.Feedback>
-                            </Form.Group>
-                        </Col>
-                    </Row>
-
-                    {/* Duration Display */}
-                    {getFiscalYearDuration() && (
-                        <Alert variant="info" className="mb-3">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            <strong>Duration:</strong> {getFiscalYearDuration()}
-                        </Alert>
-                    )}
-
-                    <Row>
-                        <Col md={6}>
-                            <Form.Group className="mb-3">
-                                <Form.Check
-                                    type="checkbox"
-                                    label="Active Fiscal Year"
-                                    checked={formData.is_active}
-                                    onChange={(e) => handleChange('is_active', e.target.checked)}
-                                    disabled={isReadOnly || formData.is_closed}
-                                    isInvalid={!!validationErrors.is_active}
-                                />
-                                <Form.Control.Feedback type="invalid">
-                                    {validationErrors.is_active}
-                                </Form.Control.Feedback>
-                                <Form.Text className="text-muted">
-                                    Only one fiscal year can be active per company
-                                </Form.Text>
-                            </Form.Group>
-                        </Col>
-
-                        <Col md={6}>
-                            <Form.Group className="mb-3">
-                                <Form.Check
-                                    type="checkbox"
-                                    label="Closed Fiscal Year"
-                                    checked={formData.is_closed}
-                                    onChange={(e) => handleChange('is_closed', e.target.checked)}
-                                    disabled={isReadOnly}
-                                />
-                                <Form.Text className="text-muted">
-                                    Closed fiscal years cannot be modified
-                                </Form.Text>
-                            </Form.Group>
-                        </Col>
-                    </Row>
-
-                    {/* Warning for closed fiscal year */}
-                    {formData.is_closed && mode === 'edit' && (
-                        <Alert variant="warning">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            <strong>Warning:</strong> This fiscal year is closed. Dates cannot be modified.
-                        </Alert>
-                    )}
-
-                    {/* Info Box */}
-                    <Alert variant="info" className="mb-0">
-                        <div className="d-flex align-items-start">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
-                            <div>
-                                <strong>Guidelines:</strong>
-                                <ul className="mb-0 mt-1">
-                                    <li>Fiscal years should not overlap within the same company</li>
-                                    <li>Only one fiscal year can be active at a time per company</li>
-                                    <li>A typical fiscal year is 365 days (12 months)</li>
-                                    <li>Closed fiscal years cannot be edited or deleted</li>
-                                    <li>Active fiscal years cannot be deleted</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </Alert>
-                </Modal.Body>
-
-                <Modal.Footer>
-                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
-                        {isReadOnly ? 'Close' : 'Cancel'}
-                    </AppButton>
-                    {!isReadOnly && (
-                        <AppButton
-                            variant="primary"
-                            type="submit"
-                            disabled={submitting || Object.keys(validationErrors).length > 0}
-                        >
-                            {submitting ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="" />
-                                    {mode === 'create' ? 'Creating...' : 'Updating...'}
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="" />
-                                    {mode === 'create' ? 'Create Fiscal Year' : 'Update Fiscal Year'}
-                                </>
-                            )}
-                        </AppButton>
-                    )}
-                </Modal.Footer>
-            </Form>
-        </Modal>
-    );
+      <Alert variant="info" className="mb-0">
+        <div className="d-flex align-items-start">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
+          <div>
+            <strong>Guidelines:</strong>
+            <ul className="mb-0 mt-1">
+              <li>Fiscal years should not overlap within the same company</li>
+              <li>Only one fiscal year can be active at a time per company</li>
+              <li>A typical fiscal year is 365 days (12 months)</li>
+              <li>Closed fiscal years cannot be edited or deleted</li>
+              <li>Active fiscal years cannot be deleted</li>
+            </ul>
+          </div>
+        </div>
+      </Alert>
+    </CrudModal>
+  );
 };
 
 export default FiscalYearModal;

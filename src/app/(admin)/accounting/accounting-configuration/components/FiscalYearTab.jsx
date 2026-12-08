@@ -1,25 +1,32 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
     InputGroup, Form, Col, Row, Card, CardHeader, CardBody
 } from 'react-bootstrap';
-import Button from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableView from '@/components/table/TableView';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import CompanyFilter from '@/components/ui/CompanyFilter';
+import {
+    AppButton as Button,
+    HistoryViewModal,
+    IconifyIcon,
+    PaginationBar,
+    RecordHistoryModal,
+    TableView,
+    UniversalSearchableDropdown,
+    handleFormError,
+    readEventValue,
+} from '@/core';
 import formatDate from '@/utils/formatDate';
 import { fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { useFiscalYearTableConfig } from '../hooks/useFiscalYearTableConfig';
-import PaginationBar from '@/components/table/PaginationBar';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
-const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
+const STATUS_OPTIONS = [
+    { value: 'active', label: 'Active' },
+    { value: 'closed', label: 'Closed' },
+];
+
+const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
     const [loading, setLoading] = useState(true);
     const [fiscalYears, setFiscalYears] = useState([]);
@@ -48,7 +55,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
     
     // Fetch fiscal years
-    const fetchFiscalYears = async () => {
+    const fetchFiscalYears = useCallback(async () => {
         if (!companyId) return;
 
         try {
@@ -66,7 +73,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
         } finally {
             setLoading(false);
         }
-    };
+    }, [companyId, pageSize, page, showAlert]);
 
     const fetchHistory = async (id = null) => {
         return (id) ? 
@@ -82,7 +89,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
         if (uiPermissions.canView && companyId) {
             fetchFiscalYears();
         }
-    }, [uiPermissions.canView, companyId, pageSize, page]);
+    }, [uiPermissions.canView, companyId, fetchFiscalYears]);
 
     // Filter fiscal years
     useEffect(() => {
@@ -150,7 +157,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
         setModalError('');
     };
 
-    const handleSave = async (formData) => {
+    const handleSave = async (formData, form) => {
         try {
             setSubmitting(true);
             setModalError('');
@@ -169,9 +176,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                 showAlert('Fiscal year updated successfully', 'success');
             }
             await fetchFiscalYears();
+            onChanged?.();
             handleCloseModal();
         } catch (error) {
-            setModalError(error.message);
+            const msg = handleFormError(error, form, {
+                fallbackMessage: 'Failed to save fiscal year',
+                toast: false,
+            });
+            setModalError(msg);
         } finally {
             setSubmitting(false);
         }
@@ -206,6 +218,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
             await fiscalYearApi.delete(fiscalYearToDelete.id);
             showAlert('Fiscal year deleted successfully', 'success');
             await fetchFiscalYears();
+            onChanged?.();
             handleCloseDeleteModal();
         } catch (error) {
             setModalError(`${error.message}`);
@@ -233,15 +246,10 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
         auditViewModel: uiPermissions.canAuditViewModel,
     };
 
-    const statusOptions = [
-        { value: 'active', label: 'Active' },
-        { value: 'closed', label: 'Closed' }
-    ];
-
     const appliedFilters = useMemo(() => {
         const list = [];
         if (filterStatus) {
-            const statusLabel = statusOptions.find(o => o.value === filterStatus)?.label || filterStatus;
+            const statusLabel = STATUS_OPTIONS.find(o => o.value === filterStatus)?.label || filterStatus;
             list.push({ key: 'status', label: 'Status', value: statusLabel });
         }
         return list;
@@ -271,22 +279,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                 onClearFilters={handleResetFilters}
             >
                 <Row className="g-2 align-items-stretch">
-                    {/* Company */}
-                    <Col xs={12} sm={6} md={4} className="d-flex">
-                        <CompanyFilter
-                            options={companyOptions}
-                            value={companyId}
-                            onChange={(e) => onCompanyChange(e.target.value)}
-                        />
-                    </Col>
                     {/* Status */}
                     <Col xs={12} sm={6} md={4} className="d-flex">
                         <UniversalSearchableDropdown
                             className="h-100 w-100 d-flex flex-column"
-                            options={statusOptions}
+                            options={STATUS_OPTIONS}
                             value={filterStatus}
                             label="Status"
-                            onChange={(e) => setFilterStatus(e.target.value)}
+                            onChange={(e) => setFilterStatus(readEventValue(e))}
                             placeholder="All Status"
                             showIcon={false}
                             disabled={!companyId}
