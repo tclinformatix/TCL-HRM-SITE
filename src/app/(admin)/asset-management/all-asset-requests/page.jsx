@@ -1,37 +1,53 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
-import { CrudListPage, showToast, useCrudList, useModal } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import { useCallback, useState } from 'react';
+import {
+  CrudFormModal,
+  CrudListPage,
+  handleFormError,
+  showToast,
+  useCrudList,
+  useModal,
+} from '@/core';
 import { allAssetRequestApi } from './utils/allAssetRequestApi';
 import { ALL_ASSET_REQUESTS_CONFIG } from './config/module.config';
+import { ASSET_ASSIGN_FORM_CONFIG } from './config/form.config';
 import { useAllAssetRequestTableConfig } from './hooks/useAllAssetRequestTableConfig';
-import AssetAssignModal from './modals/AssetAssignModal';
 
-function AllAssetRequestsContent() {
+export default function AllAssetRequestsPage() {
   const crud = useCrudList(ALL_ASSET_REQUESTS_CONFIG, allAssetRequestApi);
-  const { columns } = useAllAssetRequestTableConfig();
-
   const assignModal = useModal();
   const [assignTarget, setAssignTarget] = useState(null);
   const [assigning, setAssigning] = useState(false);
 
   const handleOpenAssign = useCallback(
     async (row) => {
-      setAssignTarget(row);
+      setAssignTarget({
+        ...row,
+        company: row?.company || crud.company,
+      });
       assignModal.show();
 
       if (row?.id && !row?.sub_category?.id) {
         try {
           const detail = await allAssetRequestApi.getById(row.id, { company_id: crud.company });
-          if (detail) setAssignTarget(detail);
+          if (detail) {
+            setAssignTarget({
+              ...detail,
+              company: detail?.company_information?.company_pk || detail?.company || crud.company,
+            });
+          }
         } catch {
-          // Non-fatal: modal still works with list row context
+          // Non-fatal: list row context remains active
         }
       }
     },
     [assignModal, crud.company]
   );
+
+  const { columns, actions } = useAllAssetRequestTableConfig({
+    onAssign: handleOpenAssign,
+  });
 
   const handleCloseAssign = useCallback(() => {
     if (assigning) return;
@@ -40,7 +56,7 @@ function AllAssetRequestsContent() {
   }, [assignModal, assigning]);
 
   const handleAssignSubmit = useCallback(
-    async (payload) => {
+    async (payload, form) => {
       if (!assignTarget?.id) return;
       setAssigning(true);
       try {
@@ -50,31 +66,12 @@ function AllAssetRequestsContent() {
         setAssignTarget(null);
         crud.refetch();
       } catch (err) {
-        showToast(err?.message || 'Failed to assign asset.', 'danger');
+        handleFormError(err, form, 'Failed to assign asset.');
       } finally {
         setAssigning(false);
       }
     },
     [assignModal, assignTarget, crud]
-  );
-
-  const actions = useMemo(
-    () => [
-      { key: 'view' },
-      {
-        key: 'assign',
-        label: 'Assign Asset',
-        icon: 'solar:box-broken',
-        variant: 'outline-primary',
-        permission: 'assign',
-        visibleWhen: (row) =>
-          String(row?.status || '').toUpperCase() === 'APPROVED' &&
-          String(row?.asset_assignment_status || '').toUpperCase() !== 'ASSIGNED',
-        onClick: handleOpenAssign,
-      },
-      { key: 'history' },
-    ],
-    [handleOpenAssign]
   );
 
   return (
@@ -92,31 +89,19 @@ function AllAssetRequestsContent() {
         }}
       />
 
-      <AssetAssignModal
+      <CrudFormModal
         show={assignModal.open}
         onHide={handleCloseAssign}
+        formConfig={ASSET_ASSIGN_FORM_CONFIG}
         record={assignTarget}
-        companyId={crud.company}
+        isEdit={false}
+        title="Assign Asset to Request"
+        icon="solar:box-broken"
+        submitLabel="Assign Asset"
         onSubmit={handleAssignSubmit}
         submitting={assigning}
         guideId="all-asset-requests.assign"
       />
     </>
-  );
-}
-
-export default function AllAssetRequestsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="All Asset Requests"
-          message="Loading asset requests..."
-        />
-      }
-    >
-      <AllAssetRequestsContent />
-    </Suspense>
   );
 }

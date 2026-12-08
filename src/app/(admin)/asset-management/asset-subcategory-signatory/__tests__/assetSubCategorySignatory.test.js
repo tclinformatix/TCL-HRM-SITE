@@ -93,7 +93,7 @@ describe('Asset Sub Category Signatory Module (PR 2A)', () => {
       });
     });
 
-    it('normalizes signatory payload cleanly', () => {
+    it('normalizes signatory create vs update payloads cleanly', () => {
       expect(
         normalizeAssetSignatoryPayload(
           { level_number: '2', name: ' Finance Check ', signatory_employee_ids: ['EMP-2'] },
@@ -104,6 +104,16 @@ describe('Asset Sub Category Signatory Module (PR 2A)', () => {
         level_number: 2,
         name: 'Finance Check',
         signatory_employee_ids: ['EMP-2'],
+      });
+
+      expect(
+        normalizeAssetSignatoryPayload(
+          { level_number: '2', name: ' Final Layer ', signatory_employee_ids: ['EMP-3'] },
+          { subCategoryId: '9', isEdit: true }
+        )
+      ).toEqual({
+        name: 'Final Layer',
+        signatory_employee_ids: ['EMP-3'],
       });
     });
   });

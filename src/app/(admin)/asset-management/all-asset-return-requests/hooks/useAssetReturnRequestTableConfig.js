@@ -1,17 +1,6 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge } from '@/core';
-
-const truncateText = (text, maxLength = 35) => {
-  if (!text) return '—';
-  const str = String(text);
-  return str.length > maxLength ? `${str.slice(0, maxLength)}…` : str;
-};
-
-const formatDate = (value) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('en-GB');
-};
+import { AppBadge, StatusBadge, formatDateText } from '@/core';
+import { truncateText } from '@/utils/text';
 
 export const useAssetReturnRequestTableConfig = () => {
   const columns = useMemo(
@@ -60,14 +49,18 @@ export const useAssetReturnRequestTableConfig = () => {
         key: 'assigned_from',
         label: 'Assigned From',
         render: (_, row) => (
-          <span className="fs-13 text-dark">{formatDate(row?.assignment?.assigned_from)}</span>
+          <span className="fs-13 text-dark">
+            {formatDateText(row?.assignment?.assigned_from)}
+          </span>
         ),
       },
       {
         key: 'assigned_to',
         label: 'Assigned To',
         render: (_, row) => (
-          <span className="fs-13 text-dark">{formatDate(row?.assignment?.assigned_to)}</span>
+          <span className="fs-13 text-dark">
+            {formatDateText(row?.assignment?.assigned_to)}
+          </span>
         ),
       },
       {

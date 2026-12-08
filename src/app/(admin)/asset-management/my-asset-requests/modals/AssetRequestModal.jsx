@@ -153,8 +153,10 @@ export default function AssetRequestModal({
           <RHFDropdown
             control={form.control}
             name="request_type"
-            type="erp_asset_request_type"
+            type="erp_my_asset_request_type"
             label="Request Type"
+            utilsApi={assetRequestApi.getUtils}
+            isClearable={false}
             required
             onValueChange={(nextVal) => {
               if (nextVal !== 'PROJECT') {
@@ -207,8 +209,10 @@ export default function AssetRequestModal({
           <RHFDropdown
             control={form.control}
             name="duration_type"
-            type="erp_asset_duration_type"
+            type="erp_my_asset_duration_type"
             label="Duration Type"
+            utilsApi={assetRequestApi.getUtils}
+            isClearable={false}
             required
             onValueChange={(nextVal) => {
               if (nextVal !== 'TEMPORARY') {
@@ -251,7 +255,8 @@ export default function AssetRequestModal({
             name="justification"
             label="Business Justification"
             rows={2}
-            placeholder="Optional operational justification for approval..."
+            required
+            placeholder="Provide operational justification for approval..."
             disabled={submitting}
           />
         </Col>

@@ -1,19 +1,8 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge } from '@/core';
+import { AppBadge, StatusBadge, formatDateText } from '@/core';
+import { truncateText } from '@/utils/text';
 
-const truncateText = (text, maxLength = 30) => {
-  if (!text) return '—';
-  const str = String(text);
-  return str.length > maxLength ? `${str.slice(0, maxLength)}…` : str;
-};
-
-const formatDate = (value) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('en-GB');
-};
-
-export const useAllAssetRequestTableConfig = () => {
+export const useAllAssetRequestTableConfig = ({ onAssign } = {}) => {
   const columns = useMemo(
     () => [
       {
@@ -39,7 +28,7 @@ export const useAllAssetRequestTableConfig = () => {
       {
         key: 'created_at',
         label: 'Date',
-        render: formatDate,
+        render: (v) => formatDateText(v),
       },
       {
         key: 'request_type',
@@ -96,7 +85,7 @@ export const useAllAssetRequestTableConfig = () => {
       {
         key: 'required_date',
         label: 'Required By',
-        render: formatDate,
+        render: (v) => formatDateText(v),
       },
       {
         key: 'status',
@@ -114,7 +103,30 @@ export const useAllAssetRequestTableConfig = () => {
     []
   );
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      ...(typeof onAssign === 'function'
+        ? [
+            {
+              key: 'assign',
+              label: 'Assign Asset',
+              icon: 'solar:box-broken',
+              variant: 'outline-primary',
+              permission: 'assign',
+              visibleWhen: (row) =>
+                String(row?.status || '').toUpperCase() === 'APPROVED' &&
+                String(row?.asset_assignment_status || '').toUpperCase() !== 'ASSIGNED',
+              onClick: onAssign,
+            },
+          ]
+        : []),
+      { key: 'history' },
+    ],
+    [onAssign]
+  );
+
+  return { columns, actions };
 };
 
 export default useAllAssetRequestTableConfig;

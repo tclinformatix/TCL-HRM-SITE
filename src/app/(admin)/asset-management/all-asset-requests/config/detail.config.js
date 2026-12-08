@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AppBadge, StatusBadge } from '@/core';
+import { AppBadge, StatusBadge, formatDateText } from '@/core';
 
 const toText = (val) => {
   if (val === null || val === undefined || val === '') return '—';
@@ -22,12 +22,6 @@ const toLabel = (val) => {
     .replace(/_/g, ' ')
     .toLowerCase()
     .replace(/\b\w/g, (c) => c.toUpperCase());
-};
-
-const formatDate = (val) => {
-  if (!val) return '—';
-  const d = new Date(val);
-  return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleDateString('en-GB');
 };
 
 export const ALL_ASSET_REQUESTS_DETAIL_CONFIG = {
@@ -109,7 +103,7 @@ export const ALL_ASSET_REQUESTS_DETAIL_CONFIG = {
           },
           {
             label: 'Required Date',
-            value: formatDate(record?.required_date),
+            value: formatDateText(record?.required_date),
           },
           {
             label: 'Duration Type',
@@ -136,13 +130,13 @@ export const ALL_ASSET_REQUESTS_DETAIL_CONFIG = {
           },
           {
             label: 'Requested At',
-            value: formatDate(record?.created_at),
+            value: formatDateText(record?.created_at),
           },
           ...(record?.submitted_at
             ? [
                 {
                   label: 'Submitted At',
-                  value: formatDate(record.submitted_at),
+                  value: formatDateText(record.submitted_at),
                 },
               ]
             : []),

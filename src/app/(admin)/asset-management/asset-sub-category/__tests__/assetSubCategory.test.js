@@ -97,5 +97,30 @@ describe('Asset Sub Category Module (PR 2A)', () => {
         },
       });
     });
+
+    it('exports ASSET_SUB_CATEGORY_FORM_CONFIG with fetchDetail, initialOption hydration, and tab config', async () => {
+      const { ASSET_SUB_CATEGORY_FORM_CONFIG, buildAssetSubCategoryFormConfig } = await import(
+        '../config/form.config'
+      );
+      const { SUB_CATEGORY_ASSETS_TAB_CONFIG } = await import('../config/module.config');
+
+      expect(ASSET_SUB_CATEGORY_FORM_CONFIG.fetchDetail).toBe(true);
+      expect(
+        ASSET_SUB_CATEGORY_FORM_CONFIG.fields.find((f) => f.name === 'company')?.editDisabled
+      ).toBe(true);
+      expect(SUB_CATEGORY_ASSETS_TAB_CONFIG.parentKey).toBe('sub_category_id');
+
+      const scoped = buildAssetSubCategoryFormConfig({
+        defaultCompanyId: 'co-2',
+        defaultCategoryId: '11',
+        defaultCategoryLabel: 'Vehicles',
+        lockCategory: true,
+      });
+      expect(scoped.defaultValues.company).toBe('co-2');
+      expect(scoped.defaultValues.category).toBe('11');
+      expect(
+        scoped.initialValues({ category_id: 11, category_name: 'Vehicles', name: 'SUV' }).category
+      ).toBe('11');
+    });
   });
 });

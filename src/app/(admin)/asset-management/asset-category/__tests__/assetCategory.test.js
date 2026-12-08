@@ -137,5 +137,38 @@ describe('Asset Category Module (PR 2A)', () => {
     it('exposes detail config guideId', () => {
       expect(ASSET_CATEGORY_DETAIL_CONFIG.guideId).toBe('asset-category/detail');
     });
+
+    it('exports declarative ASSET_CATEGORY_FORM_CONFIG with fetchDetail, /utils/ static dropdowns, and tab configs', async () => {
+      const { ASSET_CATEGORY_FORM_CONFIG } = await import('../config/form.config');
+      const { CATEGORY_SUB_CATEGORIES_TAB_CONFIG, CATEGORY_ASSETS_TAB_CONFIG } = await import(
+        '../config/module.config'
+      );
+      const { getDropdownConfig } = await import('@/core');
+
+      expect(ASSET_CATEGORY_FORM_CONFIG.fetchDetail).toBe(true);
+      expect(ASSET_CATEGORY_FORM_CONFIG.fields.find((f) => f.name === 'company')?.editDisabled).toBe(
+        true
+      );
+      expect(getDropdownConfig('erp_asset_depreciation_method')?.responseKey).toBe(
+        'asset_depreciation_method'
+      );
+      expect(getDropdownConfig('erp_asset_depreciation_convention')?.responseKey).toBe(
+        'asset_depreciation_convention'
+      );
+      expect(CATEGORY_SUB_CATEGORIES_TAB_CONFIG.parentKey).toBe('category_id');
+      expect(CATEGORY_ASSETS_TAB_CONFIG.parentKey).toBe('category_id');
+
+      const hydrated = ASSET_CATEGORY_FORM_CONFIG.initialValues({
+        id: 5,
+        company: 'co-9',
+        code_prefix: 'HVY',
+        name: 'Heavy',
+        default_useful_life_months: 48,
+        default_residual_percent: 5,
+      });
+      expect(hydrated.company).toBe('co-9');
+      expect(hydrated.default_useful_life_months).toBe('48');
+      expect(hydrated.default_residual_percent).toBe('5');
+    });
   });
 });

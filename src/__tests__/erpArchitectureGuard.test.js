@@ -66,6 +66,15 @@ export const VERIFIED_MODULES = [
   // Phase 2.1 — Arch A (Batch 1): Signatory Engine & Vendors
   { path: 'erp-signatory/erp-signatory-engine', arch: 'A' },
   { path: 'vendor-management/vendors', arch: 'A' },
+
+  // Phase 2.2 — Arch A (Batch 2): Asset Categories, Signatory & Requests
+  { path: 'asset-management/asset-category', arch: 'A' },
+  { path: 'asset-management/asset-sub-category', arch: 'A' },
+  { path: 'asset-management/asset-subcategory-signatory', arch: 'A' },
+  { path: 'asset-management/all-asset-requests', arch: 'A' },
+  { path: 'asset-management/my-asset-requests', arch: 'A' },
+  { path: 'asset-management/all-asset-return-requests', arch: 'A' },
+  { path: 'asset-management/my-asset-return-requests', arch: 'A' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -112,6 +121,14 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
     violations.push(`${relFile}: erpMoney is an arithmetic object, not a function (use formatAmount from @/core for formatting)`);
   }
 
+  if (arch && /new\s+Date\s*\(\s*\)\s*\.toISOString\s*\(\s*\)\s*\.slice\s*\(\s*0\s*,\s*10\s*\)/.test(src)) {
+    violations.push(`${relFile}: uses UTC date slice instead of todayDhaka() from @/core`);
+  }
+
+  if (arch && normalizedRel.endsWith('/page.jsx') && /<Suspense\b/.test(src)) {
+    violations.push(`${relFile}: page.jsx must not add redundant <Suspense> wrapper (admin layout owns Suspense)`);
+  }
+
   if (arch && normalizedRel.endsWith('/form.config.js') && /\blookupFn\s*:/.test(src) && !/getLookups/.test(src)) {
     violations.push(`${relFile}: form.config.js must use /utils/ via DROPDOWN_REGISTRY instead of custom lookupFn (unless System B /lookups/)`);
   }
@@ -130,12 +147,13 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
     violations.push(`${relFile}: passes companyId={...} to Create/Edit modal instead of autonomous RHFCompanyField`);
   }
 
-  // Enforce declarative Arch A contract on root page.jsx and [id]/page.jsx
+  // Enforce declarative Arch A contract on root page.jsx and [id]/[pk]/page.jsx
   const isRootModulePage =
     normalizedRel.endsWith('/page.jsx') &&
     !normalizedRel.endsWith('/[id]/page.jsx') &&
     !/\/\[[^/]+\]\//.test(normalizedRel);
-  const isDetailPage = normalizedRel.endsWith('/[id]/page.jsx');
+  const isDetailPage =
+    normalizedRel.endsWith('/[id]/page.jsx') || normalizedRel.endsWith('/[pk]/page.jsx');
 
   if (arch === 'A' && isRootModulePage) {
     if (!/\bCrudListPage\b/.test(src) || !/\buseCrudList\b/.test(src)) {
@@ -156,7 +174,7 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
 
   if (arch === 'A' && isDetailPage) {
     if (!/\bCrudDetailsPage\b/.test(src)) {
-      violations.push(`${relFile}: Arch A [id]/page.jsx must use CrudDetailsPage`);
+      violations.push(`${relFile}: Arch A detail page.jsx must use CrudDetailsPage`);
     }
     const deletedModals = [
       'CreateEngineModal',
@@ -165,9 +183,15 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
       'EditLayerModal',
       'ViewLayerModal',
       'CapabilityMetaModal',
+      'AssetCategoryModal',
+      'AssetSubCategoryModal',
+      'AssetAssignModal',
     ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
     if (deletedModals.length > 0) {
-      violations.push(`${relFile}: Arch A [id]/page.jsx must not reference deleted legacy modals (${deletedModals.join(', ')})`);
+      violations.push(`${relFile}: Arch A detail page.jsx must not reference deleted legacy modals (${deletedModals.join(', ')})`);
+    }
+    if (/\bBoundEditModal\b/.test(src) && /\bcompanyId\b/.test(src)) {
+      violations.push(`${relFile}: Arch A detail page.jsx must not wrap BoundEditModal with companyId prop`);
     }
   }
 
@@ -299,23 +323,25 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       expect(violations.some((v) => v.includes('companyId inside createModalProps/editModalProps'))).toBe(true);
     });
 
-    it('flags imperative Arch A list/detail pages and deleted modal imports', () => {
+    it('flags imperative Arch A list/detail pages, Suspense wrappers, and deleted modal imports', () => {
       const badList = `
+        import { Suspense } from 'react';
         import { ModuleGuard, PageTitle, useCompanySolver } from '@/core';
         export default function BadList() {
           const { companyId } = useCompanySolver();
-          return <ModuleGuard><PageTitle title="Bad" /></ModuleGuard>;
+          return <Suspense fallback={null}><ModuleGuard><PageTitle title="Bad" /></ModuleGuard></Suspense>;
         }
       `;
       const listViolations = findArchitectureViolations('mod/page.jsx', badList, { arch: 'A' });
       expect(listViolations.some((v) => v.includes('CrudListPage + useCrudList'))).toBe(true);
       expect(listViolations.some((v) => v.includes('must not hand-roll'))).toBe(true);
+      expect(listViolations.some((v) => v.includes('redundant <Suspense>'))).toBe(true);
 
       const badDetail = `
-        import EditEngineModal from './modals/EditEngineModal';
-        export default function BadDetail() { return <EditEngineModal />; }
+        import AssetCategoryModal from './modals/AssetCategoryModal';
+        export default function BadDetail() { return <AssetCategoryModal />; }
       `;
-      const detailViolations = findArchitectureViolations('mod/[id]/page.jsx', badDetail, { arch: 'A' });
+      const detailViolations = findArchitectureViolations('mod/[pk]/page.jsx', badDetail, { arch: 'A' });
       expect(detailViolations.some((v) => v.includes('CrudDetailsPage'))).toBe(true);
       expect(detailViolations.some((v) => v.includes('deleted legacy modals'))).toBe(true);
     });

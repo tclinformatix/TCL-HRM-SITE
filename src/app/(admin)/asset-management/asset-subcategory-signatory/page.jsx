@@ -1,28 +1,15 @@
 'use client';
 
-import { Suspense, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CrudListPage, showToast, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import { CrudListPage, handleFormError, showToast, useCrudList } from '@/core';
 import { assetSubCategorySignatoryApi } from './utils/assetSubCategorySignatoryApi';
 import { ASSET_SIGNATORY_CONFIG } from './config/module.config';
+import { getExcludedEmployeeIdsFromLayers } from './config/form.config';
 import { useAssetSubCategorySignatoryTableConfig } from './hooks/useAssetSubCategorySignatoryTableConfig';
 import AssetSubCategorySignatoryModal from './modals/AssetSubCategorySignatoryModal';
 
-const getExcludedEmployeeIdsFromLayers = (layers) => {
-  const excluded = new Set();
-  (layers || []).forEach((layer) => {
-    const signatories = layer?.signatories || [];
-    if (Array.isArray(signatories)) {
-      signatories.forEach((s) => {
-        if (s?.employee_id) excluded.add(String(s.employee_id));
-      });
-    }
-  });
-  return excluded;
-};
-
-function AssetSubCategorySignatoryContent() {
+export default function AssetSubCategorySignatoryPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -58,7 +45,7 @@ function AssetSubCategorySignatoryContent() {
   );
 
   const handleCreateSubmit = useCallback(
-    async (payload, { createModal, setSubmitting }) => {
+    async (payload, { createModal, setSubmitting, form }) => {
       setSubmitting(true);
       try {
         const created = await assetSubCategorySignatoryApi.create(payload);
@@ -76,7 +63,7 @@ function AssetSubCategorySignatoryContent() {
         }
         crud.refetch();
       } catch (err) {
-        showToast(err.message || 'Failed to create signatory layer.', 'danger');
+        handleFormError(err, form, 'Failed to create signatory layer.');
       } finally {
         setSubmitting(false);
       }
@@ -100,11 +87,10 @@ function AssetSubCategorySignatoryContent() {
 
   const createModalProps = useMemo(
     () => ({
-      companyId: crud.company,
       subCategoryId,
       excludedEmployeeIds,
     }),
-    [crud.company, subCategoryId, excludedEmployeeIds]
+    [subCategoryId, excludedEmployeeIds]
   );
 
   return (
@@ -132,21 +118,5 @@ function AssetSubCategorySignatoryContent() {
         selectCompanyText: 'Select A Company To Load Approval Layers.',
       }}
     />
-  );
-}
-
-export default function AssetSubCategorySignatoryPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Asset Sub Category Signatories"
-          message="Loading signatory layers..."
-        />
-      }
-    >
-      <AssetSubCategorySignatoryContent />
-    </Suspense>
   );
 }

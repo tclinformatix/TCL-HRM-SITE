@@ -1,16 +1,16 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   CrudDetailsPage,
   DETAILS_ACTIONS,
   FEATURE_KEYS,
+  handleFormError,
   showToast,
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { assetRequestApi } from '../utils/assetRequestApi';
 import { MY_ASSET_REQUESTS_CONFIG } from '../config/module.config';
 import { MY_ASSET_REQUESTS_DETAIL_CONFIG } from '../config/detail.config';
@@ -18,7 +18,7 @@ import AssetRequestModal from '../modals/AssetRequestModal';
 import AssetReturnRequestModal from '../../my-asset-return-requests/modals/AssetReturnRequestModal';
 import { assetReturnRequestApi } from '../../my-asset-return-requests/utils/assetReturnRequestApi';
 
-function MyAssetRequestDetailContent() {
+export default function MyAssetRequestDetailPage() {
   const { id } = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -73,7 +73,7 @@ function MyAssetRequestDetailContent() {
   );
 
   const handleReturnSubmit = useCallback(
-    async (record, payload) => {
+    async (record, payload, form) => {
       setCreatingReturn(true);
       try {
         const res = await assetReturnRequestApi.create(payload);
@@ -89,7 +89,7 @@ function MyAssetRequestDetailContent() {
           router.push('/asset-management/my-asset-return-requests');
         }
       } catch (err) {
-        showToast(err?.message || 'Failed to create asset return request.', 'danger');
+        handleFormError(err, form, 'Failed to create asset return request.');
       } finally {
         setCreatingReturn(false);
       }
@@ -128,29 +128,12 @@ function MyAssetRequestDetailContent() {
             show={returnModal.open}
             onHide={() => !creatingReturn && returnModal.hide()}
             initialData={initialReturnData}
-            companyId={companyPk}
-            onSubmit={(payload) => handleReturnSubmit(record, payload)}
+            onSubmit={(payload, form) => handleReturnSubmit(record, payload, form)}
             submitting={creatingReturn}
             guideId="my-asset-requests/detail.return"
           />
         );
       }}
     />
-  );
-}
-
-export default function MyAssetRequestDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Asset Request Details"
-          message="Loading asset request details..."
-        />
-      }
-    >
-      <MyAssetRequestDetailContent />
-    </Suspense>
   );
 }
