@@ -2,13 +2,15 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Form, Row, Col, Badge } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import {
+    AppModal,
+    IconifyIcon,
+    UniversalMultiSelectDropdown,
+    UniversalSearchableDropdown,
+    showToast,
+    todayDhaka,
+} from '@/core';
 import { payrollRunApi } from '../utils/payrollRunApi';
-import { showToast } from '@/utils/toast';
 import { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter.jsx';
 import { designationOptions, selectedEmployeeIds as pickSelectedEmployees } from '../utils/exportEmployeeSelection';
 
@@ -236,7 +238,7 @@ export const ExportPayrollDataModal = ({
                     a.href = downloadUrl;
 
                     const contentDisposition = response.headers.get('content-disposition');
-                    let filename = `${exportType}_${initialData.run_name}_${new Date().toISOString().split('T')[0]}.json`;
+                    let filename = `${exportType}_${initialData.run_name}_${todayDhaka()}.json`;
                     if (contentDisposition) {
                         const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
                         if (filenameMatch && filenameMatch[1]) {
@@ -256,7 +258,7 @@ export const ExportPayrollDataModal = ({
                     a.href = downloadUrl;
 
                     const contentDisposition = response.headers.get('content-disposition');
-                    let filename = `${exportType}_${initialData.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : 'pdf'}`;
+                    let filename = `${exportType}_${initialData.run_name}_${todayDhaka()}.${exportFormat === 'excel' ? 'xlsx' : 'pdf'}`;
                     if (contentDisposition) {
                         const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
                         if (filenameMatch && filenameMatch[1]) {
@@ -414,7 +416,7 @@ export const ExportPayrollDataModal = ({
                                         Loading available payroll runs...
                                     </div>
                                 ) : (
-                                    <SearchableCheckboxList
+                                    <UniversalMultiSelectDropdown
                                         items={comparePayrollRuns
                                             .filter(run => run.id !== initialData?.id)
                                             .map(run => ({
@@ -441,9 +443,9 @@ export const ExportPayrollDataModal = ({
                                                 setSelectedCompareRuns([]);
                                             }
                                         }}
-                                        placeholder="Search and select payroll runs to compare..."
+                                        placeholder="Select payroll runs to compare..."
+                                        searchPlaceholder="Search payroll runs to compare..."
                                         maxHeight="200px"
-                                        showIdBadge={false}
                                     />
                                 )}
                                 <Form.Text className="text-muted">
@@ -486,7 +488,7 @@ export const ExportPayrollDataModal = ({
                                 Locations {exportType === 'basic_export' ? <span className="text-danger">*</span> : '(Optional)'}
                             </Form.Label>
 
-                            <SearchableCheckboxList
+                            <UniversalMultiSelectDropdown
                                 items={(initialData?.locations || []).map(loc => ({
                                     id: loc.id.toString(),
                                     name: loc.name
@@ -509,9 +511,9 @@ export const ExportPayrollDataModal = ({
                                         setExportLocations([]);
                                     }
                                 }}
-                                placeholder="Search locations..."
+                                placeholder="Select locations..."
+                                searchPlaceholder="Search locations..."
                                 maxHeight="200px"
-                                showIdBadge={false}
                             />
 
                             <Form.Text className="text-muted d-block mt-1">
@@ -536,7 +538,7 @@ export const ExportPayrollDataModal = ({
                                     Loading designations...
                                 </div>
                             ) : (
-                                <SearchableCheckboxList
+                                <UniversalMultiSelectDropdown
                                     items={designations}
                                     selectedIds={selectedDesignationIds}
                                     onToggle={(id) => {
@@ -551,9 +553,9 @@ export const ExportPayrollDataModal = ({
                                             ? prev.filter(x => !idSet.has(x))
                                             : [...new Set([...prev, ...idSet])]);
                                     }}
-                                    placeholder="Search designations..."
+                                    placeholder="Select designations..."
+                                    searchPlaceholder="Search designations..."
                                     maxHeight="200px"
-                                    showIdBadge={false}
                                     disabled={exportLocations.length === 0}
                                     emptyText="No designations in the selected locations"
                                 />
@@ -608,7 +610,7 @@ export const ExportPayrollDataModal = ({
                                     Loading employees...
                                 </div>
                             ) : (
-                                <SearchableCheckboxList
+                                <UniversalMultiSelectDropdown
                                     items={locationEmployees}
                                     selectedIds={selectedEmployeeIds}
                                     onToggle={(id) => {
@@ -623,9 +625,9 @@ export const ExportPayrollDataModal = ({
                                             return next;
                                         });
                                     }}
-                                    placeholder="Search employees..."
+                                    placeholder="Select employees..."
+                                    searchPlaceholder="Search employees..."
                                     maxHeight="200px"
-                                    showIdBadge={false}
                                     disabled={exportLocations.length === 0}
                                     emptyText="No employees in the selected locations"
                                 />

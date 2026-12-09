@@ -224,7 +224,7 @@ export default function PayrollSignatoryPage() {
                 placeholder={companiesLoading ? 'Loading companies...' : 'All Companies'}
                 options={companyOptions}
                 value={selectedCompany}
-                onChange={(val) => {
+                onValueChange={(val) => {
                   setSelectedCompany(val || '');
                   setPage(1);
                 }}

@@ -1,8 +1,24 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
+import { AppModal, UniversalSearchableDropdown } from '@/core';
+
+const COLUMN_OPTIONS = [
+    { value: 'days_present', label: 'Days Present' },
+    { value: 'days_absent', label: 'Days Absent' },
+    { value: 'days_late', label: 'Days Late' },
+    { value: 'days_half_day', label: 'Days Half Day' },
+    { value: 'days_on_leave', label: 'Days On Leave' },
+    { value: 'weekly_holidays', label: 'Weekly Holidays' },
+    { value: 'special_holidays', label: 'Special Holidays' },
+    { value: 'remarks', label: 'Remarks' },
+];
+
+const RULE_OPTIONS = [
+    { value: 'overwrite', label: 'Overwrite all existing values' },
+    { value: 'empty', label: 'Apply only to empty/blank cells' },
+];
 
 export const BulkUpdateModal = ({ show, onHide, onApply, hasFilters }) => {
     const [column, setColumn] = useState('days_present');
@@ -18,6 +34,16 @@ export const BulkUpdateModal = ({ show, onHide, onApply, hasFilters }) => {
             setRule('overwrite');
         }
     }, [show, hasFilters]);
+
+    const scopeOptions = useMemo(
+        () => [
+            { value: 'all', label: 'All Employees in Run' },
+            ...(hasFilters
+                ? [{ value: 'filtered', label: 'Filtered Employees Only (Search Match)' }]
+                : []),
+        ],
+        [hasFilters]
+    );
 
     const handleFormSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
@@ -42,32 +68,27 @@ export const BulkUpdateModal = ({ show, onHide, onApply, hasFilters }) => {
 
             <Form.Group className="mb-3">
                 <Form.Label className="fw-semibold fs-12 text-secondary">Target Column</Form.Label>
-                <Form.Select 
-                    value={column} 
-                    onChange={(e) => {
-                        setColumn(e.target.value);
+                <UniversalSearchableDropdown
+                    name="bulk_column"
+                    size="sm"
+                    options={COLUMN_OPTIONS}
+                    value={column}
+                    onValueChange={(val) => {
+                        setColumn(val || 'days_present');
                         setValue('');
                     }}
-                    size="sm"
-                >
-                    <option value="days_present">Days Present</option>
-                    <option value="days_absent">Days Absent</option>
-                    <option value="days_late">Days Late</option>
-                    <option value="days_half_day">Days Half Day</option>
-                    <option value="days_on_leave">Days On Leave</option>
-                    <option value="weekly_holidays">Weekly Holidays</option>
-                    <option value="special_holidays">Special Holidays</option>
-                    <option value="remarks">Remarks</option>
-                </Form.Select>
+                    showIcon={false}
+                    isClearable={false}
+                />
             </Form.Group>
 
             <Form.Group className="mb-3">
                 <Form.Label className="fw-semibold fs-12 text-secondary">Value to Apply</Form.Label>
                 <Form.Control
-                    type={isRemarks ? "text" : "number"}
-                    step={isRemarks ? undefined : "0.5"}
-                    min={isRemarks ? undefined : "0"}
-                    placeholder={isRemarks ? "Enter remarks text..." : "Enter day count (e.g. 0, 1, 2.5)..."}
+                    type={isRemarks ? 'text' : 'number'}
+                    step={isRemarks ? undefined : '0.5'}
+                    min={isRemarks ? undefined : '0'}
+                    placeholder={isRemarks ? 'Enter remarks text...' : 'Enter day count (e.g. 0, 1, 2.5)...'}
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
                     size="sm"
@@ -77,26 +98,28 @@ export const BulkUpdateModal = ({ show, onHide, onApply, hasFilters }) => {
 
             <Form.Group className="mb-3">
                 <Form.Label className="fw-semibold fs-12 text-secondary">Application Scope</Form.Label>
-                <Form.Select 
-                    value={scope} 
-                    onChange={(e) => setScope(e.target.value)}
+                <UniversalSearchableDropdown
+                    name="bulk_scope"
                     size="sm"
-                >
-                    <option value="all">All Employees in Run</option>
-                    {hasFilters && <option value="filtered">Filtered Employees Only (Search Match)</option>}
-                </Form.Select>
+                    options={scopeOptions}
+                    value={scope}
+                    onValueChange={(val) => setScope(val || 'all')}
+                    showIcon={false}
+                    isClearable={false}
+                />
             </Form.Group>
 
             <Form.Group className="mb-3">
                 <Form.Label className="fw-semibold fs-12 text-secondary">Application Rule</Form.Label>
-                <Form.Select 
-                    value={rule} 
-                    onChange={(e) => setRule(e.target.value)}
+                <UniversalSearchableDropdown
+                    name="bulk_rule"
                     size="sm"
-                >
-                    <option value="overwrite">Overwrite all existing values</option>
-                    <option value="empty">Apply only to empty/blank cells</option>
-                </Form.Select>
+                    options={RULE_OPTIONS}
+                    value={rule}
+                    onValueChange={(val) => setRule(val || 'overwrite')}
+                    showIcon={false}
+                    isClearable={false}
+                />
             </Form.Group>
         </AppModal>
     );

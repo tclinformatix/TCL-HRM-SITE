@@ -2,17 +2,20 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Col, Form, Row, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
-import CardTabs from '@/components/ui/CardTabs';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { useQuery } from '@tanstack/react-query';
+import {
+    AppButton,
+    AppModal,
+    CardTabs,
+    IconifyIcon,
+    UniversalMultiSelectDropdown,
+    UniversalSearchableDropdown,
+    formatCurrency,
+    formatDate,
+    showToast,
+    todayDhaka,
+} from '@/core';
 import useOpt from '@/hooks/useOpt';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import { formatCurrency } from '@/utils/numberFormatter';
-import formatDate from '@/utils/formatDate';
-import { showToast } from '@/utils/toast';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { buildDynamicKeys } from '../utils/recordDynamicKeys';
 import useRunEmployeeSelection from '../hooks/useRunEmployeeSelection';
@@ -66,8 +69,15 @@ const parseProgressiveTaxBreakdown = (description) => {
 
 const isCurrentPeriod = (option) => {
     if (!option?.start_date || !option?.end_date) return false;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayDhaka();
     return option.start_date <= today && today <= option.end_date;
+};
+
+const extractUtilsList = (res, key) => {
+    const raw = res?.[key];
+    if (Array.isArray(raw)) return raw;
+    if (Array.isArray(raw?.results)) return raw.results;
+    return [];
 };
 
 /**
@@ -86,46 +96,41 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
     const [options, setOptions] = useState(DEFAULT_OPTIONS);
     const periodAutoPicked = useRef(false);
 
-    const { fields, handleFilterChange, handleClearFilters } = useDependencyDropdowns(
-        payrollRunApi.getUtils,
-        {
-            company: { value: companyId, queryParamKey: 'company_id' },
-            location: {
-                dependsOn: 'company',
-                apiKey: 'location',
-                queryParamKey: 'location_id',
-                responseKey: 'locations',
-                pageParam: 'locations_page',
-                searchParam: 'location_search',
-                label: 'Location',
-                valueKey: 'id',
-                labelKey: 'name',
-            },
-            pay_period: {
-                dependsOn: 'company',
-                value: selectedPayPeriod,
-                apiKey: 'pay_period',
-                queryParamKey: 'pay_period_id',
-                responseKey: 'payperiods',
-                pageParam: 'payperiods_page',
-                searchParam: 'pay_period_search',
-                label: 'Pay Period',
-                valueKey: 'id',
-                labelKey: 'period_name',
-            },
-        },
-        { syncUrl: false }
+    const { data: locationsRes, isLoading: loadingLocations } = useQuery({
+        queryKey: ['payroll-simulate', 'locations', companyId],
+        queryFn: () => payrollRunApi.getUtils({ company_id: companyId, location: 'true' }),
+        enabled: Boolean(show && companyId),
+        staleTime: 60 * 1000,
+    });
+
+    const { data: payPeriodsRes, isLoading: loadingPayPeriods } = useQuery({
+        queryKey: ['payroll-simulate', 'pay-periods', companyId],
+        queryFn: () => payrollRunApi.getUtils({ company_id: companyId, pay_period: 'true' }),
+        enabled: Boolean(show && companyId),
+        staleTime: 60 * 1000,
+    });
+
+    const payPeriodOptions = useMemo(
+        () =>
+            extractUtilsList(payPeriodsRes, 'payperiods').map((p) => ({
+                ...p,
+                value: String(p.id),
+                label: p.period_name || p.name || String(p.id),
+            })),
+        [payPeriodsRes]
     );
 
-    const locationField = fields.find((f) => f.queryParamKey === 'location_id');
-    const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
-    const payPeriodId = payPeriodField?.value || '';
+    const payPeriodId = selectedPayPeriod || '';
 
-    const locationItems = useMemo(() => (locationField?.options || []).map((loc) => ({
-        id: String(loc.value),
-        name: loc.label || '',
-        subtitle: '',
-    })), [locationField?.options]);
+    const locationItems = useMemo(
+        () =>
+            extractUtilsList(locationsRes, 'locations').map((loc) => ({
+                id: String(loc.id),
+                name: loc.name || '',
+                subtitle: '',
+            })),
+        [locationsRes]
+    );
 
     const companyOptions = useOpt(companies, 'id', 'name');
 
@@ -137,9 +142,8 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
     });
 
     const choosePayPeriod = useCallback((value) => {
-        setSelectedPayPeriod(value);
-        handleFilterChange(payPeriodField?.queryParamKey || 'pay_period_id', value);
-    }, [handleFilterChange, payPeriodField?.queryParamKey]);
+        setSelectedPayPeriod(value || '');
+    }, []);
 
     // ── Simulation ───────────────────────────────────────────────────────────
     const [result, setResult] = useState(null);
@@ -277,7 +281,6 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
         if (show) {
             setTab('simulate');
             setOverlay(null);
-            handleClearFilters();
             setSelectedLocations([]);
             setSelectedPayPeriod('');
             setOptions(DEFAULT_OPTIONS);
@@ -299,12 +302,12 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
     // Start on the pay period covering today, once per opening, so clearing it by hand sticks.
     useEffect(() => {
         if (!show || periodAutoPicked.current || selectedPayPeriod) return;
-        const current = (payPeriodField?.options || []).find(isCurrentPeriod);
+        const current = payPeriodOptions.find(isCurrentPeriod);
         if (current) {
             periodAutoPicked.current = true;
             choosePayPeriod(String(current.value));
         }
-    }, [show, payPeriodField?.options, selectedPayPeriod, choosePayPeriod]);
+    }, [show, payPeriodOptions, selectedPayPeriod, choosePayPeriod]);
 
     // ── Rendering ────────────────────────────────────────────────────────────
     const shownResult = tab === 'history' ? viewing : result;
@@ -335,7 +338,7 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
                 />
             </Col>
             <Col md={6}>
-                {payPeriodField?.loading ? (
+                {loadingPayPeriods ? (
                     <div className="d-flex align-items-center gap-2 py-3 border rounded px-3">
                         <Spinner animation="border" size="sm" variant="primary" />
                         <small className="text-muted">Loading pay periods...</small>
@@ -343,10 +346,10 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
                 ) : (
                     <UniversalSearchableDropdown
                         label="Pay Period"
-                        options={payPeriodField?.options || []}
+                        options={payPeriodOptions}
                         value={payPeriodId}
                         onChange={(e) => choosePayPeriod(e.target.value)}
-                        disabled={!companyId || payPeriodField?.disabled}
+                        disabled={!companyId}
                         placeholder="Select Pay Period"
                         valueKey="value"
                         labelKey="label"
@@ -355,13 +358,13 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
                 )}
             </Col>
             <Col md={6}>
-                {locationField?.loading ? (
+                {loadingLocations ? (
                     <div className="d-flex align-items-center gap-2 py-3 border rounded px-3">
                         <Spinner animation="border" size="sm" variant="primary" />
                         <small className="text-muted">Loading locations...</small>
                     </div>
                 ) : (
-                    <SearchableCheckboxList
+                    <UniversalMultiSelectDropdown
                         label="Locations"
                         items={locationItems}
                         selectedIds={selectedLocations.map(String)}
@@ -374,11 +377,11 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
                         onSelectAll={(ids, select) => setSelectedLocations((prev) => (select
                             ? Array.from(new Set([...prev.map(String), ...ids.map(String)]))
                             : prev.filter((val) => !ids.map(String).includes(String(val)))))}
-                        placeholder="Search locations..."
+                        placeholder="Select locations..."
+                        searchPlaceholder="Search locations..."
                         maxHeight="200px"
                         required
                         disabled={!companyId}
-                        showIdBadge={false}
                         emptyText="No locations available"
                     />
                 )}
@@ -401,7 +404,7 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
                 </Row>
                 {options.override_rebate_requirement && (
                     <div className="mt-2">
-                        <SearchableCheckboxList
+                        <UniversalMultiSelectDropdown
                             label="Apply Rebate For"
                             items={rebateCandidates}
                             selectedIds={options.apply_rebate_for_employees.map(String)}
@@ -424,9 +427,9 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
                                         : current.filter((v) => !ids.map(String).includes(v)),
                                 };
                             })}
-                            placeholder="Search included employees..."
+                            placeholder="Select included employees..."
+                            searchPlaceholder="Search included employees..."
                             maxHeight="160px"
-                            showIdBadge={true}
                             emptyText="Select locations and a pay period first."
                         />
                     </div>
@@ -533,7 +536,7 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
                 />
                 <div style={{ width: 260 }}>
                     <UniversalSearchableDropdown
-                        options={payPeriodField?.options || []}
+                        options={payPeriodOptions}
                         value={historyPeriod}
                         onChange={(e) => { setHistoryPeriod(e.target.value || ''); setHistoryPage(1); }}
                         placeholder="All Pay Periods"

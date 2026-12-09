@@ -1402,5 +1402,56 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       }
       expect(hrmViolations).toEqual([]);
     });
+
+    it('locks HRM Phase 2 modules (payroll-run-management, payroll-groups, manual-attendance) onto @/core', () => {
+      expect(typeof coreExports.dismissToast).toBe('function');
+
+      const hrmPhase2Modules = [
+        'src/app/(admin)/payroll/payroll-run-management',
+        'src/app/(admin)/payroll/payroll-groups',
+        'src/app/(admin)/attendance/manual-attendance',
+      ];
+
+      const forbiddenPhase2Patterns = [
+        { label: 'PageAccessGuard', regex: /\bPageAccessGuard\b/ },
+        { label: 'ModuleStateGuard', regex: /\bModuleStateGuard\b/ },
+        { label: 'CompanyFilter', regex: /\bCompanyFilter\b/ },
+        { label: 'SearchableCheckboxList', regex: /\bSearchableCheckboxList\b/ },
+        { label: 'useFetchList', regex: /\buseFetchList\b/ },
+        { label: 'useCompanyFilter', regex: /\buseCompanyFilter\b/ },
+        { label: 'useDependencyDropdowns', regex: /\buseDependencyDropdowns\b/ },
+        { label: 'raw <Modal>', regex: /<Modal\b/ },
+        { label: 'raw <Form.Select>', regex: /<Form\.Select\b/ },
+        { label: 'raw fetch()', regex: /\bfetch\s*\(/ },
+        { label: 'react-hot-toast', regex: /\breact-hot-toast\b/ },
+        { label: '@/legacy/', regex: /@\/legacy\// },
+        { label: 'TextFormInput', regex: /\bTextFormInput\b/ },
+        { label: 'TextAreaFormInput', regex: /\bTextAreaFormInput\b/ },
+        { label: 'window.location.reload', regex: /window\.location\.reload/ },
+        {
+          label: 'UTC toISOString slice/split',
+          regex: /new\s+Date\s*\(\s*\)\s*\.toISOString\s*\(\s*\)\s*\.(?:slice|split)/,
+        },
+      ];
+
+      const violations = [];
+      for (const modRel of hrmPhase2Modules) {
+        const modFiles = walkFiles(path.join(ROOT, modRel)).filter((f) =>
+          /\.(js|jsx|ts|tsx)$/.test(f)
+        );
+        expect(modFiles.length, `${modRel} must contain source files`).toBeGreaterThan(0);
+
+        for (const file of modFiles) {
+          const rel = path.relative(ROOT, file);
+          const src = fs.readFileSync(file, 'utf8');
+          for (const { label, regex } of forbiddenPhase2Patterns) {
+            if (regex.test(src)) {
+              violations.push(`${rel}: contains forbidden legacy pattern ${label}`);
+            }
+          }
+        }
+      }
+      expect(violations).toEqual([]);
+    });
   });
 });

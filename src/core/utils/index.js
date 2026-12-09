@@ -17,7 +17,7 @@ export {
   computeDocumentTotals,
   isBalanced,
 } from './erpMoney';
-export { showToast } from './toast';
+export { showToast, dismissToast } from './toast';
 export { createCrudApi } from './createCrudApi';
 export { normalizeCompanies, normalizePaginatedResponse } from './normalizeErpData';
 export {

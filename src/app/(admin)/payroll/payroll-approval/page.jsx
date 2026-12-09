@@ -257,7 +257,7 @@ export default function PayrollApprovalPage() {
                   placeholder="All Status"
                   options={APPROVAL_STATUS_OPTIONS}
                   value={selectedStatus}
-                  onChange={(val) => {
+                  onValueChange={(val) => {
                     setSelectedStatus(val || '');
                     setPage(1);
                   }}

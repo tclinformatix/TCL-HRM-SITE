@@ -5,6 +5,7 @@ vi.mock('react-hot-toast', () => ({ toast: { dismiss: vi.fn() }, default: { dism
 
 vi.mock('@/utils/toast', () => ({
   showToast: vi.fn(),
+  dismissToast: vi.fn(),
   default: vi.fn(),
 }))
 

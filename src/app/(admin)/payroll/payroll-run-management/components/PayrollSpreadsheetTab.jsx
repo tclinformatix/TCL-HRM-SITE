@@ -6,8 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { FEATURE_KEYS, useFeaturePermissions } from '@/core';
 import { payrollRecordBulkApi, payrollRunApi } from '../utils/payrollRunApi';
-import { showToast } from '@/utils/toast';
-import { toast } from 'react-hot-toast';
+import { dismissToast, showToast } from '@/core';
 import AppButton from '@/components/ui/AppButton';
 import { formatCurrency } from '@/utils/numberFormatter';
 import BackButton from '@/components/ui/BackButton';
@@ -282,7 +281,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
 
     // The close-on-scroll/close-on-click-outside effect and `handleLocationToggle` that
     // used to live here are gone. They drove a hand-rolled `.custom-excel-filter-dropdown`
-    // that was replaced by a plain <Form.Select>; the state they set —
+    // that was replaced by a standard select; the state they set —
     // `locationDropdownOpen`, `locationSearchQuery` — was deleted with it, so both were
     // calling setters that no longer existed. The listeners were attached on every mount of
     // this page, in capture phase, on document scroll.
@@ -1980,7 +1979,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                 }
             }
             // Dismiss active syncing toast if only invalid changes exist
-            toast.dismiss('payroll-sync');
+            dismissToast('payroll-sync');
             return false;
         }
 
@@ -2020,7 +2019,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
             }
 
             // Dismiss the warning/syncing toast first to prevent color/icon persistence
-            toast.dismiss('payroll-sync');
+            dismissToast('payroll-sync');
 
             if (invalidChangedRows.length > 0) {
                 showToast('Valid changes saved. Please fix remaining validation errors.', 'warning');
@@ -2099,7 +2098,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
 
         if (!hasValidChanges) {
             // Dismiss any active syncing toast if no valid changes are pending
-            toast.dismiss('payroll-sync');
+            dismissToast('payroll-sync');
             return;
         }
 
