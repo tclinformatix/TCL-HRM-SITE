@@ -1,13 +1,20 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Badge, Card, CardBody, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap';
-import { AppButton, IconifyIcon, PaginationBar, StatusBadge, showToast } from '@/core';
+import { Badge, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
+import {
+  AppButton,
+  AppModal,
+  IconifyIcon,
+  PaginationBar,
+  StatusBadge,
+  formatCurrency,
+  showToast,
+} from '@/core';
 import useServerList from '@/hooks/useServerList';
 import PaymentStatusBadge from '@/components/payroll/PaymentStatusBadge';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
 import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { payrollRecordApi } from '../utils/payrollRecordApi';
 
 const formatBdt = (amount) => `৳${formatCurrency(amount || 0)}`;
@@ -45,15 +52,35 @@ export default function RunRecordsModal({
     '—';
 
   return (
-    <Modal show={show} onHide={handleClose} size="xl" centered fullscreen>
-      <Modal.Header closeButton className="border-bottom">
-        <Modal.Title className="d-flex align-items-center">
+    <AppModal
+      show={show}
+      onHide={handleClose}
+      size="xl"
+      fullscreen
+      centered
+      scrollable={false}
+      headerClassName="border-bottom"
+      bodyClassName="p-0"
+      footerClassName="border-top"
+      showSubmit={false}
+      cancelLabel="Close"
+      cancelVariant="secondary"
+      title={
+        <span className="d-inline-flex align-items-center">
           <IconifyIcon icon="solar:document-broken" className="me-2" />
           <span>{payrollRun?.run_name} - Payroll Records</span>
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body className="p-0">
-        {payrollRun && (
+        </span>
+      }
+      extraFooterContent={
+        <div className="text-muted small me-auto">
+          {matchedCount} employees
+          {recordList.search && matchedCount !== runRecordCount && (
+            <span className="text-info ms-1">(filtered from {runRecordCount})</span>
+          )}
+        </div>
+      }
+    >
+      {payrollRun && (
           <>
             <div
               className="p-3 border-bottom"
@@ -366,22 +393,8 @@ export default function RunRecordsModal({
                 />
               </div>
             )}
-          </>
-        )}
-      </Modal.Body>
-      <Modal.Footer className="border-top">
-        <div className="d-flex justify-content-between align-items-center w-100">
-          <div className="text-muted small">
-            {matchedCount} employees
-            {recordList.search && matchedCount !== runRecordCount && (
-              <span className="text-info ms-1">(filtered from {runRecordCount})</span>
-            )}
-          </div>
-          <AppButton variant="secondary" onClick={handleClose}>
-            Close
-          </AppButton>
-        </div>
-      </Modal.Footer>
-    </Modal>
+        </>
+      )}
+    </AppModal>
   );
 }

@@ -3,8 +3,7 @@
 import React from 'react';
 import { Badge, Card, CardBody, CardHeader, Col, Row, Spinner } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { AppModal, formatDateText } from '@/core';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { AppModal, formatCurrency, formatDateText } from '@/core';
 import { payrollRecordApi } from '../utils/payrollRecordApi';
 
 const formatBdt = (amount) => `৳${formatCurrency(amount || 0)}`;

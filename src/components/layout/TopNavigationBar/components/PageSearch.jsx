@@ -180,7 +180,6 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "pay-period": "Pay Period",
   "payables-reports": "Payables Reports",
   "payment-management": "Payments",
-  "payment-method-management": "Payment Method Management",
   "payroll": "Payroll",
   "payroll-accounting": "Payroll Accounting",
   "payroll-analytics": "Payroll Analytics",

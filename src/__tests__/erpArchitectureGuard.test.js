@@ -1309,5 +1309,98 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         }
       }
     });
+
+    it('locks HRM Phase 1 triage retirements, redirect stubs, and Arch B Payroll Core modules', () => {
+      // 1. Permanently deleted dead payroll routes
+      const retiredHrmPhase1Dirs = [
+        'src/app/(admin)/payroll/pay-period-prev',
+        'src/app/(admin)/payroll/payment-method-management',
+        'src/app/(admin)/employees/employee-loan-request/components',
+        'src/app/(admin)/employees/employee-loan-request/hooks',
+        'src/app/(admin)/employees/employee-loan-request/modals',
+        'src/app/(admin)/employees/employee-loan-request/utils',
+        'src/app/(admin)/employees/employee-salary-advance-request/components',
+        'src/app/(admin)/employees/employee-salary-advance-request/hooks',
+        'src/app/(admin)/employees/employee-salary-advance-request/modals',
+        'src/app/(admin)/employees/employee-salary-advance-request/utils',
+      ];
+      for (const rel of retiredHrmPhase1Dirs) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay retired`).toBe(false);
+      }
+
+      // 2. Thin Server Component redirect stubs for superseded self-service routes
+      const redirectStubs = [
+        {
+          file: 'src/app/(admin)/employees/employee-loan-request/page.jsx',
+          target: '/loan/my-loans',
+        },
+        {
+          file: 'src/app/(admin)/employees/employee-loan-request/[id]/page.jsx',
+          target: '/loan/my-loans',
+        },
+        {
+          file: 'src/app/(admin)/employees/employee-salary-advance-request/page.jsx',
+          target: '/salary/my-advances',
+        },
+        {
+          file: 'src/app/(admin)/employees/employee-salary-advance-request/[id]/page.jsx',
+          target: '/salary/my-advances',
+        },
+      ];
+      for (const { file, target } of redirectStubs) {
+        const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+        expect(src, `${file} must redirect to ${target}`).toContain(`redirect(`);
+        expect(src, `${file} must point to ${target}`).toContain(target);
+        expect(src, `${file} must have no legacy guards`).not.toMatch(
+          /\b(PageAccessGuard|ModuleStateGuard|useFetchList|useCompanyFilter)\b/
+        );
+      }
+
+      // 3. Arch B Payroll Core modules standardized on @/core + HRM http (never erpHttp)
+      const hrmPhase1Modules = [
+        'src/app/(admin)/payroll/payroll-signatory',
+        'src/app/(admin)/payroll/payroll-approval',
+        'src/app/(admin)/payroll/payroll-record-management',
+      ];
+      const forbiddenHrmPatterns = [
+        { label: 'PageAccessGuard', regex: /\bPageAccessGuard\b/ },
+        { label: 'ModuleStateGuard', regex: /\bModuleStateGuard\b/ },
+        { label: 'CompanyFilter', regex: /\bCompanyFilter\b/ },
+        { label: 'SearchableCheckboxList', regex: /\bSearchableCheckboxList\b/ },
+        { label: 'useFetchList', regex: /\buseFetchList\b/ },
+        { label: 'useCompanyFilter', regex: /\buseCompanyFilter\b/ },
+        { label: 'useDependencyDropdowns', regex: /\buseDependencyDropdowns\b/ },
+        { label: 'raw <Modal>', regex: /<Modal\b/ },
+        { label: 'raw <Form.Select>', regex: /<Form\.Select\b/ },
+        { label: 'raw fetch()', regex: /\bfetch\s*\(/ },
+        { label: 'erpHttp in HRM module', regex: /\berpHttp\b/ },
+        { label: 'react-hot-toast', regex: /\breact-hot-toast\b/ },
+        { label: 'window.location.reload', regex: /window\.location\.reload/ },
+        {
+          label: 'UTC toISOString slice/split',
+          regex: /new\s+Date\s*\(\s*\)\s*\.toISOString\s*\(\s*\)\s*\.(?:slice|split)/,
+        },
+      ];
+
+      const hrmViolations = [];
+      for (const modRel of hrmPhase1Modules) {
+        const pageSrc = fs.readFileSync(path.join(ROOT, modRel, 'page.jsx'), 'utf8');
+        expect(pageSrc, `${modRel}/page.jsx must use ModuleGuard`).toMatch(/\bModuleGuard\b/);
+
+        const modFiles = walkFiles(path.join(ROOT, modRel)).filter((f) =>
+          /\.(js|jsx|ts|tsx)$/.test(f)
+        );
+        for (const file of modFiles) {
+          const rel = path.relative(ROOT, file);
+          const src = fs.readFileSync(file, 'utf8');
+          for (const { label, regex } of forbiddenHrmPatterns) {
+            if (regex.test(src)) {
+              hrmViolations.push(`${rel}: contains forbidden legacy pattern ${label}`);
+            }
+          }
+        }
+      }
+      expect(hrmViolations).toEqual([]);
+    });
   });
 });

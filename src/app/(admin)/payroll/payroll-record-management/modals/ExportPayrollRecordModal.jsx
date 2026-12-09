@@ -63,14 +63,18 @@ export default function ExportPayrollRecordModal({
   const onFormSubmit = handleSubmit(async (values) => {
     if (!payrollRun?.id) return;
     try {
-      await payrollRecordApi.exportPayroll({
+      const result = await payrollRecordApi.exportPayroll({
         company: payrollRun.company,
         payrollRunId: payrollRun.id,
         exportType: values.exportType,
         exportFormat: values.exportFormat,
         runName: payrollRun.run_name,
       });
-      showToast('Export completed successfully.', 'success');
+      if (result?.queued) {
+        showToast(result.detail || 'Export queued.', 'info');
+      } else {
+        showToast('Export completed successfully.', 'success');
+      }
       onHide();
     } catch (err) {
       showToast(err?.message || 'Export failed.', 'danger');

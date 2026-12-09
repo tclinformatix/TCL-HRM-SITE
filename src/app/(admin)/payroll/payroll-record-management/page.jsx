@@ -22,13 +22,13 @@ import {
   PaginationBar,
   StatusBadge,
   UniversalSearchableDropdown,
+  formatCurrency,
   showToast,
   useFeaturePermissions,
   useModal,
 } from '@/core';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import useServerList from '@/hooks/useServerList';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { PAYROLL_RECORD_MANAGEMENT_CONFIG } from './config/module.config';
 import { payrollRecordApi } from './utils/payrollRecordApi';
 import ExportPayrollRecordModal from './modals/ExportPayrollRecordModal';
