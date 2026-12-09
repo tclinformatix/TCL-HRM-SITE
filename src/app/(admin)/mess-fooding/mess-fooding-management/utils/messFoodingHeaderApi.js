@@ -183,6 +183,22 @@ export const messFoodingHeaderApi = {
     return downloadBlobResponse(response)
   },
 
+  // Pay-period summary PDF: a disbursement summary page, then each location's report.
+  // `mess_fooding_header_ids` is comma-separated; left out, every header of the period is included.
+  exportSummaryPdf: async (params = {}) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        query.set(key, String(value))
+      }
+    })
+    const response = await fetch(
+      `${API_BASE_URL}/api/mess-fooding/mess-fooding-header/export-summary-pdf/?${query.toString()}`,
+      { headers: getHeaders() },
+    )
+    return downloadBlobResponse(response, 'Mess_Fooding_Summary.pdf')
+  },
+
   getModelHistory: async (params = {}) => {
     const query = typeof params === 'object' && params !== null ? new URLSearchParams(params).toString() : ''
     const response = await fetch(

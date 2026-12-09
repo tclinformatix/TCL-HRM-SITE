@@ -17,6 +17,7 @@ import useRowSelection from '@/hooks/useRowSelection'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { makeSelectionColumn } from '@/components/table/SelectionColumn'
 import AppButton from '@/components/ui/AppButton'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 import { showToast } from '@/utils/toast'
 
 // Feature Imports
@@ -25,6 +26,7 @@ import MessFoodingHeaderFilters from './components/MessFoodingHeaderFilters'
 import { formatMoney, useMessFoodingHeaderTableConfig } from './hooks/useMessFoodingHeaderTableConfig'
 import CreateMessFoodingHeaderModal from './modals/CreateMessFoodingHeaderModal'
 import BulkHeaderActionModal from './modals/BulkHeaderActionModal'
+import MessFoodingSummaryExportModal from './modals/MessFoodingSummaryExportModal'
 
 const FEATURE_NAME = 'mess-fooding-management'
 
@@ -41,6 +43,7 @@ const MessFoodingManagementPage = () => {
     'audit-view-model',
     'submit',
     'finalize',
+    'export',
   ])
   const canBulk = Boolean(can.submit || can.finalize)
 
@@ -243,6 +246,18 @@ const MessFoodingManagementPage = () => {
       ]),
     [columns, selection],
   )
+
+  // 10. Pay-period summary export — offered once a pay period is filtered.
+  const summaryExportModal = useModal()
+  const payPeriodLabel = useMemo(() => {
+    if (!payPeriodId) return ''
+    const fromRows = (records || []).find((row) => row.pay_period_name)?.pay_period_name
+    if (fromRows) return fromRows
+    const field = (fields || []).find((f) => f.queryParamKey === 'pay_period_id')
+    const option = (field?.options || []).find((o) => String(o.value) === String(payPeriodId))
+    return option?.label || ''
+  }, [payPeriodId, records, fields])
+
   const moreThanOnePage = Number(pagination?.totalRecords || 0) > tableRows.length
 
   // Footer: the label spans the serial column and every column before the money ones, then one
@@ -302,16 +317,27 @@ const MessFoodingManagementPage = () => {
               actions={actions}
               can={can}
               searchActions={
-                company && canBulk ? (
-                  <AppButton
-                    variant={selection.active ? 'danger' : 'outline-primary'}
-                    icon={selection.active ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'}
-                    onClick={selection.toggle}
-                    disabled={!selection.active && !payPeriodId}
-                    title={!payPeriodId ? 'Filter by a pay period to select its headers' : undefined}
-                  >
-                    {selection.active ? 'Cancel Selection' : 'Multi-Select'}
-                  </AppButton>
+                company && (canBulk || (can.export && payPeriodId)) ? (
+                  <div className="d-flex align-items-center gap-2">
+                    {can.export && payPeriodId && (
+                      <ExportDropdown
+                        can={{ export: true, excel_export: false }}
+                        label="Export"
+                        onExport={() => summaryExportModal.show()}
+                      />
+                    )}
+                    {canBulk && (
+                      <AppButton
+                        variant={selection.active ? 'danger' : 'outline-primary'}
+                        icon={selection.active ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'}
+                        onClick={selection.toggle}
+                        disabled={!selection.active && !payPeriodId}
+                        title={!payPeriodId ? 'Filter by a pay period to select its headers' : undefined}
+                      >
+                        {selection.active ? 'Cancel Selection' : 'Multi-Select'}
+                      </AppButton>
+                    )}
+                  </div>
                 ) : null
               }
               bulkActionsSection={
@@ -399,6 +425,15 @@ const MessFoodingManagementPage = () => {
             selection.clear()
             fetchList(company, pageNo, pageSize, activeFilters)
           }}
+        />
+
+        {/* Pay-period summary PDF */}
+        <MessFoodingSummaryExportModal
+          show={summaryExportModal.open}
+          onHide={summaryExportModal.hide}
+          company={company}
+          payPeriodId={payPeriodId}
+          payPeriodLabel={payPeriodLabel}
         />
 
         {/* Module Action Modals (History Modals) */}
