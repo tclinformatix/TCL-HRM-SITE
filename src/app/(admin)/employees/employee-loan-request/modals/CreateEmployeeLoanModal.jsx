@@ -25,7 +25,7 @@ const CreateEmployeeLoanModal = ({
         loan_date: new Date().toISOString().split('T')[0],
         total_installments: '',
         interest_rate: 0,
-        remarks: '',
+        reason: '',
         repayment_start_date: ''
     });
 
@@ -65,8 +65,9 @@ const CreateEmployeeLoanModal = ({
         if (!formData.loan_amount) errors.loan_amount = 'Loan amount is required.';
         if (!formData.total_installments) errors.total_installments = 'Total installments is required.';
         if (!formData.repayment_start_date) errors.repayment_start_date = 'Repayment start date is required.';
+        if (!String(formData.reason || '').trim()) errors.reason = 'Reason is required.';
         return errors;
-    }, [formData.loan_type, formData.loan_amount, formData.total_installments, formData.repayment_start_date]);
+    }, [formData.loan_type, formData.loan_amount, formData.total_installments, formData.repayment_start_date, formData.reason]);
 
     const validationErrors = useMemo(() => {
         return { ...requiredErrors, ...constraintErrors };
@@ -104,7 +105,7 @@ const CreateEmployeeLoanModal = ({
                 loan_date: new Date().toISOString().split('T')[0],
                 total_installments: '',
                 interest_rate: 0,
-                remarks: '',
+                reason: '',
                 repayment_start_date: ''
             });
             setSelectedLoanTypeInfo(null);
@@ -179,7 +180,7 @@ const CreateEmployeeLoanModal = ({
 
     const handleConfirmedSubmit = () => {
         setConfirming(false);
-        onSubmit(formData);
+        onSubmit({ ...formData, reason: formData.reason.trim() });
     };
 
     const isSubmitDisabled = submitting;
@@ -391,15 +392,26 @@ const CreateEmployeeLoanModal = ({
 
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label>Remarks</Form.Label>
+                            <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
                             <Form.Control
                                 as="textarea"
                                 rows={3}
-                                name="remarks"
-                                value={formData.remarks}
+                                name="reason"
+                                value={formData.reason}
                                 onChange={handleFormChange}
-                                placeholder="Add notes or specify the purpose..."
+                                placeholder="Why do you need this loan?"
+                                isInvalid={!!formErrors.reason || (showValidationErrors && !!requiredErrors.reason)}
                             />
+                            {showValidationErrors && requiredErrors.reason && (
+                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
+                                    {requiredErrors.reason}
+                                </Form.Control.Feedback>
+                            )}
+                            {formErrors.reason && (
+                                <Alert variant="danger" className="py-2 mt-2">
+                                    <small>{formErrors.reason[0]}</small>
+                                </Alert>
+                            )}
                         </Form.Group>
                     </Col>
                 </Row>

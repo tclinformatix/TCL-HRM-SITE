@@ -223,6 +223,7 @@ const LoanManagementPage = () => {
                 loan_date: formData.loan_date,
                 total_installments: Number(formData.total_installments),
                 interest_rate: Number(formData.interest_rate),
+                reason: formData.reason.trim(),
                 remarks: formData.remarks,
                 repayment_start_date: formData.repayment_start_date || null
             };

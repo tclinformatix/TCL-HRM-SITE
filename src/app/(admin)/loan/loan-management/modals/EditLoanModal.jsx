@@ -28,6 +28,7 @@ const EditLoanModal = ({
         loan_date: '',
         total_installments: '',
         interest_rate: 0,
+        reason: '',
         remarks: '',
         repayment_start_date: ''
     });
@@ -67,8 +68,9 @@ const EditLoanModal = ({
         if (!formData.loan_amount) errors.loan_amount = 'Loan amount is required.';
         if (!formData.total_installments) errors.total_installments = 'Total installments is required.';
         if (!formData.repayment_start_date) errors.repayment_start_date = 'Repayment start date is required.';
+        if (!String(formData.reason || '').trim()) errors.reason = 'Reason is required.';
         return errors;
-    }, [formData.loan_type, formData.loan_amount, formData.total_installments, formData.repayment_start_date]);
+    }, [formData.loan_type, formData.loan_amount, formData.total_installments, formData.repayment_start_date, formData.reason]);
 
     const validationErrors = useMemo(() => {
         return { ...requiredErrors, ...constraintErrors };
@@ -113,6 +115,7 @@ const EditLoanModal = ({
                 loan_date: record.loan_date || '',
                 total_installments: record.total_installments || '',
                 interest_rate: record.interest_rate || 0,
+                reason: record.reason || '',
                 remarks: record.remarks || '',
                 repayment_start_date: record.repayment_start_date || ''
             });
@@ -175,6 +178,7 @@ const EditLoanModal = ({
             loan_amount: String(formData.loan_amount),
             loan_date: formData.loan_date,
             total_installments: Number(formData.total_installments),
+            reason: formData.reason.trim(),
             remarks: formData.remarks,
             repayment_start_date: formData.repayment_start_date || null
         };
@@ -391,6 +395,31 @@ const EditLoanModal = ({
                             <Form.Text className="text-muted">
                                 Pre-configured by selected loan type
                             </Form.Text>
+                        </Form.Group>
+                    </Col>
+
+                    <Col md={12}>
+                        <Form.Group>
+                            <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
+                            <Form.Control
+                                as="textarea"
+                                rows={3}
+                                name="reason"
+                                value={formData.reason}
+                                onChange={handleFormChange}
+                                placeholder="Why is this loan being requested?"
+                                isInvalid={!!formErrors.reason || (showValidationErrors && !!requiredErrors.reason)}
+                            />
+                            {showValidationErrors && requiredErrors.reason && (
+                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
+                                    {requiredErrors.reason}
+                                </Form.Control.Feedback>
+                            )}
+                            {formErrors.reason && (
+                                <Alert variant="danger" className="py-2 mt-2">
+                                    <small>{formErrors.reason[0]}</small>
+                                </Alert>
+                            )}
                         </Form.Group>
                     </Col>
 
