@@ -1,26 +1,35 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
 import { Col, Form, Row, Spinner, Table } from 'react-bootstrap';
 import {
   AppButton,
-  AppModal,
+  CrudModal,
   IconifyIcon,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFSwitch,
+  RHFTextInput,
   UniversalSearchableDropdown,
+  handleFormError,
   readEventValue,
   showToast,
+  zodResolver,
 } from '@/core';
 import ChequePreview from '../components/ChequePreview';
-import { PRINT_FIELD_LABELS, chequePrintApi, openPdfBlob } from '../utils/chequePrintApi';
+import {
+  PRINT_FIELD_LABELS,
+  chequePrintApi,
+  openPdfBlob,
+} from '../utils/chequePrintApi';
 import { chequeApi } from '../utils/chequeApi';
 import { toArray } from '../utils/helper';
 
 const FIELD_KEYS = Object.keys(PRINT_FIELD_LABELS);
 
-// Mirror of the backend DEFAULT_CHEQUE_FIELDS (Bangladeshi 191 x 90.5 mm cheque).
-// Coordinates are measured from a real Trust Bank Limited cheque (see the
-// engineering drawing); `date` carries box_* geometry that the preview's cell
-// outline reads from. box_spacing = box_width + box_gap.
 const DEFAULT_FIELDS = {
   date: {
     x_mm: 137,
@@ -68,7 +77,31 @@ const ALIGN_OPTIONS = [
   { value: 'right', label: 'Right' },
 ];
 
-const emptyForm = () => ({
+const numField = (fallback) =>
+  z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((v) => {
+      if (v === '' || v == null) return fallback;
+      const n = Number(v);
+      return Number.isNaN(n) ? fallback : n;
+    });
+
+export const chequeTemplateSchema = z.object({
+  name: z.string().trim().min(1, 'Template name is required.'),
+  bank: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .optional()
+    .transform((v) => (v == null ? '' : String(v).trim())),
+  page_width_mm: numField(191).refine((v) => v > 0, 'Page width must be positive.'),
+  page_height_mm: numField(90.5).refine((v) => v > 0, 'Page height must be positive.'),
+  calibration_offset_x: numField(0),
+  calibration_offset_y: numField(0),
+  crossing_text: z.string().optional().default('A/C PAYEE ONLY'),
+  is_default: z.boolean().optional().default(false),
+  is_active: z.boolean().optional().default(true),
+});
+
+const EMPTY_META = {
   name: '',
   bank: '',
   page_width_mm: 191,
@@ -78,54 +111,70 @@ const emptyForm = () => ({
   crossing_text: 'A/C PAYEE ONLY',
   is_default: false,
   is_active: true,
-  fields: structuredClone(DEFAULT_FIELDS),
-});
+};
 
-/** Drag-and-drop designer for cheque templates (interactive calibrator scheduled for Phase 7.2 Arch H). */
-const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showAlert }) => {
-  const [form, setForm] = useState(emptyForm);
-  const [banks, setBanks] = useState([]);
+/** Interactive drag-and-drop Cheque Print Template Calibrator (Arch H interior: CrudModal + RHF + Zod + TanStack Query). */
+export default function ChequeTemplateModal({
+  show,
+  template,
+  companyId,
+  onHide,
+  onSaved,
+  showAlert,
+}) {
+  const [fields, setFields] = useState(() => structuredClone(DEFAULT_FIELDS));
   const [selectedKey, setSelectedKey] = useState('date');
-  const [submitting, setSubmitting] = useState(false);
   const [testing, setTesting] = useState(false);
 
-  const baseOptions = useMemo(
-    () =>
-      (banks || []).map((b) => ({
-        value: String(b.id),
-        label: b.name,
-      })),
+  const form = useForm({
+    resolver: zodResolver(chequeTemplateSchema),
+    defaultValues: EMPTY_META,
+    mode: 'onBlur',
+  });
+
+  const {
+    control,
+    reset,
+    setValue,
+    formState: { isSubmitting },
+  } = form;
+
+  const pageWidth = useWatch({ control, name: 'page_width_mm' }) ?? 191;
+  const pageHeight = useWatch({ control, name: 'page_height_mm' }) ?? 90.5;
+  const offsetX = useWatch({ control, name: 'calibration_offset_x' }) ?? 0;
+  const offsetY = useWatch({ control, name: 'calibration_offset_y' }) ?? 0;
+  const crossingText = useWatch({ control, name: 'crossing_text' }) ?? 'A/C PAYEE ONLY';
+
+  const { data: banks = [] } = useQuery({
+    queryKey: ['cheque-template-banks', companyId],
+    queryFn: async () => {
+      const res = await chequeApi.lookups.banks(companyId);
+      return toArray(res?.banks ?? res?.results ?? res?.data ?? res);
+    },
+    enabled: Boolean(show && companyId),
+    staleTime: 60_000,
+  });
+
+  const bankOptions = useMemo(
+    () => [
+      { value: '', label: 'Company-wide' },
+      ...(banks || []).map((b) => ({ value: String(b.id), label: b.name })),
+    ],
     [banks]
   );
 
-  const bankOptions = useMemo(
-    () => [{ value: '', label: 'Company-wide' }, ...baseOptions],
-    [baseOptions]
-  );
-
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (!show || !companyId) {
-      setBanks([]);
+    if (!show) {
+      initKeyRef.current = null;
       return;
     }
-    let active = true;
-    chequeApi.lookups
-      .banks(companyId)
-      .then((res) => {
-        if (active) setBanks(toArray(res?.banks ?? res?.results ?? res?.data ?? res));
-      })
-      .catch(() => {
-        if (active) setBanks([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [show, companyId]);
+    const key = template?.id ? `edit:${template.id}:${template.updated_at || ''}` : 'create';
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
 
-  useEffect(() => {
-    if (!show) return;
     if (template) {
-      setForm({
+      reset({
         name: template.name || '',
         bank: template.bank ? String(template.bank) : '',
         page_width_mm: Number(template.page_width_mm) || 191,
@@ -135,47 +184,46 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
         crossing_text: template.crossing_text || 'A/C PAYEE ONLY',
         is_default: Boolean(template.is_default),
         is_active: template.is_active !== false,
-        fields: { ...structuredClone(DEFAULT_FIELDS), ...(template.fields || {}) },
       });
+      setFields({ ...structuredClone(DEFAULT_FIELDS), ...(template.fields || {}) });
     } else {
-      setForm(emptyForm());
+      reset(EMPTY_META);
+      setFields(structuredClone(DEFAULT_FIELDS));
     }
-  }, [show, template]);
+  }, [show, template, reset]);
 
-  const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
   const setField = (key, attr, value) =>
-    setForm((p) => ({
-      ...p,
-      fields: { ...p.fields, [key]: { ...p.fields[key], [attr]: value } },
+    setFields((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], [attr]: value },
     }));
+
   const onDrag = (key, x_mm, y_mm) =>
-    setForm((p) => ({
-      ...p,
-      fields: { ...p.fields, [key]: { ...p.fields[key], x_mm, y_mm } },
+    setFields((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], x_mm, y_mm },
     }));
 
   const setDateBox = (attr, value) =>
-    setForm((p) => {
-      const d = { ...p.fields.date, [attr]: value };
+    setFields((prev) => {
+      const d = { ...prev.date, [attr]: value };
       d.box_spacing = (Number(d.box_width) || 0) + (Number(d.box_gap) || 0);
-      return { ...p, fields: { ...p.fields, date: d } };
+      return { ...prev, date: d };
     });
 
-  const resetToStandard = () =>
-    setForm((p) => ({
-      ...p,
-      fields: structuredClone(DEFAULT_FIELDS),
-      page_width_mm: 191,
-      page_height_mm: 90.5,
-    }));
+  const resetToStandard = () => {
+    setValue('page_width_mm', 191);
+    setValue('page_height_mm', 90.5);
+    setFields(structuredClone(DEFAULT_FIELDS));
+  };
 
-  const dateField = form.fields.date || {};
+  const dateField = fields.date || {};
 
   const previewFields = useMemo(() => {
-    const ox = Number(form.calibration_offset_x) || 0;
-    const oy = Number(form.calibration_offset_y) || 0;
-    return FIELD_KEYS.filter((k) => form.fields[k]?.enabled).map((k) => {
-      const f = form.fields[k];
+    const ox = Number(offsetX) || 0;
+    const oy = Number(offsetY) || 0;
+    return FIELD_KEYS.filter((k) => fields[k]?.enabled).map((k) => {
+      const f = fields[k];
       const isDateBoxes = k === 'date' && Number(f.box_spacing) > 0;
       return {
         key: k,
@@ -183,17 +231,17 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
         y_mm: (f.y_mm || 0) + oy,
         font_size: f.font_size || 10,
         align: f.align || 'left',
-        text: k === 'ac_payee_crossing' ? form.crossing_text : SAMPLE[k],
+        text: k === 'ac_payee_crossing' ? crossingText : SAMPLE[k],
         box_spacing: isDateBoxes ? Number(f.box_spacing) : 0,
         group_gap: isDateBoxes ? Number(f.group_gap || 0) : 0,
       };
     });
-  }, [form]);
+  }, [fields, offsetX, offsetY, crossingText]);
 
   const guides = useMemo(() => {
-    const ox = Number(form.calibration_offset_x) || 0;
-    const oy = Number(form.calibration_offset_y) || 0;
-    const d = form.fields.date || {};
+    const ox = Number(offsetX) || 0;
+    const oy = Number(offsetY) || 0;
+    const d = fields.date || {};
     const cells =
       d.enabled && Number(d.box_width) > 0
         ? [
@@ -208,26 +256,30 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
             },
           ]
         : [];
-    return [...STANDARD_GUIDES.map((g) => ({ ...g, x: g.x + ox, y: g.y + oy })), ...cells];
-  }, [form]);
+    return [
+      ...STANDARD_GUIDES.map((g) => ({ ...g, x: g.x + ox, y: g.y + oy })),
+      ...cells,
+    ];
+  }, [fields, offsetX, offsetY]);
 
-  const save = async () => {
-    if (!form.name.trim()) {
-      showToast('Template name is required', 'danger');
-      return;
-    }
-    const payload = { ...form, bank: form.bank || null };
+  const onValidSubmit = async (data) => {
+    const payload = {
+      ...data,
+      bank: data.bank || null,
+      fields,
+    };
     try {
-      setSubmitting(true);
-      if (template) await chequePrintApi.templates.update(template.id, payload, companyId);
-      else await chequePrintApi.templates.create(payload, companyId);
-      if (showAlert) showAlert(`Template ${template ? 'updated' : 'created'}`, 'success');
-      else showToast(`Template ${template ? 'updated' : 'created'}`, 'success');
+      if (template) {
+        await chequePrintApi.templates.update(template.id, payload, companyId);
+      } else {
+        await chequePrintApi.templates.create(payload, companyId);
+      }
+      const msg = `Template ${template ? 'updated' : 'created'}`;
+      if (showAlert) showAlert(msg, 'success');
+      else showToast(msg, 'success');
       onSaved?.();
     } catch (err) {
-      showToast(err.message || 'An error occurred', 'danger');
-    } finally {
-      setSubmitting(false);
+      handleFormError(err, form, { fallback: 'An error occurred' });
     }
   };
 
@@ -241,20 +293,21 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
       const blob = await chequePrintApi.templates.testPrint(template.id, companyId);
       openPdfBlob(blob);
     } catch (err) {
-      showToast(err.message || 'An error occurred', 'danger');
+      showToast(err?.message || 'An error occurred', 'danger');
     } finally {
       setTesting(false);
     }
   };
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       size="xl"
-      onSubmit={save}
-      submitting={submitting}
-      submitLabel={submitting ? 'Saving…' : 'Save Template'}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitting={isSubmitting}
+      submitLabel={isSubmitting ? 'Saving…' : 'Save Template'}
       bodyStyle={{ maxHeight: '68vh', overflowY: 'auto' }}
       title={
         <span className="d-inline-flex align-items-center gap-2">
@@ -290,8 +343,8 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
       >
         <ChequePreview
           page={{
-            page_width_mm: Number(form.page_width_mm),
-            page_height_mm: Number(form.page_height_mm),
+            page_width_mm: Number(pageWidth) || 191,
+            page_height_mm: Number(pageHeight) || 90.5,
           }}
           fields={previewFields}
           guides={guides}
@@ -302,99 +355,44 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
       </div>
 
       {/* Template settings */}
-      <Row>
+      <Row className="g-2 mb-2">
         <Col md={5}>
-          <Form.Group className="mb-2">
-            <Form.Label>
-              Name <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              value={form.name}
-              onChange={(e) => set('name', e.target.value)}
-              placeholder="e.g., Trust Bank Limited standard cheque"
-            />
-          </Form.Group>
+          <RHFTextInput
+            name="name"
+            label="Name"
+            required
+            placeholder="e.g., Trust Bank Limited standard cheque"
+          />
         </Col>
         <Col md={4}>
-          <UniversalSearchableDropdown
+          <RHFSearchableDropdown
+            name="bank"
             label="Bank (optional)"
             options={bankOptions}
-            value={form.bank}
-            onChange={(e) => set('bank', readEventValue(e))}
             placeholder="Company-wide"
             showIcon={false}
           />
         </Col>
-        <Col md={3} className="d-flex align-items-end gap-3">
-          <Form.Check
-            type="switch"
-            id="tmpl-default"
-            label="Default"
-            checked={form.is_default}
-            onChange={(e) => set('is_default', e.target.checked)}
-          />
-          <Form.Check
-            type="switch"
-            id="tmpl-active"
-            label="Active"
-            checked={form.is_active}
-            onChange={(e) => set('is_active', e.target.checked)}
-          />
+        <Col md={3} className="d-flex align-items-end gap-3 pb-1">
+          <RHFSwitch name="is_default" label="Default" />
+          <RHFSwitch name="is_active" label="Active" />
         </Col>
 
         <Col md={3}>
-          <Form.Group className="mb-2">
-            <Form.Label>Page width (mm)</Form.Label>
-            <Form.Control
-              type="number"
-              step="0.5"
-              value={form.page_width_mm}
-              onChange={(e) => set('page_width_mm', e.target.value)}
-            />
-          </Form.Group>
+          <RHFNumberInput name="page_width_mm" label="Page width (mm)" step="0.5" />
         </Col>
         <Col md={3}>
-          <Form.Group className="mb-2">
-            <Form.Label>Page height (mm)</Form.Label>
-            <Form.Control
-              type="number"
-              step="0.5"
-              value={form.page_height_mm}
-              onChange={(e) => set('page_height_mm', e.target.value)}
-            />
-          </Form.Group>
+          <RHFNumberInput name="page_height_mm" label="Page height (mm)" step="0.5" />
         </Col>
         <Col md={3}>
-          <Form.Group className="mb-2">
-            <Form.Label>Calibrate X (mm)</Form.Label>
-            <Form.Control
-              type="number"
-              step="0.5"
-              value={form.calibration_offset_x}
-              onChange={(e) => set('calibration_offset_x', e.target.value)}
-            />
-          </Form.Group>
+          <RHFNumberInput name="calibration_offset_x" label="Calibrate X (mm)" step="0.5" />
         </Col>
         <Col md={3}>
-          <Form.Group className="mb-2">
-            <Form.Label>Calibrate Y (mm)</Form.Label>
-            <Form.Control
-              type="number"
-              step="0.5"
-              value={form.calibration_offset_y}
-              onChange={(e) => set('calibration_offset_y', e.target.value)}
-            />
-          </Form.Group>
+          <RHFNumberInput name="calibration_offset_y" label="Calibrate Y (mm)" step="0.5" />
         </Col>
 
         <Col md={6}>
-          <Form.Group className="mb-2">
-            <Form.Label>Crossing text</Form.Label>
-            <Form.Control
-              value={form.crossing_text}
-              onChange={(e) => set('crossing_text', e.target.value)}
-            />
-          </Form.Group>
+          <RHFTextInput name="crossing_text" label="Crossing text" />
         </Col>
       </Row>
 
@@ -478,7 +476,7 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
         </thead>
         <tbody>
           {FIELD_KEYS.map((k) => {
-            const f = form.fields[k] || {};
+            const f = fields[k] || {};
             return (
               <tr
                 key={k}
@@ -533,8 +531,6 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
           })}
         </tbody>
       </Table>
-    </AppModal>
+    </CrudModal>
   );
-};
-
-export default ChequeTemplateModal;
+}

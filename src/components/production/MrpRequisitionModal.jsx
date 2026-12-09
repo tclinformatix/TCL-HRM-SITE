@@ -11,12 +11,11 @@ import {
   UniversalSearchableDropdown,
   applyServerErrors,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { mrpApi } from './productionApi';
 import { Field, Section, readDropdownVal } from './ProductionFormParts';
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 const EMPTY = {
   project: '',
@@ -244,7 +243,7 @@ const MrpRequisitionModal = ({
           <RHFDatePicker
             control={control}
             name="required_by_date"
-            min={today()}
+            min={todayDhaka()}
           />
         </Field>
         <Field label="Priority" md={4}>

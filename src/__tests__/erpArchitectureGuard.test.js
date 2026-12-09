@@ -271,6 +271,10 @@ export const VERIFIED_MODULES = [
   { path: 'sales-management/collections', arch: 'H' },
   { path: 'requisition-management/requisition-summarizer', arch: 'H' },
   { path: 'requisition-management/daily-site-requisitions', arch: 'H' },
+
+  // Phase 7.2 — Arch H (Batch 2): Planning, Production & Accounting Visual Workbenches
+  { path: 'planning-forecasting/cockpit', arch: 'H' },
+  { path: 'production-management/mrp', arch: 'A' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -1084,6 +1088,48 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       ];
       for (const rel of extractedFiles) {
         expect(fs.existsSync(path.join(ROOT, rel)), `Extracted ${rel} must exist`).toBe(true);
+      }
+    });
+
+    it('locks Phase 7.2 Cockpit, MRP, AI Insights, Cheque Calibrator & shared visual canvases compliant', () => {
+      const retiredCockpitFiles = [
+        'src/app/(admin)/planning-forecasting/cockpit/components/CockpitFilters.jsx',
+        'src/app/(admin)/planning-forecasting/cockpit/hooks/useCockpitTableConfig.js',
+      ];
+      for (const rel of retiredCockpitFiles) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
+      }
+
+      const aiWorkbenchPages = [
+        'src/app/(admin)/planning-forecasting/projects/[code]/ai-insights/page.jsx',
+        'src/app/(admin)/planning-forecasting/projects/[code]/ai-insights/budget/page.jsx',
+        'src/app/(admin)/planning-forecasting/projects/[code]/ai-insights/risk/page.jsx',
+      ];
+      for (const rel of aiWorkbenchPages) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        expect(src, `${rel} must render CrudWorkbenchPage`).toMatch(/\bCrudWorkbenchPage\b/);
+        expect(findArchitectureViolations(rel, src, { arch: 'H' })).toEqual([]);
+      }
+
+      const visualCanvases = [
+        'src/components/production/MrpRunModal.jsx',
+        'src/components/production/MrpRequisitionModal.jsx',
+        'src/app/(admin)/planning-forecasting/_features/ai/AiInsightsTab.jsx',
+        'src/app/(admin)/planning-forecasting/_features/ai/InsightInbox.jsx',
+        'src/app/(admin)/planning-forecasting/_features/ai/aiApi.js',
+        'src/app/(admin)/accounting/cheque-management/modals/ChequeTemplateModal.jsx',
+        'src/app/(admin)/accounting/cheque-management/components/PrintTemplatesTab.jsx',
+        'src/app/(admin)/inventory-management/gl-reconciliation/components/VarianceWaterfall.jsx',
+        'src/components/planning/GanttChart.jsx',
+        'src/components/planning/KanbanBoard.jsx',
+        'src/components/planning/DependencyNetwork.jsx',
+        'src/app/(admin)/planning-forecasting/projects/[code]/_features/stakeholder/components/tabs/register/PowerInterestGrid.jsx',
+        'src/app/(admin)/planning-forecasting/resources/components/AllocationTab.jsx',
+        'src/app/(admin)/planning-forecasting/resources/components/OptimiserTab.jsx',
+      ];
+      for (const rel of visualCanvases) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        expect(findArchitectureViolations(rel, src, { arch: 'H' })).toEqual([]);
       }
     });
   });

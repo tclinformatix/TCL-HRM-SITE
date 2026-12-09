@@ -303,6 +303,7 @@ export const FEATURE_KEYS = {
   STAKEHOLDER_MANAGEMENT: 'stakeholder-management',
   QUALITY_PLANNING: 'quality-planning',
   PF_AI: 'pf-ai',
+  PF_DASHBOARD: 'pf-dashboard',
   RESOURCE_PLANNING: 'resource-planning',
   RESOURCE_SKILL: 'resource-skill',
   CONSTRUCTION_CONTRACT: 'construction-contract',
@@ -3304,6 +3305,16 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     icon: 'solar:magic-stick-3-broken',
     keywords: ['ai insights', 'predictions', 'early warnings', 'anomalies'],
     actions: ['view', 'create', 'update'],
+  },
+  [FEATURE_KEYS.PF_DASHBOARD]: {
+    key: FEATURE_KEYS.PF_DASHBOARD,
+    label: 'Portfolio Cockpit',
+    url: '/planning-forecasting/cockpit',
+    category: 'Planning & Forecasting',
+    parentKey: 'planning-forecasting',
+    icon: 'solar:widget-5-broken',
+    keywords: ['cockpit', 'portfolio', 'health', 'rag', 'early warnings', 'planning dashboard'],
+    actions: ['view'],
   },
 });
 
