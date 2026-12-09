@@ -22,6 +22,8 @@ jobs:
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+        # A scheduled run starts from the default branch; test what is deployed on staging.
+        with: {ref: staging}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
