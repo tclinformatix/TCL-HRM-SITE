@@ -80,7 +80,13 @@ export default function FormFieldRenderer({
   );
 
   // 3. Guidance Anchor
-  const fieldAnchor = guideId && field.name ? subAnchor(guideId, `field.${field.name}`) : {};
+  const fieldAnchor = field.guideAnchor
+    ? typeof field.guideAnchor === 'string' && guideId && !field.guideAnchor.includes('.')
+      ? subAnchor(guideId, `field.${field.guideAnchor}`)
+      : { 'data-guide': field.guideAnchor }
+    : guideId && field.name
+      ? subAnchor(guideId, `field.${field.name}`)
+      : {};
 
   // 4. Resolve Reactive Dependencies & Company Context
   const resolvedUtilsApi = field.utilsApi || utilsApi;

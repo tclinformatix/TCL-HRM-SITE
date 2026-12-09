@@ -3,13 +3,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, CardHeader, Collapse, Form } from 'react-bootstrap'
 
-import AppButton from '@/components/ui/AppButton'
-import PaginationBar from '@/components/table/PaginationBar'
+import {
+  AppButton,
+  IconifyIcon,
+  PaginationBar,
+  UniversalSearchableDropdown,
+  formatDateText,
+  formatTime,
+  readEventValue,
+  showToast,
+} from '@/core'
 import ChangesTable from '@/components/modals/ChangesTable'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDateText from '@/utils/formatDateText'
-import formatTime from '@/utils/formatTime'
-import { showToast } from '@/utils/toast'
 
 import { accessAuditApi } from '../utils/permissionApi'
 
@@ -118,17 +122,18 @@ const AccessAuditFeed = ({ defaultCollapsed = true }) => {
         <div>
           <CardBody className="p-3">
             <div className="d-flex gap-2 mb-3 flex-wrap">
-              <Form.Select
+              <UniversalSearchableDropdown
                 size="sm"
+                name="audit-action"
                 style={{ width: 170 }}
+                options={ACTION_OPTIONS}
                 value={filters.action}
-                onChange={(e) => setFilter('action', e.target.value)}>
-                {ACTION_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Form.Select>
+                onChange={(e) => setFilter('action', readEventValue(e) ?? '')}
+                placeholder="All actions"
+                searchable={false}
+                isClearable={false}
+                showIcon={false}
+              />
               <Form.Control
                 size="sm"
                 style={{ width: 200 }}

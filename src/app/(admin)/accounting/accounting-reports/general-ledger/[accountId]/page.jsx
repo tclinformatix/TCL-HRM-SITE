@@ -1,38 +1,36 @@
 'use client'
 
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import LoadingComponent from '@/components/ui/LoadingComponent'
+import { FEATURE_KEYS, ModuleGuard, PageTitle } from '@/core'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import LedgerTab from './components/LedgerTab'
-import { usePagePermissions } from '@/hooks/usePermissions'
+
+const MODULE_CONFIG = {
+  subName: 'Accounting',
+  title: 'General Ledger',
+  featureName: FEATURE_KEYS.ACCOUNTING_REPORTS,
+}
 
 const GeneralLedgerPage = () => {
-  const { loading: permissionsLoading } = usePagePermissions(
-    'accounting-reports',
+  const { loading: permissionsLoading, can } = useModulePermissions(
+    FEATURE_KEYS.ACCOUNTING_REPORTS,
     ['view']
   )
 
-  if (permissionsLoading) {
-    return <LoadingComponent subName="Accounting" title="General Ledger" message="Checking permissions..." />
-  }
-
   return (
-    <PageAccessGuard featureName="accounting-reports" requiredAction="view">
-      <>
-        <PageTitle title="General Ledger" />
+    <ModuleGuard config={MODULE_CONFIG} can={can} loading={permissionsLoading}>
+      <PageTitle title="General Ledger" />
 
-        <Row>
-          <Col xl={12}>
-            <Card>
-              <CardBody className="p-0">
-                <LedgerTab />
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-      </>
-    </PageAccessGuard>
+      <Row>
+        <Col xl={12}>
+          <Card>
+            <CardBody className="p-0">
+              <LedgerTab />
+            </CardBody>
+          </Card>
+        </Col>
+      </Row>
+    </ModuleGuard>
   )
 }
 

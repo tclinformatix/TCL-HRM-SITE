@@ -198,11 +198,16 @@ describe('PR 5C Production Schemas, Details Builders & Page Exports', () => {
   });
 
   testZodSchema(mrpRunSchema, {
-    validPayload: { as_of: '2026-12-07' },
+    validPayload: { company: '1', as_of: '2026-12-07' },
     invalidCases: [
       {
+        description: 'missing company',
+        payload: { company: '', as_of: '2026-12-07' },
+        expectedPath: 'company',
+      },
+      {
         description: 'missing run date',
-        payload: { as_of: '' },
+        payload: { company: '1', as_of: '' },
         expectedPath: 'as_of',
       },
     ],

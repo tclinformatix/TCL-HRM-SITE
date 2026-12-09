@@ -463,7 +463,7 @@ export default function CrudConfigPage({
 
     if (insideTab) {
       return (
-        <div {...guideAnchor(resolvedGuideId ? `${resolvedGuideId}.setup` : undefined)}>
+        <div {...guideAnchor(resolvedGuideId ? `${resolvedGuideId}.${defaultTabKey}` : undefined)}>
           <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon={setupIcon} className="text-primary fs-18" />
@@ -496,7 +496,12 @@ export default function CrudConfigPage({
           </div>
           {cardHeaderActions}
         </CardHeader>
-        <CardBody className="p-3 p-md-4">{cardContent}</CardBody>
+        <CardBody
+          className="p-3 p-md-4"
+          {...guideAnchor(resolvedGuideId ? `${resolvedGuideId}.form` : undefined)}
+        >
+          {cardContent}
+        </CardBody>
       </Card>
     );
   };
@@ -533,7 +538,13 @@ export default function CrudConfigPage({
         >
           <CardBody className="py-2 px-3">
             <Row className="g-2 align-items-end">
-              <Col xs={12} sm={6} md={4} lg={3}>
+              <Col
+                xs={12}
+                sm={6}
+                md={4}
+                lg={3}
+                {...guideAnchor(resolvedGuideId ? `${resolvedGuideId}.company` : undefined)}
+              >
                 <GlobalDropdown
                   type="company"
                   label="Company"

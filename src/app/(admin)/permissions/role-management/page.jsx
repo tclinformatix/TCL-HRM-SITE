@@ -4,19 +4,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Badge, Col, Row } from 'react-bootstrap'
 
-import PageTitle from '@/components/ui/PageTitle'
-import AppButton from '@/components/ui/AppButton'
+import {
+  AppButton,
+  ModelHistoryButton,
+  ModuleActionModals,
+  ModuleGuard,
+  PageTitle,
+  SmartTableSection,
+  UniversalSearchableDropdown,
+  makeSelectionColumn,
+  useRecordActions,
+  useRowSelection,
+  useUrlFilter,
+} from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { makeSelectionColumn } from '@/components/table/SelectionColumn'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import { ModuleStateGuard } from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import useRowSelection from '@/hooks/useRowSelection'
-import useUrlFilter from '@/hooks/useUrlFilter'
 import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 
 import { roleApi } from '../utils/permissionApi'
@@ -29,6 +31,11 @@ import RoleFormModal from './modals/RoleFormModal'
 import RoleDeleteModal from './modals/RoleDeleteModal'
 
 const FEATURE_NAME = 'role-management'
+const MODULE_CONFIG = {
+  subName: 'Access Control',
+  title: 'Role Management',
+  featureName: FEATURE_NAME,
+}
 const ANY_ROLE = () => true
 const DEFAULT_PAGE_SIZE = 20
 
@@ -258,13 +265,11 @@ const RoleManagementPage = () => {
   }
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading}
-        subName="Access Control"
-        title="Role Management">
+    <ModuleGuard
+      config={MODULE_CONFIG}
+      can={can}
+      loading={permissionsLoading}
+      apiError={apiError}>
         <PageTitle
           title="Role Management"
           subtitle="A role bundles permissions. Give it to people instead of granting access one by one."
@@ -456,8 +461,7 @@ const RoleManagementPage = () => {
         />
 
         <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleGuard>
   )
 }
 

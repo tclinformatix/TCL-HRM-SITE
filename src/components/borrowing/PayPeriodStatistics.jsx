@@ -209,6 +209,7 @@ const PayPeriodStatistics = ({
             value={searchTerm}
             onChange={setSearchTerm}
             placeholder="Search employee..."
+            debounceMs={0}
           />
           {onClose && (
             <button

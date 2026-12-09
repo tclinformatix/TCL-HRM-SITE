@@ -4,18 +4,19 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Badge, Col, Row } from 'react-bootstrap'
 
-import PageTitle from '@/components/ui/PageTitle'
-import AppButton from '@/components/ui/AppButton'
-import BackButton from '@/components/ui/BackButton'
-import CardTabs from '@/components/ui/CardTabs'
+import {
+  AppButton,
+  BackButton,
+  CardTabs,
+  IconifyIcon,
+  ModuleGuard,
+  PageTitle,
+  formatDate,
+  showToast,
+} from '@/core'
 import ClampedText from '@/components/ui/ClampedText'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import { ModuleStateGuard } from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useActiveTab from '@/hooks/useActiveTab'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { roleApi } from '../../utils/permissionApi'
 import AccessStatTiles from '../../components/AccessStatTiles'
@@ -28,6 +29,11 @@ import BulkAccessModal from '../../components/BulkAccessModal'
 import usePermissionMatrix from '../../hooks/usePermissionMatrix'
 
 const FEATURE_NAME = 'role-permissions'
+const MODULE_CONFIG = {
+  subName: 'Access Control',
+  title: 'Role Detail',
+  featureName: FEATURE_NAME,
+}
 // An inactive role is still a record someone needs to open — to switch it back on.
 const ROLE_LOOKUP = { include_inactive: true }
 
@@ -148,13 +154,11 @@ const RoleDetailPage = () => {
   )
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || (loading && !role)}
-        subName="Access Control"
-        title="Role Detail">
+    <ModuleGuard
+      config={MODULE_CONFIG}
+      can={can}
+      loading={permissionsLoading || (loading && !role)}
+      apiError={apiError}>
         <PageTitle
           title={role?.name || 'Role'}
           leading={<BackButton onClick={() => router.push('/permissions/role-management')} />}
@@ -277,8 +281,7 @@ const RoleDetailPage = () => {
             setSummaryKey((key) => key + 1)
           }}
         />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleGuard>
   )
 }
 

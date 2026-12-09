@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Col, Form, Row } from 'react-bootstrap'
 
-import PageTitle from '@/components/ui/PageTitle'
-import AppButton from '@/components/ui/AppButton'
-import CardTabs from '@/components/ui/CardTabs'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import { ModuleStateGuard } from '@/components/guards/ModuleStateGuard'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import {
+  ActionConfirmModal,
+  AppButton,
+  CardTabs,
+  IconifyIcon,
+  ModuleGuard,
+  PageTitle,
+  SmartTableSection,
+  showToast,
+} from '@/core'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useActiveTab from '@/hooks/useActiveTab'
-import { showToast } from '@/utils/toast'
 
 import { defaultPermissionApi } from '../utils/permissionApi'
 import AccessStatTiles from '../components/AccessStatTiles'
@@ -23,6 +24,11 @@ import RoleAccessSummary from '../components/RoleAccessSummary'
 import usePermissionMatrix from '../hooks/usePermissionMatrix'
 
 const FEATURE_NAME = 'default-permissions'
+const MODULE_CONFIG = {
+  subName: 'Access Control',
+  title: 'Default Permissions',
+  featureName: FEATURE_NAME,
+}
 const PAGE_SIZE = 25
 
 // The server pins this grid to the default employee role, so the id the hook
@@ -198,13 +204,11 @@ const DefaultPermissionsPage = () => {
   }
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading}
-        subName="Access Control"
-        title="Default Permissions">
+    <ModuleGuard
+      config={MODULE_CONFIG}
+      can={can}
+      loading={permissionsLoading}
+      apiError={apiError}>
         <PageTitle
           title="Default Permissions"
           titleExtra={
@@ -335,8 +339,7 @@ const DefaultPermissionsPage = () => {
           </Form.Group>
           <div className="text-muted fs-12 mt-2">A restore point is saved, so this can be undone from History.</div>
         </ActionConfirmModal>
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleGuard>
   )
 }
 

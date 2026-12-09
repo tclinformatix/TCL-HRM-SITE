@@ -47,6 +47,14 @@ export default function ModuleGuard({
 
   // 3. API Errors
   if (apiError) {
+    if (apiError.status === 403) {
+      return (
+        <AccessDeniedCard
+          featureName={config.title || config.featureName}
+          requiredAction="view"
+        />
+      );
+    }
     if (apiError.status === 404) {
       return <NotFound />;
     }

@@ -3,10 +3,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, CardHeader, Form, Spinner } from 'react-bootstrap'
 
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon, UniversalSearchableDropdown, readEventValue } from '@/core'
 import { userPermissionApi } from '../utils/permissionApi'
 import AccessStatTiles from './AccessStatTiles'
 import AccessSummaryView from './AccessSummaryView'
+
+const SOURCE_FILTER_OPTIONS = [
+  { value: 'all', label: 'All sources' },
+  { value: 'allowed', label: 'Allowed only' },
+  { value: 'denied', label: 'Denied only' },
+  { value: 'role', label: 'From roles' },
+  { value: 'direct', label: 'Direct grants' },
+]
 
 const humanise = (slug) => {
   const text = String(slug || '').replace(/[-_]+/g, ' ')
@@ -87,14 +95,14 @@ const EffectiveAccessPanel = ({ userId, companyId, onJumpToHistory }) => {
           features: new Map(),
         })
       }
-      const module = byModule.get(moduleKey)
-      if (!module.features.has(entry.feature)) {
-        module.features.set(entry.feature, { name: entry.feature, label: entry.feature_label || entry.feature, chips: [] })
+      const moduleGroup = byModule.get(moduleKey)
+      if (!moduleGroup.features.has(entry.feature)) {
+        moduleGroup.features.set(entry.feature, { name: entry.feature, label: entry.feature_label || entry.feature, chips: [] })
       }
-      if (entry.allowed) module.held += 1
+      if (entry.allowed) moduleGroup.held += 1
 
       const config = SOURCE_CONFIG[entry.source] || SOURCE_CONFIG.role
-      module.features.get(entry.feature).chips.push({
+      moduleGroup.features.get(entry.feature).chips.push({
         key: entry.action,
         label: humanise(entry.action),
         variant: config.variant,
@@ -105,7 +113,7 @@ const EffectiveAccessPanel = ({ userId, companyId, onJumpToHistory }) => {
     })
 
     return Array.from(byModule.values())
-      .map((module) => ({ ...module, features: Array.from(module.features.values()) }))
+      .map((moduleGroup) => ({ ...moduleGroup, features: Array.from(moduleGroup.features.values()) }))
       .sort((a, b) => a.label.localeCompare(b.label))
   }, [data, search, sourceFilter, onJumpToHistory])
 
@@ -155,17 +163,17 @@ const EffectiveAccessPanel = ({ userId, companyId, onJumpToHistory }) => {
               Access Summary
             </span>
             <div className="d-flex align-items-center gap-2">
-              <Form.Select
+              <UniversalSearchableDropdown
                 size="sm"
+                name="effective-source-filter"
                 style={{ width: 150 }}
+                options={SOURCE_FILTER_OPTIONS}
                 value={sourceFilter}
-                onChange={(e) => setSourceFilter(e.target.value)}>
-                <option value="all">All sources</option>
-                <option value="allowed">Allowed only</option>
-                <option value="denied">Denied only</option>
-                <option value="role">From roles</option>
-                <option value="direct">Direct grants</option>
-              </Form.Select>
+                onChange={(e) => setSourceFilter(readEventValue(e) || 'all')}
+                searchable={false}
+                isClearable={false}
+                showIcon={false}
+              />
               <Form.Control
                 size="sm"
                 style={{ width: 240 }}

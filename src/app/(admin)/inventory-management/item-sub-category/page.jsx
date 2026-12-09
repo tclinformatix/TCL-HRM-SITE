@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { AnalyticsButton, CrudListPage, useCrudList } from '@/core';
-import { useInventoryReportExport } from '../../utils/useInventoryReportExport';
+import { useInventoryReportExport } from '../utils/useInventoryReportExport';
 import { itemSubcategoryApi, itemSubcategoryBulkApi } from './utils/itemSubcategoryApi';
 import { ITEM_SUB_CATEGORY_CONFIG } from './config/module.config';
 import { buildItemSubcategoryFormConfig } from './config/form.config';

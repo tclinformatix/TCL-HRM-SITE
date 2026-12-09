@@ -4,15 +4,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Badge, Col, Placeholder, Row } from 'react-bootstrap'
 
-import PageTitle from '@/components/ui/PageTitle'
-import AppButton from '@/components/ui/AppButton'
-import BackButton from '@/components/ui/BackButton'
-import CardTabs from '@/components/ui/CardTabs'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import { ModuleStateGuard } from '@/components/guards/ModuleStateGuard'
+import {
+  AppButton,
+  BackButton,
+  CardTabs,
+  ModuleGuard,
+  PageTitle,
+  showToast,
+} from '@/core'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useActiveTab from '@/hooks/useActiveTab'
-import { showToast } from '@/utils/toast'
 
 import { directoryApi, userPermissionApi } from '../../utils/permissionApi'
 import PermissionMatrix from '../../components/PermissionMatrix'
@@ -24,6 +25,11 @@ import UserRolesTab from '../components/UserRolesTab'
 import usePermissionMatrix from '../../hooks/usePermissionMatrix'
 
 const FEATURE_NAME = 'employee-permissions'
+const MODULE_CONFIG = {
+  subName: 'Access Control',
+  title: 'Employee Access',
+  featureName: FEATURE_NAME,
+}
 
 /**
  * One person's access, in one place.
@@ -112,13 +118,11 @@ const EmployeeAccessDetailPage = () => {
   }
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading}
-        subName="Access Control"
-        title="Employee Access">
+    <ModuleGuard
+      config={MODULE_CONFIG}
+      can={can}
+      loading={permissionsLoading}
+      apiError={apiError}>
         <PageTitle
           title={displayName}
           leading={<BackButton onClick={() => router.push('/permissions/employee-permissions')} />}
@@ -232,8 +236,7 @@ const EmployeeAccessDetailPage = () => {
           canRevoke={Boolean(can?.revokeAll)}
           onDone={refreshAccess}
         />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleGuard>
   )
 }
 

@@ -181,6 +181,7 @@ export const ENGINE_FORM_CONFIG = {
     },
     {
       name: 'task_type_selection',
+      guideAnchor: 'erp-signatory-engine.create.field.task_content_type',
       type: 'dropdown',
       registryType: 'erp_signatory_content_type',
       label: 'Task Type',

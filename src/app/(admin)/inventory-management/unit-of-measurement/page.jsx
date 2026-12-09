@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
-import { useInventoryReportExport } from '../../utils/useInventoryReportExport';
+import { useInventoryReportExport } from '../utils/useInventoryReportExport';
 import { uomApi, uomBulkApi } from './utils/uomApi';
 import { UOM_CONFIG } from './config/module.config';
 import { UOM_FORM_CONFIG } from './config/form.config';

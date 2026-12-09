@@ -15,7 +15,7 @@ import {
   useModal,
   useRowSelection,
 } from '@/core';
-import { useInventoryReportExport } from '../../utils/useInventoryReportExport';
+import { useInventoryReportExport } from '../utils/useInventoryReportExport';
 import { itemApi, itemBulkApi } from './utils/itemApi';
 import { ITEM_CONFIG } from './config/module.config';
 import { useItemTableConfig } from './hooks/useItemTableConfig';

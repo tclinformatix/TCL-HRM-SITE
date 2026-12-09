@@ -19,6 +19,7 @@ export const REQUISITION_DETAIL_CONFIG = {
       {
         title: 'Overview',
         icon: 'solar:clipboard-list-broken',
+        guideAnchor: 'requisition-list/detail.overview',
         fields: [
           {
             label: 'Project',

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { AnalyticsButton, CrudListPage, useCrudList } from '@/core';
-import { useInventoryReportExport } from '../../utils/useInventoryReportExport';
+import { useInventoryReportExport } from '../utils/useInventoryReportExport';
 import { warehouseApi } from './utils/warehouseApi';
 import { WAREHOUSE_CONFIG } from './config/module.config';
 import { buildWarehouseFormConfig } from './config/form.config';

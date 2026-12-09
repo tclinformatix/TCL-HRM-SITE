@@ -98,7 +98,7 @@ export default function CrudWorkspaceHub({
 
   const resolvedTitle = title !== undefined ? title : config?.title || '';
   const resolvedSubName = subName !== undefined ? subName : config?.subName || '';
-  const resolvedGuideId = guideId || config?.guideId;
+  const resolvedGuideId = guideId || config?.guideId || config?.featureName;
 
   // 1. Normalize Tabs & Collect Combined Multi-Feature RBAC Config
   const normalizedTabs = useMemo(() => normalizeWorkspaceTabs(tabs), [tabs]);
@@ -632,7 +632,10 @@ export default function CrudWorkspaceHub({
   };
 
   const tabBar = permittedTabs.length > 0 && (
-    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 border-bottom px-2 px-sm-3 pt-2">
+    <div
+      className="d-flex align-items-center justify-content-between flex-wrap gap-2 border-bottom px-2 px-sm-3 pt-2"
+      {...(resolvedGuideId ? guideAnchor(`${resolvedGuideId}.tabs`) : {})}
+    >
       <Nav
         variant="tabs"
         className="border-bottom-0 custom-card-tabs flex-grow-1 flex-nowrap min-w-0"

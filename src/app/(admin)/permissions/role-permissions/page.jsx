@@ -3,10 +3,16 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import { ModuleGuard } from '@/core'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
 const FEATURE_NAME = 'role-permissions'
+const MODULE_CONFIG = {
+  subName: 'Access Control',
+  title: 'Role Permissions',
+  featureName: FEATURE_NAME,
+}
 
 /**
  * Role permissions now live on the role detail page's Permissions tab.
@@ -17,15 +23,18 @@ const FEATURE_NAME = 'role-permissions'
  */
 const RolePermissionsRedirect = () => {
   const router = useRouter()
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, ['view'])
 
   useEffect(() => {
-    router.replace('/permissions/role-management')
-  }, [router])
+    if (!permissionsLoading && can?.view) {
+      router.replace('/permissions/role-management')
+    }
+  }, [permissionsLoading, can?.view, router])
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+    <ModuleGuard config={MODULE_CONFIG} can={can} loading={permissionsLoading}>
       <LoadingComponent message="Opening role management…" />
-    </PageAccessGuard>
+    </ModuleGuard>
   )
 }
 

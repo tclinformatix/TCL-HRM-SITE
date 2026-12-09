@@ -1132,5 +1132,149 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         expect(findArchitectureViolations(rel, src, { arch: 'H' })).toEqual([]);
       }
     });
+
+    it('locks 100% of ERP route modules across all 11 ERP domains in VERIFIED_MODULES (Phase 7.3)', () => {
+      const ERP_DOMAINS = [
+        'erp-signatory',
+        'vendor-management',
+        'requisition-management',
+        'asset-management',
+        'project-management',
+        'inventory-management',
+        'procurement-management',
+        'sales-management',
+        'production-management',
+        'accounting',
+        'planning-forecasting',
+      ];
+
+      const verifiedPaths = VERIFIED_MODULES.map((m) => m.path);
+      const isCovered = (relModule) =>
+        verifiedPaths.some(
+          (vp) => vp === relModule || relModule.startsWith(`${vp}/`) || vp.startsWith(`${relModule}/`)
+        );
+
+      const uncovered = [];
+      for (const domain of ERP_DOMAINS) {
+        const domainDir = path.join(ADMIN_DIR, domain);
+        if (!fs.existsSync(domainDir)) continue;
+        for (const entry of fs.readdirSync(domainDir, { withFileTypes: true })) {
+          if (!entry.isDirectory() || entry.name.startsWith('_')) continue;
+          const modDir = path.join(domainDir, entry.name);
+          const hasAnyPage = walkFiles(modDir).some((f) => path.basename(f) === 'page.jsx');
+          if (!hasAnyPage) continue;
+          const relModule = `${domain}/${entry.name}`;
+          if (!isCovered(relModule)) {
+            uncovered.push(relModule);
+          }
+        }
+      }
+      expect(uncovered).toEqual([]);
+    });
+
+    it('enforces zero legacy guards/filters/modals across all 11 ERP domains, permissions/, and settings/ (Phase 7.3)', () => {
+      const GUARDED_SCOPES = [
+        'src/app/(admin)/erp-signatory',
+        'src/app/(admin)/vendor-management',
+        'src/app/(admin)/requisition-management',
+        'src/app/(admin)/asset-management',
+        'src/app/(admin)/project-management',
+        'src/app/(admin)/inventory-management',
+        'src/app/(admin)/procurement-management',
+        'src/app/(admin)/sales-management',
+        'src/app/(admin)/production-management',
+        'src/app/(admin)/accounting',
+        'src/app/(admin)/planning-forecasting',
+        'src/app/(admin)/permissions',
+        'src/app/(admin)/settings',
+      ];
+
+      const files = [
+        ...GUARDED_SCOPES.flatMap((rel) =>
+          walkFiles(path.join(ROOT, rel)).filter((f) => /\.(js|jsx|ts|tsx)$/.test(f))
+        ),
+        path.join(ROOT, 'src/components/views/SettingsPage.jsx'),
+      ];
+
+      const forbiddenPatterns = [
+        { label: 'CompanyFilter', regex: /\bCompanyFilter\b/ },
+        { label: 'CompanySelector', regex: /\bCompanySelector\b/ },
+        { label: 'PageAccessGuard', regex: /\bPageAccessGuard\b/ },
+        { label: 'ModuleStateGuard', regex: /\bModuleStateGuard\b/ },
+        { label: 'useTabState', regex: /\buseTabState\b/ },
+        { label: 'raw <Modal>', regex: /<Modal\b/ },
+        { label: 'react-hot-toast', regex: /\breact-hot-toast\b/ },
+        { label: 'raw fetch()', regex: /\bfetch\s*\(/ },
+      ];
+
+      const violations = [];
+      for (const file of files) {
+        const rel = path.relative(ROOT, file);
+        const src = fs.readFileSync(file, 'utf8');
+        for (const { label, regex } of forbiddenPatterns) {
+          if (regex.test(src)) {
+            violations.push(`${rel}: contains forbidden legacy pattern ${label}`);
+          }
+        }
+      }
+      expect(violations).toEqual([]);
+    });
+
+    it('keeps permissions/ pages & redirect stubs on ModuleGuard, SettingsPage on ActionConfirmModal, and retires 13 legacy files (Phase 7.3)', () => {
+      const permissionPages = [
+        'src/app/(admin)/permissions/default-permissions/page.jsx',
+        'src/app/(admin)/permissions/employee-permissions/page.jsx',
+        'src/app/(admin)/permissions/employee-permissions/[id]/page.jsx',
+        'src/app/(admin)/permissions/role-management/page.jsx',
+        'src/app/(admin)/permissions/role-management/[id]/page.jsx',
+        'src/app/(admin)/permissions/employee-role-assign/page.jsx',
+        'src/app/(admin)/permissions/role-permissions/page.jsx',
+      ];
+      for (const rel of permissionPages) {
+        const full = path.join(ROOT, rel);
+        expect(fs.existsSync(full), `Permission route ${rel} must exist`).toBe(true);
+        const src = fs.readFileSync(full, 'utf8');
+        expect(src, `${rel} must use ModuleGuard`).toMatch(/\bModuleGuard\b/);
+      }
+
+      const roleFormSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/permissions/role-management/modals/RoleFormModal.jsx'),
+        'utf8'
+      );
+      expect(roleFormSrc).toMatch(/\bCrudModal\b/);
+      expect(roleFormSrc).toMatch(/\bzodResolver\b/);
+
+      const settingsSrc = fs.readFileSync(
+        path.join(ROOT, 'src/components/views/SettingsPage.jsx'),
+        'utf8'
+      );
+      expect(settingsSrc).toMatch(/\bActionConfirmModal\b/);
+      expect(settingsSrc).toMatch(/\bshowToast\b/);
+
+      const analyticsPageSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/planning-forecasting/analytics/page.jsx'),
+        'utf8'
+      );
+      expect(analyticsPageSrc).toMatch(/\bCrudWorkspaceHub\b/);
+
+      const retiredPhase73Files = [
+        'src/components/sales/DocumentParts.jsx',
+        'src/components/signatory/SignatoryApprovalButton.jsx',
+        'src/components/table/TreeTableView.jsx',
+        'src/components/ui/CompanySelector.jsx',
+        'src/legacy/components/CompanySelector.jsx',
+        'src/components/form/SearchableDropdown.jsx',
+        'src/legacy/components/SearchableDropdown.jsx',
+        'src/components/form/SearchableFilterDropdown.jsx',
+        'src/legacy/components/SearchableFilterDropdown.jsx',
+        'src/legacy/employee-dashboard-page.jsx.bak',
+        'src/legacy/hr-dashboard-page.jsx.bak',
+        'src/legacy/my-attendance-report-page.jsx.bak',
+        'src/legacy/utils-dashboardApi.js.bak',
+      ];
+      for (const rel of retiredPhase73Files) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
+      }
+    });
   });
 });

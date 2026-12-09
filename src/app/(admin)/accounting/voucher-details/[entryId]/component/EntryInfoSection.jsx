@@ -12,11 +12,7 @@ import {
 } from '@/core';
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Badge, Col, Form, Row } from 'react-bootstrap'
-
-
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
-
+import { Badge, Form, Row } from 'react-bootstrap'
 
 import { voucherApi } from '../../../voucher-management/utils/voucherApi'
 import { useCompanyFormData } from '../../../voucher-management/utils/useCompanyFormData'
@@ -64,8 +60,6 @@ const EntryInfoSection = ({
   formId,
   onSaved,
   showAlert,
-  signatoryUiPermissions,
-  onSignatoryActionSuccess,
 }) => {
   const [formData, setFormData] = useState({})
 
@@ -317,21 +311,6 @@ const EntryInfoSection = ({
           </div>
         </DetailsField>
       )}
-
-      <Col xs={12}>
-        <hr className="my-2" />
-        <div className="d-flex justify-content-end">
-          <SignatoryApprovalButton
-            signatory_details={entry.signatory_details ?? {}}
-            signatory_history={entry.signatory_history ?? {}}
-            objectId={entry.id}
-            modelName="journalentry"
-            status={entry.status}
-            uiPermissions={signatoryUiPermissions}
-            onActionSuccess={onSignatoryActionSuccess}
-          />
-        </div>
-      </Col>
     </DetailsCard>
   )
 }

@@ -39,25 +39,18 @@ Legacy modules in this ERP application suffered from severe boilerplate creep:
 
 ## 2. Module Archetypes & Directory Conventions
 
-Modules fall into one of three standardized architectural archetypes:
+Every ERP and HRM module falls into one of **8 standardized architectural archetypes (A–H)**, each backed by a first-class engine in `@/core` and locked in `src/__tests__/erpArchitectureGuard.test.js`:
 
-```
-                      ┌────────────────────────────────────────────────────────┐
-                      │                   Module Archetypes                    │
-                      └───────────────────────────┬────────────────────────────┘
-                                                  │
-         ┌────────────────────────────────────────┼────────────────────────────────────────┐
-         │                                        │                                        │
-         ▼                                        ▼                                        ▼
-[ Archetype A: CRUD ]                    [ Archetype B: CRUD ]                   [ Archetype C: Report Hub ]
-Full-Page Lifecycle                      Master Data / Config                    Section-Spec Report Engine
-Dedicated `[id]` Page                    Modal-Based Quick View                  `<ReportHubPage />` Engine
-• employee-leave-management              • leave-policy                          • leave-reports
-• employee-encashment                    • salary-grades                         • loan-reports
-• salary-advance-management              • bonus-types                           • salary-advance-reports
-                                                                                 • attendance-reports
-                                                                                 • employee-reports
-```
+| Arch | Archetype Name | Primary `@/core` Engine(s) | When to Use |
+|---|---|---|---|
+| **A** | **Full Lifecycle CRUD** | `CrudListPage`, `useCrudList`, `CrudDetailsPage`, `useCrudDetails` | Entities with dedicated `[id]` detail pages, state machines, signatory chains, or sub-tables |
+| **B** | **Master Data / Quick-Modal CRUD** | `CrudListPage` (`isNavigation={false}`), `CrudFormModal`, `CrudDetailModal` | Compact lookup/master tables & workflow queues managed via declarative `formConfig` / `detailConfig` modals |
+| **C** | **Report Hub & Explorer** | `ReportHubPage`, `ReportExplorerFrame`, `defineReportConfig`, `createReportApi` | Backend section-spec report hubs and interactive drill-down explorers |
+| **D** | **Multi-Line Commercial & Financial Document** | `RHFLineItemsGrid`, `CrudDocumentLinesSection`, `DocumentTotalsCard`, `AccountingTraceCard`, `GLPreviewPanel`, `DocumentAttachmentsSection` | Vouchers, POs, Bills, GRNs, Invoices, Quotations, BOQ/Budgets, BOMs, Production Orders, Construction Contracts/IPCs/RAs |
+| **E** | **Multi-Tab & Hierarchical Workspace Hub** | `CrudWorkspaceHub`, `useWorkspaceScope`, `CrudTabs`, `CrudTabTable` | Multi-feature tabbed hubs (`?tab=` and 2-level `?tab=&sub_tab=`) sharing company/project scope & combined RBAC |
+| **F** | **Company-Singleton Configuration** | `CrudConfigPage`, `useCrudConfig` | Per-company singleton settings/GL-mapping pages (with automatic `-1` unconfigured sentinel handling) |
+| **G** | **Hierarchical Tree & Grouped List** | `CrudTreeListPage`, `CrudTreeTable`, `CrudGroupedTable`, `useLazyTree`, `CrudListPage` (`viewMode="tree"\|"grouped"`) | Parent-child lazy-loaded hierarchies (COA, WBS, Portfolio Hierarchy) and grouped section listings |
+| **H** | **Specialized Interactive Workbench** | `CrudWorkbenchPage`, `useWorkbenchScope`, `WorkflowActionModal`, `KpiStrip` | Domain-specialized interactive canvases, allocation workbenches, cockpits, summarizers, and visual editors |
 
 ### Archetype A: Full Workflow / Lifecycle Module (with Dedicated Details Page)
 Used for business entities with state machines, approval cycles, sub-tables, and multi-tab layouts (e.g., *Resignations, Terminations, Salary Increment Management, Company Appraisal Settings, Salary Advances*).
@@ -114,7 +107,7 @@ src/app/(admin)/<category>/<module-name>/
 ### Archetype C: Report Hub Module (Section-Spec Report Engine)
 Used for analytical registers, summaries, and balance hubs whose cards, filters, interactive previews, and exports are rendered dynamically from the backend report registry (`/catalogue/list/`, `/catalogue/utils/`, and `/[slug]/preview/`).
 * **Behavior:** Catalogue view with dynamic report cards → Filter panel with cross-field reactivity → On-screen section-spec preview → Direct PDF viewing (`reportPdfPath`) and Excel downloading (`downloadExcel`).
-* **Core Container:** `<ReportHubPage config={CONFIG} reportApi={reportApi} />`
+* **Core Container:** `<ReportHubPage config={CONFIG} reportApi={reportApi} />` (and `<ReportExplorerFrame />` for interactive drill-down explorers).
 * **Directory Structure (Ultra-Lean 3-File Standard):**
 ```text
 src/app/(admin)/<category>/<module-reports>/
@@ -127,6 +120,26 @@ src/app/(admin)/<category>/<module-reports>/
     └── <name>Reports.test.js            # Automated contract and RBAC test suite
 ```
 
+### Archetype D: Multi-Line Commercial & Financial Document
+Used for line-item transactional documents with live decimal math, tax/discount/debit-credit totals, attachments, and accounting/GL traceability (e.g., *GRN, Material Issue, Stock Adjustment/Transfer, Vouchers, Payments, Receipts, RFQ/SQ/CS/PO, Vendor Bills, Quotations, Sales Orders, Invoices, BOM, Production Orders, Construction Contracts/VOs/IPCs/RAs*).
+* **Core Primitives:** `RHFLineItemsGrid` (editable line grid inside `CrudModal` + `useFieldArray`), `CrudDocumentLinesSection` (detail-page line table with totals), `DocumentTotalsCard`, `AccountingTraceCard`, `GLPreviewPanel`, `DocumentAttachmentsSection`, `erpMoney`, `todayDhaka()`, and `WorkflowActionModal` / `CrudDetailsPage` (`requiresReason: true`).
+
+### Archetype E: Multi-Tab & Hierarchical Workspace Hub
+Used for multi-feature operational hubs and project workspaces with 1-level (`?tab=`) or 2-level (`?tab=&sub_tab=`) URL-synced navigation, shared company/project scope, and combined multi-feature RBAC (e.g., *Bank Management, Bank Reconciliation, Cheque Management, Accounting Configuration, Stock Management, GL Reconciliation, Receivables, Revenue, Production Execution, Planning Structure/Resources/Construction, Project Workspace `[code]`*).
+* **Core Primitives:** `CrudWorkspaceHub`, `WorkspaceProvider`, `useWorkspaceScope()` (always pass stable `component: MyTab` references or `render: (ctx) => ...` — never inline `component: () => ...`).
+
+### Archetype F: Company-Singleton Configuration
+Used for per-company configuration singletons and GL mapping screens where each company owns a single configuration record (e.g., *Sales Configuration, Production Configuration, Procurement Accounting Config, Payroll Accounting Config*).
+* **Core Primitives:** `CrudConfigPage` and `useCrudConfig` (handles automatic `-1` sentinel unconfigured placeholder detection, lookup hydration, read/edit mode toggling, and embedded panel mode).
+
+### Archetype G: Hierarchical Tree & Grouped List
+Used for parent-child hierarchies with lazy-loaded branches or grouped table sections (e.g., *Chart of Accounts, Work Breakdown Structure, Budget Items, Portfolio Hierarchy*).
+* **Core Primitives:** `CrudTreeListPage`, `CrudTreeTable`, `CrudGroupedTable`, `useLazyTree`, and `CrudListPage` with `viewMode="tree" | "grouped"`.
+
+### Archetype H: Specialized Interactive Workbench
+Used for high-interaction analytical/operational workspaces that are not plain tabular CRUD (e.g., *Collections & Allocation Workbench, Requisition Summarizer, Daily Site Requisitions, Portfolio Cockpit, AI Insights Workbenches*).
+* **Core Primitives:** `CrudWorkbenchPage`, `WorkbenchProvider`, `useWorkbenchScope()`, `WorkflowActionModal`, `KpiStrip`, `AppModal`, and TanStack Query (`useQuery` / `useMutation`).
+
 ---
 
 ## 3. Global Setup Architecture & Living Catalog
@@ -135,24 +148,28 @@ This section indexes all foundational assets in the codebase. **Always check her
 
 ### 3.1 Features Registry (`src/config/featuresRegistry.js`)
 The central registry defining RBAC feature keys, routes, titles, and HRM/ERP domain groupings:
-* `FEATURE_KEYS`: Master dictionary of module identifiers (e.g. `FEATURE_KEYS.COMPANY_SALARY_APPRAISAL_SETTINGS`, `FEATURE_KEYS.MY_LEAVE_REQUESTS`, `FEATURE_KEYS.ERP_SIGNATORY_ENGINE`, `FEATURE_KEYS.ERP_SIGNATORY_LAYERS`).
-* `defineModuleConfig(featureKey, overrides)`: Factory generating the unified configuration with inherited feature metadata (re-exported from `@/core`).
-* `HRM_FEATURES` / `ERP_FEATURES`: Group definitions automatically tagging modules with `isHrm: true` or `isHrm: false`. `ERP_FEATURES` currently includes `erp-signatory-engine`, `erp-signatory-layers`, all 8 ERP Report Hubs (`project-reports`, `project-financial-reports`, `requisition-reports`, `procurement-reports`, `sales-reports`, `production-reports`, `accounting-reports`, `inventory-reports`), Requisition Management (`requisition-list`, `approved-requisitions`, `daily-site-requisitions`, `requisition-summarizer`, `top-sheet`), Vendor Management (`vendor-type`, `vendors`), Asset Management (`asset-category`, hidden `asset-field-requirement`, `asset-sub-category`, `asset-subcategory-signatory`, `asset`, `asset-assignment`, `asset-meter-reading`, `asset-fuel-log`, `asset-work-log`, `asset-maintenance-plan`, `all-asset-requests`, `asset-return-request` for `/asset-management/all-asset-return-requests`, `my-asset-requests`, `my-asset-return-requests`), Project Management (`project-types`, `work-type`, `work-breakdown`, `project-works`, `project-signatory`, `project`, `boq-management`, `boq-items`, `budget-management`, `budget-items`), Inventory Masters & Warehouses (`unit-of-measurement`, `uom-conversion`, `item-category`, `item-sub-category`, `adjustment-reason-accounts`, hidden `batch`, hidden `serial`, `item`, `warehouse-management`, hidden `bin-location`), Inventory Receiving, QC & Issue (`opening-stock`, `manage-meterials-received`, `qc-inspection`, hidden `debit-note`, `material-issue`), Inventory Adjustments, Transfers & Stock Workbenches (`stock-adjustment`, hidden `physical-count`, `stock-transfer`, `stock-management`, hidden `warehouse-stock-balance`, hidden `inventory-stock-ledger`, hidden `stock-analytics`, `inventory-gl-reconciliation`), and Procurement Setup, Sourcing, PO & AP (`procurement-accounting-config`, `terms-and-conditions`, `raised-requisitions-for-purchase`, `request-for-quotation`, `supplier-quotation`, `comparative-statement`, `purchase-order`, hidden `purchase-order-line-items`, `vendor-bill`, `vendor-adjustment`), Sales Setup, Customers & Pricing (`sales-configuration`, `customer-groups`, `payment-terms`, `customers`, `price-lists`), Sales O2C & AR/Revenue (`quotations`, `sales-orders`, `deliveries`, `sales-invoices`, `sales-returns`, `credit-notes`, `debit-notes`, `write-offs`, `intercompany`, `receivables`, `revenue`, `collections`), and Production Management (`production-configuration`, `work-centers`, `routings`, `bom`, `production-orders`, `production-execution`, `production-costing`, `production-overhead`, `production-mrp`), and Accounting Masters, Payroll Bridge & Banking (`payroll-accounting`, `voucher-type-management`, `cash-management`, `electronic-banking`, `chart-of-accounts`, `bank-management`, hidden `bank-accounts`, `bank-reconciliation`, hidden `reconcile-entry`, hidden `bank-statements`, hidden `reconciliations`, `cheque-management`, hidden `pdc-register`, hidden `cheque-book`, hidden `deposit-slip`, hidden `print-templates`, `voucher-management`, `payment-management`, `receipt-management`).
+* `FEATURE_KEYS`: Master dictionary of module identifiers (e.g. `FEATURE_KEYS.COMPANY_SALARY_APPRAISAL_SETTINGS`, `FEATURE_KEYS.MY_LEAVE_REQUESTS`, `FEATURE_KEYS.ERP_SIGNATORY_ENGINE`, `FEATURE_KEYS.PF_DASHBOARD`, `FEATURE_KEYS.PF_REPORTS`).
+* `defineModuleConfig(featureKey, overrides)`, `defineTabConfig(...)`, `defineReportConfig(...)`: Factories generating unified configurations with inherited feature metadata (re-exported from `@/core`).
+* `HRM_FEATURES` / `ERP_FEATURES`: Group definitions automatically tagging modules with `isHrm: true` or `isHrm: false`. `ERP_FEATURES` covers **100% of all 11 ERP domains**: Signatory (`erp-signatory-engine`, `erp-signatory-layers`), all 9 ERP Report Hubs & Analytics (`project-reports`, `project-financial-reports`, `requisition-reports`, `procurement-reports`, `sales-reports`, `production-reports`, `accounting-reports`, `inventory-reports`, `pf-reports`), Requisition Management, Vendor Management, Asset Management, Project Management, Inventory Management, Procurement Management, Sales Management, Production Management, Accounting (including `accounting-configuration`, `subledger_policy`, `subsidiary_entity`), and Planning & Forecasting (`planning-calendar`, `planning-portfolio`, `planning-program`, `planning-scope`, `planning-schedule`, `budget-planning`, `schedule-forecast`, `risk-management`, `stakeholder-management`, `quality-planning`, `pf-ai`, `pf-dashboard`, `pf-reports`, `resource-planning`, `resource-skill`, `construction-contract`, `construction-vo`, `construction-billing`, `construction-site`, `wip`).
 
 ### 3.2 Master Barrel Exports (`@/core`)
 All refactored code must import core elements exclusively from `@/core`:
 
 | Category | Primary Exports from `@/core` |
 |---|---|
-| **CRUD Engines** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudDetailModal`, `WorkflowActionModal`, `CrudModal`, `CrudForm`, `CrudFormModal`, `CrudFormCard`, `CrudRedirectOverlay`, `FormFieldRenderer`, `FormSection` |
-| **Report Hub Engine** | `ReportHubPage`, `ReportHub`, `ReportExplorerFrame`, `createReportApi`, `buildReportQuery`, `defineReportConfig` |
-| **Sub-Tables & Tabs** | `CrudSubTable`, `useSubTableState`, `CrudTabs`, `useTabNavigation`, `CrudTabTable`, `useCrudTab`, `defineTabConfig` |
+| **Arch A & B (CRUD Engines)** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudDetailModal`, `WorkflowActionModal`, `CrudModal`, `CrudForm`, `CrudFormModal`, `CrudFormCard`, `CrudRedirectOverlay`, `FormFieldRenderer`, `FormSection`, `ModuleGuard`, `ModuleActionModals` |
+| **Arch C (Report Hub)** | `ReportHubPage`, `ReportHub`, `ReportExplorerFrame`, `createReportApi`, `buildReportQuery`, `defineReportConfig` |
+| **Arch D (Documents)** | `RHFLineItemsGrid`, `CrudDocumentLinesSection`, `DocumentTotalsCard`, `AccountingTraceCard`, `GLPreviewPanel`, `DocumentAttachmentsSection`, `computeCommercialTotals`, `computeJournalTotals`, `normalizeDocumentAttachments`, `normalizeAccountingVouchers` |
+| **Arch E (Workspace Hubs)** | `CrudWorkspaceHub`, `WorkspaceContext`, `WorkspaceProvider`, `useWorkspaceScope`, `CrudTabs`, `useTabNavigation`, `CrudTabTable`, `useCrudTab`, `defineTabConfig`, `CrudSubTable`, `useSubTableState` |
+| **Arch F (Singleton Config)** | `CrudConfigPage`, `useCrudConfig`, `SENTINEL_UNCONFIGURED_ID`, `CONFIG_LOOKUP_BUILDERS`, `stripSentinelRecords`, `detectSentinelPlaceholder`, `unwrapConfigRecord`, `buildConfigLookupOptions` |
+| **Arch G (Tree & Grouped)** | `CrudTreeListPage`, `CrudTreeTable`, `CrudGroupedTable`, `useLazyTree`, `buildTreeFromFlat`, `flattenVisibleTree`, `groupRootsBy`, `groupRecordsBy`, `normalizeGroupedSections` |
+| **Arch H (Workbenches)** | `CrudWorkbenchPage`, `WorkbenchContext`, `WorkbenchProvider`, `useWorkbenchScope` |
 | **Bulk Operations** | `BulkUploadModal`, `BulkJobHistoryModal`, `BulkSubmitModal`, `BulkActionsDropdown`, `createBulkApi`, `BULK_FORMATS` |
 | **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFSearchableCheckboxList`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
-| **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter`, `useLastWorkingDay` |
-| **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `TableSearch`, `TableView`, `EmployeeCell`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `RecordHistoryModal`, `HistoryViewModal`, `RichActionDropdown`, `ModelHistoryButton`, `VoucherLink`, `VoucherStatusBadge`, `voucherHref`, `KpiStrip`, `AnalyticsDrawerStrip`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton`, `UniversalSearchableDropdown`, `guideAnchor` |
-| **Utilities & Toast** | `http`, `erpHttp`, `createHttpClient`, `createCrudApi`, `normalizeParams`, `normalizeCompanies`, `normalizePaginatedResponse`, `showToast`, `applyServerErrors`, `handleFormError`, `extractErrorMessage`, `readEventValue`, `erpMoney`, `addMoney`, `subMoney`, `mulMoney`, `divMoney`, `roundMoney`, `percentOf`, `sumMoney`, `computeLineTotal`, `computeDocumentTotals`, `isBalanced`, `todayDhaka`, `shiftDate`, `inclusiveDayCount`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay`, `resolvePropertyPath` |
-| **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS`, `FEATURE_KEYS`, `FEATURES`, `defineModuleConfig` |
+| **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter`, `useRowSelection`, `useLastWorkingDay` |
+| **UI Primitives** | `PageTitle`, `BackButton`, `CardTabs`, `StatusBadge`, `DateBadge`, `TableLink`, `TableSearch`, `TableView`, `EmployeeCell`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `RecordHistoryModal`, `HistoryViewModal`, `RichActionDropdown`, `ModelHistoryButton`, `VoucherLink`, `VoucherStatusBadge`, `voucherHref`, `KpiStrip`, `KpiTile`, `AnalyticsDrawerStrip`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton`, `UniversalDatePicker`, `UniversalSearchableDropdown`, `SmoothCollapse`, `AnalyticsButton`, `makeSelectionColumn`, `defineColumn` + column builders, `guideAnchor` |
+| **Utilities & Toast** | `http`, `erpHttp`, `createHttpClient`, `createCrudApi`, `normalizeParams`, `normalizeCompanies`, `normalizePaginatedResponse`, `showToast`, `applyServerErrors`, `handleFormError`, `extractErrorMessage`, `readEventValue`, `erpMoney`, `addMoney`, `subMoney`, `mulMoney`, `divMoney`, `roundMoney`, `percentOf`, `sumMoney`, `computeLineTotal`, `computeDocumentTotals`, `isBalanced`, `todayDhaka`, `shiftDate`, `inclusiveDayCount`, `formatDate`, `formatDateText`, `formatCurrency`, `formatMoney`, `formatAmount`, `formatNumber`, `formatTime`, `downloadBlob`, `openPdfPreview`, `zodResolver`, `zRequiredId`, `zOptionalId`, `zRequiredNumber`, `zOptionalNumber`, `zNonNegativeNumber`, `calculateLastWorkingDay`, `resolvePropertyPath` |
+| **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS`, `ACTIONS`, `FEATURE_KEYS`, `FEATURES`, `defineModuleConfig` |
 
 ### 3.3 Global Filter & Dropdown Registry (`src/core/config/dropdownRegistry.js`)
 Configures all standard filter controls (dropdowns and date pickers) across the ERP:
@@ -1248,6 +1265,31 @@ export default function LeaveReportsPage() {
 }
 ```
 
+### 8.8 Multi-Line Document Engine (Archetype D)
+Standardizes transactional line-item documents (`GRN`, `Material Issue`, `Vouchers`, `PO`, `Vendor Bills`, `Quotations`, `Sales Orders`, `Invoices`, `BOM`, `Production Orders`, `Construction IPC/RA/VO/Contracts`):
+* **Form Line Grid:** `RHFLineItemsGrid` binds `useFieldArray` columns (dropdowns, decimals, readonly calculated cells, add/remove rows) inside `CrudModal` with live `erpMoney` calculations (no floating-point drift).
+* **Detail Line Table & Totals:** `CrudDocumentLinesSection` + `DocumentTotalsCard` (supports commercial subtotal/discount/tax/grand total and balanced Dr/Cr journal totals).
+* **GL & Attachments:** `AccountingTraceCard` (clickable posted/reversed voucher trail), `GLPreviewPanel` (dry-run pre-posting GL impact preview), `DocumentAttachmentsSection` (standard upload/preview/delete attachments), and `WorkflowActionModal` (standardized reason/date modal for cancel/reverse/reject/void transitions).
+* **Timezone-Safe Dates:** Always initialize form dates with `todayDhaka()` from `@/core` — never `new Date().toISOString().slice(0, 10)`.
+
+### 8.9 Multi-Tab & Hierarchical Workspace Hub Engine (Archetype E)
+`CrudWorkspaceHub` + `useWorkspaceScope()` standardizes every multi-tab module and project workspace:
+* Runs a single combined `useBulkPagePermissions` check across parent + tab features.
+* Owns autonomous company scope (`companyScope={{ utilsApi, urlKey, autoSelectFirst, syncUrl }}`), optional `projectCode` / `record`, KPI `stats`, and 1-level (`?tab=`) or 2-level (`?tab=&sub_tab=`) URL routing with auto-fallback.
+* **Zero React Remount Guarantee:** Pass stable component references (`component: MyTab`) or `render: (ctx) => ...` — never inline `component: () => ...`.
+
+### 8.10 Company-Singleton Configuration Engine (Archetype F)
+`CrudConfigPage` + `useCrudConfig` handles per-company singleton configuration records (`Sales`, `Production`, `Procurement GL`, `Payroll GL`):
+* Automatically detects backend `-1` sentinel placeholder rows (`SENTINEL_UNCONFIGURED_ID`), displays an unconfigured prompt, hydrates company-scoped dropdown lookups, toggles read/edit mode, and supports embedded panel mode inside hubs.
+
+### 8.11 Hierarchical Tree & Grouped List Engine (Archetype G)
+`CrudTreeListPage`, `CrudTreeTable`, `CrudGroupedTable`, and `useLazyTree` replace legacy `TreeTableView` and `GroupedSmartTableSection`:
+* Supports lazy child branch expansion, flat-to-tree normalization (`buildTreeFromFlat`), search expansion, grouped section tables (`groupRootsBy` / `groupRecordsBy`), and unified `CrudListPage` `viewMode="tree" | "grouped"` rendering.
+
+### 8.12 Specialized Interactive Workbench Engine (Archetype H)
+`CrudWorkbenchPage` + `useWorkbenchScope()` provides the unified shell for domain-specialized canvases and workbenches (`Collections`, `Requisition Summarizer`, `Daily Site Requisitions`, `Portfolio Cockpit`, `AI Insights`):
+* Handles RBAC via `ModuleGuard`, optional autonomous `companyScope` via `useCompanySolver` (with ref-stabilized `utilsApi`), `KpiStrip`, `filterBar`, header actions, and URL sync while giving full canvas freedom to the workbench body.
+
 ---
 
 ## 9. Strict Safety & Contract Integrity Rules
@@ -1310,6 +1352,13 @@ describe('Salary Grade Module Contracts', () => {
 });
 ```
 
+### 10.1 Automated ERP Architecture Compliance Guard (`src/__tests__/erpArchitectureGuard.test.js`)
+Every ERP route module across all 11 ERP domains is permanently registered in `VERIFIED_MODULES` inside `src/__tests__/erpArchitectureGuard.test.js`. The guard programmatically enforces:
+* **100% ERP Domain Coverage:** Walks every route directory across all 11 ERP domains and fails CI if any new ERP module is added outside `VERIFIED_MODULES`.
+* **Architecture-Specific Contracts (A–H):** Verifies every locked module renders its declared `@/core` engine (`CrudListPage`, `ReportHubPage`, `RHFLineItemsGrid`/`CrudDocumentLinesSection`, `CrudWorkspaceHub`, `CrudConfigPage`, `CrudTreeListPage`/`useLazyTree`, `CrudWorkbenchPage`) and bans imperative shell leaks.
+* **Zero Legacy Regressions:** Blocks `@hookform/resolvers/zod`, `@/legacy/`, raw `fetch()`, HRM `http` in ERP files, raw `<Modal>`, `react-hot-toast`, `CompanyFilter`, `CompanySelector`, `PageAccessGuard`, `ModuleStateGuard`, `useTabState`, UTC `toISOString().slice(0, 10)`, and re-introduction of any permanently retired legacy file.
+* **Core Barrel Validation:** Verifies every named import from `@/core` across `src/app/(admin)` resolves to a real export.
+
 ---
 
 ## 11. Pre-Commit Sign-Off Checklist
@@ -1331,6 +1380,6 @@ Before considering any module refactor complete, verify every item in this check
 - [ ] **Backend Permission Flags:** Workflow actions strictly conditioned on backend flags (`can_edit`, `can_submit`, `can_cancel`).
 - [ ] **Dynamic Toasts:** Toasts display real backend error/success messages.
 - [ ] **Enterprise Bulk Upload Protocol:** If bulk upload is supported, use `HEADER_ACTIONS.BULK_UPLOAD`, `createBulkApi(basePath)`, and the global multi-format `BulkUploadModal` supporting Excel, CSV, and JSON (no raw string literals or ad-hoc file uploaders).
-- [ ] **Green Tests:** Vitest contract test suite in `__tests__/` passes completely.
+- [ ] **Green Tests & Architecture Guard:** Full Vitest suite (`npx vitest run`) including `src/__tests__/erpArchitectureGuard.test.js` passes with zero violations, and every new ERP module is registered in `VERIFIED_MODULES`.
 - [ ] **Global Setup Synchronization:** If any global file (`@/core`, `featuresRegistry`, `dropdownRegistry`, `httpClient`, etc.) was modified, **this guide has been updated in the same commit**.
 

@@ -4,16 +4,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Badge, Col, Row } from 'react-bootstrap'
 
-import PageTitle from '@/components/ui/PageTitle'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import { ModuleStateGuard } from '@/components/guards/ModuleStateGuard'
+import {
+  AppButton,
+  IconifyIcon,
+  ModelHistoryButton,
+  ModuleActionModals,
+  ModuleGuard,
+  PageTitle,
+  SmartTableSection,
+  showToast,
+  useRecordActions,
+} from '@/core'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
 
 import { directoryApi, userPermissionApi } from '../utils/permissionApi'
 import AccessStatTiles from '../components/AccessStatTiles'
@@ -23,6 +25,11 @@ import EmployeeAccessFilters from './components/EmployeeAccessFilters'
 import BulkAssignModal from './modals/BulkAssignModal'
 
 const FEATURE_NAME = 'employee-permissions'
+const MODULE_CONFIG = {
+  subName: 'Access Control',
+  title: 'Employee Permissions',
+  featureName: FEATURE_NAME,
+}
 const PAGE_SIZE = 25
 const NO_ROWS = []
 
@@ -53,7 +60,6 @@ const EmployeePermissionsPage = () => {
 
   const [directory, setDirectory] = useState(() => directoryApi.peekPermissionDirectory() ?? null)
   const [loading, setLoading] = useState(() => !directoryApi.peekPermissionDirectory())
-  const [apiError, setApiError] = useState(null)
   const [searchText, setSearchText] = useState('')
   const [filters, setFilters] = useState({ company: '', location: '', department: '' })
   const [page, setPage] = useState(1)
@@ -289,13 +295,7 @@ const EmployeePermissionsPage = () => {
   }
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading}
-        subName="Access Control"
-        title="Employee Permissions">
+    <ModuleGuard config={MODULE_CONFIG} can={can} loading={permissionsLoading}>
         <PageTitle
           title="Employee Permissions"
           subtitle="Who can do what: the roles each person holds, plus any access granted or denied to them directly."
@@ -437,8 +437,7 @@ const EmployeePermissionsPage = () => {
         />
 
         <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleGuard>
   )
 }
 
