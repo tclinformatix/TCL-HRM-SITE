@@ -21,6 +21,17 @@ At the start of every day, **first generate that day's dedicated plan file** (`d
 | **Stage 5 — CodeRabbit CLI Review** | Independent automated PR-grade audit | Run CodeRabbit CLI (`coderabbit review --agent --uncommitted`) after finishing the day's changes; triage `critical`/`major`/`minor` findings, fix actionable issues, and re-verify. Record results in `day-XX-*.md`. |
 | **Stage 6 — Playwright E2E Testing & Ship Gate** | Verify real browser + backend flow and ship | Run (or add) Playwright E2E specs (`npx playwright test tests/<spec>.spec.js`) against live local/staging servers, verify `npm run export:menu` if menu keys changed, update `day-XX-*.md` and the **Section 4 Tracker** below, and ship the menu! |
 
+### Mandatory Template for Every `day-XX-<slug>.md` File (Required Standard for Days 1–20)
+Every daily `.md` generated from this plan MUST include **all 4 mandatory sections** (see `day-01-platform-core.md` as the reference example):
+1. **Big Picture & System Relations:** What business problem the menu solves, how it fits into the overall ERP/HRM value chain, and clean **ASCII box-and-arrow diagrams** (NOT raw Mermaid, so every IDE Markdown preview renders them cleanly without extensions!) showing **Upstream Dependencies → Today's Module(s) → Downstream Consumers** (what breaks or updates in other modules when data changes here).
+2. **Part-by-Part Combined Backend + Frontend Deep Dive:** For *every* sub-menu / tab / component:
+   - What it does & who uses it
+   - Exact **Backend** Django models, views, serializers, endpoints, state machines & sync hooks (`TCL-HRM-API` / `TCL-NEXORA-ERP-API`)
+   - Exact **Frontend** `@/core` Architecture (A–H), configs, hooks, pages & `src/guidance/content/` guides (`TCL-HRM-SITE`)
+   - **ALL Business & Edge Cases Table** (happy paths, validation/400 boundaries, state transitions, RBAC roles, multi-company scoping, approval/maker-checker, downstream postings/GL/stock impact, and intentional backend quirks).
+3. **Developer Step-by-Step Hands-On Testing Playbook:** Numbered click-by-click test steps grouped by suite (**Action to Perform → Exact Expected UI, DevTools Network/Application/Console & Backend DB/GL/Stock Outcome**) plus copy-paste PowerShell commands for Vitest, `tsc`, ESLint, CodeRabbit, and Playwright E2E.
+4. **Audit, TDD Fixes, CodeRabbit & E2E Sign-Off Log:** Exact bugs found & fixed (Red → Green proof), CodeRabbit CLI results, Playwright E2E pass/fail report, and next-day handoff.
+
 ---
 
 ## 2. Full-Stack System Architecture Overview
@@ -36,20 +47,23 @@ Nexora replaces fragmented spreadsheets and disconnected HR/Finance/Site/Warehou
 
 ### 2.2 Three-Microservice Architecture & Data Sync
 
-```mermaid
-flowchart LR
-    FE["TCL-HRM-SITE (Next.js 14 :3000)\n8 @/core Architectures (A-H)\nTanStack Query + RHF/Zod + Guidance + AI Panel"]
-
-    HRM["TCL-HRM-API (Django :8000)\nIdentity Provider (JWT + HttpOnly hrm_refresh)\nRBAC (manage_permissions) · HR · Payroll · WS Notifications"]
-
-    ERP["TCL-NEXORA-ERP-API (Django :4000)\nHRMJWTAuthentication -> HRM validate-token\nAccounting · P2P · O2C · Inventory · Production · Projects · Planning/WIP · Assets"]
-
-    AI["Nexora AI (:8100)\nSSE-over-POST Chat · Shares HRM JWT"]
-
-    FE -->|"http / authenticatedFetch\n(HRM_FEATURES isHrm=true)"| HRM
-    FE -->|"erpHttp / authenticatedFetch\n(ERP_FEATURES isHrm=false)"| ERP
-    FE -->|"nexoraAiApi"| AI
-    HRM <-->|"HMAC Service Signing\nsync_provider <-> sync_consumer\nhrm_bridge · signatory_bridge"| ERP
+```text
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    TCL-HRM-SITE (Next.js 14 :3000)                      │
+│   8 @/core Architectures (A-H) · TanStack Query · RHF/Zod · Guidance    │
+└──────────────┬───────────────────────────┬──────────────────┬───────────┘
+               │ http (isHrm=true)         │ erpHttp          │ nexoraAiApi
+               ▼                           ▼                  ▼
+┌────────────────────────────┐  ┌─────────────────────────┐  ┌──────────────────┐
+│   TCL-HRM-API (:8000)      │  │ TCL-NEXORA-ERP (:4000)  │  │ Nexora AI (:8100)│
+│ • Identity Provider (JWT + │◄─┤ • Validates HRM JWT via │  │ • SSE Chat Panel │
+│   HttpOnly hrm_refresh)    │  │   HRMJWTAuthentication  │  │ • Shares HRM JWT │
+│ • RBAC (manage_permissions)│  │ • Accounting, P2P, O2C, │  └──────────────────┘
+│ • Employees, Attendance,   ├─►│   Inventory, Production,│
+│   Leave, Payroll, WS Bell  │  │   Projects, WIP, Assets │
+└────────────────────────────┘  └─────────────────────────┘
+      ▲        HMAC Service Signing + sync_provider <-> sync_consumer        ▲
+      └──────────────────── (Companies, Employees, Sessions, Payroll) ───────┘
 ```
 
 ### 2.3 The 8 Concrete Frontend `@/core` Architectures (A–H)
