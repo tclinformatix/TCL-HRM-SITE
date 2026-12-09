@@ -1,18 +1,36 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import FilterContainer from '@/components/ui/FilterContainer';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Row, Col } from 'react-bootstrap';
+import FilterContainer from '@/components/ui/FilterContainer';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import { GlobalDropdown } from '@/core';
+
+function renderWithQuery(node) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return renderToStaticMarkup(
+    <QueryClientProvider client={queryClient}>
+      {node}
+    </QueryClientProvider>
+  );
+}
 
 describe('FilterContainer Global Smart Suppression', () => {
   it('suppresses filter card shell when only 1 company is present and no other filters exist, but renders actions', () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithQuery(
       <FilterContainer>
         <Row>
           <Col>
-            <CompanyFilter options={[{ id: 1, name: 'Acme Corp' }]} value="1" />
+            <GlobalDropdown
+              type="company"
+              name="company"
+              required
+              options={[{ id: 1, name: 'Acme Corp' }]}
+              value="1"
+            />
           </Col>
         </Row>
         <FilterActionButtons>
@@ -29,11 +47,14 @@ describe('FilterContainer Global Smart Suppression', () => {
   });
 
   it('renders filter card shell when multiple companies exist', () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithQuery(
       <FilterContainer>
         <Row>
           <Col>
-            <CompanyFilter
+            <GlobalDropdown
+              type="company"
+              name="company"
+              required
               options={[
                 { id: 1, name: 'Acme Corp' },
                 { id: 2, name: 'Beta Ltd' },
@@ -54,11 +75,17 @@ describe('FilterContainer Global Smart Suppression', () => {
   });
 
   it('renders filter card shell when 1 company is present but additional filters exist', () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithQuery(
       <FilterContainer>
         <Row>
           <Col>
-            <CompanyFilter options={[{ id: 1, name: 'Acme Corp' }]} value="1" />
+            <GlobalDropdown
+              type="company"
+              name="company"
+              required
+              options={[{ id: 1, name: 'Acme Corp' }]}
+              value="1"
+            />
           </Col>
           <Col>
             <select data-testid="status-filter">
@@ -78,11 +105,17 @@ describe('FilterContainer Global Smart Suppression', () => {
   });
 
   it('respects forceRender={true} or autoHideEmptyFilters={false}', () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithQuery(
       <FilterContainer forceRender={true}>
         <Row>
           <Col>
-            <CompanyFilter options={[{ id: 1, name: 'Acme Corp' }]} value="1" />
+            <GlobalDropdown
+              type="company"
+              name="company"
+              required
+              options={[{ id: 1, name: 'Acme Corp' }]}
+              value="1"
+            />
           </Col>
         </Row>
         <FilterActionButtons>
@@ -96,11 +129,17 @@ describe('FilterContainer Global Smart Suppression', () => {
   });
 
   it('renders filter card shell when activeFilterCount > 0 even with single company', () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithQuery(
       <FilterContainer activeFilterCount={1}>
         <Row>
           <Col>
-            <CompanyFilter options={[{ id: 1, name: 'Acme Corp' }]} value="1" />
+            <GlobalDropdown
+              type="company"
+              name="company"
+              required
+              options={[{ id: 1, name: 'Acme Corp' }]}
+              value="1"
+            />
           </Col>
         </Row>
         <FilterActionButtons>
@@ -113,28 +152,29 @@ describe('FilterContainer Global Smart Suppression', () => {
   });
 });
 
-describe('CompanyFilter Global Auto-Hide Behavior', () => {
-  it('renders only a hidden input when only 1 company exists with autoHideIfSingle={true}', () => {
-    const html = renderToStaticMarkup(
-      <CompanyFilter options={[{ id: 1, name: 'Acme Corp' }]} value="1" />
+describe('GlobalDropdown Company Auto-Hide Behavior', () => {
+  it('renders only a hidden input when only 1 company exists with required={true}', () => {
+    const html = renderWithQuery(
+      <GlobalDropdown
+        type="company"
+        name="company"
+        required
+        options={[{ id: 1, name: 'Acme Corp' }]}
+        value="1"
+      />
     );
     expect(html).toContain('type="hidden"');
     expect(html).toContain('value="1"');
-    expect(html).not.toContain('UniversalSearchableDropdown');
-    expect(html).not.toContain('Select Company');
-  });
-
-  it('renders only a hidden input when 0 companies exist with autoHideIfSingle={true}', () => {
-    const html = renderToStaticMarkup(
-      <CompanyFilter options={[]} value="" />
-    );
-    expect(html).toContain('type="hidden"');
+    expect(html).toContain('data-company-hidden="true"');
     expect(html).not.toContain('Select Company');
   });
 
   it('renders dropdown when multiple companies exist', () => {
-    const html = renderToStaticMarkup(
-      <CompanyFilter
+    const html = renderWithQuery(
+      <GlobalDropdown
+        type="company"
+        name="company"
+        required
         options={[
           { id: 1, name: 'Acme Corp' },
           { id: 2, name: 'Beta Ltd' },
@@ -142,23 +182,31 @@ describe('CompanyFilter Global Auto-Hide Behavior', () => {
         value="1"
       />
     );
-    expect(html.length).toBeGreaterThan(0);
+    expect(html).toContain('global-dropdown-container');
+    expect(html).not.toContain('data-company-hidden="true"');
   });
 
-  it('renders disabled dropdown when autoHideIfSingle={false} with single company', () => {
-    const html = renderToStaticMarkup(
-      <CompanyFilter
+  it('renders dropdown when autoHideIfSingle={false} with single company', () => {
+    const html = renderWithQuery(
+      <GlobalDropdown
+        type="company"
+        name="company"
+        required
         autoHideIfSingle={false}
         options={[{ id: 1, name: 'Acme Corp' }]}
         value="1"
       />
     );
-    expect(html.length).toBeGreaterThan(0);
+    expect(html).toContain('global-dropdown-container');
+    expect(html).not.toContain('data-company-hidden="true"');
   });
 
   it('correctly handles valueKey passed as a string (e.g. valueKey="id")', () => {
-    const html = renderToStaticMarkup(
-      <CompanyFilter
+    const html = renderWithQuery(
+      <GlobalDropdown
+        type="company"
+        name="company"
+        required
         options={[{ id: 99, name: 'Acme Corp' }]}
         valueKey="id"
       />
@@ -168,8 +216,11 @@ describe('CompanyFilter Global Auto-Hide Behavior', () => {
   });
 
   it('correctly handles valueKey passed as a function', () => {
-    const html = renderToStaticMarkup(
-      <CompanyFilter
+    const html = renderWithQuery(
+      <GlobalDropdown
+        type="company"
+        name="company"
+        required
         options={[{ customId: 42, name: 'Acme Corp' }]}
         valueKey={(c) => c.customId}
       />

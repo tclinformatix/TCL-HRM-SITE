@@ -1704,5 +1704,155 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       }
       expect(violations).toEqual([]);
     });
+
+    it('permanently forbids src/legacy/ directory and all retired legacy shim/guard files', () => {
+      const retiredPaths = [
+        'src/legacy',
+        'src/components/ui/CompanyFilter.jsx',
+        'src/components/form/SearchableCheckboxList.jsx',
+        'src/components/form/TextFormInput.jsx',
+        'src/components/form/TextAreaFormInput.jsx',
+        'src/components/form/rhf/RHFCompanyFilter.jsx',
+        'src/hooks/useCompanyFilter.js',
+        'src/components/guards/PageAccessGuard.jsx',
+        'src/components/guards/ModuleStateGuard.jsx',
+      ];
+
+      const stillPresent = retiredPaths.filter((rel) =>
+        fs.existsSync(path.join(ROOT, rel))
+      );
+      expect(stillPresent).toEqual([]);
+      expect(coreExports.RHFCompanyFilter).toBeUndefined();
+    });
+
+    it('forbids all retired legacy symbols across the entire src/ codebase (app, components, core, hooks)', () => {
+      const stripComments = (code) =>
+        code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+
+      const scanRoots = [
+        path.join(ROOT, 'src', 'app'),
+        path.join(ROOT, 'src', 'components'),
+        path.join(ROOT, 'src', 'core'),
+        path.join(ROOT, 'src', 'hooks'),
+      ];
+
+      const retiredSymbols = [
+        { label: '@/legacy/', regex: /@\/legacy\// },
+        { label: 'CompanyFilter', regex: /\bCompanyFilter\b/ },
+        { label: 'SearchableCheckboxList', regex: /\bSearchableCheckboxList\b/ },
+        { label: 'TextFormInput', regex: /\bTextFormInput\b/ },
+        { label: 'TextAreaFormInput', regex: /\bTextAreaFormInput\b/ },
+        { label: 'RHFCompanyFilter', regex: /\bRHFCompanyFilter\b/ },
+        { label: 'useCompanyFilter', regex: /\buseCompanyFilter\b/ },
+        { label: 'PageAccessGuard', regex: /\bPageAccessGuard\b/ },
+        { label: 'ModuleStateGuard', regex: /\bModuleStateGuard\b/ },
+      ];
+
+      const violations = [];
+      for (const rootDir of scanRoots) {
+        const files = walkFiles(rootDir).filter(
+          (f) => /\.(js|jsx|ts|tsx)$/.test(f) && !/\.test\./.test(f)
+        );
+        for (const file of files) {
+          const rel = path.relative(ROOT, file);
+          const stripped = stripComments(fs.readFileSync(file, 'utf8'));
+          for (const { label, regex } of retiredSymbols) {
+            if (regex.test(stripped)) {
+              violations.push(`${rel}: references retired legacy symbol ${label}`);
+            }
+          }
+        }
+      }
+      expect(violations).toEqual([]);
+    });
+
+    it('restricts deprecated planning-forecasting hooks strictly to planning-forecasting/', () => {
+      const stripComments = (code) =>
+        code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+
+      const planningOnlyPatterns = [
+        { label: 'useFetchList', regex: /\buseFetchList\b/ },
+        { label: 'useDependencyDropdowns', regex: /\buseDependencyDropdowns\b/ },
+        { label: 'useModuleFilters', regex: /\buseModuleFilters\b/ },
+      ];
+
+      const adminFiles = walkFiles(ADMIN_DIR, { excludeDirs: ['planning-forecasting'] }).filter(
+        (f) => /\.(js|jsx|ts|tsx)$/.test(f) && !/\.test\./.test(f)
+      );
+
+      const violations = [];
+      for (const file of adminFiles) {
+        const rel = path.relative(ROOT, file);
+        const stripped = stripComments(fs.readFileSync(file, 'utf8'));
+        for (const { label, regex } of planningOnlyPatterns) {
+          if (regex.test(stripped)) {
+            violations.push(`${rel}: imports planning-forecasting-only hook ${label}`);
+          }
+        }
+      }
+      expect(violations).toEqual([]);
+    });
+
+    it('locks 100% of all 13 HRM domains against every forbidden legacy pattern', () => {
+      const hrmDomains = [
+        'attendance',
+        'business-company',
+        'core-hr',
+        'employees',
+        'erp-signatory',
+        'investment',
+        'leave-management',
+        'loan',
+        'mess-fooding',
+        'offboarding',
+        'payroll',
+        'salary',
+        'salary-appraisal',
+      ];
+
+      const forbiddenFullHrmPatterns = [
+        { label: 'PageAccessGuard', regex: /\bPageAccessGuard\b/ },
+        { label: 'ModuleStateGuard', regex: /\bModuleStateGuard\b/ },
+        { label: 'CompanyFilter', regex: /\bCompanyFilter\b/ },
+        { label: 'SearchableCheckboxList', regex: /\bSearchableCheckboxList\b/ },
+        { label: 'useFetchList', regex: /\buseFetchList\b/ },
+        { label: 'useCompanyFilter', regex: /\buseCompanyFilter\b/ },
+        { label: 'useDependencyDropdowns', regex: /\buseDependencyDropdowns\b/ },
+        { label: 'useModuleFilters', regex: /\buseModuleFilters\b/ },
+        { label: 'raw <Modal>', regex: /<Modal\b/ },
+        { label: 'raw <Form.Select>', regex: /<Form\.Select\b/ },
+        { label: 'raw fetch()', regex: /(?<![a-zA-Z0-9_$.])fetch\s*\(/ },
+        { label: 'react-hot-toast', regex: /\breact-hot-toast\b/ },
+        { label: '@/legacy/', regex: /@\/legacy\// },
+        { label: 'TextFormInput', regex: /\bTextFormInput\b/ },
+        { label: 'TextAreaFormInput', regex: /\bTextAreaFormInput\b/ },
+        { label: 'RHFCompanyFilter', regex: /\bRHFCompanyFilter\b/ },
+        { label: 'window.location.reload', regex: /window\.location\.reload/ },
+        {
+          label: 'UTC toISOString slice/split',
+          regex: /new\s+Date\s*\(\s*\)\s*\.toISOString\s*\(\s*\)\s*\.(?:slice|split)/,
+        },
+      ];
+
+      const violations = [];
+      for (const domain of hrmDomains) {
+        const domainDir = path.join(ADMIN_DIR, domain);
+        const domainFiles = walkFiles(domainDir).filter(
+          (f) => /\.(js|jsx|ts|tsx)$/.test(f) && !/\.test\./.test(f)
+        );
+        expect(domainFiles.length, `HRM domain ${domain} must contain source files`).toBeGreaterThan(0);
+
+        for (const file of domainFiles) {
+          const rel = path.relative(ROOT, file);
+          const src = fs.readFileSync(file, 'utf8');
+          for (const { label, regex } of forbiddenFullHrmPatterns) {
+            if (regex.test(src)) {
+              violations.push(`${rel}: contains forbidden legacy pattern ${label}`);
+            }
+          }
+        }
+      }
+      expect(violations).toEqual([]);
+    });
   });
 });

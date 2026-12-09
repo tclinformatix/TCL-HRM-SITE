@@ -6,8 +6,14 @@ import { Controller, useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import 'react-quill/dist/quill.snow.css';
-import { CrudModal, RHFCompanyField, RHFSwitch, RHFTextInput, zodResolver } from '@/core';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFSwitch,
+  RHFTextInput,
+  UniversalMultiSelectDropdown,
+  zodResolver,
+} from '@/core';
 import {
   fetchAllTermsSuppliers,
   termsAndConditionsApi,
@@ -85,26 +91,15 @@ export function CreateTermsAndConditionsModal({
     [suppliers]
   );
 
-  const toggleSupplier = useCallback(
-    (supplierId) => {
-      const sId = String(supplierId);
-      const next = selectedSupplierIds.includes(sId)
-        ? selectedSupplierIds.filter((id) => id !== sId)
-        : [...selectedSupplierIds, sId];
-      setValue('for_supplier', next, { shouldDirty: true, shouldValidate: true });
+  const handleSuppliersChange = useCallback(
+    (nextIds) => {
+      setValue(
+        'for_supplier',
+        (Array.isArray(nextIds) ? nextIds : []).map(String),
+        { shouldDirty: true, shouldValidate: true }
+      );
     },
-    [selectedSupplierIds, setValue]
-  );
-
-  const handleSelectAllSuppliers = useCallback(
-    (ids, select) => {
-      const strIds = ids.map(String);
-      const next = select
-        ? Array.from(new Set([...selectedSupplierIds, ...strIds]))
-        : selectedSupplierIds.filter((id) => !strIds.includes(id));
-      setValue('for_supplier', next, { shouldDirty: true, shouldValidate: true });
-    },
-    [selectedSupplierIds, setValue]
+    [setValue]
   );
 
   const handleFormSubmit = useCallback(
@@ -189,18 +184,16 @@ export function CreateTermsAndConditionsModal({
               <span className="text-muted fs-12">Loading suppliers...</span>
             </div>
           ) : (
-            <SearchableCheckboxList
+            <UniversalMultiSelectDropdown
               items={supplierItems}
               selectedIds={selectedSupplierIds}
-              onToggle={toggleSupplier}
-              onSelectAll={handleSelectAllSuppliers}
-              placeholder="Search suppliers by name or code..."
+              onChange={handleSuppliersChange}
+              placeholder="Select suppliers..."
+              searchPlaceholder="Search suppliers by name or code..."
               disabled={submitting}
               label={isEdit ? 'Assigned Suppliers' : 'Select Suppliers'}
               required={false}
               emptyText="No suppliers found for this company"
-              labelText={`Selected: ${selectedSupplierIds.length} supplier${selectedSupplierIds.length !== 1 ? 's' : ''}`}
-              showIdBadge={false}
             />
           )}
         </Col>

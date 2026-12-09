@@ -11,10 +11,10 @@ import {
   RHFDropdown,
   RHFTextInput,
   RHFTextarea,
+  UniversalMultiSelectDropdown,
   todayDhaka,
   zodResolver,
 } from '@/core';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { fetchAllRfqSuppliers, rfqApi } from '../utils/rfqApi';
 import {
   buildPlainSupplierItems,
@@ -85,32 +85,15 @@ export function EditRfqModal({
     return buildPlainSupplierItems(suppliers);
   }, [matchedSuppliers, suppliers]);
 
-  const toggleSupplier = useCallback(
-    (supplierId) => {
-      const sId = String(supplierId);
-      const next = selectedSupplierIds.includes(sId)
-        ? selectedSupplierIds.filter((id) => id !== sId)
-        : [...selectedSupplierIds, sId];
-      setValue('selected_supplier_ids', next, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
+  const handleSuppliersChange = useCallback(
+    (nextIds) => {
+      setValue(
+        'selected_supplier_ids',
+        (Array.isArray(nextIds) ? nextIds : []).map(String),
+        { shouldDirty: true, shouldValidate: true }
+      );
     },
-    [selectedSupplierIds, setValue]
-  );
-
-  const handleSelectAllSuppliers = useCallback(
-    (ids, select) => {
-      const strIds = ids.map(String);
-      const next = select
-        ? Array.from(new Set([...selectedSupplierIds, ...strIds]))
-        : selectedSupplierIds.filter((id) => !strIds.includes(id));
-      setValue('selected_supplier_ids', next, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    },
-    [selectedSupplierIds, setValue]
+    [setValue]
   );
 
   const handleFormSubmit = useCallback(
@@ -184,27 +167,18 @@ export function EditRfqModal({
         )}
 
         <Col md={12}>
-          <SearchableCheckboxList
+          <UniversalMultiSelectDropdown
             items={supplierItems}
             selectedIds={selectedSupplierIds}
-            onToggle={toggleSupplier}
-            onSelectAll={handleSelectAllSuppliers}
-            placeholder="Search suppliers by name, or by what they deliver…"
+            onChange={handleSuppliersChange}
+            placeholder="Select suppliers..."
+            searchPlaceholder="Search suppliers by name, or by what they deliver…"
             disabled={submitting}
             label="Selected Suppliers"
             required
             emptyText="No suppliers available"
-            labelText={`Selected: ${selectedSupplierIds.length} supplier${
-              selectedSupplierIds.length !== 1 ? 's' : ''
-            }`}
-            showIdBadge={false}
-            gridMinWidth={matchedSuppliers ? '340px' : '260px'}
+            error={errors?.selected_supplier_ids?.message || ''}
           />
-          {errors?.selected_supplier_ids && (
-            <div className="text-danger small mt-1">
-              {errors.selected_supplier_ids.message}
-            </div>
-          )}
         </Col>
 
         <Col md={12}>

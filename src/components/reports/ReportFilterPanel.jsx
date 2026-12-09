@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
+import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import DateInput from '@/components/ui/DateInput'
 
@@ -84,17 +84,6 @@ const ReportFilterPanel = ({
     changeValue(key, filter?.type === 'boolean' ? false : '')
   }
 
-  // A multiselect's value travels as a comma-separated id list, which is what
-  // `buildReportQuery` puts on the wire and what the backend splits on. Keeping it a
-  // string rather than an array means the URL, the chip and the query all agree.
-  const toggleMulti = (filter, id) => {
-    const picked = String(values[filter.key] || '').split(',').filter(Boolean)
-    const next = picked.includes(id)
-      ? picked.filter((entry) => entry !== id)
-      : [...picked, id]
-    changeValue(filter.key, next.join(','))
-  }
-
   const renderFilter = (filter) => {
     if (filter.type === 'multiselect') {
       const picked = String(values[filter.key] || '').split(',').filter(Boolean)
@@ -102,16 +91,14 @@ const ReportFilterPanel = ({
         id: option.value, name: option.label,
       }))
       return (
-        <SearchableCheckboxList
+        <UniversalMultiSelectDropdown
           items={items}
           selectedIds={picked}
-          onToggle={(id) => toggleMulti(filter, id)}
-          onSelectAll={(ids, select) =>
-            changeValue(filter.key, select ? ids.join(',') : '')}
+          onChange={(nextIds) => changeValue(filter.key, nextIds.join(','))}
           label={filter.label}
-          placeholder={filter.placeholder || 'Search…'}
+          placeholder={filter.placeholder || 'All'}
+          searchPlaceholder="Search…"
           emptyText="No options available"
-          showIdBadge={false}
           className="w-100"
         />
       )

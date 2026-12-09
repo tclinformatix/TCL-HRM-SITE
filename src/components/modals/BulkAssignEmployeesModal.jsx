@@ -2,11 +2,14 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import { subAnchor } from '@/guidance/anchor';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import {
+  AppModal,
+  GlobalDropdown,
+  UniversalMultiSelectDropdown,
+  UniversalSearchableDropdown,
+  readEventValue,
+  subAnchor,
+} from '@/core';
 
 const TARGET_MODE_CONFIG = {
   department: {
@@ -251,19 +254,8 @@ const BulkAssignEmployeesModal = ({
     });
   };
 
-  const handleToggleEmployee = (employeeId) => {
-    setSelectedEmployeeIds((prev) =>
-      prev.includes(employeeId) ? prev.filter((id) => id !== employeeId) : [...prev, employeeId]
-    );
-    clearEmployeeError();
-  };
-
-  const handleSelectAll = (ids, select) => {
-    if (select) {
-      setSelectedEmployeeIds((prev) => Array.from(new Set([...prev, ...ids])));
-    } else {
-      setSelectedEmployeeIds((prev) => prev.filter((id) => !ids.includes(id)));
-    }
+  const handleEmployeesChange = (nextIds) => {
+    setSelectedEmployeeIds((Array.isArray(nextIds) ? nextIds : []).map(String));
     clearEmployeeError();
   };
 
@@ -312,12 +304,15 @@ const BulkAssignEmployeesModal = ({
       <Row className="g-3">
           {/* Company */}
           <Col md={targetEntity ? 6 : 4}>
-            <CompanyFilter
+            <GlobalDropdown
+              type="company"
               options={companies}
               value={selectedCompany}
-              onChange={(e) => handleCompanyChange(e.target.value)}
+              onChange={(val) => handleCompanyChange(readEventValue(val))}
               label={mode.companyLabel}
+              placeholder="Select Company"
               required={true}
+              isClearable={false}
               disabled={submitting || Boolean(targetEntity?.company)}
             />
             {errors.company && <small className="text-danger d-block mt-1">{errors.company}</small>}
@@ -363,33 +358,29 @@ const BulkAssignEmployeesModal = ({
             />
           </Col>
 
-          {/* Searchable Checkbox List for Active Employees */}
+          {/* Multi-Select Dropdown for Active Employees */}
           <Col md={12} {...subAnchor(guideId, 'field.employees')}>
-            <SearchableCheckboxList
+            <UniversalMultiSelectDropdown
               label="Select Active Employees"
               items={employeeCheckboxItems}
               selectedIds={selectedEmployeeIds}
-              onToggle={handleToggleEmployee}
-              onSelectAll={handleSelectAll}
+              onChange={handleEmployeesChange}
               onSearchChange={handleSearchChange}
               hasMore={employeesHasMore}
               onLoadMore={handleLoadMore}
               loadMoreLoading={loadingMore}
               loading={loading}
-              placeholder="Search active employees by name, employee ID, current department, or designation..."
+              placeholder="Select active employees..."
+              searchPlaceholder="Search active employees by name, employee ID, current department, or designation..."
               emptyText={
                 !selectedCompany
                   ? 'Select a company first to load active employees.'
                   : 'No active employees found for the selected company.'
               }
               maxHeight="380px"
-              dropdown={false}
-              showIdBadge={true}
               disabled={submitting || !selectedCompany}
+              error={errors.employees || ''}
             />
-            {errors.employees && (
-              <small className="text-danger d-block mt-1">{errors.employees}</small>
-            )}
           </Col>
         </Row>
     </AppModal>

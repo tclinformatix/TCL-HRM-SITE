@@ -14,7 +14,6 @@ import {
   RHFSearchableDropdown,
   RHFMultiSelectDropdown,
   RHFTimePicker,
-  RHFCompanyFilter,
 } from '@/components/form/rhf';
 import GlobalDropdown from '@/components/form/GlobalDropdown';
 
@@ -145,38 +144,6 @@ describe('Global RHF Components Suite', () => {
 
     expect(html.includes('Tags')).toBe(true);
     expect(html.includes('rhf-multiselect-dropdown')).toBe(true);
-  });
-
-  it('RHFCompanyFilter: renders hidden input when only 1 company exists', () => {
-    const html = renderToStaticMarkup(
-      <FormWrapper defaultValues={{ company: '' }}>
-        <RHFCompanyFilter
-          options={[{ id: 1, name: 'Acme Corp' }]}
-          valueKey="id"
-        />
-      </FormWrapper>
-    );
-
-    expect(html.includes('type="hidden"')).toBe(true);
-    expect(html.includes('value="1"')).toBe(true);
-    expect(html.includes('rhf-company-filter')).toBe(false);
-  });
-
-  it('RHFCompanyFilter: renders full dropdown wrapper when multiple companies exist', () => {
-    const html = renderToStaticMarkup(
-      <FormWrapper defaultValues={{ company: '' }}>
-        <RHFCompanyFilter
-          options={[
-            { id: 1, name: 'Acme Corp' },
-            { id: 2, name: 'Beta Industries' },
-          ]}
-          valueKey="id"
-        />
-      </FormWrapper>
-    );
-
-    expect(html.includes('rhf-company-filter')).toBe(true);
-    expect(html.includes('Company')).toBe(true);
   });
 
   it('GlobalDropdown: renders hidden input and hides dropdown when required single company exists', () => {

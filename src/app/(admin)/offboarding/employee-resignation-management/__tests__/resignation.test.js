@@ -16,12 +16,6 @@ const mockRouter = { push: vi.fn(), replace: vi.fn(), back: vi.fn() };
 const mockParams = { id: '25' };
 const mockNavHistory = { getFallbackUrl: (url) => url || '/', goBack: vi.fn() };
 const mockLayoutContext = { theme: 'light' };
-let mockCompanyFilterState = {
-  companies: [{ id: 1, name: 'Test Company' }],
-  companyId: '1',
-  loading: false,
-  handleCompanyChange: vi.fn(),
-};
 
 vi.mock('next/navigation', () => ({
   useParams: () => mockParams,
@@ -43,10 +37,6 @@ vi.mock('@/context/NavigationHistoryContext', () => ({
 
 vi.mock('@/context/useLayoutContext', () => ({
   useLayoutContext: () => mockLayoutContext,
-}));
-
-vi.mock('@/hooks/useCompanyFilter', () => ({
-  default: vi.fn(() => mockCompanyFilterState),
 }));
 
 vi.mock('@/core/hooks/useRecordActions', async (importOriginal) => {
@@ -101,12 +91,6 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSearchParams = new URLSearchParams();
-    mockCompanyFilterState = {
-      companies: [{ id: 1, name: 'Test Company' }],
-      companyId: '1',
-      loading: false,
-      handleCompanyChange: vi.fn(),
-    };
   });
   // 1. Generalized Config Test
   testModuleConfig(RESIGNATION_CONFIG);
@@ -406,6 +390,9 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       const mockApi = {
         ...resignationApi,
         get: vi.fn().mockResolvedValueOnce(mockApiResponse),
+        getUtils: vi.fn().mockResolvedValue({
+          companies: [{ id: 1, name: 'Test Company' }],
+        }),
       };
 
       let captured = null;

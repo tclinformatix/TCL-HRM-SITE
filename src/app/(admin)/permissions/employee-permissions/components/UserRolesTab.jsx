@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, CardHeader, Spinner } from 'react-bootstrap'
 
-import AppButton from '@/components/ui/AppButton'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import {
+  ActionConfirmModal,
+  AppButton,
+  IconifyIcon,
+  UniversalMultiSelectDropdown,
+  showToast,
+} from '@/core'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
 
 import { roleApi, userRoleApi } from '../../utils/permissionApi'
 
@@ -146,27 +148,14 @@ const UserRolesTab = ({ userId, userName }) => {
             Roles are the normal way to grant access. Use Direct Overrides only for exceptions that
             do not fit any role.
           </p>
-          <SearchableCheckboxList
+          <UniversalMultiSelectDropdown
             items={items}
             selectedIds={selectedIds}
-            onToggle={(id) =>
-              setSelectedIds((prev) =>
-                prev.includes(String(id))
-                  ? prev.filter((x) => x !== String(id))
-                  : [...prev, String(id)],
-              )
-            }
-            onSelectAll={(ids, select) =>
-              setSelectedIds((prev) => {
-                const set = new Set(prev)
-                ids.forEach((id) => (select ? set.add(id) : set.delete(id)))
-                return Array.from(set)
-              })
-            }
-            placeholder="Search roles…"
+            onChange={(nextIds) => setSelectedIds((Array.isArray(nextIds) ? nextIds : []).map(String))}
+            placeholder="Select roles…"
+            searchPlaceholder="Search roles…"
             emptyText="No active roles available."
             disabled={!canAssign}
-            showIdBadge={false}
             maxHeight="380px"
           />
         </CardBody>

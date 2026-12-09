@@ -4,12 +4,12 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { Card, CardHeader, CardBody, Row, Col, Collapse, Modal } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppBadge from '@/components/ui/AppBadge';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import GlobalDropdown from '@/components/form/GlobalDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { getDropdownConfig, smartHumanizeLabel } from '@/config/dropdownRegistry';
 import { getFilterPlaceholder } from '@/utils/filter';
 import { guideAnchor, subAnchor } from '@/guidance/anchor';
+import { readEventValue } from '../../utils/handleFormError';
 
 /**
  * CrudFilterPanel
@@ -161,12 +161,16 @@ export default function CrudFilterPanel({
           md={isModal ? 12 : 6}
           {...companyGuideProps}
         >
-          <CompanyFilter
+          <GlobalDropdown
+            type="company"
             options={companyOptions}
             value={company}
-            onChange={(e) => onCompanyChange?.(e.target.value)}
+            onChange={(val) => onCompanyChange?.(readEventValue(val))}
             valueKey="id"
+            label="Company"
             placeholder="Select Company"
+            required
+            isClearable={false}
           />
         </Col>
         );

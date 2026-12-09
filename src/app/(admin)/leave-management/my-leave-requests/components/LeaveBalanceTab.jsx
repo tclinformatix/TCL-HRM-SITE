@@ -1,9 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { Row, Col, Card, CardBody, CardHeader, Badge, ProgressBar, Spinner, Form } from 'react-bootstrap';
+import { Row, Col, Card, CardBody, CardHeader, Badge, ProgressBar, Spinner } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { IconifyIcon, AppButton } from '@/core';
-import { todayDhaka } from '@/utils/dhakaDate';
-import { guideAnchor } from '@/guidance/anchor';
+import { IconifyIcon, AppButton, UniversalSearchableDropdown, todayDhaka, guideAnchor } from '@/core';
 import { MY_LEAVE_REQUESTS_CONFIG } from '../config/module.config';
 import { myLeaveRequestApi } from '../utils/myLeaveRequestApi';
 
@@ -227,19 +225,19 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                         </div>
 
                         <div className="d-flex align-items-center gap-2">
-                            <div {...guideAnchor('my-leave-requests.filters.year')}>
-                                <Form.Select
+                            <div {...guideAnchor('my-leave-requests.filters.year')} style={{ minWidth: '110px' }}>
+                                <UniversalSearchableDropdown
                                     size="sm"
-                                    value={selectedYear}
-                                    onChange={(e) => handleYearChange(e.target.value)}
+                                    options={yearOptions.map((yr) => ({ value: String(yr), label: String(yr) }))}
+                                    value={String(selectedYear)}
+                                    onValueChange={(val) => {
+                                        if (val) handleYearChange(val);
+                                    }}
                                     disabled={loading}
-                                    aria-label="Filter leave balance by year"
-                                    style={{ minWidth: '100px' }}
-                                >
-                                    {yearOptions.map((yr) => (
-                                        <option key={yr} value={yr}>{yr}</option>
-                                    ))}
-                                </Form.Select>
+                                    showIcon={false}
+                                    isClearable={false}
+                                    placeholder="Year"
+                                />
                             </div>
                             <AppButton
                                 variant="outline-primary"

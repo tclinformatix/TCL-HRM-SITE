@@ -3,8 +3,14 @@
 import React, { useEffect, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm, Controller } from 'react-hook-form';
-import { CrudModal, RHFDropdown, RHFNumberInput, zodResolver } from '@/core';
-import CompanyFilter from '@/components/ui/CompanyFilter';
+import {
+  CrudModal,
+  GlobalDropdown,
+  RHFDropdown,
+  RHFNumberInput,
+  readEventValue,
+  zodResolver,
+} from '@/core';
 import { manualTaxApi } from '../utils/manualTaxApi';
 import {
   manualTaxCreateSchema,
@@ -77,13 +83,18 @@ export default function ManualTaxFormModal({
               name="company"
               control={control}
               render={({ field }) => (
-                <CompanyFilter
+                <GlobalDropdown
+                  type="company"
                   options={companies}
                   value={field.value}
-                  onChange={(e) => {
-                    field.onChange(e.target.value);
+                  onChange={(val) => {
+                    field.onChange(readEventValue(val));
                     setValue('employee', '');
                   }}
+                  label="Company"
+                  placeholder="Select Company"
+                  required
+                  isClearable={false}
                   disabled={isEdit || Boolean(companyId)}
                   valueKey="id"
                   labelKey={(c) => c.name || c.company_name}

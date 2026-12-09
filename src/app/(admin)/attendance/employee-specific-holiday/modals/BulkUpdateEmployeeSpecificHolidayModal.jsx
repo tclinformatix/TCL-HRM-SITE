@@ -3,11 +3,11 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Alert, Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import {
   CrudModal,
   RHFCompanyField,
   RHFDropdown,
+  UniversalMultiSelectDropdown,
   IconifyIcon,
   zodResolver,
   subAnchor,
@@ -218,29 +218,13 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
     employeesPage,
   ]);
 
-  const handleEmployeeToggle = useCallback(
-    (employeeId) => {
-      const idStr = String(employeeId);
-      const next = selectedEmployees.includes(idStr)
-        ? selectedEmployees.filter((id) => id !== idStr)
-        : [...selectedEmployees, idStr];
-      setValue('employees', next, { shouldValidate: true });
+  const handleEmployeesChange = useCallback(
+    (nextIds) => {
+      setValue('employees', (Array.isArray(nextIds) ? nextIds : []).map(String), {
+        shouldValidate: true,
+      });
     },
-    [selectedEmployees, setValue]
-  );
-
-  const handleSelectAllEmployees = useCallback(
-    (ids, select) => {
-      const strIds = ids.map(String);
-      if (select) {
-        const next = Array.from(new Set([...selectedEmployees, ...strIds]));
-        setValue('employees', next, { shouldValidate: true });
-      } else {
-        const next = selectedEmployees.filter((id) => !strIds.includes(String(id)));
-        setValue('employees', next, { shouldValidate: true });
-      }
-    },
-    [selectedEmployees, setValue]
+    [setValue]
   );
 
   const handleBulkDayToggle = useCallback(
@@ -378,22 +362,20 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
             </Alert>
           )}
 
-          <SearchableCheckboxList
+          <UniversalMultiSelectDropdown
             items={checkboxListItems}
             selectedIds={selectedEmployees}
-            onToggle={handleEmployeeToggle}
-            onSelectAll={handleSelectAllEmployees}
+            onChange={handleEmployeesChange}
             onSearchChange={setEmployeeSearchTerm}
-            placeholder="Search employees in list..."
+            placeholder="Select employees..."
+            searchPlaceholder="Search employees in list..."
             maxHeight="250px"
+            loading={loadingEmployees}
             disabled={loadingEmployees}
-            showIdBadge={true}
             emptyText={loadingEmployees ? 'Loading employees...' : 'No matching employees'}
-            gridMinWidth="260px"
             hasMore={firstPageReady && hasMoreEmployees}
             onLoadMore={loadMoreEmployees}
             loadMoreLoading={loadingMoreEmployees}
-            dropdown={true}
           />
         </div>
 

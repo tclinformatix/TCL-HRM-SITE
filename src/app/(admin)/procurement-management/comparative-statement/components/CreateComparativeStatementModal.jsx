@@ -10,12 +10,12 @@ import {
   RHFCompanyField,
   RHFDropdown,
   RHFTextarea,
+  UniversalMultiSelectDropdown,
   handleFormError,
   showToast,
   useCompanySolver,
   zodResolver,
 } from '@/core';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import {
   comparativeStatementApi,
   fetchCsQuotationsForRfq,
@@ -104,32 +104,15 @@ export function CreateComparativeStatementModal({
     [supplierQuotations]
   );
 
-  const toggleQuotation = useCallback(
-    (quotationId) => {
-      const qId = String(quotationId);
-      const next = selectedQuotationIds.includes(qId)
-        ? selectedQuotationIds.filter((id) => id !== qId)
-        : [...selectedQuotationIds, qId];
-      setValue('compared_quotation_ids', next, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
+  const handleQuotationsChange = useCallback(
+    (nextIds) => {
+      setValue(
+        'compared_quotation_ids',
+        (Array.isArray(nextIds) ? nextIds : []).map(String),
+        { shouldDirty: true, shouldValidate: true }
+      );
     },
-    [selectedQuotationIds, setValue]
-  );
-
-  const handleSelectAllQuotations = useCallback(
-    (ids, select) => {
-      const strIds = ids.map(String);
-      const next = select
-        ? Array.from(new Set([...selectedQuotationIds, ...strIds]))
-        : selectedQuotationIds.filter((id) => !strIds.includes(id));
-      setValue('compared_quotation_ids', next, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    },
-    [selectedQuotationIds, setValue]
+    [setValue]
   );
 
   const handleFormSubmit = useCallback(
@@ -223,26 +206,18 @@ export function CreateComparativeStatementModal({
                 <div className="text-muted fs-12">Loading quotations...</div>
               </div>
             ) : (
-              <SearchableCheckboxList
+              <UniversalMultiSelectDropdown
                 items={quotationItems}
                 selectedIds={selectedQuotationIds}
-                onToggle={toggleQuotation}
-                onSelectAll={handleSelectAllQuotations}
-                placeholder="Search quotations..."
+                onChange={handleQuotationsChange}
+                placeholder="Select quotations to compare..."
+                searchPlaceholder="Search quotations..."
                 disabled={submitting}
                 label="Supplier Quotations to Compare"
                 required
                 emptyText="No quotations found for the selected RFQ"
-                labelText={`Selected: ${selectedQuotationIds.length} quotation${
-                  selectedQuotationIds.length !== 1 ? 's' : ''
-                }`}
-                showIdBadge={false}
+                error={errors?.compared_quotation_ids?.message || ''}
               />
-            )}
-            {errors?.compared_quotation_ids && (
-              <div className="text-danger small mt-1">
-                {errors.compared_quotation_ids.message}
-              </div>
             )}
           </Col>
         )}

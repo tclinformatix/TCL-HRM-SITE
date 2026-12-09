@@ -13,4 +13,3 @@ export { default as RHFRadioGroup } from './RHFRadioGroup';
 export { default as RHFFileInput } from './RHFFileInput';
 export { default as RHFMultiSelectDropdown } from './RHFMultiSelectDropdown';
 export { default as RHFTimePicker } from './RHFTimePicker';
-export { default as RHFCompanyFilter } from './RHFCompanyFilter';

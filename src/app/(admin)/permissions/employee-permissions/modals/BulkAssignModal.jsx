@@ -1,12 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Form, Nav } from 'react-bootstrap'
+import { Badge, Nav } from 'react-bootstrap'
 
-import AppModal from '@/components/ui/AppModal'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
+import { AppModal, IconifyIcon, UniversalMultiSelectDropdown, showToast } from '@/core'
 
 import { roleApi, userRoleApi } from '../../utils/permissionApi'
 
@@ -137,28 +134,15 @@ const BulkAssignModal = ({ show, onHide, userIds = [], employeeNames = [], onDon
         </div>
       </div>
 
-      <SearchableCheckboxList
+      <UniversalMultiSelectDropdown
         label={mode === 'add' ? 'Roles to assign' : 'Roles to remove'}
         required
         items={items}
         selectedIds={selectedRoleIds}
-        onToggle={(id) =>
-          setSelectedRoleIds((prev) =>
-            prev.includes(String(id))
-              ? prev.filter((x) => x !== String(id))
-              : [...prev, String(id)],
-          )
-        }
-        onSelectAll={(ids, select) =>
-          setSelectedRoleIds((prev) => {
-            const set = new Set(prev)
-            ids.forEach((id) => (select ? set.add(id) : set.delete(id)))
-            return Array.from(set)
-          })
-        }
-        placeholder="Search roles…"
+        onChange={(nextIds) => setSelectedRoleIds((Array.isArray(nextIds) ? nextIds : []).map(String))}
+        placeholder="Select roles…"
+        searchPlaceholder="Search roles…"
         emptyText="No active roles available."
-        showIdBadge={false}
         maxHeight="260px"
       />
 
