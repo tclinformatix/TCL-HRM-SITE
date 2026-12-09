@@ -1,9 +1,12 @@
 // hooks/useProfileDetails.js
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import profileAPI from '@/utils/profileApi';
 import { showToast } from '@/utils/toast';
 
+let activeDispatchSource = null;
+
 export const useProfileDetails = () => {
+    const instanceIdRef = useRef(Symbol('useProfileDetails'));
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -14,8 +17,10 @@ export const useProfileDetails = () => {
         try {
             const data = await profileAPI.getMyProfile();
             setProfile(data);
+            return true;
         } catch (err) {
             setError(err.message || 'Failed to load profile details');
+            return false;
         } finally {
             setLoading(false);
         }
@@ -27,6 +32,7 @@ export const useProfileDetails = () => {
 
     useEffect(() => {
         const handleProfileUpdated = () => {
+            if (activeDispatchSource === instanceIdRef.current) return;
             fetchProfile();
         };
         if (typeof window !== 'undefined') {
@@ -36,6 +42,16 @@ export const useProfileDetails = () => {
             };
         }
     }, [fetchProfile]);
+
+    const broadcastProfileUpdated = useCallback((updatedData, { skipSelf = true } = {}) => {
+        if (typeof window === 'undefined') return;
+        activeDispatchSource = skipSelf ? instanceIdRef.current : null;
+        try {
+            window.dispatchEvent(new CustomEvent('profile-updated', { detail: updatedData }));
+        } finally {
+            activeDispatchSource = null;
+        }
+    }, []);
 
     const updateProfilePicture = useCallback(async (file) => {
         try {
@@ -52,28 +68,24 @@ export const useProfileDetails = () => {
                     };
                 });
             }
-            await fetchProfile();
-            if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('profile-updated', { detail: updatedData }));
-            }
+            const refreshed = await fetchProfile();
+            broadcastProfileUpdated(updatedData, { skipSelf: refreshed });
             return updatedData;
         } catch (err) {
             throw err;
         }
-    }, [fetchProfile]);
+    }, [fetchProfile, broadcastProfileUpdated]);
 
     const updateProfile = useCallback(async (profileData) => {
         try {
             const updatedData = await profileAPI.updateProfile(profileData);
-            await fetchProfile();
-            if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('profile-updated', { detail: updatedData }));
-            }
+            const refreshed = await fetchProfile();
+            broadcastProfileUpdated(updatedData, { skipSelf: refreshed });
             return updatedData;
         } catch (err) {
             throw err;
         }
-    }, [fetchProfile]);
+    }, [fetchProfile, broadcastProfileUpdated]);
 
     const changePassword = useCallback(async (currentPassword, newPassword, confirmPassword) => {
         try {

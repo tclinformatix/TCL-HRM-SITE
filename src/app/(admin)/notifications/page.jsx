@@ -10,7 +10,7 @@ import {
     showToast,
 } from '@/core';
 import BaseURL from '@/components/utils/BaseURL';
-import { authenticatedFetch } from '@/utils/secureTokenManager';
+import { authenticatedFetch, isTrustedApiUrl } from '@/utils/secureTokenManager';
 import { useAppNotifications } from '@/context/AppNotificationContext';
 import { getAbsoluteUrl } from '@/utils/url';
 import { openExternal } from '@/utils/safeNavigation';
@@ -110,6 +110,9 @@ const AllNotificationsPage = () => {
     const handleDownloadLink = useCallback(async (url) => {
         try {
             const fullUrl = url.startsWith('http') ? url : `${BaseURL}${url.startsWith('/') ? '' : '/'}${url}`;
+            if (!isTrustedApiUrl(fullUrl)) {
+                throw new Error('Untrusted download URL');
+            }
             const response = await authenticatedFetch(fullUrl);
 
             if (!response.ok) {
@@ -177,7 +180,7 @@ const AllNotificationsPage = () => {
         onRowActionClick: handleRowActionClick,
     });
 
-    const hasUnread = notifications.some((n) => !n.read);
+    const hasUnread = totalUnreadCount > 0 || notifications.some((n) => !n.read);
 
     return (
         <>

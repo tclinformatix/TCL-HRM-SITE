@@ -1,12 +1,12 @@
 'use client';
 
-import { IconifyIcon, RHFTextInput, showToast, zodResolver } from '@/core';
+import { ActionConfirmModal, IconifyIcon, RHFTextInput, zodResolver } from '@/core';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { authManager, revokeServerSession, secureTokenManager } from '@/utils/secureTokenManager';
 import { safeRedirectPath } from '@/utils/safeNavigation';
 import { authApi } from '../../_shared/authApi';
 
@@ -34,9 +34,19 @@ const ChangePassword = () => {
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [showForgotConfirm, setShowForgotConfirm] = useState(false);
+    const [signingOutForReset, setSigningOutForReset] = useState(false);
+    const [isForcedChange, setIsForcedChange] = useState(false);
 
     useEffect(() => {
         document.body.classList.add('authentication-bg');
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const forced =
+                params.get('required') === '1' ||
+                Boolean(sessionStorage.getItem('post_password_change_redirect'));
+            setIsForcedChange(forced);
+        }
         return () => {
             document.body.classList.remove('authentication-bg');
         };
@@ -162,10 +172,20 @@ const ChangePassword = () => {
 
     const handleForgotPassword = (e) => {
         if (e) e.preventDefault();
-        showToast(
-            'Password reset instructions have been sent to your registered email address. Please check your inbox.',
-            'info'
-        );
+        setShowForgotConfirm(true);
+    };
+
+    const handleConfirmForgotPassword = async () => {
+        setSigningOutForReset(true);
+        try {
+            await revokeServerSession();
+            secureTokenManager.clearAll();
+            if (typeof window !== 'undefined') {
+                window.location.href = '/auth/reset-password';
+            }
+        } finally {
+            setSigningOutForReset(false);
+        }
     };
 
     const handleFormReset = () => {
@@ -217,9 +237,13 @@ const ChangePassword = () => {
                         errors: result
                     });
 
+                    const fieldAliases = {
+                        confirm_new_password: 'new_password_confirm',
+                    };
                     Object.keys(result).forEach(field => {
-                        if (field in data) {
-                            setError(field, {
+                        const targetField = fieldAliases[field] || field;
+                        if (targetField in data) {
+                            setError(targetField, {
                                 type: 'server',
                                 message: Array.isArray(result[field]) ? result[field][0] : result[field]
                             });
@@ -251,10 +275,21 @@ const ChangePassword = () => {
                     <Col xl={10} lg={11} md={12}>
                         {/* Top Bar Navigation & Brand */}
                         <div className="auth-top-nav">
-                            <Link href="/dashboards/analytics" className="auth-nav-pill">
-                                <IconifyIcon icon="solar:arrow-left-linear" className="fs-16" />
-                                <span>Back to Dashboard</span>
-                            </Link>
+                            {isForcedChange ? (
+                                <button
+                                    type="button"
+                                    onClick={() => authManager.logout()}
+                                    className="auth-nav-pill border-0"
+                                >
+                                    <IconifyIcon icon="solar:logout-2-linear" className="fs-16" />
+                                    <span>Sign Out</span>
+                                </button>
+                            ) : (
+                                <Link href="/dashboards/analytics" className="auth-nav-pill">
+                                    <IconifyIcon icon="solar:arrow-left-linear" className="fs-16" />
+                                    <span>Back to Dashboard</span>
+                                </Link>
+                            )}
 
                             <div className="auth-badge-pill">
                                 <IconifyIcon icon="solar:shield-check-bold" className="fs-14" />
@@ -591,15 +626,31 @@ const ChangePassword = () => {
                         </Card>
 
                         {/* Page Footer Note */}
-                        <div className="text-center mt-3 text-muted fs-13">
-                            <span>Need help or experiencing security issues? </span>
-                            <Link href="/dashboards/analytics" className="auth-link text-decoration-none ms-1">
-                                Contact IT Support
-                            </Link>
-                        </div>
+                        {!isForcedChange && (
+                            <div className="text-center mt-3 text-muted fs-13">
+                                <span>Need help or experiencing security issues? </span>
+                                <Link href="/dashboards/analytics" className="auth-link text-decoration-none ms-1">
+                                    Return to Dashboard
+                                </Link>
+                            </div>
+                        )}
                     </Col>
                 </Row>
             </Container>
+
+            <ActionConfirmModal
+                show={showForgotConfirm}
+                onHide={() => setShowForgotConfirm(false)}
+                onConfirm={handleConfirmForgotPassword}
+                title="Reset Forgotten Password"
+                actionName="Sign Out & Reset Password"
+                actionTimeName="Redirecting..."
+                variant="warning"
+                icon="solar:lock-password-unlocked-bold-duotone"
+                submitting={signingOutForReset}
+                irreversible={false}
+                message="To reset a forgotten password, you will be signed out of this session and redirected to the Password Reset page."
+            />
         </div>
     );
 };
