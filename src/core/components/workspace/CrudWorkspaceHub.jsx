@@ -752,7 +752,14 @@ export default function CrudWorkspaceHub({
         >
           <Row className="g-2 align-items-end">
             {companyCfg && showCompanySelector && (
-              <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+              <Col
+                xs={12}
+                sm={6}
+                md={4}
+                lg={3}
+                className="d-flex"
+                {...(resolvedGuideId ? guideAnchor(`${resolvedGuideId}.company`) : {})}
+              >
                 <GlobalDropdown
                   type="company"
                   label={companyCfg.label || 'Company'}

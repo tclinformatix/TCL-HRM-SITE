@@ -13,6 +13,7 @@ import {
   ATTENDANCE_PAY_RULES_CONFIG,
   PAYROLL_SETTINGS_CONFIG,
 } from '../config/module.config';
+import { buildPayrollSettingsFormConfig } from '../config/form.config';
 import { payrollSettingsApi } from '../utils/payrollSettingsApi';
 import { attendancePayRuleApi } from '../utils/attendancePayRuleApi';
 import { payrollDisbursementSettingsApi } from '@/utils/payrollDisbursementSettingsApi';
@@ -190,6 +191,38 @@ describe('Payroll Settings & Attendance Pay Rules (Refactored Core Architecture)
         '/api/service_payroll/payroll/disbursement-settings/5/update/',
         { company: '1' }
       );
+    });
+
+    it('builds declarative Arch F formConfig and exposes getConfig/getLookups for CrudConfigPage', async () => {
+      const cfg = buildPayrollSettingsFormConfig({
+        companyId: '7',
+        lookups: {
+          frequency_choices: { MONTHLY: 'Monthly' },
+          currency_choices: { BDT: 'BDT' },
+          exemption_choices: { FIXED: 'Fixed' },
+        },
+      });
+      expect(cfg.sections.map((s) => s.key)).toEqual(['general', 'overtime', 'tax', 'penalty']);
+      expect(cfg.defaultValues.company).toBe('7');
+      expect(cfg.initialValues(null).company).toBe('7');
+      expect(cfg.initialValues({ company: 9, payroll_frequency: 'MONTHLY' }).company).toBe('9');
+
+      const submitted = cfg.transformSubmit({
+        ...PAYROLL_SETTINGS_DEFAULT_VALUES,
+        company: '',
+        tax_calculation_enabled: false,
+      });
+      expect(submitted.company).toBe(7);
+      expect(submitted).not.toHaveProperty('fiscal_start');
+
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValueOnce({ frequency_choices: {} });
+      await payrollSettingsApi.getLookups();
+      expect(getSpy).toHaveBeenCalledWith('/api/service_payroll/payroll-settings/utils/', {
+        params: { static: 'true' },
+      });
+
+      authenticatedFetch.mockResolvedValueOnce(new Response('Not found', { status: 404 }));
+      expect(await payrollSettingsApi.getConfig('7')).toBeNull();
     });
   });
 });

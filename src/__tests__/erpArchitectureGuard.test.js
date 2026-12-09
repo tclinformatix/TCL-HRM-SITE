@@ -1453,5 +1453,88 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       }
       expect(violations).toEqual([]);
     });
+
+    it('locks HRM Phase 3 modules (attendance-settings, payroll-settings, loan-calculator) onto @/core Arch F / Arch E', () => {
+      const payrollSettingsPageSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/payroll/payroll-settings/page.jsx'),
+        'utf8'
+      );
+      expect(payrollSettingsPageSrc).toMatch(/\bCrudConfigPage\b/);
+
+      const retiredPayrollSettingsFiles = [
+        'src/app/(admin)/payroll/payroll-settings/GeneralPayrollSettingsTab.jsx',
+        'src/app/(admin)/payroll/payroll-settings/components/SettingsCard.jsx',
+        'src/app/(admin)/payroll/payroll-settings/modals/CreatePayrollSettingsModal.jsx',
+        'src/app/(admin)/payroll/payroll-settings/modals/EditPayrollSettingsModal.jsx',
+        'src/app/(admin)/payroll/payroll-settings/modals/PayrollSettingsFormModal.jsx',
+      ];
+      for (const rel of retiredPayrollSettingsFiles) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Superseded ${rel} must stay retired`).toBe(
+          false
+        );
+      }
+
+      const loanCalculatorPageSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/loan/loan-calculator/page.jsx'),
+        'utf8'
+      );
+      expect(loanCalculatorPageSrc).toMatch(/\bCrudWorkspaceHub\b/);
+
+      const attendanceToolbarSrc = fs.readFileSync(
+        path.join(
+          ROOT,
+          'src/app/(admin)/attendance/attendance-settings/components/AttendanceSettingsToolbar.jsx'
+        ),
+        'utf8'
+      );
+      expect(attendanceToolbarSrc).toMatch(/\bGlobalDropdown\b/);
+
+      const hrmPhase3Modules = [
+        'src/app/(admin)/attendance/attendance-settings',
+        'src/app/(admin)/payroll/payroll-settings',
+        'src/app/(admin)/loan/loan-calculator',
+      ];
+
+      const forbiddenPhase3Patterns = [
+        { label: 'PageAccessGuard', regex: /\bPageAccessGuard\b/ },
+        { label: 'ModuleStateGuard', regex: /\bModuleStateGuard\b/ },
+        { label: 'CompanyFilter', regex: /\bCompanyFilter\b/ },
+        { label: 'SearchableCheckboxList', regex: /\bSearchableCheckboxList\b/ },
+        { label: 'useFetchList', regex: /\buseFetchList\b/ },
+        { label: 'useCompanyFilter', regex: /\buseCompanyFilter\b/ },
+        { label: 'useDependencyDropdowns', regex: /\buseDependencyDropdowns\b/ },
+        { label: 'useTabState', regex: /\buseTabState\b/ },
+        { label: 'raw <Modal>', regex: /<Modal\b/ },
+        { label: 'raw <Form.Select>', regex: /<Form\.Select\b/ },
+        { label: 'raw fetch()', regex: /\bfetch\s*\(/ },
+        { label: 'react-hot-toast', regex: /\breact-hot-toast\b/ },
+        { label: '@/legacy/', regex: /@\/legacy\// },
+        { label: 'TextFormInput', regex: /\bTextFormInput\b/ },
+        { label: 'TextAreaFormInput', regex: /\bTextAreaFormInput\b/ },
+        {
+          label: 'UTC toISOString slice/split',
+          regex: /new\s+Date\s*\(\s*\)\s*\.toISOString\s*\(\s*\)\s*\.(?:slice|split)/,
+        },
+      ];
+
+      const violations = [];
+      for (const modRel of hrmPhase3Modules) {
+        const modFiles = walkFiles(path.join(ROOT, modRel)).filter((f) =>
+          /\.(js|jsx|ts|tsx)$/.test(f)
+        );
+        expect(modFiles.length, `${modRel} must contain source files`).toBeGreaterThan(0);
+
+        for (const file of modFiles) {
+          const rel = path.relative(ROOT, file);
+          const src = fs.readFileSync(file, 'utf8');
+          for (const { label, regex } of forbiddenPhase3Patterns) {
+            if (regex.test(src)) {
+              violations.push(`${rel}: contains forbidden legacy pattern ${label}`);
+            }
+          }
+        }
+      }
+      expect(violations).toEqual([]);
+    });
   });
 });

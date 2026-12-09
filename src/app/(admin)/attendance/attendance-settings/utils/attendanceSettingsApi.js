@@ -1,4 +1,4 @@
-import { http } from '@/utils/httpClient';
+import { http } from '@/core';
 import { ATTENDANCE_SETTINGS_CONFIG } from '../config/module.config';
 
 const BASE = ATTENDANCE_SETTINGS_CONFIG.apiBasePath;

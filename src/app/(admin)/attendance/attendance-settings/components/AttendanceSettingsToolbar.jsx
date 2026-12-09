@@ -2,9 +2,8 @@
 
 import React from 'react';
 import { Row, Col } from 'react-bootstrap';
-import { AppButton, AppBadge, guideAnchor } from '@/core';
+import { AppButton, AppBadge, GlobalDropdown, guideAnchor, readEventValue } from '@/core';
 import FilterContainer from '@/components/ui/FilterContainer';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import HistoryButton from '@/components/ui/HistoryButton';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
@@ -27,12 +26,13 @@ export default function AttendanceSettingsToolbar({
     <FilterContainer>
       <Row className="align-items-end g-2">
         <Col xs={12} md={4} lg={3} {...guideAnchor('attendance-settings.filter.company')}>
-          <CompanyFilter
+          <GlobalDropdown
+            type="company"
+            label="Company"
             options={companies}
             value={companyId}
-            onChange={(e) => onCompanyChange(e?.target?.value ?? e)}
-            valueKey="id"
-            labelKey={(c) => c.name || c.company_name}
+            onChange={(e) => onCompanyChange(readEventValue(e))}
+            isClearable={false}
           />
         </Col>
       </Row>

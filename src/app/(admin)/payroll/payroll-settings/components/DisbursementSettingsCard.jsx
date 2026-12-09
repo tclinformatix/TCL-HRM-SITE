@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Card, CardBody, Col, Form, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
+import {
+  AppButton,
+  IconifyIcon,
+  UniversalSearchableDropdown,
+  showToast,
+} from '@/core'
 import { payrollPaymentSources, PAYMENT_METHODS } from '@/utils/paymentSourceApi'
 import payrollDisbursementSettingsApi from '@/utils/payrollDisbursementSettingsApi'
 import { bankAdviceTemplateApi } from '@/utils/bankAdviceApi'
