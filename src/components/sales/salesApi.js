@@ -1,5 +1,5 @@
-import { erpDelete, erpGet, erpPage, erpPost, erpPut, erpUrl } from '@/utils/erpHttp'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { erpDelete, erpGet, erpPage, erpPost, erpPut } from '@/utils/erpHttp'
+import { erpHttp, downloadBlob } from '@/core'
 
 /** One client per sales document viewset; the routes match each viewset's docstring in the ERP. */
 export const documentApi = (base) => ({
@@ -33,27 +33,16 @@ export const deliveryApi = {
   ...documentApi('sales/deliveries'),
   orderLines: (salesOrder) => erpGet('sales/deliveries/order-lines/', { sales_order: salesOrder }),
   fromOrder: (data) => erpPost('sales/deliveries/from-order/', data),
-  /** Proof-of-delivery upload (multipart, so not through erpPost). */
+  /** Proof-of-delivery upload (multipart via @/core erpHttp). */
   upload: async (id, files, description = '') => {
     const body = new FormData()
     files.forEach((f) => body.append('files', f))
     if (description) body.append('description', description)
-    const response = await fetch(erpUrl(`sales/deliveries/${id}/attachments/`), {
-      method: 'POST', body, headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
-    })
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(data.error || 'Upload failed')
-    return data
+    return erpHttp.post(`/api/sales/deliveries/${id}/attachments/`, body)
   },
   download: async (id, attachment, name) => {
-    const response = await fetch(erpUrl(`sales/deliveries/${id}/attachments/${attachment}/download/`), {
-      headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
-    })
-    if (!response.ok) throw new Error('Download failed')
-    const url = URL.createObjectURL(await response.blob())
-    const link = Object.assign(document.createElement('a'), { href: url, download: name })
-    link.click()
-    URL.revokeObjectURL(url)
+    const blob = await erpHttp.blob(`/api/sales/deliveries/${id}/attachments/${attachment}/download/`)
+    downloadBlob(blob, name)
   },
 }
 

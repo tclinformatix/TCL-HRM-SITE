@@ -8,7 +8,7 @@ import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import { DetailsCard, DetailsField } from '@/core';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { useFeaturePermissions, todayDhaka } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';

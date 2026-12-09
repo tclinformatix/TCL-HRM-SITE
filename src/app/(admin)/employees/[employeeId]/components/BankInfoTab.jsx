@@ -7,7 +7,7 @@ import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { DetailsField } from '@/components/details/DetailsCard';
+import { DetailsField } from '@/core';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
@@ -346,7 +346,11 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:card-broken" className="fs-17 text-secondary" />
@@ -402,7 +406,9 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                                     {f.label}
                                 </div>
                                 <div style={{
-                                    fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b',
+                                    fontSize: '0.85rem',
+fontWeight: 700,
+color: isDark ? '#f8fafc' : '#1e293b',
                                     fontFamily: f.mono ? 'monospace' : 'inherit'
                                 }}>
                                     {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}

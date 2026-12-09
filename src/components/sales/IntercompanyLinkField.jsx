@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { DetailsField } from '@/components/details/DetailsCard'
+import { DetailsField } from '@/core'
 import StatusBadge from '@/components/ui/StatusBadge'
 import { otherSide } from './intercompanyHelpers'
 

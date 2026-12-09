@@ -14,8 +14,8 @@ import {
   RHFSearchableDropdown,
   RHFMultiSelectDropdown,
   RHFTimePicker,
-} from '@/components/form/rhf';
-import GlobalDropdown from '@/components/form/GlobalDropdown';
+  GlobalDropdown,
+} from '@/core';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 

@@ -112,6 +112,27 @@ export const getMenuItemFromURL = (items, url) => {
   return allMatches[0].item;
 };
 
+/**
+ * Exact-pathname lookup (ignoring trailing slashes, no prefix matching).
+ * Used by DynamicTitleLoader and GuidanceContext so detail routes do not
+ * inherit their parent list page's title or guide automatically.
+ */
+export const findMenuItemByExactURL = (items, pathname) => {
+  if (!items || !pathname) return null;
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+
+  for (const item of items) {
+    if (item.url && (item.url.replace(/\/+$/, '') || '/') === cleanPath) {
+      return item;
+    }
+    if (item.children) {
+      const found = findMenuItemByExactURL(item.children, cleanPath);
+      if (found) return found;
+    }
+  }
+  return null;
+};
+
 export const findMenuItem = (menuItems, menuItemKey) => {
   if (menuItems && menuItemKey) {
     for (const item of menuItems) {

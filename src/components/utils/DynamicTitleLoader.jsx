@@ -3,20 +3,7 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
-
-const findMenuItemByUrl = (items, pathname) => {
-  if (!items) return null;
-  for (const item of items) {
-    if (item.url === pathname) {
-      return item;
-    }
-    if (item.children) {
-      const found = findMenuItemByUrl(item.children, pathname);
-      if (found) return found;
-    }
-  }
-  return null;
-};
+import { findMenuItemByExactURL } from '@/helpers/Menu';
 
 const getTitleFromPathname = (pathname) => {
   if (!pathname || pathname === '/') return '';
@@ -52,7 +39,7 @@ const DynamicTitleLoader = () => {
       if (window.__customTitle) {
         expected = window.__customTitle;
       } else if (pathname) {
-        const matchedItem = findMenuItemByUrl(MENU_ITEMS, pathname);
+        const matchedItem = findMenuItemByExactURL(MENU_ITEMS, pathname);
         let titleStr = '';
         if (matchedItem) {
           titleStr = matchedItem.label;

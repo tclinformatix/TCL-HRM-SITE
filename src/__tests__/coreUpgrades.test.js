@@ -21,8 +21,6 @@ import CoreApplyErrors from '@/core/utils/applyServerErrors';
 import ShimApplyErrors from '@/utils/applyServerErrors';
 import CoreZodResolver from '@/core/utils/zodResolver';
 import ShimZodResolver from '@/utils/zodResolver';
-import CoreDetailsActions from '@/core/components/details/DetailsActionsRenderer';
-import ShimDetailsActions from '@/components/details/DetailsActionsRenderer';
 
 describe('Core Architecture Upgrades', () => {
   beforeEach(() => {
@@ -166,7 +164,6 @@ describe('Core Architecture Upgrades', () => {
       expect(ShimModalViewMod.useModal).toBe(CoreModalViewMod.useModal);
       expect(ShimApplyErrors).toBe(CoreApplyErrors);
       expect(ShimZodResolver).toBe(CoreZodResolver);
-      expect(ShimDetailsActions).toBe(CoreDetailsActions);
     });
   });
 });

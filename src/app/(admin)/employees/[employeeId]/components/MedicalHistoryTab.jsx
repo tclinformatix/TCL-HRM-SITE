@@ -7,7 +7,7 @@ import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { DetailsField } from '@/components/details/DetailsCard';
+import { DetailsField } from '@/core';
 import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
@@ -344,7 +344,11 @@ const MedicalHistoryTab = ({ employee, onRefresh }) => {
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:heart-pulse-broken" className="fs-17 text-secondary" />
@@ -394,9 +398,13 @@ const MedicalHistoryTab = ({ employee, onRefresh }) => {
                                         <div
                                             key={condition.key}
                                             style={{
-                                                display: 'inline-flex', alignItems: 'center', gap: 6,
-                                                padding: '4px 10px', borderRadius: '8px',
-                                                fontSize: '0.75rem', fontWeight: 700,
+                                                display: 'inline-flex',
+alignItems: 'center',
+gap: 6,
+                                                padding: '4px 10px',
+borderRadius: '8px',
+                                                fontSize: '0.75rem',
+fontWeight: 700,
                                                 background: hasCondition
                                                     ? (isDark ? 'rgba(239,68,68,0.15)' : '#fee2e2')
                                                     : (isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5'),

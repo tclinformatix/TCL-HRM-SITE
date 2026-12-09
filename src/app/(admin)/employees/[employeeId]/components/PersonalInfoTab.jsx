@@ -9,7 +9,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { DetailsField } from '@/components/details/DetailsCard';
+import { DetailsField } from '@/core';
 
 const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const [isEditingPersonal, setIsEditingPersonal] = useState(false);

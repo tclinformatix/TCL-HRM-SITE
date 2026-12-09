@@ -257,7 +257,7 @@ describe('Resignation Policy Module (Refactored)', () => {
   // 5. Canonical Actions Confirmation Modal Contract Test
   describe('Canonical Actions Confirmation Modal Contract', () => {
     it('ensures delete action requires confirmation modal', async () => {
-      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+      const { CANONICAL_ACTIONS } = await import('@/core/components/details/canonicalActions');
 
       const deleteAction = CANONICAL_ACTIONS.delete;
       expect(deleteAction).toBeDefined();
@@ -268,14 +268,14 @@ describe('Resignation Policy Module (Refactored)', () => {
     });
 
     it('ensures non-mutating actions (edit, history) do not have confirmation modals', async () => {
-      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+      const { CANONICAL_ACTIONS } = await import('@/core/components/details/canonicalActions');
 
       expect(CANONICAL_ACTIONS.edit.confirm).toBeUndefined();
       expect(CANONICAL_ACTIONS.history.confirm).toBeUndefined();
     });
 
     it('resolves policy actions correctly via partitionActions', async () => {
-      const { partitionActions } = await import('@/components/details/resolveAction');
+      const { partitionActions } = await import('@/core/components/details/resolveAction');
 
       const mockRecord = { id: 10, notice_period_name: 'Test Policy', can_delete: true, can_edit: true };
       const handlers = {

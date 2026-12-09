@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/utils/secureTokenManager', () => ({ secureTokenManager: { getToken: () => 'tok' } }))
+vi.mock('@/utils/secureTokenManager', () => ({
+  secureTokenManager: { getToken: () => 'tok' },
+  authenticatedFetch: (url, opts = {}) =>
+    fetch(url, {
+      ...opts,
+      headers: { Authorization: 'Bearer tok', ...(opts.headers || {}) },
+    }),
+}))
 
 const { buildQuery, erpGet, erpPage, erpPost, erpUrl, fetchCompanies } = await import('@/utils/erpHttp')
 const { balanceText, describeTerm, typeLabel } = await import('@/app/(admin)/sales-management/customers/utils/helper')

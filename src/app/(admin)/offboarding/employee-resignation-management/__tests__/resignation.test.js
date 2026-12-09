@@ -426,7 +426,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
   // 6. Canonical Actions Confirmation Modal Contract Test
   describe('Canonical Actions Confirmation Modal Contract', () => {
     it('ensures all mutating actions (submit, approve, reject, cancel, reverse, delete) require confirmation modal', async () => {
-      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+      const { CANONICAL_ACTIONS } = await import('@/core/components/details/canonicalActions');
 
       const mutatingActions = ['submit', 'approve', 'reject', 'cancel', 'reverse', 'delete'];
 
@@ -441,10 +441,10 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       });
     });
 
-    it('ensures non-mutating actions (edit, history, exportPdf) do not have confirmation modals', async () => {
-      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+    it('ensures non-mutating actions (edit, history, export) do not have confirmation modals', async () => {
+      const { CANONICAL_ACTIONS } = await import('@/core/components/details/canonicalActions');
 
-      const nonMutatingActions = ['edit', 'history', 'exportPdf'];
+      const nonMutatingActions = ['edit', 'history', 'export'];
 
       nonMutatingActions.forEach((actionKey) => {
         const action = CANONICAL_ACTIONS[actionKey];
@@ -454,7 +454,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
     });
 
     it('preserves confirm configuration when actions are resolved and partitioned', async () => {
-      const { partitionActions } = await import('@/components/details/resolveAction');
+      const { partitionActions } = await import('@/core/components/details/resolveAction');
 
       const mockRecord = { status: 'DRAFT', can_submit: true, can_cancel: true, can_edit: true };
       const handlers = {
@@ -676,7 +676,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
     });
 
     it('strictly respects explicit can_edit, can_cancel, can_submit flags from backend', async () => {
-      const { resolveAction } = await import('@/components/details/resolveAction');
+      const { resolveAction } = await import('@/core/components/details/resolveAction');
 
       const handlers = {
         edit: () => {},

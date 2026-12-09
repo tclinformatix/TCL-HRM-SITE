@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Col, Row, Spinner } from 'react-bootstrap';
 import { AppModal, showToast } from '@/core';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import { DetailsCard, DetailsField } from '@/core';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDate from '@/utils/formatDate';
 import { formatMoney } from '@/utils/numberFormatter';

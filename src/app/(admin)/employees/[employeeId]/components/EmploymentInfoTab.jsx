@@ -10,7 +10,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
 import { updateEmployee } from '@/helpers/employeeData';
 import StatusBadge from '@/components/ui/StatusBadge';
-import { DetailsField } from '@/components/details/DetailsCard';
+import { DetailsField } from '@/core';
 
 const EmploymentInfoTab = ({
     employee,

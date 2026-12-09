@@ -119,3 +119,38 @@ export const buildMenuTree = (rawNodes) => {
 
   return normalize(rawNodes, null);
 };
+
+/**
+ * Flatten `MENU_ITEMS` into the hierarchical JSON shape consumed by HRM's
+ * `manage.py sync_menu_features` and returned by `GET /api/menu-initialize`.
+ * Shared between `scripts/export-menu-features.mjs` and `/api/menu-initialize`.
+ */
+export const extractMenuTree = (menuItems, isPublicFn = () => false) => {
+  const toNode = (item) => {
+    const children = (item.children ?? [])
+      .filter((child) => !child.isTitle && !isPublicFn(child.key))
+      .map(toNode);
+
+    return {
+      key: item.key,
+      label: item.label,
+      ...(children.length ? { children } : {}),
+    };
+  };
+
+  const result = {};
+  (menuItems || []).forEach((item) => {
+    if (item.isTitle || isPublicFn(item.key)) return;
+
+    const children = (item.children ?? [])
+      .filter((child) => !child.isTitle && !isPublicFn(child.key))
+      .map(toNode);
+
+    result[item.key] = {
+      label: item.label,
+      ...(children.length ? { children } : {}),
+    };
+  });
+
+  return result;
+};

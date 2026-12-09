@@ -1,5 +1,6 @@
 // app/api/menu-initialize/route.js
 import { MENU_ITEMS } from '@/assets/data/menu-items'
+import { extractMenuTree } from '@/assets/data/menuBuilder'
 import { PUBLIC_FEATURES, isPublicFeature } from '@/assets/data/publicFeatures'
 import { NextResponse } from 'next/server'
 
@@ -24,37 +25,8 @@ import { NextResponse } from 'next/server'
  * HRM_SITE_URL) to diff what the frontend believes against what HRM has.
  */
 
-const toNode = (item) => {
-  const children = (item.children ?? [])
-    .filter((child) => !child.isTitle && !isPublicFeature(child.key))
-    .map(toNode)
-
-  return {
-    key: item.key,
-    label: item.label,
-    ...(children.length ? { children } : {}),
-  }
-}
-
-const extractMenuTree = (menuItems) => {
-  const result = {}
-  menuItems.forEach((item) => {
-    if (item.isTitle || isPublicFeature(item.key)) return
-
-    const children = (item.children ?? [])
-      .filter((child) => !child.isTitle && !isPublicFeature(child.key))
-      .map(toNode)
-
-    result[item.key] = {
-      label: item.label,
-      ...(children.length ? { children } : {}),
-    }
-  })
-  return result
-}
-
 export async function GET() {
-  const tree = extractMenuTree(MENU_ITEMS)
+  const tree = extractMenuTree(MENU_ITEMS, isPublicFeature)
   return NextResponse.json({
     success: true,
     publicItems: PUBLIC_FEATURES,

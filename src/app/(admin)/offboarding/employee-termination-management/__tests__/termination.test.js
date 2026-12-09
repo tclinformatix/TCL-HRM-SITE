@@ -391,7 +391,7 @@ describe('Employee Termination Management Module (Refactored)', () => {
   // 5. Canonical Actions Confirmation Modal Contract Test
   describe('Canonical Actions Confirmation Modal Contract', () => {
     it('ensures workflow destructive/state-changing actions (cancel, submit) require confirmation modals', async () => {
-      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+      const { CANONICAL_ACTIONS } = await import('@/core/components/details/canonicalActions');
 
       const cancelAction = CANONICAL_ACTIONS.cancel;
       expect(cancelAction).toBeDefined();
@@ -408,14 +408,14 @@ describe('Employee Termination Management Module (Refactored)', () => {
     });
 
     it('ensures non-mutating actions (edit, history) do not have confirmation modals', async () => {
-      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+      const { CANONICAL_ACTIONS } = await import('@/core/components/details/canonicalActions');
 
       expect(CANONICAL_ACTIONS.edit.confirm).toBeUndefined();
       expect(CANONICAL_ACTIONS.history.confirm).toBeUndefined();
     });
 
     it('resolves draft record actions correctly via partitionActions', async () => {
-      const { partitionActions } = await import('@/components/details/resolveAction');
+      const { partitionActions } = await import('@/core/components/details/resolveAction');
 
       const mockRecord = { id: 10, status: 'draft', can_submit: true, can_cancel: true, can_edit: true };
       const handlers = {
