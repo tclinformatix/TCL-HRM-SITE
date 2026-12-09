@@ -1727,7 +1727,12 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         'src/hooks/useDependencyDropdowns.js',
         'src/hooks/useModuleFilters.js',
         'src/hooks/useUrlParamSync.js',
+        'src/hooks/useDetailsWorkflow.js',
+        'src/hooks/useUnifiedUserSimple.js',
         'src/utils/dropdownConfigs.js',
+        'src/utils/erpHttp.js',
+        'src/utils/unifiedUserApi.js',
+        'src/components/sales/salesApi.js',
       ];
 
       const stillPresent = retiredPaths.filter((rel) =>
@@ -1771,7 +1776,11 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         { label: 'useDependencyDropdowns', regex: /\buseDependencyDropdowns\b/ },
         { label: 'useModuleFilters', regex: /\buseModuleFilters\b/ },
         { label: 'useUrlParamSync', regex: /\buseUrlParamSync\b/ },
+        { label: 'useDetailsWorkflow', regex: /\buseDetailsWorkflow\b/ },
+        { label: 'useUnifiedUserSimple', regex: /\buseUnifiedUserSimple\b/ },
         { label: 'dropdownConfigs', regex: /\bdropdownConfigs\b/ },
+        { label: '@/utils/erpHttp', regex: /@\/utils\/erpHttp\b/ },
+        { label: '@/components/sales/salesApi', regex: /@\/components\/sales\/salesApi\b/ },
       ];
 
       const violations = [];

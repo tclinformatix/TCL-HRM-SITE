@@ -429,18 +429,20 @@ describe('My Resignation Requests Module (Refactored)', () => {
   // 7. Production Details Workflow & Dynamic Backend Toast Test
   describe('Generalized TanStack Details Workflow Contract', () => {
     it('invokes the production submit workflow handler and emits the backend response message via showToast', async () => {
-      const { useDetailsWorkflow } = await import('@/hooks/useDetailsWorkflow');
+      const { useCrudDetails } = await import('@/core');
       const mockApi = {
+        getById: vi.fn().mockResolvedValue({ id: 25 }),
         submit: vi.fn().mockResolvedValueOnce({ detail: 'Resignation request submitted for approval.' }),
         cancel: vi.fn().mockResolvedValueOnce({ message: 'Resignation cancelled successfully.' }),
       };
 
       let captured = null;
       function Harness() {
-        captured = useDetailsWorkflow({
+        captured = useCrudDetails({
           config: MY_RESIGNATION_CONFIG,
           api: mockApi,
           recordId: '25',
+          queryOptions: { enabled: false },
         });
         return null;
       }

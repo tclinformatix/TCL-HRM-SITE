@@ -18,7 +18,7 @@ vi.mock('@/utils/httpClient', async (importOriginal) => {
 
 import { erpHttp } from '@/utils/httpClient'
 import { projectsApi, PLANNING_PROJECTS_BASE_PATH } from '../utils/projectsApi'
-import { planningProfileApi } from '../utils/planningProfileApi'
+import { planningProfileApi } from '../[code]/_features/overview/utils/planningProfileApi'
 import { PLANNING_PROJECTS_CONFIG } from '../config/module.config'
 
 describe('Phase 2.7 — Planning Projects Explorer (Arch A)', () => {

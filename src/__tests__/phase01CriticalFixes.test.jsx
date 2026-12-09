@@ -161,22 +161,13 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
       const invFormConfigs = [
         'src/app/(admin)/inventory-management/item-sub-category/config/form.config.js',
         'src/app/(admin)/inventory-management/warehouse-management/config/form.config.js',
+        'src/app/(admin)/inventory-management/batch/config/form.config.js',
+        'src/app/(admin)/inventory-management/serial/config/form.config.js',
       ];
       for (const rel of invFormConfigs) {
         const src = readSrc(rel);
         expect(src, `${rel} must declare type: 'company' for CrudFormModal autonomous resolution`).toMatch(
           /name:\s*['"]company['"][\s\S]*?type:\s*['"]company['"]/
-        );
-      }
-
-      const invModals = [
-        'src/app/(admin)/inventory-management/batch/modals/CreateBatchModal.jsx',
-        'src/app/(admin)/inventory-management/serial/modals/CreateSerialModal.jsx',
-      ];
-      for (const rel of invModals) {
-        const src = readSrc(rel);
-        expect(src, `${rel} must use RHFCompanyField for autonomous company resolution`).toMatch(
-          /<RHFCompanyField\b/
         );
       }
     });

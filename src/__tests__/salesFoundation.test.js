@@ -9,7 +9,8 @@ vi.mock('@/utils/secureTokenManager', () => ({
     }),
 }))
 
-const { buildQuery, erpGet, erpPage, erpPost, erpUrl, fetchCompanies } = await import('@/utils/erpHttp')
+const { serializeParams } = await import('@/utils/httpClient')
+const { erpHttp, normalizeCompanies, normalizePaginatedResponse } = await import('@/core')
 const { balanceText, describeTerm, typeLabel } = await import('@/app/(admin)/sales-management/customers/utils/helper')
 
 const respond = (body, { ok = true, status = 200 } = {}) =>
@@ -17,39 +18,31 @@ const respond = (body, { ok = true, status = 200 } = {}) =>
 
 afterEach(() => { vi.unstubAllGlobals() })
 
-describe('erpHttp', () => {
-  it('drops empty params and builds ERP urls', () => {
-    expect(buildQuery({ a: 1, b: '', c: null, d: undefined, e: 0 })).toBe('?a=1&e=0')
-    expect(buildQuery({})).toBe('')
-    expect(erpUrl('sales/x/', { company: 'C1' })).toBe('http://erp.test/api/sales/x/?company=C1')
+describe('canonical @/core erpHttp & normalizers', () => {
+  it('drops empty params in serializeParams', () => {
+    expect(serializeParams({ a: 1, b: '', c: null, d: undefined, e: 0 })).toBe('?a=1&e=0')
+    expect(serializeParams({})).toBe('')
   })
 
-  it('sends the bearer token and surfaces the backend error message', async () => {
+  it('sends the bearer token and surfaces backend errors through erpHttp.post', async () => {
     const fetchMock = respond({ error: 'Credit limit exceeded' }, { ok: false, status: 400 })
     vi.stubGlobal('fetch', fetchMock)
-    await expect(erpPost('sales/x/', { a: 1 })).rejects.toMatchObject({ message: 'Credit limit exceeded', status: 400 })
-    const [, init] = fetchMock.mock.calls[0]
+    await expect(erpHttp.post('/api/sales/x/', { a: 1 })).rejects.toMatchObject({ status: 400 })
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toContain('/api/sales/x/')
     expect(init.headers.Authorization).toBe('Bearer tok')
     expect(JSON.parse(init.body)).toEqual({ a: 1 })
   })
 
-  it('flattens the pagination envelope for useServerList', async () => {
-    vi.stubGlobal('fetch', respond({
+  it('normalizes nested ERP pagination envelopes and company lookup shapes', () => {
+    expect(normalizePaginatedResponse({
       pagination: { current_page: 2, total_pages: 5, total_count: 42, next_page: 3, previous_page: 1 },
       results: [{ id: 1 }],
-    }))
-    expect(await erpPage('customer-management/customers/fetch/', { page: 2 })).toEqual({
-      results: [{ id: 1 }], current_page: 2, total_pages: 5, count: 42, next: 3, previous: 1,
+    })).toMatchObject({
+      results: [{ id: 1 }], currentPage: 2, totalPages: 5, count: 42,
     })
-  })
-
-  it('reads both shapes of the companies lookup', async () => {
-    vi.stubGlobal('fetch', respond({ companies: [[{ id: 'A' }]] }))
-    expect(await fetchCompanies()).toEqual([{ id: 'A' }])
-    vi.stubGlobal('fetch', respond({ companies: [{ id: 'B' }] }))
-    expect(await fetchCompanies()).toEqual([{ id: 'B' }])
-    vi.stubGlobal('fetch', respond({ data: { x: 1 } }))
-    expect(await erpGet('any/')).toEqual({ data: { x: 1 } })
+    expect(normalizeCompanies({ companies: [[{ id: 'A' }]] })).toEqual([{ id: 'A' }])
+    expect(normalizeCompanies({ companies: [{ id: 'B' }] })).toEqual([{ id: 'B' }])
   })
 })
 

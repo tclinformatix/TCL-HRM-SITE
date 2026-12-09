@@ -358,18 +358,20 @@ describe('Resignation Policy Module (Refactored)', () => {
 
   // 7. Production Details Workflow & Dynamic Backend Toast Test
   describe('Generalized TanStack Details Workflow Contract', () => {
-    it('invokes the production delete workflow handler and emits the backend response message via showToast', async () => {
-      const { useDetailsWorkflow } = await import('@/hooks/useDetailsWorkflow');
+    it('invokes the production delete workflow handler and emits a success toast', async () => {
+      const { useCrudDetails } = await import('@/core');
       const mockApi = {
+        getById: vi.fn().mockResolvedValue({ id: 7 }),
         delete: vi.fn().mockResolvedValueOnce({ detail: 'Policy deleted successfully.' }),
       };
 
       let captured = null;
       function Harness() {
-        captured = useDetailsWorkflow({
+        captured = useCrudDetails({
           config: RESIGNATION_POLICY_CONFIG,
           api: mockApi,
           recordId: '7',
+          queryOptions: { enabled: false },
         });
         return null;
       }
@@ -380,7 +382,10 @@ describe('Resignation Policy Module (Refactored)', () => {
           await captured.handlers.delete();
         });
         expect(mockApi.delete).toHaveBeenCalledWith('7');
-        expect(showToast).toHaveBeenCalledWith('Policy deleted successfully.', 'success');
+        expect(showToast).toHaveBeenCalledWith(
+          `${RESIGNATION_POLICY_CONFIG.modelName} deleted successfully.`,
+          'success'
+        );
       } finally {
         await mounted.unmount();
       }

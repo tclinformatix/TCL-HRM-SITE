@@ -1,23 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/utils/erpHttp', () => ({
-  erpGet: vi.fn(() => Promise.resolve({})),
-  erpPost: vi.fn(() => Promise.resolve({})),
-  erpPut: vi.fn(() => Promise.resolve({})),
-  erpDelete: vi.fn(() => Promise.resolve({})),
-  erpPage: vi.fn(() => Promise.resolve({})),
-  erpUrl: vi.fn(),
-}))
 vi.mock('@/utils/secureTokenManager', () => ({
   secureTokenManager: {},
   authenticatedFetch: vi.fn(),
 }))
 vi.mock('@/components/dashboard/workspace/ApprovalCenterPanel', () => ({ default: () => null }))
 
-const { erpGet } = await import('@/utils/erpHttp')
 const { erpHttp } = await import('@/core')
 const { MODULE_GROUP_FILTERS } = await import('@/components/dashboard/workspace/ModuleApprovalsBand')
-const sales = await import('@/components/sales/salesApi')
+const sales = await import('@/app/(admin)/sales-management/_shared/salesO2cApi')
 const production = await import('@/components/production/productionApi')
 
 describe('module approval bands (Phase 8b)', () => {
@@ -36,22 +27,22 @@ describe('module approval bands (Phase 8b)', () => {
 
 describe('history endpoints (Phase 8b)', () => {
   beforeEach(() => {
-    erpGet.mockClear()
     vi.restoreAllMocks()
   })
 
   it.each([
-    [() => sales.collectionsApi.history('S1'), 'sales/collections/S1/get-history/'],
-    [() => sales.collectionsApi.modelHistory(), 'sales/collections/get-model-history/'],
-    [() => sales.certificateApi.history('C1'), 'sales/withholding-certificates/C1/get-history/'],
-    [() => sales.writeOffApi.modelHistory(), 'sales/write-offs/get-model-history/'],
-    [() => sales.receivablesApi.history('L1'), 'sales/receivables/dunning/L1/get-history/'],
-    [() => sales.receivablesApi.modelHistory(), 'sales/receivables/get-model-history/'],
-    [() => sales.revenueApi.runHistory('R1'), 'sales/revenue/runs/R1/get-history/'],
-    [() => sales.revenueApi.modelHistory(), 'sales/revenue/get-model-history/'],
-  ])('%#: calls %s', (call, path) => {
+    [() => sales.collectionsO2cApi.getHistory('S1'), '/api/sales/collections/S1/get-history/'],
+    [() => sales.collectionsO2cApi.getModelHistory(), '/api/sales/collections/get-model-history/'],
+    [() => sales.withholdingCertificateCrudApi.getHistory('C1'), '/api/sales/withholding-certificates/C1/get-history/'],
+    [() => sales.writeOffCrudApi.getModelHistory(), '/api/sales/write-offs/get-model-history/'],
+    [() => sales.receivablesO2cApi.getHistory('L1'), '/api/sales/receivables/dunning/L1/get-history/'],
+    [() => sales.receivablesO2cApi.getModelHistory(), '/api/sales/receivables/get-model-history/'],
+    [() => sales.revenueO2cApi.getHistory('R1'), '/api/sales/revenue/runs/R1/get-history/'],
+    [() => sales.revenueO2cApi.getModelHistory(), '/api/sales/revenue/get-model-history/'],
+  ])('sales %#: calls erpHttp.get %s', (call, path) => {
+    const spy = vi.spyOn(erpHttp, 'get').mockResolvedValueOnce({})
     call()
-    expect(erpGet).toHaveBeenCalledWith(path)
+    expect(spy.mock.calls[0][0]).toBe(path)
   })
 
   it.each([
