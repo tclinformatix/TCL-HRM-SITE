@@ -2,18 +2,18 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import {
   CrudModal,
   RHFCompanyField,
   RHFTextInput,
   RHFDropdown,
+  RHFMultiSelectDropdown,
   RHFTextarea,
   zodResolver,
   subAnchor,
   useDropdownSource,
 } from '@/core';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 
 import { companyDepartmentApi } from '../utils/companyDepartmentApi';
 import {
@@ -47,7 +47,7 @@ export default function CompanyDepartmentFormModal({
     },
   });
 
-  const { reset, watch, setValue, control } = form;
+  const { reset, watch, setValue } = form;
   const watchedCompany = watch('company');
 
   const { options: rawParentOptions, isLoading: parentsLoading } = useDropdownSource(
@@ -196,48 +196,16 @@ export default function CompanyDepartmentFormModal({
         </Col>
 
         <Col md={6} {...subAnchor(guideId, 'field.department_type')}>
-          <Controller
+          <RHFMultiSelectDropdown
             name="department_type"
-            control={control}
-            render={({ field, fieldState }) => {
-              const selectedIds = Array.isArray(field.value) ? field.value.map(String) : [];
-              return (
-                <>
-                  <SearchableCheckboxList
-                    label="Department Types"
-                    required={true}
-                    items={departmentTypeItems}
-                    selectedIds={selectedIds}
-                    onToggle={(id) => {
-                      const numId = Number(id);
-                      const curr = Array.isArray(field.value) ? field.value.map(Number) : [];
-                      field.onChange(
-                        curr.includes(numId)
-                          ? curr.filter((x) => x !== numId)
-                          : [...curr, numId]
-                      );
-                    }}
-                    onSelectAll={(ids, select) => {
-                      const nums = ids.map(Number);
-                      const curr = Array.isArray(field.value) ? field.value.map(Number) : [];
-                      field.onChange(
-                        select
-                          ? Array.from(new Set([...curr, ...nums]))
-                          : curr.filter((x) => !nums.includes(x))
-                      );
-                    }}
-                    placeholder="Search department types..."
-                    emptyText={typesLoading ? 'Loading types...' : 'No department types available.'}
-                    showIdBadge={false}
-                    dropdown={true}
-                    disabled={submitting || !watchedCompany}
-                  />
-                  {fieldState.error?.message && (
-                    <small className="text-danger d-block mt-1">{fieldState.error.message}</small>
-                  )}
-                </>
-              );
-            }}
+            label="Department Types"
+            required
+            items={departmentTypeItems}
+            loading={typesLoading}
+            placeholder="Select department types..."
+            searchPlaceholder="Search department types..."
+            emptyText={typesLoading ? 'Loading types...' : 'No department types available.'}
+            disabled={submitting || !watchedCompany}
           />
         </Col>
 

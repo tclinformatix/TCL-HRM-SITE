@@ -2,15 +2,18 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, ButtonGroup, Col, Form, Row } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import AppModal from '@/components/ui/AppModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
+import {
+    AppButton,
+    AppModal,
+    GlobalDropdown,
+    StatusBadge,
+    UniversalSearchableDropdown,
+    IconifyIcon,
+    formatCurrency,
+    readEventValue,
+} from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import StatusBadge from '@/components/ui/StatusBadge';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import AdvanceHeadroomPanel from '@/components/payroll/advance/AdvanceHeadroomPanel';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
 
 import EmployeeContextPanels from '../components/EmployeeContextPanels';
 import PayrollPayableCard from '../components/PayrollPayableCard';
@@ -247,13 +250,18 @@ const CreateEmergencyAdvancePayoutModal = ({
     const routeMeta = ROUTE_META[route];
     const companyPicker = companies.length > 1 && (
         <Col md={5}>
-            <CompanyFilter
+            <GlobalDropdown
+                type="company"
                 options={companies}
                 value={companyId}
-                onChange={(e) => {
-                    setCompanyId(e.target.value);
+                onChange={(val) => {
+                    setCompanyId(readEventValue(val));
                     setEmployeeId('');
                 }}
+                label="Company"
+                placeholder="Select Company"
+                required
+                isClearable={false}
                 valueKey="id"
                 labelKey="name"
             />

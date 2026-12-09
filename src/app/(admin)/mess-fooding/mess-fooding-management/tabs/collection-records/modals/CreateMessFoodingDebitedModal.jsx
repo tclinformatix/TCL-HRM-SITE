@@ -2,13 +2,17 @@
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { Col, Form, Row, Table, Button } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
-import { todayDhaka, formatDateText } from '@/core'
+import {
+  AppModal,
+  GlobalDropdown,
+  UniversalSearchableDropdown,
+  UniversalDatePicker,
+  IconifyIcon,
+  showToast,
+  todayDhaka,
+  formatDateText,
+  readEventValue,
+} from '@/core'
 import { messFoodingDebitedApi } from '../../../utils/messFoodingCollectionApi'
 
 const getDefaultDateForPeriod = (period) => {
@@ -597,11 +601,15 @@ const CreateMessFoodingDebitedModal = ({
         ) : (
           <Row className="g-2 align-items-end">
             <Col md={4} sm={12}>
-              <CompanyFilter
+              <GlobalDropdown
+                type="company"
                 options={companies}
                 value={context.company}
-                onChange={(e) => handleContextChange('company', e.target.value)}
+                onChange={(val) => handleContextChange('company', readEventValue(val))}
+                label="Company"
+                placeholder="Select Company"
                 required
+                isClearable={false}
                 disabled={Boolean(resolvedCompany)}
               />
             </Col>

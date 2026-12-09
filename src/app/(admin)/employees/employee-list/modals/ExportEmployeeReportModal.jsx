@@ -3,16 +3,19 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Row, Col, Form, Dropdown, Button, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import {
+    AppModal,
+    IconifyIcon,
+    UniversalSearchableDropdown,
+    UniversalMultiSelectDropdown,
+    UniversalDatePicker,
+    showToast,
+    guideAnchor,
+    todayDhaka,
+} from '@/core';
 import CustomColumnPicker from './CustomColumnPicker';
 import { employeeApi } from '../utils/employeeApi';
 import { downloadBlobResponse } from '@/utils/downloadBlob';
-import { showToast } from '@/utils/toast';
-import { guideAnchor } from '@/guidance/anchor';
 
 const CUSTOM_REPORT_TYPE = 'employee_custom';
 
@@ -213,7 +216,7 @@ const ExportEmployeeReportModal = ({
 
             const response = await employeeApi.exportReport(params);
 
-            const timestamp = new Date().toISOString().split('T')[0];
+            const timestamp = todayDhaka();
             const fallbackExt = format === 'excel' ? 'xlsx' : 'pdf';
             const fallbackName = `${reportType}_${timestamp}.${fallbackExt}`;
 
@@ -225,23 +228,6 @@ const ExportEmployeeReportModal = ({
             showToast(msg, 'danger');
         } finally {
             setSubmitting(false);
-        }
-    };
-
-    // Helper to toggle checkbox list IDs
-    const handleToggle = (setter) => (id) => {
-        setter((prev) => {
-            const idStr = String(id);
-            return prev.includes(idStr) ? prev.filter((x) => x !== idStr) : [...prev, idStr];
-        });
-    };
-
-    // Helper to select all / deselect all
-    const handleSelectAll = (setter) => (ids, select) => {
-        if (select) {
-            setter(ids.map(String));
-        } else {
-            setter([]);
         }
     };
 
@@ -367,15 +353,15 @@ const ExportEmployeeReportModal = ({
                             <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Locations <span className="text-muted fw-normal">(Optional)</span>
                             </Form.Label>
-                            <SearchableCheckboxList
+                            <UniversalMultiSelectDropdown
                                 items={locations}
                                 selectedIds={selectedLocations}
-                                onToggle={handleToggle(setSelectedLocations)}
-                                onSelectAll={handleSelectAll(setSelectedLocations)}
-                                placeholder="Search locations..."
+                                onChange={(nextIds) => setSelectedLocations(nextIds.map(String))}
+                                placeholder="All locations (optional)"
+                                searchPlaceholder="Search locations..."
                                 maxHeight="200px"
-                                showIdBadge={false}
                                 emptyText="No locations found"
+                                disabled={submitting}
                             />
                             <Form.Text className="text-muted fs-11 mt-1 d-block">
                                 {selectedLocations.length === 0
@@ -391,15 +377,15 @@ const ExportEmployeeReportModal = ({
                             <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Departments <span className="text-muted fw-normal">(Optional)</span>
                             </Form.Label>
-                            <SearchableCheckboxList
+                            <UniversalMultiSelectDropdown
                                 items={departments}
                                 selectedIds={selectedDepartments}
-                                onToggle={handleToggle(setSelectedDepartments)}
-                                onSelectAll={handleSelectAll(setSelectedDepartments)}
-                                placeholder="Search departments..."
+                                onChange={(nextIds) => setSelectedDepartments(nextIds.map(String))}
+                                placeholder="All departments (optional)"
+                                searchPlaceholder="Search departments..."
                                 maxHeight="200px"
-                                showIdBadge={false}
                                 emptyText="No departments found"
+                                disabled={submitting}
                             />
                             <Form.Text className="text-muted fs-11 mt-1 d-block">
                                 {selectedDepartments.length === 0
@@ -415,15 +401,15 @@ const ExportEmployeeReportModal = ({
                             <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Statuses <span className="text-muted fw-normal">(Optional)</span>
                             </Form.Label>
-                            <SearchableCheckboxList
+                            <UniversalMultiSelectDropdown
                                 items={statuses}
                                 selectedIds={selectedStatuses}
-                                onToggle={handleToggle(setSelectedStatuses)}
-                                onSelectAll={handleSelectAll(setSelectedStatuses)}
-                                placeholder="Search statuses (e.g. Active, Inactive, Retired)..."
+                                onChange={(nextIds) => setSelectedStatuses(nextIds.map(String))}
+                                placeholder="All statuses (optional)"
+                                searchPlaceholder="Search statuses (e.g. Active, Inactive, Retired)..."
                                 maxHeight="160px"
-                                showIdBadge={false}
                                 emptyText="No statuses found"
+                                disabled={submitting}
                             />
                             <Form.Text className="text-muted fs-11 mt-1 d-block">
                                 {selectedStatuses.length === 0

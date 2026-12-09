@@ -1536,5 +1536,90 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       }
       expect(violations).toEqual([]);
     });
+
+    it('locks HRM Phase 4 modules (business-company, employees, mess-fooding-management, emergency-advance-payouts) onto @/core', () => {
+      const companyFormSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/business-company/company/modals/CompanyFormModal.jsx'),
+        'utf8'
+      );
+      expect(companyFormSrc).toMatch(/\bRHFMultiSelectDropdown\b/);
+
+      const deptFormSrc = fs.readFileSync(
+        path.join(
+          ROOT,
+          'src/app/(admin)/business-company/company-department/modals/CompanyDepartmentFormModal.jsx'
+        ),
+        'utf8'
+      );
+      expect(deptFormSrc).toMatch(/\bRHFMultiSelectDropdown\b/);
+
+      const empExportSrc = fs.readFileSync(
+        path.join(
+          ROOT,
+          'src/app/(admin)/employees/employee-list/modals/ExportEmployeeReportModal.jsx'
+        ),
+        'utf8'
+      );
+      expect(empExportSrc).toMatch(/\bUniversalMultiSelectDropdown\b/);
+      expect(empExportSrc).toMatch(/\btodayDhaka\b/);
+
+      const sharedBulkSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/employees/_shared/BulkCreateEmployeeComponentModal.jsx'),
+        'utf8'
+      );
+      expect(sharedBulkSrc).toMatch(/\bGlobalDropdown\b/);
+      expect(sharedBulkSrc).toMatch(/\bUniversalMultiSelectDropdown\b/);
+
+      const hrmPhase4Modules = [
+        'src/app/(admin)/business-company/company',
+        'src/app/(admin)/business-company/company-department',
+        'src/app/(admin)/business-company/designation',
+        'src/app/(admin)/employees/employee-list',
+        'src/app/(admin)/employees/[employeeId]',
+        'src/app/(admin)/employees/_shared',
+        'src/app/(admin)/mess-fooding/mess-fooding-management',
+        'src/app/(admin)/salary/emergency-advance-payouts',
+      ];
+
+      const forbiddenPhase4Patterns = [
+        { label: 'PageAccessGuard', regex: /\bPageAccessGuard\b/ },
+        { label: 'ModuleStateGuard', regex: /\bModuleStateGuard\b/ },
+        { label: 'CompanyFilter', regex: /\bCompanyFilter\b/ },
+        { label: 'SearchableCheckboxList', regex: /\bSearchableCheckboxList\b/ },
+        { label: 'useFetchList', regex: /\buseFetchList\b/ },
+        { label: 'useCompanyFilter', regex: /\buseCompanyFilter\b/ },
+        { label: 'useDependencyDropdowns', regex: /\buseDependencyDropdowns\b/ },
+        { label: 'raw <Modal>', regex: /<Modal\b/ },
+        { label: 'raw <Form.Select>', regex: /<Form\.Select\b/ },
+        { label: 'raw fetch()', regex: /\bfetch\s*\(/ },
+        { label: 'react-hot-toast', regex: /\breact-hot-toast\b/ },
+        { label: '@/legacy/', regex: /@\/legacy\// },
+        { label: 'TextFormInput', regex: /\bTextFormInput\b/ },
+        { label: 'TextAreaFormInput', regex: /\bTextAreaFormInput\b/ },
+        {
+          label: 'UTC toISOString slice/split',
+          regex: /new\s+Date\s*\(\s*\)\s*\.toISOString\s*\(\s*\)\s*\.(?:slice|split)/,
+        },
+      ];
+
+      const violations = [];
+      for (const modRel of hrmPhase4Modules) {
+        const modFiles = walkFiles(path.join(ROOT, modRel)).filter((f) =>
+          /\.(js|jsx|ts|tsx)$/.test(f)
+        );
+        expect(modFiles.length, `${modRel} must contain source files`).toBeGreaterThan(0);
+
+        for (const file of modFiles) {
+          const rel = path.relative(ROOT, file);
+          const src = fs.readFileSync(file, 'utf8');
+          for (const { label, regex } of forbiddenPhase4Patterns) {
+            if (regex.test(src)) {
+              violations.push(`${rel}: contains forbidden legacy pattern ${label}`);
+            }
+          }
+        }
+      }
+      expect(violations).toEqual([]);
+    });
   });
 });

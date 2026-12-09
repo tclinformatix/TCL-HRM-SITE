@@ -1,11 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Row, Col, Form, Card, Badge } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import { subAnchor } from '@/guidance/anchor';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { Row, Col, Card, Badge } from 'react-bootstrap';
+import {
+    AppModal,
+    GlobalDropdown,
+    UniversalSearchableDropdown,
+    subAnchor,
+    readEventValue,
+} from '@/core';
 import { companyDepartmentApi } from '../utils/companyDepartmentApi';
 
 const AssignEmployeeModal = ({
@@ -153,12 +156,15 @@ const AssignEmployeeModal = ({
                 <Row className="g-3">
                     {/* Target Company */}
                     <Col md={targetDepartment ? 12 : 6}>
-                        <CompanyFilter
+                        <GlobalDropdown
+                            type="company"
                             options={companies}
                             value={selectedCompany}
-                            onChange={(e) => handleCompanyChange(e.target.value)}
+                            onChange={(val) => handleCompanyChange(readEventValue(val))}
                             label="Target Company"
+                            placeholder="Select Company"
                             required={true}
+                            isClearable={false}
                             disabled={submitting || Boolean(targetDepartment?.company)}
                         />
                         {errors.company && (

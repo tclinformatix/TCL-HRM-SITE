@@ -2,12 +2,15 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Row, Col, Form, Button, Card } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import { subAnchor } from '@/guidance/anchor';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+    AppModal,
+    GlobalDropdown,
+    UniversalSearchableDropdown,
+    UniversalMultiSelectDropdown,
+    IconifyIcon,
+    subAnchor,
+    readEventValue,
+} from '@/core';
 import { companyDepartmentApi } from '../utils/companyDepartmentApi';
 
 const DEFAULT_ROW = () => ({
@@ -135,17 +138,23 @@ const BulkCreateDepartmentModal = ({
         }
     };
 
-    const handleDepartmentTypeToggle = (rowId, typeId) => {
-        const idNum = Number(typeId);
+    const handleDepartmentTypesChange = (rowId, nextIds) => {
+        const idsNum = (Array.isArray(nextIds) ? nextIds : [])
+            .map(Number)
+            .filter((n) => !Number.isNaN(n));
         setRows((prev) =>
-            prev.map((r) => {
-                if (r.id !== rowId) return r;
-                const current = Array.isArray(r.department_type) ? r.department_type : [];
-                const exists = current.includes(idNum);
-                const updated = exists ? current.filter((id) => id !== idNum) : [...current, idNum];
-                return { ...r, department_type: updated };
-            })
+            prev.map((r) => (r.id === rowId ? { ...r, department_type: idsNum } : r))
         );
+        if (idsNum.length > 0 && errors[rowId]?.department_type) {
+            setErrors((prev) => {
+                const next = { ...prev };
+                if (next[rowId]) {
+                    delete next[rowId].department_type;
+                    if (Object.keys(next[rowId]).length === 0) delete next[rowId];
+                }
+                return next;
+            });
+        }
     };
 
     const validate = () => {
@@ -220,12 +229,15 @@ const BulkCreateDepartmentModal = ({
                 {/* Header Controls */}
                 <Row className="align-items-center g-2 bg-body-tertiary p-2 rounded border">
                     <Col md={5} {...subAnchor(guideId, 'field.company')}>
-                        <CompanyFilter
+                        <GlobalDropdown
+                            type="company"
                             options={companies}
                             value={selectedCompany}
-                            onChange={(e) => handleCompanyChange(e.target.value)}
+                            onChange={(val) => handleCompanyChange(readEventValue(val))}
                             label="Target Company"
+                            placeholder="Select Company"
                             required={true}
+                            isClearable={false}
                             disabled={submitting}
                         />
                         {errors.company && (
@@ -346,36 +358,19 @@ const BulkCreateDepartmentModal = ({
 
                                         {/* Department Types */}
                                         <Col md={6}>
-                                            <SearchableCheckboxList
+                                            <UniversalMultiSelectDropdown
                                                 label="Department Types"
                                                 required={true}
                                                 items={lookups.departmentTypes}
                                                 selectedIds={row.department_type.map(String)}
-                                                onToggle={(typeId) => handleDepartmentTypeToggle(row.id, typeId)}
-                                                onSelectAll={(ids, select) => {
-                                                    const idsNum = ids.map(Number);
-                                                    setRows((prev) =>
-                                                        prev.map((r) => {
-                                                            if (r.id !== row.id) return r;
-                                                            const current = Array.isArray(r.department_type) ? r.department_type : [];
-                                                            if (select) {
-                                                                const combined = Array.from(new Set([...current, ...idsNum]));
-                                                                return { ...r, department_type: combined };
-                                                            } else {
-                                                                return { ...r, department_type: current.filter((id) => !idsNum.includes(id)) };
-                                                            }
-                                                        })
-                                                    );
-                                                }}
-                                                placeholder="Search types..."
+                                                onChange={(nextIds) => handleDepartmentTypesChange(row.id, nextIds)}
+                                                placeholder="Select department types..."
+                                                searchPlaceholder="Search types..."
                                                 emptyText="No types available."
-                                                showIdBadge={false}
-                                                dropdown={true}
+                                                loading={lookupLoading}
                                                 disabled={submitting || lookupLoading}
+                                                error={errors[row.id]?.department_type || ''}
                                             />
-                                            {errors[row.id]?.department_type && (
-                                                <small className="text-danger d-block mt-1">{errors[row.id].department_type}</small>
-                                            )}
                                         </Col>
 
                                         {/* Description */}

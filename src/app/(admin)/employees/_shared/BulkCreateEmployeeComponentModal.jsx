@@ -5,7 +5,9 @@ import { Row, Col, Form, Table, Card, Badge, Nav } from 'react-bootstrap';
 import {
   AppModal,
   AppButton,
+  GlobalDropdown,
   UniversalSearchableDropdown,
+  UniversalMultiSelectDropdown,
   IconifyIcon,
   formatCurrency,
   todayDhaka,
@@ -13,8 +15,6 @@ import {
   parseDropdownOptions,
   getDropdownConfig,
 } from '@/core';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 
 /**
  * Shared Bulk Assign Modal (Batch multi-employee + Custom line-items modes)
@@ -283,11 +283,14 @@ export default function BulkCreateEmployeeComponentModal({
     >
       <div className="d-flex flex-column gap-3">
         {companies.length > 0 && (
-          <CompanyFilter
+          <GlobalDropdown
+            type="company"
             options={companies}
             value={preselectedCompany}
             onChange={() => {}}
             disabled
+            required
+            isClearable={false}
             placeholder="Selected Company"
           />
         )}
@@ -386,38 +389,19 @@ export default function BulkCreateEmployeeComponentModal({
               </Form.Label>
 
               <div {...employeesGuideProps}>
-                <SearchableCheckboxList
+                <UniversalMultiSelectDropdown
                   items={checkboxItems}
                   selectedIds={selectedEmployeeIds}
-                  onToggle={(id) => {
-                    const idStr = String(id);
-                    setSelectedEmployeeIds((prev) =>
-                      prev.some((x) => String(x) === idStr)
-                        ? prev.filter((x) => String(x) !== idStr)
-                        : [...prev, idStr]
-                    );
-                  }}
-                  onSelectAll={(ids, selectAll) => {
-                    if (selectAll) {
-                      setSelectedEmployeeIds((prev) => {
-                        const existing = new Set(prev.map(String));
-                        return [...prev, ...ids.map(String).filter((id) => !existing.has(id))];
-                      });
-                    } else {
-                      const removeSet = new Set(ids.map(String));
-                      setSelectedEmployeeIds((prev) => prev.filter((x) => !removeSet.has(String(x))));
-                    }
-                  }}
+                  onChange={(nextIds) => setSelectedEmployeeIds(nextIds.map(String))}
                   onSearchChange={handleCheckboxSearch}
                   hasMore={checkboxHasMore}
                   onLoadMore={handleCheckboxLoadMore}
                   loadMoreLoading={checkboxLoadingMore}
-                  placeholder="Search active employees by name, ID, or designation..."
+                  placeholder="Select active employees..."
                   searchPlaceholder="Search active employees by name, ID, or designation..."
                   maxHeight="320px"
-                  dropdown={false}
-                  showIdBadge={true}
                   disabled={submitting || !preselectedCompany}
+                  error={validated && selectedEmployeeIds.length === 0 ? 'Please select at least one employee.' : ''}
                   emptyText={
                     !preselectedCompany
                       ? 'Select a company first to load active employees.'
@@ -425,10 +409,6 @@ export default function BulkCreateEmployeeComponentModal({
                   }
                 />
               </div>
-
-              {validated && selectedEmployeeIds.length === 0 && (
-                <div className="text-danger fs-12 mt-1">Please select at least one employee.</div>
-              )}
             </Card.Body>
           </Card>
         )}

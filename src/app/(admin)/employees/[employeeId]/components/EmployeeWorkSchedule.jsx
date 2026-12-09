@@ -9,7 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import CardEditActions from '@/components/ui/CardEditActions';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { useFeaturePermissions } from '@/core';
+import { useFeaturePermissions, todayDhaka } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
@@ -78,7 +78,7 @@ const EmployeeWorkSchedule = ({
             } else {
                 setScheduleForm({
                     workshift: '',
-                    effective_from: new Date().toISOString().split('T')[0],
+                    effective_from: todayDhaka(),
                     effective_to: '',
                     is_current: true
                 });
@@ -244,7 +244,11 @@ const EmployeeWorkSchedule = ({
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:clock-circle-broken" className="fs-17 text-secondary" />
@@ -292,10 +296,14 @@ const EmployeeWorkSchedule = ({
                             >
                                 <div className="d-flex align-items-center gap-3">
                                     <div style={{
-                                        width: 44, height: 44, borderRadius: '10px',
+                                        width: 44,
+height: 44,
+borderRadius: '10px',
                                         background: isDark ? 'rgba(124,58,237,0.2)' : '#ede9fe',
                                         color: '#7c3aed',
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                        display: 'flex',
+alignItems: 'center',
+justifyContent: 'center'
                                     }}>
                                         <IconifyIcon icon="solar:clock-circle-bold-duotone" style={{ fontSize: '1.4rem' }} />
                                     </div>
@@ -309,8 +317,12 @@ const EmployeeWorkSchedule = ({
                                     </div>
                                 </div>
                                 <span style={{
-                                    display: 'inline-flex', alignItems: 'center', gap: 5,
-                                    fontSize: '0.75rem', fontWeight: 700, padding: '3px 10px',
+                                    display: 'inline-flex',
+alignItems: 'center',
+gap: 5,
+                                    fontSize: '0.75rem',
+fontWeight: 700,
+padding: '3px 10px',
                                     borderRadius: '20px',
                                     background: scheduleData.is_current
                                         ? (isDark ? 'rgba(34,197,94,0.15)' : '#ecfdf5')
