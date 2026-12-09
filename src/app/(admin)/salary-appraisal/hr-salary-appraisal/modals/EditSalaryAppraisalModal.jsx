@@ -235,11 +235,16 @@ export default function EditSalaryAppraisalModal({
                 <StatusBadge value={emp.employee_status || 'Active'} />
                 <StatusBadge
                   value={
-                    record?.is_applied !== undefined
+                    record?.approval_status ||
+                    record?.workflow_status ||
+                    (record?.is_applied !== undefined
                       ? record.is_applied
                         ? 'applied'
                         : 'scheduled'
-                      : record?.auto_created_approval_status || 'Pending'
+                      : record?.auto_created_approval_status || 'Pending')
+                  }
+                  status_display={
+                    record?.approval_status ? record?.approval_status_display : undefined
                   }
                 />
               </div>

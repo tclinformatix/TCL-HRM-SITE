@@ -332,7 +332,7 @@ export default function CreateSalaryAppraisalModal({
       form={form}
       onSubmit={handleFormSubmit}
       submitting={submitting}
-      submitLabel="Create"
+      submitLabel="Save as Draft"
       submitDisabled={Boolean(salaryError || designationError) || !isProfileLoadedForSelection}
       guideId={guideId}
     >

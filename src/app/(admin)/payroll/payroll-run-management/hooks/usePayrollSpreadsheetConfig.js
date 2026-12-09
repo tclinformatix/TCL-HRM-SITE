@@ -5,7 +5,7 @@ import { Form } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { carriedToNextPeriod } from '../utils/deductionOrder';
 import { isMessFooding } from '../utils/deductionWaterfall';
-import { isUnpaidAttendanceCell } from '../utils/earnedPay';
+import { EDITABLE_UNPAID, isUnpaidAttendanceCell } from '../utils/earnedPay';
 
 const formatCellNumber = (amount) => {
     if (amount === undefined || amount === null || amount === '') return '0.00';
@@ -560,8 +560,8 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
                 category: 'attendance_deductions',
                 isStatic: false,
                 isStaticFor: (r) => isUnpaidAttendanceCell(r, k),
-                // The Absent Deduction is edited where an earned-pay row keeps it.
-                field: k === 'Absent Deduction' ? 'unpaid_attendance' : 'attendance_deductions',
+                // Editable unpaid amounts are edited where an earned-pay row keeps them.
+                field: EDITABLE_UNPAID.has(k) ? 'unpaid_attendance' : 'attendance_deductions',
                 subkey: k,
                 inputType: 'number',
                 inputClass: 'excel-input-num',

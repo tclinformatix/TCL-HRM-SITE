@@ -1,6 +1,6 @@
 import { formatCurrency, formatDateText } from '@/core';
 import { HR_SALARY_APPRAISAL_CONFIG } from './module.config';
-import { actionTypeMeta, salaryDirectionMeta } from '../utils/actionTypes';
+import { actionTypeMeta, salaryDirectionMeta, workflowStatusVariant } from '../utils/actionTypes';
 
 export const HR_SALARY_APPRAISAL_DETAILS_ACTIONS = HR_SALARY_APPRAISAL_CONFIG.detailsActions;
 
@@ -124,9 +124,18 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Approval Status',
-          value: details?.auto_created_approval_status || 'Pending',
+          value: details?.approval_status || details?.auto_created_approval_status || undefined,
+          status_display: details?.approval_status ? details?.approval_status_display : undefined,
           type: 'status',
-          hidden: details?.auto_created === false,
+          hidden: !details?.approval_status && details?.auto_created === false,
+        },
+        {
+          label: 'Workflow Status',
+          value: details?.workflow_status || (details?.is_applied ? 'applied' : 'scheduled'),
+          variant: details?.workflow_status
+            ? workflowStatusVariant(details.workflow_status)
+            : workflowStatusVariant(details?.is_applied ? 'applied' : 'scheduled'),
+          type: 'status',
         },
         {
           label: 'Applied Status',
@@ -198,6 +207,8 @@ export const HR_SALARY_APPRAISAL_DETAIL_CONFIG = {
 
   // Direct Status resolver
   status: (record) => {
+    if (record?.approval_status) return record.approval_status;
+    if (record?.workflow_status) return record.workflow_status;
     if (record?.is_applied) return 'applied';
     if (record?.auto_created === false) return 'scheduled';
 
@@ -223,6 +234,11 @@ export const HR_SALARY_APPRAISAL_DETAIL_CONFIG = {
 
     return record?.status;
   },
+
+  status_display: (record) =>
+    record?.approval_status ? record?.approval_status_display : undefined,
+
+  signatoryStatus: (record) => record?.approval_status || '',
 
   // Declarative Details Sections Schema
   sections: (record) => buildHrSalaryAppraisalDetailsSections(record),

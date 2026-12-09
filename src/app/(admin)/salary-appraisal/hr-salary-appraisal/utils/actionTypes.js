@@ -48,3 +48,6 @@ export const toActionTypeOptions = (actionTypes) => {
     }
     return ACTION_TYPE_OPTIONS;
 };
+
+/** StatusBadge variant for a workflow status (applied | scheduled). */
+export const workflowStatusVariant = (status) => (status === 'applied' ? 'primary' : 'secondary');

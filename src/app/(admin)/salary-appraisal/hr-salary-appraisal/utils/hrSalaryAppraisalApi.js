@@ -21,6 +21,15 @@ const baseApi = createCrudApi(HR_SALARY_APPRAISAL_CONFIG.apiBasePath, {
     },
 
     /**
+     * Submit a draft appraisal to the signatories.
+     * POST /api/salary_appraisal/hr-salary-appraisal/{pk}/submit/
+     */
+    submit: (id) => {
+      if (!id) throw new Error('Record ID is required');
+      return http.post(`${base}/${id}/submit/`);
+    },
+
+    /**
      * Export PDF report (List Page).
      * GET /api/salary_appraisal/generate-report/export-pdf/
      */

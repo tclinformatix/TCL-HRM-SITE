@@ -22,7 +22,7 @@ const INITIAL_FORM_VALUES = {
   company: '',
   leave_type: '',
   leave_days_per_year: 0,
-  max_carry_forward_days: 0,
+  max_carry_forward_percentage: 0,
   is_paid: true,
   is_active: true,
   include_holidays: false,
@@ -79,7 +79,7 @@ export default function EditLeavePolicyModal({
       company: data.company || '',
       leave_type: data.leave_type || '',
       leave_days_per_year: isEarned ? 0 : data.leave_days_per_year ?? 0,
-      max_carry_forward_days: isEarned || isSpecial ? 0 : data.max_carry_forward_days ?? 0,
+      max_carry_forward_percentage: isSpecial ? 0 : data.max_carry_forward_percentage ?? 0,
       is_paid: Boolean(data.is_paid),
       is_active: data.is_active !== undefined ? Boolean(data.is_active) : true,
       include_holidays: Boolean(data.include_holidays),
@@ -144,6 +144,7 @@ export default function EditLeavePolicyModal({
     };
   }, [show, record]);
 
+  // Rule 1: Enabling Earned Leave disables & zeros out Days Per Year and disables Special Leave (Carry Forward (%) stays editable)
   const handleEarnedLeaveToggle = (checkedOrEvent) => {
     const checked =
       typeof checkedOrEvent === 'boolean'
@@ -152,7 +153,6 @@ export default function EditLeavePolicyModal({
     setValue('include_earned_leave', checked, { shouldValidate: true });
     if (checked) {
       setValue('leave_days_per_year', 0);
-      setValue('max_carry_forward_days', 0);
       setValue('is_special_leave', false);
     } else {
       setValue('employee_eligibilty', '');
@@ -164,6 +164,7 @@ export default function EditLeavePolicyModal({
     }
   };
 
+  // Rule 2: Enabling Special Leave disables & zeros out Carry Forward (%), and disables Earned Leave
   const handleSpecialLeaveToggle = (checkedOrEvent) => {
     const checked =
       typeof checkedOrEvent === 'boolean'
@@ -171,7 +172,7 @@ export default function EditLeavePolicyModal({
         : Boolean(checkedOrEvent?.target?.checked);
     setValue('is_special_leave', checked, { shouldValidate: true });
     if (checked) {
-      setValue('max_carry_forward_days', 0);
+      setValue('max_carry_forward_percentage', 0);
       setValue('include_earned_leave', false);
       setValue('employee_eligibilty', '');
       setValue('encashment_requests_per_year', 2);
@@ -186,8 +187,9 @@ export default function EditLeavePolicyModal({
     const payload = {
       leave_type: data.leave_type.trim(),
       leave_days_per_year: data.include_earned_leave ? 0 : Number(data.leave_days_per_year || 0),
-      max_carry_forward_days:
-        data.include_earned_leave || data.is_special_leave ? 0 : Number(data.max_carry_forward_days || 0),
+      max_carry_forward_percentage: data.is_special_leave
+        ? 0
+        : Number(data.max_carry_forward_percentage || 0),
       is_paid: Boolean(data.is_paid),
       is_active: Boolean(data.is_active),
       include_holidays: Boolean(data.include_holidays),
@@ -292,13 +294,14 @@ export default function EditLeavePolicyModal({
               </Col>
               <Col md={6} {...subAnchor(guideId, 'field.max_carry_forward_days')}>
                 <RHFNumberInput
-                  name="max_carry_forward_days"
-                  label="Max Carry Forward Days"
+                  name="max_carry_forward_percentage"
+                  label="Carry Forward (%)"
                   min={0}
-                  disabled={includeEarnedLeave || isSpecialLeave}
+                  max={100}
+                  disabled={isSpecialLeave}
                   helperText={
-                    includeEarnedLeave || isSpecialLeave
-                      ? 'Carry forward is disabled for this policy type.'
+                    isSpecialLeave
+                      ? 'Carry forward is disabled for special leave.'
                       : undefined
                   }
                 />

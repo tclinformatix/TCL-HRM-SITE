@@ -329,6 +329,11 @@ export default function CrudDetailsPage({
           config={config}
           api={api}
           isHrm={config?.isHrm}
+          signatoryStatus={
+            typeof dConfig?.signatoryStatus === 'function'
+              ? dConfig.signatoryStatus(record)
+              : dConfig?.signatoryStatus
+          }
           onSignatorySuccess={handleSignatorySuccess}
           guideKey={resolvedGuideId}
           guideId={resolvedGuideId ? `${resolvedGuideId}.header` : undefined}

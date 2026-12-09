@@ -28,7 +28,7 @@ export default defineGuide({
     {
       anchor: 'leave-balance/detail.overview',
       label: 'Employee & Policy Overview',
-      does: 'The employee’s name, ID, designation and department, the leave policy and its status, the year and the policy’s Max Carry Forward.',
+      does: 'The employee’s name, ID, designation and department, the leave policy and its status, the year and the policy’s Carry Forward (%).',
     },
     {
       anchor: 'leave-balance/detail.metrics',

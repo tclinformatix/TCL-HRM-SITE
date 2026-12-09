@@ -10,7 +10,7 @@ import {
   makeStatusColumn,
 } from '@/core';
 import { HR_SALARY_APPRAISAL_CONFIG } from '../config/module.config';
-import { actionTypeMeta, salaryDirectionMeta } from '../utils/actionTypes';
+import { actionTypeMeta, salaryDirectionMeta, workflowStatusVariant } from '../utils/actionTypes';
 
 /**
  * Table configuration hook for Employee Promotion and Appraisals list view.
@@ -112,15 +112,15 @@ export const useHrSalaryAppraisalTableConfig = () => {
         rangeLayout: 'stacked',
       }),
       makeStatusColumn({
-        key: 'is_applied',
-        label: 'Status',
+        key: 'approval_status',
+        label: 'Approval Status',
+        displayKey: 'approval_status_display',
+      }),
+      makeStatusColumn({
+        key: 'workflow_status',
+        label: 'Workflow Status',
         displayKey: null,
-        getValue: (row, value) =>
-          value !== undefined
-            ? value
-              ? 'applied'
-              : 'scheduled'
-            : row?.auto_created_approval_status || row?.status,
+        variant: (value) => workflowStatusVariant(value),
       }),
     ],
     []

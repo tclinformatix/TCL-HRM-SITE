@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { FEATURE_KEYS } from '@/core';
 import { STEPS } from '../config/steps';
 import { accountingUtilityApi } from '../utils/accountingConfigApi';
@@ -14,8 +14,10 @@ import { accountingUtilityApi } from '../utils/accountingConfigApi';
 export const useSetupStatus = (companyId, canByFeature = null) => {
   const [statuses, setStatuses] = useState({});
   const [loading, setLoading] = useState(true);
+  const latestRequest = useRef(0);
 
   const refresh = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     if (!companyId) {
       setStatuses({});
       setLoading(false);
@@ -75,6 +77,8 @@ export const useSetupStatus = (companyId, canByFeature = null) => {
         }
       })
     );
+    // A newer load (e.g. another company) has started; drop this result.
+    if (requestId !== latestRequest.current) return;
     setStatuses(Object.fromEntries(entries));
     setLoading(false);
   }, [companyId, canByFeature]);

@@ -156,6 +156,21 @@ export const DROPDOWN_REGISTRY = {
       { value: 'false', label: 'Scheduled' },
     ],
   },
+  hr_salary_appraisal_status: {
+    isStatic: true,
+    label: 'Status',
+    placeholder: 'All Statuses',
+    filterPlaceholder: 'All Statuses',
+    queryParamKey: 'status',
+    options: [
+      { value: 'draft', label: 'Draft' },
+      { value: 'pending', label: 'Pending' },
+      { value: 'approved', label: 'Approved' },
+      { value: 'rejected', label: 'Rejected' },
+      { value: 'applied', label: 'Applied' },
+      { value: 'scheduled', label: 'Scheduled' },
+    ],
+  },
   min_salary: {
     label: 'Min Salary',
     queryParamKey: 'min_salary',

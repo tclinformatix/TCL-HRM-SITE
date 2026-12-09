@@ -116,7 +116,12 @@ export default function DetailsHeader({
   const resolvedSignatoryModelName =
     signatoryModelName || config?.modelName || '';
   const resolvedSignatoryStatus =
-    signatoryStatus || record?.status_display || record?.status || '';
+    signatoryStatus ||
+    record?.status_display ||
+    record?.status ||
+    record?.approval_status_display ||
+    record?.approval_status ||
+    '';
   const resolvedTaskType =
     taskType ||
     (resolvedIsHrm

@@ -3,7 +3,7 @@ import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
 
 const { CREATE, MODEL_HISTORY, EXPORT, EXCEL_EXPORT } = HEADER_ACTIONS;
 const { VIEW, HISTORY: LIST_HISTORY } = LIST_ACTIONS;
-const { EDIT, DELETE, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
+const { SUBMIT, EDIT, DELETE, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
 
 /**
  * Module Configuration: Employee Salary Appraisal Management
@@ -14,7 +14,7 @@ export const HR_SALARY_APPRAISAL_CONFIG = defineModuleConfig(
   {
     modelName: 'Employee Promotion and Appraisal',
     apiBasePath: '/api/salary_appraisal/hr-salary-appraisal',
-    filterKeys: ['employee', 'action_type', 'appraisal_type', 'is_applied'],
+    filterKeys: ['employee', 'action_type', 'appraisal_type', 'hr_salary_appraisal_status'],
     search: {
       param: 'search',
       placeholder: 'Search by employee name or ID...',
@@ -27,7 +27,7 @@ export const HR_SALARY_APPRAISAL_CONFIG = defineModuleConfig(
     emptyText: 'No promotion or appraisal records found.',
     headerActions: [CREATE, EXPORT, EXCEL_EXPORT, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
-    detailsActions: [EDIT, DELETE, DETAIL_HISTORY],
+    detailsActions: [SUBMIT, EDIT, DELETE, DETAIL_HISTORY],
     guideId: 'hr-salary-appraisal',
   }
 );

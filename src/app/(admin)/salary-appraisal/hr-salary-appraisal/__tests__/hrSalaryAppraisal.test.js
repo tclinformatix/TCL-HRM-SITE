@@ -236,6 +236,14 @@ describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', ()
         { params: {} }
       );
     });
+
+    it('calls submit endpoint via POST', async () => {
+      const postSpy = vi.spyOn(http, 'post').mockResolvedValueOnce({ status: 'pending' });
+      await hrSalaryAppraisalApi.submit(30);
+      expect(postSpy).toHaveBeenCalledWith(
+        '/api/salary_appraisal/hr-salary-appraisal/30/submit/'
+      );
+    });
   });
 
   // 6. Details Section Builder Verification
@@ -283,6 +291,7 @@ describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', ()
   describe('HR_SALARY_APPRAISAL_DETAIL_CONFIG', () => {
     it('defines canonical details actions matching backend contract and guideIds', () => {
       expect(HR_SALARY_APPRAISAL_DETAIL_CONFIG.actions).toEqual([
+        'submit',
         'edit',
         'delete',
         'history',
@@ -312,7 +321,19 @@ describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', ()
       expect(subtitle).toContain('Proposed: ৳55,000.00 (+10.00%)');
     });
 
-    it('resolves status from is_applied or auto_created_approval_status', () => {
+    it('resolves status from approval_status, workflow_status, is_applied, or auto_created_approval_status', () => {
+      expect(
+        HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({
+          approval_status: 'pending',
+          workflow_status: 'scheduled',
+        })
+      ).toBe('pending');
+      expect(
+        HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({
+          approval_status: '',
+          workflow_status: 'applied',
+        })
+      ).toBe('applied');
       expect(
         HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({ is_applied: true })
       ).toBe('applied');

@@ -36,7 +36,7 @@ export default defineGuide({
     {
       anchor: 'leave-policy/detail.stats',
       label: 'Summary KPI strip',
-      does: 'Highlights days per year, maximum carry-forward days, compensation status (Paid/Unpaid), and active status.',
+      does: 'Highlights days per year, carry-forward percentage, compensation status (Paid/Unpaid), and active status.',
     },
     {
       anchor: 'leave-policy/detail.general',
@@ -82,8 +82,8 @@ export default defineGuide({
     {
       anchor: 'leave-policy/detail.edit.field.max_carry_forward_days',
       group: 'Basic Information',
-      label: 'Max Carry Forward Days',
-      meaning: 'Maximum unused days allowed to roll into the next year.',
+      label: 'Carry Forward (%)',
+      meaning: 'Percentage of unused days (0 to 100) allowed to roll into the next year.',
     },
     {
       anchor: 'leave-policy/detail.edit.field.is_paid',
