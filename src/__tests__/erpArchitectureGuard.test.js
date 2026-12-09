@@ -1708,6 +1708,7 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
     it('permanently forbids src/legacy/ directory and all retired legacy shim/guard/hook files', () => {
       const retiredPaths = [
         'src/legacy',
+        'src/components/legacy',
         'src/components/ui/CompanyFilter.jsx',
         'src/components/form/SearchableCheckboxList.jsx',
         'src/components/form/TextFormInput.jsx',
@@ -1744,6 +1745,7 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
 
       const retiredSymbols = [
         { label: '@/legacy/', regex: /@\/legacy\// },
+        { label: '@/components/legacy/', regex: /@\/components\/legacy\// },
         { label: 'CompanyFilter', regex: /\bCompanyFilter\b/ },
         { label: 'SearchableCheckboxList', regex: /\bSearchableCheckboxList\b/ },
         { label: 'TextFormInput', regex: /\bTextFormInput\b/ },

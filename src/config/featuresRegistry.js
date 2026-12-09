@@ -137,6 +137,12 @@ export const FEATURE_KEYS = {
   REQUISITION_ANALYTICS: 'requisition-analytics',
   APPROVAL_REPORTS: 'approval-reports',
 
+  // ─── Permissions & Platform Group (HRM) ─────────────────────────────────────
+  ROLE_MANAGEMENT: 'role-management',
+  EMPLOYEE_PERMISSIONS: 'employee-permissions',
+  DEFAULT_PERMISSIONS: 'default-permissions',
+  SETTINGS: 'settings',
+
   // ─── ERP Signatory Group (ERP) ──────────────────────────────────────────────
   ERP_SIGNATORY_ENGINE: 'erp-signatory-engine',
   ERP_SIGNATORY_LAYERS: 'erp-signatory-layers',
@@ -308,12 +314,16 @@ export const FEATURE_KEYS = {
   PF_DASHBOARD: 'pf-dashboard',
   PF_REPORTS: 'pf-reports',
   RESOURCE_PLANNING: 'resource-planning',
+  RESOURCE_TEAM: 'resource-team',
   RESOURCE_SKILL: 'resource-skill',
+  RESOURCE_ALLOCATION: 'resource-allocation',
+  CONSTRUCTION_AND_WIP: 'construction-and-wip',
   CONSTRUCTION_CONTRACT: 'construction-contract',
   CONSTRUCTION_VO: 'construction-vo',
   CONSTRUCTION_BILLING: 'construction-billing',
   CONSTRUCTION_SITE: 'construction-site',
   CONSTRUCTION_WIP: 'wip',
+  PLANNING_WIP: 'planning-wip',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -600,6 +610,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.SALARY_ADVANCE_MANAGEMENT]: {
     key: FEATURE_KEYS.SALARY_ADVANCE_MANAGEMENT,
     label: 'Salary Advance Management',
+    menuLabel: 'Advance Management',
     url: '/salary/salary-advance-management',
     category: 'Salary Advance',
     parentKey: 'salary-advance',
@@ -620,6 +631,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.SALARY_ADVANCE_REPORTS]: {
     key: FEATURE_KEYS.SALARY_ADVANCE_REPORTS,
     label: 'Salary Advance Reports',
+    menuLabel: 'Advance Reports',
     url: '/salary/salary-advance-reports',
     category: 'Salary Advance',
     parentKey: 'salary-advance',
@@ -692,6 +704,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.WORKSHIFTS]: {
     key: FEATURE_KEYS.WORKSHIFTS,
     label: 'Work Shifts',
+    menuLabel: 'Workshifts',
     url: '/attendance/workshifts',
     category: 'Attendance',
     parentKey: 'attendance',
@@ -732,6 +745,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.OVERTIME]: {
     key: FEATURE_KEYS.OVERTIME,
     label: 'Overtime Management',
+    menuLabel: 'Overtime',
     url: '/attendance/overtime',
     category: 'Attendance',
     parentKey: 'attendance',
@@ -762,6 +776,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.HOLIDAY]: {
     key: FEATURE_KEYS.HOLIDAY,
     label: 'Holiday Management',
+    menuLabel: 'Holiday',
     url: '/attendance/holiday',
     category: 'Attendance',
     parentKey: 'attendance',
@@ -946,6 +961,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.INDUSTRY]: {
     key: FEATURE_KEYS.INDUSTRY,
     label: 'Industry Management',
+    menuLabel: 'Industry',
     url: '/business-company/industry',
     category: 'Business & Company',
     parentKey: 'business-company',
@@ -956,6 +972,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.COMPANY_GROUP]: {
     key: FEATURE_KEYS.COMPANY_GROUP,
     label: 'Company Groups',
+    menuLabel: 'Company Group',
     url: '/business-company/company-group',
     category: 'Business & Company',
     parentKey: 'business-company',
@@ -966,6 +983,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.COMPANY]: {
     key: FEATURE_KEYS.COMPANY,
     label: 'Company Management',
+    menuLabel: 'Company',
     url: '/business-company/company',
     category: 'Business & Company',
     parentKey: 'business-company',
@@ -976,6 +994,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.COMPANY_LOCATION]: {
     key: FEATURE_KEYS.COMPANY_LOCATION,
     label: 'Company Locations',
+    menuLabel: 'Company Location',
     url: '/business-company/company-location',
     category: 'Business & Company',
     parentKey: 'business-company',
@@ -986,6 +1005,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.COMPANY_DEPARTMENT_TYPE]: {
     key: FEATURE_KEYS.COMPANY_DEPARTMENT_TYPE,
     label: 'Department Types',
+    menuLabel: 'Company Department Type',
     url: '/business-company/company-department-type',
     category: 'Business & Company',
     parentKey: 'business-company',
@@ -996,6 +1016,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.COMPANY_DEPARTMENT]: {
     key: FEATURE_KEYS.COMPANY_DEPARTMENT,
     label: 'Company Departments',
+    menuLabel: 'Company Department',
     url: '/business-company/company-department',
     category: 'Business & Company',
     parentKey: 'business-company',
@@ -1017,6 +1038,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.DESIGNATION]: {
     key: FEATURE_KEYS.DESIGNATION,
     label: 'Designations',
+    menuLabel: 'Designation',
     url: '/business-company/designation',
     category: 'Business & Company',
     parentKey: 'business-company',
@@ -1058,6 +1080,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.COMPANY_RELATIONSHIP]: {
     key: FEATURE_KEYS.COMPANY_RELATIONSHIP,
     label: 'Company Relationships',
+    menuLabel: 'Company Relationship',
     url: '/business-company/company-relationship',
     category: 'Business & Company',
     parentKey: 'business-company',
@@ -1174,6 +1197,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.LEAVE_POLICY]: {
     key: FEATURE_KEYS.LEAVE_POLICY,
     label: 'Leave Policies',
+    menuLabel: 'Leave Policy',
     url: '/leave-management/leave-policy',
     category: 'Leave Management',
     parentKey: 'leave-management',
@@ -1184,6 +1208,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.LEAVE_BALANCE]: {
     key: FEATURE_KEYS.LEAVE_BALANCE,
     label: 'Leave Balances',
+    menuLabel: 'Leave Balance',
     url: '/leave-management/leave-balance',
     category: 'Leave Management',
     parentKey: 'leave-management',
@@ -1194,6 +1219,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   [FEATURE_KEYS.LEAVE_SIGNATORY_LAYERS]: {
     key: FEATURE_KEYS.LEAVE_SIGNATORY_LAYERS,
     label: 'Leave Signatory Layers',
+    menuLabel: 'Signatory Layers',
     url: '/leave-management/signatory-layers',
     category: 'Leave Management',
     parentKey: 'leave-management',
@@ -1506,6 +1532,48 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     keywords: ['approval reports', 'approver workload', 'pending approvals'],
     actions: ['view', 'export'],
   },
+
+  // ─── Permissions & Platform Group
+  [FEATURE_KEYS.ROLE_MANAGEMENT]: {
+    key: FEATURE_KEYS.ROLE_MANAGEMENT,
+    label: 'Role Management',
+    url: '/permissions/role-management',
+    category: 'Permissions',
+    parentKey: 'permissions',
+    icon: 'solar:shield-user-broken',
+    keywords: ['roles', 'role management', 'rbac', 'access control', 'permissions'],
+    actions: ['view', 'create', 'update', 'delete'],
+  },
+  [FEATURE_KEYS.EMPLOYEE_PERMISSIONS]: {
+    key: FEATURE_KEYS.EMPLOYEE_PERMISSIONS,
+    label: 'Employee Permissions',
+    url: '/permissions/employee-permissions',
+    category: 'Permissions',
+    parentKey: 'permissions',
+    icon: 'solar:user-id-broken',
+    keywords: ['employee permissions', 'user permissions', 'overrides', 'access'],
+    actions: ['view', 'create', 'update', 'delete'],
+  },
+  [FEATURE_KEYS.DEFAULT_PERMISSIONS]: {
+    key: FEATURE_KEYS.DEFAULT_PERMISSIONS,
+    label: 'Default Permissions',
+    url: '/permissions/default-permissions',
+    category: 'Permissions',
+    parentKey: 'permissions',
+    icon: 'solar:shield-check-broken',
+    keywords: ['default permissions', 'baseline access', 'global defaults'],
+    actions: ['view', 'create', 'update', 'delete'],
+  },
+  [FEATURE_KEYS.SETTINGS]: {
+    key: FEATURE_KEYS.SETTINGS,
+    label: 'Settings',
+    url: '/settings',
+    category: 'Settings',
+    parentKey: null,
+    icon: 'ri:settings-4-line',
+    keywords: ['settings', 'preferences', 'account', 'appearance', 'security'],
+    actions: ['view', 'update'],
+  },
 });
 
 // ─── ERP Modules Group (isHrm = false) ─────────────────────────────────────────
@@ -1514,6 +1582,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.ERP_SIGNATORY_ENGINE]: {
     key: FEATURE_KEYS.ERP_SIGNATORY_ENGINE,
     label: 'Signatory Engine',
+    menuLabel: 'Engine',
     url: '/erp-signatory/erp-signatory-engine',
     category: 'ERP Signatory',
     parentKey: 'erp-signatory',
@@ -1669,6 +1738,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   // ─── Vendor Management Group
   [FEATURE_KEYS.VENDOR_TYPES]: {
     key: FEATURE_KEYS.VENDOR_TYPES,
+    menuKey: 'vendor-types',
     label: 'Vendor Types',
     url: '/vendor-management/vendor-types',
     category: 'Vendor Management',
@@ -1801,6 +1871,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   },
   [FEATURE_KEYS.ALL_ASSET_RETURN_REQUESTS]: {
     key: FEATURE_KEYS.ALL_ASSET_RETURN_REQUESTS,
+    menuKey: 'all-asset-return-requests',
     label: 'All Asset Return Requests',
     url: '/asset-management/all-asset-return-requests',
     category: 'Asset Management',
@@ -1853,6 +1924,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.WORK_TYPE]: {
     key: FEATURE_KEYS.WORK_TYPE,
     label: 'Work Types',
+    menuLabel: 'Work Type',
     url: '/project-management/work-type',
     category: 'Project Management',
     parentKey: 'project-management',
@@ -1874,6 +1946,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.WORK_BREAKDOWN]: {
     key: FEATURE_KEYS.WORK_BREAKDOWN,
     label: 'Work Breakdowns',
+    menuLabel: 'Work Breakdown',
     url: '/project-management/work-breakdown',
     category: 'Project Management',
     parentKey: 'project-management',
@@ -1989,6 +2062,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.BUDGET_MANAGEMENT]: {
     key: FEATURE_KEYS.BUDGET_MANAGEMENT,
     label: 'Budgeting Management',
+    menuLabel: 'Budget Management',
     url: '/project-management/budget-management',
     category: 'Project Management',
     parentKey: 'project-management',
@@ -2053,6 +2127,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.UOM_CONVERSION]: {
     key: FEATURE_KEYS.UOM_CONVERSION,
     label: 'UOM Conversions',
+    menuLabel: 'UOM Conversion',
     url: '/inventory-management/uom-conversion',
     category: 'Inventory Management',
     parentKey: 'inventory-management',
@@ -2063,6 +2138,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.ITEM_CATEGORY]: {
     key: FEATURE_KEYS.ITEM_CATEGORY,
     label: 'Item Categories',
+    menuLabel: 'Item Category',
     url: '/inventory-management/item-category',
     category: 'Inventory Management',
     parentKey: 'inventory-management',
@@ -2083,6 +2159,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.ITEM_SUB_CATEGORY]: {
     key: FEATURE_KEYS.ITEM_SUB_CATEGORY,
     label: 'Item Sub-Categories',
+    menuLabel: 'Item Sub Category',
     url: '/inventory-management/item-sub-category',
     category: 'Inventory Management',
     parentKey: 'inventory-management',
@@ -2113,6 +2190,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.BATCH]: {
     key: FEATURE_KEYS.BATCH,
     label: 'Batches',
+    menuLabel: 'Batch',
     url: '/inventory-management/batch',
     category: 'Inventory Management',
     parentKey: 'inventory-management',
@@ -2124,6 +2202,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.SERIAL]: {
     key: FEATURE_KEYS.SERIAL,
     label: 'Serial Numbers',
+    menuLabel: 'Serial',
     url: '/inventory-management/serial',
     category: 'Inventory Management',
     parentKey: 'inventory-management',
@@ -2135,6 +2214,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.ITEM]: {
     key: FEATURE_KEYS.ITEM,
     label: 'Items',
+    menuLabel: 'Item',
     url: '/inventory-management/item',
     category: 'Inventory Management',
     parentKey: 'inventory-management',
@@ -2221,6 +2301,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.QC_INSPECTION]: {
     key: FEATURE_KEYS.QC_INSPECTION,
     label: 'QC Inspection',
+    menuLabel: 'Quality Control Inspection',
     url: '/inventory-management/qc-inspection',
     category: 'Inventory Management',
     parentKey: 'inventory-management',
@@ -2507,6 +2588,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.VENDOR_BILL]: {
     key: FEATURE_KEYS.VENDOR_BILL,
     label: 'Vendor Bill',
+    menuLabel: 'Vendor Bills',
     url: '/procurement-management/vendor-bill',
     category: 'Procurement Management',
     parentKey: 'procurement-management',
@@ -2527,6 +2609,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.VENDOR_ADJUSTMENT]: {
     key: FEATURE_KEYS.VENDOR_ADJUSTMENT,
     label: 'Vendor Adjustment',
+    menuLabel: 'Vendor Adjustments',
     url: '/procurement-management/vendor-adjustment',
     category: 'Procurement Management',
     parentKey: 'procurement-management',
@@ -2926,6 +3009,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.VOUCHER_TYPE_MANAGEMENT]: {
     key: FEATURE_KEYS.VOUCHER_TYPE_MANAGEMENT,
     label: 'Voucher Type Management',
+    menuLabel: 'Voucher Types',
     url: '/accounting/voucher-type-management',
     category: 'Accounting',
     parentKey: 'accounting',
@@ -2946,6 +3030,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.ELECTRONIC_BANKING]: {
     key: FEATURE_KEYS.ELECTRONIC_BANKING,
     label: 'Electronic Banking (EFT)',
+    menuLabel: 'Electronic Banking',
     url: '/accounting/electronic-banking',
     category: 'Accounting',
     parentKey: 'accounting',
@@ -3192,6 +3277,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.RESOURCE_SKILL]: {
     key: FEATURE_KEYS.RESOURCE_SKILL,
     label: 'Resource Skills',
+    menuLabel: 'Resource Skill',
     url: '/planning-forecasting/resources?tab=skills',
     category: 'Planning & Forecasting',
     parentKey: 'planning-forecasting',
@@ -3202,6 +3288,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.CONSTRUCTION_CONTRACT]: {
     key: FEATURE_KEYS.CONSTRUCTION_CONTRACT,
     label: 'Construction Contracts & Subcontracts',
+    menuLabel: 'Construction Contract',
     url: '/planning-forecasting/construction?tab=contracts',
     category: 'Planning & Forecasting',
     parentKey: 'planning-forecasting',
@@ -3222,6 +3309,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.CONSTRUCTION_BILLING]: {
     key: FEATURE_KEYS.CONSTRUCTION_BILLING,
     label: 'Construction Billing (IPC / RA / POC)',
+    menuLabel: 'Construction Billing',
     url: '/planning-forecasting/construction?tab=billing',
     category: 'Planning & Forecasting',
     parentKey: 'planning-forecasting',
@@ -3232,6 +3320,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
   [FEATURE_KEYS.CONSTRUCTION_SITE]: {
     key: FEATURE_KEYS.CONSTRUCTION_SITE,
     label: 'Construction Site Execution',
+    menuLabel: 'Construction Site',
     url: '/planning-forecasting/construction?tab=site',
     category: 'Planning & Forecasting',
     parentKey: 'planning-forecasting',
@@ -3348,6 +3437,46 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     icon: 'solar:chart-square-broken',
     keywords: ['analytics', 'cockpits', 'planning reports', 'ai insights', 'dashboards'],
     actions: ['view', 'export'],
+  },
+  [FEATURE_KEYS.PLANNING_WIP]: {
+    key: FEATURE_KEYS.PLANNING_WIP,
+    label: 'Work in Progress (WIP)',
+    url: '/planning-forecasting/construction?tab=wip',
+    category: 'Planning & Forecasting',
+    parentKey: 'planning-forecasting',
+    icon: 'solar:layers-minimalistic-broken',
+    keywords: ['wip', 'work in progress', 'wip ledger', 'wip relief', 'wip report'],
+    actions: ['view', 'create', 'update', 'post'],
+  },
+  [FEATURE_KEYS.RESOURCE_TEAM]: {
+    key: FEATURE_KEYS.RESOURCE_TEAM,
+    label: 'Resource Team',
+    url: '/planning-forecasting/resources?tab=teams',
+    category: 'Planning & Forecasting',
+    parentKey: 'planning-forecasting',
+    icon: 'solar:users-group-rounded-broken',
+    keywords: ['resource team', 'teams', 'crew', 'capacity'],
+    actions: ['view', 'create', 'update', 'delete'],
+  },
+  [FEATURE_KEYS.RESOURCE_ALLOCATION]: {
+    key: FEATURE_KEYS.RESOURCE_ALLOCATION,
+    label: 'Resource Allocation',
+    url: '/planning-forecasting/resources?tab=allocation',
+    category: 'Planning & Forecasting',
+    parentKey: 'planning-forecasting',
+    icon: 'solar:calendar-mark-broken',
+    keywords: ['resource allocation', 'assignments', 'utilization', 'planning'],
+    actions: ['view', 'create', 'update', 'delete'],
+  },
+  [FEATURE_KEYS.CONSTRUCTION_AND_WIP]: {
+    key: FEATURE_KEYS.CONSTRUCTION_AND_WIP,
+    label: 'Construction & WIP',
+    url: '/planning-forecasting/construction',
+    category: 'Planning & Forecasting',
+    parentKey: 'planning-forecasting',
+    icon: 'solar:sledgehammer-broken',
+    keywords: ['construction', 'wip', 'contracts', 'billing', 'subcontracts', 'site'],
+    actions: ['view'],
   },
 });
 

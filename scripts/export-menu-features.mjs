@@ -11,7 +11,7 @@
  *   python manage.py sync_menu_features --file=../TCL\ HRM\ SITE/menu-features.json
  *   python manage.py sync_menu_features --file=... --apply
  */
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
@@ -74,21 +74,13 @@ const countKeys = (tree) => {
 }
 
 const main = async () => {
-  const publicCode = readFileSync(
-    resolve(projectRoot, 'src/assets/data/publicFeatures.js'),
-    'utf8'
-  )
   const publicModule = await import(
-    `data:text/javascript;base64,${Buffer.from(publicCode).toString('base64')}`
+    pathToFileURL(resolve(projectRoot, 'src/assets/data/publicFeatures.js')).href
   )
   isPublic = publicModule.isPublicFeature || (() => false)
 
-  const menuCode = readFileSync(
-    resolve(projectRoot, 'src/assets/data/menu-items.js'),
-    'utf8'
-  )
   const menuModule = await import(
-    `data:text/javascript;base64,${Buffer.from(menuCode).toString('base64')}`
+    pathToFileURL(resolve(projectRoot, 'src/assets/data/menu-items.js')).href
   )
   const menuItems = menuModule.MENU_ITEMS
   if (!Array.isArray(menuItems)) {

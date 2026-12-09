@@ -1,5 +1,6 @@
 // app/api/menu-initialize/route.js
 import { MENU_ITEMS } from '@/assets/data/menu-items'
+import { PUBLIC_FEATURES, isPublicFeature } from '@/assets/data/publicFeatures'
 import { NextResponse } from 'next/server'
 
 /**
@@ -23,14 +24,9 @@ import { NextResponse } from 'next/server'
  * HRM_SITE_URL) to diff what the frontend believes against what HRM has.
  */
 
-// Menu keys everyone can reach without a grant; not permission features.
-const PUBLIC_MENU_ITEMS = ['analytics', 'settings']
-
-const isPublic = (key) => PUBLIC_MENU_ITEMS.includes(key)
-
 const toNode = (item) => {
   const children = (item.children ?? [])
-    .filter((child) => !child.isTitle && !isPublic(child.key))
+    .filter((child) => !child.isTitle && !isPublicFeature(child.key))
     .map(toNode)
 
   return {
@@ -43,10 +39,10 @@ const toNode = (item) => {
 const extractMenuTree = (menuItems) => {
   const result = {}
   menuItems.forEach((item) => {
-    if (item.isTitle || isPublic(item.key)) return
+    if (item.isTitle || isPublicFeature(item.key)) return
 
     const children = (item.children ?? [])
-      .filter((child) => !child.isTitle && !isPublic(child.key))
+      .filter((child) => !child.isTitle && !isPublicFeature(child.key))
       .map(toNode)
 
     result[item.key] = {
@@ -61,7 +57,7 @@ export async function GET() {
   const tree = extractMenuTree(MENU_ITEMS)
   return NextResponse.json({
     success: true,
-    publicItems: PUBLIC_MENU_ITEMS,
+    publicItems: PUBLIC_FEATURES,
     topLevelCount: Object.keys(tree).length,
     features: tree,
   })

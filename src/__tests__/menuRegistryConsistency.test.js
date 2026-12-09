@@ -1,0 +1,130 @@
+import { describe, it, expect } from 'vitest';
+import { MENU_ITEMS } from '@/assets/data/menu-items';
+import {
+  buildMenuTree,
+  hiddenItem,
+  menuGroup,
+  menuItem,
+} from '@/assets/data/menuBuilder';
+import { PUBLIC_FEATURES } from '@/assets/data/publicFeatures';
+import { FEATURES_REGISTRY, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { GET as getMenuInitialize } from '@/app/api/menu-initialize/route';
+
+const flattenMenu = (nodes, actualParent = null, out = []) => {
+  for (const node of nodes) {
+    out.push({
+      node,
+      actualParent,
+      hasChildren: Array.isArray(node.children) && node.children.length > 0,
+    });
+    if (Array.isArray(node.children)) {
+      flattenMenu(node.children, node.key, out);
+    }
+  }
+  return out;
+};
+
+const buildRegistryByMenuKey = () => {
+  const byKey = new Map();
+  for (const feature of Object.values(FEATURES_REGISTRY)) {
+    byKey.set(feature.key, feature);
+    if (feature.menuKey) {
+      byKey.set(feature.menuKey, feature);
+    }
+  }
+  return byKey;
+};
+
+describe('Menu & Features Registry Single-Source-of-Truth Guard', () => {
+  const flatNodes = flattenMenu(MENU_ITEMS);
+  const nonTitleNodes = flatNodes.filter(({ node }) => !node.isTitle);
+  const registryByMenuKey = buildRegistryByMenuKey();
+
+  it('contains zero duplicate keys across the entire MENU_ITEMS tree', () => {
+    const seen = new Set();
+    const duplicates = [];
+
+    for (const { node } of nonTitleNodes) {
+      if (seen.has(node.key)) {
+        duplicates.push(node.key);
+      }
+      seen.add(node.key);
+    }
+
+    expect(duplicates).toEqual([]);
+  });
+
+  it('keeps every node parentKey strictly aligned with its enclosing menuGroup', () => {
+    const mismatches = nonTitleNodes
+      .filter(({ node, actualParent }) => (node.parentKey || null) !== actualParent)
+      .map(({ node, actualParent }) => ({
+        key: node.key,
+        parentKey: node.parentKey || null,
+        actualParent,
+      }));
+
+    expect(mismatches).toEqual([]);
+  });
+
+  it('resolves every visible MENU_ITEMS leaf from FEATURES_REGISTRY with exact URL parity', () => {
+    const visibleLeaves = nonTitleNodes.filter(
+      ({ node, hasChildren }) => !hasChildren && !node.hideInMenu
+    );
+    expect(visibleLeaves.length).toBeGreaterThan(150);
+
+    const missingFromRegistry = [];
+    const urlDrifts = [];
+
+    for (const { node } of visibleLeaves) {
+      const feature = registryByMenuKey.get(node.key);
+      if (!feature) {
+        missingFromRegistry.push(node.key);
+        continue;
+      }
+      if (node.url !== feature.url) {
+        urlDrifts.push({ key: node.key, menuUrl: node.url, registryUrl: feature.url });
+      }
+    }
+
+    expect(missingFromRegistry).toEqual([]);
+    expect(urlDrifts).toEqual([]);
+  });
+
+  it('preserves canonical menuKey aliases for vendor-types and all-asset-return-requests', () => {
+    const byKey = new Map(nonTitleNodes.map(({ node }) => [node.key, node]));
+
+    expect(byKey.get('vendor-types')?.url).toBe('/vendor-management/vendor-types');
+    expect(byKey.get('all-asset-return-requests')?.url).toBe(
+      '/asset-management/all-asset-return-requests'
+    );
+    expect(byKey.get('portfolio-hierarchy')).toMatchObject({
+      parentKey: 'planning-forecasting',
+      url: '/planning-forecasting/structure?tab=hierarchy',
+      hideInMenu: true,
+    });
+  });
+
+  it('self-tests menuBuilder guards against unknown feature keys and duplicate keys', () => {
+    expect(() => menuItem('non-existent-feature-key-xyz')).toThrow(/Unknown featureKey/);
+
+    expect(() =>
+      buildMenuTree([
+        menuGroup('g1', 'Group 1', null, [
+          menuItem(FEATURE_KEYS.COMPANY),
+          hiddenItem('company', 'Duplicate Company'),
+        ]),
+      ])
+    ).toThrow(/Duplicate menu key "company"/);
+  });
+
+  it('keeps /api/menu-initialize aligned with PUBLIC_FEATURES and MENU_ITEMS', async () => {
+    const res = await getMenuInitialize();
+    const body = await res.json();
+
+    expect(body.success).toBe(true);
+    expect(body.publicItems).toEqual(PUBLIC_FEATURES);
+    expect(body.features.dashboards.children.some((c) => c.key === 'analytics')).toBe(false);
+    expect(body.features.settings).toBeUndefined();
+    expect(body.features.employees.children.filter((c) => c.key === 'employee')).toHaveLength(1);
+  });
+});
