@@ -1,14 +1,12 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useFetchList from '@/hooks/useFetchList';
+import { SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope } from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import ConstructionFilterBar from '../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../_shared/useConstructionOptionMaps';
 import { variationOrderApi } from '../../utils/constructionApi';
 import useVoTableConfig from './hooks/useVoTableConfig';
 import CreateVoModal from './modals/CreateVoModal';
@@ -17,102 +15,62 @@ const VariationOrdersTab = () => {
   const router = useRouter();
   const { companyId, can } = useWorkspaceScope();
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    searchText,
-    setSearchText,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    options,
-    patchUrl,
-  } = useDependencyDropdowns(variationOrderApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    contract: {
-      dependsOn: 'company',
-      apiKey: 'contract',
-      queryParamKey: 'contract',
+  const VO_FILTERS = [
+    {
+      key: 'contract',
       label: 'Contract',
+      apiKey: 'contract',
       valueKey: 'id',
       labelKey: (item) => `${item.contract_no} — ${item.title}`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
+  ];
+
+  const optionMaps = useStaticOptionMaps(variationOrderApi.getUtils, 'vo', {
+    vo_type_choice: 'vo_type_choice',
+    status: 'status',
   });
 
-  const optionMaps = useMemo(() => {
-    const vo_type_choice = {};
-    const status = {};
-    (options.vo_type_choice || []).forEach((o) => {
-      vo_type_choice[o.value] = o.label;
-    });
-    (options.status || []).forEach((o) => {
-      status[o.value] = o.label;
-    });
-    return {
-      vo_type_choice,
-      status,
-    };
-  }, [options]);
-
-  const handlePageChange = useCallback((newPage) => {
-    patchUrl({ page: String(newPage) });
-  }, [patchUrl]);
-
-  const handlePageSizeChange = useCallback((newSize) => {
-    patchUrl({
-      page_size: String(newSize),
-      page: '1',
-    });
-  }, [patchUrl]);
-
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchVOs,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    searchText,
+    setSearchText,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-vo', companyId],
+    queryFn: ({ page, pageSize: size, search, filters }) =>
       variationOrderApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        search: activeFlts.search || undefined,
-        contract: activeFlts.contract || undefined,
-        status: activeFlts.status || undefined,
+        search: search || undefined,
+        contract: filters.contract || undefined,
+        status: filters.status || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        contract: activeFilters.contract || undefined,
-        status: activeFilters.status || undefined,
-        search: activeFilters.search || undefined,
-      },
-      autoFetch: true,
-      passAsObject: false,
-      errorMessage: 'Failed to load variation orders.',
-    }
-  );
+    enabled: Boolean(companyId),
+    filterKeys: ['contract', 'status'],
+    errorMessage: 'Failed to load variation orders.',
+  });
 
   const createModal = useModal();
-  const load = () => fetchVOs(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'VariationOrder',
@@ -148,10 +106,11 @@ const VariationOrdersTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['contract', 'status']}
+        utilsApi={variationOrderApi.getUtils}
+        companyId={companyId}
+        filters={VO_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

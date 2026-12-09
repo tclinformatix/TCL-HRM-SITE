@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFDropdown,
   RHFNumberInput,
   RHFSearchableDropdown,
   RHFTextInput,
@@ -13,10 +14,10 @@ import {
   ceilTo3Decimals,
   handleFormError,
   showToast,
+  useDropdownSource,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { variationOrderApi } from '../../../utils/constructionApi';
 
 const optionalRef = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional().default('');
@@ -67,59 +68,35 @@ const CreateVoModal = ({ show, onHide, onSaved }) => {
 
   const { reset, watch, setValue } = form;
   const selectedProject = watch('project') || '';
-  const selectedContract = watch('contract') || '';
-  const selectedScopeCR = watch('scope_change_request') || '';
+  const modalCompanyId = show ? companyId : '';
 
-  const { options, fetchers, handleClearFilters } = useDependencyDropdowns(
-    variationOrderApi.getUtils,
+  const { options: contractOptions, fetchOptions: fetchContracts } = useDropdownSource(
+    'construction_vo_contract',
     {
-      company: {
-        value: companyId,
-        queryParamKey: 'company_id',
-      },
-      project: {
-        dependsOn: 'company',
-        apiKey: 'project',
-        responseKey: 'projects',
-        queryParamKey: 'project_code',
-        value: selectedProject,
-        valueKey: 'project_code',
-        labelKey: (p) => `${p.project_name} (${p.project_code})`,
-      },
-      contract: {
-        dependsOn: 'company',
-        apiKey: 'contract',
-        queryParamKey: 'contract',
-        value: selectedContract,
-        valueKey: 'id',
-        labelKey: (c) => `${c.contract_no} — ${c.title}`,
-      },
-      scope_change_request: {
-        dependsOn: 'project',
-        apiKey: 'scope_change_request',
-        queryParamKey: 'project_code',
-        value: selectedScopeCR,
-        valueKey: 'id',
-        labelKey: (cr) => `${cr.cr_number} — ${cr.title}`,
-      },
-    },
-    { syncUrl: false }
+      utilsApi: variationOrderApi.getUtils,
+      companyId: modalCompanyId,
+      requiresCompany: true,
+      apiKey: 'contract',
+      valueKey: 'id',
+      labelKey: (c) => `${c.contract_no} — ${c.title}`,
+      enabled: Boolean(show && companyId),
+    }
   );
 
   useEffect(() => {
     if (show) {
       reset(EMPTY);
-      handleClearFilters();
     }
-  }, [show, reset, handleClearFilters]);
+  }, [show, reset]);
 
   const filteredContracts = useMemo(() => {
-    const list = options.contract || [];
     if (selectedProject) {
-      return list.filter((c) => String(c.project_code || c.project) === String(selectedProject));
+      return (contractOptions || []).filter(
+        (c) => String(c.raw?.project_code || c.raw?.project) === String(selectedProject)
+      );
     }
-    return list;
-  }, [options.contract, selectedProject]);
+    return contractOptions || [];
+  }, [contractOptions, selectedProject]);
 
   const handleValidatedSubmit = async (values) => {
     setSubmitting(true);
@@ -163,16 +140,20 @@ const CreateVoModal = ({ show, onHide, onSaved }) => {
     >
       <Row className="g-3">
         <Col md={6}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="project"
+            type="construction_vo_project"
             label="Project"
-            options={options.project || []}
-            fetchOptions={fetchers.project}
+            utilsApi={variationOrderApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            responseKey="projects"
+            valueKey="project_code"
+            labelKey={(p) => `${p.project_name} (${p.project_code})`}
             placeholder="Select project"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
-            onChange={() => {
+            onValueChange={() => {
               setValue('contract', '', { shouldValidate: false });
               setValue('scope_change_request', '', { shouldValidate: false });
             }}
@@ -184,7 +165,7 @@ const CreateVoModal = ({ show, onHide, onSaved }) => {
             name="contract"
             label="Contract"
             options={filteredContracts}
-            fetchOptions={fetchers.contract}
+            fetchOptions={fetchContracts}
             placeholder={selectedProject ? 'Select contract' : 'Select a project first'}
             showIcon={false}
             valueKey="value"
@@ -230,20 +211,21 @@ const CreateVoModal = ({ show, onHide, onSaved }) => {
           />
         </Col>
         <Col md={12}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="scope_change_request"
+            type="construction_vo_scope_cr"
             label="Scope Change Request"
-            options={options.scope_change_request || []}
-            fetchOptions={fetchers.scope_change_request}
-            placeholder={
-              selectedProject
-                ? 'Select Scope Change Request (optional)'
-                : 'Select a project first'
-            }
+            utilsApi={variationOrderApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="scope_change_request"
+            dependencies={{ project_code: selectedProject }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey={(cr) => `${cr.cr_number} — ${cr.title}`}
+            placeholder="Select Scope Change Request (optional)"
+            disabledPlaceholder="Select a project first"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
-            disabled={!selectedProject}
           />
         </Col>
         <Col md={12}>

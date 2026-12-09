@@ -1,21 +1,19 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextarea,
   RHFTextInput,
-  UniversalSearchableDropdown,
   erpMoney,
   handleFormError,
-  readEventValue,
   showToast,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { variationOrderApi } from '../../../utils/constructionApi';
 import {
   VO_LINE_ACTION_OPTIONS,
@@ -57,34 +55,14 @@ const VoLineModal = ({
     control,
     reset,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
   const action = useWatch({ control, name: 'action' }) || 'add';
   const quantity = useWatch({ control, name: 'quantity' });
   const rate = useWatch({ control, name: 'rate' });
-
-  const { options, fetchers } = useDependencyDropdowns(
-    variationOrderApi.getUtils,
-    {
-      company: {
-        value: show ? resolvedCompany : '',
-        queryParamKey: 'company_id',
-      },
-      project: {
-        value: show ? project || '' : '',
-        queryParamKey: 'project_code',
-      },
-      boq_line: {
-        dependsOn: 'project',
-        apiKey: 'boq_line',
-        queryParamKey: 'project_code',
-        valueKey: 'id',
-        labelKey: (item) => `${item.code} — ${item.item_name}`,
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? resolvedCompany : '';
+  const modalProject = show ? project || '' : '';
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -172,48 +150,35 @@ const VoLineModal = ({
     >
       <Row className="g-3">
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Action <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="action"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={VO_LINE_ACTION_OPTIONS}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select Action"
-                showIcon={false}
-              />
-            )}
+            type="construction_vo_line_action"
+            label="Action"
+            options={VO_LINE_ACTION_OPTIONS}
+            placeholder="Select Action"
+            showIcon={false}
+            required
           />
         </Col>
 
         {action !== 'new_item' ? (
           <Col md={6}>
-            <Form.Label className="fs-12 fw-semibold mb-1">
-              BOQ Line <span className="text-danger">*</span>
-            </Form.Label>
-            <Controller
-              control={control}
+            <RHFDropdown
               name="boq_line"
-              render={({ field }) => (
-                <UniversalSearchableDropdown
-                  options={options.boq_line || []}
-                  fetchOptions={fetchers.boq_line}
-                  value={field.value || ''}
-                  onChange={(e) => field.onChange(readEventValue(e))}
-                  placeholder="Select BOQ Line"
-                  showIcon={false}
-                />
-              )}
+              type="construction_vo_boq_line"
+              label="BOQ Line"
+              utilsApi={variationOrderApi.getUtils}
+              companyId={modalCompanyId}
+              requiresCompany={false}
+              apiKey="boq_line"
+              dependencies={{ project_code: modalProject }}
+              requiredDependencies={['project_code']}
+              valueKey="id"
+              labelKey={(item) => `${item.code} — ${item.item_name}`}
+              placeholder="Select BOQ Line"
+              showIcon={false}
+              required
             />
-            {errors.boq_line?.message && (
-              <div className="text-danger fs-11 mt-1">
-                {errors.boq_line.message}
-              </div>
-            )}
           </Col>
         ) : (
           <>

@@ -1,13 +1,17 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useFetchList from '@/hooks/useFetchList';
+import {
+  SmartTableSection,
+  useDropdownSource,
+  useModal,
+  useWorkspaceList,
+  useWorkspaceScope,
+} from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { buildOptionMap } from '../../../_shared/useConstructionOptionMaps';
 import { productivityNormApi } from '../utils/siteApi';
 import useNormsTableConfig from './hooks/useNormsTableConfig';
 import NormsModal from './modals/NormsModal';
@@ -16,77 +20,64 @@ import ViewNormModal from './modals/ViewNormModal';
 const NormsTab = () => {
   const { companyId, can } = useWorkspaceScope();
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    optionMaps,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(productivityNormApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    is_active: {
-      queryParamKey: 'is_active',
+  const NORMS_FILTERS = [
+    {
+      key: 'is_active',
       label: 'Status',
       placeholder: 'All Statuses',
+      isStatic: true,
+      requiresCompany: false,
       options: [
         { value: 'true', label: 'Active' },
         { value: 'false', label: 'Inactive' },
       ],
     },
-    uom: {
-      dependsOn: 'company',
-      apiKey: 'uom',
-      responseKey: 'uom',
-      valueKey: 'id',
-      labelKey: (item) => `${item.name} (${item.symbol})`,
-    },
+  ];
+
+  const { options: uomOptions } = useDropdownSource('construction_norm_uom', {
+    utilsApi: productivityNormApi.getUtils,
+    companyId,
+    requiresCompany: true,
+    apiKey: 'uom',
+    responseKey: 'uom',
+    valueKey: 'id',
+    labelKey: (item) => `${item.name} (${item.symbol})`,
   });
 
+  const optionMaps = useMemo(() => ({ uom: buildOptionMap(uomOptions) }), [uomOptions]);
+
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchListRows,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-norms', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
       productivityNormApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        is_active: activeFlts.is_active || undefined,
+        is_active: filters.is_active || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        is_active: activeFilters.is_active || undefined,
-      },
-      autoFetch: Boolean(companyId),
-      passAsObject: false,
-      errorMessage: 'Failed to load productivity norms.',
-    }
-  );
+    enabled: Boolean(companyId),
+    filterKeys: ['is_active'],
+    errorMessage: 'Failed to load productivity norms.',
+  });
 
   const createModal = useModal();
   const editModal = useModal();
   const viewModal = useModal();
   const [activeRecord, setActiveRecord] = useState(null);
-
-  const load = useCallback(() => {
-    fetchListRows(companyId, pageNo, pageSize, activeFilters);
-  }, [fetchListRows, companyId, pageNo, pageSize, activeFilters]);
 
   const recordActions = useRecordActions({
     modelName: 'ProductivityNorm',
@@ -128,10 +119,11 @@ const NormsTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['is_active']}
+        utilsApi={productivityNormApi.getUtils}
+        companyId={companyId}
+        filters={NORMS_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

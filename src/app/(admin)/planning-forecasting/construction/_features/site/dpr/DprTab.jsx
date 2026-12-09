@@ -1,14 +1,12 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useFetchList from '@/hooks/useFetchList';
+import { SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope } from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../../_shared/useConstructionOptionMaps';
 import { dprApi } from '../utils/siteApi';
 import useDprTableConfig from './hooks/useDprTableConfig';
 import DprModal from './modals/DprModal';
@@ -17,89 +15,60 @@ const DprTab = () => {
   const router = useRouter();
   const { companyId, can } = useWorkspaceScope();
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    options,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(dprApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      apiKey: 'project',
-      queryParamKey: 'project_code',
+  const DPR_FILTERS = [
+    {
+      key: 'project_code',
       label: 'Project',
+      apiKey: 'project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
+  ];
+
+  const optionMaps = useStaticOptionMaps(dprApi.getUtils, 'dpr', {
+    weather_choice: 'weather_choice',
+    status: 'status',
   });
 
-  const optionMaps = useMemo(() => {
-    const weather_choice = {};
-    const status = {};
-    (options.weather_choice || []).forEach((o) => {
-      weather_choice[o.value] = o.label;
-    });
-    (options.status || []).forEach((o) => {
-      status[o.value] = o.label;
-    });
-    return {
-      weather_choice,
-      status,
-    };
-  }, [options]);
-
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchDPRs,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-dpr', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
       dprApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        project_code: activeFlts.project_code || undefined,
-        status: activeFlts.status || undefined,
+        project_code: filters.project_code || undefined,
+        status: filters.status || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        project_code: activeFilters.project_code || undefined,
-        status: activeFilters.status || undefined,
-      },
-      autoFetch: Boolean(companyId),
-      passAsObject: false,
-      errorMessage: 'Failed to load daily progress reports.',
-    }
-  );
+    enabled: Boolean(companyId),
+    filterKeys: ['project_code', 'status'],
+    errorMessage: 'Failed to load daily progress reports.',
+  });
 
   const createModal = useModal();
   const [loadingViewId, setLoadingViewId] = useState(null);
-  const load = () => fetchDPRs(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'DailyProgressReport',
@@ -136,10 +105,11 @@ const DprTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code', 'status']}
+        utilsApi={dprApi.getUtils}
+        companyId={companyId}
+        filters={DPR_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

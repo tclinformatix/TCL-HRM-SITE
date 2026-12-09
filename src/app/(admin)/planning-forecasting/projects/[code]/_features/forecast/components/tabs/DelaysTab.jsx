@@ -1,17 +1,18 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { useModal } from '@/hooks/useModalView'
+import React, { useState, useCallback, useMemo } from 'react'
+import {
+  AppButton,
+  HistoryViewModal,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceList,
+} from '@/core'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import { showToast } from '@/utils/toast'
 import { delayEventApi } from '../../utils/forecastApi'
 import useDelaysTableConfig from '../../hooks/useDelaysTableConfig'
 import DelayModal from '../modals/DelayModal'
@@ -21,49 +22,34 @@ export default function DelaysTab({ scheduleId, can, triggerConfirm }) {
   const modal = useModal()
 
   const {
-    pageNo: page,
-    pageSize,
-    patchUrl,
-  } = useModuleFilters({
-    defaultPageSize: 20,
-  })
-
-  const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
-    fetchList,
-  } = useFetchList(
-    async (cId, size, pageNum) => {
-      return delayEventApi.list(cId, {
-        page: pageNum,
+    reload: load,
+    pageSize,
+    patchUrl,
+  } = useWorkspaceList({
+    queryKey: ['pf-delay-events', scheduleId],
+    queryFn: ({ page, pageSize: size }) =>
+      delayEventApi.list(scheduleId, {
+        page,
         page_size: size,
-      })
+      }),
+    enabled: Boolean(scheduleId),
+    defaultPageSize: 20,
+    mapData: (data) => data?.delay_events?.results || [],
+    mapPagination: (data) => {
+      const pag = data?.delay_events
+      return {
+        currentPage: pag?.current_page ?? 1,
+        totalPage: pag?.total_pages ?? 1,
+        previousPage: pag?.previous,
+        nextPage: pag?.next,
+        totalRecords: pag?.count ?? 0,
+      }
     },
-    {
-      mapData: (data) => data?.delay_events?.results || [],
-      mapPagination: (data) => {
-        const pag = data?.delay_events
-        return {
-          currentPage: pag?.current_page ?? 1,
-          totalPage: pag?.total_pages ?? 1,
-          previousPage: pag?.previous,
-          nextPage: pag?.next,
-          totalRecords: pag?.count ?? 0,
-        }
-      },
-    }
-  )
-
-  const load = useCallback(() => {
-    if (scheduleId) {
-      fetchList(scheduleId, page, pageSize)
-    }
-  }, [fetchList, scheduleId, page, pageSize])
-
-  useEffect(() => {
-    load()
-  }, [load])
+    errorMessage: 'Failed to load delay events.',
+  })
 
   const {
     delay_type = {},

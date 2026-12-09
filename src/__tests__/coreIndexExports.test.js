@@ -34,6 +34,7 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.useDropdownSource).toBeDefined();
     expect(CoreExports.useCompanySolver).toBeDefined();
     expect(CoreExports.useUrlFilter).toBeDefined();
+    expect(CoreExports.useWorkspaceList).toBeDefined();
   });
 
   it('exports Details Architecture primitives', () => {

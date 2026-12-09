@@ -1,14 +1,12 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useFetchList from '@/hooks/useFetchList';
+import { SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope } from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import ConstructionFilterBar from '../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../_shared/useConstructionOptionMaps';
 import { contractApi } from '../../utils/constructionApi';
 import useContractTableConfig from './hooks/useContractTableConfig';
 import CreateContractModal from './modals/CreateContractModal';
@@ -17,111 +15,52 @@ const ContractsTab = () => {
   const router = useRouter();
   const { companyId, can } = useWorkspaceScope();
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    searchText,
-    setSearchText,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    options,
-    patchUrl,
-  } = useDependencyDropdowns(contractApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
+  const CONTRACT_FILTERS = [
+    {
+      key: 'project_code',
+      label: 'Project',
       apiKey: 'project',
-      queryParamKey: 'project_code',
       responseKey: 'projects',
       searchParam: 'project_search',
       pageParam: 'projects_page',
-      label: 'Project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-    currency: {
-      dependsOn: 'company',
-      apiKey: 'currency',
-      queryParamKey: 'currency_id',
-      responseKey: 'currency',
-      searchParam: 'currency_search',
-      pageParam: 'currency_page',
-      label: 'Currency',
-      valueKey: 'id',
-      labelKey: 'name',
-    },
-    cost_center: {
-      dependsOn: 'company',
-      apiKey: 'cost_center',
-      queryParamKey: 'cost_center_id',
-      responseKey: 'cost_center',
-      searchParam: 'cost_center_search',
-      pageParam: 'cost_center_page',
-      label: 'Cost Center',
-      valueKey: 'id',
-      labelKey: 'cost_center_name',
-    },
-    contract_type: {
-      apiKey: 'static',
-      responseKey: 'contract_typer_choice',
-      queryParamKey: 'contract_type',
-      label: 'Contract Type',
-      valueKey: 'id',
-      labelKey: 'name',
-    },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
+  ];
+
+  const staticUtils = useStaticOptionMaps(contractApi.getUtils, 'contracts', {
+    contract_typer_choice: 'contract_typer_choice',
+    status: 'status',
   });
 
-  const staticUtils = useMemo(() => {
-    const typer = {};
-    const statusMap = {};
-    (options.contract_type || []).forEach((o) => {
-      typer[o.value] = o.label;
-    });
-    (options.status || []).forEach((o) => {
-      statusMap[o.value] = o.label;
-    });
-    return {
-      contract_typer_choice: typer,
-      status: statusMap,
-    };
-  }, [options.contract_type, options.status]);
-
-  const handlePageChange = useCallback((newPage) => {
-    patchUrl({ page: String(newPage) });
-  }, [patchUrl]);
-
-  const handlePageSizeChange = useCallback((newSize) => {
-    patchUrl({
-      page_size: String(newSize),
-      page: '1',
-    });
-  }, [patchUrl]);
-
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchContracts,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      if (!activeFlts.project_code) {
+    reload: load,
+    pageSize,
+    searchText,
+    setSearchText,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-contracts', companyId],
+    queryFn: ({ page, pageSize: size, search, filters }) => {
+      if (!filters.project_code) {
         return Promise.resolve({
           results: [],
           count: 0,
@@ -130,38 +69,23 @@ const ContractsTab = () => {
         });
       }
       return contractApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        search: activeFlts.search || undefined,
-        project_code: activeFlts.project_code || undefined,
-        currency_id: activeFlts.currency_id || undefined,
-        cost_center_id: activeFlts.cost_center_id || undefined,
-        contract_type: activeFlts.contract_type || undefined,
-        status: activeFlts.status || undefined,
+        search: search || undefined,
+        project_code: filters.project_code || undefined,
+        currency_id: filters.currency_id || undefined,
+        cost_center_id: filters.cost_center_id || undefined,
+        contract_type: filters.contract_type || undefined,
+        status: filters.status || undefined,
       });
     },
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        project_code: activeFilters.project_code || undefined,
-        currency_id: activeFilters.currency_id || undefined,
-        cost_center_id: activeFilters.cost_center_id || undefined,
-        contract_type: activeFilters.contract_type || undefined,
-        status: activeFilters.status || undefined,
-        search: activeFilters.search || undefined,
-      },
-      autoFetch: true,
-      passAsObject: false,
-      errorMessage: 'Failed to load contracts.',
-    }
-  );
+    enabled: Boolean(companyId),
+    filterKeys: ['project_code', 'currency_id', 'cost_center_id', 'contract_type', 'status'],
+    errorMessage: 'Failed to load contracts.',
+  });
 
   const createModal = useModal();
-
-  const load = () => fetchContracts(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'Contract',
@@ -196,10 +120,11 @@ const ContractsTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code', 'status']}
+        utilsApi={contractApi.getUtils}
+        companyId={companyId}
+        filters={CONTRACT_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

@@ -1,17 +1,16 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert } from 'react-bootstrap';
 import {
   AppButton,
   ModelHistoryButton,
   SmartTableSection,
   useModal,
+  useWorkspaceList,
   useWorkspaceScope,
 } from '@/core';
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
-import useModuleFilters from '@/hooks/useModuleFilters';
-import useFetchList from '@/hooks/useFetchList';
 import { businessUnitApi } from '../../utils/structureApi';
 import BusinessUnitModal from './components/BusinessUnitModal';
 import BusinessUnitDetailModal from './components/BusinessUnitDetailModal';
@@ -21,40 +20,32 @@ export default function BusinessUnitsTab() {
   const { companyId, can } = useWorkspaceScope();
 
   const {
-    page,
+    rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    reload: load,
     pageSize,
     searchText,
     setSearchText,
     handlePageChange,
     handlePageSizeChange,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    urlCompanyKey: 'company_id',
-  });
-
-  const {
-    dataList: rows,
-    pagination,
-    loading,
-    apiError,
-    setApiError,
-    fetchList: fetchBusinessUnits,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
-      businessUnitApi.list(compId, {
-        page: pageNum,
+  } = useWorkspaceList({
+    queryKey: ['pf-business-units', companyId],
+    queryFn: ({ page, pageSize: size, search }) =>
+      businessUnitApi.list(companyId, {
+        page,
         page_size: size,
-        search: activeFlts.search || undefined,
+        search: search || undefined,
       }),
-    { errorMessage: 'Failed to load business units.' }
-  );
+    enabled: Boolean(companyId),
+    errorMessage: 'Failed to load business units.',
+  });
 
   const [selected, setSelected] = useState(null);
   const editModal = useModal();
   const detailModal = useModal();
-
-  const load = () => fetchBusinessUnits(companyId, page, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'Business Unit',
@@ -66,12 +57,6 @@ export default function BusinessUnitsTab() {
     onDeleteSuccess: () => load(),
     recordLabel: (r) => r.name || `#${r.id}`,
   });
-
-  useEffect(() => {
-    if (companyId) {
-      fetchBusinessUnits(companyId, page, pageSize, activeFilters);
-    }
-  }, [companyId, page, pageSize, activeFilters, fetchBusinessUnits]);
 
   const onCreate = () => {
     setSelected(null);
@@ -97,7 +82,7 @@ export default function BusinessUnitsTab() {
     <>
       {apiError && (
         <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
-          {apiError}
+          {apiError?.message || String(apiError)}
         </Alert>
       )}
 

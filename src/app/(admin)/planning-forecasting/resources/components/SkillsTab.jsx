@@ -1,16 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   AppButton,
   ModelHistoryButton,
   SmartTableSection,
   showToast,
   useModal,
+  useWorkspaceList,
   useWorkspaceScope,
 } from '@/core'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useSkillTableConfig } from '../hooks/useSkillTableConfig'
 import { skillApi } from '../utils/resourceApi'
@@ -24,47 +23,27 @@ const SkillsTab = () => {
 
   const [detail, setDetail] = useState(null)
 
-  // 1. Fetch Paginated List
   const {
-    dataList: skills,
+    rows: skills,
     pagination,
     loading: tableLoading,
-    fetchList: fetchSkills,
-  } = useFetchList(
-    (compId, size, pageNum, activeFilters) => {
-      return skillApi.list(compId, {
-        page: pageNum,
-        page_size: size,
-        search: activeFilters.search || undefined,
-      })
-    },
-    {
-      errorMessage: 'Failed to fetch skills.',
-    }
-  )
-
-  // 2. Sync Filters and Pagination with URL
-  const {
-    pageNo,
+    reload: reloadSkills,
     pageSize,
     searchText,
     setSearchText,
     patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
-    filterKeys: [],
-    urlCompanyKey: 'company_id',
+  } = useWorkspaceList({
+    queryKey: ['pf-skills', companyId],
+    queryFn: ({ page, pageSize: size, search }) =>
+      skillApi.list(companyId, {
+        page,
+        page_size: size,
+        search: search || undefined,
+      }),
+    enabled: Boolean(companyId),
     defaultPageSize: PAGE_SIZE,
+    errorMessage: 'Failed to fetch skills.',
   })
-
-  // 3. Fetch list when parameters change
-  useEffect(() => {
-    if (companyId) {
-      fetchSkills(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchSkills])
 
   const editModal = useModal()
   const detailsModal = useModal()
@@ -80,7 +59,7 @@ const SkillsTab = () => {
     onDeleteSuccess: () => {
       setDetail(null)
       detailsModal.hide()
-      fetchSkills(companyId, pageNo, pageSize, activeFilters)
+      reloadSkills()
     },
   })
 
@@ -182,7 +161,7 @@ const SkillsTab = () => {
           recordActions.setSelectedRecord(null)
         }}
         record={recordActions.selectedRecord}
-        onSuccess={() => fetchSkills(companyId, pageNo, pageSize, activeFilters)}
+        onSuccess={() => reloadSkills()}
       />
 
       {/* Global Action Modals */}

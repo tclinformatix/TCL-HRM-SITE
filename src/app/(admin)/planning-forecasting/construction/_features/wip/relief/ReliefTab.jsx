@@ -1,14 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useFetchList from '@/hooks/useFetchList';
+import { SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope } from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../../_shared/useConstructionOptionMaps';
 import { wipApi } from '../../../utils/wipApi';
 import useReliefTableConfig from './hooks/useReliefTableConfig';
 import CreateReliefModal from './modals/CreateReliefModal';
@@ -17,96 +15,66 @@ const ReliefTab = ({ project }) => {
   const router = useRouter();
   const { companyId, can } = useWorkspaceScope();
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    options,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(wipApi.wipReliefUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      apiKey: 'project',
-      queryParamKey: 'project_code',
+  const RELIEF_FILTERS = [
+    {
+      key: 'project_code',
       label: 'Project',
+      apiKey: 'project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
+  ];
+
+  const optionMaps = useStaticOptionMaps(wipApi.wipReliefUtils, 'wip-relief', {
+    trigger_choice: 'trigger_choice',
+    status: 'status',
   });
 
-  useEffect(() => {
-    if (project !== undefined) {
-      handleFilterChange('project_code', project);
-    }
-  }, [project, handleFilterChange]);
-
-  const optionMaps = useMemo(() => {
-    const trigger_choice = {};
-    const status = {};
-    (options.trigger_choice || []).forEach((o) => {
-      trigger_choice[o.value] = o.label;
-    });
-    (options.status || []).forEach((o) => {
-      status[o.value] = o.label;
-    });
-    return {
-      trigger_choice,
-      status,
-    };
-  }, [options]);
-
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchReliefs,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-wip-relief', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
       wipApi.reliefs({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        project_code: activeFlts.project_code || undefined,
-        status: activeFlts.status || undefined,
+        project_code: filters.project_code || undefined,
+        status: filters.status || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        project_code: activeFilters.project_code || undefined,
-        status: activeFilters.status || undefined,
-      },
-      autoFetch: Boolean(companyId),
-      passAsObject: false,
-      errorMessage: 'Failed to load WIP relief documents.',
+    enabled: Boolean(companyId),
+    filterKeys: ['project_code', 'status'],
+    errorMessage: 'Failed to load WIP relief documents.',
+  });
+
+  useEffect(() => {
+    if (project !== undefined && project !== (activeFilters.project_code || '')) {
+      handleFilterChange('project_code', project);
     }
-  );
+  }, [project, activeFilters.project_code, handleFilterChange]);
 
   const createModal = useModal();
   const [loadingViewId, setLoadingViewId] = useState(null);
-
-  const load = () => fetchReliefs(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'WIPReliefDocument',
@@ -143,10 +111,11 @@ const ReliefTab = ({ project }) => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code', 'status']}
+        utilsApi={wipApi.wipReliefUtils}
+        companyId={companyId}
+        filters={RELIEF_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

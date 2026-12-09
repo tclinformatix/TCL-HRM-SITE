@@ -8,12 +8,11 @@ import {
   SmartTableSection,
   showToast,
   useModal,
+  useWorkspaceList,
   useWorkspaceScope,
 } from '@/core';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
-import useModuleFilters from '@/hooks/useModuleFilters';
-import useFetchList from '@/hooks/useFetchList';
 import { templateApi } from '../../utils/structureApi';
 import TemplateModal from './components/TemplateModal';
 import TemplateDetailModal from './components/TemplateDetailModal';
@@ -25,34 +24,28 @@ export default function TemplatesTab() {
   const { companyId, can } = useWorkspaceScope();
 
   const {
-    page,
+    rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    reload: load,
     pageSize,
     searchText,
     setSearchText,
     handlePageChange,
     handlePageSizeChange,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    urlCompanyKey: 'company_id',
-  });
-
-  const {
-    dataList: rows,
-    pagination,
-    loading,
-    apiError,
-    setApiError,
-    fetchList: fetchTemplates,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
-      templateApi.list(compId, {
-        page: pageNum,
+  } = useWorkspaceList({
+    queryKey: ['pf-templates', companyId],
+    queryFn: ({ page, pageSize: size, search }) =>
+      templateApi.list(companyId, {
+        page,
         page_size: size,
-        search: activeFlts.search || undefined,
+        search: search || undefined,
       }),
-    { errorMessage: 'Failed to load templates.' }
-  );
+    enabled: Boolean(companyId),
+    errorMessage: 'Failed to load templates.',
+  });
 
   const [selected, setSelected] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -65,8 +58,6 @@ export default function TemplatesTab() {
   const deleteItemModal = useModal();
   const [itemToDelete, setItemToDelete] = useState(null);
   const [deletingItem, setDeletingItem] = useState(false);
-
-  const load = () => fetchTemplates(companyId, page, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'Template',
@@ -114,12 +105,6 @@ export default function TemplatesTab() {
       })),
     [items]
   );
-
-  useEffect(() => {
-    if (companyId) {
-      fetchTemplates(companyId, page, pageSize, activeFilters);
-    }
-  }, [companyId, page, pageSize, activeFilters, fetchTemplates]);
 
   const onCreate = () => {
     setSelected(null);
@@ -172,7 +157,7 @@ export default function TemplatesTab() {
     <>
       {apiError && (
         <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
-          {apiError}
+          {apiError?.message || String(apiError)}
         </Alert>
       )}
 

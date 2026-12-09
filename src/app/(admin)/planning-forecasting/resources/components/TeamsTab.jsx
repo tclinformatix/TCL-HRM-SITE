@@ -8,10 +8,9 @@ import {
   SmartTableSection,
   showToast,
   useModal,
+  useWorkspaceList,
   useWorkspaceScope,
 } from '@/core'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useTeamTableConfig } from '../hooks/useTeamTableConfig'
 import { teamApi } from '../utils/resourceApi'
@@ -33,47 +32,27 @@ const TeamsTab = () => {
 
   const [utilsData, setUtilsData] = useState(null)
 
-  // 1. Fetch Paginated List
   const {
-    dataList: teams,
+    rows: teams,
     pagination,
     loading: tableLoading,
-    fetchList: fetchTeams,
-  } = useFetchList(
-    (compId, size, pageNum, activeFilters) => {
-      return teamApi.list(compId, {
-        page: pageNum,
-        page_size: size,
-        search: activeFilters.search || undefined,
-      })
-    },
-    {
-      errorMessage: 'Failed to fetch teams.',
-    }
-  )
-
-  // 2. Sync Filters and Pagination with URL
-  const {
-    pageNo,
+    reload: reloadTeams,
     pageSize,
     searchText,
     setSearchText,
     patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
-    filterKeys: [],
-    urlCompanyKey: 'company_id',
+  } = useWorkspaceList({
+    queryKey: ['pf-teams', companyId],
+    queryFn: ({ page, pageSize: size, search }) =>
+      teamApi.list(companyId, {
+        page,
+        page_size: size,
+        search: search || undefined,
+      }),
+    enabled: Boolean(companyId),
     defaultPageSize: PAGE_SIZE,
+    errorMessage: 'Failed to fetch teams.',
   })
-
-  // 3. Fetch list when parameters change
-  useEffect(() => {
-    if (companyId) {
-      fetchTeams(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchTeams])
 
   // Load utils data
   useEffect(() => {
@@ -104,7 +83,7 @@ const TeamsTab = () => {
       setDetail(null)
       detailsModal.hide()
       membersModal.hide()
-      fetchTeams(companyId, pageNo, pageSize, activeFilters)
+      reloadTeams()
     },
   })
 
@@ -162,7 +141,7 @@ const TeamsTab = () => {
       showToast('Member removed.', 'success')
       setMemberToRemove(null)
       await loadDetail(detail.id)
-      fetchTeams(companyId, pageNo, pageSize, activeFilters)
+      reloadTeams()
     } catch (err) {
       showToast(err.message || 'Failed to remove member.', 'danger')
     } finally {
@@ -244,7 +223,7 @@ const TeamsTab = () => {
         }}
         detail={detail}
         resourceOptions={resourceOptions}
-        onSuccess={() => fetchTeams(companyId, pageNo, pageSize, activeFilters)}
+        onSuccess={() => reloadTeams()}
       />
 
       <TeamModal
@@ -254,7 +233,7 @@ const TeamsTab = () => {
           recordActions.setSelectedRecord(null)
         }}
         record={recordActions.selectedRecord}
-        onSuccess={() => fetchTeams(companyId, pageNo, pageSize, activeFilters)}
+        onSuccess={() => reloadTeams()}
         employeeOptions={employeeOptions}
         departmentOptions={departmentOptions}
       />

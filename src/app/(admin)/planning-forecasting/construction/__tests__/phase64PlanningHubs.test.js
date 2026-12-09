@@ -18,7 +18,8 @@ import { resourceSkillSchema } from '../../resources/components/modals/SkillModa
 import { resourceTeamSchema } from '../../resources/components/modals/TeamModal';
 
 import { CONSTRUCTION_HUB_CONFIG } from '../config/module.config';
-import ConstructionPage, { CONSTRUCTION_TABS } from '../page';
+import { CONSTRUCTION_TABS } from '../config/tabs.config';
+import ConstructionPage from '../page';
 import { createContractSchema } from '../_features/contracts/modals/CreateContractModal';
 import { createVoSchema } from '../_features/vo/modals/CreateVoModal';
 import { createIpcSchema } from '../_features/billing/ipc/modals/CreateIpcModal';

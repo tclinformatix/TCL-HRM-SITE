@@ -1,25 +1,23 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
-import { Col, Form, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   IconifyIcon,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
   RHFSwitch,
   RHFTextInput,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   zodResolver,
 } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { measurementApi } from '../../../utils/constructionApi';
 
@@ -80,68 +78,17 @@ const CreateEditMeasurementModal = ({
     control,
     reset,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
-  const boqLineVal = useWatch({ control, name: 'boq_line' }) || '';
   const scheduleVal = useWatch({ control, name: 'schedule' }) || '';
-  const scheduleTaskVal = useWatch({ control, name: 'schedule_task' }) || '';
+  const modalProject = show ? project || '' : '';
 
   const { data: detailRes, isLoading: loadingDetails } = useQuery({
     queryKey: ['construction-measurement-detail', measurementId],
     enabled: Boolean(show && isEdit),
     queryFn: () => measurementApi.getById(measurementId),
   });
-
-  const { options, fetchers } = useDependencyDropdowns(
-    measurementApi.getUtils,
-    {
-      project: {
-        value: show ? project || '' : '',
-        queryParamKey: 'project_code',
-      },
-      boq_line: {
-        value: boqLineVal,
-        dependsOn: 'project',
-        apiKey: 'boq_line',
-        queryParamKey: 'boq_line',
-        responseKey: 'boq_line',
-        searchParam: 'boq_line_search',
-        pageParam: 'boq_line_page',
-        label: 'BOQ Line',
-        valueKey: 'id',
-        labelKey: (item) =>
-          item.item_name && item.item_name !== 'null' && item.item_name !== 'None'
-            ? `${item.code} - ${item.item_name}`
-            : item.code,
-      },
-      schedule: {
-        value: scheduleVal,
-        dependsOn: 'project',
-        apiKey: 'schedule',
-        queryParamKey: 'schedule_id',
-        responseKey: 'schedule',
-        searchParam: 'schedule_search',
-        pageParam: 'schedule_page',
-        label: 'Schedule',
-        valueKey: 'id',
-        labelKey: 'title',
-      },
-      schedule_task: {
-        value: scheduleTaskVal,
-        dependsOn: 'schedule',
-        apiKey: 'schedule_task',
-        queryParamKey: 'schedule_task',
-        responseKey: 'schedule_task',
-        searchParam: 'schedule_task_search',
-        pageParam: 'schedule_task_page',
-        label: 'Schedule Task',
-        valueKey: 'id',
-        labelKey: (item) => `${item.wbs_code} - ${item.task_name}`,
-      },
-    },
-    { syncUrl: false }
-  );
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -230,70 +177,68 @@ const CreateEditMeasurementModal = ({
       </InfoAlert>
       <Row className="g-3">
         <Col md={12}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            BOQ Line <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="boq_line"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.boq_line || []}
-                fetchOptions={fetchers.boq_line}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select BOQ line"
-                showIcon={false}
-              />
-            )}
+            type="construction_meas_boq_line"
+            label="BOQ Line"
+            utilsApi={measurementApi.getUtils}
+            requiresCompany={false}
+            apiKey="boq_line"
+            responseKey="boq_line"
+            searchParam="boq_line_search"
+            pageParam="boq_line_page"
+            dependencies={{ project_code: modalProject }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey={(item) =>
+              item.item_name && item.item_name !== 'null' && item.item_name !== 'None'
+                ? `${item.code} - ${item.item_name}`
+                : item.code
+            }
+            placeholder="Select BOQ line"
+            showIcon={false}
+            required
           />
-          {errors.boq_line?.message && (
-            <div className="text-danger fs-11 mt-1">
-              {errors.boq_line.message}
-            </div>
-          )}
         </Col>
 
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">Schedule</Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="schedule"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.schedule || []}
-                fetchOptions={fetchers.schedule}
-                value={field.value || ''}
-                onChange={(e) => {
-                  field.onChange(readEventValue(e));
-                  setValue('schedule_task', '');
-                }}
-                placeholder="Select schedule"
-                showIcon={false}
-              />
-            )}
+            type="construction_meas_schedule"
+            label="Schedule"
+            utilsApi={measurementApi.getUtils}
+            requiresCompany={false}
+            apiKey="schedule"
+            responseKey="schedule"
+            searchParam="schedule_search"
+            pageParam="schedule_page"
+            dependencies={{ project_code: modalProject }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey="title"
+            placeholder="Select schedule"
+            showIcon={false}
+            onValueChange={() => setValue('schedule_task', '')}
           />
         </Col>
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Schedule Task
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="schedule_task"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.schedule_task || []}
-                fetchOptions={fetchers.schedule_task}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder={
-                  !scheduleVal ? 'Select schedule first' : 'Select schedule task'
-                }
-                disabled={!scheduleVal}
-                showIcon={false}
-              />
-            )}
+            type="construction_meas_schedule_task"
+            label="Schedule Task"
+            utilsApi={measurementApi.getUtils}
+            requiresCompany={false}
+            apiKey="schedule_task"
+            responseKey="schedule_task"
+            searchParam="schedule_task_search"
+            pageParam="schedule_task_page"
+            dependencies={{ project_code: modalProject, schedule_id: scheduleVal }}
+            requiredDependencies={['project_code', 'schedule_id']}
+            valueKey="id"
+            labelKey={(item) => `${item.wbs_code} - ${item.task_name}`}
+            placeholder="Select schedule task"
+            disabledPlaceholder="Select schedule first"
+            showIcon={false}
           />
         </Col>
 

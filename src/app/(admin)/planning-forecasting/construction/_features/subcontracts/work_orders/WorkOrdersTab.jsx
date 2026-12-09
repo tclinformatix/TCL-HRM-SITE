@@ -2,12 +2,17 @@
 
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-bootstrap';
-import { ActionConfirmModal, SmartTableSection, showToast, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useFetchList from '@/hooks/useFetchList';
+import {
+  ActionConfirmModal,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceList,
+  useWorkspaceScope,
+} from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../../_shared/useConstructionOptionMaps';
 import { workOrderApi } from '../../../utils/constructionApi';
 import useWorkOrdersTableConfig from './hooks/useWorkOrdersTableConfig';
 import WorkOrderModal from './modals/WorkOrderModal';
@@ -16,84 +21,73 @@ import ViewWorkOrderModal from './modals/ViewWorkOrderModal';
 const WorkOrdersTab = () => {
   const { companyId, can } = useWorkspaceScope();
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    searchText,
-    setSearchText,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    optionMaps,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(workOrderApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      apiKey: 'project',
-      queryParamKey: 'project_code',
-      searchParam: 'project_search',
+  const WO_FILTERS = [
+    {
+      key: 'project_code',
       label: 'Project',
+      apiKey: 'project',
+      searchParam: 'project_search',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-    package: {
-      dependsOn: 'project',
-      apiKey: 'subcontractor_package',
-      queryParamKey: 'package',
-      searchParam: 'subcontractor_package_search',
+    {
+      key: 'package',
       label: 'Package',
+      apiKey: 'subcontractor_package',
+      dependsOn: 'project_code',
+      dependencyParam: 'project_code',
+      searchParam: 'subcontractor_package_search',
       valueKey: 'id',
       labelKey: (item) => `${item.title} (${item.package_no})`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
+  ];
+
+  const optionMaps = useStaticOptionMaps(workOrderApi.getUtils, 'work-orders', {
+    issued_to_type: 'issued_to_type',
+    status: 'status',
   });
 
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchWorkOrders,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    searchText,
+    setSearchText,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-work-orders', companyId],
+    queryFn: ({ page, pageSize: size, search, filters }) =>
       workOrderApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        project_code: activeFlts.project_code || undefined,
-        status: activeFlts.status || undefined,
-        package: activeFlts.package || undefined,
+        search: search || undefined,
+        project_code: filters.project_code || undefined,
+        status: filters.status || undefined,
+        package: filters.package || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        project_code: activeFilters.project_code || undefined,
-        status: activeFilters.status || undefined,
-        package: activeFilters.package || undefined,
-      },
-      autoFetch: Boolean(companyId),
-      passAsObject: false,
-      errorMessage: 'Failed to load work orders.',
-    }
-  );
+    enabled: Boolean(companyId),
+    filterKeys: ['project_code', 'package', 'status'],
+    dependentFilters: { project_code: ['package'] },
+    errorMessage: 'Failed to load work orders.',
+  });
 
   const formModal = useModal();
   const viewModal = useModal();
@@ -101,8 +95,6 @@ const WorkOrdersTab = () => {
   const [selectedWorkOrder, setSelectedWorkOrder] = useState(null);
   const [editingWorkOrder, setEditingWorkOrder] = useState(null);
   const [viewWorkOrderId, setViewWorkOrderId] = useState(null);
-
-  const load = () => fetchWorkOrders(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'WorkOrder',
@@ -168,10 +160,11 @@ const WorkOrdersTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code', 'package', 'status']}
+        utilsApi={workOrderApi.getUtils}
+        companyId={companyId}
+        filters={WO_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

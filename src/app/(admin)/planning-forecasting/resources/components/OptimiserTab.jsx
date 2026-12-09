@@ -1,18 +1,20 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Row, Col } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
+import {
+  ActionConfirmModal,
+  AppButton,
+  IconifyIcon,
+  TableView,
+  UniversalSearchableDropdown,
+  showToast,
+  useWorkspaceList,
+} from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import { showToast } from '@/utils/toast'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import FilterContainer from '@/components/ui/FilterContainer'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import TableView from '@/components/table/TableView'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import useModuleFilters from '@/hooks/useModuleFilters'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { useOptimiserTableConfig } from '../hooks/useOptimiserTableConfig'
@@ -44,21 +46,28 @@ const OptimiserTab = ({ companyId, can }) => {
   const statusOptions = useOpt(statusMap)
   const taskOptions = useOpt(scheduleTasks, 'id', 'label')
 
-  // 2. Sync Filters with URL using useModuleFilters
+  // 2. Sync Filters with URL & Fetch Recommendations via TanStack Query
   const {
+    rows,
+    loading,
+    reload: load,
     activeFilters,
     activeFilterCount,
     handleFilterChange,
     handleClearFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
+  } = useWorkspaceList({
+    queryKey: ['pf-optimiser-recommendations', companyId],
+    queryFn: ({ filters }) =>
+      recommendationApi.list({
+        company_id: companyId,
+        task: filters.task || undefined,
+        status: filters.status || undefined,
+      }),
+    enabled: Boolean(companyId),
     filterKeys: ['task', 'status'],
-    urlCompanyKey: 'company_id',
+    errorMessage: 'Failed to load recommendations.',
   })
 
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
@@ -73,28 +82,6 @@ const OptimiserTab = ({ companyId, can }) => {
 
   const closeConfirm = () => setConfirmConfig((prev) => ({ ...prev, show: false }))
   const triggerConfirm = (cfg) => setConfirmConfig({ ...cfg, show: true })
-
-  // 3. Load function
-  const load = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
-      const data = await recommendationApi.list({
-        company_id: companyId,
-        task: activeFilters.task || undefined,
-        status: activeFilters.status || undefined,
-      })
-      setRows(data?.results || data || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load recommendations.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId, activeFilters.task, activeFilters.status])
-
-  useEffect(() => {
-    load()
-  }, [load])
 
   const generate = () => {
     // Generate for the task the filter is already pointing at. The API takes a

@@ -1,25 +1,23 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   IconifyIcon,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextarea,
   RHFTextInput,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   todayDhaka,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { dprApi } from '../../utils/siteApi';
 import {
   buildDprPayload,
@@ -56,38 +54,11 @@ const DprModal = ({
   });
 
   const {
-    control,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
-  const projectVal = useWatch({ control, name: 'project' }) || '';
-
-  const { options, fetchers, hasMoreMap, nextUrlMap } = useDependencyDropdowns(
-    dprApi.getUtils,
-    {
-      company: {
-        value: show ? resolvedCompany : '',
-        queryParamKey: 'company_id',
-      },
-      project: {
-        value: projectVal,
-        dependsOn: 'company',
-        apiKey: 'project',
-        queryParamKey: 'project_code',
-        valueKey: 'project_code',
-        labelKey: (item) => `${item.project_name} (${item.project_code})`,
-      },
-      weather: {
-        dependsOn: 'company',
-        apiKey: 'static',
-        responseKey: 'weather_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? resolvedCompany : '';
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -173,31 +144,21 @@ const DprModal = ({
       )}
       <Row className="g-3">
         <Col md={8}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Project <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="project"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.project || []}
-                fetchOptions={fetchers.project}
-                hasMore={hasMoreMap.project}
-                nextUrl={nextUrlMap.project}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Search and select project..."
-                showIcon={false}
-                disabled={isEdit}
-              />
-            )}
+            type="construction_dpr_project"
+            label="Project"
+            utilsApi={dprApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
+            placeholder="Search and select project..."
+            showIcon={false}
+            disabled={isEdit}
+            required
           />
-          {errors.project?.message && (
-            <div className="text-danger fs-11 mt-1">
-              {errors.project.message}
-            </div>
-          )}
         </Col>
         <Col md={4}>
           <RHFDatePicker
@@ -215,19 +176,17 @@ const DprModal = ({
           />
         </Col>
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">Weather</Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="weather"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.weather || []}
-                value={field.value || 'clear'}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select weather..."
-                showIcon={false}
-              />
-            )}
+            type="construction_dpr_weather"
+            label="Weather"
+            utilsApi={dprApi.getUtils}
+            isStatic
+            responseKey="weather_choice"
+            valueKey="id"
+            labelKey="name"
+            placeholder="Select weather..."
+            showIcon={false}
           />
         </Col>
         <Col md={6}>

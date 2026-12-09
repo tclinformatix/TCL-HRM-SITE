@@ -3,12 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import useFetchList from '@/hooks/useFetchList';
+import { SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope } from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../../_shared/useConstructionOptionMaps';
 import { raBillApi } from '../../../utils/constructionApi';
 import useRaTableConfig from './hooks/useRaTableConfig';
 import CreateRaModal from './modals/CreateRaModal';
@@ -23,82 +21,64 @@ const RaTab = () => {
   const [viewingDetails, setViewingDetails] = useState(null);
   const [loadingViewId, setLoadingViewId] = useState(null);
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    optionMaps,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(raBillApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      apiKey: 'project',
-      queryParamKey: 'project_code',
+  const RA_FILTERS = [
+    {
+      key: 'project_code',
       label: 'Project',
+      apiKey: 'project',
       valueKey: 'project_code',
       labelKey: 'project_name',
     },
-    package: {
-      dependsOn: 'project',
-      apiKey: 'subcontractor_package',
-      queryParamKey: 'package',
+    {
+      key: 'package',
       label: 'Subcontract Package',
+      apiKey: 'subcontractor_package',
+      dependsOn: 'project_code',
+      dependencyParam: 'project_code',
       valueKey: 'id',
       labelKey: (p) => `${p.package_no} — ${p.title || ''}`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
-  });
+  ];
+
+  const optionMaps = useStaticOptionMaps(raBillApi.getUtils, 'ra', { status: 'status' });
 
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchRaBills,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-ra', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
       raBillApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        package: activeFlts.package || undefined,
-        status: activeFlts.status || undefined,
+        package: filters.package || undefined,
+        status: filters.status || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        package: activeFilters.package || undefined,
-        status: activeFilters.status || undefined,
-      },
-      autoFetch: true,
-      passAsObject: false,
-      errorMessage: 'Failed to load Subcontractor RA Bills.',
-    }
-  );
-
-  const load = () => {
-    fetchRaBills(companyId, pageNo, pageSize, activeFilters);
-  };
+    enabled: Boolean(companyId),
+    filterKeys: ['project_code', 'package', 'status'],
+    dependentFilters: { project_code: ['package'] },
+    errorMessage: 'Failed to load Subcontractor RA Bills.',
+  });
 
   const recordActions = useRecordActions({
     modelName: 'SubcontractorRABill',
@@ -142,10 +122,11 @@ const RaTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code', 'package', 'status']}
+        utilsApi={raBillApi.getUtils}
+        companyId={companyId}
+        filters={RA_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

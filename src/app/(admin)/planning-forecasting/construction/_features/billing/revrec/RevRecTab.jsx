@@ -3,12 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import useFetchList from '@/hooks/useFetchList';
+import { SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope } from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../../_shared/useConstructionOptionMaps';
 import { revenueRecognitionApi } from '../../../utils/constructionApi';
 import useRevRecTableConfig from './hooks/useRevRecTableConfig';
 import RevRecModal from './modals/RevRecModal';
@@ -19,73 +17,56 @@ const RevRecTab = () => {
   const createModal = useModal();
   const [loadingViewId, setLoadingViewId] = useState(null);
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    optionMaps,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(revenueRecognitionApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    contract: {
-      dependsOn: 'company',
+  const REVREC_FILTERS = [
+    {
+      key: 'contract',
+      label: 'Contract',
       apiKey: 'contract',
-      queryParamKey: 'contract',
       valueKey: 'id',
       labelKey: (c) => `${c.contract_no} — ${c.title}`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
+  ];
+
+  const optionMaps = useStaticOptionMaps(revenueRecognitionApi.getUtils, 'revrec', {
+    status: 'status',
   });
 
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchRuns,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-revrec', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
       revenueRecognitionApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        contract: activeFlts.contract || undefined,
-        status: activeFlts.status || undefined,
+        contract: filters.contract || undefined,
+        status: filters.status || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        contract: activeFilters.contract || undefined,
-        status: activeFilters.status || undefined,
-      },
-      autoFetch: true,
-      passAsObject: false,
-      errorMessage: 'Failed to load revenue recognition runs.',
-    }
-  );
-
-  const load = () => {
-    fetchRuns(companyId, pageNo, pageSize, activeFilters);
-  };
+    enabled: Boolean(companyId),
+    filterKeys: ['contract', 'status'],
+    errorMessage: 'Failed to load revenue recognition runs.',
+  });
 
   const recordActions = useRecordActions({
     modelName: 'RevenueRecognitionRun',
@@ -123,10 +104,11 @@ const RevRecTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['contract', 'status']}
+        utilsApi={revenueRecognitionApi.getUtils}
+        companyId={companyId}
+        filters={REVREC_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

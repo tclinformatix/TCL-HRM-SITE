@@ -1,21 +1,19 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
   RHFSwitch,
   RHFTextInput,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { contractApi } from '../../../utils/constructionApi';
 import {
@@ -58,68 +56,11 @@ const EditContractModal = ({
   const {
     control,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
-  const projectVal = useWatch({ control, name: 'project' }) || '';
-  const currencyVal = useWatch({ control, name: 'currency' }) || '';
-  const costCenterVal = useWatch({ control, name: 'cost_center' }) || '';
   const hasEscalation = Boolean(useWatch({ control, name: 'has_escalation' }));
-
-  const { options, fetchers } = useDependencyDropdowns(
-    contractApi.getUtils,
-    {
-      company: {
-        value: show ? record?.company || '' : '',
-        queryParamKey: 'company_id',
-      },
-      project: {
-        value: projectVal,
-        dependsOn: 'company',
-        apiKey: 'project',
-        queryParamKey: 'project_code',
-        responseKey: 'projects',
-        searchParam: 'project_search',
-        pageParam: 'projects_page',
-        label: 'Project',
-        valueKey: 'project_code',
-        labelKey: (item) => `${item.project_name} (${item.project_code})`,
-      },
-      currency: {
-        value: currencyVal,
-        dependsOn: 'company',
-        apiKey: 'currency',
-        queryParamKey: 'currency_id',
-        responseKey: 'currency',
-        searchParam: 'currency_search',
-        pageParam: 'currency_page',
-        label: 'Currency',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-      cost_center: {
-        value: costCenterVal,
-        dependsOn: 'company',
-        apiKey: 'cost_center',
-        queryParamKey: 'cost_center_id',
-        responseKey: 'cost_center',
-        searchParam: 'cost_center_search',
-        pageParam: 'cost_center_page',
-        label: 'Cost Center',
-        valueKey: 'id',
-        labelKey: 'cost_center_name',
-      },
-      contract_type: {
-        apiKey: 'static',
-        responseKey: 'contract_typer_choice',
-        queryParamKey: 'contract_type',
-        label: 'Contract Type',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? record?.company || '' : '';
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -206,47 +147,37 @@ const EditContractModal = ({
           <RHFTextInput name="title" label="Title" required />
         </Col>
         <Col md={4}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Project <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="project"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.project || []}
-                fetchOptions={fetchers.project}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select project"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            )}
+            type="construction_contract_project"
+            label="Project"
+            utilsApi={contractApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            responseKey="projects"
+            searchParam="project_search"
+            pageParam="projects_page"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
+            placeholder="Select project"
+            showIcon={false}
+            required
           />
-          {errors.project?.message && (
-            <div className="text-danger fs-11 mt-1">{errors.project.message}</div>
-          )}
         </Col>
         <Col md={4}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Contract Type <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="contract_type"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.contract_type || []}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select contract type"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            )}
+            type="construction_contract_type"
+            label="Contract Type"
+            utilsApi={contractApi.getUtils}
+            isStatic
+            responseKey="contract_typer_choice"
+            valueKey="id"
+            labelKey="name"
+            placeholder="Select contract type"
+            showIcon={false}
+            required
           />
         </Col>
 
@@ -266,41 +197,39 @@ const EditContractModal = ({
         </Col>
 
         <Col md={4}>
-          <Form.Label className="fs-12 fw-semibold mb-1">Currency</Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="currency"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.currency || []}
-                fetchOptions={fetchers.currency}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select currency"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            )}
+            type="construction_contract_currency"
+            label="Currency"
+            utilsApi={contractApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="currency"
+            responseKey="currency"
+            searchParam="currency_search"
+            pageParam="currency_page"
+            valueKey="id"
+            labelKey="name"
+            placeholder="Select currency"
+            showIcon={false}
           />
         </Col>
         <Col md={4}>
-          <Form.Label className="fs-12 fw-semibold mb-1">Cost Center</Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="cost_center"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.cost_center || []}
-                fetchOptions={fetchers.cost_center}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select cost center"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            )}
+            type="construction_contract_cost_center"
+            label="Cost Center"
+            utilsApi={contractApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="cost_center"
+            responseKey="cost_center"
+            searchParam="cost_center_search"
+            pageParam="cost_center_page"
+            valueKey="id"
+            labelKey="cost_center_name"
+            placeholder="Select cost center"
+            showIcon={false}
           />
         </Col>
         <Col md={4}>

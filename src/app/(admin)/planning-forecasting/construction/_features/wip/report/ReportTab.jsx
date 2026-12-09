@@ -1,10 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge, Card, CardBody, Col, ProgressBar, Row, Spinner } from 'react-bootstrap';
-import { IconifyIcon, showToast, useWorkspaceScope } from '@/core';
+import { IconifyIcon, showToast, useWorkspaceList, useWorkspaceScope } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { formatAmount, formatMoney } from '@/utils/numberFormatter';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
 import { wipApi } from '../../../utils/wipApi';
@@ -41,35 +40,32 @@ const StatementLine = ({ label, value, money = true, highlight, accent, explaine
 const ReportTab = ({ project }) => {
   const { companyId } = useWorkspaceScope();
 
-  const dropdownConfig = useMemo(() => ({
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      apiKey: 'project',
-      queryParamKey: 'project_code',
+  const REPORT_FILTERS = [
+    {
+      key: 'project_code',
       label: 'Project',
+      apiKey: 'project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-  }), [companyId]);
+  ];
 
   const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
     activeFilters,
     activeFilterCount,
-    appliedFilters,
-  } = useDependencyDropdowns(wipApi.wipReportUtils, dropdownConfig);
+    handleFilterChange,
+    handleClearFilters,
+  } = useWorkspaceList({
+    queryKey: ['construction-wip-report-filters'],
+    enabled: false,
+    filterKeys: ['project_code'],
+  });
 
   useEffect(() => {
-    if (project !== undefined) {
+    if (project !== undefined && project !== (activeFilters.project_code || '')) {
       handleFilterChange('project_code', project);
     }
-  }, [project, handleFilterChange]);
+  }, [project, activeFilters.project_code, handleFilterChange]);
 
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -146,10 +142,11 @@ const ReportTab = ({ project }) => {
   return (
     <>
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code']}
+        utilsApi={wipApi.wipReportUtils}
+        companyId={companyId}
+        filters={REPORT_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         className="mb-3"

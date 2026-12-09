@@ -1,20 +1,18 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextInput,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { revenueRecognitionApi } from '../../../utils/constructionApi';
 import {
   buildRevRecUpdatePayload,
@@ -48,19 +46,6 @@ const EditRevRecModal = ({
   } = form;
 
   const method = useWatch({ control, name: 'method' }) || 'cost_to_cost';
-
-  const { options } = useDependencyDropdowns(
-    revenueRecognitionApi.getUtils,
-    {
-      method: {
-        apiKey: 'static',
-        responseKey: 'method_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-    },
-    { syncUrl: false }
-  );
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -116,21 +101,18 @@ const EditRevRecModal = ({
     >
       <Row className="g-3">
         <Col md={4}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Method <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="method"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.method || []}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                showIcon={false}
-                isClearable={false}
-              />
-            )}
+            type="construction_revrec_method"
+            label="Method"
+            utilsApi={revenueRecognitionApi.getUtils}
+            isStatic
+            responseKey="method_choice"
+            valueKey="id"
+            labelKey="name"
+            showIcon={false}
+            isClearable={false}
+            required
           />
         </Col>
         <Col md={4}>

@@ -1,13 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-bootstrap';
-import { ActionConfirmModal, SmartTableSection, showToast, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import useFetchList from '@/hooks/useFetchList';
+import {
+  ActionConfirmModal,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceList,
+  useWorkspaceScope,
+} from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import ConstructionFilterBar from '../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../_shared/useConstructionOptionMaps';
 import { measurementApi } from '../../utils/constructionApi';
 import MeasurementStats from './components/MeasurementStats';
 import useMeasurementTableConfig from './hooks/useMeasurementTableConfig';
@@ -17,88 +22,64 @@ import ViewMeasurementModal from './modals/ViewMeasurementModal';
 const MeasurementsTab = () => {
   const { companyId, can } = useWorkspaceScope();
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    options,
-    patchUrl,
-  } = useDependencyDropdowns(measurementApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
+  const MEASUREMENT_FILTERS = [
+    {
+      key: 'project_code',
+      label: 'Project',
       apiKey: 'project',
-      queryParamKey: 'project_code',
       responseKey: 'projects',
       searchParam: 'project_search',
       pageParam: 'projects_page',
-      label: 'Project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-    boq_line: {
-      dependsOn: 'project',
+    {
+      key: 'boq_line',
+      label: 'BOQ Line',
       apiKey: 'boq_line',
-      queryParamKey: 'boq_line',
       responseKey: 'boq_line',
+      dependsOn: 'project_code',
+      dependencyParam: 'project_code',
       searchParam: 'boq_line_search',
       pageParam: 'boq_line_page',
-      label: 'BOQ Line',
       valueKey: 'id',
       labelKey: (item) =>
         item.item_name && item.item_name !== 'null' && item.item_name !== 'None'
           ? `${item.code} - ${item.item_name}`
           : item.code,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
+  ];
+
+  const staticUtils = useStaticOptionMaps(measurementApi.getUtils, 'measurements', {
+    status: 'status',
   });
 
-  const staticUtils = useMemo(() => {
-    const statusMap = {};
-    (options.status || []).forEach((o) => {
-      statusMap[o.value] = o.label;
-    });
-    return {
-      status: statusMap,
-    };
-  }, [options.status]);
-
-  const handlePageChange = useCallback((newPage) => {
-    patchUrl({ page: String(newPage) });
-  }, [patchUrl]);
-
-  const handlePageSizeChange = useCallback((newSize) => {
-    patchUrl({
-      page_size: String(newSize),
-      page: '1',
-    });
-  }, [patchUrl]);
-
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchMeasurements,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      if (!activeFlts.project_code) {
+    reload: reloadMeasurements,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-measurements', companyId],
+    queryFn: ({ page, pageSize: size, filters }) => {
+      if (!filters.project_code) {
         return Promise.resolve({
           results: [],
           count: 0,
@@ -107,28 +88,19 @@ const MeasurementsTab = () => {
         });
       }
       return measurementApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        project_code: activeFlts.project_code || undefined,
-        boq_line: activeFlts.boq_line || undefined,
-        status: activeFlts.status || undefined,
+        project_code: filters.project_code || undefined,
+        boq_line: filters.boq_line || undefined,
+        status: filters.status || undefined,
       });
     },
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        project_code: activeFilters.project_code || undefined,
-        boq_line: activeFilters.boq_line || undefined,
-        status: activeFilters.status || undefined,
-      },
-      autoFetch: true,
-      passAsObject: false,
-      errorMessage: 'Failed to load measurements.',
-    }
-  );
+    enabled: Boolean(companyId),
+    filterKeys: ['project_code', 'boq_line', 'status'],
+    dependentFilters: { project_code: ['boq_line'] },
+    errorMessage: 'Failed to load measurements.',
+  });
 
   const [progress, setProgress] = useState(null);
   const loadPhysicalProgress = useCallback(async (projCode) => {
@@ -149,7 +121,7 @@ const MeasurementsTab = () => {
   }, [activeFilters.project_code, loadPhysicalProgress]);
 
   const load = () => {
-    fetchMeasurements(companyId, pageNo, pageSize, activeFilters);
+    reloadMeasurements();
     loadPhysicalProgress(activeFilters.project_code);
   };
 
@@ -236,10 +208,11 @@ const MeasurementsTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code', 'boq_line', 'status']}
+        utilsApi={measurementApi.getUtils}
+        companyId={companyId}
+        filters={MEASUREMENT_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

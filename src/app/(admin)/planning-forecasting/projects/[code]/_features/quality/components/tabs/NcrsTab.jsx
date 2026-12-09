@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import {
+  ActionConfirmModal,
+  AppButton,
+  HistoryViewModal,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceList,
+} from '@/core'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import AppButton from '@/components/ui/AppButton'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { useModal } from '@/hooks/useModalView'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { showToast } from '@/utils/toast'
 import { ncrApi } from '../../qualityApi'
 import NcrModal from '../modals/NcrModal'
 import DispositionModal from '../modals/DispositionModal'
@@ -32,44 +33,24 @@ const NcrsTab = ({ projectCode, can }) => {
   const closeConfirmModal = useModal()
 
   const {
-    pageNo: page,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    filterKeys: [],
-    defaultPageSize: 20,
-  })
-
-  const fetchNcrs = useCallback(
-    (projCode, size, pageNum, filters = {}) => {
-      return ncrApi.list(projCode, {
-        page: pageNum,
-        page_size: size,
-        ...filters,
-      })
-    },
-    []
-  )
-
-  const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
-    fetchList,
-  } = useFetchList(fetchNcrs)
-
-  const load = useCallback(() => {
-    if (projectCode) {
-      fetchList(projectCode, page, pageSize, activeFilters)
-    }
-  }, [fetchList, projectCode, page, pageSize, activeFilters])
-
-  useEffect(() => {
-    load()
-  }, [load])
+    reload: load,
+    pageSize,
+    patchUrl,
+  } = useWorkspaceList({
+    queryKey: ['pf-quality-ncrs', projectCode],
+    queryFn: ({ page, pageSize: size, filters }) =>
+      ncrApi.list(projectCode, {
+        page,
+        page_size: size,
+        ...filters,
+      }),
+    enabled: Boolean(projectCode),
+    defaultPageSize: 20,
+    errorMessage: 'Failed to load NCRs.',
+  })
 
   useEffect(() => {
     if (projectCode) {

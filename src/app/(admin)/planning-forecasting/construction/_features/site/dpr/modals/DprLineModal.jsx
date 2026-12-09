@@ -1,20 +1,18 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextarea,
   RHFTextInput,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { dprApi } from '../../utils/siteApi';
 import {
   buildDprLinePayload,
@@ -60,35 +58,8 @@ const DprLineModal = ({
   const lineType = useWatch({ control, name: 'line_type' }) || 'work_done';
   const isLabourOrEquipment =
     lineType === 'labour' || lineType === 'equipment';
-
-  const { options, fetchers } = useDependencyDropdowns(
-    dprApi.getUtils,
-    {
-      company: {
-        value: show ? resolvedCompany : '',
-        queryParamKey: 'company_id',
-      },
-      project: {
-        value: show ? project || '' : '',
-        queryParamKey: 'project_code',
-      },
-      boq_line: {
-        dependsOn: 'project',
-        apiKey: 'boq_line',
-        queryParamKey: 'project_code',
-        valueKey: 'id',
-        labelKey: (item) => `${item.code} — ${item.item_name}`,
-      },
-      line_type: {
-        dependsOn: 'company',
-        apiKey: 'static',
-        responseKey: 'line_type_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? resolvedCompany : '';
+  const modalProject = show ? project || '' : '';
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -162,21 +133,18 @@ const DprLineModal = ({
     >
       <Row className="g-3">
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Line Type <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="line_type"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.line_type || []}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select Line Type"
-                showIcon={false}
-              />
-            )}
+            type="construction_dpr_line_type"
+            label="Line Type"
+            utilsApi={dprApi.getUtils}
+            isStatic
+            responseKey="line_type_choice"
+            valueKey="id"
+            labelKey="name"
+            placeholder="Select Line Type"
+            showIcon={false}
+            required
           />
         </Col>
 
@@ -204,22 +172,20 @@ const DprLineModal = ({
         ) : (
           <>
             <Col md={6}>
-              <Form.Label className="fs-12 fw-semibold mb-1">
-                BOQ Line
-              </Form.Label>
-              <Controller
-                control={control}
+              <RHFDropdown
                 name="boq_line"
-                render={({ field }) => (
-                  <UniversalSearchableDropdown
-                    options={options.boq_line || []}
-                    fetchOptions={fetchers.boq_line}
-                    value={field.value || ''}
-                    onChange={(e) => field.onChange(readEventValue(e))}
-                    placeholder="Select BOQ Line"
-                    showIcon={false}
-                  />
-                )}
+                type="construction_dpr_boq_line"
+                label="BOQ Line"
+                utilsApi={dprApi.getUtils}
+                companyId={modalCompanyId}
+                requiresCompany={false}
+                apiKey="boq_line"
+                dependencies={{ project_code: modalProject }}
+                requiredDependencies={['project_code']}
+                valueKey="id"
+                labelKey={(item) => `${item.code} — ${item.item_name}`}
+                placeholder="Select BOQ Line"
+                showIcon={false}
               />
             </Col>
             <Col md={6}>

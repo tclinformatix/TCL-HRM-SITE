@@ -7,14 +7,13 @@ import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
-  RHFSearchableDropdown,
   handleFormError,
   showToast,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { raBillApi } from '../../../../utils/constructionApi';
 
 const optionalRef = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional().default('');
@@ -68,57 +67,13 @@ const CreateRaModal = ({ show, onHide, onSaved }) => {
   const { reset, watch, setValue } = form;
   const projectCode = watch('project') || '';
   const packageId = watch('package') || '';
-  const workOrderId = watch('work_order') || '';
-  const subcontractorId = watch('subcontractor') || '';
-
-  const { options, fetchers, handleClearFilters } = useDependencyDropdowns(
-    raBillApi.getUtils,
-    {
-      company: {
-        value: companyId,
-        queryParamKey: 'company_id',
-      },
-      project: {
-        dependsOn: 'company',
-        apiKey: 'project',
-        queryParamKey: 'project_code',
-        value: projectCode,
-        valueKey: 'project_code',
-        labelKey: 'project_name',
-      },
-      package: {
-        dependsOn: 'project',
-        apiKey: 'subcontractor_package',
-        queryParamKey: 'subcontractor_package_id',
-        value: packageId,
-        valueKey: 'id',
-        labelKey: (p) => `${p.package_no} — ${p.title || ''}`,
-      },
-      work_order: {
-        dependsOn: 'project',
-        optionalDependsOn: 'package',
-        apiKey: 'work_order',
-        value: workOrderId,
-        valueKey: 'id',
-        labelKey: 'wo_no',
-      },
-      subcontractor: {
-        dependsOn: 'company',
-        apiKey: 'vendor',
-        value: subcontractorId,
-        valueKey: 'id',
-        labelKey: 'vendor_code',
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? companyId : '';
 
   useEffect(() => {
     if (show) {
       reset(EMPTY);
-      handleClearFilters();
     }
-  }, [show, reset, handleClearFilters]);
+  }, [show, reset]);
 
   const handleValidatedSubmit = async (values) => {
     setSubmitting(true);
@@ -162,16 +117,19 @@ const CreateRaModal = ({ show, onHide, onSaved }) => {
     >
       <Row className="g-3">
         <Col md={6}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="project"
+            type="construction_ra_project"
             label="Project"
-            options={options.project || []}
-            fetchOptions={fetchers.project}
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            valueKey="project_code"
+            labelKey="project_name"
             placeholder="Select project"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
-            onChange={() => {
+            onValueChange={() => {
               setValue('package', '', { shouldValidate: false });
               setValue('work_order', '', { shouldValidate: false });
             }}
@@ -179,43 +137,56 @@ const CreateRaModal = ({ show, onHide, onSaved }) => {
           />
         </Col>
         <Col md={6}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="package"
+            type="construction_ra_package"
             label="Package"
-            options={options.package || []}
-            fetchOptions={fetchers.package}
-            placeholder={projectCode ? 'Select package' : 'Select project first'}
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="subcontractor_package"
+            dependencies={{ project_code: projectCode }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey={(p) => `${p.package_no} — ${p.title || ''}`}
+            placeholder="Select package"
+            disabledPlaceholder="Select project first"
             showIcon={false}
-            disabled={!projectCode}
-            valueKey="value"
-            labelKey="label"
-            onChange={() => setValue('work_order', '', { shouldValidate: false })}
+            onValueChange={() => setValue('work_order', '', { shouldValidate: false })}
             required
           />
         </Col>
         <Col md={6}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="work_order"
+            type="construction_ra_work_order"
             label="Work Order"
-            options={options.work_order || []}
-            fetchOptions={fetchers.work_order}
-            placeholder={projectCode ? 'Select work order' : 'Select project first'}
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="work_order"
+            dependencies={{ project_code: projectCode, subcontractor_package_id: packageId }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey="wo_no"
+            placeholder="Select work order"
+            disabledPlaceholder="Select project first"
             showIcon={false}
-            disabled={!projectCode}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
         <Col md={6}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="subcontractor"
+            type="construction_ra_vendor"
             label="Subcontractor (override)"
-            options={options.subcontractor || []}
-            fetchOptions={fetchers.subcontractor}
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="vendor"
+            valueKey="id"
+            labelKey="vendor_code"
             placeholder="Defaults to package's"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
         <Col md={6}>

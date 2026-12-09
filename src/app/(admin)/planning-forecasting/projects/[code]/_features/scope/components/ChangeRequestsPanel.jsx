@@ -1,18 +1,15 @@
 'use client'
 
-import { useCallback, useEffect } from 'react'
+import { useCallback } from 'react'
 import { Col, Row, Spinner } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import { useModal } from '@/hooks/useModalView'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
+import { SmartTableSection, useModal, useWorkspaceList } from '@/core'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import CreateCRModal from './CreateCRModal'
 
 import { scopeApi } from '../utils/scopeApi'
 import ChangeRequestFilters from '../../../change-request/components/ChangeRequestFilters'
-import SmartTableSection from '@/components/table/SmartTableSection'
 import { useChangeRequestTableConfig } from '../../../change-request/hooks/useChangeRequestTableConfig'
 
 const PAGE_SIZE = 10
@@ -27,50 +24,31 @@ export default function ChangeRequestsPanel({
   // 1. Fetch Module Permissions
   const { loading: permissionsLoading, can } = useModulePermissions('planning-scope')
 
-  // 2. Fetch Paginated List
   const {
-    dataList: crs,
+    rows: crs,
     pagination,
     loading: tableLoading,
-    apiError,
-    setApiError,
-    fetchList: fetchCRs,
-  } = useFetchList(
-    (unusedCompanyId, size, pageNum, activeFilters) => {
-      return scopeApi.listCRs(projectCode, {
-        page: pageNum,
-        page_size: size,
-        status: activeFilters.status,
-        search: activeFilters.search,
-      })
-    },
-    {
-      errorMessage: 'Failed to fetch change requests.',
-    }
-  )
-
-  // 3. Sync Filters and Pagination with URL
-  const {
-    pageNo,
+    reload: reloadCRs,
     pageSize,
-    searchText,
-    setSearchText,
     patchUrl,
     activeFilters,
     activeFilterCount,
     handleClearFilters: handleResetFilter,
     handleFilterChange,
-  } = useModuleFilters({
+  } = useWorkspaceList({
+    queryKey: ['pf-scope-crs', projectCode],
+    queryFn: ({ page, pageSize: size, search, filters }) =>
+      scopeApi.listCRs(projectCode, {
+        page,
+        page_size: size,
+        status: filters.status,
+        search,
+      }),
+    enabled: Boolean(projectCode && !permissionsLoading),
     filterKeys: ['status'],
     defaultPageSize: PAGE_SIZE,
+    errorMessage: 'Failed to fetch change requests.',
   })
-
-  // 4. Fetch list when parameters change
-  useEffect(() => {
-    if (projectCode && !permissionsLoading) {
-      fetchCRs('true', pageNo, pageSize, activeFilters)
-    }
-  }, [projectCode, pageNo, pageSize, activeFilters, fetchCRs, permissionsLoading])
 
   // 5. Setup Record Actions
   const recordActions = useRecordActions({
@@ -92,7 +70,7 @@ export default function ChangeRequestsPanel({
   )
 
   // Table Columns and Actions Configuration Hook
-  const { columns, actions, searchPlaceholder } = useChangeRequestTableConfig({
+  const { columns, actions } = useChangeRequestTableConfig({
     can,
     onView: handleView,
     onHistory: recordActions.recordHistoryModal.show,
@@ -152,7 +130,7 @@ export default function ChangeRequestsPanel({
         onHide={createModal.hide}
         projectCode={projectCode}
         changeTypeOptions={changeTypeOptions}
-        onSuccess={() => fetchCRs('true', pageNo, pageSize, activeFilters)}
+        onSuccess={() => reloadCRs()}
       />
 
       {/* Global Action Modals */}

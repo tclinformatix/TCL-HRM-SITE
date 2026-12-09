@@ -3,12 +3,10 @@
 import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useFetchList from '@/hooks/useFetchList';
+import { SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope } from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../../_shared/useConstructionOptionMaps';
 import { subcontractPackageApi } from '../utils/subcontractApi';
 import usePackagesTableConfig from './hooks/usePackagesTableConfig';
 import CreatePackageModal from './modals/CreatePackageModal';
@@ -17,76 +15,63 @@ const PackagesTab = () => {
   const router = useRouter();
   const { companyId, can } = useWorkspaceScope();
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    searchText,
-    setSearchText,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    optionMaps,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(subcontractPackageApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      apiKey: 'project',
-      queryParamKey: 'project_code',
-      searchParam: 'project_search',
+  const PACKAGE_FILTERS = [
+    {
+      key: 'project_code',
       label: 'Project',
+      apiKey: 'project',
+      searchParam: 'project_search',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
+  ];
+
+  const optionMaps = useStaticOptionMaps(subcontractPackageApi.getUtils, 'subcontract-packages', {
+    execution_mode: 'execution_mode',
+    status: 'status',
   });
 
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchPackages,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    searchText,
+    setSearchText,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-packages', companyId],
+    queryFn: ({ page, pageSize: size, search, filters }) =>
       subcontractPackageApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        project_code: activeFlts.project_code || undefined,
-        status: activeFlts.status || undefined,
+        search: search || undefined,
+        project_code: filters.project_code || undefined,
+        status: filters.status || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        project_code: activeFilters.project_code || undefined,
-        status: activeFilters.status || undefined,
-      },
-      autoFetch: Boolean(companyId),
-      passAsObject: false,
-      errorMessage: 'Failed to load subcontract packages.',
-    }
-  );
+    enabled: Boolean(companyId),
+    filterKeys: ['project_code', 'status'],
+    errorMessage: 'Failed to load subcontract packages.',
+  });
 
   const createModal = useModal();
-  const load = () => fetchPackages(companyId, pageNo, pageSize, activeFilters);
 
   const recordActions = useRecordActions({
     modelName: 'SubcontractPackage',
@@ -122,10 +107,11 @@ const PackagesTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code', 'status']}
+        utilsApi={subcontractPackageApi.getUtils}
+        companyId={companyId}
+        filters={PACKAGE_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

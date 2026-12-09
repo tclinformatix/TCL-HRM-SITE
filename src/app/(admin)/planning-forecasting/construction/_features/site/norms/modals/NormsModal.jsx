@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast, useWorkspaceScope } from '@/core'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { AppModal, GlobalDropdown, readEventValue, showToast, useWorkspaceScope } from '@/core'
 import { productivityNormApi } from '../../utils/siteApi'
 
 const NormsModal = ({ show, onHide, companyId: propCompanyId, record, onSaved }) => {
@@ -15,53 +12,7 @@ const NormsModal = ({ show, onHide, companyId: propCompanyId, record, onSaved })
   const [submitting, setSubmitting] = useState(false)
 
   const isEdit = !!record
-
-  const {
-    options,
-    fetchers,
-    hasMoreMap,
-    nextUrlMap,
-  } = useDependencyDropdowns(productivityNormApi.getUtils, {
-    company: {
-      value: show ? (companyId || record?.company || '') : '',
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      value: form.project || '',
-      queryParamKey: 'project_code',
-      apiKey: 'project',
-      responseKey: 'projects',
-      valueKey: 'project_code',
-      labelKey: (item) => `${item.project_name} (${item.project_code})`,
-    },
-    boq_line: {
-      dependsOn: 'project',
-      value: form.boq_line || '',
-      apiKey: 'boq_line',
-      responseKey: 'boq_line',
-      valueKey: 'id',
-      labelKey: (item) => `${item.code} - ${item.item_name}`,
-    },
-    work_breakdown: {
-      dependsOn: 'project',
-      value: form.work_breakdown || '',
-      apiKey: 'work_breakdown',
-      responseKey: 'work_breakdown',
-      valueKey: 'id',
-      labelKey: (item) => item.name || `#${item.id}`,
-    },
-    uom: {
-      dependsOn: 'company',
-      value: form.unit || '',
-      apiKey: 'uom',
-      responseKey: 'uom',
-      valueKey: 'id',
-      labelKey: (item) => `${item.name} (${item.symbol})`,
-    },
-  }, {
-    syncUrl: false,
-  })
+  const modalCompanyId = show ? (companyId || record?.company || '') : ''
 
   useEffect(() => {
     if (show) {
@@ -171,18 +122,21 @@ const NormsModal = ({ show, onHide, companyId: propCompanyId, record, onSaved })
         </Col>
 
         <Col md={6}>
-          <Form.Label>Unit (UOM)</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.uom || []}
-            fetchOptions={fetchers.uom}
-            hasMore={hasMoreMap.uom}
-            nextUrl={nextUrlMap.uom}
+          <GlobalDropdown
+            name="unit"
+            type="construction_norm_uom"
+            label="Unit (UOM)"
+            utilsApi={productivityNormApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="uom"
+            responseKey="uom"
+            valueKey="id"
+            labelKey={(item) => `${item.name} (${item.symbol})`}
             value={form.unit || ''}
-            onChange={(e) => set('unit', e.target.value)}
+            onChange={(val) => set('unit', readEventValue(val))}
             placeholder="Search and select unit..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
 
@@ -194,53 +148,66 @@ const NormsModal = ({ show, onHide, companyId: propCompanyId, record, onSaved })
         </Col>
 
         <Col md={4}>
-          <Form.Label>Project</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.project || []}
-            fetchOptions={fetchers.project}
-            hasMore={hasMoreMap.project}
-            nextUrl={nextUrlMap.project}
+          <GlobalDropdown
+            name="project"
+            type="construction_norm_project"
+            label="Project"
+            utilsApi={productivityNormApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            responseKey="projects"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
             value={form.project || ''}
-            onChange={(e) => set('project', e.target.value)}
+            onChange={(val) => set('project', readEventValue(val))}
             placeholder="Search and select project..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
             disabled={isEdit}
           />
         </Col>
 
         <Col md={4}>
-          <Form.Label>BOQ Line</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.boq_line || []}
-            fetchOptions={fetchers.boq_line}
-            hasMore={hasMoreMap.boq_line}
-            nextUrl={nextUrlMap.boq_line}
+          <GlobalDropdown
+            name="boq_line"
+            type="construction_norm_boq_line"
+            label="BOQ Line"
+            utilsApi={productivityNormApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="boq_line"
+            responseKey="boq_line"
+            dependencies={{ project_code: form.project || '' }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey={(item) => `${item.code} - ${item.item_name}`}
             value={form.boq_line || ''}
-            onChange={(e) => set('boq_line', e.target.value)}
-            placeholder={form.project ? "Search and select BOQ line..." : "Select project first"}
+            onChange={(val) => set('boq_line', readEventValue(val))}
+            placeholder="Search and select BOQ line..."
+            disabledPlaceholder="Select project first"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
-            disabled={!form.project}
           />
         </Col>
 
         <Col md={4}>
-          <Form.Label>Work Breakdown (WBS)</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.work_breakdown || []}
-            fetchOptions={fetchers.work_breakdown}
-            hasMore={hasMoreMap.work_breakdown}
-            nextUrl={nextUrlMap.work_breakdown}
+          <GlobalDropdown
+            name="work_breakdown"
+            type="construction_norm_wbs"
+            label="Work Breakdown (WBS)"
+            utilsApi={productivityNormApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="work_breakdown"
+            responseKey="work_breakdown"
+            dependencies={{ project_code: form.project || '' }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey={(item) => item.name || `#${item.id}`}
             value={form.work_breakdown || ''}
-            onChange={(e) => set('work_breakdown', e.target.value)}
-            placeholder={form.project ? "Search and select WBS..." : "Select project first"}
+            onChange={(val) => set('work_breakdown', readEventValue(val))}
+            placeholder="Search and select WBS..."
+            disabledPlaceholder="Select project first"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
-            disabled={!form.project}
           />
         </Col>
 

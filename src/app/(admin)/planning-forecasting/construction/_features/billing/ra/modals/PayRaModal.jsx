@@ -1,23 +1,21 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   GLPreviewPanel,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextarea,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   todayDhaka,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { raBillApi } from '../../../../utils/constructionApi';
 import { buildRaPaymentGlLines } from '../../../../_shared/constructionGl';
 import { payRaSchema } from '../../../../ra/[id]/config/form.config';
@@ -51,61 +49,11 @@ const PayRaModal = ({
   const {
     control,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
-  const bankAccountVal = useWatch({ control, name: 'bank_account' }) || '';
-  const apAccountVal = useWatch({ control, name: 'ap_account' }) || '';
-  const currencyVal = useWatch({ control, name: 'currency' }) || '';
-  const costCenterVal = useWatch({ control, name: 'cost_center' }) || '';
-  const paymentMethodVal = useWatch({ control, name: 'payment_method' }) || 'EFT';
   const amountVal = useWatch({ control, name: 'amount' });
-
-  const { options, fetchers } = useDependencyDropdowns(
-    raBillApi.getUtils,
-    {
-      company: {
-        value: show ? resolvedCompany : '',
-        queryParamKey: 'company_id',
-      },
-      bank_account: {
-        dependsOn: 'company',
-        apiKey: 'bank_account',
-        value: bankAccountVal,
-        valueKey: 'id',
-        labelKey: (b) => `${b.account_number} — ${b.account_name}`,
-      },
-      ap_account: {
-        dependsOn: 'company',
-        apiKey: 'account',
-        value: apAccountVal,
-        valueKey: 'id',
-        labelKey: (a) => `${a.code} — ${a.name}`,
-      },
-      currency: {
-        dependsOn: 'company',
-        apiKey: 'currency',
-        value: currencyVal,
-        valueKey: 'id',
-        labelKey: (c) => `${c.code} (${c.symbol})`,
-      },
-      cost_center: {
-        dependsOn: 'company',
-        apiKey: 'cost_center',
-        value: costCenterVal,
-        valueKey: 'id',
-        labelKey: 'cost_center_name',
-      },
-      payment_method: {
-        apiKey: 'static',
-        responseKey: 'payment_method',
-        value: paymentMethodVal,
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? resolvedCompany : '';
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -170,101 +118,78 @@ const PayRaModal = ({
       />
       <Row className="g-3 mt-1">
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Bank Account <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="bank_account"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.bank_account || []}
-                fetchOptions={fetchers.bank_account}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select bank account"
-                showIcon={false}
-              />
-            )}
+            type="construction_ra_bank_account"
+            label="Bank Account"
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="bank_account"
+            valueKey="id"
+            labelKey={(b) => `${b.account_number} — ${b.account_name}`}
+            placeholder="Select bank account"
+            showIcon={false}
+            required
           />
-          {errors.bank_account?.message && (
-            <div className="text-danger fs-11 mt-1">
-              {errors.bank_account.message}
-            </div>
-          )}
         </Col>
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            AP Control Account (override)
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="ap_account"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.ap_account || []}
-                fetchOptions={fetchers.ap_account}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Defaults to company config AP"
-                showIcon={false}
-              />
-            )}
+            type="construction_ra_ap_account"
+            label="AP Control Account (override)"
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="account"
+            valueKey="id"
+            labelKey={(a) => `${a.code} — ${a.name}`}
+            placeholder="Defaults to company config AP"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Payment Method
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="payment_method"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.payment_method || []}
-                fetchOptions={fetchers.payment_method}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select payment method"
-                showIcon={false}
-              />
-            )}
+            type="construction_ra_payment_method"
+            label="Payment Method"
+            utilsApi={raBillApi.getUtils}
+            isStatic
+            responseKey="payment_method"
+            valueKey="id"
+            labelKey="name"
+            placeholder="Select payment method"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">Currency</Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="currency"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.currency || []}
-                fetchOptions={fetchers.currency}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select currency"
-                showIcon={false}
-              />
-            )}
+            type="construction_ra_currency"
+            label="Currency"
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="currency"
+            valueKey="id"
+            labelKey={(c) => `${c.code} (${c.symbol})`}
+            placeholder="Select currency"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Cost Center (override)
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="cost_center"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.cost_center || []}
-                fetchOptions={fetchers.cost_center}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Defaults to package's cost center"
-                showIcon={false}
-              />
-            )}
+            type="construction_ra_cost_center"
+            label="Cost Center (override)"
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="cost_center"
+            valueKey="id"
+            labelKey="cost_center_name"
+            placeholder="Defaults to package's cost center"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>

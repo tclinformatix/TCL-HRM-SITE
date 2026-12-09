@@ -1,13 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, Spinner, Table } from 'react-bootstrap';
-import { SmartTableSection, showToast, useWorkspaceScope } from '@/core';
+import { SmartTableSection, showToast, useWorkspaceList, useWorkspaceScope } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
 import KpiStrip from '@/components/planning/KpiStrip';
 import { fmtMoney } from '@/components/planning/planningFormat';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import useFetchList from '@/hooks/useFetchList';
 import { formatAmount, formatMoney } from '@/utils/numberFormatter';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
 import { wipApi } from '../../../utils/wipApi';
@@ -25,63 +23,69 @@ const LedgerTab = ({ project }) => {
   const { companyId, can } = useWorkspaceScope();
   const { columns, actions } = useLedgerTableConfig();
 
-  const dropdownConfig = useMemo(() => ({
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      apiKey: 'project',
-      queryParamKey: 'project_code',
+  const LEDGER_FILTERS = [
+    {
+      key: 'project_code',
       label: 'Project',
+      apiKey: 'project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
-    direction: {
-      apiKey: 'static',
-      responseKey: 'direction',
-      queryParamKey: 'direction',
+    {
+      key: 'direction',
       label: 'Direction',
+      isStatic: true,
+      responseKey: 'direction',
       valueKey: 'id',
       labelKey: 'name',
     },
-    date_from: {
-      queryParamKey: 'date_from',
-      label: 'Date From',
-    },
-    date_to: {
-      queryParamKey: 'date_to',
-      label: 'Date To',
-    },
-  }), [companyId]);
+    { key: 'date_from', label: 'Date From', type: 'date' },
+    { key: 'date_to', label: 'Date To', type: 'date' },
+  ];
 
   const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
+    rows: ledger,
+    pagination,
+    loading: ledgerLoading,
+    apiError,
     pageSize,
     activeFilters,
     activeFilterCount,
-    appliedFilters,
+    handleFilterChange,
+    handleClearFilters,
     handlePageChange,
     handlePageSizeChange,
-  } = useDependencyDropdowns(wipApi.wipReportUtils, dropdownConfig);
+  } = useWorkspaceList({
+    queryKey: ['construction-wip-ledger', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
+      wipApi.ledger({
+        company_id: companyId,
+        page,
+        page_size: size,
+        project_code: filters.project_code || undefined,
+        status: filters.status || undefined,
+        direction: filters.direction || undefined,
+        date_from: filters.date_from || undefined,
+        date_to: filters.date_to || undefined,
+      }),
+    enabled: Boolean(companyId),
+    filterKeys: ['project_code', 'status', 'direction', 'date_from', 'date_to'],
+    errorMessage: 'Failed to load WIP ledger entries.',
+  });
 
   useEffect(() => {
-    if (project !== undefined) {
+    if (project !== undefined && project !== (activeFilters.project_code || '')) {
       handleFilterChange('project_code', project);
     }
-  }, [project, handleFilterChange]);
+  }, [project, activeFilters.project_code, handleFilterChange]);
 
   const [balances, setBalances] = useState([]);
   const [analytics, setAnalytics] = useState(null);
@@ -121,40 +125,6 @@ const LedgerTab = ({ project }) => {
     loadBalancesAndAnalytics();
   }, [loadBalancesAndAnalytics]);
 
-  const {
-    dataList: ledger,
-    pagination,
-    loading: ledgerLoading,
-    apiError,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
-      wipApi.ledger({
-        company_id: compId,
-        page: pageNum,
-        page_size: size,
-        project_code: activeFlts.project_code || undefined,
-        status: activeFlts.status || undefined,
-        direction: activeFlts.direction || undefined,
-        date_from: activeFlts.date_from || undefined,
-        date_to: activeFlts.date_to || undefined,
-      }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        project_code: activeFilters.project_code || undefined,
-        status: activeFilters.status || undefined,
-        direction: activeFilters.direction || undefined,
-        date_from: activeFilters.date_from || undefined,
-        date_to: activeFilters.date_to || undefined,
-      },
-      autoFetch: Boolean(companyId),
-      passAsObject: false,
-      errorMessage: 'Failed to load WIP ledger entries.',
-    }
-  );
-
   const summary = analytics?.summary || {};
 
   if (!companyId) {
@@ -170,11 +140,12 @@ const LedgerTab = ({ project }) => {
   return (
     <>
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code', 'status', 'direction', 'date_from', 'date_to']}
+        utilsApi={wipApi.wipReportUtils}
+        companyId={companyId}
+        filters={LEDGER_FILTERS}
         colWidths={LEDGER_COL_WIDTHS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         className="mb-3"

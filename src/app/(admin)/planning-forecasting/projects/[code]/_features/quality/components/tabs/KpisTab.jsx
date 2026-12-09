@@ -1,13 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import { AppButton, SmartTableSection, showToast, useWorkspaceList } from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
 import KpiStrip from '@/components/planning/KpiStrip'
 import { fmtMoney } from '@/components/planning/planningFormat'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { showToast } from '@/utils/toast'
 import { qualityKpiApi } from '../../qualityApi'
 import useKpisTableConfig from '../../hooks/useKpisTableConfig'
 
@@ -15,42 +11,24 @@ const KpisTab = ({ projectCode, can }) => {
   const [computing, setComputing] = useState(false)
 
   const {
-    pageNo: page,
-    pageSize,
-    patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    filterKeys: [],
-    defaultPageSize: 20,
-  })
-
-  const fetchKpisList = useCallback(
-    (projCode, size, pageNum, filters = {}) => {
-      return qualityKpiApi.list(projCode, {
-        page: pageNum,
-        page_size: size,
-        ...filters,
-      })
-    },
-    []
-  )
-
-  const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
-    fetchList,
-  } = useFetchList(fetchKpisList)
-
-  const load = useCallback(() => {
-    if (projectCode) {
-      fetchList(projectCode, page, pageSize, activeFilters)
-    }
-  }, [fetchList, projectCode, page, pageSize, activeFilters])
-
-  useEffect(() => {
-    load()
-  }, [load])
+    reload: load,
+    pageSize,
+    patchUrl,
+  } = useWorkspaceList({
+    queryKey: ['pf-quality-kpis', projectCode],
+    queryFn: ({ page, pageSize: size, filters }) =>
+      qualityKpiApi.list(projectCode, {
+        page,
+        page_size: size,
+        ...filters,
+      }),
+    enabled: Boolean(projectCode),
+    defaultPageSize: 20,
+    errorMessage: 'Failed to load quality KPIs.',
+  })
 
   const compute = async () => {
     setComputing(true)

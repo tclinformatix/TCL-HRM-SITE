@@ -13,10 +13,10 @@ import {
   useFeaturePermissions,
   useLazyTree,
   useModal,
+  useWorkspaceList,
 } from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import useModuleFilters from '@/hooks/useModuleFilters'
 
 import { portfolioApi, programApi } from '../../utils/structureApi'
 import StructureModal from './components/StructureModal'
@@ -35,12 +35,12 @@ const HierarchyTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useFeaturePermissions('planning-portfolio')
 
   const {
-    pageNo: page,
+    page,
     pageSize,
     patchUrl,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    urlCompanyKey: 'company_id',
+  } = useWorkspaceList({
+    queryKey: ['planning-structure-portfolios-url'],
+    enabled: false,
     defaultPageSize: 20,
   })
 

@@ -6,8 +6,8 @@ import { z } from 'zod';
 import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFDropdown,
   RHFNumberInput,
-  RHFSearchableDropdown,
   RHFSwitch,
   RHFTextInput,
   handleFormError,
@@ -15,7 +15,6 @@ import {
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { subcontractPackageApi } from '../../utils/subcontractApi';
 
 const optionalRef = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional().default('');
@@ -74,41 +73,7 @@ const CreatePackageModal = ({ show, onHide, onSaved }) => {
 
   const { reset, watch } = form;
   const executionMode = watch('execution_mode') || 'subcontract';
-
-  const { options, fetchers, hasMoreMap, nextUrlMap } = useDependencyDropdowns(
-    subcontractPackageApi.getUtils,
-    {
-      company: {
-        value: show ? companyId : '',
-        queryParamKey: 'company_id',
-      },
-      project: {
-        dependsOn: 'company',
-        apiKey: 'project',
-        queryParamKey: 'project_code',
-        valueKey: 'project_code',
-        labelKey: (item) => `${item.project_name} (${item.project_code})`,
-      },
-      execution_mode: {
-        dependsOn: 'company',
-        apiKey: 'static',
-        responseKey: 'execution_mode',
-      },
-      subcontractor: {
-        dependsOn: 'company',
-        apiKey: 'vendor',
-        queryParamKey: 'company_id',
-        valueKey: 'id',
-        labelKey: (item) => {
-          const name = item.supplier_name || item.name || '';
-          const code = item.vendor_code || '';
-          if (name && code) return `${name} - ${code}`;
-          return name || code || `Vendor (${item.id ? item.id.substring(0, 8) : ''})`;
-        },
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? companyId : '';
 
   useEffect(() => {
     if (show) {
@@ -157,17 +122,18 @@ const CreatePackageModal = ({ show, onHide, onSaved }) => {
     >
       <Row className="g-3">
         <Col md={6}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="project"
+            type="construction_pkg_project"
             label="Project"
-            options={options.project || []}
-            fetchOptions={fetchers.project}
-            hasMore={hasMoreMap.project}
-            nextUrl={nextUrlMap.project}
+            utilsApi={subcontractPackageApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
             placeholder="Select Project"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
             required
           />
         </Col>
@@ -180,29 +146,38 @@ const CreatePackageModal = ({ show, onHide, onSaved }) => {
           />
         </Col>
         <Col md={6}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="execution_mode"
+            type="construction_pkg_execution_mode"
             label="Execution Mode"
-            options={options.execution_mode || []}
-            placeholder="Select Mode"
-            showIcon={false}
+            utilsApi={subcontractPackageApi.getUtils}
+            isStatic
+            responseKey="execution_mode"
             valueKey="id"
             labelKey="name"
+            placeholder="Select Mode"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="subcontractor"
+            type="construction_pkg_vendor"
             label="Subcontractor"
-            options={options.subcontractor || []}
-            fetchOptions={fetchers.subcontractor}
-            hasMore={hasMoreMap.subcontractor}
-            nextUrl={nextUrlMap.subcontractor}
+            utilsApi={subcontractPackageApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="vendor"
+            valueKey="id"
+            labelKey={(item) => {
+              const name = item.supplier_name || item.name || '';
+              const code = item.vendor_code || '';
+              if (name && code) return `${name} - ${code}`;
+              return name || code || `Vendor (${item.id ? item.id.substring(0, 8) : ''})`;
+            }}
             placeholder="Select subcontractor"
             disabled={executionMode !== 'subcontract'}
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
             required={executionMode === 'subcontract'}
           />
         </Col>

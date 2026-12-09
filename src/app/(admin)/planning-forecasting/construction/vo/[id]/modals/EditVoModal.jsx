@@ -1,20 +1,18 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextarea,
   RHFTextInput,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { variationOrderApi } from '../../../utils/constructionApi';
 import {
@@ -46,35 +44,12 @@ const EditVoModal = ({
   });
 
   const {
-    control,
     reset,
     formState: { isSubmitting },
   } = form;
 
-  const scopeCrVal = useWatch({ control, name: 'scope_change_request' }) || '';
-
-  const { options, fetchers } = useDependencyDropdowns(
-    variationOrderApi.getUtils,
-    {
-      company: {
-        value: show ? record?.company || '' : '',
-        queryParamKey: 'company_id',
-      },
-      project: {
-        value: show ? record?.project || '' : '',
-        queryParamKey: 'project_code',
-      },
-      scope_change_request: {
-        dependsOn: 'project',
-        apiKey: 'scope_change_request',
-        queryParamKey: 'project_code',
-        value: scopeCrVal,
-        valueKey: 'id',
-        labelKey: (cr) => `${cr.cr_number} — ${cr.title}`,
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? record?.company || '' : '';
+  const modalProjectCode = show ? record?.project || '' : '';
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -135,21 +110,14 @@ const EditVoModal = ({
           <RHFTextInput name="title" label="Title" required />
         </Col>
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            VO Type <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="vo_type"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={VO_TYPE_OPTIONS}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select VO Type"
-                showIcon={false}
-              />
-            )}
+            type="construction_vo_type"
+            label="VO Type"
+            options={VO_TYPE_OPTIONS}
+            placeholder="Select VO Type"
+            showIcon={false}
+            required
           />
         </Col>
         <Col md={6}>
@@ -167,22 +135,20 @@ const EditVoModal = ({
           />
         </Col>
         <Col md={12}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Scope Change Request
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="scope_change_request"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.scope_change_request || []}
-                fetchOptions={fetchers.scope_change_request}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select scope CR (optional)"
-                showIcon={false}
-              />
-            )}
+            type="construction_vo_scope_cr"
+            label="Scope Change Request"
+            utilsApi={variationOrderApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany={false}
+            apiKey="scope_change_request"
+            dependencies={{ project_code: modalProjectCode }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey={(cr) => `${cr.cr_number} — ${cr.title}`}
+            placeholder="Select scope CR (optional)"
+            showIcon={false}
           />
         </Col>
         <Col md={12}>

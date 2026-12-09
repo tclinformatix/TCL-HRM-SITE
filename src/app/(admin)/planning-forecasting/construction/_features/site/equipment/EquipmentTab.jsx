@@ -2,12 +2,16 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Badge } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useFetchList from '@/hooks/useFetchList';
+import {
+  SmartTableSection,
+  useDropdownSource,
+  useModal,
+  useWorkspaceList,
+  useWorkspaceScope,
+} from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { buildOptionMap } from '../../../_shared/useConstructionOptionMaps';
 import { equipmentLogApi } from '../utils/siteApi';
 import useEquipmentTableConfig from './hooks/useEquipmentTableConfig';
 import EquipmentModal from './modals/EquipmentModal';
@@ -16,86 +20,63 @@ import ViewEquipmentModal from './modals/ViewEquipmentModal';
 const EquipmentTab = () => {
   const { companyId, can } = useWorkspaceScope();
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    options,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(equipmentLogApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
+  const EQUIPMENT_FILTERS = [
+    {
+      key: 'project_code',
+      label: 'Project',
       apiKey: 'project',
       responseKey: 'projects',
-      queryParamKey: 'project_code',
-      label: 'Project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-    resource: {
-      dependsOn: 'company',
-      apiKey: 'resource',
-      valueKey: 'id',
-      labelKey: (item) => `${item.name} (${item.code})`,
-    },
+  ];
+
+  const { options: resourceOptions } = useDropdownSource('construction_equipment_resource', {
+    utilsApi: equipmentLogApi.getUtils,
+    companyId,
+    requiresCompany: true,
+    apiKey: 'resource',
+    valueKey: 'id',
+    labelKey: (item) => `${item.name} (${item.code})`,
   });
 
-  const optionMaps = useMemo(() => {
-    const resource = {};
-    (options.resource || []).forEach((o) => {
-      resource[o.value] = o.label;
-    });
-    return {
-      resource,
-    };
-  }, [options]);
+  const optionMaps = useMemo(
+    () => ({ resource: buildOptionMap(resourceOptions) }),
+    [resourceOptions]
+  );
 
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchLogs,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-equipment', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
       equipmentLogApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        project_code: activeFlts.project_code || undefined,
+        project_code: filters.project_code || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        project_code: activeFilters.project_code || undefined,
-      },
-      autoFetch: Boolean(companyId),
-      passAsObject: false,
-      errorMessage: 'Failed to load equipment logs.',
-    }
-  );
+    enabled: Boolean(companyId),
+    filterKeys: ['project_code'],
+    errorMessage: 'Failed to load equipment logs.',
+  });
 
   const createModal = useModal();
   const editModal = useModal();
   const viewModal = useModal();
   const [activeRecord, setActiveRecord] = useState(null);
-
-  const load = useCallback(() => {
-    fetchLogs(companyId, pageNo, pageSize, activeFilters);
-  }, [fetchLogs, companyId, pageNo, pageSize, activeFilters]);
 
   const recordActions = useRecordActions({
     modelName: 'EquipmentLog',
@@ -141,10 +122,11 @@ const EquipmentTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code']}
+        utilsApi={equipmentLogApi.getUtils}
+        companyId={companyId}
+        filters={EQUIPMENT_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

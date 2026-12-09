@@ -3,13 +3,11 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import useFetchList from '@/hooks/useFetchList';
+import { SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope } from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { formatMoney } from '@/utils/numberFormatter';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../../_shared/useConstructionOptionMaps';
 import { ipcApi } from '../../../utils/constructionApi';
 import useIpcTableConfig from './hooks/useIpcTableConfig';
 import CreateIpcModal from './modals/CreateIpcModal';
@@ -24,74 +22,54 @@ const IpcTab = () => {
   const [viewingDetails, setViewingDetails] = useState(null);
   const [loadingViewId, setLoadingViewId] = useState(null);
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    optionMaps,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(ipcApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    contract: {
-      dependsOn: 'company',
-      apiKey: 'contract',
-      queryParamKey: 'contract',
+  const IPC_FILTERS = [
+    {
+      key: 'contract',
       label: 'Contract',
+      apiKey: 'contract',
       valueKey: 'id',
       labelKey: (c) => `${c.contract_no} — ${c.title}`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
-  });
+  ];
+
+  const optionMaps = useStaticOptionMaps(ipcApi.getUtils, 'ipc', { status: 'status' });
 
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchIpcs,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-ipc', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
       ipcApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        contract: activeFlts.contract || undefined,
-        status: activeFlts.status || undefined,
+        contract: filters.contract || undefined,
+        status: filters.status || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        contract: activeFilters.contract || undefined,
-        status: activeFilters.status || undefined,
-      },
-      autoFetch: true,
-      passAsObject: false,
-      errorMessage: 'Failed to load IPCs.',
-    }
-  );
-
-  const load = () => {
-    fetchIpcs(companyId, pageNo, pageSize, activeFilters);
-  };
+    enabled: Boolean(companyId),
+    filterKeys: ['contract', 'status'],
+    errorMessage: 'Failed to load IPCs.',
+  });
 
   const recordActions = useRecordActions({
     modelName: 'InterimPaymentCertificate',
@@ -135,10 +113,11 @@ const IpcTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['contract', 'status']}
+        utilsApi={ipcApi.getUtils}
+        companyId={companyId}
+        filters={IPC_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

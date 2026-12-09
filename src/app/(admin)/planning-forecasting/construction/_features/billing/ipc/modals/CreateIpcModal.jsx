@@ -7,15 +7,16 @@ import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
   RHFSearchableDropdown,
   formatMoney,
   handleFormError,
   showToast,
+  useDropdownSource,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { ipcApi } from '../../../../utils/constructionApi';
 
 const optionalAmount = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional().default('');
@@ -63,44 +64,32 @@ const CreateIpcModal = ({ show, onHide, onSaved }) => {
     [watchedMeasurements]
   );
 
-  const { options, fetchers, handleClearFilters } = useDependencyDropdowns(
-    ipcApi.getUtils,
+  const { options: measurementOptions, fetchOptions: fetchMeasurements } = useDropdownSource(
+    'construction_ipc_measurement',
     {
-      company: {
-        value: companyId,
-        queryParamKey: 'company_id',
-      },
-      contract: {
-        dependsOn: 'company',
-        apiKey: 'contract',
-        queryParamKey: 'contract_id',
-        value: contract,
-        valueKey: 'id',
-        labelKey: (c) => `${c.contract_no} — ${c.title}`,
-      },
-      measurement: {
-        dependsOn: 'contract',
-        apiKey: 'measurement',
-        valueKey: 'id',
-        labelKey: 'measurement_no',
-      },
-    },
-    { syncUrl: false }
+      utilsApi: ipcApi.getUtils,
+      companyId: show ? companyId : '',
+      requiresCompany: true,
+      apiKey: 'measurement',
+      dependencies: { contract_id: contract },
+      requiredDependencies: ['contract_id'],
+      valueKey: 'id',
+      labelKey: 'measurement_no',
+      enabled: Boolean(show && companyId && contract),
+    }
   );
 
   useEffect(() => {
     if (show) {
       reset(EMPTY);
-      handleClearFilters();
     }
-  }, [show, reset, handleClearFilters]);
+  }, [show, reset]);
 
   const gross = useMemo(() => {
-    const list = options.measurement || [];
-    return list
-      .filter((m) => picked.includes(String(m.id || m.value)))
-      .reduce((s, m) => s + n(m.measured_value || m.measured_qty || 0), 0);
-  }, [options.measurement, picked]);
+    return (measurementOptions || [])
+      .filter((m) => picked.includes(String(m.value)))
+      .reduce((s, m) => s + n(m.raw?.measured_value || m.raw?.measured_qty || 0), 0);
+  }, [measurementOptions, picked]);
 
   const handleValidatedSubmit = async (values) => {
     setSubmitting(true);
@@ -139,16 +128,19 @@ const CreateIpcModal = ({ show, onHide, onSaved }) => {
     >
       <Row className="g-3 mb-2">
         <Col md={6}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="contract"
+            type="construction_ipc_contract"
             label="Contract (active)"
-            options={options.contract || []}
-            fetchOptions={fetchers.contract}
+            utilsApi={ipcApi.getUtils}
+            companyId={show ? companyId : ''}
+            requiresCompany
+            apiKey="contract"
+            valueKey="id"
+            labelKey={(c) => `${c.contract_no} — ${c.title}`}
             placeholder="Select contract"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
-            onChange={() => setValue('measurements', [], { shouldValidate: false })}
+            onValueChange={() => setValue('measurements', [], { shouldValidate: false })}
             required
           />
         </Col>
@@ -166,8 +158,8 @@ const CreateIpcModal = ({ show, onHide, onSaved }) => {
             <RHFSearchableDropdown
               name="measurements"
               label="Verified Measurements"
-              options={options.measurement || []}
-              fetchOptions={fetchers.measurement}
+              options={measurementOptions}
+              fetchOptions={fetchMeasurements}
               placeholder="Select verified measurements"
               isMulti
               showIcon={false}

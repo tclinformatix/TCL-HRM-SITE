@@ -1,13 +1,17 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, Badge } from 'react-bootstrap';
-import { SmartTableSection, useWorkspaceScope } from '@/core';
-import { useModal } from '@/hooks/useModalView';
-import useFetchList from '@/hooks/useFetchList';
+import {
+  SmartTableSection,
+  useDropdownSource,
+  useModal,
+  useWorkspaceList,
+  useWorkspaceScope,
+} from '@/core';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { buildOptionMap } from '../../../_shared/useConstructionOptionMaps';
 import { materialReconciliationApi } from '../utils/siteApi';
 import useReconciliationTableConfig from './hooks/useReconciliationTableConfig';
 import ReconciliationModal from './modals/ReconciliationModal';
@@ -16,77 +20,61 @@ import ViewReconciliationModal from './modals/ViewReconciliationModal';
 const ReconciliationTab = () => {
   const { companyId, can } = useWorkspaceScope();
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    optionMaps,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(materialReconciliationApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
+  const RECON_FILTERS = [
+    {
+      key: 'project_code',
+      label: 'Project',
       apiKey: 'project',
       responseKey: 'projects',
-      queryParamKey: 'project_code',
-      label: 'Project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
-    item: {
-      dependsOn: 'company',
-      apiKey: 'item',
-      responseKey: 'key',
-      valueKey: 'id',
-      labelKey: (item) => `${item.name} (${item.sku})`,
-    },
+  ];
+
+  const { options: itemOptions } = useDropdownSource('construction_recon_item', {
+    utilsApi: materialReconciliationApi.getUtils,
+    companyId,
+    requiresCompany: true,
+    apiKey: 'item',
+    responseKey: 'key',
+    valueKey: 'id',
+    labelKey: (item) => `${item.name} (${item.sku})`,
   });
 
+  const optionMaps = useMemo(() => ({ item: buildOptionMap(itemOptions) }), [itemOptions]);
+
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchListRows,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) =>
+    reload: load,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-reconciliation', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
       materialReconciliationApi.list({
-        company_id: compId,
-        page: pageNum,
+        company_id: companyId,
+        page,
         page_size: size,
-        project_code: activeFlts.project_code || undefined,
+        project_code: filters.project_code || undefined,
       }),
-    {
-      companyId,
-      page: pageNo,
-      pageSize,
-      filters: {
-        project_code: activeFilters.project_code || undefined,
-      },
-      autoFetch: Boolean(companyId),
-      passAsObject: false,
-      errorMessage: 'Failed to load material reconciliations.',
-    }
-  );
+    enabled: Boolean(companyId),
+    filterKeys: ['project_code'],
+    errorMessage: 'Failed to load material reconciliations.',
+  });
 
   const createModal = useModal();
   const editModal = useModal();
   const viewModal = useModal();
   const [activeRecord, setActiveRecord] = useState(null);
-
-  const load = useCallback(() => {
-    fetchListRows(companyId, pageNo, pageSize, activeFilters);
-  }, [fetchListRows, companyId, pageNo, pageSize, activeFilters]);
 
   const recordActions = useRecordActions({
     modelName: 'MaterialReconciliation',
@@ -132,10 +120,11 @@ const ReconciliationTab = () => {
       )}
 
       <ConstructionFilterBar
-        fields={fields}
-        filterKeys={['project_code']}
+        utilsApi={materialReconciliationApi.getUtils}
+        companyId={companyId}
+        filters={RECON_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}

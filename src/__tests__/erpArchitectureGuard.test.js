@@ -1705,7 +1705,7 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       expect(violations).toEqual([]);
     });
 
-    it('permanently forbids src/legacy/ directory and all retired legacy shim/guard files', () => {
+    it('permanently forbids src/legacy/ directory and all retired legacy shim/guard/hook files', () => {
       const retiredPaths = [
         'src/legacy',
         'src/components/ui/CompanyFilter.jsx',
@@ -1716,6 +1716,11 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         'src/hooks/useCompanyFilter.js',
         'src/components/guards/PageAccessGuard.jsx',
         'src/components/guards/ModuleStateGuard.jsx',
+        'src/hooks/useFetchList.js',
+        'src/hooks/useDependencyDropdowns.js',
+        'src/hooks/useModuleFilters.js',
+        'src/hooks/useUrlParamSync.js',
+        'src/utils/dropdownConfigs.js',
       ];
 
       const stillPresent = retiredPaths.filter((rel) =>
@@ -1725,7 +1730,7 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       expect(coreExports.RHFCompanyFilter).toBeUndefined();
     });
 
-    it('forbids all retired legacy symbols across the entire src/ codebase (app, components, core, hooks)', () => {
+    it('forbids all retired legacy symbols across the entire src/ codebase (app, components, core, hooks, utils)', () => {
       const stripComments = (code) =>
         code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
 
@@ -1734,6 +1739,7 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         path.join(ROOT, 'src', 'components'),
         path.join(ROOT, 'src', 'core'),
         path.join(ROOT, 'src', 'hooks'),
+        path.join(ROOT, 'src', 'utils'),
       ];
 
       const retiredSymbols = [
@@ -1746,6 +1752,11 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         { label: 'useCompanyFilter', regex: /\buseCompanyFilter\b/ },
         { label: 'PageAccessGuard', regex: /\bPageAccessGuard\b/ },
         { label: 'ModuleStateGuard', regex: /\bModuleStateGuard\b/ },
+        { label: 'useFetchList', regex: /\buseFetchList\b/ },
+        { label: 'useDependencyDropdowns', regex: /\buseDependencyDropdowns\b/ },
+        { label: 'useModuleFilters', regex: /\buseModuleFilters\b/ },
+        { label: 'useUrlParamSync', regex: /\buseUrlParamSync\b/ },
+        { label: 'dropdownConfigs', regex: /\bdropdownConfigs\b/ },
       ];
 
       const violations = [];
@@ -1760,33 +1771,6 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
             if (regex.test(stripped)) {
               violations.push(`${rel}: references retired legacy symbol ${label}`);
             }
-          }
-        }
-      }
-      expect(violations).toEqual([]);
-    });
-
-    it('restricts deprecated planning-forecasting hooks strictly to planning-forecasting/', () => {
-      const stripComments = (code) =>
-        code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
-
-      const planningOnlyPatterns = [
-        { label: 'useFetchList', regex: /\buseFetchList\b/ },
-        { label: 'useDependencyDropdowns', regex: /\buseDependencyDropdowns\b/ },
-        { label: 'useModuleFilters', regex: /\buseModuleFilters\b/ },
-      ];
-
-      const adminFiles = walkFiles(ADMIN_DIR, { excludeDirs: ['planning-forecasting'] }).filter(
-        (f) => /\.(js|jsx|ts|tsx)$/.test(f) && !/\.test\./.test(f)
-      );
-
-      const violations = [];
-      for (const file of adminFiles) {
-        const rel = path.relative(ROOT, file);
-        const stripped = stripComments(fs.readFileSync(file, 'utf8'));
-        for (const { label, regex } of planningOnlyPatterns) {
-          if (regex.test(stripped)) {
-            violations.push(`${rel}: imports planning-forecasting-only hook ${label}`);
           }
         }
       }

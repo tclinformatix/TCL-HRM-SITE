@@ -1,15 +1,16 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import { useModal } from '@/hooks/useModalView'
+import { useState, useCallback, useMemo } from 'react'
+import {
+  AppButton,
+  ModelHistoryButton,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceList,
+} from '@/core'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import { showToast } from '@/utils/toast'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { budgetCategoryApi } from '../../utils/budgetApi'
 import BudgetCategoryModal from '../modals/BudgetCategoryModal'
@@ -21,15 +22,6 @@ export default function CategoriesView({ projectCode, can, openHistory }) {
 
   const [seeding, setSeeding] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  
-  const {
-    pageNo: page,
-    pageSize,
-    patchUrl,
-  } = useModuleFilters({
-    defaultPageSize: 20,
-  })
-  
   const [selected, setSelected] = useState(null)
 
   // Retrieve accounts configuration options to map account IDs to labels in the list
@@ -48,30 +40,24 @@ export default function CategoriesView({ projectCode, can, openHistory }) {
     item.code ? `${item.code} - ${item.name}` : item.name
   )
 
-  // Define API listing wrapper for useFetchList
-  const fetchCategoriesApi = useCallback((projectCode, size, pageNum) => {
-    return budgetCategoryApi.list(projectCode, {
-      page: pageNum,
-      page_size: size,
-    })
-  }, [])
-
   const {
-    dataList: categories,
+    rows: categories,
     pagination,
     loading,
-    fetchList,
-  } = useFetchList(fetchCategoriesApi)
-
-  const loadCategories = useCallback(() => {
-    if (projectCode) {
-      fetchList(projectCode, page, pageSize)
-    }
-  }, [fetchList, projectCode, page, pageSize])
-
-  useEffect(() => {
-    loadCategories()
-  }, [loadCategories])
+    reload: loadCategories,
+    pageSize,
+    patchUrl,
+  } = useWorkspaceList({
+    queryKey: ['pf-budget-categories', projectCode],
+    queryFn: ({ page, pageSize: size }) =>
+      budgetCategoryApi.list(projectCode, {
+        page,
+        page_size: size,
+      }),
+    enabled: Boolean(projectCode),
+    defaultPageSize: 20,
+    errorMessage: 'Failed to load budget categories.',
+  })
 
   const onCreate = () => {
     setSelected(null)

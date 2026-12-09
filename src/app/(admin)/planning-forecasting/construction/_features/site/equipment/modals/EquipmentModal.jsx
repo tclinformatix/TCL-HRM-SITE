@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import {
   AppModal,
+  GlobalDropdown,
   UniversalDatePicker,
-  UniversalSearchableDropdown,
+  readEventValue,
   showToast,
   todayDhaka,
   useWorkspaceScope,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { equipmentLogApi } from '../../utils/siteApi';
 
@@ -21,46 +21,7 @@ const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSave
   const [submitting, setSubmitting] = useState(false);
 
   const isEdit = !!record;
-
-  const {
-    options,
-    fetchers,
-    hasMoreMap,
-    nextUrlMap,
-  } = useDependencyDropdowns(equipmentLogApi.getUtils, {
-    company: {
-      value: show ? (companyId || record?.company || '') : '',
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      apiKey: 'project',
-      responseKey: 'projects',
-      valueKey: 'project_code',
-      labelKey: (item) => `${item.project_name} (${item.project_code})`,
-    },
-    resource: {
-      dependsOn: 'company',
-      apiKey: 'resource',
-      valueKey: 'id',
-      labelKey: (item) => `${item.name} (${item.code})`,
-    },
-    location: {
-      dependsOn: 'company',
-      apiKey: 'location',
-      valueKey: 'id',
-      labelKey: 'location_name',
-    },
-    employee: {
-      dependsOn: 'company',
-      apiKey: 'employee',
-      responseKey: 'employees',
-      valueKey: 'employee_id',
-      labelKey: (item) => `${item.employee_full_name} (${item.employee_id})`,
-    },
-  }, {
-    syncUrl: false,
-  });
+  const modalCompanyId = show ? (companyId || record?.company || '') : '';
 
   useEffect(() => {
     if (show) {
@@ -161,34 +122,40 @@ const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSave
     >
       <Row className="g-3">
         <Col md={6}>
-          <Form.Label>Project <span className="text-danger">*</span></Form.Label>
-          <UniversalSearchableDropdown
-            options={options.project || []}
-            fetchOptions={fetchers.project}
-            hasMore={hasMoreMap.project}
-            nextUrl={nextUrlMap.project}
+          <GlobalDropdown
+            name="project"
+            type="construction_equip_project"
+            label="Project"
+            utilsApi={equipmentLogApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            responseKey="projects"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
             value={form.project || ''}
-            onChange={(e) => set('project', e.target.value)}
+            onChange={(val) => set('project', readEventValue(val))}
             placeholder="Search and select project..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
             disabled={isEdit}
+            required
           />
         </Col>
         <Col md={6}>
-          <Form.Label>Resource (Equipment)</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.resource || []}
-            fetchOptions={fetchers.resource}
-            hasMore={hasMoreMap.resource}
-            nextUrl={nextUrlMap.resource}
+          <GlobalDropdown
+            name="resource"
+            type="construction_equip_resource"
+            label="Resource (Equipment)"
+            utilsApi={equipmentLogApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="resource"
+            valueKey="id"
+            labelKey={(item) => `${item.name} (${item.code})`}
             value={form.resource || ''}
-            onChange={(e) => set('resource', e.target.value)}
+            onChange={(val) => set('resource', readEventValue(val))}
             placeholder="Search and select resource..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
         <Col md={4}>
@@ -201,33 +168,38 @@ const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSave
           />
         </Col>
         <Col md={4}>
-          <Form.Label>Location</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.location || []}
-            fetchOptions={fetchers.location}
-            hasMore={hasMoreMap.location}
-            nextUrl={nextUrlMap.location}
+          <GlobalDropdown
+            name="location_ref"
+            type="construction_equip_location"
+            label="Location"
+            utilsApi={equipmentLogApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="location"
+            valueKey="id"
+            labelKey="location_name"
             value={form.location_ref || ''}
-            onChange={(e) => set('location_ref', e.target.value)}
+            onChange={(val) => set('location_ref', readEventValue(val))}
             placeholder="Search and select location..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
         <Col md={4}>
-          <Form.Label>Operator (Employee)</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.employee || []}
-            fetchOptions={fetchers.employee}
-            hasMore={hasMoreMap.employee}
-            nextUrl={nextUrlMap.employee}
+          <GlobalDropdown
+            name="operator_ref"
+            type="construction_equip_employee"
+            label="Operator (Employee)"
+            utilsApi={equipmentLogApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="employee"
+            responseKey="employees"
+            valueKey="employee_id"
+            labelKey={(item) => `${item.employee_full_name} (${item.employee_id})`}
             value={form.operator_ref || ''}
-            onChange={(e) => set('operator_ref', e.target.value)}
+            onChange={(val) => set('operator_ref', readEventValue(val))}
             placeholder="Search and select operator..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
         <Col md={4}>

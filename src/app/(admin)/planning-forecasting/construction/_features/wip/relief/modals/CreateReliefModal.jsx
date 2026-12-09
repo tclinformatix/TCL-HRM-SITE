@@ -1,22 +1,20 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Col, Form, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   RHFDatePicker,
+  RHFDropdown,
   RHFTextarea,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   todayDhaka,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { wipApi } from '../../../../utils/wipApi';
 
 const optStr = z
@@ -51,42 +49,11 @@ const CreateReliefModal = ({ show = false, onHide = () => {}, project = '', onSa
   });
 
   const {
-    control,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
-  const { options, fetchers, hasMoreMap, nextUrlMap } = useDependencyDropdowns(
-    wipApi.wipReliefUtils,
-    {
-      company: {
-        value: show ? companyId : '',
-        queryParamKey: 'company_id',
-      },
-      project: {
-        dependsOn: 'company',
-        apiKey: 'project',
-        queryParamKey: 'project_code',
-        valueKey: 'project_code',
-        labelKey: (item) => `${item.project_name} (${item.project_code})`,
-      },
-      contract: {
-        dependsOn: 'company',
-        apiKey: 'contract',
-        responseKey: 'contract',
-        valueKey: 'id',
-        labelKey: (c) => `${c.contract_no} — ${c.title}`,
-      },
-      trigger: {
-        dependsOn: 'company',
-        apiKey: 'static',
-        responseKey: 'trigger_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? companyId : '';
 
   const initializedRef = useRef(false);
   useEffect(() => {
@@ -134,69 +101,49 @@ const CreateReliefModal = ({ show = false, onHide = () => {}, project = '', onSa
     >
       <Row className="g-3">
         <Col md={12}>
-          <Form.Label>
-            Project <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
+          <RHFDropdown
             name="project"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.project || []}
-                fetchOptions={fetchers.project}
-                hasMore={hasMoreMap.project}
-                nextUrl={nextUrlMap.project}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select project"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-                isInvalid={Boolean(errors.project)}
-              />
-            )}
+            type="construction_relief_project"
+            label="Project"
+            utilsApi={wipApi.wipReliefUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
+            placeholder="Select project"
+            showIcon={false}
+            required
           />
-          {errors.project?.message && (
-            <div className="invalid-feedback d-block">{errors.project.message}</div>
-          )}
         </Col>
         <Col md={12}>
-          <Form.Label>Contract</Form.Label>
-          <Controller
+          <RHFDropdown
             name="contract"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.contract || []}
-                fetchOptions={fetchers.contract}
-                hasMore={hasMoreMap.contract}
-                nextUrl={nextUrlMap.contract}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="No contract (optional)"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            )}
+            type="construction_relief_contract"
+            label="Contract"
+            utilsApi={wipApi.wipReliefUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="contract"
+            responseKey="contract"
+            valueKey="id"
+            labelKey={(c) => `${c.contract_no} — ${c.title}`}
+            placeholder="No contract (optional)"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>
-          <Form.Label>Trigger</Form.Label>
-          <Controller
+          <RHFDropdown
             name="trigger"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.trigger || []}
-                value={field.value || 'manual'}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select Trigger"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            )}
+            type="construction_relief_trigger"
+            label="Trigger"
+            utilsApi={wipApi.wipReliefUtils}
+            isStatic
+            responseKey="trigger_choice"
+            valueKey="id"
+            labelKey="name"
+            placeholder="Select Trigger"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>

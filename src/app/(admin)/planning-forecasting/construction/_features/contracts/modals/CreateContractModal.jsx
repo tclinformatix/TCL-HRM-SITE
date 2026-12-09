@@ -7,8 +7,8 @@ import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
-  RHFSearchableDropdown,
   RHFSwitch,
   RHFTextInput,
   ceilTo3Decimals,
@@ -18,7 +18,6 @@ import {
   zodResolver,
 } from '@/core';
 import CustomerPicker from '@/components/form/CustomerPicker';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { contractApi } from '../../../utils/constructionApi';
 
 const optionalRef = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional().default('');
@@ -84,66 +83,9 @@ const CreateContractModal = ({ show, onHide, onSaved }) => {
   });
 
   const { reset, watch, setValue, getValues } = form;
-  const projectVal = watch('project') || '';
-  const currencyVal = watch('currency') || '';
-  const costCenterVal = watch('cost_center') || '';
   const customerVal = watch('customer') || '';
   const hasEscalation = watch('has_escalation');
-
-  const { options, fetchers } = useDependencyDropdowns(
-    contractApi.getUtils,
-    {
-      company: {
-        value: show ? companyId || '' : '',
-        queryParamKey: 'company_id',
-      },
-      project: {
-        value: projectVal,
-        dependsOn: 'company',
-        apiKey: 'project',
-        queryParamKey: 'project_code',
-        responseKey: 'projects',
-        searchParam: 'project_search',
-        pageParam: 'projects_page',
-        label: 'Project',
-        valueKey: 'project_code',
-        labelKey: (item) => `${item.project_name} (${item.project_code})`,
-      },
-      currency: {
-        value: currencyVal,
-        dependsOn: 'company',
-        apiKey: 'currency',
-        queryParamKey: 'currency_id',
-        responseKey: 'currency',
-        searchParam: 'currency_search',
-        pageParam: 'currency_page',
-        label: 'Currency',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-      cost_center: {
-        value: costCenterVal,
-        dependsOn: 'company',
-        apiKey: 'cost_center',
-        queryParamKey: 'cost_center_id',
-        responseKey: 'cost_center',
-        searchParam: 'cost_center_search',
-        pageParam: 'cost_center_page',
-        label: 'Cost Center',
-        valueKey: 'id',
-        labelKey: 'cost_center_name',
-      },
-      contract_type: {
-        apiKey: 'static',
-        responseKey: 'contract_typer_choice',
-        queryParamKey: 'contract_type',
-        label: 'Contract Type',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? companyId || '' : '';
 
   useEffect(() => {
     if (show) {
@@ -217,15 +159,21 @@ const CreateContractModal = ({ show, onHide, onSaved }) => {
     >
       <Row className="g-3">
         <Col md={6}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="project"
+            type="construction_contract_project"
             label="Project"
-            options={options.project || []}
-            fetchOptions={fetchers.project}
+            utilsApi={contractApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            responseKey="projects"
+            searchParam="project_search"
+            pageParam="projects_page"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
             placeholder="Select project"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
             required
           />
         </Col>
@@ -266,14 +214,17 @@ const CreateContractModal = ({ show, onHide, onSaved }) => {
         </Col>
 
         <Col md={4}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="contract_type"
+            type="construction_contract_type"
             label="Contract Type"
-            options={options.contract_type || []}
+            utilsApi={contractApi.getUtils}
+            isStatic
+            responseKey="contract_typer_choice"
+            valueKey="id"
+            labelKey="name"
             placeholder="Select contract type"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
         <Col md={4}>
@@ -286,28 +237,40 @@ const CreateContractModal = ({ show, onHide, onSaved }) => {
           />
         </Col>
         <Col md={4}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="currency"
+            type="construction_contract_currency"
             label="Currency"
-            options={options.currency || []}
-            fetchOptions={fetchers.currency}
+            utilsApi={contractApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="currency"
+            responseKey="currency"
+            searchParam="currency_search"
+            pageParam="currency_page"
+            valueKey="id"
+            labelKey="name"
             placeholder="Select currency"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
 
         <Col md={4}>
-          <RHFSearchableDropdown
+          <RHFDropdown
             name="cost_center"
+            type="construction_contract_cost_center"
             label="Cost Center (GL tag)"
-            options={options.cost_center || []}
-            fetchOptions={fetchers.cost_center}
+            utilsApi={contractApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="cost_center"
+            responseKey="cost_center"
+            searchParam="cost_center_search"
+            pageParam="cost_center_page"
+            valueKey="id"
+            labelKey="cost_center_name"
             placeholder="Select cost center"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
         <Col md={4}>

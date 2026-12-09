@@ -1,24 +1,22 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
 import {
   AppButton,
   CrudModal,
   GLPreviewPanel,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextInput,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   todayDhaka,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { revenueRecognitionApi } from '../../../../utils/constructionApi';
 import { buildRevRecGlLines } from '../../../../_shared/constructionGl';
 import { revRecCreateSchema } from '../../../../revrec/[id]/config/form.config';
@@ -53,35 +51,12 @@ const RevRecModal = ({
     control,
     reset,
     getValues,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
   const contractVal = useWatch({ control, name: 'contract' }) || '';
   const methodVal = useWatch({ control, name: 'method' }) || 'cost_to_cost';
-
-  const { options, fetchers } = useDependencyDropdowns(
-    revenueRecognitionApi.getUtils,
-    {
-      company: {
-        value: show ? resolvedCompany : '',
-        queryParamKey: 'company_id',
-      },
-      contract: {
-        dependsOn: 'company',
-        apiKey: 'contract',
-        queryParamKey: 'contract_id',
-        valueKey: 'id',
-        labelKey: (c) => `${c.contract_no} — ${c.title}`,
-      },
-      method: {
-        apiKey: 'static',
-        responseKey: 'method_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? resolvedCompany : '';
 
   const initializedRef = useRef(false);
   useEffect(() => {
@@ -172,49 +147,35 @@ const RevRecModal = ({
     >
       <Row className="g-3 mb-2">
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Contract <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="contract"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.contract || []}
-                fetchOptions={fetchers.contract}
-                value={field.value || ''}
-                onChange={(e) => {
-                  field.onChange(readEventValue(e));
-                  setPreview(null);
-                }}
-                placeholder="Select contract"
-                showIcon={false}
-              />
-            )}
+            type="construction_revrec_contract"
+            label="Contract"
+            utilsApi={revenueRecognitionApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="contract"
+            valueKey="id"
+            labelKey={(c) => `${c.contract_no} — ${c.title}`}
+            placeholder="Select contract"
+            showIcon={false}
+            onValueChange={() => setPreview(null)}
+            required
           />
-          {errors.contract?.message && (
-            <div className="text-danger fs-11 mt-1">
-              {errors.contract.message}
-            </div>
-          )}
         </Col>
         <Col md={3}>
-          <Form.Label className="fs-12 fw-semibold mb-1">Method</Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="method"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.method || []}
-                value={field.value || ''}
-                onChange={(e) => {
-                  field.onChange(readEventValue(e));
-                  setPreview(null);
-                }}
-                showIcon={false}
-                isClearable={false}
-              />
-            )}
+            type="construction_revrec_method"
+            label="Method"
+            utilsApi={revenueRecognitionApi.getUtils}
+            isStatic
+            responseKey="method_choice"
+            valueKey="id"
+            labelKey="name"
+            showIcon={false}
+            isClearable={false}
+            onValueChange={() => setPreview(null)}
           />
         </Col>
         <Col md={3}>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import {
@@ -10,11 +10,10 @@ import {
   SmartTableSection,
   UniversalSearchableDropdown,
   useModal,
+  useWorkspaceList,
   useWorkspaceScope,
 } from '@/core';
 import FilterContainer from '@/components/ui/FilterContainer';
-import useFetchList from '@/hooks/useFetchList';
-import useModuleFilters from '@/hooks/useModuleFilters';
 import useModuleUtils from '@/hooks/useModuleUtils';
 import useOpt from '@/hooks/useOpt';
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
@@ -76,25 +75,10 @@ const ResourcesTab = () => {
   );
 
   const {
-    dataList: resources,
+    rows: resources,
     pagination,
     loading: tableLoading,
-    fetchList: fetchResources,
-  } = useFetchList(
-    (compId, size, pageNum, activeFilters) =>
-      resourceApi.list(compId, {
-        page: pageNum,
-        page_size: size,
-        resource_type: activeFilters.resource_type || undefined,
-        status: activeFilters.status || undefined,
-        department: activeFilters.department || undefined,
-        search: activeFilters.search || undefined,
-      }),
-    { errorMessage: 'Failed to fetch resources.' }
-  );
-
-  const {
-    pageNo,
+    reload: reloadResources,
     pageSize,
     searchText,
     setSearchText,
@@ -103,19 +87,22 @@ const ResourcesTab = () => {
     activeFilterCount,
     handleFilterChange,
     handleClearFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
+  } = useWorkspaceList({
+    queryKey: ['pf-resources', companyId],
+    queryFn: ({ page, pageSize: size, search, filters }) =>
+      resourceApi.list(companyId, {
+        page,
+        page_size: size,
+        resource_type: filters.resource_type || undefined,
+        status: filters.status || undefined,
+        department: filters.department || undefined,
+        search: search || undefined,
+      }),
+    enabled: Boolean(companyId && !initLoading),
     filterKeys: ['resource_type', 'status', 'department'],
-    urlCompanyKey: 'company_id',
     defaultPageSize: PAGE_SIZE,
+    errorMessage: 'Failed to fetch resources.',
   });
-
-  useEffect(() => {
-    if (companyId && !initLoading) {
-      fetchResources(companyId, pageNo, pageSize, activeFilters);
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchResources, initLoading]);
 
   const editModal = useModal();
 
@@ -128,7 +115,7 @@ const ResourcesTab = () => {
     historyApiFn: resourceApi.history,
     modelHistoryApiFn: resourceApi.modelHistory,
     onDeleteSuccess: () => {
-      fetchResources(companyId, pageNo, pageSize, activeFilters);
+      reloadResources();
     },
   });
 
@@ -261,7 +248,7 @@ const ResourcesTab = () => {
         calendarOptions={calendarOptions}
         locationOptions={locationOptions}
         departmentOptions={departmentOptions}
-        onSuccess={() => fetchResources(companyId, pageNo, pageSize, activeFilters)}
+        onSuccess={() => reloadResources()}
         router={router}
       />
 

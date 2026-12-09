@@ -1,23 +1,21 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { Col, Form, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextInput,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   todayDhaka,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { materialToScApi } from '../../../../utils/constructionApi';
 
@@ -95,61 +93,11 @@ const MaterialModal = ({ show = false, onHide = () => {}, record = null, onSaved
     control,
     reset,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
   const projectVal = useWatch({ control, name: 'project' }) || '';
-  const packageVal = useWatch({ control, name: 'package' }) || '';
-  const workOrderVal = useWatch({ control, name: 'work_order' }) || '';
-  const subcontractorVal = useWatch({ control, name: 'subcontractor' }) || '';
-
-  const { options, fetchers, hasMoreMap, nextUrlMap } = useDependencyDropdowns(
-    materialToScApi.getUtils,
-    {
-      company: {
-        value: show ? activeCompanyId : '',
-        queryParamKey: 'company_id',
-      },
-      project: {
-        value: projectVal,
-        dependsOn: 'company',
-        apiKey: 'project',
-        queryParamKey: 'project_code',
-        valueKey: 'project_code',
-        labelKey: (item) => `${item.project_name} (${item.project_code})`,
-      },
-      package: {
-        value: packageVal,
-        dependsOn: 'project',
-        apiKey: 'subcontractor_package',
-        queryParamKey: 'project_code',
-        valueKey: 'id',
-        labelKey: (item) => `${item.title} (${item.package_no})`,
-      },
-      work_order: {
-        value: workOrderVal,
-        dependsOn: 'project',
-        apiKey: 'work_order',
-        queryParamKey: 'project_code',
-        valueKey: 'id',
-        labelKey: 'wo_no',
-      },
-      subcontractor: {
-        value: subcontractorVal,
-        dependsOn: 'company',
-        apiKey: 'vendor',
-        queryParamKey: 'company_id',
-        valueKey: 'id',
-        labelKey: (item) => {
-          const name = item.supplier_name || item.name || '';
-          const code = item.vendor_code || '';
-          if (name && code) return `${name} - ${code}`;
-          return name || code || `Vendor (${item.id ? item.id.substring(0, 8) : ''})`;
-        },
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? activeCompanyId : '';
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -212,101 +160,76 @@ const MaterialModal = ({ show = false, onHide = () => {}, record = null, onSaved
     >
       <Row className="g-3">
         <Col md={6}>
-          <Form.Label>Project</Form.Label>
-          <Controller
+          <RHFDropdown
             name="project"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.project || []}
-                fetchOptions={fetchers.project}
-                hasMore={hasMoreMap.project}
-                nextUrl={nextUrlMap.project}
-                value={field.value || ''}
-                onChange={(e) => {
-                  const val = readEventValue(e);
-                  field.onChange(val);
-                  setValue('package', '');
-                  setValue('work_order', '');
-                }}
-                placeholder="Select Project"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-                isInvalid={Boolean(errors.project)}
-              />
-            )}
+            type="construction_mat_project"
+            label="Project"
+            utilsApi={materialToScApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
+            placeholder="Select Project"
+            showIcon={false}
+            onValueChange={() => {
+              setValue('package', '');
+              setValue('work_order', '');
+            }}
           />
-          {errors.project?.message && (
-            <div className="invalid-feedback d-block">{errors.project.message}</div>
-          )}
         </Col>
         <Col md={6}>
-          <Form.Label>Package</Form.Label>
-          <Controller
+          <RHFDropdown
             name="package"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.package || []}
-                fetchOptions={fetchers.package}
-                hasMore={hasMoreMap.package}
-                nextUrl={nextUrlMap.package}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select Package"
-                disabled={!projectVal}
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-                isInvalid={Boolean(errors.package)}
-              />
-            )}
+            type="construction_mat_package"
+            label="Package"
+            utilsApi={materialToScApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="subcontractor_package"
+            dependencies={{ project_code: projectVal }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey={(item) => `${item.title} (${item.package_no})`}
+            placeholder="Select Package"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>
-          <Form.Label>Work Order</Form.Label>
-          <Controller
+          <RHFDropdown
             name="work_order"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.work_order || []}
-                fetchOptions={fetchers.work_order}
-                hasMore={hasMoreMap.work_order}
-                nextUrl={nextUrlMap.work_order}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select Work Order"
-                disabled={!projectVal}
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-                isInvalid={Boolean(errors.work_order)}
-              />
-            )}
+            type="construction_mat_work_order"
+            label="Work Order"
+            utilsApi={materialToScApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="work_order"
+            dependencies={{ project_code: projectVal }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey="wo_no"
+            placeholder="Select Work Order"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>
-          <Form.Label>Subcontractor</Form.Label>
-          <Controller
+          <RHFDropdown
             name="subcontractor"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.subcontractor || []}
-                fetchOptions={fetchers.subcontractor}
-                hasMore={hasMoreMap.subcontractor}
-                nextUrl={nextUrlMap.subcontractor}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select Subcontractor"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-                isInvalid={Boolean(errors.subcontractor)}
-              />
-            )}
+            type="construction_mat_vendor"
+            label="Subcontractor"
+            utilsApi={materialToScApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="vendor"
+            valueKey="id"
+            labelKey={(item) => {
+              const name = item.supplier_name || item.name || '';
+              const code = item.vendor_code || '';
+              if (name && code) return `${name} - ${code}`;
+              return name || code || `Vendor (${item.id ? item.id.substring(0, 8) : ''})`;
+            }}
+            placeholder="Select Subcontractor"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>

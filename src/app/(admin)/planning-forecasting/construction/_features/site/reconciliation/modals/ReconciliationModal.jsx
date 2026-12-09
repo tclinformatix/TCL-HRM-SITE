@@ -4,14 +4,14 @@ import { useEffect, useState } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import {
   AppModal,
+  GlobalDropdown,
   IconifyIcon,
   UniversalDatePicker,
-  UniversalSearchableDropdown,
+  readEventValue,
   showToast,
   useWorkspaceScope,
 } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { materialReconciliationApi } from '../../utils/siteApi';
 
@@ -22,45 +22,7 @@ const ReconciliationModal = ({ show, onHide, companyId: propCompanyId, record, o
   const [submitting, setSubmitting] = useState(false);
 
   const isEdit = !!record;
-
-  const {
-    options,
-    fetchers,
-    hasMoreMap,
-    nextUrlMap,
-  } = useDependencyDropdowns(materialReconciliationApi.getUtils, {
-    company: {
-      value: show ? (companyId || record?.company || '') : '',
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      value: form.project || '',
-      queryParamKey: 'project_code',
-      apiKey: 'project',
-      responseKey: 'projects',
-      valueKey: 'project_code',
-      labelKey: (item) => `${item.project_name} (${item.project_code})`,
-    },
-    boq_line: {
-      dependsOn: 'project',
-      value: form.boq_line || '',
-      apiKey: 'boq_line',
-      responseKey: 'boq_line',
-      valueKey: 'id',
-      labelKey: (item) => `${item.code} - ${item.item_name}`,
-    },
-    item: {
-      dependsOn: 'company',
-      value: form.item_ref || '',
-      apiKey: 'item',
-      responseKey: 'key',
-      valueKey: 'id',
-      labelKey: (item) => `${item.name} (${item.sku})`,
-    },
-  }, {
-    syncUrl: false,
-  });
+  const modalCompanyId = show ? (companyId || record?.company || '') : '';
 
   useEffect(() => {
     if (show) {
@@ -169,52 +131,64 @@ const ReconciliationModal = ({ show, onHide, companyId: propCompanyId, record, o
 
       <Row className="g-3">
         <Col md={6}>
-          <Form.Label>Project <span className="text-danger">*</span></Form.Label>
-          <UniversalSearchableDropdown
-            options={options.project || []}
-            fetchOptions={fetchers.project}
-            hasMore={hasMoreMap.project}
-            nextUrl={nextUrlMap.project}
+          <GlobalDropdown
+            name="project"
+            type="construction_recon_project"
+            label="Project"
+            utilsApi={materialReconciliationApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            responseKey="projects"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
             value={form.project || ''}
-            onChange={(e) => set('project', e.target.value)}
+            onChange={(val) => set('project', readEventValue(val))}
             placeholder="Search and select project..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
             disabled={isEdit}
+            required
           />
         </Col>
 
         <Col md={6}>
-          <Form.Label>BOQ Line</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.boq_line || []}
-            fetchOptions={fetchers.boq_line}
-            hasMore={hasMoreMap.boq_line}
-            nextUrl={nextUrlMap.boq_line}
+          <GlobalDropdown
+            name="boq_line"
+            type="construction_recon_boq_line"
+            label="BOQ Line"
+            utilsApi={materialReconciliationApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="boq_line"
+            responseKey="boq_line"
+            dependencies={{ project_code: form.project || '' }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey={(item) => `${item.code} - ${item.item_name}`}
             value={form.boq_line || ''}
-            onChange={(e) => set('boq_line', e.target.value)}
-            placeholder={form.project ? 'Search and select BOQ line...' : 'Select project first'}
+            onChange={(val) => set('boq_line', readEventValue(val))}
+            placeholder="Search and select BOQ line..."
+            disabledPlaceholder="Select project first"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
-            disabled={!form.project}
           />
         </Col>
 
         <Col md={6}>
-          <Form.Label>Item / Material</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.item || []}
-            fetchOptions={fetchers.item}
-            hasMore={hasMoreMap.item}
-            nextUrl={nextUrlMap.item}
+          <GlobalDropdown
+            name="item_ref"
+            type="construction_recon_item"
+            label="Item / Material"
+            utilsApi={materialReconciliationApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="item"
+            responseKey="key"
+            valueKey="id"
+            labelKey={(item) => `${item.name} (${item.sku})`}
             value={form.item_ref || ''}
-            onChange={(e) => set('item_ref', e.target.value)}
+            onChange={(val) => set('item_ref', readEventValue(val))}
             placeholder="Search and select item..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
 

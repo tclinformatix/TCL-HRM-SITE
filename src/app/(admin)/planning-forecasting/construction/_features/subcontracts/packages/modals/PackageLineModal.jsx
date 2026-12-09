@@ -1,20 +1,18 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextInput,
-  UniversalSearchableDropdown,
   erpMoney,
   handleFormError,
-  readEventValue,
   showToast,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { subcontractPackageApi } from '../../../../utils/constructionApi';
 import {
   buildPackageLinePayload,
@@ -60,37 +58,8 @@ const PackageLineModal = ({
 
   const quantity = useWatch({ control, name: 'quantity' });
   const subRate = useWatch({ control, name: 'sub_rate' });
-
-  const { options } = useDependencyDropdowns(
-    subcontractPackageApi.getUtils,
-    {
-      company: {
-        value: show ? resolvedCompany : '',
-        queryParamKey: 'company_id',
-      },
-      project: {
-        value: show ? project || '' : '',
-        queryParamKey: 'project_code',
-      },
-      uom: {
-        dependsOn: 'company',
-        apiKey: 'uom',
-        queryParamKey: 'company_id',
-        valueKey: 'id',
-        labelKey: (item) => `${item.name} (${item.symbol})`,
-      },
-      boq_line: {
-        dependsOn: 'project',
-        optionalDependsOn: 'company',
-        apiKey: 'boq_line',
-        queryParamKey: 'project_code',
-        searchParam: 'boq_line_search',
-        valueKey: 'id',
-        labelKey: (item) => `${item.code} — ${item.item_name}`,
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? resolvedCompany : '';
+  const modalProject = show ? project || '' : '';
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -199,43 +168,40 @@ const PackageLineModal = ({
           />
         </Col>
         <Col md={12}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Link BOQ Line (optional)
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="boq_line"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.boq_line || []}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder={
-                  project ? 'Select BOQ line' : 'No project on package'
-                }
-                disabled={!project}
-                showIcon={false}
-              />
-            )}
+            type="construction_pkg_boq_line"
+            label="Link BOQ Line (optional)"
+            utilsApi={subcontractPackageApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany={false}
+            apiKey="boq_line"
+            searchParam="boq_line_search"
+            dependencies={{ project_code: modalProject }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey={(item) => `${item.code} — ${item.item_name}`}
+            placeholder="Select BOQ line"
+            disabledPlaceholder="No project on package"
+            showIcon={false}
           />
         </Col>
         <Col md={4}>
           <RHFNumberInput name="quantity" label="Quantity" step="0.001" />
         </Col>
         <Col md={4}>
-          <Form.Label className="fs-12 fw-semibold mb-1">Unit</Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="unit"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.uom || []}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select Unit"
-                showIcon={false}
-              />
-            )}
+            type="construction_pkg_uom"
+            label="Unit"
+            utilsApi={subcontractPackageApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="uom"
+            valueKey="id"
+            labelKey={(item) => `${item.name} (${item.symbol})`}
+            placeholder="Select Unit"
+            showIcon={false}
           />
         </Col>
         <Col md={4}>

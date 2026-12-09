@@ -1,21 +1,19 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useSearchParams } from 'next/navigation';
-import { Col, Form, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFDropdown,
   RHFNumberInput,
   RHFSwitch,
   RHFTextInput,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { subcontractPackageApi } from '../../utils/subcontractApi';
 import {
@@ -57,52 +55,12 @@ const EditPackageModal = ({
   const {
     control,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
   const executionMode =
     useWatch({ control, name: 'execution_mode' }) || 'subcontract';
-
-  const { options } = useDependencyDropdowns(
-    subcontractPackageApi.getUtils,
-    {
-      company: {
-        value: show ? resolvedCompany : '',
-        queryParamKey: 'company_id',
-      },
-      currency: {
-        dependsOn: 'company',
-        apiKey: 'currency',
-        queryParamKey: 'company_id',
-        searchParam: 'currency_search',
-        valueKey: 'id',
-        labelKey: (item) => `${item.currency_name} (${item.currency_code})`,
-      },
-      execution_mode: {
-        dependsOn: 'company',
-        apiKey: 'static',
-        responseKey: 'execution_mode',
-      },
-      subcontractor: {
-        dependsOn: 'company',
-        apiKey: 'vendor',
-        queryParamKey: 'company_id',
-        searchParam: 'vendor_search',
-        valueKey: 'id',
-        labelKey: (item) => {
-          const name = item.supplier_name || item.name || '';
-          const code = item.vendor_code || '';
-          if (name && code) return `${name} - ${code}`;
-          return (
-            name ||
-            code ||
-            `Vendor (${item.id ? String(item.id).substring(0, 8) : ''})`
-          );
-        },
-      },
-    },
-    { syncUrl: false }
-  );
+  const modalCompanyId = show ? resolvedCompany : '';
 
   const initializedKeyRef = useRef(null);
   useEffect(() => {
@@ -181,51 +139,45 @@ const EditPackageModal = ({
           />
         </Col>
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Execution Mode
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="execution_mode"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.execution_mode || []}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select Mode"
-                showIcon={false}
-                valueKey="id"
-                labelKey="name"
-              />
-            )}
+            type="construction_pkg_execution_mode"
+            label="Execution Mode"
+            utilsApi={subcontractPackageApi.getUtils}
+            isStatic
+            responseKey="execution_mode"
+            valueKey="id"
+            labelKey="name"
+            placeholder="Select Mode"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Subcontractor{' '}
-            {executionMode === 'subcontract' && (
-              <span className="text-danger">*</span>
-            )}
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="subcontractor"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.subcontractor || []}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select subcontractor"
-                disabled={executionMode !== 'subcontract'}
-                showIcon={false}
-              />
-            )}
+            type="construction_pkg_vendor"
+            label="Subcontractor"
+            utilsApi={subcontractPackageApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="vendor"
+            searchParam="vendor_search"
+            valueKey="id"
+            labelKey={(item) => {
+              const name = item.supplier_name || item.name || '';
+              const code = item.vendor_code || '';
+              if (name && code) return `${name} - ${code}`;
+              return (
+                name ||
+                code ||
+                `Vendor (${item.id ? String(item.id).substring(0, 8) : ''})`
+              );
+            }}
+            placeholder="Select subcontractor"
+            disabled={executionMode !== 'subcontract'}
+            required={executionMode === 'subcontract'}
+            showIcon={false}
           />
-          {errors.subcontractor?.message && (
-            <div className="text-danger fs-11 mt-1">
-              {errors.subcontractor.message}
-            </div>
-          )}
         </Col>
         <Col md={6}>
           <RHFNumberInput
@@ -236,19 +188,19 @@ const EditPackageModal = ({
           />
         </Col>
         <Col md={6}>
-          <Form.Label className="fs-12 fw-semibold mb-1">Currency</Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="currency"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.currency || []}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select Currency"
-                showIcon={false}
-              />
-            )}
+            type="construction_pkg_currency"
+            label="Currency"
+            utilsApi={subcontractPackageApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="currency"
+            searchParam="currency_search"
+            valueKey="id"
+            labelKey={(item) => `${item.currency_name} (${item.currency_code})`}
+            placeholder="Select Currency"
+            showIcon={false}
           />
         </Col>
         <Col md={6}>

@@ -19,10 +19,11 @@ vi.mock('@/utils/httpClient', async () => {
 });
 
 import { PROJECT_WORKSPACE_CONFIG } from '../config/module.config';
-import ProjectWorkspacePage, {
+import {
   PROJECT_WORKSPACE_FEATURES,
   PROJECT_WORKSPACE_TABS,
-} from '../page';
+} from '../config/tabs.config';
+import ProjectWorkspacePage from '../page';
 
 import { planningProfileApi } from '../_features/overview/utils/planningProfileApi';
 import { scopeApi } from '../_features/scope/utils/scopeApi';

@@ -1,22 +1,20 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   GLPreviewPanel,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   showToast,
   todayDhaka,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { ipcApi, lookupApi } from '../../../../utils/constructionApi';
 import { buildIpcReceiptGlLines } from '../../../../_shared/constructionGl';
 import { postReceiptSchema } from '../../../../ipc/[id]/config/form.config';
@@ -45,26 +43,15 @@ const PostReceiptModal = ({
   const {
     control,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = form;
 
   const amountVal = useWatch({ control, name: 'amount' });
+  const modalCompanyId = show ? resolvedCompany : '';
 
-  const { options, fetchers } = useDependencyDropdowns(
-    (params) => lookupApi.bankAccounts(params.company_id, params.search),
-    {
-      company: {
-        value: show ? resolvedCompany : '',
-        queryParamKey: 'company_id',
-      },
-      bank_account: {
-        dependsOn: 'company',
-        apiKey: 'bank_account',
-        valueKey: 'id',
-        labelKey: 'label',
-      },
-    },
-    { syncUrl: false }
+  const bankAccountLookup = useMemo(
+    () => (params) => lookupApi.bankAccounts(params.company_id, params.search),
+    []
   );
 
   const initializedKeyRef = useRef(null);
@@ -124,28 +111,20 @@ const PostReceiptModal = ({
       />
       <Row className="g-3">
         <Col md={12}>
-          <Form.Label className="fs-12 fw-semibold mb-1">
-            Bank Account <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="bank_account"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={options.bank_account || []}
-                fetchOptions={fetchers.bank_account}
-                value={field.value || ''}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                placeholder="Select bank account"
-                showIcon={false}
-              />
-            )}
+            type="construction_ipc_bank_account"
+            label="Bank Account"
+            protocol="lookup"
+            lookupFn={bankAccountLookup}
+            companyId={modalCompanyId}
+            requiresCompany
+            valueKey="id"
+            labelKey="label"
+            placeholder="Select bank account"
+            showIcon={false}
+            required
           />
-          {errors.bank_account?.message && (
-            <div className="text-danger fs-11 mt-1">
-              {errors.bank_account.message}
-            </div>
-          )}
         </Col>
         <Col md={6}>
           <RHFNumberInput name="amount" label="Amount" step="0.001" />
