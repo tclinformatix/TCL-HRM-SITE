@@ -2,17 +2,22 @@
 
 import logoDark from '@/assets/images/logo-dark.png';
 import LogoLight from '@/assets/images/logo-light.png';
-import TextFormInput from '@/components/form/TextFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { yupResolver } from '@hookform/resolvers/yup';
+import { IconifyIcon, RHFTextInput, zodResolver } from '@/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import * as yup from 'yup';
-import { apiEndpoints, authUtils } from '@/utils/api';
+import { z } from 'zod';
+import { authApi } from '../../_shared/authApi';
+
+const verificationSchema = z.object({
+    verification_code: z
+        .string()
+        .min(1, 'Please enter verification code')
+        .regex(/^\d{6}$/, 'Verification code must be 6 digits')
+});
 
 const EmailVerification = () => {
     const router = useRouter();
@@ -39,21 +44,13 @@ const EmailVerification = () => {
         };
     }, [router]);
 
-    const verificationSchema = yup.object({
-        verification_code: yup
-            .string()
-            .required('Please enter verification code')
-            .matches(/^\d{6}$/, 'Verification code must be 6 digits')
-    });
-
     const {
         handleSubmit,
         control,
-        formState: { errors },
         setError,
         reset
     } = useForm({
-        resolver: yupResolver(verificationSchema),
+        resolver: zodResolver(verificationSchema),
         defaultValues: {
             verification_code: ''
         }
@@ -73,20 +70,12 @@ const EmailVerification = () => {
         setApiResponse(null);
 
         try {
-            const response = await fetch(apiEndpoints.auth.verifyEmail, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    user_id: userId,
-                    verification_code: data.verification_code
-                }),
+            const { ok, data: result } = await authApi.verifyEmail({
+                user_id: userId,
+                verification_code: data.verification_code
             });
 
-            const result = await response.json();
-
-            if (response.ok) {
+            if (ok) {
                 // Success response (200)
                 setApiResponse({
                     type: 'success',
@@ -149,19 +138,11 @@ const EmailVerification = () => {
         setApiError(null);
 
         try {
-            const response = await fetch(apiEndpoints.auth.resendVerification, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    user_id: userId
-                }),
+            const { ok, data: result } = await authApi.resendVerification({
+                user_id: userId
             });
 
-            const result = await response.json();
-
-            if (response.ok) {
+            if (ok) {
                 setApiResponse({
                     type: 'info',
                     message: result.message
@@ -238,12 +219,13 @@ const EmailVerification = () => {
 
                                     <form onSubmit={handleSubmit(onSubmit)} className="authentication-form">
                                         <div className="mb-3">
-                                            <TextFormInput
+                                            <RHFTextInput
                                                 control={control}
                                                 name="verification_code"
                                                 placeholder="Enter 6-digit code"
-                                                className="bg-light bg-opacity-50 border-light py-2 text-center"
+                                                inputClassName="bg-light bg-opacity-50 border-light py-2 text-center"
                                                 label="Verification Code"
+                                                labelClassName="form-label"
                                                 disabled={loading}
                                                 maxLength={6}
                                                 style={{ fontSize: '1.5rem', letterSpacing: '0.5rem' }}

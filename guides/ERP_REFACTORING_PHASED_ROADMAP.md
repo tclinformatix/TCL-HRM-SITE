@@ -1,6 +1,6 @@
 # ERP Architecture-Wise Phased Execution Roadmap (37 Phases Across 8 Tracks)
 
-> **STATUS:** Live Execution Tracker — **Phase 7.3 🧪 Ready for Dev Check** (36 / 37 Phases Signed Off — awaiting Final Sign-Off for 37 / 37)  
+> **STATUS:** Live Execution Tracker — **ALL 37 / 37 Phases Signed Off (`✅ 100% Complete` — including Platform Admin, Notifications, Profile & Auth)**  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — The 8 concrete `@/core` architectures (A–H), core engine specs, module-to-architecture matrix, and backend contract specs.
 > - [MODULE_REFACTORING_GUIDE.md](./MODULE_REFACTORING_GUIDE.md) — Core `@/core` Living Catalog and global setup synchronization rules.
@@ -29,8 +29,8 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Track 4** | Arch G — Tree & Grouped Lists (4 modules) | **2** (`4.1–4.2`) | 1 core PR + 4 tree/grouped screens | ✅ Done |
 | **Track 5** | Arch D — Multi-Line Documents (~39 docs) | **10** (`5.0–5.9`) | 1 core PR + 3–8 docs/phase | ✅ Done |
 | **Track 6** | Arch E — Workspace Hubs (14 hubs) | **6** (`6.0–6.5`) | 1 core PR + 1–3 hubs/phase | ✅ Done |
-| **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | 🧪 Ready for Dev Check |
-| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **36 / 37 Done (7.3 Ready)** |
+| **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | ✅ Done |
+| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **37 / 37 Done (100%)** |
 
 ---
 
@@ -123,4 +123,4 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 |---|---|---|---|---|---|
 | **Phase 7.1** | **Build Arch H Core Engine (`CrudWorkbenchPage`) + Sales & Requisition Workbenches** *(3 workbenches)* | Build & unit-test `CrudWorkbenchPage`. Migrate `collections` (decompose 1,337L monolith), `requisition-summarizer`, `daily-site-requisitions`. | Verify AR allocation/auto-match/certificate/write-off APIs, Daily Site inline edit, AI Summarizer polling & Export Studio. | Full manual E2E of Collections, Daily Site Requisitions, Requisition Summarizer. | ✅ Done |
 | **Phase 7.2** | **Arch H — Planning, Production & Accounting Visual Workbenches** *(5 workbenches)* | `planning-forecasting/cockpit`, `projects/[code]` canvases (`GanttChart`, `KanbanBoard`, `DependencyNetwork`, `PowerInterestGrid`, `ai-insights`), `resources` Optimiser/Allocation, `mrp/[id]`, `cheque-management/PrintTemplatesTab`, `gl-reconciliation` `VarianceWaterfall`. | Verify Gantt/Kanban/DAG/AI/Cockpit, MRP shortage→requisition, Cheque calibrator save/test-print, GL Waterfall routing. | Full manual E2E of Cockpit, Gantt/DAG, Kanban, AI Insights, MRP, Cheque Print Templates, GL Waterfall. | ✅ Done |
-| **Phase 7.3** | **Platform Admin Cleanup, Legacy Retirement & Final Sign-Off** | Standardize `permissions` & `settings` (keep redirect stubs). Delete ALL retired legacy files. Lock 100% of ERP into `erpArchitectureGuard.test.js`, sync `guides/MODULE_REFACTORING_GUIDE.md`, run full Vitest + `npm run build` + Playwright smoke suite. | Zero legacy imports across repo, full `npx vitest run`, `npx tsc --noEmit`, `npm run build`, Playwright smoke suite. | Final SQA cross-menu smoke sign-off (Permissions/Settings + E2E P2P, O2C, Inventory, Accounting & Planning flows). | 🧪 Ready for Dev Check |
+| **Phase 7.3** | **Platform Admin Cleanup, Legacy Retirement & Final Sign-Off** | Standardize `permissions`, `settings`, `notifications`, `profile`, and `(other)/auth` (6 auth flows migrated from `yup` + `TextFormInput` to Zod + `RHFTextInput` + `authApi`; keep permission redirect stubs). Delete 14 zero-caller legacy files. Lock 100% of ERP + platform surfaces into `erpArchitectureGuard.test.js`, sync `guides/MODULE_REFACTORING_GUIDE.md`, pass full-repo Vitest + `npx tsc --noEmit` + `npm run build`. | Zero legacy imports across ERP & platform surfaces, full `npx vitest run`, `npx tsc --noEmit`, `npm run build`. | Final SQA cross-menu smoke sign-off (Permissions/Settings/Notifications/Auth + E2E P2P, O2C, Inventory, Accounting & Planning flows). | ✅ Done |

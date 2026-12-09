@@ -2,9 +2,13 @@
 
 import React, { useMemo } from 'react'
 import { Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import {
+  AppButton,
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+  readEventValue,
+  todayDhaka,
+} from '@/core'
 import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
@@ -28,7 +32,7 @@ const NotificationFilters = ({
   appliedFilters = [],
   onRemoveFilter,
 }) => {
-  const today = useMemo(() => new Date().toISOString().split('T')[0], [])
+  const today = useMemo(() => todayDhaka(), [])
 
   const handleStartDateChange = (val) => {
     onStartDateChange?.(val)
@@ -75,7 +79,7 @@ const NotificationFilters = ({
             searchable={false}
             options={STATUS_OPTIONS}
             value={unreadOnly ? 'unread' : 'all'}
-            onChange={(e) => onUnreadOnlyChange?.(e.target.value === 'unread')}
+            onChange={(e) => onUnreadOnlyChange?.(readEventValue(e) === 'unread')}
             placeholder="Select status..."
           />
         </Col>

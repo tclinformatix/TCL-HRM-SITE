@@ -1,20 +1,31 @@
 'use client';
 
-import TextFormInput from '@/components/form/TextFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import logoDark from '@/assets/images/logo-dark.png';
-import LogoLight from '@/assets/images/logo-light.png';
-import { yupResolver } from '@hookform/resolvers/yup';
-import Image from 'next/image';
+import { IconifyIcon, RHFTextInput, showToast, zodResolver } from '@/core';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
-import * as yup from 'yup';
-import { apiEndpoints } from '@/utils/api';
+import { z } from 'zod';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { safeRedirectPath } from '@/utils/safeNavigation';
-import { showToast } from '@/utils/toast';
+import { authApi } from '../../_shared/authApi';
+
+const changePasswordSchema = z
+    .object({
+        current_password: z.string().min(1, 'Please enter your current password'),
+        new_password: z
+            .string()
+            .min(8, 'Password must be at least 8 characters')
+            .regex(
+                /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+                'Password must contain at least one uppercase letter, one lowercase letter, and one number'
+            ),
+        new_password_confirm: z.string().min(1, 'Please confirm your new password'),
+    })
+    .refine((data) => data.new_password === data.new_password_confirm, {
+        message: 'Passwords must match',
+        path: ['new_password_confirm'],
+    });
 
 const ChangePassword = () => {
     const [loading, setLoading] = useState(false);
@@ -31,33 +42,13 @@ const ChangePassword = () => {
         };
     }, []);
 
-    const changePasswordSchema = yup.object({
-        current_password: yup
-            .string()
-            .required('Please enter your current password')
-            .min(1, 'Current password is required'),
-        new_password: yup
-            .string()
-            .required('Please enter new password')
-            .min(8, 'Password must be at least 8 characters')
-            .matches(
-                /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-                'Password must contain at least one uppercase letter, one lowercase letter, and one number'
-            ),
-        new_password_confirm: yup
-            .string()
-            .required('Please confirm your new password')
-            .oneOf([yup.ref('new_password')], 'Passwords must match')
-    });
-
     const {
         handleSubmit,
         control,
-        formState: { errors },
         setError,
         reset
     } = useForm({
-        resolver: yupResolver(changePasswordSchema),
+        resolver: zodResolver(changePasswordSchema),
         mode: 'onChange',
         defaultValues: {
             current_password: '',
@@ -193,27 +184,13 @@ const ChangePassword = () => {
         setApiResponse(null);
 
         try {
-            const token = secureTokenManager.getToken('access_token');
-
-            const response = await fetch(`${apiEndpoints.auth.login.replace('/login/', '/change-password/')}`, {
-                method: 'POST',
-                // A password change ends every other login and starts a fresh one:
-                // the new refresh token comes back as an HttpOnly cookie.
-                credentials: 'include',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({
-                    current_password: data.current_password,
-                    new_password: data.new_password,
-                    confirm_new_password: data.new_password_confirm
-                }),
+            const { ok, data: result } = await authApi.changePassword({
+                current_password: data.current_password,
+                new_password: data.new_password,
+                confirm_new_password: data.new_password_confirm
             });
 
-            const result = await response.json();
-
-            if (response.ok) {
+            if (ok) {
                 if (result.access) {
                     secureTokenManager.setToken('access_token', result.access);
                 }
@@ -393,12 +370,12 @@ const ChangePassword = () => {
                                                     </button>
                                                 </div>
                                                 <div className="position-relative">
-                                                    <TextFormInput
+                                                    <RHFTextInput
                                                         control={control}
                                                         name="current_password"
                                                         type={showCurrentPassword ? 'text' : 'password'}
                                                         placeholder="Enter your existing account password"
-                                                        className="form-control pe-5 rounded-3"
+                                                        inputClassName="pe-5 rounded-3"
                                                         autoComplete="current-password"
                                                         disabled={loading}
                                                     />
@@ -426,12 +403,12 @@ const ChangePassword = () => {
                                                     <span className="text-danger ms-1">*</span>
                                                 </label>
                                                 <div className="position-relative">
-                                                    <TextFormInput
+                                                    <RHFTextInput
                                                         control={control}
                                                         name="new_password"
                                                         type={showNewPassword ? 'text' : 'password'}
                                                         placeholder="Create a new strong password"
-                                                        className="form-control pe-5 rounded-3"
+                                                        inputClassName="pe-5 rounded-3"
                                                         autoComplete="new-password"
                                                         disabled={loading}
                                                     />
@@ -486,12 +463,12 @@ const ChangePassword = () => {
                                                     <span className="text-danger ms-1">*</span>
                                                 </label>
                                                 <div className="position-relative">
-                                                    <TextFormInput
+                                                    <RHFTextInput
                                                         control={control}
                                                         name="new_password_confirm"
                                                         type={showConfirmPassword ? 'text' : 'password'}
                                                         placeholder="Re-enter your new password to confirm"
-                                                        className="form-control pe-5 rounded-3"
+                                                        inputClassName="pe-5 rounded-3"
                                                         autoComplete="new-password"
                                                         disabled={loading}
                                                     />

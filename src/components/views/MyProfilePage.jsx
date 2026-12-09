@@ -3,12 +3,9 @@
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { Card, CardBody, Row, Col, Spinner, Alert, Button } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Link from 'next/link';
+import { AppButton, AppModal, IconifyIcon, showToast } from '@/core';
 import { useProfileDetails } from '@/hooks/useProfileDetails';
-import { showToast } from '@/utils/toast';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
 
 // Profile Avatar Component: Click photo to view, Click camera to change
 const ProfileAvatar = ({

@@ -3,13 +3,17 @@
 import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import * as yup from 'yup'
-import { yupResolver } from '@hookform/resolvers/yup'
-import { showToast } from '@/utils/toast'
-import { apiEndpoints, authUtils } from '@/utils/api'
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
+import { z } from 'zod'
+import { showToast, zodResolver } from '@/core'
+import { authManager } from '@/utils/secureTokenManager'
 import { clearAllUserCaches } from '@/utils/sessionCache'
 import { safeRedirectPath } from '@/utils/safeNavigation'
+import { authApi } from '../../_shared/authApi'
+
+const loginFormSchema = z.object({
+  identifier: z.string().trim().min(1, 'Please enter your Employee ID or Email'),
+  password: z.string().min(1, 'Please enter your password'),
+})
 
 const useSignIn = () => {
   const [loading, setLoading] = useState(false)
@@ -34,18 +38,13 @@ const useSignIn = () => {
     }
   }, [])
 
-  const loginFormSchema = yup.object({
-    identifier: yup.string().required('Please enter your Employee ID or Email').min(1, 'Employee ID or Email is required'),
-    password: yup.string().required('Please enter your password').min(1, 'Password is required'),
-  })
-
   const {
     control,
     handleSubmit,
     setError,
     formState: { errors },
   } = useForm({
-    resolver: yupResolver(loginFormSchema),
+    resolver: zodResolver(loginFormSchema),
     defaultValues: {
       identifier: '',
       password: '',
@@ -58,22 +57,12 @@ const useSignIn = () => {
     try {
       const identifier = values.identifier.trim()
 
-      const response = await fetch(apiEndpoints.auth.login, {
-        method: 'POST',
-        // The refresh token comes back as an HttpOnly cookie.
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          identifier,
-          password: values.password,
-        }),
+      const { ok, status, data: result } = await authApi.login({
+        identifier,
+        password: values.password,
       })
 
-      const result = await response.json()
-
-      if (response.ok) {
+      if (ok) {
         // Nothing from a previous user on this browser may carry over
         // (identity keys, permission caches, a leftover superuser flag).
         clearAllUserCaches()
@@ -128,7 +117,7 @@ const useSignIn = () => {
         setTimeout(() => {
           window.location.href = safeRedirectPath(redirectTo)
         }, 1000)
-      } else if (response.status === 401) {
+      } else if (status === 401) {
         // Handle different 401 scenarios
         if (result.error === 'Email not verified') {
           // User needs email verification
@@ -153,7 +142,7 @@ const useSignIn = () => {
           // Other 401 errors
           showToast(result.error || 'Authentication failed', 'danger')
         }
-      } else if (response.status === 404) {
+      } else if (status === 404) {
         // User not found
         const isEmailIdentifier = identifier.includes('@')
         const errorMessage = isEmailIdentifier ? 'No account found with this email address' : 'No account found with this Employee ID'
@@ -164,7 +153,7 @@ const useSignIn = () => {
         })
 
         showToast(result.error || errorMessage, 'danger')
-      } else if (response.status === 429) {
+      } else if (status === 429) {
         showToast(result.error || 'Too many attempts. Please wait and try again.', 'danger')
       } else {
         // Other error responses

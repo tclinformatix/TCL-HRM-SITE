@@ -1187,6 +1187,8 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         'src/app/(admin)/planning-forecasting',
         'src/app/(admin)/permissions',
         'src/app/(admin)/settings',
+        'src/app/(admin)/notifications',
+        'src/app/(admin)/profile',
       ];
 
       const files = [
@@ -1194,6 +1196,7 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
           walkFiles(path.join(ROOT, rel)).filter((f) => /\.(js|jsx|ts|tsx)$/.test(f))
         ),
         path.join(ROOT, 'src/components/views/SettingsPage.jsx'),
+        path.join(ROOT, 'src/components/views/MyProfilePage.jsx'),
       ];
 
       const forbiddenPatterns = [
@@ -1271,9 +1274,39 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         'src/legacy/hr-dashboard-page.jsx.bak',
         'src/legacy/my-attendance-report-page.jsx.bak',
         'src/legacy/utils-dashboardApi.js.bak',
+        'src/app/(other)/auth/reset-password/components/ResetPassword.jsx',
       ];
       for (const rel of retiredPhase73Files) {
         expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
+      }
+
+      // Platform Notifications & Auth modernization lock
+      const notifSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/notifications/page.jsx'),
+        'utf8'
+      );
+      expect(notifSrc).toMatch(/\bActionConfirmModal\b/);
+      expect(notifSrc).toMatch(/\bauthenticatedFetch\b/);
+
+      const notifFiltersSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/notifications/components/NotificationFilters.jsx'),
+        'utf8'
+      );
+      expect(notifFiltersSrc).toMatch(/\btodayDhaka\b/);
+      expect(notifFiltersSrc).not.toMatch(/toISOString\(\)\.(slice|split)/);
+
+      const authFiles = walkFiles(path.join(ROOT, 'src/app/(other)/auth')).filter((f) =>
+        /\.(js|jsx|ts|tsx)$/.test(f)
+      );
+      expect(authFiles.length).toBeGreaterThan(0);
+      for (const file of authFiles) {
+        const rel = path.relative(ROOT, file);
+        const src = fs.readFileSync(file, 'utf8');
+        expect(src, `${rel} must not use yup`).not.toMatch(/\byupResolver\b|from\s+['"]yup['"]/);
+        expect(src, `${rel} must not use legacy TextFormInput`).not.toMatch(/\bTextFormInput\b/);
+        if (!rel.replace(/\\/g, '/').endsWith('/_shared/authApi.js')) {
+          expect(src, `${rel} must use authApi instead of raw fetch()`).not.toMatch(/\bfetch\s*\(/);
+        }
       }
     });
   });

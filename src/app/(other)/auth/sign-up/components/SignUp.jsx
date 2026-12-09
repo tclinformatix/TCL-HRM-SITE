@@ -2,18 +2,27 @@
 
 import logoDark from '@/assets/images/logo-dark.png';
 import LogoLight from '@/assets/images/logo-light.png';
-import TextFormInput from '@/components/form/TextFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { yupResolver } from '@hookform/resolvers/yup';
+import { IconifyIcon, RHFTextInput, showToast, zodResolver } from '@/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import * as yup from 'yup';
-import { apiEndpoints, authUtils } from '@/utils/api';
-import { showToast } from '@/utils/toast';
+import { z } from 'zod';
+import { authUtils } from '@/utils/api';
+import { authApi } from '../../_shared/authApi';
+
+const signupSchema = z
+  .object({
+    employee_id_or_email: z.string().trim().min(1, 'Please enter Employee ID or Email'),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    password_confirm: z.string().min(1, 'Please confirm your password'),
+  })
+  .refine((data) => data.password === data.password_confirm, {
+    message: 'Passwords must match',
+    path: ['password_confirm'],
+  });
 
 const SignUp = () => {
   const router = useRouter();
@@ -35,29 +44,13 @@ const SignUp = () => {
     };
   }, [router]);
 
-  const signupSchema = yup.object({
-    employee_id_or_email: yup
-      .string()
-      .required('Please enter Employee ID or Email')
-      .min(1, 'Employee ID or Email is required'),
-    password: yup
-      .string()
-      .required('Please enter password')
-      .min(8, 'Password must be at least 8 characters'),
-    password_confirm: yup
-      .string()
-      .required('Please confirm your password')
-      .oneOf([yup.ref('password')], 'Passwords must match')
-  });
-
   const {
     handleSubmit,
     control,
-    formState: { errors },
     setError,
     reset
   } = useForm({
-    resolver: yupResolver(signupSchema),
+    resolver: zodResolver(signupSchema),
     defaultValues: {
       employee_id_or_email: '',
       password: '',
@@ -77,21 +70,13 @@ const SignUp = () => {
     setLoading(true);
 
     try {
-      const response = await fetch(apiEndpoints.auth.signup, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          employee_id_or_email: data.employee_id_or_email,
-          password: data.password,
-          password_confirm: data.password_confirm
-        }),
+      const { ok, data: result } = await authApi.signup({
+        employee_id_or_email: data.employee_id_or_email,
+        password: data.password,
+        password_confirm: data.password_confirm,
       });
 
-      const result = await response.json();
-
-      if (response.ok) {
+      if (ok) {
         showToast(result.message || 'Successfully created account. Redirecting...', 'success');
 
         // Store user_id for verification step
@@ -160,11 +145,11 @@ const SignUp = () => {
 
                 <form onSubmit={handleSubmit(onSubmit)} className="authentication-form">
                   <div className="mb-3 auth-fade-in auth-delay-2">
-                    <TextFormInput
+                    <RHFTextInput
                       control={control}
                       name="employee_id_or_email"
                       placeholder="Enter Employee ID or Email"
-                      className="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
+                      inputClassName="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
                       label="Employee ID or Email"
                       labelClassName="form-label"
                       disabled={loading}
@@ -173,12 +158,12 @@ const SignUp = () => {
 
                   <div className="mb-3 auth-fade-in auth-delay-2">
                     <div className="position-relative">
-                      <TextFormInput
+                      <RHFTextInput
                         control={control}
                         name="password"
                         type={showPassword ? "text" : "password"}
                         placeholder="Enter your password"
-                        className="bg-body border-light-subtle py-2.5 px-3 pe-5 fs-14 rounded-3"
+                        inputClassName="bg-body border-light-subtle py-2.5 px-3 pe-5 fs-14 rounded-3"
                         label="Password"
                         labelClassName="form-label"
                         disabled={loading}
@@ -202,12 +187,12 @@ const SignUp = () => {
 
                   <div className="mb-3 auth-fade-in auth-delay-3">
                     <div className="position-relative">
-                      <TextFormInput
+                      <RHFTextInput
                         control={control}
                         name="password_confirm"
                         type={showConfirmPassword ? "text" : "password"}
                         placeholder="Confirm your password"
-                        className="bg-body border-light-subtle py-2.5 px-3 pe-5 fs-14 rounded-3"
+                        inputClassName="bg-body border-light-subtle py-2.5 px-3 pe-5 fs-14 rounded-3"
                         label="Confirm Password"
                         labelClassName="form-label"
                         disabled={loading}

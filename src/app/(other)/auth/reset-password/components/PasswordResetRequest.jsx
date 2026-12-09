@@ -2,17 +2,20 @@
 
 import logoDark from '@/assets/images/logo-dark.png';
 import LogoLight from '@/assets/images/logo-light.png';
-import TextFormInput from '@/components/form/TextFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { yupResolver } from '@hookform/resolvers/yup';
+import { IconifyIcon, RHFTextInput, zodResolver } from '@/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import * as yup from 'yup';
-import { apiEndpoints, authUtils } from '@/utils/api';
+import { z } from 'zod';
+import { authUtils } from '@/utils/api';
+import { authApi } from '../../_shared/authApi';
+
+const resetRequestSchema = z.object({
+    identifier: z.string().trim().min(1, 'Please enter your Employee ID or Email')
+});
 
 const PasswordResetRequest = () => {
     const router = useRouter();
@@ -34,20 +37,12 @@ const PasswordResetRequest = () => {
         };
     }, [router]);
 
-    const resetRequestSchema = yup.object({
-        identifier: yup
-            .string()
-            .required('Please enter your Employee ID or Email')
-            .min(1, 'Employee ID or Email is required')
-    });
-
     const {
         handleSubmit,
         control,
-        formState: { errors },
         reset
     } = useForm({
-        resolver: yupResolver(resetRequestSchema),
+        resolver: zodResolver(resetRequestSchema),
         defaultValues: {
             identifier: ''
         }
@@ -59,19 +54,11 @@ const PasswordResetRequest = () => {
         setApiResponse(null);
 
         try {
-            const response = await fetch(apiEndpoints.auth.passwordResetRequest, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    identifier: data.identifier
-                }),
+            const { ok, data: result } = await authApi.requestPasswordReset({
+                identifier: data.identifier
             });
 
-            const result = await response.json();
-
-            if (response.ok) {
+            if (ok) {
                 // Success response (200)
                 setApiResponse({
                     type: 'success',
@@ -179,11 +166,11 @@ const PasswordResetRequest = () => {
 
                                     <form onSubmit={handleSubmit(onSubmit)} className="authentication-form">
                                         <div className="mb-3 auth-fade-in auth-delay-2">
-                                            <TextFormInput
+                                            <RHFTextInput
                                                 control={control}
                                                 name="identifier"
                                                 placeholder="Enter Employee ID or Email"
-                                                className="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
+                                                inputClassName="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
                                                 label="Employee ID or Email"
                                                 labelClassName="form-label"
                                                 disabled={loading}

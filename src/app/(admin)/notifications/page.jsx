@@ -1,26 +1,21 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Container, Badge, Modal } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { Badge } from 'react-bootstrap';
+import {
+    ActionConfirmModal,
+    PageTitle,
+    SmartTableSection,
+    downloadBlob,
+    showToast,
+} from '@/core';
 import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { useAppNotifications } from '@/context/AppNotificationContext';
-import { showToast } from '@/utils/toast';
 import { getAbsoluteUrl } from '@/utils/url';
+import { openExternal } from '@/utils/safeNavigation';
 import NotificationFilters from './components/NotificationFilters';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import PageTitle from '@/components/ui/PageTitle';
 import { useNotificationTableConfig } from './hooks/useNotificationTableConfig';
-import { openExternal } from '@/utils/safeNavigation'
-
-const getToken = () => {
-    if (typeof window !== 'undefined') {
-        return secureTokenManager.getToken('access_token');
-    }
-    return null;
-};
 
 const AllNotificationsPage = () => {
     const {
@@ -38,6 +33,7 @@ const AllNotificationsPage = () => {
     const [pageSize, setPageSize] = useState(20);
     const [isClient, setIsClient] = useState(false);
     const [showMarkAllConfirm, setShowMarkAllConfirm] = useState(false);
+    const [markingAll, setMarkingAll] = useState(false);
 
     // Filter states
     const [searchFilter, setSearchFilter] = useState('');
@@ -111,40 +107,27 @@ const AllNotificationsPage = () => {
     const totalRecords = activePaginationData?.count ?? notifications.length;
     const totalPages = activePaginationData?.total_pages || Math.max(1, Math.ceil(totalRecords / pageSize));
 
-    const handleDownloadLink = async (url) => {
+    const handleDownloadLink = useCallback(async (url) => {
         try {
-            const token = getToken();
             const fullUrl = url.startsWith('http') ? url : `${BaseURL}${url.startsWith('/') ? '' : '/'}${url}`;
-            const response = await fetch(fullUrl, {
-                headers: token ? { Authorization: `Bearer ${token}` } : {},
-            });
+            const response = await authenticatedFetch(fullUrl);
 
-            if (response.ok) {
-                const blob = await response.blob();
-                const objectUrl = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = objectUrl;
-
-                const contentDisposition = response.headers.get('content-disposition');
-                let filename = 'report.xlsx';
-                if (contentDisposition) {
-                    const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                    if (match && match[1]) filename = match[1].replace(/['"]/g, '');
-                }
-
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                window.URL.revokeObjectURL(objectUrl);
-            } else {
+            if (!response.ok) {
                 throw new Error('Download failed');
             }
-        } catch (error) {
-            console.error('Download error:', error);
-            showToast('Failed to download the report file. Please try again.', 'error');
+
+            const blob = await response.blob();
+            const contentDisposition = response.headers.get('content-disposition');
+            let filename = 'report.xlsx';
+            if (contentDisposition) {
+                const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (match && match[1]) filename = match[1].replace(/['"]/g, '');
+            }
+            downloadBlob(blob, filename);
+        } catch {
+            showToast('Failed to download the report file. Please try again.', 'danger');
         }
-    };
+    }, []);
 
     const handleMarkAsReadLocal = useCallback(
         async (notificationIds = [], markAll = false) => {
@@ -160,13 +143,15 @@ const AllNotificationsPage = () => {
     );
 
     const handleMarkAllAsReadClick = useCallback(async () => {
+        setMarkingAll(true);
         try {
             await markAsRead([], true);
             showToast('All notifications marked as read', 'success');
             setShowMarkAllConfirm(false);
-        } catch (error) {
-            console.error('Error marking all as read:', error);
-            showToast('Failed to mark notifications as read', 'error');
+        } catch {
+            showToast('Failed to mark notifications as read', 'danger');
+        } finally {
+            setMarkingAll(false);
         }
     }, [markAsRead]);
 
@@ -183,7 +168,7 @@ const AllNotificationsPage = () => {
                 }
             }
         },
-        [handleMarkAsReadLocal],
+        [handleMarkAsReadLocal, handleDownloadLink],
     );
 
     // Columns and row actions from table config hook
@@ -278,22 +263,19 @@ const AllNotificationsPage = () => {
             />
 
             {/* Confirm Mark All As Read Modal */}
-            <Modal show={showMarkAllConfirm} onHide={() => setShowMarkAllConfirm(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title className="fs-16">Mark All Notifications as Read</Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    Are you sure you want to mark all your unread notifications as read?
-                </Modal.Body>
-                <Modal.Footer>
-                    <AppButton variant="secondary" onClick={() => setShowMarkAllConfirm(false)}>
-                        Cancel
-                    </AppButton>
-                    <AppButton variant="primary" onClick={handleMarkAllAsReadClick}>
-                        Confirm Mark All Read
-                    </AppButton>
-                </Modal.Footer>
-            </Modal>
+            <ActionConfirmModal
+                show={showMarkAllConfirm}
+                onHide={() => setShowMarkAllConfirm(false)}
+                onConfirm={handleMarkAllAsReadClick}
+                title="Mark All Notifications as Read"
+                actionName="Confirm Mark All Read"
+                actionTimeName="Marking..."
+                variant="primary"
+                icon="solar:check-read-broken"
+                submitting={markingAll}
+                irreversible={false}
+                message="Are you sure you want to mark all your unread notifications as read?"
+            />
         </>
     );
 };
