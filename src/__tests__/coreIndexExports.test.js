@@ -280,6 +280,13 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.resolveWorkspaceTabState).toBeDefined();
     expect(CoreExports.buildWorkspaceTabUrl).toBeDefined();
   });
+
+  it('exports Specialized Interactive Workbench Engine primitives (Archetype H)', () => {
+    expect(CoreExports.CrudWorkbenchPage).toBeDefined();
+    expect(CoreExports.WorkbenchContext).toBeDefined();
+    expect(CoreExports.WorkbenchProvider).toBeDefined();
+    expect(CoreExports.useWorkbenchScope).toBeDefined();
+  });
 });
 
 

@@ -266,6 +266,11 @@ export const VERIFIED_MODULES = [
 
   // Phase 6.5 — Arch E (Wave 5): Planning 11-Tab Project Workspace & 10 Nested Detail Routes
   { path: 'planning-forecasting/projects/[code]', arch: 'E' },
+
+  // Phase 7.1 — Arch H (Batch 1): Sales & Requisition Specialized Workbenches
+  { path: 'sales-management/collections', arch: 'H' },
+  { path: 'requisition-management/requisition-summarizer', arch: 'H' },
+  { path: 'requisition-management/daily-site-requisitions', arch: 'H' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -524,6 +529,26 @@ export function findArchitectureViolations(relFile, src, { arch, readOnlyWorkflo
     }
   }
 
+  // Enforce declarative Arch H (Specialized Interactive Workbench) contract
+  if (arch === 'H') {
+    const legacyWorkbenchPrimitives = [
+      'CompanySelector',
+      'CompanyFilter',
+      'PageAccessGuard',
+      'ModuleStateGuard',
+      'ReasonModal',
+      'DocumentParts',
+    ].filter((sym) => new RegExp(`\\b${sym}\\b`).test(src));
+    if (legacyWorkbenchPrimitives.length > 0) {
+      violations.push(
+        `${relFile}: Arch H workbench must use CrudWorkbenchPage / WorkflowActionModal instead of legacy ${legacyWorkbenchPrimitives.join(', ')}`
+      );
+    }
+    if (isRootModulePage && !/\bCrudWorkbenchPage\b/.test(src)) {
+      violations.push(`${relFile}: Arch H page.jsx must render CrudWorkbenchPage from @/core`);
+    }
+  }
+
   // Validate named imports from @/core resolve to real exports
   const importRegex = /import\s*\{([^}]*)\}\s*from\s*['"]@\/core['"]/g;
   let match;
@@ -699,6 +724,17 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       expect(violations.some((v) => v.includes('legacy CompanySelector, useTabState'))).toBe(true);
       expect(violations.some((v) => v.includes('React tab remount bug'))).toBe(true);
       expect(violations.some((v) => v.includes('must render CrudWorkspaceHub'))).toBe(true);
+    });
+
+    it('flags legacy CompanyFilter/ReasonModal and bypassed CrudWorkbenchPage on Arch H modules', () => {
+      const legacyWorkbenchPage = `
+        import CompanyFilter from '@/components/ui/CompanyFilter';
+        import { ReasonModal } from '@/components/sales/DocumentParts';
+        export default function BadWorkbenchPage() { return <><CompanyFilter /><ReasonModal /></>; }
+      `;
+      const violations = findArchitectureViolations('wb/page.jsx', legacyWorkbenchPage, { arch: 'H' });
+      expect(violations.some((v) => v.includes('legacy CompanyFilter, ReasonModal, DocumentParts'))).toBe(true);
+      expect(violations.some((v) => v.includes('must render CrudWorkbenchPage'))).toBe(true);
     });
   });
 
@@ -1024,6 +1060,31 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       const routesRel = 'src/components/planning/planningRoutes.js';
       const routesSrc = fs.readFileSync(path.join(ROOT, routesRel), 'utf8');
       expect(findArchitectureViolations(routesRel, routesSrc, { arch: 'E' })).toEqual([]);
+    });
+
+    it('locks Phase 7.1 Arch H workbenches, decomposes Collections monolith, and retires SummarizerFilterBar', () => {
+      const retiredFilterBar =
+        'src/app/(admin)/requisition-management/requisition-summarizer/components/SummarizerFilterBar.jsx';
+      expect(fs.existsSync(path.join(ROOT, retiredFilterBar)), 'SummarizerFilterBar.jsx must stay deleted').toBe(false);
+
+      const collectionsPageSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/sales-management/collections/page.jsx'),
+        'utf8'
+      );
+      expect(collectionsPageSrc).toMatch(/\bCrudWorkbenchPage\b/);
+      expect(collectionsPageSrc).toMatch(/\bWorkflowActionModal\b/);
+      expect(collectionsPageSrc.split('\n').length).toBeLessThan(550);
+
+      const extractedFiles = [
+        'src/app/(admin)/sales-management/collections/components/CollectionsWorkspace.jsx',
+        'src/app/(admin)/sales-management/collections/modals/AllocateModal.jsx',
+        'src/app/(admin)/sales-management/collections/modals/AutoMatchModal.jsx',
+        'src/app/(admin)/sales-management/collections/modals/CertificateModal.jsx',
+        'src/app/(admin)/sales-management/collections/modals/WriteOffModal.jsx',
+      ];
+      for (const rel of extractedFiles) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Extracted ${rel} must exist`).toBe(true);
+      }
     });
   });
 });

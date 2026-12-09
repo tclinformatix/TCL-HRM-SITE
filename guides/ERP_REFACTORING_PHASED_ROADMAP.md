@@ -1,6 +1,6 @@
 # ERP Architecture-Wise Phased Execution Roadmap (37 Phases Across 8 Tracks)
 
-> **STATUS:** Live Execution Tracker — **Phase 6.5 🧪 Ready for Dev Check** (33 / 37 Phases Signed Off)  
+> **STATUS:** Live Execution Tracker — **Phase 7.1 🧪 Ready for Dev Check** (34 / 37 Phases Signed Off)  
 > **COMPANION GUIDES:**
 > - [ERP_REFACTORING_MASTER_PLAN.md](./ERP_REFACTORING_MASTER_PLAN.md) — The 8 concrete `@/core` architectures (A–H), core engine specs, module-to-architecture matrix, and backend contract specs.
 > - [MODULE_REFACTORING_GUIDE.md](./MODULE_REFACTORING_GUIDE.md) — Core `@/core` Living Catalog and global setup synchronization rules.
@@ -28,9 +28,9 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Track 3** | Arch F — Company-Singleton Config (5 modules) | **2** (`3.1–3.2`) | 1 core PR + 5 config screens | ✅ Done |
 | **Track 4** | Arch G — Tree & Grouped Lists (4 modules) | **2** (`4.1–4.2`) | 1 core PR + 4 tree/grouped screens | ✅ Done |
 | **Track 5** | Arch D — Multi-Line Documents (~39 docs) | **10** (`5.0–5.9`) | 1 core PR + 3–8 docs/phase | ✅ Done |
-| **Track 6** | Arch E — Workspace Hubs (14 hubs) | **6** (`6.0–6.5`) | 1 core PR + 1–3 hubs/phase | 🧪 Ready for Dev Check |
-| **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | ⬜ Pending |
-| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **33 / 37 Done** |
+| **Track 6** | Arch E — Workspace Hubs (14 hubs) | **6** (`6.0–6.5`) | 1 core PR + 1–3 hubs/phase | ✅ Done |
+| **Track 7** | Arch H — Workbenches (8) + Legacy Retirement | **3** (`7.1–7.3`) | 1 core PR + 3–5 canvases + cleanup | 🔄 In Progress |
+| **TOTAL** | **All 8 Single-Source-of-Truth Architectures** | **37 Phases** | **Every phase independently reviewable & SQA-testable** | **34 / 37 Done** |
 
 ---
 
@@ -113,7 +113,7 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 | **Phase 6.2** | **Arch E (Wave 2) — Accounting Configuration Mega-Hub** *(12 steps / 9.2k LOC)* | `accounting/accounting-configuration` (`CrudWorkspaceHub` hosting 8 Arch B + 2 Arch F steps, 6 raw `fetch()` APIs → `erpHttp`, 11 raw modals → RHF/Zod). | Verify all 10 in-hub steps (Currency, Config, FX, Fiscal Year/Period, Cost Center, Sub-Ledger, Subsidiary Entity, Tax Code, Module GL) + `statistics`. | Full manual E2E of Accounting Configuration (all steps). | ✅ Done |
 | **Phase 6.3** | **Arch E (Wave 3) — Inventory, Sales & Production Hubs** *(7 hubs)* | `stock-management` (split 1,477L `StockAnalyticsTab`), `gl-reconciliation`, `qc-inspection`/`stock-adjustment` hubs, `receivables`, `revenue`, `production-execution`. | Verify Stock Balance/Ledger/Analytics, GL Recon, Receivables Ageing/Dunning/Statement, Revenue Runs/Schedules/Ledger, Production Execution tabs. | Full manual E2E of Stock Management, GL Reconciliation, Receivables, Revenue, Production Execution. | ✅ Done |
 | **Phase 6.4** | **Arch E (Wave 4) — Planning Structure, Resources & Construction Hubs** *(3 hubs)* | `structure` (5 tabs), `resources` (5 tabs), `construction` (2-level 7→16 leaf tabs); delete **16 `*Filters.jsx` clones**, 4 intermediate wrappers, and 4 split modals; unify Material & WorkOrder Create/Edit modals. | Verify `?tab=&sub_tab=` navigation & RBAC across all 5 construction feature keys + structure & resources APIs. | Full manual E2E of Planning Structure, Resources, Construction & WIP hub tabs. | ✅ Done |
-| **Phase 6.5** | **Arch E (Wave 5) — Planning 11-Tab Project Workspace & Nested Details** *(1 mega-hub + 10 `[id]` routes)* | `planning-forecasting/projects/[code]` (11→32 tabs on `CrudWorkspaceHub`) + 10 nested `[id]`/`[responseId]` routes on `CrudDetailsPage`; fix `planningRoutes.js`; deduplicate `BaselineModal`. | Verify `?project=<code>` `MetadataBuilder` APIs across all 11 tabs + all 10 nested detail routes + `EntityLink` routing. | Full manual E2E of Project Workspace (`projects/[code]`) tabs & nested detail pages. | 🧪 Ready for Dev Check |
+| **Phase 6.5** | **Arch E (Wave 5) — Planning 11-Tab Project Workspace & Nested Details** *(1 mega-hub + 10 `[id]` routes)* | `planning-forecasting/projects/[code]` (11→32 tabs on `CrudWorkspaceHub`) + 10 nested `[id]`/`[responseId]` routes on `CrudDetailsPage`; fix `planningRoutes.js`; deduplicate `BaselineModal`. | Verify `?project=<code>` `MetadataBuilder` APIs across all 11 tabs + all 10 nested detail routes + `EntityLink` routing. | Full manual E2E of Project Workspace (`projects/[code]`) tabs & nested detail pages. | ✅ Done |
 
 ---
 
@@ -121,6 +121,6 @@ Every phase is intentionally scoped to either **1 pure `@/core` engine** OR **2�
 
 | Phase | Scope | Exact Deliverables | Developer API & Codebase Check | SQA Handoff Scope | Status |
 |---|---|---|---|---|---|
-| **Phase 7.1** | **Build Arch H Core Engine (`CrudWorkbenchPage`) + Sales & Requisition Workbenches** *(3 workbenches)* | Build & unit-test `CrudWorkbenchPage`. Migrate `collections` (decompose 1,337L monolith), `requisition-summarizer`, `daily-site-requisitions`. | Verify AR allocation/auto-match/certificate/write-off APIs, Daily Site inline edit, AI Summarizer polling & Export Studio. | Full manual E2E of Collections, Daily Site Requisitions, Requisition Summarizer. | ⬜ Pending |
+| **Phase 7.1** | **Build Arch H Core Engine (`CrudWorkbenchPage`) + Sales & Requisition Workbenches** *(3 workbenches)* | Build & unit-test `CrudWorkbenchPage`. Migrate `collections` (decompose 1,337L monolith), `requisition-summarizer`, `daily-site-requisitions`. | Verify AR allocation/auto-match/certificate/write-off APIs, Daily Site inline edit, AI Summarizer polling & Export Studio. | Full manual E2E of Collections, Daily Site Requisitions, Requisition Summarizer. | 🧪 Ready for Dev Check |
 | **Phase 7.2** | **Arch H — Planning, Production & Accounting Visual Workbenches** *(5 workbenches)* | `planning-forecasting/cockpit`, `projects/[code]` canvases (`GanttChart`, `KanbanBoard`, `DependencyNetwork`, `PowerInterestGrid`, `ai-insights`), `resources` Optimiser/Allocation, `mrp/[id]`, `cheque-management/PrintTemplatesTab`, `gl-reconciliation` `VarianceWaterfall`. | Verify Gantt/Kanban/DAG/AI/Cockpit, MRP shortage→requisition, Cheque calibrator save/test-print, GL Waterfall routing. | Full manual E2E of Cockpit, Gantt/DAG, Kanban, AI Insights, MRP, Cheque Print Templates, GL Waterfall. | ⬜ Pending |
 | **Phase 7.3** | **Platform Admin Cleanup, Legacy Retirement & Final Sign-Off** | Standardize `permissions` & `settings` (keep redirect stubs). Delete ALL retired legacy files. Lock 100% of ERP into `erpArchitectureGuard.test.js`, sync `guides/MODULE_REFACTORING_GUIDE.md`, run full Vitest + `npm run build` + Playwright smoke suite. | Zero legacy imports across repo, full `npx vitest run`, `npx tsc --noEmit`, `npm run build`, Playwright smoke suite. | Final SQA cross-menu smoke sign-off (Permissions/Settings + E2E P2P, O2C, Inventory, Accounting & Planning flows). | ⬜ Pending |

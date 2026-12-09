@@ -1,17 +1,18 @@
 'use client';
 
-import React, { useEffect, useMemo, useCallback } from 'react';
-import { Card } from 'react-bootstrap';
+import React, { useCallback, useEffect } from 'react';
+import { Card, Col } from 'react-bootstrap';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  ModuleGuard,
-  PageTitle,
   AppButton,
+  CrudWorkbenchPage,
+  FEATURE_KEYS,
   IconifyIcon,
-  useFeaturePermissions,
-  showToast,
+  UniversalDatePicker,
   guideAnchor,
+  readEventValue,
+  showToast,
 } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import {
@@ -20,76 +21,108 @@ import {
 } from './config/module.config';
 import { DAILY_SITE_REQUISITIONS_CONFIG } from '../daily-site-requisitions/config/module.config';
 import TopSheetTab from './components/TopSheetTab';
-import SummarizerFilterBar from './components/SummarizerFilterBar';
 import SummarizerAnalyticsSection from './components/analytics/SummarizerAnalyticsSection';
-import useSummarizerFilters, {
+import useSummarizerDate, {
   DAILY_SITE_REQUISITIONS_PATH,
   summarizerHref,
 } from './hooks/useSummarizerFilters';
+import { summarizerApi } from './utils/summarizerApi';
 
-function TopSheetView() {
-  const filters = useSummarizerFilters();
-  const { companyId, date } = filters;
+const SUMMARIZER_FEATURES = {
+  [FEATURE_KEYS.TOP_SHEET]: TOP_SHEET_CONFIG.actions,
+  [FEATURE_KEYS.DAILY_SITE_REQUISITIONS]: ['view'],
+};
 
-  const { loading: sumPermLoading, can: summarizerCan } = useFeaturePermissions(
-    REQUISITION_SUMMARIZER_CONFIG,
-    ['view']
-  );
-  const {
-    loading: topPermLoading,
-    can: topSheetCan,
-    isSuperUser,
-  } = useFeaturePermissions(TOP_SHEET_CONFIG, TOP_SHEET_CONFIG.actions);
-  const { loading: dsPermLoading, can: dsCan } = useFeaturePermissions(
-    DAILY_SITE_REQUISITIONS_CONFIG,
-    ['view']
-  );
+const SUMMARIZER_COMPANY_SCOPE = {
+  utilsApi: () => summarizerApi.getSummaryHeaderUtils({ static: 'true' }),
+  urlKey: 'company',
+  autoSelectFirst: true,
+  syncUrl: true,
+  clearParamsOnChange: [],
+  colProps: { xs: 12, md: 5, lg: 4 },
+};
 
-  const permissions = useMemo(
-    () => ({
-      canView: Boolean(topSheetCan?.view),
-      canCreate: Boolean(topSheetCan?.create),
-      canUpdate: Boolean(topSheetCan?.update),
-      canDelete: Boolean(topSheetCan?.delete),
-      canAuditView: Boolean(topSheetCan?.auditView),
-      canAuditViewModel: Boolean(topSheetCan?.auditViewModel),
-      canExport: Boolean(
-        topSheetCan?.export || topSheetCan?.excelExport || topSheetCan?.excel_export
-      ),
-      isSuperUser: Boolean(isSuperUser),
-    }),
-    [topSheetCan, isSuperUser]
-  );
+function TopSheetWorkbench() {
+  const { date, setDate } = useSummarizerDate();
 
   const showAlert = useCallback((message, type = 'success') => {
     showToast(message, type);
   }, []);
 
-  const dailySiteLink = dsCan?.view ? (
-    <AppButton
-      as={Link}
-      href={summarizerHref(DAILY_SITE_REQUISITIONS_PATH, { companyId, date })}
-      variant="soft-secondary"
-      size="sm"
-      icon="solar:buildings-bold-duotone"
-    >
-      Daily Site Requisitions
-    </AppButton>
-  ) : null;
-
   return (
-    <ModuleGuard
+    <CrudWorkbenchPage
       config={REQUISITION_SUMMARIZER_CONFIG}
-      can={summarizerCan}
-      loading={sumPermLoading || topPermLoading || dsPermLoading}
+      features={SUMMARIZER_FEATURES}
+      companyScope={SUMMARIZER_COMPANY_SCOPE}
+      className="container-fluid px-0 requisition-summarizer-page"
+      filters={
+        <Col xs={12} md={4} lg={3}>
+          <UniversalDatePicker
+            label="Requisition Date"
+            value={date}
+            onChange={(e) => setDate(readEventValue(e))}
+            max="9999-12-31"
+          />
+        </Col>
+      }
+      toolbarActions={({ companyId, canByFeature }) => {
+        const dsCan = canByFeature?.[DAILY_SITE_REQUISITIONS_CONFIG.featureName];
+        if (!dsCan?.view) return null;
+        return (
+          <AppButton
+            as={Link}
+            href={summarizerHref(DAILY_SITE_REQUISITIONS_PATH, {
+              companyId,
+              date,
+            })}
+            variant="soft-secondary"
+            size="sm"
+            icon="solar:buildings-bold-duotone"
+          >
+            Daily Site Requisitions
+          </AppButton>
+        );
+      }}
     >
-      <div className="container-fluid px-0 requisition-summarizer-page">
-        <PageTitle title={REQUISITION_SUMMARIZER_CONFIG.title} />
-        <div {...guideAnchor('requisition-summarizer.filters')}>
-          <SummarizerFilterBar filters={filters} aside={dailySiteLink} />
-        </div>
+      {({ companyId, canByFeature, isSuperUser }) => {
+        const topSheetCan = canByFeature?.[TOP_SHEET_CONFIG.featureName] || {};
+        const dsCan = canByFeature?.[DAILY_SITE_REQUISITIONS_CONFIG.featureName] || {};
+        const permissions = {
+          canView: Boolean(topSheetCan.view),
+          canCreate: Boolean(topSheetCan.create),
+          canUpdate: Boolean(topSheetCan.update),
+          canDelete: Boolean(topSheetCan.delete),
+          canAuditView: Boolean(topSheetCan.auditView),
+          canAuditViewModel: Boolean(topSheetCan.auditViewModel),
+          canExport: Boolean(
+            topSheetCan.export || topSheetCan.excelExport || topSheetCan.excel_export
+          ),
+          isSuperUser: Boolean(isSuperUser),
+        };
 
-        {permissions.canView ? (
+        if (!permissions.canView) {
+          return (
+            <Card className="rs-card">
+              <Card.Body>
+                <div className="rs-state-box">
+                  <div className="rs-state-icon-container">
+                    <IconifyIcon
+                      icon="solar:lock-keyhole-minimalistic-bold-duotone"
+                      className="fs-36"
+                    />
+                  </div>
+                  <h5 className="rs-state-title">Top Sheet access required</h5>
+                  <p className="rs-state-desc">
+                    You can open the summarizer, but you don&apos;t have view access to the Top
+                    Sheet. Ask an administrator to grant it.
+                  </p>
+                </div>
+              </Card.Body>
+            </Card>
+          );
+        }
+
+        return (
           <>
             <div {...guideAnchor('requisition-summarizer.analytics')}>
               <SummarizerAnalyticsSection companyId={companyId} date={date} />
@@ -101,34 +134,19 @@ function TopSheetView() {
                 permissions={permissions}
                 showAlert={showAlert}
                 dailySiteHref={
-                  dailySiteLink
-                    ? summarizerHref(DAILY_SITE_REQUISITIONS_PATH, { companyId, date })
+                  dsCan.view
+                    ? summarizerHref(DAILY_SITE_REQUISITIONS_PATH, {
+                        companyId,
+                        date,
+                      })
                     : null
                 }
               />
             </div>
           </>
-        ) : (
-          <Card className="rs-card">
-            <Card.Body>
-              <div className="rs-state-box">
-                <div className="rs-state-icon-container">
-                  <IconifyIcon
-                    icon="solar:lock-keyhole-minimalistic-bold-duotone"
-                    className="fs-36"
-                  />
-                </div>
-                <h5 className="rs-state-title">Top Sheet access required</h5>
-                <p className="rs-state-desc">
-                  You can open the summarizer, but you don&apos;t have view access to the Top Sheet.
-                  Ask an administrator to grant it.
-                </p>
-              </div>
-            </Card.Body>
-          </Card>
-        )}
-      </div>
-    </ModuleGuard>
+        );
+      }}
+    </CrudWorkbenchPage>
   );
 }
 
@@ -144,5 +162,5 @@ export default function RequisitionSummarizerPage() {
     router.replace(`${DAILY_SITE_REQUISITIONS_PATH}?${params.toString()}`);
   }, [legacyDailySiteTab, searchParams, router]);
 
-  return legacyDailySiteTab ? <LoadingComponent /> : <TopSheetView />;
+  return legacyDailySiteTab ? <LoadingComponent /> : <TopSheetWorkbench />;
 }

@@ -214,6 +214,7 @@ const ExportStudioModal = ({ show, onHide, kind, date, projectCode, title, permi
                   </div>
                 </div>
                 {format.key === 'image' && thumbnail && (
+                  /* eslint-disable-next-line @next/next/no-img-element -- blob: object URL preview */
                   <img src={thumbnail} alt="Image export thumbnail" className="rs-format-card__thumb" />
                 )}
                 <AppButton

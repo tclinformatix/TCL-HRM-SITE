@@ -139,4 +139,8 @@ export * from './components/document';
 // 14. Multi-Tab & Hierarchical Workspace Hub Architecture (Archetype E)
 export * from './components/workspace';
 
+// 15. Specialized Interactive Workbench Architecture (Archetype H)
+export * from './components/workbench';
+
+
 
