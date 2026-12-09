@@ -1,11 +1,9 @@
 'use client';
 
 import React from 'react';
-import { guideAnchor } from '@/guidance/anchor';
-import { Row, Col, Form } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
-import TextAreaFormInput from '@/components/form/TextAreaFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { IconifyIcon, RHFTextarea, guideAnchor } from '@/core';
 
 const MedicalHistoryStep = ({
   control,
@@ -172,7 +170,7 @@ const MedicalHistoryStep = ({
       ))}
       <Col lg={12} className="mt-3" {...guideAnchor('add-employee.field.allergy_history')}>
         <div className="mb-2">
-          <TextAreaFormInput
+          <RHFTextarea
             control={control}
             name="allergy_history"
             label="Allergy History"

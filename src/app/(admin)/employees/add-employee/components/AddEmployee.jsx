@@ -8,12 +8,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   IconifyIcon,
   showToast,
+  useDropdownSource,
   zodResolver,
 } from '@/core';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 import { employeeApi } from '../../employee-list/utils/employeeApi';
-import { employeeDetailAPI } from '../../[employeeId]/utils/employeeDetailApi';
 import { onboardingApi } from '../utils/onboardingApi';
 import { useEmployeeIdAutoGeneration } from '../hooks/useEmployeeIdAutoGeneration';
 import {
@@ -140,81 +139,77 @@ export default function AddEmployee({
     );
   }, [relationshipChoices]);
 
-  // Cascading Basic Info dropdowns
-  const {
-    options: basicDropdownOptions,
-    fetchers: basicDropdownFetchers,
-    hasMoreMap: basicHasMoreMap,
-    loadingMoreMap: basicLoadingMoreMap,
-    handleLoadMore: handleBasicLoadMore,
-    nextUrlMap: basicNextUrlMap,
-  } = useDependencyDropdowns(
-    employeeApi.getUtils,
-    {
-      company: {
-        value: selectedCompany,
-        queryParamKey: 'company_id',
-        apiKey: 'static',
-        responseKey: 'companies',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-      location: {
-        value: selectedCompany ? 'true' : '',
-        dependsOn: 'company',
-        apiKey: 'location',
-        responseKey: 'locations',
-        searchParam: 'location_search',
-        pageParam: 'location_page',
-        valueKey: 'id',
-        labelKey: (loc) =>
-          loc.location_code
-            ? `${loc.name} - ${loc.location_code}`
-            : loc.name || loc.label || loc.display || '',
-      },
-      department: {
-        value: selectedCompany ? 'true' : '',
-        dependsOn: 'company',
-        optionalDependsOn: 'working_location',
-        apiKey: 'department',
-        responseKey: 'departments',
-        searchParam: 'department_search',
-        pageParam: 'department_page',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-      designation: {
-        value: selectedCompany ? 'true' : '',
-        dependsOn: 'company',
-        apiKey: 'designation',
-        responseKey: 'designations',
-        searchParam: 'designation_search',
-        pageParam: 'designation_page',
-        valueKey: 'id',
-        labelKey: 'title',
-      },
-    },
-    { syncUrl: false }
+  // Cascading Basic Info dropdowns via @/core useDropdownSource
+  const locationSource = useDropdownSource('location', {
+    utilsApi: employeeApi.getUtils,
+    companyId: selectedCompany,
+    enabled: Boolean(selectedCompany),
+    pageParam: 'location_page',
+    labelKey: (loc) =>
+      loc.location_code
+        ? `${loc.name} - ${loc.location_code}`
+        : loc.name || loc.label || loc.display || '',
+  });
+
+  const departmentSource = useDropdownSource('department', {
+    utilsApi: employeeApi.getUtils,
+    companyId: selectedCompany,
+    enabled: Boolean(selectedCompany),
+    pageParam: 'department_page',
+    labelKey: 'name',
+  });
+
+  const designationSource = useDropdownSource('designation', {
+    utilsApi: employeeApi.getUtils,
+    companyId: selectedCompany,
+    enabled: Boolean(selectedCompany),
+    pageParam: 'designation_page',
+    labelKey: 'title',
+  });
+
+  const basicDropdownOptions = useMemo(
+    () => ({
+      location: locationSource.options || [],
+      department: departmentSource.options || [],
+      designation: designationSource.options || [],
+    }),
+    [locationSource.options, departmentSource.options, designationSource.options]
   );
 
-  // Emergency Contact Relationship dropdowns
-  const {
-    options: emergencyDropdownOptions,
-    fetchers: emergencyDropdownFetchers,
-    hasMoreMap: emergencyHasMoreMap,
-    loadingMoreMap: emergencyLoadingMoreMap,
-    handleLoadMore: handleEmergencyLoadMore,
-  } = useDependencyDropdowns(
-    employeeDetailAPI.getEmergencyContactDetailsUtils,
-    {
-      relationship: {
-        apiKey: 'static',
-        responseKey: 'emergency_contact_relationship_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-    },
-    { syncUrl: false }
+  const basicDropdownFetchers = useMemo(
+    () => ({
+      location: locationSource.fetchOptions,
+      department: departmentSource.fetchOptions,
+      designation: designationSource.fetchOptions,
+    }),
+    [locationSource.fetchOptions, departmentSource.fetchOptions, designationSource.fetchOptions]
+  );
+
+  const basicHasMoreMap = useMemo(
+    () => ({
+      location: locationSource.hasMore,
+      department: departmentSource.hasMore,
+      designation: designationSource.hasMore,
+    }),
+    [locationSource.hasMore, departmentSource.hasMore, designationSource.hasMore]
+  );
+
+  const basicNextUrlMap = useMemo(
+    () => ({
+      location: locationSource.nextUrl,
+      department: departmentSource.nextUrl,
+      designation: designationSource.nextUrl,
+    }),
+    [locationSource.nextUrl, departmentSource.nextUrl, designationSource.nextUrl]
+  );
+
+  const basicLoadingMap = useMemo(
+    () => ({
+      location: locationSource.isLoading,
+      department: departmentSource.isLoading,
+      designation: designationSource.isLoading,
+    }),
+    [locationSource.isLoading, departmentSource.isLoading, designationSource.isLoading]
   );
 
   const showPermissionAlert = (action) => {
@@ -397,8 +392,7 @@ export default function AddEmployee({
           dropdownOptions={basicDropdownOptions}
           dropdownFetchers={basicDropdownFetchers}
           hasMoreMap={basicHasMoreMap}
-          loadingMoreMap={basicLoadingMoreMap}
-          handleLoadMore={handleBasicLoadMore}
+          loadingMoreMap={basicLoadingMap}
           nextUrlMap={basicNextUrlMap}
           uiPermissions={uiPermissions}
           employeeStatus={employeeStatus}
@@ -443,12 +437,7 @@ export default function AddEmployee({
           errors={errors}
           uiPermissions={uiPermissions}
           emergencyContacts={emergencyContacts}
-          relationshipChoices={emergencyDropdownOptions.relationship || relationshipChoices}
-          dropdownOptions={emergencyDropdownOptions}
-          dropdownFetchers={emergencyDropdownFetchers}
-          hasMoreMap={emergencyHasMoreMap}
-          loadingMoreMap={emergencyLoadingMoreMap}
-          handleLoadMore={handleEmergencyLoadMore}
+          relationshipChoices={relationshipChoices}
           addEmergencyContact={addEmergencyContact}
           removeEmergencyContact={removeEmergencyContact}
           updateEmergencyContact={updateEmergencyContact}

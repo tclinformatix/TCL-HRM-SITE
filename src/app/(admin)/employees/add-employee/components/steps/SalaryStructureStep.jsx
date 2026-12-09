@@ -1,53 +1,43 @@
 'use client';
 
 import React from 'react';
-import { guideAnchor } from '@/guidance/anchor';
-import { Row, Col, Form, Spinner } from 'react-bootstrap';
+import { Row, Col, Form } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
-import TextFormInput from '@/components/form/TextFormInput';
-import TextAreaFormInput from '@/components/form/TextAreaFormInput';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import {
+  IconifyIcon,
+  RHFDatePicker,
+  RHFTextarea,
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  guideAnchor,
+  useDropdownSource,
+} from '@/core';
 import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
 
 const SalaryStructureStep = ({
   control,
   errors,
-  isActive = false,
   selectedCompany,
-  uiPermissions = {}
+  uiPermissions = {},
 }) => {
   const {
-    options: dropdownOptions,
-    fetchers: dropdownFetchers,
-    hasMoreMap,
-    loadingMoreMap,
-    handleLoadMore,
-    nextUrlMap,
-    loading: loadingStructures,
-  } = useDependencyDropdowns(
-    employeeDetailAPI.getSalaryStructureUtils,
-    {
-      company: {
-        value: selectedCompany,
-        queryParamKey: 'company_id',
-      },
-      salary_structure: {
-        value: selectedCompany ? 'true' : '',
-        dependsOn: 'company',
-        apiKey: 'salary_structure',
-        responseKey: 'salary_structure',
-        searchParam: 'salary_structure_search',
-        pageParam: 'salary_structure_page',
-        valueKey: 'id',
-        labelKey: (str) => `${str.structure_name || str.name || 'Structure'}${str.base_salary ? ` (Base: ${str.base_salary})` : ''}${str.hourly_rate ? ` (Hourly: ${str.hourly_rate})` : ''}`,
-      }
-    },
-    { syncUrl: false }
-  );
-
-  const structureOptions = dropdownOptions.salary_structure || [];
+    options: structureOptions = [],
+    hasMore: hasMoreStructures,
+    nextUrl: nextStructureUrl,
+    fetchOptions: fetchStructureOptions,
+    isLoading: loadingStructures,
+  } = useDropdownSource('salary_structure', {
+    utilsApi: employeeDetailAPI.getSalaryStructureUtils,
+    companyId: selectedCompany,
+    enabled: Boolean(selectedCompany),
+    apiKey: 'salary_structure',
+    responseKey: 'salary_structure',
+    searchParam: 'salary_structure_search',
+    pageParam: 'salary_structure_page',
+    valueKey: 'id',
+    labelKey: (str) =>
+      `${str.structure_name || str.name || 'Structure'}${str.base_salary ? ` (Base: ${str.base_salary})` : ''}${str.hourly_rate ? ` (Hourly: ${str.hourly_rate})` : ''}`,
+  });
 
   return (
     <Row className="g-3">
@@ -77,11 +67,10 @@ const SalaryStructureStep = ({
                 name="salary_structure"
                 disabled={!selectedCompany || uiPermissions.isReadOnly}
                 isClearable={false}
-                hasMore={hasMoreMap.salary_structure}
-                nextUrl={nextUrlMap?.salary_structure}
-                loadingMore={loadingMoreMap.salary_structure}
-                fetchOptions={dropdownFetchers?.salary_structure}
-                onLoadMore={() => handleLoadMore('salary_structure')}
+                loading={loadingStructures}
+                hasMore={hasMoreStructures}
+                nextUrl={nextStructureUrl}
+                fetchOptions={fetchStructureOptions}
                 isInvalid={!!errors.salary_structure}
               />
             )}
@@ -89,7 +78,7 @@ const SalaryStructureStep = ({
           {errors.salary_structure && (
             <div className="invalid-feedback d-block">{errors.salary_structure.message}</div>
           )}
-          {selectedCompany && !loadingStructures && structureOptions.length === 0 && !hasMoreMap?.salary_structure && (
+          {selectedCompany && !loadingStructures && structureOptions.length === 0 && !hasMoreStructures && (
             <Form.Text className="text-warning fs-11 mt-1 d-block">No salary structures available for this company</Form.Text>
           )}
         </div>
@@ -97,12 +86,11 @@ const SalaryStructureStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.salary_effective_from')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFDatePicker
             control={control}
             name="salary_effective_from"
-            type="date"
-            label="Effective From *"
-            error={errors.salary_effective_from?.message}
+            label="Effective From"
+            required
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -110,10 +98,9 @@ const SalaryStructureStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.salary_effective_to')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFDatePicker
             control={control}
             name="salary_effective_to"
-            type="date"
             label="Effective To (Optional)"
             disabled={uiPermissions.isReadOnly}
           />
@@ -150,14 +137,13 @@ const SalaryStructureStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.custom_base_salary')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="custom_base_salary"
             type="number"
             step="0.01"
             placeholder="0.00"
             label="Custom Base Salary (Optional)"
-            error={errors.custom_base_salary?.message}
             disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted fs-11 mt-1 d-block">Override base salary if different from structure</Form.Text>
@@ -166,14 +152,13 @@ const SalaryStructureStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.custom_hourly_rate')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="custom_hourly_rate"
             type="number"
             step="0.01"
             placeholder="0.00"
             label="Custom Hourly Rate (Optional)"
-            error={errors.custom_hourly_rate?.message}
             disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted fs-11 mt-1 d-block">Override hourly rate if different from structure</Form.Text>
@@ -182,7 +167,7 @@ const SalaryStructureStep = ({
 
       <Col lg={12} className="mt-3" {...guideAnchor('add-employee.field.salary_remarks')}>
         <div className="mb-2">
-          <TextAreaFormInput
+          <RHFTextarea
             control={control}
             name="salary_remarks"
             label="Salary Assignment Remarks"

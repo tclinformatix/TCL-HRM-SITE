@@ -1621,5 +1621,88 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       }
       expect(violations).toEqual([]);
     });
+
+    it('locks HRM Phase 5 Arch H modules (add-employee, generate-documents, bank-advice-templates) onto @/core', () => {
+      const addEmpBasicStepSrc = fs.readFileSync(
+        path.join(
+          ROOT,
+          'src/app/(admin)/employees/add-employee/components/steps/BasicInfoStep.jsx'
+        ),
+        'utf8'
+      );
+      expect(addEmpBasicStepSrc).toMatch(/\bGlobalDropdown\b/);
+      expect(addEmpBasicStepSrc).toMatch(/\bRHFTextInput\b/);
+      expect(addEmpBasicStepSrc).toMatch(/\bRHFDatePicker\b/);
+
+      const genDocsPageSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/core-hr/generate-documents/page.jsx'),
+        'utf8'
+      );
+      expect(genDocsPageSrc).toMatch(/\bCrudWorkbenchPage\b/);
+
+      const genDocsModalSrc = fs.readFileSync(
+        path.join(
+          ROOT,
+          'src/app/(admin)/core-hr/generate-documents/modals/GenerateDocumentModal.jsx'
+        ),
+        'utf8'
+      );
+      expect(genDocsModalSrc).toMatch(/\bAppModal\b/);
+
+      const bankAdviceTemplatesSrc = fs.readFileSync(
+        path.join(ROOT, 'src/app/(admin)/payroll/bank-advice-templates/page.jsx'),
+        'utf8'
+      );
+      expect(bankAdviceTemplatesSrc).toMatch(/\bCrudWorkbenchPage\b/);
+      expect(bankAdviceTemplatesSrc).toMatch(/\bGlobalDropdown\b/);
+
+      const hrmPhase5Modules = [
+        'src/app/(admin)/employees/add-employee',
+        'src/app/(admin)/core-hr/generate-documents',
+        'src/app/(admin)/payroll/bank-advice-templates',
+      ];
+
+      const forbiddenPhase5Patterns = [
+        { label: 'PageAccessGuard', regex: /\bPageAccessGuard\b/ },
+        { label: 'ModuleStateGuard', regex: /\bModuleStateGuard\b/ },
+        { label: 'CompanyFilter', regex: /\bCompanyFilter\b/ },
+        { label: 'SearchableCheckboxList', regex: /\bSearchableCheckboxList\b/ },
+        { label: 'useFetchList', regex: /\buseFetchList\b/ },
+        { label: 'useCompanyFilter', regex: /\buseCompanyFilter\b/ },
+        { label: 'useDependencyDropdowns', regex: /\buseDependencyDropdowns\b/ },
+        { label: 'useTabState', regex: /\buseTabState\b/ },
+        { label: 'raw <Modal>', regex: /<Modal\b/ },
+        { label: 'raw <Form.Select>', regex: /<Form\.Select\b/ },
+        { label: 'raw fetch()', regex: /\bfetch\s*\(/ },
+        { label: 'react-hot-toast', regex: /\breact-hot-toast\b/ },
+        { label: '@/legacy/', regex: /@\/legacy\// },
+        { label: 'TextFormInput', regex: /\bTextFormInput\b/ },
+        { label: 'TextAreaFormInput', regex: /\bTextAreaFormInput\b/ },
+        { label: 'window.location.reload', regex: /window\.location\.reload/ },
+        {
+          label: 'UTC toISOString slice/split',
+          regex: /\.toISOString\s*\(\s*\)\s*\.(?:slice|split)/,
+        },
+      ];
+
+      const violations = [];
+      for (const modRel of hrmPhase5Modules) {
+        const modFiles = walkFiles(path.join(ROOT, modRel)).filter((f) =>
+          /\.(js|jsx|ts|tsx)$/.test(f)
+        );
+        expect(modFiles.length, `${modRel} must contain source files`).toBeGreaterThan(0);
+
+        for (const file of modFiles) {
+          const rel = path.relative(ROOT, file);
+          const src = fs.readFileSync(file, 'utf8');
+          for (const { label, regex } of forbiddenPhase5Patterns) {
+            if (regex.test(src)) {
+              violations.push(`${rel}: contains forbidden legacy pattern ${label}`);
+            }
+          }
+        }
+      }
+      expect(violations).toEqual([]);
+    });
   });
 });
