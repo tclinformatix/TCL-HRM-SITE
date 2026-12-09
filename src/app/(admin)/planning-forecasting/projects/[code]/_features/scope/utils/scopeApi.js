@@ -1,4 +1,4 @@
-import { PLANNING_BASE, getHeaders, handleApiError } from '../../../../../_shared/planningApi'
+import { PLANNING_PATH, erpHttp } from '../../../../../_shared/planningApi';
 
 /**
  * Scope Management API (baselines + deliverables + scope items + change requests).
@@ -8,25 +8,27 @@ import { PLANNING_BASE, getHeaders, handleApiError } from '../../../../../_share
  */
 
 const qs = (params = {}) => {
-  const p = new URLSearchParams()
-  Object.entries(params).forEach(([k, v]) => (v ?? '') !== '' && p.set(k, String(v)))
-  const s = p.toString()
-  return s ? `?${s}` : ''
-}
-const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+  const p = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => (v ?? '') !== '' && p.set(k, String(v)));
+  const s = p.toString();
+  return s ? `?${s}` : '';
+};
 
-const SCOPE = `${PLANNING_BASE}/scope`
-const DELIVERABLES = `${PLANNING_BASE}/deliverables`
-const ITEMS = `${PLANNING_BASE}/scope-items`
-const CRS = `${PLANNING_BASE}/scope-change-requests`
+const GET = (url) => erpHttp.get(url);
+const POST = (url, body) => erpHttp.post(url, body ?? {});
+const PATCH = (url, body) => erpHttp.patch(url, body ?? {});
+const DELETE = (url) => erpHttp.delete(url);
+
+const SCOPE = `${PLANNING_PATH}/scope`;
+const DELIVERABLES = `${PLANNING_PATH}/deliverables`;
+const ITEMS = `${PLANNING_PATH}/scope-items`;
+const CRS = `${PLANNING_PATH}/scope-change-requests`;
 
 export const scopeApi = {
   // Baselines
   getUtils: (projectCode) => GET(`${SCOPE}/utils/${qs({ project: projectCode })}`),
-  listBaselines: (projectCode, filters = {}) => GET(`${SCOPE}/fetch-baselines/${qs({ project: projectCode, ...filters })}`),
+  listBaselines: (projectCode, filters = {}) =>
+    GET(`${SCOPE}/fetch-baselines/${qs({ project: projectCode, ...filters })}`),
   getBaseline: (id) => GET(`${SCOPE}/${id}/get-baseline/`),
   createBaseline: (data) => POST(`${SCOPE}/create-baseline/`, data),
   updateBaseline: (id, data) => PATCH(`${SCOPE}/${id}/update-baseline/`, data),
@@ -52,7 +54,8 @@ export const scopeApi = {
   scopeItemModelHistory: () => GET(`${ITEMS}/get-scope-item-model-history/`),
 
   // Change requests
-  listCRs: (projectCode, filters = {}) => GET(`${CRS}/fetch-change-requests/${qs({ project: projectCode, ...filters })}`),
+  listCRs: (projectCode, filters = {}) =>
+    GET(`${CRS}/fetch-change-requests/${qs({ project: projectCode, ...filters })}`),
   getCR: (id) => GET(`${CRS}/${id}/get-change-request/`),
   createCR: (data) => POST(`${CRS}/create-change-request/`, data),
   updateCR: (id, data) => PATCH(`${CRS}/${id}/update-change-request/`, data),
@@ -60,4 +63,4 @@ export const scopeApi = {
   submitCR: (id) => POST(`${CRS}/${id}/submit/`, {}),
   crHistory: (id) => GET(`${CRS}/${id}/get-change-request-history/`),
   crModelHistory: () => GET(`${CRS}/get-change-request-model-history/`),
-}
+};

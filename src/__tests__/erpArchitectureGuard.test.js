@@ -263,6 +263,9 @@ export const VERIFIED_MODULES = [
       'wip-relief',
     ],
   },
+
+  // Phase 6.5 — Arch E (Wave 5): Planning 11-Tab Project Workspace & 10 Nested Detail Routes
+  { path: 'planning-forecasting/projects/[code]', arch: 'E' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -982,6 +985,45 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
         expect(findArchitectureViolations(rel, src, { arch: 'E' })).toEqual([]);
       }
+    });
+
+    it('locks Phase 6.5 Project Workspace onto CrudWorkspaceHub, all 10 nested detail routes onto CrudDetailsPage, and retires duplicates', () => {
+      const wsBase = 'src/app/(admin)/planning-forecasting/projects/[code]';
+
+      const workspacePageSrc = fs.readFileSync(path.join(ROOT, `${wsBase}/page.jsx`), 'utf8');
+      expect(workspacePageSrc).toMatch(/\bCrudWorkspaceHub\b/);
+
+      const nestedDetailPages = [
+        `${wsBase}/baselines/[id]/page.jsx`,
+        `${wsBase}/budget-versions/[id]/page.jsx`,
+        `${wsBase}/change-request/[id]/page.jsx`,
+        `${wsBase}/decisions/[id]/page.jsx`,
+        `${wsBase}/escalations/[id]/page.jsx`,
+        `${wsBase}/lessons/[id]/page.jsx`,
+        `${wsBase}/meetings/[id]/page.jsx`,
+        `${wsBase}/ncrs/[id]/page.jsx`,
+        `${wsBase}/risks/[id]/page.jsx`,
+        `${wsBase}/risks/[id]/responses/[responseId]/page.jsx`,
+      ];
+      for (const rel of nestedDetailPages) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        expect(src, `${rel} must render CrudDetailsPage`).toMatch(/\bCrudDetailsPage\b/);
+        expect(findArchitectureViolations(rel, src, { arch: 'E' })).toEqual([]);
+      }
+
+      const retiredWorkspaceFiles = [
+        `${wsBase}/baselines/components/BaselineModal.jsx`,
+        `${wsBase}/_features/risk/RiskTab.jsx`,
+        `${wsBase}/_features/stakeholder/StakeholdersTab.jsx`,
+        `${wsBase}/_features/quality/QualityTab.jsx`,
+      ];
+      for (const rel of retiredWorkspaceFiles) {
+        expect(fs.existsSync(path.join(ROOT, rel)), `Legacy ${rel} must stay deleted`).toBe(false);
+      }
+
+      const routesRel = 'src/components/planning/planningRoutes.js';
+      const routesSrc = fs.readFileSync(path.join(ROOT, routesRel), 'utf8');
+      expect(findArchitectureViolations(routesRel, routesSrc, { arch: 'E' })).toEqual([]);
     });
   });
 });

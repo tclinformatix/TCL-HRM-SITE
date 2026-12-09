@@ -148,9 +148,10 @@ describe('Phase 6.4 — Planning Structure, Resources & Construction Hubs (Arch 
       expect(templateSchema.safeParse({ name: '' }).success).toBe(false);
       expect(templateSchema.safeParse({ name: 'High-Rise Standard' }).success).toBe(true);
 
-      expect(templateItemSchema.safeParse({ title: '' }).success).toBe(false);
+      expect(templateItemSchema.safeParse({ name: '' }).success).toBe(false);
       expect(
-        templateItemSchema.safeParse({ title: 'Foundation Works', duration_days: 30 }).success
+        templateItemSchema.safeParse({ name: 'Foundation Works', default_duration_days: 30 })
+          .success
       ).toBe(true);
     });
   });
@@ -164,8 +165,11 @@ describe('Phase 6.4 — Planning Structure, Resources & Construction Hubs (Arch 
 
       expect(teamMemberSchema.safeParse({ resource: '' }).success).toBe(false);
       expect(
-        teamMemberSchema.safeParse({ resource: 'res-1', role: 'Operator', allocation_pct: 100 })
-          .success
+        teamMemberSchema.safeParse({
+          resource: 'res-1',
+          role_in_team: 'Operator',
+          allocation_default: 100,
+        }).success
       ).toBe(true);
 
       expect(resourceSkillSchema.safeParse({ name: '' }).success).toBe(false);
@@ -205,48 +209,53 @@ describe('Phase 6.4 — Planning Structure, Resources & Construction Hubs (Arch 
     });
 
     it('validates createIpcSchema, createRaSchema, createPackageSchema, and createReliefSchema', () => {
-      expect(createIpcSchema.safeParse({ contract: '', measurement_ids: [] }).success).toBe(false);
+      expect(createIpcSchema.safeParse({ contract: '', measurements: [] }).success).toBe(false);
       expect(
         createIpcSchema.safeParse({
           contract: 'c-1',
-          measurement_ids: ['m-1'],
-          retention_pct: '5',
+          measurements: ['m-1'],
+          vat_amount: '500',
         }).success
       ).toBe(true);
 
       expect(
-        createRaSchema.safeParse({ project: '', package: '', gross_amount: '' }).success
+        createRaSchema.safeParse({ project: '', package: '', gross_work_value: '' }).success
       ).toBe(false);
       expect(
         createRaSchema.safeParse({
           project: 'PRJ-01',
           package: 'pkg-1',
-          gross_amount: '150000',
+          gross_work_value: '150000',
         }).success
       ).toBe(true);
 
       expect(
-        createPackageSchema.safeParse({ project: '', title: '', subcontractor: '' }).success
+        createPackageSchema.safeParse({
+          project: 'PRJ-01',
+          title: 'MEP Package',
+          execution_mode: 'subcontract',
+          subcontractor: '',
+          package_value: '250000',
+        }).success
       ).toBe(false);
       expect(
         createPackageSchema.safeParse({
           project: 'PRJ-01',
           title: 'MEP Package',
+          execution_mode: 'subcontract',
           subcontractor: 'v-1',
-          contract_value: '250000',
-          start_date: '2026-01-01',
-          end_date: '2026-06-30',
+          package_value: '250000',
         }).success
       ).toBe(true);
       expect(
         createPackageSchema.safeParse({
           project: 'PRJ-01',
-          title: 'Bad Dates',
-          subcontractor: 'v-1',
-          start_date: '2026-07-01',
-          end_date: '2026-06-30',
+          title: 'Self-Perform Package',
+          execution_mode: 'in_house',
+          subcontractor: '',
+          package_value: '100000',
         }).success
-      ).toBe(false);
+      ).toBe(true);
 
       expect(createReliefSchema.safeParse({ project: '' }).success).toBe(false);
       expect(createReliefSchema.safeParse({ project: 'PRJ-01', trigger: 'manual' }).success).toBe(

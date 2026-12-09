@@ -3,21 +3,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardBody, Spinner } from 'react-bootstrap'
-import useTabState from '@/hooks/useTabState'
-import AppButton from '@/components/ui/AppButton'
+import {
+  ActionConfirmModal,
+  AppButton,
+  CardTabs,
+  HistoryViewModal,
+  RecordHistoryModal,
+  showToast,
+  useWorkspaceScope,
+} from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import CardTabs from '@/components/ui/CardTabs'
 import { useModal } from '@/hooks/useModalView'
 import useActionConfirm from '@/hooks/useActionConfirm'
-import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import useWorkspaceSubTab from '../../_shared/useWorkspaceSubTab'
 
 import { schedulesApi, taskApi, dependencyApi, milestoneApi } from './utils/schedulesApi'
 import ScheduleHeader from './components/ScheduleHeader'
@@ -47,24 +48,14 @@ const SUB_TABS = [
 // default instead of rendering an empty card with nothing selected.
 const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
 
-const ScheduleTab = ({ projectCode }) => {
+const ScheduleTab = ({ projectCode: propProjectCode }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const urlScheduleId = searchParams.get('scheduleId')
+  const { projectCode: scopeProjectCode, can } = useWorkspaceScope()
+  const projectCode = propProjectCode || scopeProjectCode
 
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-schedule', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'baseline',
-    'revise',
-    'audit-view',
-    'audit-view-model',
-  ])
-
-  const [activeTab, setActiveTab] = useTabState('sub_tab', 'wbs', { validTabs: SUB_TABS_KEYS })
-  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'wbs'
+  const [validTab, setActiveTab] = useWorkspaceSubTab(SUB_TABS_KEYS, 'wbs')
 
   const [schedules, setSchedules] = useState([])
   const [selectedId, setSelectedId] = useState(null)
@@ -307,18 +298,6 @@ const ScheduleTab = ({ projectCode }) => {
       .sort((a, b) => (a.wbs_code || '').localeCompare(b.wbs_code || '', undefined, { numeric: true }))
       .map((t) => ({ ...t, _depth: depth(t) }))
   }, [tasks])
-
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-5 text-muted">
-        <Spinner animation="border" size="sm" className="me-2" />Checking permissions…
-      </div>
-    )
-  }
-
-  if (!can.view) {
-    return <AccessDeniedView tabName="Schedule" />
-  }
 
   const deleteTask = (t) => {
     triggerConfirm({

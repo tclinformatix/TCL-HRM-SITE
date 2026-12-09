@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import AiInsightsHubView from '../_features/ai-insights/AiInsightsHubView'
+import { FEATURE_KEYS, ModuleGuard } from '@/core';
+import AiInsightsHubView from '../_features/ai-insights/AiInsightsHubView';
 
 export default function ProjectAiInsightsHubPage() {
   return (
-    <PageAccessGuard featureName='pf-ai' requiredAction="view">
+    <ModuleGuard feature={FEATURE_KEYS.PF_AI} action="view">
       <AiInsightsHubView />
-    </PageAccessGuard>
-  )
+    </ModuleGuard>
+  );
 }

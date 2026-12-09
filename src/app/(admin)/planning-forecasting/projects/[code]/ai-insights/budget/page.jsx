@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import BudgetInsightsView from '../../_features/ai-insights/budget/BudgetInsightsView'
+import { FEATURE_KEYS, ModuleGuard } from '@/core';
+import BudgetInsightsView from '../../_features/ai-insights/budget/BudgetInsightsView';
 
 export default function BudgetAiInsightsPage() {
   return (
-    <PageAccessGuard featureName='pf-ai' requiredAction="view">
+    <ModuleGuard feature={FEATURE_KEYS.PF_AI} action="view">
       <BudgetInsightsView />
-    </PageAccessGuard>
-  )
+    </ModuleGuard>
+  );
 }

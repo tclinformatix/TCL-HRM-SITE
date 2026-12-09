@@ -26,7 +26,7 @@ const KpisTab = ({ projectCode, can }) => {
 
   const fetchKpisList = useCallback(
     (projCode, size, pageNum, filters = {}) => {
-      return qualityKpiApi.fetch(projCode, {
+      return qualityKpiApi.list(projCode, {
         page: pageNum,
         page_size: size,
         ...filters,

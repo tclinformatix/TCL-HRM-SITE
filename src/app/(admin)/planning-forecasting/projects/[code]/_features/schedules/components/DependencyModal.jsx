@@ -1,104 +1,132 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import ModalFooter from '@/components/ui/ModalFooter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { dependencyApi } from '../utils/schedulesApi'
+import { useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { dependencyApi } from '../utils/schedulesApi';
 
-const DependencyModal = ({ show, onHide, taskOptions, depTypeOptions, onSuccess }) => {
-  const [pred, setPred] = useState('')
-  const [succ, setSucc] = useState('')
-  const [type, setType] = useState('FS')
-  const [lag, setLag] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+const reqId = (msg) =>
+  z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((v) => (v == null ? '' : String(v).trim()))
+    .refine((v) => v.length > 0, msg);
 
-  useEffect(() => {
-    if (show) {
-      setPred('')
-      setSucc('')
-      setType('FS')
-      setLag('')
+export const dependencySchema = z
+  .object({
+    predecessor: reqId('Pick a predecessor task.'),
+    successor: reqId('Pick a successor task.'),
+    dependency_type: z.string().optional().default('FS'),
+    lag_days: z
+      .union([z.string(), z.number(), z.null(), z.undefined()])
+      .optional()
+      .transform((v) => (v == null ? '' : String(v).trim())),
+  })
+  .superRefine((data, ctx) => {
+    if (data.predecessor && data.successor && data.predecessor === data.successor) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['successor'],
+        message: 'A task cannot depend on itself.',
+      });
     }
-  }, [show])
+  });
 
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!pred || !succ) return showToast('Pick predecessor and successor.', 'danger')
-    if (pred === succ) return showToast('A task cannot depend on itself.', 'danger')
-    setSubmitting(true)
+const EMPTY = { predecessor: '', successor: '', dependency_type: 'FS', lag_days: '' };
+
+const DependencyModal = ({ show, onHide, taskOptions = [], depTypeOptions = [], onSuccess }) => {
+  const form = useForm({
+    resolver: zodResolver(dependencySchema),
+    defaultValues: EMPTY,
+    mode: 'onBlur',
+  });
+
+  const {
+    reset,
+    formState: { isSubmitting },
+  } = form;
+
+  const initRef = useRef(false);
+  useEffect(() => {
+    if (!show) {
+      initRef.current = false;
+      return;
+    }
+    if (initRef.current) return;
+    initRef.current = true;
+    reset(EMPTY);
+  }, [show, reset]);
+
+  const onValidSubmit = async (data) => {
     try {
       await dependencyApi.create({
-        predecessor: pred,
-        successor: succ,
-        dependency_type: type,
-        lag_days: lag === '' ? 0 : Number(lag),
-      })
-      showToast('Dependency added.', 'success')
-      onSuccess()
-      onHide()
+        predecessor: data.predecessor,
+        successor: data.successor,
+        dependency_type: data.dependency_type || 'FS',
+        lag_days: data.lag_days === '' ? 0 : Number(data.lag_days),
+      });
+      showToast('Dependency added.', 'success');
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to add dependency.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to add dependency.' });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Add Dependency</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <UniversalSearchableDropdown
-              options={taskOptions}
-              value={pred}
-              label="Predecessor"
-              onChange={(e) => setPred(e.target.value)}
-              placeholder="Select task"
-              required
-              showIcon={false}
-            />
-          </div>
-          <Row className="g-3">
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={depTypeOptions}
-                value={type}
-                label="Type"
-                onChange={(e) => setType(e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Lag (days)</Form.Label>
-              <Form.Control type="number" value={lag} onChange={(e) => setLag(e.target.value)} />
-            </Col>
-          </Row>
-          <div className="mt-3">
-            <UniversalSearchableDropdown
-              options={taskOptions}
-              value={succ}
-              label="Successor"
-              onChange={(e) => setSucc(e.target.value)}
-              placeholder="Select task"
-              required
-              showIcon={false}
-            />
-          </div>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Add Dependency"
-          submitting={submitting}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Add Dependency"
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel="Add Dependency"
+      submitting={isSubmitting}
+    >
+      <div className="mb-3">
+        <RHFSearchableDropdown
+          name="predecessor"
+          label="Predecessor"
+          options={taskOptions}
+          placeholder="Select task"
+          required
+          showIcon={false}
         />
-      </Form>
-    </Modal>
-  )
-}
+      </div>
+      <Row className="g-3">
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="dependency_type"
+            label="Type"
+            options={depTypeOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFNumberInput name="lag_days" label="Lag (days)" />
+        </Col>
+      </Row>
+      <div className="mt-3">
+        <RHFSearchableDropdown
+          name="successor"
+          label="Successor"
+          options={taskOptions}
+          placeholder="Select task"
+          required
+          showIcon={false}
+        />
+      </div>
+    </CrudModal>
+  );
+};
 
-export default DependencyModal
+export default DependencyModal;

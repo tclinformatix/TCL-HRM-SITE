@@ -1,73 +1,91 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { Modal, Form } from 'react-bootstrap'
-import ModalFooter from '@/components/ui/ModalFooter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { budgetApi } from '../../utils/budgetApi'
+import { useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  RHFTextInput,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { budgetApi } from '../../utils/budgetApi';
+import { projectBudgetSchema } from './CreateBudgetModal';
 
-export default function EditBudgetModal({ show, onHide, budget, budgetClassOptions, onSuccess }) {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+export default function EditBudgetModal({
+  show,
+  onHide,
+  budget,
+  budgetClassOptions = [],
+  onSuccess,
+}) {
+  const form = useForm({
+    resolver: zodResolver(projectBudgetSchema),
+    defaultValues: { title: '', budget_class: 'mixed', description: '' },
+    mode: 'onBlur',
+  });
 
+  const {
+    reset,
+    formState: { isSubmitting },
+  } = form;
+
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (show && budget) {
-      setForm({
-        title: budget.title || '',
-        budget_class: budget.budget_class || 'mixed',
-        description: budget.description || '',
-      })
+    if (!show || !budget) {
+      initKeyRef.current = null;
+      return;
     }
-  }, [show, budget])
+    const key = `edit:${budget.id}`;
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
+    reset({
+      title: budget.title || '',
+      budget_class: budget.budget_class || 'mixed',
+      description: budget.description || '',
+    });
+  }, [show, budget, reset]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.title?.trim()) return showToast('Title is required.', 'danger')
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
       await budgetApi.update(budget.id, {
-        title: form.title.trim(),
-        budget_class: form.budget_class,
-        description: form.description,
-      })
-      showToast('Budget updated successfully.', 'success')
-      onSuccess()
-      onHide()
+        title: data.title.trim(),
+        budget_class: data.budget_class,
+        description: data.description,
+      });
+      showToast('Budget updated successfully.', 'success');
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to update budget.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to update budget.' });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Edit Budget Details</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-            <Form.Control value={form.title ?? ''} onChange={(e) => set('title', e.target.value)} autoFocus />
-          </div>
-          <div className="mb-3">
-            <UniversalSearchableDropdown options={budgetClassOptions} value={form.budget_class ?? ''} label="Budget Class" onChange={(e) => set('budget_class', e.target.value)} showIcon={false} hidePlaceholderOption />
-          </div>
-          <div>
-            <Form.Label>Description</Form.Label>
-            <Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
-          </div>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Save Changes"
-          submitting={submitting}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Edit Budget Details"
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel="Save Changes"
+      submitting={isSubmitting}
+    >
+      <div className="mb-3">
+        <RHFTextInput name="title" label="Title" required autoFocus />
+      </div>
+      <div className="mb-3">
+        <RHFSearchableDropdown
+          name="budget_class"
+          label="Budget Class"
+          options={budgetClassOptions}
+          showIcon={false}
+          hidePlaceholderOption
         />
-      </Form>
-    </Modal>
-  )
+      </div>
+      <RHFTextarea name="description" label="Description" rows={2} />
+    </CrudModal>
+  );
 }

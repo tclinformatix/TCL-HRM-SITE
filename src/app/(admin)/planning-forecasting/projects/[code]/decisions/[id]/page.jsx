@@ -1,223 +1,307 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Col, Row, Spinner } from 'react-bootstrap'
-import { useParams, useRouter } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import StatusBadge from '@/components/planning/StatusBadge'
-import { useModal } from '@/hooks/useModalView'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
-import useOpt from '@/hooks/useOpt'
-import formatDate from '@/utils/formatDate'
-import { decisionApi, meetingApi, stakeholderApi } from '../../_features/stakeholder/utils/stakeholderApi'
-import DecisionModal from '../../_features/stakeholder/components/modals/DecisionModal'
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
+import { useEffect, useMemo, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import {
+  CrudDetailsPage,
+  DETAILS_ACTIONS,
+  FEATURE_KEYS,
+  PERMISSIONS,
+  defineModuleConfig,
+} from '@/core';
+import StatusBadge from '@/components/planning/StatusBadge';
+import useOpt from '@/hooks/useOpt';
+import formatDate from '@/utils/formatDate';
+import {
+  decisionApi,
+  meetingApi,
+  stakeholderApi,
+} from '../../_features/stakeholder/utils/stakeholderApi';
+import DecisionModal from '../../_features/stakeholder/components/modals/DecisionModal';
 
 export default function DecisionDetailPage() {
-  const params = useParams()
-  const router = useRouter()
+  const params = useParams();
+  const router = useRouter();
 
-  const projectCode = decodeURIComponent(params.code)
-  const id = params.id
+  const projectCode = decodeURIComponent(params.code || '');
+  const id = params.id;
 
-  const [detail, setDetail] = useState(null)
-  const [detailLoading, setDetailLoading] = useState(true)
-  const [decisionUtils, setDecisionUtils] = useState(null)
-  const [meetingUtils, setMeetingUtils] = useState(null)
-  const [stakeholderUtils, setStakeholderUtils] = useState(null)
-  const [utilsLoading, setUtilsLoading] = useState(true)
-
-  const editModal = useModal()
-
-  const { loading: permissionsLoading, can } = useModulePermissions('stakeholder-management', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model',
-  ])
-
-  const loadDetail = useCallback(async () => {
-    if (!id) return
-    setDetailLoading(true)
-    try {
-      const data = await decisionApi.get(id)
-      setDetail(data?.data || data)
-    } catch (err) {
-      showToast(err.message || 'Failed to load decision details.', 'danger')
-    } finally {
-      setDetailLoading(false)
-    }
-  }, [id])
+  const [decisionUtils, setDecisionUtils] = useState(null);
+  const [meetingUtils, setMeetingUtils] = useState(null);
+  const [stakeholderUtils, setStakeholderUtils] = useState(null);
 
   useEffect(() => {
-    loadDetail()
-  }, [loadDetail])
+    if (!projectCode) return;
+    Promise.all([
+      decisionApi.utils(projectCode),
+      meetingApi.utils(projectCode),
+      stakeholderApi.utils(projectCode),
+    ])
+      .then(([decRes, meetRes, sthRes]) => {
+        setDecisionUtils(decRes);
+        setMeetingUtils(meetRes);
+        setStakeholderUtils(sthRes);
+      })
+      .catch(() => {});
+  }, [projectCode]);
 
-  useEffect(() => {
-    if (projectCode) {
-      setUtilsLoading(true)
-      Promise.all([
-        decisionApi.utils(projectCode),
-        meetingApi.utils(projectCode),
-        stakeholderApi.utils(projectCode)
-      ])
-        .then(([decRes, meetRes, sthRes]) => {
-          setDecisionUtils(decRes)
-          setMeetingUtils(meetRes)
-          setStakeholderUtils(sthRes)
-        })
-        .catch(() => {})
-        .finally(() => {
-          setUtilsLoading(false)
-        })
-    }
-  }, [projectCode])
+  const backUrl = `/planning-forecasting/projects/${encodeURIComponent(projectCode)}?tab=stakeholders&sub_tab=decisions`;
 
-  const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=stakeholders&sub_tab=decisions`)
-  }
+  const config = useMemo(
+    () =>
+      defineModuleConfig(FEATURE_KEYS.STAKEHOLDER_MANAGEMENT, {
+        title: 'Decision Details',
+        subName: 'Planning & Forecasting',
+        modelName: 'Decision',
+        queryKey: `planning-decision-${projectCode}`,
+        basePath: backUrl,
+        detailsFallbackUrl: backUrl,
+        isHrm: false,
+        detailsPermissions: [
+          PERMISSIONS.VIEW,
+          PERMISSIONS.CREATE,
+          PERMISSIONS.UPDATE,
+          PERMISSIONS.DELETE,
+          PERMISSIONS.AUDIT_VIEW,
+          PERMISSIONS.AUDIT_VIEW_MODEL,
+        ],
+      }),
+    [projectCode, backUrl]
+  );
 
-  // Lookup human-readable values
-  const decidedByName = useMemo(() => {
-    if (!detail?.decided_by || !stakeholderUtils?.employee) return '—'
-    const emp = stakeholderUtils.employee.find((e) => String(e.employee_id) === String(detail.decided_by))
-    return emp ? `${emp.employee_full_name} (${emp.employee_id})` : detail.decided_by
-  }, [detail?.decided_by, stakeholderUtils])
+  const api = useMemo(
+    () => ({
+      ...decisionApi,
+      getById: async (recordId) => {
+        const res = await decisionApi.get(recordId);
+        return res?.data || res;
+      },
+      delete: (recordId) => decisionApi.remove(recordId),
+      getHistory: (recordId) => decisionApi.getHistory(recordId),
+    }),
+    []
+  );
 
-  const portfolioName = useMemo(() => {
-    if (!detail?.portfolio || !meetingUtils?.portfolio) return '—'
-    const port = meetingUtils.portfolio.find((p) => String(p.id) === String(detail.portfolio))
-    return port ? `${port.name} (${port.code})` : detail.portfolio
-  }, [detail?.portfolio, meetingUtils])
-
-  const programName = useMemo(() => {
-    if (!detail?.program || !meetingUtils?.program) return '—'
-    const prog = meetingUtils.program.find((p) => String(p.id) === String(detail.program))
-    return prog ? `${prog.name} (${prog.code})` : detail.program
-  }, [detail?.program, meetingUtils])
-
-  const meetingName = useMemo(() => {
-    if (!detail?.linked_meeting || !decisionUtils?.meetings) return '—'
-    const mt = decisionUtils.meetings.find((m) => String(m.id) === String(detail.linked_meeting))
-    return mt ? mt.title : detail.linked_meeting
-  }, [detail?.linked_meeting, decisionUtils])
-
-  const decisionTypeLabel = useMemo(() => {
-    if (!detail?.decision_type || !decisionUtils?.decision_type_choice) return '—'
-    return decisionUtils.decision_type_choice[detail.decision_type] || detail.decision_type
-  }, [detail?.decision_type, decisionUtils])
+  const actions = useMemo(
+    () => [
+      { key: DETAILS_ACTIONS.EDIT, visible: () => true },
+      { key: DETAILS_ACTIONS.DELETE, visible: () => true },
+      DETAILS_ACTIONS.HISTORY,
+    ],
+    []
+  );
 
   // Options for editing modal
-  const decisionTypeOptions = useOpt(decisionUtils?.decision_type_choice)
-  const decisionStatusOptions = useOpt(decisionUtils?.decision_status_choice)
-  const levelOptions = useOpt(decisionUtils?.risk_level)
-  const meetingsOptions = useOpt(decisionUtils?.meetings, 'id', 'title')
-  const portfolioOptions = useOpt(meetingUtils?.portfolio, 'id', (p) => `${p.name} (${p.code})`)
-  const programOptions = useOpt(meetingUtils?.program, 'id', (p) => `${p.name} (${p.code})`)
-  const employeeOptions = useOpt(stakeholderUtils?.employee, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+  const decisionTypeOptions = useOpt(decisionUtils?.decision_type_choice);
+  const decisionStatusOptions = useOpt(decisionUtils?.decision_status_choice);
+  const levelOptions = useOpt(decisionUtils?.risk_level);
+  const meetingsOptions = useOpt(decisionUtils?.meetings, 'id', 'title');
+  const portfolioOptions = useOpt(
+    meetingUtils?.portfolio,
+    'id',
+    (p) => `${p.name} (${p.code})`
+  );
+  const programOptions = useOpt(
+    meetingUtils?.program,
+    'id',
+    (p) => `${p.name} (${p.code})`
+  );
+  const employeeOptions = useOpt(
+    stakeholderUtils?.employee,
+    'employee_id',
+    (e) => `${e.employee_full_name} (${e.employee_id})`
+  );
 
+  const sections = useMemo(
+    () => (detail) => {
+      if (!detail) return [];
 
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-5 text-muted">
-        <Spinner animation="border" size="sm" className="me-2" />
-        Checking permissions…
-      </div>
-    )
-  }
+      const decidedByEmp = stakeholderUtils?.employee?.find(
+        (e) => String(e.employee_id) === String(detail.decided_by)
+      );
+      const decidedByName = detail.decided_by
+        ? decidedByEmp
+          ? `${decidedByEmp.employee_full_name} (${decidedByEmp.employee_id})`
+          : detail.decided_by
+        : '—';
+
+      const port = meetingUtils?.portfolio?.find(
+        (p) => String(p.id) === String(detail.portfolio)
+      );
+      const portfolioName = detail.portfolio
+        ? port
+          ? `${port.name} (${port.code})`
+          : detail.portfolio
+        : '—';
+
+      const prog = meetingUtils?.program?.find(
+        (p) => String(p.id) === String(detail.program)
+      );
+      const programName = detail.program
+        ? prog
+          ? `${prog.name} (${prog.code})`
+          : detail.program
+        : '—';
+
+      const mt = decisionUtils?.meetings?.find(
+        (m) => String(m.id) === String(detail.linked_meeting)
+      );
+      const meetingName = detail.linked_meeting
+        ? mt
+          ? mt.title
+          : detail.linked_meeting
+        : '—';
+
+      const decisionTypeLabel = detail.decision_type
+        ? decisionUtils?.decision_type_choice?.[detail.decision_type] ||
+          detail.decision_type
+        : '—';
+
+      return [
+        {
+          key: 'info',
+          title: 'Decision Information',
+          icon: 'solar:document-text-broken',
+          fields: [
+            {
+              key: 'decision_ref',
+              label: 'Ref',
+              value: detail.decision_ref,
+              type: 'code',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'level',
+              label: 'Level',
+              value: detail.level,
+              className: 'text-capitalize',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'decision_type',
+              label: 'Type',
+              value: decisionTypeLabel,
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              value: detail.status,
+              xl: 3,
+              lg: 3,
+              md: 6,
+              render: (v) => <StatusBadge value={v} />,
+            },
+            {
+              key: 'portfolio',
+              label: 'Portfolio',
+              value: portfolioName,
+              hidden: detail.level !== 'portfolio',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'program',
+              label: 'Program',
+              value: programName,
+              hidden: detail.level !== 'program',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'project',
+              label: 'Project',
+              value: detail.project_name || detail.project,
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'decided_by',
+              label: 'Decided By',
+              value: decidedByName,
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'decision_date',
+              label: 'Decision Date',
+              value: detail.decision_date ? formatDate(detail.decision_date) : '—',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'linked_meeting',
+              label: 'Linked Meeting',
+              value: meetingName,
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+          ],
+        },
+        {
+          key: 'specs',
+          title: 'Specifications',
+          icon: 'solar:notes-broken',
+          fields: [
+            {
+              key: 'description',
+              label: 'Description',
+              value: detail.description,
+              type: 'textBlock',
+              col: 12,
+            },
+            {
+              key: 'rationale',
+              label: 'Rationale',
+              value: detail.rationale,
+              type: 'textBlock',
+              col: 12,
+            },
+            {
+              key: 'impact',
+              label: 'Impact',
+              value: detail.impact,
+              type: 'textBlock',
+              col: 12,
+            },
+          ],
+        },
+      ];
+    },
+    [decisionUtils, meetingUtils, stakeholderUtils]
+  );
 
   return (
-    <PageAccessGuard featureName='stakeholder-management' requiredAction="view">
-      <ModuleStateGuard
-        initLoading={permissionsLoading || detailLoading || utilsLoading}
-        subName="Planning & Forecasting"
-        title="Decision Details"
-        message="Loading details..."
-      >
-        <DetailsPageHeader
-          record={detail}
-          title={detail ? `Decision · ${detail.title}` : 'Decision Details'}
-          onBack={handleBack}
-          api={decisionApi}
-          can={can}
-          canUpdate={can.update}
-          setIsEditing={() => {
-            editModal.show()
-          }}
-          canDelete={can.delete}
-          onDelete={() => decisionApi.remove(detail.id)}
-          onDeleteSuccess={handleBack}
-          showHistory={true}
-          canHistory={can.auditView}
-          historyFetchData={() => decisionApi.getHistory(detail?.id)}
-          historyModelName={`Decision: ${detail?.title || projectCode}`}
-          onWorkflowSuccess={loadDetail}
-        />
-
-        {detail && (
-          <Row className="g-3">
-            <Col xs={12}>
-              <div className="d-flex flex-column gap-3">
-                {/* General Information Card */}
-                <DetailsCard title="Decision Information" className="border shadow-sm">
-                  <DetailsField label="Ref" value={detail.decision_ref} fontMonospace xl={3} lg={3} md={6} sm={12} />
-                  <DetailsField label="Level" value={detail.level} className="text-capitalize" xl={3} lg={3} md={6} sm={12} />
-                  <DetailsField label="Type" value={decisionTypeLabel} xl={3} lg={3} md={6} sm={12} />
-                  <DetailsField label="Status" xl={3} lg={3} md={6} sm={12}>
-                    <StatusBadge value={detail.status} />
-                  </DetailsField>
-
-                  {detail.level === 'portfolio' && (
-                    <DetailsField label="Portfolio" value={portfolioName} xl={3} lg={3} md={6} sm={12} />
-                  )}
-                  {detail.level === 'program' && (
-                    <DetailsField label="Program" value={programName} xl={3} lg={3} md={6} sm={12} />
-                  )}
-
-                  <DetailsField label="Project" value={detail.project_name || detail.project} xl={3} lg={3} md={6} sm={12} />
-                  <DetailsField label="Decided By" value={decidedByName} xl={3} lg={3} md={6} sm={12} />
-                  <DetailsField label="Decision Date" value={detail.decision_date ? formatDate(detail.decision_date) : '—'} xl={3} lg={3} md={6} sm={12} />
-                  <DetailsField label="Linked Meeting" value={meetingName} xl={3} lg={3} md={6} sm={12} />
-
-                  <Col xs={12}>
-                    <hr className="my-2" />
-                    <div className="d-flex justify-content-end">
-                      <SignatoryApprovalButton
-                        signatory_details={detail.signatory_details}
-                        signatory_history={detail.signatory_history}
-                        objectId={detail.id}
-                        modelName="Decision"
-                        status={detail.status}
-                        uiPermissions={can}
-                        onActionSuccess={loadDetail}
-                      />
-                    </div>
-                  </Col>
-                </DetailsCard>
-
-                {/* Description & Impact Card */}
-                <DetailsCard title="Specifications" className="border shadow-sm">
-                  <DetailsField label="Description" value={detail.description} xl={12} lg={12} md={12} />
-                  <DetailsField label="Rationale" value={detail.rationale} xl={12} lg={12} md={12} />
-                  <DetailsField label="Impact" value={detail.impact} xl={12} lg={12} md={12} />
-                </DetailsCard>
-              </div>
-            </Col>
-          </Row>
-        )}
-
+    <CrudDetailsPage
+      config={config}
+      api={api}
+      recordId={id}
+      actions={actions}
+      title={(doc) => (doc ? `Decision · ${doc.title}` : 'Decision Details')}
+      subtitle={projectCode ? `Project ${projectCode}` : 'Planning & Forecasting'}
+      status={(doc) => doc?.status}
+      status_display={(doc) => doc?.status_display}
+      sections={sections}
+      onDeleteSuccess={() => router.push(backUrl)}
+      extraModals={({ record, editModal, reload }) => (
         <DecisionModal
           show={editModal.open}
           onHide={editModal.hide}
           projectCode={projectCode}
-          record={detail}
-          onSuccess={loadDetail}
+          record={record}
+          onSuccess={reload}
           levelOptions={levelOptions}
           portfolioOptions={portfolioOptions}
           programOptions={programOptions}
@@ -226,7 +310,7 @@ export default function DecisionDetailPage() {
           decisionTypeOptions={decisionTypeOptions}
           decisionStatusOptions={decisionStatusOptions}
         />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+      )}
+    />
+  );
 }

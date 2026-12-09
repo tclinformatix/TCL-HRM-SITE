@@ -1,9 +1,57 @@
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import ModalFooter from '@/components/ui/ModalFooter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { escalationApi } from '../../utils/stakeholderApi'
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  UniversalSearchableDropdown,
+  handleFormError,
+  readEventValue,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { escalationApi } from '../../utils/stakeholderApi';
+
+const optStr = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v == null ? '' : String(v).trim()));
+
+export const escalationSchema = z
+  .object({
+    level: z.string().optional().default('project'),
+    portfolio: optStr,
+    program: optStr,
+    raised_by: optStr,
+    escalated_to: z
+      .union([z.string(), z.number(), z.null(), z.undefined()])
+      .transform((v) => (v == null ? '' : String(v).trim()))
+      .refine((v) => v.length > 0, 'Escalated To is required.'),
+    reason: z.string().trim().min(1, 'Reason is required.'),
+    severity: z.string().optional().default('medium'),
+    linked_decision: optStr,
+    linked_meeting: optStr,
+  })
+  .superRefine((data, ctx) => {
+    if (data.level === 'portfolio' && !data.portfolio) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['portfolio'],
+        message: 'Portfolio is required when level is Portfolio.',
+      });
+    }
+    if (data.level === 'program' && !data.program) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['program'],
+        message: 'Program is required when level is Program.',
+      });
+    }
+  });
 
 const EscalationModal = ({
   show,
@@ -16,240 +64,235 @@ const EscalationModal = ({
   employeeOptions = [],
   meetingOptions = [],
   portfolioOptions = [],
-  programOptions = []
+  programOptions = [],
 }) => {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-  const [decisionLogs, setDecisionLogs] = useState([])
+  const isEdit = Boolean(record?.id);
+  const [decisionLogs, setDecisionLogs] = useState([]);
 
+  const form = useForm({
+    resolver: zodResolver(escalationSchema),
+    defaultValues: {
+      level: 'project',
+      portfolio: '',
+      program: '',
+      raised_by: '',
+      escalated_to: '',
+      reason: '',
+      severity: 'medium',
+      linked_decision: '',
+      linked_meeting: '',
+    },
+    mode: 'onBlur',
+  });
+
+  const {
+    control,
+    reset,
+    setValue,
+    formState: { isSubmitting },
+  } = form;
+
+  const levelVal = useWatch({ control, name: 'level' }) || 'project';
+  const linkedMeetingVal = useWatch({ control, name: 'linked_meeting' }) || '';
+
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (!show) return
-
-    setForm({
+    if (!show) {
+      initKeyRef.current = null;
+      return;
+    }
+    const key = record?.id ? `edit:${record.id}` : 'create';
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
+    reset({
       level: record?.level || 'project',
-      portfolio: record?.portfolio || '',
-      program: record?.program || '',
-      raised_by: record?.raised_by || '',
-      escalated_to: record?.escalated_to || '',
+      portfolio: record?.portfolio ? String(record.portfolio) : '',
+      program: record?.program ? String(record.program) : '',
+      raised_by: record?.raised_by ? String(record.raised_by) : '',
+      escalated_to: record?.escalated_to ? String(record.escalated_to) : '',
       reason: record?.reason || '',
       severity: record?.severity || 'medium',
-      linked_decision: record?.linked_decision || '',
-      linked_meeting: record?.linked_meeting || ''
-    })
-  }, [show, record])
+      linked_decision: record?.linked_decision ? String(record.linked_decision) : '',
+      linked_meeting: record?.linked_meeting ? String(record.linked_meeting) : '',
+    });
+  }, [show, record, reset]);
 
-  // Fetch decision logs dynamically when linked_meeting changes
   useEffect(() => {
-    if (!show || !projectCode) return
-
-    if (!form.linked_meeting) {
-      setDecisionLogs([])
-      return
+    if (!show || !projectCode) return;
+    if (!linkedMeetingVal) {
+      setDecisionLogs([]);
+      return;
     }
-
-    let active = true
-
-    const fetchDecisions = async () => {
-      try {
-        const res = await escalationApi.utils(projectCode, form.linked_meeting)
-        if (active) {
-          setDecisionLogs(res?.decision_logs || [])
-        }
-      } catch (err) {
-        console.error('Failed to load decision logs for meeting:', err)
-      }
-    }
-
-    fetchDecisions()
-
+    let active = true;
+    escalationApi
+      .utils(projectCode, linkedMeetingVal)
+      .then((res) => {
+        if (active) setDecisionLogs(res?.decision_logs || []);
+      })
+      .catch(() => {});
     return () => {
-      active = false
-    }
-  }, [show, projectCode, form.linked_meeting])
+      active = false;
+    };
+  }, [show, projectCode, linkedMeetingVal]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const decisionOptions = useMemo(
+    () => decisionLogs.map((d) => ({ value: String(d.id), label: d.title })),
+    [decisionLogs]
+  );
 
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.reason?.trim()) return showToast('Reason is required.', 'danger')
-    if (!form.escalated_to) return showToast('Escalated To is required.', 'danger')
-
-    if (form.level === 'portfolio' && !form.portfolio) {
-      return showToast('Portfolio is required when level is Portfolio.', 'danger')
-    }
-    if (form.level === 'program' && !form.program) {
-      return showToast('Program is required when level is Program.', 'danger')
-    }
-
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
       const body = {
-        level: form.level || 'project',
-        portfolio: (form.level === 'portfolio' ? form.portfolio : null) || null,
-        program: (form.level === 'program' ? form.program : null) || null,
+        level: data.level || 'project',
+        portfolio: data.level === 'portfolio' ? data.portfolio || null : null,
+        program: data.level === 'program' ? data.program || null : null,
         project: projectCode,
-        raised_by: form.raised_by || null,
-        escalated_to: form.escalated_to,
-        reason: form.reason.trim(),
-        severity: form.severity || 'medium',
-        linked_decision: form.linked_decision || null,
-        linked_meeting: form.linked_meeting || null
-      }
-
-      let res
-      if (isEdit) {
-        res = await escalationApi.update(record.id, body)
-      } else {
-        res = await escalationApi.create(body)
-      }
-
-      showToast(`Escalation ${isEdit ? 'updated' : 'raised'}.`, 'success')
-      onSuccess(res)
-      onHide()
+        raised_by: data.raised_by || null,
+        escalated_to: data.escalated_to,
+        reason: data.reason.trim(),
+        severity: data.severity || 'medium',
+        linked_decision: data.linked_decision || null,
+        linked_meeting: data.linked_meeting || null,
+      };
+      const res = isEdit
+        ? await escalationApi.update(record.id, body)
+        : await escalationApi.create(body);
+      showToast(`Escalation ${isEdit ? 'updated' : 'raised'}.`, 'success');
+      onSuccess?.(res);
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save escalation.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to save escalation.' });
     }
-  }
-
-  const decisionOptions = decisionLogs.map((d) => ({
-    value: String(d.id),
-    label: d.title
-  }))
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {isEdit ? 'Edit Escalation' : 'Raise Escalation'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body style={{ maxHeight: '75vh', overflowY: 'auto' }}>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                value={form.reason || ''}
-                onChange={(e) => set('reason', e.target.value)}
-                placeholder="Describe the escalation reason..."
-                autoFocus
-              />
-            </Col>
-
-            <Col md={6}>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      title={isEdit ? 'Edit Escalation' : 'Raise Escalation'}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel={isEdit ? 'Save' : 'Raise'}
+      submitting={isSubmitting}
+      scrollable
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextarea
+            name="reason"
+            label="Reason"
+            rows={3}
+            required
+            placeholder="Describe the escalation reason..."
+            autoFocus
+          />
+        </Col>
+        <Col md={6}>
+          <Controller
+            name="level"
+            control={control}
+            render={({ field }) => (
               <UniversalSearchableDropdown
                 options={levelOptions}
-                value={form.level ?? ''}
+                value={field.value || 'project'}
                 label="Level"
                 onChange={(e) => {
-                  set('level', e.target.value)
-                  if (e.target.value !== 'portfolio') set('portfolio', '')
-                  if (e.target.value !== 'program') set('program', '')
+                  const val = readEventValue(e);
+                  field.onChange(val);
+                  if (val !== 'portfolio') setValue('portfolio', '');
+                  if (val !== 'program') setValue('program', '');
                 }}
                 showIcon={false}
                 hidePlaceholderOption
               />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={severityOptions}
-                value={form.severity ?? ''}
-                label="Severity"
-                onChange={(e) => set('severity', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-
-            {form.level === 'portfolio' && (
-              <Col md={12}>
-                <UniversalSearchableDropdown
-                  options={portfolioOptions}
-                  value={form.portfolio ?? ''}
-                  label="Portfolio *"
-                  placeholder="Select Portfolio"
-                  onChange={(e) => set('portfolio', e.target.value)}
-                  showIcon={false}
-                />
-              </Col>
             )}
-
-            {form.level === 'program' && (
-              <Col md={12}>
-                <UniversalSearchableDropdown
-                  options={programOptions}
-                  value={form.program ?? ''}
-                  label="Program *"
-                  placeholder="Select Program"
-                  onChange={(e) => set('program', e.target.value)}
-                  showIcon={false}
-                />
-              </Col>
-            )}
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={employeeOptions}
-                value={form.raised_by ?? ''}
-                label="Raised By"
-                placeholder="Select Employee"
-                onChange={(e) => set('raised_by', e.target.value)}
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={employeeOptions}
-                value={form.escalated_to ?? ''}
-                label="Escalated To *"
-                placeholder="Select Employee"
-                onChange={(e) => set('escalated_to', e.target.value)}
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={6}>
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="severity"
+            label="Severity"
+            options={severityOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        {levelVal === 'portfolio' && (
+          <Col md={12}>
+            <RHFSearchableDropdown
+              name="portfolio"
+              label="Portfolio"
+              options={portfolioOptions}
+              placeholder="Select Portfolio"
+              required
+              showIcon={false}
+            />
+          </Col>
+        )}
+        {levelVal === 'program' && (
+          <Col md={12}>
+            <RHFSearchableDropdown
+              name="program"
+              label="Program"
+              options={programOptions}
+              placeholder="Select Program"
+              required
+              showIcon={false}
+            />
+          </Col>
+        )}
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="raised_by"
+            label="Raised By"
+            options={employeeOptions}
+            placeholder="Select Employee"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="escalated_to"
+            label="Escalated To"
+            options={employeeOptions}
+            placeholder="Select Employee"
+            required
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <Controller
+            name="linked_meeting"
+            control={control}
+            render={({ field }) => (
               <UniversalSearchableDropdown
                 options={meetingOptions}
-                value={form.linked_meeting ?? ''}
+                value={field.value || ''}
                 label="Linked Meeting"
                 placeholder="Select Meeting"
                 onChange={(e) => {
-                  set('linked_meeting', e.target.value)
-                  set('linked_decision', '') // reset decision when meeting changes
+                  field.onChange(readEventValue(e));
+                  setValue('linked_decision', '');
                 }}
                 showIcon={false}
               />
-            </Col>
+            )}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="linked_decision"
+            label="Linked Decision"
+            options={decisionOptions}
+            placeholder={linkedMeetingVal ? 'Select Decision' : 'Select a meeting first'}
+            showIcon={false}
+            disabled={!linkedMeetingVal}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
 
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={decisionOptions}
-                value={form.linked_decision ?? ''}
-                label="Linked Decision"
-                placeholder={form.linked_meeting ? "Select Decision" : "Select a meeting first"}
-                onChange={(e) => set('linked_decision', e.target.value)}
-                showIcon={false}
-                disabled={!form.linked_meeting}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel={isEdit ? 'Save' : 'Raise'}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
-}
-
-export default EscalationModal
+export default EscalationModal;

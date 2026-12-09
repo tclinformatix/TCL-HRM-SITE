@@ -1,106 +1,113 @@
-'use client'
+'use client';
 
-import { useEffect, useState, useCallback } from 'react'
-import { Modal, Form } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
-import ModalFooter from '@/components/ui/ModalFooter'
-import { lineApi } from '../../utils/budgetApi'
+import { useEffect, useRef } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import {
+  CrudModal,
+  RHFSearchableDropdown,
+  UniversalSearchableDropdown,
+  readEventValue,
+  zodResolver,
+} from '@/core';
+import useModuleUtils from '@/hooks/useModuleUtils';
+import useOpt from '@/hooks/useOpt';
+import { lineApi } from '../../utils/budgetApi';
 
-export default function LoadBoqModal({
-  show,
-  onHide,
-  projectCode,
-  onConfirm,
-  loading,
-}) {
-  const [form, setForm] = useState({
-    boq_budgeting_header_id: '',
-    boq_version: '',
-  })
+export const loadBoqSchema = z.object({
+  boq_budgeting_header_id: z.string().optional().default(''),
+  boq_version: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((v) => (v == null ? '' : String(v).trim()))
+    .refine((v) => v.length > 0, 'Please select a BOQ budget version.'),
+});
 
-  const {
-    boq_budgeting_header = [],
-    boq_budgeting_versions = [],
-  } = useModuleUtils(
+const EMPTY = { boq_budgeting_header_id: '', boq_version: '' };
+
+export default function LoadBoqModal({ show, onHide, projectCode, onConfirm, loading }) {
+  const form = useForm({
+    resolver: zodResolver(loadBoqSchema),
+    defaultValues: EMPTY,
+    mode: 'onBlur',
+  });
+
+  const { control, reset, setValue } = form;
+  const headerId = useWatch({ control, name: 'boq_budgeting_header_id' }) || '';
+  const boqVersionVal = useWatch({ control, name: 'boq_version' }) || '';
+
+  const { boq_budgeting_header = [], boq_budgeting_versions = [] } = useModuleUtils(
     lineApi.utils,
     {
       boq_budgeting_header: { default: [], deps: [projectCode] },
-      boq_budgeting_versions: { default: [], deps: [projectCode, undefined, form.boq_budgeting_header_id] },
+      boq_budgeting_versions: { default: [], deps: [projectCode, undefined, headerId] },
     },
     { skipMount: true }
-  )
+  );
 
-  const headerOptions = useOpt(boq_budgeting_header, 'id', 'title')
-  const versionOptions = useOpt(boq_budgeting_versions, 'id', (item) => `v${item.version_no} (${item.version_status})`)
+  const headerOptions = useOpt(boq_budgeting_header, 'id', 'title');
+  const versionOptions = useOpt(
+    boq_budgeting_versions,
+    'id',
+    (item) => `v${item.version_no} (${item.version_status})`
+  );
 
+  const initRef = useRef(false);
   useEffect(() => {
-    if (show) {
-      setForm({
-        boq_budgeting_header_id: '',
-        boq_version: '',
-      })
+    if (!show) {
+      initRef.current = false;
+      return;
     }
-  }, [show])
+    if (initRef.current) return;
+    initRef.current = true;
+    reset(EMPTY);
+  }, [show, reset]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const handleHeaderChange = (e) => {
-    const val = e.target.value
-    setForm((f) => ({
-      ...f,
-      boq_budgeting_header_id: val,
-      boq_version: '',
-    }))
-  }
-
-  const submit = (e) => {
-    e.preventDefault()
-    if (!form.boq_version) {
-      return showToast('Please select a BOQ budget version.', 'danger')
-    }
-    onConfirm({ boq_version: form.boq_version })
-  }
+  const onValidSubmit = (data) => {
+    onConfirm?.({ boq_version: data.boq_version });
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Load BOQ Budget</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <div className="mb-3">
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Load BOQ Budget"
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel="Load"
+      submitting={Boolean(loading)}
+      submitDisabled={!boqVersionVal}
+    >
+      <div className="mb-3">
+        <Controller
+          name="boq_budgeting_header_id"
+          control={control}
+          render={({ field }) => (
             <UniversalSearchableDropdown
               options={headerOptions}
-              value={form.boq_budgeting_header_id ?? ''}
+              value={field.value || ''}
               label="BOQ Budget Header"
-              onChange={handleHeaderChange}
+              onChange={(e) => {
+                field.onChange(readEventValue(e));
+                setValue('boq_version', '');
+              }}
               placeholder="Select BOQ Budget Header"
               showIcon={false}
             />
-          </div>
-
-          <div className="mb-3">
-            <UniversalSearchableDropdown
-              options={versionOptions}
-              value={form.boq_version ?? ''}
-              label="BOQ Version"
-              onChange={(e) => set('boq_version', e.target.value)}
-              placeholder="Select BOQ Version"
-              showIcon={false}
-              disabled={!form.boq_budgeting_header_id}
-            />
-          </div>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Load"
-          submitting={loading}
-          submitDisabled={!form.boq_version}
+          )}
         />
-      </Form>
-    </Modal>
-  )
+      </div>
+
+      <div className="mb-3">
+        <RHFSearchableDropdown
+          name="boq_version"
+          label="BOQ Version"
+          options={versionOptions}
+          placeholder="Select BOQ Version"
+          showIcon={false}
+          disabled={!headerId}
+          required
+        />
+      </div>
+    </CrudModal>
+  );
 }

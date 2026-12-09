@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import RiskInsightsView from '../../_features/ai-insights/risk/RiskInsightsView'
+import { FEATURE_KEYS, ModuleGuard } from '@/core';
+import RiskInsightsView from '../../_features/ai-insights/risk/RiskInsightsView';
 
 export default function RiskAiInsightsPage() {
   return (
-    <PageAccessGuard featureName='pf-ai' requiredAction="view">
+    <ModuleGuard feature={FEATURE_KEYS.PF_AI} action="view">
       <RiskInsightsView />
-    </PageAccessGuard>
-  )
+    </ModuleGuard>
+  );
 }

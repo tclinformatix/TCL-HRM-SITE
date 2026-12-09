@@ -1,17 +1,21 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Card, CardBody, Col, Modal, ProgressBar, Row, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, ProgressBar, Row, Spinner } from 'react-bootstrap'
 import { useParams, useRouter } from 'next/navigation'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
+import {
+  AppButton,
+  AppModal,
+  DetailsPageHeader,
+  IconifyIcon,
+  PageTitle,
+  showToast,
+} from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import KpiStat from '@/components/planning/KpiStat'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import {
   predictionApi, insightApi, formatPredictedValue
 } from '../../../../../_features/ai/aiApi'
@@ -146,13 +150,18 @@ export default function RiskInsightsView() {
 
   const openWarnings = insights.filter((i) => i.status === 'new' || i.status === 'acknowledged')
 
+  if (permissionsLoading || loading) {
+    return (
+      <>
+        <PageTitle title="Risk AI Insights" subName="Planning & Forecasting" />
+        <LoadingComponent message="Loading AI insights..." />
+      </>
+    )
+  }
+
   return (
-    <ModuleStateGuard
-      initLoading={permissionsLoading || loading}
-      subName="Planning & Forecasting"
-      title="Risk AI Insights"
-      message="Loading AI insights..."
-    >
+    <>
+      <PageTitle title="Risk AI Insights" subName="Planning & Forecasting" />
       <DetailsPageHeader
         title="Risk AI Insights"
         subTitle={projectCode}
@@ -275,11 +284,14 @@ export default function RiskInsightsView() {
         </Col>
       </Row>
 
-      <Modal show={!!detail} onHide={() => setDetail(null)} centered size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-16 fw-semibold text-primary">Risk Prediction Explanation</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
+      <AppModal
+        show={!!detail}
+        onHide={() => setDetail(null)}
+        size="lg"
+        title="Risk Prediction Explanation"
+        showSubmit={false}
+        cancelLabel="Close"
+      >
           {detailLoading || !detail?.target ? (
             <div className="text-center py-4 text-muted">
               <Spinner animation="border" size="sm" />
@@ -344,8 +356,7 @@ export default function RiskInsightsView() {
               )}
             </>
           )}
-        </Modal.Body>
-      </Modal>
-    </ModuleStateGuard>
+      </AppModal>
+    </>
   )
 }

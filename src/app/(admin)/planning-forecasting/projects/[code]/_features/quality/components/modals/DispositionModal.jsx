@@ -1,74 +1,89 @@
-import { useEffect, useState } from 'react'
-import { Form, Modal } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalFooter from '@/components/ui/ModalFooter'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
-import { ncrApi } from '../../qualityApi'
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import {
+  CrudModal,
+  RHFSearchableDropdown,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import useOpt from '@/hooks/useOpt';
+import { ncrApi } from '../../qualityApi';
+
+export const ncrDispositionSchema = z.object({
+  disposition: z.string().trim().min(1, 'Disposition is required.'),
+});
 
 const DispositionModal = ({ show, onHide, ncr, utilsData, utilsLoading, onSuccess }) => {
-  const [disposition, setDisposition] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const dispositionOptions = useOpt(utilsData?.disposition_choice);
 
-  const dispositionOptions = useOpt(utilsData?.disposition_choice)
+  const form = useForm({
+    resolver: zodResolver(ncrDispositionSchema),
+    defaultValues: { disposition: 'rework' },
+    mode: 'onBlur',
+  });
 
+  const {
+    reset,
+    formState: { isSubmitting },
+  } = form;
+
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (show) {
-      const firstChoice = utilsData?.disposition_choice ? Object.keys(utilsData.disposition_choice)[0] : 'rework'
-      setDisposition(firstChoice)
+    if (!show) {
+      initKeyRef.current = null;
+      return;
     }
-  }, [show, utilsData])
+    const firstChoice = utilsData?.disposition_choice
+      ? Object.keys(utilsData.disposition_choice)[0]
+      : 'rework';
+    const key = `${ncr?.id || 'new'}:${firstChoice}`;
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
+    reset({ disposition: firstChoice });
+  }, [show, ncr?.id, utilsData, reset]);
 
-  const submit = async (e) => {
-    e.preventDefault()
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
-      await ncrApi.submitDisposition(ncr.id, { disposition })
-      showToast('Disposition submitted.', 'success')
-      onSuccess()
-      onHide()
+      await ncrApi.submitDisposition(ncr.id, { disposition: data.disposition });
+      showToast('Disposition submitted.', 'success');
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to submit disposition.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to submit disposition.' });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Submit Disposition · {ncr?.ncr_ref}</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          {utilsLoading ? (
-            <div className="text-center py-5 text-muted">
-              <span className="spinner-border spinner-border-sm me-2" />
-              Loading options…
-            </div>
-          ) : (
-            <UniversalSearchableDropdown
-              options={dispositionOptions}
-              value={disposition}
-              label="Disposition"
-              onChange={(e) => setDisposition(e.target.value)}
-              showIcon={false}
-              hidePlaceholderOption
-            />
-          )}
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          cancelLabel="Cancel"
-          submitLabel="Submit"
-          submitting={submitting}
-          submitVariant="primary"
-          submitDisabled={utilsLoading}
-          cancelDisabled={utilsLoading}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={`Submit Disposition · ${ncr?.ncr_ref || ''}`}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel="Submit"
+      submitting={isSubmitting}
+      submitDisabled={utilsLoading}
+    >
+      {utilsLoading ? (
+        <div className="text-center py-5 text-muted">
+          <span className="spinner-border spinner-border-sm me-2" />
+          Loading options…
+        </div>
+      ) : (
+        <RHFSearchableDropdown
+          name="disposition"
+          label="Disposition"
+          options={dispositionOptions}
+          showIcon={false}
+          hidePlaceholderOption
         />
-      </Form>
-    </Modal>
-  )
-}
+      )}
+    </CrudModal>
+  );
+};
 
-export default DispositionModal
+export default DispositionModal;
