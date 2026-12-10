@@ -151,7 +151,7 @@ Nexora replaces fragmented spreadsheets and disconnected HR/Finance/Site/Warehou
 | Day | Menu(s) / Module(s) | Day `.md` | Unit Tests | CodeRabbit | Playwright E2E | Status |
 |---:|---|---|:---:|:---:|:---:|:---:|
 | 1 | Platform Shell, Auth, `@/core`, Settings, Profile, Notifications, AI, Guidance | `day-01-platform-core.md` | ✅ 204/204 (5,460 full) | ✅ 0 crit/maj · 1 minor fixed | ⚠️ 4/4 public pass; 6 need fresh `E2E_USERNAME`/`E2E_PASSWORD` | ✅ Ready to Ship (pending signed-in E2E creds) |
-| 2 | `Permissions` + `ERP Signatory` | `day-02-permissions-signatory.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
+| 2 | `Permissions` + `ERP Signatory` | `day-02-permissions-signatory.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
 | 3 | `Business & Company` + `Core HR` | `day-03-business-company-core-hr.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 4 | `Employees` | `day-04-employees.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 5 | `Attendance` | `day-05-attendance.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
