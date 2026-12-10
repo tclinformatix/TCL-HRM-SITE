@@ -1,27 +1,24 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { Badge, Col, Row } from 'react-bootstrap'
+import { useCallback, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 
 import {
+  AppBadge,
   AppButton,
-  ModelHistoryButton,
-  ModuleActionModals,
-  ModuleGuard,
-  PageTitle,
-  SmartTableSection,
+  CrudListPage,
   UniversalSearchableDropdown,
   makeSelectionColumn,
-  useRecordActions,
+  useCrudList,
+  useFeaturePermissions,
   useRowSelection,
   useUrlFilter,
 } from '@/core'
-import InfoAlert from '@/components/ui/InfoAlert'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 
-import { roleApi } from '../utils/permissionApi'
+import {
+  ROLE_MODULE_CONFIG,
+  roleCrudApi,
+} from './config/module.config'
 import AccessStatTiles from '../components/AccessStatTiles'
 import AccessAuditFeed from '../components/AccessAuditFeed'
 import BulkAccessModal from '../components/BulkAccessModal'
@@ -30,14 +27,7 @@ import useRoleTableConfig from './hooks/useRoleTableConfig'
 import RoleFormModal from './modals/RoleFormModal'
 import RoleDeleteModal from './modals/RoleDeleteModal'
 
-const FEATURE_NAME = 'role-management'
-const MODULE_CONFIG = {
-  subName: 'Access Control',
-  title: 'Role Management',
-  featureName: FEATURE_NAME,
-}
 const ANY_ROLE = () => true
-const DEFAULT_PAGE_SIZE = 20
 
 const STATUS_OPTIONS = [
   { label: 'Active', value: 'active' },
@@ -48,101 +38,36 @@ const TYPE_OPTIONS = [
   { label: 'System', value: 'system' },
 ]
 
-const positiveInt = (value, fallback) => {
-  const parsed = Number.parseInt(value, 10)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
-}
-
 /**
  * Role list.
  *
- * The server pages, searches (name and description) and sorts A–Z; this page
- * keeps `page`, `page_size`, `search`, `status` and `type` in the URL so a
- * filtered view survives a refresh and can be shared. The stat tiles describe
- * every role regardless of the filter, and double as the filter's shortcuts.
+ * Uses @/core CrudListPage + useCrudList for URL-synced pagination, search,
+ * filters, RBAC guard, and history modals. Stat tiles summarize all roles
+ * and double as quick filter shortcuts.
  */
 const RoleManagementPage = () => {
   const router = useRouter()
-  const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model',
-  ])
+  const crud = useCrudList(ROLE_MODULE_CONFIG, roleCrudApi, {
+    requireCompany: false,
+    recordLabel: (record) => record?.name,
+  })
+
   // Grant-all / revoke-all on roles are `role-permissions` capabilities.
-  const { can: bulkCan } = useModulePermissions('role-permissions', ['grant-all', 'revoke-all'])
+  const { can: bulkCan } = useFeaturePermissions('role-permissions', ['grant-all', 'revoke-all'])
 
-  const page = positiveInt(searchParams.get('page'), 1)
-  const pageSize = positiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE)
-  const search = searchParams.get('search') || ''
-  const statusFilter = searchParams.get('status') || ''
-  const typeFilter = searchParams.get('type') || ''
-
-  const query = useMemo(
-    () => ({ page, page_size: pageSize, search, status: statusFilter, type: typeFilter }),
-    [page, pageSize, search, statusFilter, typeFilter],
-  )
-
-  const [listing, setListing] = useState(() => roleApi.peekList(query) ?? null)
-  const [loading, setLoading] = useState(() => !roleApi.peekList(query))
-  const [loadError, setLoadError] = useState('')
-  const [apiError, setApiError] = useState(null)
-  const [searchText, setSearchText] = useState(search)
   const [formOpen, setFormOpen] = useState(false)
   const [editingRole, setEditingRole] = useState(null)
   const [deletingRole, setDeletingRole] = useState(null)
   const [bulkAccess, setBulkAccess] = useState(null)
   const [operationsKey, setOperationsKey] = useState(0)
 
-  useDebounceSearchSync(searchText, patchUrl)
-
-  // Only the newest request may paint: a slow answer to an earlier keystroke
-  // must not overwrite the result for the current one.
-  const requestRef = useRef(0)
-
-  const fetchRoles = useCallback(async () => {
-    const requestId = ++requestRef.current
-    const cached = roleApi.peekList(query)
-    if (cached) setListing(cached)
-    else setLoading(true)
-
-    try {
-      const data = await roleApi.list(query)
-      if (requestId !== requestRef.current) return
-      setListing(data)
-      setLoadError('')
-      // The server clamps a page past the end (the last row of the last page
-      // was just deleted); follow it so the URL and the table agree.
-      if (data?.page && data.page !== query.page) patchUrl({ page: String(data.page) })
-    } catch (err) {
-      if (requestId !== requestRef.current) return
-      if (err.status === 500) setApiError(err)
-      else setLoadError(err.message || 'Failed to load roles.')
-    } finally {
-      if (requestId === requestRef.current) setLoading(false)
-    }
-  }, [query, patchUrl])
-
-  useEffect(() => {
-    fetchRoles()
-  }, [fetchRoles])
-
-  const roles = useMemo(() => listing?.results ?? [], [listing])
-  const totalRoles = listing?.count ?? 0
-  const summary = listing?.summary
-
-  const recordActions = useRecordActions({
-    modelName: 'Role',
-    basePath: '/permissions/role-management',
-    historyApiFn: (id) => roleApi.getHistory(id),
-    modelHistoryApiFn: () => roleApi.getHistory(null),
-    recordLabel: (record) => record?.name,
-  })
+  const roles = crud.records
+  const summary = crud.rawData?.summary
+  const statusFilter = crud.filterValues?.status || ''
+  const typeFilter = crud.filterValues?.type || ''
+  const hasFilters = Boolean(crud.searchText || statusFilter || typeFilter)
 
   const openEdit = useCallback((record) => {
     setEditingRole(record)
@@ -168,9 +93,9 @@ const RoleManagementPage = () => {
     onView: goToDetail,
     onEdit: openEdit,
     onDelete: setDeletingRole,
-    onHistory: recordActions.recordHistoryModal.show,
+    onHistory: crud.onRowHistory,
     onMembers: goToMembers,
-    can,
+    can: crud.can,
   })
 
   const setFilters = useCallback(
@@ -179,11 +104,8 @@ const RoleManagementPage = () => {
   )
 
   const clearFilters = useCallback(() => {
-    setSearchText('')
-    patchUrl({}, ['search', 'status', 'type', 'page'])
-  }, [patchUrl])
-
-  const hasFilters = Boolean(search || statusFilter || typeFilter)
+    crud.handleResetFilters()
+  }, [crud])
 
   const canBulkAccess = Boolean(bulkCan?.grantAll || bulkCan?.revokeAll)
   const selection = useRowSelection(roles, ANY_ROLE)
@@ -230,238 +152,175 @@ const RoleManagementPage = () => {
     [summary, statusFilter, typeFilter, setFilters],
   )
 
-  const pagination = useMemo(() => {
-    const totalPage = listing?.total_pages ?? 1
-    const currentPage = listing?.page ?? page
-    return {
-      currentPage,
-      totalPage,
-      totalRecords: totalRoles,
-      previousPage: currentPage > 1 ? currentPage - 1 : null,
-      nextPage: currentPage < totalPage ? currentPage + 1 : null,
-    }
-  }, [listing, page, totalRoles])
-
   const afterBulkChange = () => {
     selection.clear()
     setOperationsKey((key) => key + 1)
-    fetchRoles()
+    crud.refetch()
   }
 
-  // A new role grants nothing, so the next thing anyone does is open it and
-  // tick permissions. Go straight there instead of leaving them to find the
-  // new row in the list. An edit stays on the list.
+  // A new role grants nothing, so go straight to its permissions tab after create.
   const afterSave = (saved, { created } = {}) => {
     if (created && saved?.id) {
       router.push(`/permissions/role-management/${saved.id}?tab=permissions`)
       return
     }
-    fetchRoles()
+    crud.refetch()
   }
 
   const afterDelete = () => {
     selection.clear()
-    fetchRoles()
+    crud.refetch()
   }
 
   return (
-    <ModuleGuard
-      config={MODULE_CONFIG}
-      can={can}
-      loading={permissionsLoading}
-      apiError={apiError}>
-        <PageTitle
-          title="Role Management"
-          subtitle="A role bundles permissions. Give it to people instead of granting access one by one."
-          actions={
-            <>
-              <ModelHistoryButton
-                show={Boolean(can?.auditViewModel)}
-                onClick={recordActions.modelHistoryModal.show}
-              />
+    <CrudListPage
+      config={ROLE_MODULE_CONFIG}
+      crud={crud}
+      columns={tableColumns}
+      actions={actions}
+      tableTitle="Roles"
+      titleIcon="solar:users-group-rounded-broken"
+      createLabel="Create Role"
+      onCreateClick={openCreate}
+      onRowClick={goToDetail}
+      onEdit={openEdit}
+      onDelete={setDeletingRole}
+      beforeTable={<AccessStatTiles stats={stats} />}
+      preActions={
+        <>
+          {bulkCan?.grantAll && (
+            <AppButton
+              variant="soft-success"
+              icon="solar:shield-check-broken"
+              onClick={() => setBulkAccess({ mode: 'grant', targetAll: true })}>
+              Grant all
+            </AppButton>
+          )}
+          {bulkCan?.revokeAll && (
+            <AppButton
+              variant="soft-danger"
+              icon="solar:shield-cross-broken"
+              onClick={() => setBulkAccess({ mode: 'revoke', targetAll: true })}>
+              Revoke all
+            </AppButton>
+          )}
+        </>
+      }
+      tableProps={{
+        company: 'all',
+        searchPlaceholder: 'Search by name or description…',
+        titleBadge: hasFilters ? (
+          <AppButton
+            variant="soft-secondary"
+            size="sm"
+            pill
+            icon="solar:close-circle-broken"
+            className="py-0 px-2 fs-11"
+            onClick={clearFilters}>
+            Clear filters
+          </AppButton>
+        ) : null,
+        searchActions: (
+          <div className="d-flex gap-2">
+            <UniversalSearchableDropdown
+              size="sm"
+              name="role-status"
+              placeholder="Any status"
+              options={STATUS_OPTIONS}
+              value={statusFilter || null}
+              onChange={(e) => crud.handleFilterChange('status', e?.target?.value || '')}
+              searchable={false}
+              style={{ minWidth: 130, flex: '1 1 130px' }}
+            />
+            <UniversalSearchableDropdown
+              size="sm"
+              name="role-type"
+              placeholder="Any type"
+              options={TYPE_OPTIONS}
+              value={typeFilter || null}
+              onChange={(e) => crud.handleFilterChange('type', e?.target?.value || '')}
+              searchable={false}
+              style={{ minWidth: 120, flex: '1 1 120px' }}
+            />
+          </div>
+        ),
+        emptyText: hasFilters
+          ? 'No roles match this search or filter.'
+          : 'No roles yet. Create one to start granting access.',
+        emptyAction: hasFilters
+          ? { label: 'Clear filters', variant: 'soft-secondary', icon: 'solar:close-circle-broken', onClick: clearFilters }
+          : crud.can?.create
+            ? { label: 'Create Role', icon: 'solar:add-circle-broken', onClick: openCreate }
+            : null,
+        bulkActionsSection:
+          canBulkAccess && selection.validIds.length > 0 ? (
+            <div className="d-flex align-items-center gap-2 flex-wrap">
+              <AppBadge variant="primary" soft className="fs-12">
+                {selection.validIds.length} selected
+              </AppBadge>
               {bulkCan?.grantAll && (
                 <AppButton
                   variant="soft-success"
+                  size="sm"
                   icon="solar:shield-check-broken"
-                  onClick={() => setBulkAccess({ mode: 'grant', targetAll: true })}>
+                  onClick={() => setBulkAccess({ mode: 'grant', targetAll: false })}>
                   Grant all
                 </AppButton>
               )}
               {bulkCan?.revokeAll && (
                 <AppButton
                   variant="soft-danger"
+                  size="sm"
                   icon="solar:shield-cross-broken"
-                  onClick={() => setBulkAccess({ mode: 'revoke', targetAll: true })}>
+                  onClick={() => setBulkAccess({ mode: 'revoke', targetAll: false })}>
                   Revoke all
                 </AppButton>
               )}
-              {can?.create && (
-                <AppButton variant="primary" icon="solar:add-circle-broken" onClick={openCreate}>
-                  Create Role
-                </AppButton>
-              )}
-            </>
-          }
+              <AppButton variant="soft-secondary" size="sm" onClick={selection.clear}>
+                Clear
+              </AppButton>
+            </div>
+          ) : null,
+      }}>
+      {canBulkAccess && (
+        <BulkOperationsLog
+          targetType="ROLE"
+          title="Role bulk access operations"
+          refreshKey={operationsKey}
+          canUndo
+          onUndone={crud.refetch}
         />
+      )}
 
-        <Row>
-          <Col xl={12}>
-            <AccessStatTiles stats={stats} />
+      {crud.can?.auditViewModel && <AccessAuditFeed />}
 
-            {loadError && (
-              <InfoAlert variant="danger" icon="solar:danger-triangle-broken">
-                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                  <span>
-                    {loadError}
-                    {roles.length > 0 && ' Showing the last roles that loaded.'}
-                  </span>
-                  <AppButton variant="soft-danger" size="sm" icon="solar:refresh-broken" onClick={fetchRoles}>
-                    Try again
-                  </AppButton>
-                </div>
-              </InfoAlert>
-            )}
+      <RoleFormModal
+        show={formOpen}
+        onHide={() => setFormOpen(false)}
+        role={editingRole}
+        onSaved={afterSave}
+      />
 
-            <SmartTableSection
-              title="Roles"
-              titleIcon="solar:users-group-rounded-broken"
-              data={roles}
-              columns={tableColumns}
-              actions={actions}
-              can={can}
-              company="all"
-              tableLoading={loading}
-              recordCount={totalRoles}
-              pagination={pagination}
-              pageSize={pageSize}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              searchPlaceholder="Search by name or description…"
-              onRowClick={goToDetail}
-              titleBadge={
-                hasFilters ? (
-                  <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    pill
-                    icon="solar:close-circle-broken"
-                    className="py-0 px-2 fs-11"
-                    onClick={clearFilters}>
-                    Clear filters
-                  </AppButton>
-                ) : null
-              }
-              searchActions={
-                <div className="d-flex gap-2">
-                  <UniversalSearchableDropdown
-                    size="sm"
-                    name="role-status"
-                    placeholder="Any status"
-                    options={STATUS_OPTIONS}
-                    value={statusFilter || null}
-                    onChange={(e) => setFilters({ status: e?.target?.value || '' })}
-                    searchable={false}
-                    style={{ minWidth: 130, flex: '1 1 130px' }}
-                  />
-                  <UniversalSearchableDropdown
-                    size="sm"
-                    name="role-type"
-                    placeholder="Any type"
-                    options={TYPE_OPTIONS}
-                    value={typeFilter || null}
-                    onChange={(e) => setFilters({ type: e?.target?.value || '' })}
-                    searchable={false}
-                    style={{ minWidth: 120, flex: '1 1 120px' }}
-                  />
-                </div>
-              }
-              emptyText={
-                hasFilters
-                  ? 'No roles match this search or filter.'
-                  : 'No roles yet. Create one to start granting access.'
-              }
-              emptyAction={
-                hasFilters
-                  ? { label: 'Clear filters', variant: 'soft-secondary', icon: 'solar:close-circle-broken', onClick: clearFilters }
-                  : can?.create
-                    ? { label: 'Create Role', icon: 'solar:add-circle-broken', onClick: openCreate }
-                    : null
-              }
-              bulkActionsSection={
-                canBulkAccess && selection.validIds.length > 0 ? (
-                  <div className="d-flex align-items-center gap-2 flex-wrap">
-                    <Badge bg="primary" className="bg-opacity-10 text-primary fs-12">
-                      {selection.validIds.length} selected
-                    </Badge>
-                    {bulkCan?.grantAll && (
-                      <AppButton
-                        variant="soft-success"
-                        size="sm"
-                        icon="solar:shield-check-broken"
-                        onClick={() => setBulkAccess({ mode: 'grant', targetAll: false })}>
-                        Grant all
-                      </AppButton>
-                    )}
-                    {bulkCan?.revokeAll && (
-                      <AppButton
-                        variant="soft-danger"
-                        size="sm"
-                        icon="solar:shield-cross-broken"
-                        onClick={() => setBulkAccess({ mode: 'revoke', targetAll: false })}>
-                        Revoke all
-                      </AppButton>
-                    )}
-                    <AppButton variant="soft-secondary" size="sm" onClick={selection.clear}>
-                      Clear
-                    </AppButton>
-                  </div>
-                ) : null
-              }
-            />
+      <RoleDeleteModal
+        show={Boolean(deletingRole)}
+        onHide={() => setDeletingRole(null)}
+        role={deletingRole}
+        onDeleted={afterDelete}
+      />
 
-            {canBulkAccess && (
-              <BulkOperationsLog
-                targetType="ROLE"
-                title="Role bulk access operations"
-                refreshKey={operationsKey}
-                canUndo
-                onUndone={fetchRoles}
-              />
-            )}
-
-            {can?.auditViewModel && <AccessAuditFeed />}
-          </Col>
-        </Row>
-
-        <RoleFormModal
-          show={formOpen}
-          onHide={() => setFormOpen(false)}
-          role={editingRole}
-          onSaved={afterSave}
-        />
-
-        <RoleDeleteModal
-          show={Boolean(deletingRole)}
-          onHide={() => setDeletingRole(null)}
-          role={deletingRole}
-          onDeleted={afterDelete}
-        />
-
-        <BulkAccessModal
-          show={Boolean(bulkAccess)}
-          onHide={() => setBulkAccess(null)}
-          targetType="role"
-          initialMode={bulkAccess?.mode}
-          initialTargetAll={bulkAccess?.targetAll}
-          selectedIds={selection.validIds}
-          selectedNames={selectedNames}
-          canGrant={Boolean(bulkCan?.grantAll)}
-          canRevoke={Boolean(bulkCan?.revokeAll)}
-          onDone={afterBulkChange}
-        />
-
-        <ModuleActionModals recordActions={recordActions} />
-    </ModuleGuard>
+      <BulkAccessModal
+        show={Boolean(bulkAccess)}
+        onHide={() => setBulkAccess(null)}
+        targetType="role"
+        initialMode={bulkAccess?.mode}
+        initialTargetAll={bulkAccess?.targetAll}
+        selectedIds={selection.validIds}
+        selectedNames={selectedNames}
+        canGrant={Boolean(bulkCan?.grantAll)}
+        canRevoke={Boolean(bulkCan?.revokeAll)}
+        onDone={afterBulkChange}
+      />
+    </CrudListPage>
   )
 }
 

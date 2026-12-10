@@ -1,24 +1,22 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
-import { Badge, Col, Row } from 'react-bootstrap'
+import { useCallback, useState } from 'react'
+import { useParams } from 'next/navigation'
+import { Col, Row } from 'react-bootstrap'
 
 import {
+  AppBadge,
   AppButton,
-  BackButton,
   CardTabs,
+  CrudDetailsPage,
   IconifyIcon,
-  ModuleGuard,
-  PageTitle,
   formatDate,
-  showToast,
 } from '@/core'
 import ClampedText from '@/components/ui/ClampedText'
-import useModulePermissions from '@/hooks/useModulePermissions'
 import useActiveTab from '@/hooks/useActiveTab'
 
 import { roleApi } from '../../utils/permissionApi'
+import { ROLE_DETAIL_CONFIG, roleCrudApi } from '../config/module.config'
 import AccessStatTiles from '../../components/AccessStatTiles'
 import PermissionMatrix from '../../components/PermissionMatrix'
 import RoleAccessSummary from '../../components/RoleAccessSummary'
@@ -28,46 +26,20 @@ import RoleScopeTab from '../components/RoleScopeTab'
 import BulkAccessModal from '../../components/BulkAccessModal'
 import usePermissionMatrix from '../../hooks/usePermissionMatrix'
 
-const FEATURE_NAME = 'role-permissions'
-const MODULE_CONFIG = {
-  subName: 'Access Control',
-  title: 'Role Detail',
-  featureName: FEATURE_NAME,
-}
-// An inactive role is still a record someone needs to open — to switch it back on.
-const ROLE_LOOKUP = { include_inactive: true }
-
 /**
- * Role detail. The old flow spread this across two separate pages
- * (`role-permissions` for the grid, `role-management` for the record); it is
- * one record with tabs now.
+ * Role detail (Arch A — CrudDetailsPage).
+ *
+ * Combines role summary, permission matrix, members, data scope, and history
+ * under a single CrudDetailsPage shell.
  */
 const RoleDetailPage = () => {
   const params = useParams()
-  const router = useRouter()
   const roleId = params?.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'location-permission',
-    'audit-view',
-  ])
-
-  const { can: bulkCan } = useModulePermissions(FEATURE_NAME, ['grant-all', 'revoke-all'])
-
-  const [role, setRole] = useState(
-    () => (roleApi.peekAll(ROLE_LOOKUP) ?? []).find((r) => String(r.id) === String(roleId)) ?? null,
-  )
-  const [loading, setLoading] = useState(() => !roleApi.peekAll(ROLE_LOOKUP))
-  const [apiError, setApiError] = useState(null)
   const [search, setSearch] = useState('')
   const [bulkMode, setBulkMode] = useState(null)
   const [summaryKey, setSummaryKey] = useState(0)
 
-  // useActiveTab returns a tuple and takes (paramName, defaultTab).
   const [activeTab, setActiveTab] = useActiveTab('tab', 'summary')
 
   const matrixController = usePermissionMatrix('role', roleId, {
@@ -75,196 +47,62 @@ const RoleDetailPage = () => {
     enabled: activeTab === 'permissions',
   })
 
-  const fetchRole = useCallback(async () => {
-    if (!roleId) return
-    try {
-      const roles = await roleApi.getAll(ROLE_LOOKUP)
-      const list = Array.isArray(roles) ? roles : (roles?.results ?? [])
-      const found = list.find((r) => String(r.id) === String(roleId))
-      if (!found) {
-        setApiError({ status: 404 })
-        return
-      }
-      setRole(found)
-    } catch (err) {
-      showToast(err.message || 'Failed to load role.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [roleId])
-
-  useEffect(() => {
-    fetchRole()
-  }, [fetchRole])
-
-  const tabs = useMemo(
-    () => [
-      { eventKey: 'summary', label: 'Summary', icon: 'solar:clipboard-list-broken' },
-      {
-        eventKey: 'permissions',
-        label: 'Permissions',
-        icon: 'solar:shield-check-broken',
-        // The grid only loads once its tab is opened; until then the role's
-        // own count keeps the badge from being blank.
-        badge: matrixController.matrix?.totals?.granted ?? role?.permissions_count,
-      },
-      { eventKey: 'members', label: 'Members', icon: 'solar:users-group-rounded-broken', badge: role?.users_count },
-      { eventKey: 'scope', label: 'Data Scope', icon: 'solar:map-point-broken' },
-      { eventKey: 'history', label: 'History', icon: 'solar:history-broken', visible: Boolean(can?.auditView) },
-    ],
-    [matrixController.matrix, role, can],
-  )
-
   const historyFetcher = useCallback(() => roleApi.getHistory(roleId), [roleId])
 
-  const stats = useMemo(
-    () => [
-      {
-        label: 'Permissions',
-        value: matrixController.matrix?.totals?.granted ?? role?.permissions_count,
-        icon: 'solar:shield-check-broken',
-        variant: 'primary',
-        hint: 'Open the permission grid',
-        active: activeTab === 'permissions',
-        onClick: () => setActiveTab('permissions'),
-      },
-      {
-        label: 'Members',
-        value: role?.users_count,
-        icon: 'solar:users-group-rounded-broken',
-        variant: 'info',
-        hint: 'See who holds this role',
-        active: activeTab === 'members',
-        onClick: () => setActiveTab('members'),
-      },
-      {
-        label: 'Type',
-        value: role?.is_system_role ? 'System' : 'Custom',
-        icon: role?.is_system_role ? 'solar:lock-keyhole-broken' : 'solar:shield-user-broken',
-        variant: role?.is_system_role ? 'warning' : 'secondary',
-      },
-      {
-        label: 'Last updated',
-        value: formatDate(role?.updated_at, '—'),
-        icon: 'solar:calendar-broken',
-        variant: 'secondary',
-      },
-    ],
-    [matrixController.matrix, role, activeTab, setActiveTab],
-  )
-
   return (
-    <ModuleGuard
-      config={MODULE_CONFIG}
-      can={can}
-      loading={permissionsLoading || (loading && !role)}
-      apiError={apiError}>
-        <PageTitle
-          title={role?.name || 'Role'}
-          leading={<BackButton onClick={() => router.push('/permissions/role-management')} />}
-          titleExtra={
-            role && (
-              <>
-                {role.is_system_role && (
-                  <Badge bg="warning" className="bg-opacity-10 text-warning fs-11 fw-normal">
-                    System role
-                  </Badge>
-                )}
-                <Badge
-                  bg={role.is_active ? 'success' : 'secondary'}
-                  className={`bg-opacity-10 text-${role.is_active ? 'success' : 'secondary'} fs-11 fw-normal`}>
-                  {role.is_active ? 'Active' : 'Inactive'}
-                </Badge>
-              </>
-            )
-          }
-          subtitle={
-            role?.description ? (
-              <ClampedText key={role.id} text={role.description} lines={2} maxWidth={720} expandable />
-            ) : (
-              'Role'
-            )
-          }
-          actions={
-            <>
-              {bulkCan?.grantAll && (
-                <AppButton
-                  variant="soft-success"
-                  icon="solar:shield-check-broken"
-                  onClick={() => setBulkMode('grant')}>
-                  Grant all
-                </AppButton>
-              )}
-              {bulkCan?.revokeAll && (
-                <AppButton
-                  variant="soft-danger"
-                  icon="solar:shield-cross-broken"
-                  onClick={() => setBulkMode('revoke')}>
-                  Revoke all
-                </AppButton>
-              )}
-              <AppButton
-                variant="soft-secondary"
-                icon="solar:refresh-broken"
-                onClick={() => {
-                  fetchRole()
-                  matrixController.reload()
-                  setSummaryKey((key) => key + 1)
-                }}>
-                Refresh
-              </AppButton>
-            </>
-          }
-        />
-
-        <AccessStatTiles stats={stats} />
-
-        <CardTabs tabs={tabs} activeKey={activeTab} onSelect={setActiveTab} />
-
-        <Row className="mt-3">
-          <Col xl={12}>
-            {activeTab === 'summary' && (
-              <RoleAccessSummary
-                roleId={roleId}
-                refreshKey={summaryKey}
-                onEdit={can?.update || can?.create ? () => setActiveTab('permissions') : undefined}
-              />
-            )}
-
-            {activeTab === 'permissions' && (
-              <>
-                {role?.is_system_role && (
-                  <div className="alert alert-warning fs-13 d-flex align-items-center gap-2 py-2">
-                    <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18" />
-                    This is a system role. Changing its permissions affects built-in behaviour.
-                  </div>
-                )}
-                <PermissionMatrix
-                  scope="role"
-                  controller={matrixController}
-                  search={search}
-                  onSearchChange={setSearch}
-                  canEdit={Boolean(can?.update || can?.create)}
-                  emptyText="No features match this search."
-                />
-              </>
-            )}
-
-            {activeTab === 'members' && (
-              <RoleMembersTab roleId={roleId} roleName={role?.name} onChanged={fetchRole} />
-            )}
-
-            {activeTab === 'scope' && <RoleScopeTab roleId={roleId} can={can} />}
-
-            {activeTab === 'history' && (
-              <RecordHistoryPanel
-                fetchData={historyFetcher}
-                emptyText="No permission changes recorded for this role yet."
-              />
-            )}
-          </Col>
-        </Row>
-
+    <CrudDetailsPage
+      config={ROLE_DETAIL_CONFIG}
+      api={roleCrudApi}
+      recordId={roleId}
+      actions={[]}
+      title={(role) => role?.name || 'Role'}
+      subtitle={(role) =>
+        role?.description ? (
+          <ClampedText key={role.id} text={role.description} lines={2} maxWidth={720} expandable />
+        ) : (
+          'Role'
+        )
+      }
+      status={(role) => (role ? (role.is_active ? 'active' : 'inactive') : undefined)}
+      headerExtra={({ record: role, can, reload }) => (
+        <div className="d-flex align-items-center gap-2 flex-wrap">
+          {role?.is_system_role && (
+            <AppBadge variant="warning" soft className="fs-11 fw-normal">
+              System role
+            </AppBadge>
+          )}
+          {can?.grantAll && (
+            <AppButton
+              variant="soft-success"
+              size="sm"
+              icon="solar:shield-check-broken"
+              onClick={() => setBulkMode('grant')}>
+              Grant all
+            </AppButton>
+          )}
+          {can?.revokeAll && (
+            <AppButton
+              variant="soft-danger"
+              size="sm"
+              icon="solar:shield-cross-broken"
+              onClick={() => setBulkMode('revoke')}>
+              Revoke all
+            </AppButton>
+          )}
+          <AppButton
+            variant="soft-secondary"
+            size="sm"
+            icon="solar:refresh-broken"
+            onClick={() => {
+              reload()
+              matrixController.reload()
+              setSummaryKey((key) => key + 1)
+            }}>
+            Refresh
+          </AppButton>
+        </div>
+      )}
+      extraModals={({ record: role, can, reload }) => (
         <BulkAccessModal
           show={Boolean(bulkMode)}
           onHide={() => setBulkMode(null)}
@@ -273,15 +111,117 @@ const RoleDetailPage = () => {
           selectedIds={roleId ? [roleId] : []}
           selectedNames={role?.name ? [role.name] : []}
           allowAll={false}
-          canGrant={Boolean(bulkCan?.grantAll)}
-          canRevoke={Boolean(bulkCan?.revokeAll)}
+          canGrant={Boolean(can?.grantAll)}
+          canRevoke={Boolean(can?.revokeAll)}
           onDone={() => {
-            fetchRole()
+            reload()
             matrixController.reload()
             setSummaryKey((key) => key + 1)
           }}
         />
-    </ModuleGuard>
+      )}>
+      {({ record: role, can, reload }) => {
+        if (!role) return null
+
+        const stats = [
+          {
+            label: 'Permissions',
+            value: matrixController.matrix?.totals?.granted ?? role?.permissions_count,
+            icon: 'solar:shield-check-broken',
+            variant: 'primary',
+            hint: 'Open the permission grid',
+            active: activeTab === 'permissions',
+            onClick: () => setActiveTab('permissions'),
+          },
+          {
+            label: 'Members',
+            value: role?.users_count,
+            icon: 'solar:users-group-rounded-broken',
+            variant: 'info',
+            hint: 'See who holds this role',
+            active: activeTab === 'members',
+            onClick: () => setActiveTab('members'),
+          },
+          {
+            label: 'Type',
+            value: role?.is_system_role ? 'System' : 'Custom',
+            icon: role?.is_system_role ? 'solar:lock-keyhole-broken' : 'solar:shield-user-broken',
+            variant: role?.is_system_role ? 'warning' : 'secondary',
+          },
+          {
+            label: 'Last updated',
+            value: formatDate(role?.updated_at, '—'),
+            icon: 'solar:calendar-broken',
+            variant: 'secondary',
+          },
+        ]
+
+        const tabs = [
+          { eventKey: 'summary', label: 'Summary', icon: 'solar:clipboard-list-broken' },
+          {
+            eventKey: 'permissions',
+            label: 'Permissions',
+            icon: 'solar:shield-check-broken',
+            badge: matrixController.matrix?.totals?.granted ?? role?.permissions_count,
+          },
+          { eventKey: 'members', label: 'Members', icon: 'solar:users-group-rounded-broken', badge: role?.users_count },
+          { eventKey: 'scope', label: 'Data Scope', icon: 'solar:map-point-broken' },
+          { eventKey: 'history', label: 'History', icon: 'solar:history-broken', visible: Boolean(can?.auditView) },
+        ]
+
+        return (
+          <>
+            <AccessStatTiles stats={stats} />
+
+            <CardTabs tabs={tabs} activeKey={activeTab} onSelect={setActiveTab} />
+
+            <Row className="mt-3">
+              <Col xl={12}>
+                {activeTab === 'summary' && (
+                  <RoleAccessSummary
+                    roleId={roleId}
+                    refreshKey={summaryKey}
+                    onEdit={can?.update || can?.create ? () => setActiveTab('permissions') : undefined}
+                  />
+                )}
+
+                {activeTab === 'permissions' && (
+                  <>
+                    {role?.is_system_role && (
+                      <div className="alert alert-warning fs-13 d-flex align-items-center gap-2 py-2">
+                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18" />
+                        This is a system role. Changing its permissions affects built-in behaviour.
+                      </div>
+                    )}
+                    <PermissionMatrix
+                      scope="role"
+                      controller={matrixController}
+                      search={search}
+                      onSearchChange={setSearch}
+                      canEdit={Boolean(can?.update || can?.create)}
+                      emptyText="No features match this search."
+                    />
+                  </>
+                )}
+
+                {activeTab === 'members' && (
+                  <RoleMembersTab roleId={roleId} roleName={role?.name} onChanged={reload} />
+                )}
+
+                {activeTab === 'scope' && <RoleScopeTab roleId={roleId} can={can} />}
+
+                {activeTab === 'history' && (
+                  <RecordHistoryPanel
+                    fetchData={historyFetcher}
+                    emptyText="No permission changes recorded for this role yet."
+                  />
+                )}
+              </Col>
+            </Row>
+          </>
+        )
+      }}
+    </CrudDetailsPage>
   )
 }
 

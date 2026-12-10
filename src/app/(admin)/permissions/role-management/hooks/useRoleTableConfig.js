@@ -1,12 +1,10 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 
+import { AppBadge, IconifyIcon, formatDate } from '@/core'
 import ClampedText from '@/components/ui/ClampedText'
 import CountBadge from '@/components/ui/CountBadge'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
 
 // Capped against the viewport too: on a phone the table scrolls sideways under a
 // pinned Actions column, and a 380px cell would run its text beneath it.
@@ -84,9 +82,9 @@ export default function useRoleTableConfig({ onView, onEdit, onDelete, onHistory
         width: '11%',
         render: (value) =>
           value ? (
-            <Badge bg="warning" className="bg-opacity-10 text-warning fw-normal fs-12">
+            <AppBadge variant="warning" soft className="fw-normal fs-12">
               System
-            </Badge>
+            </AppBadge>
           ) : (
             <span className="text-muted fs-12">Custom</span>
           ),

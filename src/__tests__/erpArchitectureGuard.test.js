@@ -275,6 +275,9 @@ export const VERIFIED_MODULES = [
   // Phase 7.2 — Arch H (Batch 2): Planning, Production & Accounting Visual Workbenches
   { path: 'planning-forecasting/cockpit', arch: 'H' },
   { path: 'production-management/mrp', arch: 'A' },
+
+  // Permissions — Arch A: Role Management
+  { path: 'permissions/role-management', arch: 'A' },
 ];
 
 const ARCH_REQUIRED_CORE_PRIMITIVE = {
@@ -1237,7 +1240,9 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
         const full = path.join(ROOT, rel);
         expect(fs.existsSync(full), `Permission route ${rel} must exist`).toBe(true);
         const src = fs.readFileSync(full, 'utf8');
-        expect(src, `${rel} must use ModuleGuard`).toMatch(/\bModuleGuard\b/);
+        expect(src, `${rel} must use ModuleGuard, CrudListPage, or CrudDetailsPage`).toMatch(
+          /\b(ModuleGuard|CrudListPage|CrudDetailsPage)\b/
+        );
       }
 
       const roleFormSrc = fs.readFileSync(
