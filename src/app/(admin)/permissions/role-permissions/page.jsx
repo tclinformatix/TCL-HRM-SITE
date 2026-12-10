@@ -3,9 +3,8 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
-import { ModuleGuard } from '@/core'
+import { ModuleGuard, useFeaturePermissions } from '@/core'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import useModulePermissions from '@/hooks/useModulePermissions'
 
 const FEATURE_NAME = 'role-permissions'
 const MODULE_CONFIG = {
@@ -23,7 +22,7 @@ const MODULE_CONFIG = {
  */
 const RolePermissionsRedirect = () => {
   const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, ['view'])
+  const { loading: permissionsLoading, can } = useFeaturePermissions(MODULE_CONFIG, ['view'])
 
   useEffect(() => {
     if (!permissionsLoading && can?.view) {
