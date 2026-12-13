@@ -1,9 +1,8 @@
 name: Nightly
 
-# Playwright against staging, after its nightly reset. Skipped until staging exists.
+# Playwright against staging, started by hand (Actions → Nightly → Run workflow).
+# No schedule: a daily run cost ~1,000 of the organisation's 2,000 free minutes a month.
 on:
-  schedule:
-    - cron: '0 20 * * *' # 02:00 in Dhaka
   workflow_dispatch:
 
 permissions:
@@ -18,10 +17,13 @@ jobs:
     timeout-minutes: 60
     env:
       E2E_BASE_URL: https://staging-hrm.tclinformatix.com
+      NEXT_PUBLIC_BACKEND_API_URL: https://staging-hrm-api.tclinformatix.com
       E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+        # A scheduled run starts from the default branch; test what is deployed on staging.
+        with: {ref: staging}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
