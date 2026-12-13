@@ -7,7 +7,7 @@
  * Read-only: the window is walked to Review and cancelled. Nothing is disbursed.
  * Uses run `E2E_CHEQUE_RUN` (default 301) of `E2E_CHEQUE_COMPANY` (default 1).
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/session'
 
 const RUN = process.env.E2E_CHEQUE_RUN || '301'
 const COMPANY = process.env.E2E_CHEQUE_COMPANY || '1'

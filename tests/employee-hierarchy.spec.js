@@ -10,7 +10,7 @@
  * does not leave rows behind in a shared environment.
  */
 
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./helpers/session');
 
 const PAGE = '/employees/employee-hierarchy';
 const TEST_LEVEL = '9'; // Well clear of the levels real data uses.
@@ -219,8 +219,6 @@ test.describe('Employee Hierarchy — validation', () => {
   test.beforeEach(async ({ page }) => selectFirstCompany(page));
 
   test('rejects a duplicate hierarchy level with a readable message', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add Reporting Line' }).click();
-
     // Pick the employee from the first existing row, so level 1 is guaranteed taken.
     await openTab(page, 'Reporting Lines');
     const employeeCell = await page.locator('table tbody tr td:nth-child(2)').first().innerText();

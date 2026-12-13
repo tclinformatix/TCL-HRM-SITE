@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 60
     env:
       E2E_BASE_URL: https://staging-hrm.tclinformatix.com
+      NEXT_PUBLIC_BACKEND_API_URL: https://staging-hrm-api.tclinformatix.com
       E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
     steps:

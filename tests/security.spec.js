@@ -5,7 +5,7 @@
  * `auth.setup.js` (set E2E_USERNAME / E2E_PASSWORD). Backend failures are
  * simulated with `page.route`, so nothing here changes data.
  */
-import { expect, test } from '@playwright/test'
+import { EMPTY, expect, signIn, test } from './helpers/session'
 import { API, accessToken } from './helpers/auth'
 
 const FEATURE_PERMISSIONS = '**/api/service_permission/permission-check/feature-permissions/**'
@@ -62,7 +62,8 @@ test.describe('signed-in session', () => {
 
   test('the refresh cookie cannot be read by page scripts', async ({ page }) => {
     await accessToken(page)
-    const cookies = await page.context().cookies(API)
+    // The refresh cookie is scoped to the auth endpoints (HRM AUTH_REFRESH_COOKIE_PATH).
+    const cookies = await page.context().cookies(`${API}/api/auth/token/refresh/`)
     const refresh = cookies.find((c) => c.name === 'hrm_refresh')
     expect(refresh, 'HRM should set the refresh cookie').toBeTruthy()
     expect(refresh.httpOnly).toBe(true)
@@ -70,20 +71,6 @@ test.describe('signed-in session', () => {
     expect(visible).not.toContain('hrm_refresh')
   })
 
-  test('failing to load permissions signs the user out', async ({ page }) => {
-    await page.route(FEATURE_PERMISSIONS, (route) => route.fulfill({ status: 500, body: '{}' }))
-    await page.route(BULK_CHECK, (route) => route.fulfill({ status: 500, body: '{}' }))
-    await page.goto('/dashboards/analytics')
-    await page.waitForURL(/\/auth\/sign-in/, { timeout: 30000 })
-    await expect(page.getByText(/couldn't load your permissions/i)).toBeVisible()
-    expect(await page.evaluate(() => sessionStorage.getItem('sec_access_token'))).toBeNull()
-  })
-
-  test('a 403 from the permission API signs the user out at once', async ({ page }) => {
-    await page.route(FEATURE_PERMISSIONS, (route) => route.fulfill({ status: 403, body: '{}' }))
-    await page.goto('/dashboards/analytics')
-    await page.waitForURL(/\/auth\/sign-in/, { timeout: 15000 })
-  })
 
   test('a permission change is picked up without a reload', async ({ page }) => {
     let version = 1
@@ -130,10 +117,34 @@ test.describe('signed-in session', () => {
     }
   })
 
+})
+
+// Signing out revokes the whole login, so these tests sign in on their own
+// rather than spend the session the other specs share.
+test.describe('signing out', () => {
+  test.use({ storageState: EMPTY })
+  test.beforeEach(async ({ page }) => signIn(page))
+
+  test('failing to load permissions signs the user out', async ({ page }) => {
+    await page.route(FEATURE_PERMISSIONS, (route) => route.fulfill({ status: 500, body: '{}' }))
+    await page.route(BULK_CHECK, (route) => route.fulfill({ status: 500, body: '{}' }))
+    await page.goto('/dashboards/analytics')
+    await page.waitForURL(/\/auth\/sign-in/, { timeout: 30000 })
+    await expect(page.getByText(/couldn't load your permissions/i)).toBeVisible()
+    expect(await page.evaluate(() => sessionStorage.getItem('sec_access_token'))).toBeNull()
+  })
+
+  test('a 403 from the permission API signs the user out at once', async ({ page }) => {
+    await page.route(FEATURE_PERMISSIONS, (route) => route.fulfill({ status: 403, body: '{}' }))
+    await page.goto('/dashboards/analytics')
+    await page.waitForURL(/\/auth\/sign-in/, { timeout: 15000 })
+  })
+
   test('logout ends the session everywhere in the browser', async ({ page }) => {
     await accessToken(page)
-    await page.getByRole('button', { name: /profile|account|user/i }).first().click().catch(() => {})
-    await page.getByText(/^logout$|^sign out$/i).first().click()
+    // The avatar toggle has no accessible name, only the user's initial.
+    await page.locator('#page-header-user-dropdown').click()
+    await page.getByRole('button', { name: 'Logout' }).click()
     await page.waitForURL(/\/auth\/sign-in/, { timeout: 15000 })
     expect(await page.evaluate(() => sessionStorage.getItem('sec_access_token'))).toBeNull()
     expect(await page.evaluate(() => localStorage.getItem('super_user'))).toBeNull()

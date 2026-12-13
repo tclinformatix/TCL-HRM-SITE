@@ -11,7 +11,7 @@
  * the end. The "all employees" flow is exercised only up to the typed
  * confirmation and then cancelled — it is never submitted.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test, withSharedSession } from './helpers/session'
 
 import { API, authHeaders } from './helpers/auth'
 
@@ -21,28 +21,30 @@ test.describe('Permission management — bulk access', () => {
   let roleId
 
   test.beforeAll(async ({ browser }) => {
-    const page = await browser.newPage()
-    await page.goto('/permissions/role-management')
-    const response = await page.request.post(`${API}/api/service_permission/role/create/`, {
-      headers: await authHeaders(page),
-      data: { name: ROLE_NAME, description: 'Disposable role for the bulk access spec' },
+    roleId = await withSharedSession(browser, async (page) => {
+      await page.goto('/permissions/role-management')
+      const response = await page.request.post(`${API}/api/service_permission/role/create/`, {
+        headers: await authHeaders(page),
+        data: { name: ROLE_NAME, description: 'Disposable role for the bulk access spec' },
+      })
+      expect(response.ok(), await response.text()).toBeTruthy()
+      return (await response.json()).id
     })
-    roleId = (await response.json()).id
-    await page.close()
   })
 
   test.afterAll(async ({ browser }) => {
     if (!roleId) return
-    const page = await browser.newPage()
-    await page.goto('/permissions/role-management')
-    await page.request.delete(`${API}/api/service_permission/role/${roleId}/delete/`, {
-      headers: await authHeaders(page),
+    await withSharedSession(browser, async (page) => {
+      await page.goto('/permissions/role-management')
+      await page.request.delete(`${API}/api/service_permission/role/${roleId}/delete/`, {
+        headers: await authHeaders(page),
+      })
     })
-    await page.close()
   })
 
   test('searching a parent feature lists its children', async ({ page }) => {
-    await page.goto(`/permissions/role-management/${roleId}`)
+    // The grid is on the Permissions tab; the page opens on Summary.
+    await page.goto(`/permissions/role-management/${roleId}?tab=permissions`)
     await page.getByPlaceholder(/search feature or action/i).fill('dashboard')
 
     const table = page.locator('.matrix-table')
@@ -52,7 +54,7 @@ test.describe('Permission management — bulk access', () => {
   })
 
   test('a staged edit survives changing the search', async ({ page }) => {
-    await page.goto(`/permissions/role-management/${roleId}`)
+    await page.goto(`/permissions/role-management/${roleId}?tab=permissions`)
     const search = page.getByPlaceholder(/search feature or action/i)
     await search.fill('hr-analytics')
     await page.locator('.matrix-table td.matrix-cell button[title="Not granted"]').first().click()
@@ -71,6 +73,9 @@ test.describe('Permission management — bulk access', () => {
     await expect(dialog.getByText(/will hold all \d+ permissions/)).toBeVisible()
     await dialog.locator('.modal-footer').getByRole('button', { name: /Grant all/ }).click()
     await expect(page.getByText(/Restore point #\d+ saved/)).toBeVisible()
+    // The window closes itself on success; its own "Revoke all" tab is still
+    // on screen while it fades.
+    await expect(dialog).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Revoke all' }).click()
     await expect(dialog.locator('.modal-footer').getByRole('button', { name: /Revoke all/ })).toBeDisabled()
