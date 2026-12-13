@@ -21,7 +21,8 @@ const WORKSPACE = '/dashboards/analytics';
 async function openHR(page) {
   await page.goto(HR);
   await page.waitForLoadState('networkidle');
-  await expect(page.getByText('HR Analytics').first()).toBeVisible();
+  // The first load after a deploy builds the manifest cold; allow for it.
+  await expect(page.getByText('HR Analytics').first()).toBeVisible({ timeout: 45_000 });
 }
 
 test.describe('HR Analytics — the page loads and says who is looking', () => {
