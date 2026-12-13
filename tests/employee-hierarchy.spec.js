@@ -208,8 +208,12 @@ test.describe('Employee Hierarchy — routes to the employee profile', () => {
 
   test('the Edit row action still opens the edit modal', async ({ page }) => {
     await openTab(page, 'Reporting Lines');
-    await page.locator('table tbody tr button[title="Actions"]').first().click();
-    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    // The table refreshes once after it first paints and can drop an open menu,
+    // so open the menu and choose Edit together, retrying as one step.
+    await expect(async () => {
+      await page.locator('table tbody tr button[title="Actions"]').first().click();
+      await page.getByRole('button', { name: 'Edit', exact: true }).click({ timeout: 5000 });
+    }).toPass({ timeout: 30000 });
 
     await expect(page.getByText('Edit Reporting Line')).toBeVisible();
   });
