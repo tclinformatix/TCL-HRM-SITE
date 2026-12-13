@@ -45,7 +45,7 @@ test.describe('Permission management — bulk access', () => {
   test('searching a parent feature lists its children', async ({ page }) => {
     // The grid is on the Permissions tab; the page opens on Summary.
     await page.goto(`/permissions/role-management/${roleId}?tab=permissions`)
-    await page.getByPlaceholder(/search feature or action/i).fill('dashboard')
+    await page.getByPlaceholder(/search by feature or action/i).fill('dashboard')
 
     const table = page.locator('.matrix-table')
     await expect(table.getByText('hr-analytics', { exact: true })).toBeVisible()
@@ -55,7 +55,7 @@ test.describe('Permission management — bulk access', () => {
 
   test('a staged edit survives changing the search', async ({ page }) => {
     await page.goto(`/permissions/role-management/${roleId}?tab=permissions`)
-    const search = page.getByPlaceholder(/search feature or action/i)
+    const search = page.getByPlaceholder(/search by feature or action/i)
     await search.fill('hr-analytics')
     await page.locator('.matrix-table td.matrix-cell button[title="Not granted"]').first().click()
     await expect(page.getByText('1 unsaved change')).toBeVisible()
@@ -77,7 +77,7 @@ test.describe('Permission management — bulk access', () => {
     // on screen while it fades.
     await expect(dialog).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Revoke all' }).click()
+    await page.locator('button', { hasText: 'Revoke all' }).first().click()
     await expect(dialog.locator('.modal-footer').getByRole('button', { name: /Revoke all/ })).toBeDisabled()
     await dialog.locator('input.form-control').first().fill('Spec clean-up')
     await dialog.locator('.modal-footer').getByRole('button', { name: /Revoke all/ }).click()
@@ -113,6 +113,6 @@ test.describe('Permission management — bulk access', () => {
     await page.goto('/permissions/default-permissions')
     await expect(page.getByText('Default permissions', { exact: true })).toBeVisible()
     await expect(page.getByText('System role')).toBeVisible()
-    await expect(page.locator('.matrix-module-row').first()).toBeVisible()
+    await expect(page.getByText('Access Summary')).toBeVisible()
   })
 })
