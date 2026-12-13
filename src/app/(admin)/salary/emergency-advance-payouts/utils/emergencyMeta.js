@@ -36,6 +36,35 @@ export const NEXT_ACTION_SHORTCUTS = {
     DISBURSE_ADVANCE: 'disburse-advance',
 };
 
+/**
+ * Next steps the list can take for several records at once. Offered only while the Next Step
+ * filter is set to one of them: the filter decides the action, and only rows whose next step
+ * is that one can be ticked.
+ */
+export const BULK_ACTIONS = {
+    PAY_FROM_PAYROLL: {
+        selectLabel: 'Select to Pay',
+        actionLabel: 'Pay Selected from Payroll',
+        icon: 'solar:card-send-broken',
+        variant: 'success',
+        ineligibleTitle: 'Only a request whose next step is "Pay from payroll" can be paid here.',
+    },
+    START_ADVANCE: {
+        selectLabel: 'Select to Raise Advances',
+        actionLabel: 'Raise Selected Advances',
+        icon: 'solar:hand-money-broken',
+        variant: 'primary',
+        ineligibleTitle: 'Only a request whose next step is "Raise salary advance" can be raised here.',
+    },
+    DISBURSE_ADVANCE: {
+        selectLabel: 'Select to Disburse',
+        actionLabel: 'Disburse Selected Advances',
+        icon: 'solar:card-send-broken',
+        variant: 'success',
+        ineligibleTitle: 'Only a request whose next step is "Disburse advance" can be disbursed here.',
+    },
+};
+
 export const RUN_STATUS_LABEL = {
     NO_RUN: 'Not calculated',
     DRAFT: 'Payroll draft',
