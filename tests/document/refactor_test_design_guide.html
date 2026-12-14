@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Frontend Refactor Test Design & Verification Architecture</title>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-light: #eff6ff;
+      --success: #059669;
+      --success-bg: #d1fae5;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --purple: #6d28d9;
+      --purple-bg: #ede9fe;
+      --dark: #0f172a;
+      --slate-800: #1e293b;
+      --slate-600: #475569;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --card-bg: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--slate-50); color: var(--dark); line-height: 1.6; padding: 30px 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 70%, #2563eb 100%);
+      color: white; padding: 32px; border-radius: 12px; margin-bottom: 24px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.3);
+    }
+    header h1 { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+    header p { color: #bfdbfe; font-size: 14.5px; max-width: 850px; }
+    .badge-pill {
+      display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+      padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-top: 10px;
+    }
+    .card {
+      background: white; border: 1px solid var(--slate-200); border-radius: 10px; padding: 24px;
+      margin-bottom: 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 {
+      font-size: 18px; font-weight: 700; color: var(--slate-800); margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .step-number {
+      background: var(--primary); color: white; width: 26px; height: 26px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+    @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+    .system-box {
+      border: 1px solid var(--slate-200); border-radius: 8px; padding: 16px; background: var(--slate-50);
+    }
+    .system-box.prod { border-left: 4px solid var(--success); }
+    .system-box.dev { border-left: 4px solid var(--purple); }
+    .system-title { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+    code, pre {
+      font-family: Consolas, Monaco, "Courier New", monospace; font-size: 12.5px;
+    }
+    pre {
+      background: var(--slate-800); color: #f8fafc; padding: 14px 16px; border-radius: 8px;
+      overflow-x: auto; margin-top: 10px; line-height: 1.45;
+    }
+    .inline-code {
+      background: #e2e8f0; color: #0f172a; padding: 2px 6px; border-radius: 4px; font-size: 12px;
+    }
+    ul, ol { padding-left: 20px; margin-top: 8px; }
+    li { margin-bottom: 6px; font-size: 14px; color: var(--slate-800); }
+    .checklist-link-card {
+      background: var(--primary-light); border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 16px;
+    }
+    .btn-link {
+      background: var(--primary); color: white; text-decoration: none; padding: 8px 16px; border-radius: 6px;
+      font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-link:hover { background: #1d4ed8; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13.5px; }
+    th, td { padding: 10px 14px; border: 1px solid var(--slate-200); text-align: left; }
+    th { background: #f8fafc; font-weight: 700; color: var(--slate-600); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>Frontend Refactor Test Design &amp; Verification Architecture</h1>
+    <p>How to verify that a daily refactored feature in the developing frontend is 100% bug-free and complies with all criteria before merging to production.</p>
+    <div class="badge-pill">Target: 1 Refactored Feature / Day • Zero Regressions • Automated Playwright Verification</div>
+  </header>
+
+  <!-- 1. DUAL ENVIRONMENT ARCHITECTURE -->
+  <div class="card">
+    <h2><span class="step-number">1</span> Dual-Frontend Verification Strategy</h2>
+    <p>Since you have a <strong>Running Bug-Free System</strong> and a <strong>Developing Refactored System</strong>, you never guess if an issue is a bug or intended behavior. You compare both against the same automated test suite.</p>
+
+    <div class="grid-2">
+      <div class="system-box prod">
+        <div class="system-title" style="color: var(--success);">System A: Baseline (Running / Bug-Free)</div>
+        <p style="font-size: 13px; color: var(--slate-600);">URL: <code>http://localhost:3000</code></p>
+        <p style="font-size: 13px; margin-top: 6px;">Acts as the <strong>Source of Truth</strong>. All existing Playwright tests must pass green here.</p>
+      </div>
+      <div class="system-box dev">
+        <div class="system-title" style="color: var(--purple);">System B: Developing (Refactored)</div>
+        <p style="font-size: 13px; color: var(--slate-600);">URL: <code>http://localhost:3001</code></p>
+        <p style="font-size: 13px; margin-top: 6px;">The refactored feature runs here. Any failure that passes on System A is an instant refactor bug!</p>
+      </div>
+    </div>
+
+    <pre><code># 1. Run test suite against the developing frontend
+$env:BASE_URL="http://localhost:3001"
+npx playwright test tests/sales-order.spec.js
+
+# If all tests pass on 3001 with 0 errors, the refactor is safe to merge!</code></pre>
+  </div>
+
+  <!-- 2. DECLARATIVE PAGE SCHEMA PATTERN -->
+  <div class="card">
+    <h2><span class="step-number">2</span> Fast Test Design: Schema-Driven Page Verification</h2>
+    <p>When an engineer refactors one feature a day, writing hundreds of repetitive test lines is too slow. Instead, use a <strong>Page Contract Schema</strong> (15-20 lines per page/modal). A single reusable runner automatically tests all 10 checklist categories against this schema.</p>
+
+    <pre><code>// Example: tests/schemas/salesOrderSchema.js
+module.exports = {
+  pageUrl: '/sales/orders/create',
+  moduleName: 'Sales Order Creation',
+  apiEndpoint: '/api/v1/sales/orders/',
+  expectedFields: [
+    { name: 'customer', type: 'dropdown', required: true, lookupUrl: '/lookups/' },
+    { name: 'order_date', type: 'date', required: true, defaultToday: true },
+    { name: 'delivery_date', type: 'date', required: true },
+    { name: 'warehouse', type: 'dropdown', required: true },
+    { name: 'remarks', type: 'text', required: false }
+  ],
+  lineItemsTable: {
+    minRows: 1,
+    numericFields: ['quantity', 'unit_price', 'discount_rate']
+  },
+  submitButtonText: 'Save Order',
+  successToastPattern: /created successfully/i
+};</code></pre>
+  </div>
+
+  <!-- 3. COVERAGE ENGINE -->
+  <div class="card">
+    <h2><span class="step-number">3</span> Universal Test Execution: Covering Every Page &amp; Feature</h2>
+    <p>By executing the Universal Runner on a page's schema, you automatically enforce every category in the SQA Checklist:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Checklist Category</th>
+          <th>What the Automated Test Executes on the Refactored Page</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. UI Elements &amp; Availability</strong></td>
+          <td>Loops through <code>expectedFields</code>; asserts each label, input, placeholder, and red asterisk <code>*</code> is visible.</td>
+        </tr>
+        <tr>
+          <td><strong>2. Field Validation</strong></td>
+          <td>Clicks Submit with empty fields; asserts API is NOT called and inline errors appear. Enters negative numbers; asserts rejection.</td>
+        </tr>
+        <tr>
+          <td><strong>3. Form Submission &amp; State</strong></td>
+          <td>Fills valid data; clicks Submit; asserts button disables, spinner shows, and success notification appears.</td>
+        </tr>
+        <tr>
+          <td><strong>4. API &amp; Network Contract</strong></td>
+          <td>Intercepts request; asserts exact URL, HTTP method (POST/PUT), headers (<code>Bearer token</code>), and payload schema types.</td>
+        </tr>
+        <tr>
+          <td><strong>5. Table &amp; Data Display</strong></td>
+          <td>Verifies list table renders columns, currency formatting (৳), date formatting, pagination, and search query params.</td>
+        </tr>
+        <tr>
+          <td><strong>6. Buttons &amp; Gating</strong></td>
+          <td>Tests double-click lock, dropdown open/close, modal ESC close, and ensures lifecycle buttons (Approve/Reject) match status.</td>
+        </tr>
+        <tr>
+          <td><strong>7. Edit &amp; View Integrity</strong></td>
+          <td>Opens existing record; verifies fields populate with original data; edits 1 field; asserts untouched fields remain intact.</td>
+        </tr>
+        <tr>
+          <td><strong>8. Responsive &amp; Console</strong></td>
+          <td>Resizes viewport to 1920px, 1024px, 375px; listens for <code>pageerror</code> (zero unhandled exceptions allowed).</td>
+        </tr>
+        <tr>
+          <td><strong>9. RBAC &amp; Auth</strong></td>
+          <td>Attempts navigation without auth token (redirects to /login); asserts unauthorized buttons are hidden.</td>
+        </tr>
+        <tr>
+          <td><strong>10. Regression Safety</strong></td>
+          <td>Ensures Hard Refresh (<kbd>F5</kbd>) loads cleanly without white-screen or lost state.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="checklist-link-card">
+      <div>
+        <strong>Master SQA Checklist:</strong>
+        <p style="font-size: 13px; color: var(--slate-600); margin-top: 2px;">Review all 102 specific assertions and Playwright verification patterns.</p>
+      </div>
+      <a href="frontend_automation_checklist.html" class="btn-link">Open Full 102-Item Checklist &rarr;</a>
+    </div>
+  </div>
+
+  <!-- 4. DAILY REFACTOR WORKFLOW -->
+  <div class="card">
+    <h2><span class="step-number">4</span> Daily Refactor Verification Workflow (5-Minute Protocol)</h2>
+    <ol>
+      <li><strong>Developer finishes refactoring Feature X</strong> on branch / dev server (Port 3001).</li>
+      <li><strong>Run Automated Test:</strong>
+        <pre><code>npx playwright test tests/modules/sales.spec.js</code></pre>
+      </li>
+      <li><strong>Check Results:</strong>
+        <ul>
+          <li>If <strong>Green (100% Passed)</strong>: Feature satisfies all 10 categories, no fields missing, valid API contract. Ready to merge!</li>
+          <li>If <strong>Red (Failed Assertion)</strong>: Playwright generates a screenshot and points to the exact checklist violation (e.g., <code>TC-FE-004: Missing mandatory asterisk</code> or <code>TC-FE-037: Payload sent string instead of number</code>). Developer fixes it immediately in under 10 minutes.</li>
+        </ul>
+      </li>
+    </ol>
+  </div>
+
+</div>
+
+</body>
+</html>

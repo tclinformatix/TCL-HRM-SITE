@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Frontend Automation Testing Checklist (Senior SQA &amp; Dev Standard)</title>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #059669;
+      --success-bg: #d1fae5;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --purple: #6d28d9;
+      --purple-bg: #ede9fe;
+      --dark: #0f172a;
+      --slate-800: #1e293b;
+      --slate-600: #475569;
+      --slate-400: #94a3b8;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --card-bg: #ffffff;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    body {
+      background-color: var(--slate-50);
+      color: var(--dark);
+      line-height: 1.5;
+      padding: 28px 20px 60px;
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #2563eb 100%);
+      color: white;
+      padding: 32px 36px;
+      border-radius: 14px;
+      margin-bottom: 24px;
+      box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.35);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: -0.3px;
+    }
+    header p {
+      font-size: 14.5px;
+      color: #dbeafe;
+      max-width: 860px;
+    }
+    .scope-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #ffffff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 14px;
+    }
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: white;
+      padding: 16px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--slate-200);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .stat-card .num {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .stat-card .label {
+      font-size: 12px;
+      color: var(--slate-600);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+    .progress-wrap {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .progress-bar-bg {
+      flex: 1;
+      min-width: 200px;
+      height: 10px;
+      background: var(--slate-200);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #059669);
+      transition: width 0.25s ease;
+    }
+    .progress-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate-800);
+      white-space: nowrap;
+    }
+    .filter-bar {
+      background: white;
+      padding: 14px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--slate-200);
+      margin-bottom: 22px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+    .filter-bar input[type="text"] {
+      flex: 1;
+      min-width: 240px;
+      padding: 9px 14px;
+      border: 1px solid var(--slate-200);
+      border-radius: 6px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .filter-bar input[type="text"]:focus,
+    .filter-bar select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .filter-bar select {
+      padding: 9px 12px;
+      border: 1px solid var(--slate-200);
+      border-radius: 6px;
+      font-size: 13px;
+      background: white;
+      color: var(--slate-800);
+      cursor: pointer;
+    }
+    .btn {
+      background: white;
+      border: 1px solid var(--slate-200);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--slate-800);
+      transition: all 0.15s;
+    }
+    .btn:hover {
+      background: var(--slate-100);
+    }
+    .btn-danger-outline {
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+    .btn-danger-outline:hover {
+      background: #fef2f2;
+    }
+    .toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .toc a {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--primary);
+      background: white;
+      border: 1px solid var(--slate-200);
+      padding: 5px 11px;
+      border-radius: 6px;
+      transition: all 0.15s;
+    }
+    .toc a:hover {
+      background: var(--primary-light);
+      border-color: #93c5fd;
+    }
+    .category-section {
+      background: var(--card-bg);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      margin-bottom: 24px;
+      overflow: hidden;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .category-header {
+      background: var(--slate-100);
+      padding: 15px 22px;
+      border-bottom: 1px solid var(--slate-200);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .category-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--slate-800);
+    }
+    .category-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .category-badge {
+      background: white;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-600);
+      border: 1px solid var(--slate-200);
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .test-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .test-table th {
+      background: #fafafa;
+      padding: 11px 14px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--slate-600);
+      border-bottom: 1px solid var(--slate-200);
+      white-space: nowrap;
+    }
+    .test-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13.5px;
+      vertical-align: top;
+    }
+    .test-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+    .test-table tbody tr.checked-row {
+      background-color: #f0fdf4;
+    }
+    .test-table tbody tr.checked-row td:nth-child(4) {
+      color: var(--slate-600);
+      text-decoration: line-through;
+    }
+    .tc-id {
+      font-family: Consolas, Monaco, monospace;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .badge-critical { background: var(--danger-bg); color: #991b1b; }
+    .badge-major { background: var(--warning-bg); color: #92400e; }
+    .badge-moderate { background: #e0e7ff; color: #3730a3; }
+    .tag-senior {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--purple-bg);
+      color: var(--purple);
+      vertical-align: middle;
+    }
+    .check-title {
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 3px;
+    }
+    .bug-caught {
+      font-size: 12.5px;
+      color: var(--slate-600);
+    }
+    .code-snippet {
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 4px 7px;
+      border-radius: 4px;
+      color: #0f172a;
+      display: inline-block;
+      word-break: break-word;
+    }
+    input[type="checkbox"].row-check {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--success);
+      cursor: pointer;
+      margin-top: 2px;
+    }
+    footer {
+      text-align: center;
+      padding: 24px 12px 10px;
+      font-size: 13px;
+      color: var(--slate-600);
+    }
+    @media print {
+      body { background: white; padding: 0; }
+      header { box-shadow: none; border: 1px solid #cbd5e1; color: black; background: none; }
+      header p, .scope-pill { color: #334155; border-color: #cbd5e1; }
+      .filter-bar, .toc, .progress-wrap { display: none; }
+      .category-section { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="header-top">
+      <div>
+        <h1>Frontend Automation Testing Checklist (Senior SQA &amp; Dev Standard)</h1>
+        <p><strong>Objective:</strong> Ensure automated tests detect major frontend bugs, missing UI elements, broken interactions, incorrect validations, frontend-to-API integration failures, and UI regressions after future code changes. Apply to every module, page, form, modal, and major component.</p>
+        <div class="scope-pill">Scope: Frontend UI → API Request Hit → API Response Handling in UI (No Backend/DB Unit Tests)</div>
+      </div>
+      <div>
+        <a href="refactor_test_design_guide.html" style="background: white; color: var(--primary); text-decoration: none; padding: 11px 18px; border-radius: 8px; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); white-space: nowrap;">
+          📘 Daily Refactor Test Design Guide &rarr;
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- HOW TO APPLY TO EVERY PAGE, MODULE & FEATURE -->
+  <div style="background: white; border: 1px solid var(--slate-200); border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+      <h3 style="font-size: 16px; font-weight: 800; color: var(--slate-800);">🎯 Universal Coverage Rule: How to Apply this Checklist to Each Page &amp; Module</h3>
+      <span style="font-size: 12px; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 3px 10px; border-radius: 20px; border: 1px solid #bfdbfe;">Zero Bug Escape Policy</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; font-size: 13px;">
+      <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 12px 14px; border-top: 3px solid #2563eb;">
+        <strong style="color: var(--slate-800); display: block; margin-bottom: 4px;">📝 Form Pages &amp; Modals</strong>
+        <span style="color: var(--slate-600);">Applies Categories:</span>
+        <div style="font-weight: 700; color: var(--primary); margin-top: 2px;">1, 2, 3, 4, 6, 8, 9, 10</div>
+        <div style="font-size: 11.5px; color: var(--slate-400); margin-top: 4px;">Checks all mandatory *, field validation, zero API hit on error, exact POST payload, disable on submit.</div>
+      </div>
+      <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 12px 14px; border-top: 3px solid #059669;">
+        <strong style="color: var(--slate-800); display: block; margin-bottom: 4px;">📊 Table &amp; List Registers</strong>
+        <span style="color: var(--slate-600);">Applies Categories:</span>
+        <div style="font-weight: 700; color: var(--success); margin-top: 2px;">4, 5, 6, 7, 8, 9, 10</div>
+        <div style="font-size: 11.5px; color: var(--slate-400); margin-top: 4px;">Checks table columns, date/currency (৳) format, search query params, pagination, auto-refresh on save.</div>
+      </div>
+      <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 12px 14px; border-top: 3px solid #d97706;">
+        <strong style="color: var(--slate-800); display: block; margin-bottom: 4px;">🔍 Detail &amp; View Drawers</strong>
+        <span style="color: var(--slate-600);">Applies Categories:</span>
+        <div style="font-weight: 700; color: var(--warning); margin-top: 2px;">1, 5, 6, 7, 8, 9, 10</div>
+        <div style="font-size: 11.5px; color: var(--slate-400); margin-top: 4px;">Checks exact data display, active cross-module links, copyable badges, clean state on reopen, hard refresh.</div>
+      </div>
+      <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 12px 14px; border-top: 3px solid #6d28d9;">
+        <strong style="color: var(--slate-800); display: block; margin-bottom: 4px;">⚡ Action &amp; State Transitions</strong>
+        <span style="color: var(--slate-600);">Applies Categories:</span>
+        <div style="font-weight: 700; color: var(--purple); margin-top: 2px;">3, 4, 6, 7, 9, 10</div>
+        <div style="font-size: 11.5px; color: var(--slate-400); margin-top: 4px;">Checks Approve/Reject/Make visibility, double-click lock, delete confirmation, maker-checker separation.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="stat-card">
+      <div class="num">10</div>
+      <div class="label">SQA Test Categories</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="totalItemsNum">0</div>
+      <div class="label">Total Automated Checks</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" style="color: var(--danger);" id="criticalItemsNum">0</div>
+      <div class="label">Critical Blocker Guards</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" style="color: var(--purple);" id="seniorItemsNum">0</div>
+      <div class="label">Senior SQA/Dev Edge Guards</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-text" id="progressText">0 / 0 Verified (0%)</div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <button class="btn btn-danger-outline" onclick="resetChecks()">Reset Checkboxes</button>
+  </div>
+
+  <div class="toc">
+    <a href="#cat-1">1. UI Elements &amp; Fields</a>
+    <a href="#cat-2">2. Field Validation</a>
+    <a href="#cat-3">3. Form Submission</a>
+    <a href="#cat-4">4. API &amp; Network</a>
+    <a href="#cat-5">5. Table &amp; Data Display</a>
+    <a href="#cat-6">6. Buttons &amp; Interactions</a>
+    <a href="#cat-7">7. Edit, View &amp; Delete</a>
+    <a href="#cat-8">8. UI/UX &amp; Responsive</a>
+    <a href="#cat-9">9. Auth &amp; Permissions</a>
+    <a href="#cat-10">10. Regression &amp; Stability</a>
+  </div>
+
+  <div class="filter-bar">
+    <input type="text" id="searchInput" placeholder="Search by ID, check, bug type, or Playwright pattern..." oninput="applyFilters()">
+    <select id="severityFilter" onchange="applyFilters()">
+      <option value="all">All Severities</option>
+      <option value="critical">Critical Only</option>
+      <option value="major">Major Only</option>
+      <option value="moderate">Moderate Only</option>
+    </select>
+    <select id="statusFilter" onchange="applyFilters()">
+      <option value="all">All Status</option>
+      <option value="unchecked">Unchecked Only</option>
+      <option value="checked">Checked Only</option>
+    </select>
+    <button class="btn" onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. UI ELEMENTS & FIELD AVAILABILITY -->
+  <!-- ===================================================================== -->
+  <section class="category-section" id="cat-1">
+    <div class="category-header">
+      <div class="category-title">1. UI Elements &amp; Field Availability</div>
+      <div class="category-meta">
+        <span class="category-badge" data-cat-count="cat-1"></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="test-table">
+        <thead>
+          <tr>
+            <th width="36">Done</th>
+            <th width="105">ID</th>
+            <th width="92">Severity</th>
+            <th width="340">Checklist Verification Item</th>
+            <th>What Bug It Catches</th>
+            <th width="290">Frontend Automation Assertion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-001"></td>
+            <td class="tc-id">TC-FE-001</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">All expected fields are displayed</div></td>
+            <td class="bug-caught">Accidental removal or conditional hiding of form fields after a refactor.</td>
+            <td><span class="code-snippet">for (const f of expectedFields) await expect(page.locator(f)).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-002"></td>
+            <td class="tc-id">TC-FE-002</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">No required field is missing</div></td>
+            <td class="bug-caught">Missing required inputs causing users to fail backend validation with no way to fill them.</td>
+            <td><span class="code-snippet">await expect(page.locator('[required], [aria-required="true"]')).toHaveCount(N)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-003"></td>
+            <td class="tc-id">TC-FE-003</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Field labels, placeholders, and descriptions are correct</div></td>
+            <td class="bug-caught">Broken i18n keys, "undefined" labels, or wrong helper text confusing users.</td>
+            <td><span class="code-snippet">await expect(label).toHaveText('Customer'); await expect(input).toHaveAttribute('placeholder', /Select/)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-004"></td>
+            <td class="tc-id">TC-FE-004</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Mandatory (*) and optional fields are correctly identified</div></td>
+            <td class="bug-caught">Missing red asterisk (*) on required fields or wrong asterisk on optional fields.</td>
+            <td><span class="code-snippet">await expect(reqLabel.locator('.text-danger')).toHaveText('*'); await expect(optLabel.locator('.text-danger')).toHaveCount(0)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-005"></td>
+            <td class="tc-id">TC-FE-005</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Correct input types are used (text, number, date, email, dropdown)</div></td>
+            <td class="bug-caught">Text input used instead of number/date/email causing bad mobile keyboards and unvalidated input.</td>
+            <td><span class="code-snippet">await expect(page.locator('input[name="qty"]')).toHaveAttribute('type', 'number')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-006"></td>
+            <td class="tc-id">TC-FE-006</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Dropdowns contain the expected options</div></td>
+            <td class="bug-caught">Empty dropdowns, missing enum choices, or broken lookup API binding.</td>
+            <td><span class="code-snippet">await dropdown.click(); await expect(page.locator('[role="option"]')).toContainText(['Active', 'Inactive'])</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-007"></td>
+            <td class="tc-id">TC-FE-007</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Buttons, icons, checkboxes, radio buttons, and toggles are visible</div></td>
+            <td class="bug-caught">Missing action controls or invisible icons due to CSS/component regression.</td>
+            <td><span class="code-snippet">await expect(page.getByRole('button', { name: 'Save' })).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-008"></td>
+            <td class="tc-id">TC-FE-008</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">No duplicate or unexpected UI elements</div></td>
+            <td class="bug-caught">Duplicate Save buttons, repeated form fields, or leftover debug UI rendered twice.</td>
+            <td><span class="code-snippet">await expect(page.locator('input[name="email"]')).toHaveCount(1)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-009"></td>
+            <td class="tc-id">TC-FE-009</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Default values are correctly populated</div></td>
+            <td class="bug-caught">Missing today's date, default currency, default warehouse, or wrong initial status.</td>
+            <td><span class="code-snippet">await expect(page.locator('input[name="currency"]')).toHaveValue('BDT')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-010"></td>
+            <td class="tc-id">TC-FE-010</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Read-only / auto-generated fields are locked <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Users able to manually overwrite auto-generated codes, grand totals, or calculated tax.</td>
+            <td><span class="code-snippet">await expect(page.locator('input[name="doc_no"]')).toBeDisabled()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-011"></td>
+            <td class="tc-id">TC-FE-011</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Cascading / dependent auto-fill fields populate on selection <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Selecting Customer or Item fails to auto-fill Payment Term, UOM, or Unit Price.</td>
+            <td><span class="code-snippet">await selectCustomer('TCL'); await expect(page.locator('[name="payment_term"]')).toHaveValue('Net 30')</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 2. FIELD VALIDATION (FRONTEND VALIDATION) -->
+  <!-- ===================================================================== -->
+  <section class="category-section" id="cat-2">
+    <div class="category-header">
+      <div class="category-title">2. Field Validation (Frontend Validation)</div>
+      <div class="category-meta">
+        <span class="category-badge" data-cat-count="cat-2"></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="test-table">
+        <thead>
+          <tr>
+            <th width="36">Done</th>
+            <th width="105">ID</th>
+            <th width="92">Severity</th>
+            <th width="340">Checklist Verification Item</th>
+            <th>What Bug It Catches</th>
+            <th width="290">Frontend Automation Assertion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-012"></td>
+            <td class="tc-id">TC-FE-012</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Mandatory fields cannot be submitted empty</div></td>
+            <td class="bug-caught">Empty required form submits directly to API or silently fails without warning.</td>
+            <td><span class="code-snippet">await submitBtn.click(); await expect(page.locator('.invalid-feedback')).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-013"></td>
+            <td class="tc-id">TC-FE-013</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Optional fields can remain empty</div></td>
+            <td class="bug-caught">False-positive frontend validation blocking submission when an optional field is blank.</td>
+            <td><span class="code-snippet">await fillMandatoryOnly(); await submitBtn.click(); await expect(errorMsg).toHaveCount(0)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-014"></td>
+            <td class="tc-id">TC-FE-014</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Minimum and maximum character limits work</div></td>
+            <td class="bug-caught">Overlong strings breaking DB column limits or UI layout; too-short codes accepted.</td>
+            <td><span class="code-snippet">await input.fill('a'.repeat(300)); await expect(err).toContainText(/Max|characters/)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-015"></td>
+            <td class="tc-id">TC-FE-015</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Minimum and maximum numeric values work</div></td>
+            <td class="bug-caught">Negative quantities/prices (-10) or >100% discounts accepted by the form.</td>
+            <td><span class="code-snippet">await qty.fill('-5'); await expect(err).toContainText(/greater than 0|min/i)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-016"></td>
+            <td class="tc-id">TC-FE-016</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Email, phone, date, and other formats are validated</div></td>
+            <td class="bug-caught">Malformed emails ("abc@") or invalid phone numbers passing frontend validation.</td>
+            <td><span class="code-snippet">await email.fill('bad-email'); await submitBtn.click(); await expect(err).toContainText(/valid email/i)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-017"></td>
+            <td class="tc-id">TC-FE-017</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Invalid characters and unsupported formats are handled</div></td>
+            <td class="bug-caught">Special chars, emojis, or letters in numeric fields causing NaN or broken formatting.</td>
+            <td><span class="code-snippet">await amount.fill('abc@#'); await expect(amount).not.toHaveValue('abc@#')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-018"></td>
+            <td class="tc-id">TC-FE-018</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Date validation works (start date, end date, past/future dates)</div></td>
+            <td class="bug-caught">End/Delivery date earlier than Start/Order date allowed without warning.</td>
+            <td><span class="code-snippet">await endDate.fill('2025-01-01'); await expect(err).toContainText(/after start date/i)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-019"></td>
+            <td class="tc-id">TC-FE-019</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Correct error messages appear for invalid inputs</div></td>
+            <td class="bug-caught">Generic or misleading error messages (e.g., "[object Object]" or wrong field highlighted).</td>
+            <td><span class="code-snippet">await expect(page.locator('#phone-error')).toHaveText('Enter a valid phone number')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-020"></td>
+            <td class="tc-id">TC-FE-020</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Error messages disappear after correcting the input</div></td>
+            <td class="bug-caught">Stale red error text remaining visible even after user enters valid data.</td>
+            <td><span class="code-snippet">await email.fill('valid@tcl.com'); await expect(page.locator('#email-error')).toBeHidden()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-021"></td>
+            <td class="tc-id">TC-FE-021</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Validation prevents invalid form submission (zero API hit)</div></td>
+            <td class="bug-caught">UI displays validation error yet still fires POST/PUT API request in background.</td>
+            <td><span class="code-snippet">let hit=false; page.on('request', r => { if(r.method()==='POST') hit=true }); await submit(); expect(hit).toBe(false)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-022"></td>
+            <td class="tc-id">TC-FE-022</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Whitespace-only input rejected for required fields <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Typing "   " (spaces) bypasses naive <code>!value</code> required check.</td>
+            <td><span class="code-snippet">await nameInput.fill('   '); await submitBtn.click(); await expect(err).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-023"></td>
+            <td class="tc-id">TC-FE-023</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Conditional / dynamic &amp; line-item validation works <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Submitting multi-row order with 0 line items or skipping conditionally required fields.</td>
+            <td><span class="code-snippet">await submitBtn.click(); await expect(page.getByText(/at least one item/i)).toBeVisible()</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 3. FORM SUBMISSION & DATA HANDLING -->
+  <!-- ===================================================================== -->
+  <section class="category-section" id="cat-3">
+    <div class="category-header">
+      <div class="category-title">3. Form Submission &amp; Data Handling</div>
+      <div class="category-meta">
+        <span class="category-badge" data-cat-count="cat-3"></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="test-table">
+        <thead>
+          <tr>
+            <th width="36">Done</th>
+            <th width="105">ID</th>
+            <th width="92">Severity</th>
+            <th width="340">Checklist Verification Item</th>
+            <th>What Bug It Catches</th>
+            <th width="290">Frontend Automation Assertion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-024"></td>
+            <td class="tc-id">TC-FE-024</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Create / Save button works</div></td>
+            <td class="bug-caught">Broken onSubmit handler or unresponsive Save button on create forms.</td>
+            <td><span class="code-snippet">const [res] = await Promise.all([page.waitForResponse(/POST/), saveBtn.click()]); expect(res.status()).toBe(201)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-025"></td>
+            <td class="tc-id">TC-FE-025</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Update / Edit button works</div></td>
+            <td class="bug-caught">Edit form calling Create endpoint instead of Update, or failing to trigger save.</td>
+            <td><span class="code-snippet">const [res] = await Promise.all([page.waitForResponse(/PUT|PATCH/), updateBtn.click()]); expect(res.ok()).toBeTruthy()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-026"></td>
+            <td class="tc-id">TC-FE-026</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Cancel and Reset buttons work correctly</div></td>
+            <td class="bug-caught">Cancel button failing to close modal/navigate back, or Reset leaving fields dirty.</td>
+            <td><span class="code-snippet">await resetBtn.click(); await expect(nameInput).toHaveValue('')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-027"></td>
+            <td class="tc-id">TC-FE-027</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Submitted data matches the entered values</div></td>
+            <td class="bug-caught">State mapping mismatch (e.g., field A sent as field B, or date shifted by timezone).</td>
+            <td><span class="code-snippet">expect(req.postDataJSON()).toMatchObject({ customer_id: 12, amount: 500 })</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-028"></td>
+            <td class="tc-id">TC-FE-028</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Data is not lost during submission (especially on error)</div></td>
+            <td class="bug-caught">Form wiping out all user-typed fields when API returns 400/500 error.</td>
+            <td><span class="code-snippet">await mock500(); await saveBtn.click(); await expect(nameInput).toHaveValue('Typed Value')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-029"></td>
+            <td class="tc-id">TC-FE-029</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Duplicate submissions are prevented</div></td>
+            <td class="bug-caught">Rapid clicks on Submit firing 2+ POST calls and creating duplicate orders/vouchers.</td>
+            <td><span class="code-snippet">await saveBtn.dblclick(); expect(postRequestCount).toBe(1)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-030"></td>
+            <td class="tc-id">TC-FE-030</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Loading state appears during submission</div></td>
+            <td class="bug-caught">No visual feedback during slow API calls, causing user confusion and double clicks.</td>
+            <td><span class="code-snippet">await expect(saveBtn).toBeDisabled(); await expect(page.locator('.spinner')).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-031"></td>
+            <td class="tc-id">TC-FE-031</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Success and failure notifications appear correctly</div></td>
+            <td class="bug-caught">Silent saves or silent failures where user has no idea if action succeeded.</td>
+            <td><span class="code-snippet">await expect(page.locator('.toast-success')).toContainText(/created|saved/i)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-032"></td>
+            <td class="tc-id">TC-FE-032</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Form resets or closes according to expected behavior</div></td>
+            <td class="bug-caught">Modal staying open after save or reopening with previous submission's stale data.</td>
+            <td><span class="code-snippet">await expect(modal).toBeHidden(); await openModal(); await expect(firstInput).toHaveValue('')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-033"></td>
+            <td class="tc-id">TC-FE-033</td>
+            <td><span class="badge badge-moderate">Moderate</span></td>
+            <td><div class="check-title">Unsaved changes / dirty-form guard protects user <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Accidental backdrop click or Back navigation discarding 15 minutes of form entry.</td>
+            <td><span class="code-snippet">await input.fill('Draft'); await page.click('.modal-backdrop'); await expect(modal).toBeVisible()</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 4. API INTEGRATION & NETWORK VALIDATION (FRONTEND BOUNDARY ONLY) -->
+  <!-- ===================================================================== -->
+  <section class="category-section" id="cat-4">
+    <div class="category-header">
+      <div class="category-title">4. API Integration &amp; Network Validation (Frontend-to-API Boundary)</div>
+      <div class="category-meta">
+        <span class="category-badge" data-cat-count="cat-4"></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="test-table">
+        <thead>
+          <tr>
+            <th width="36">Done</th>
+            <th width="105">ID</th>
+            <th width="92">Severity</th>
+            <th width="340">Checklist Verification Item</th>
+            <th>What Bug It Catches</th>
+            <th width="290">Frontend Automation Assertion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-034"></td>
+            <td class="tc-id">TC-FE-034</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Correct API endpoint is called</div></td>
+            <td class="bug-caught">Wrong URL path, double slashes (<code>//api/</code>), or undefined ID (<code>/orders/undefined/</code>).</td>
+            <td><span class="code-snippet">const req = await page.waitForRequest(r => r.url().endsWith('/api/v1/sales/orders/'))</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-035"></td>
+            <td class="tc-id">TC-FE-035</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Correct HTTP method is used (GET, POST, PUT, PATCH, DELETE)</div></td>
+            <td class="bug-caught">Using POST on edit or GET on destructive action causing 405 Method Not Allowed.</td>
+            <td><span class="code-snippet">expect(req.method()).toBe('POST')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-036"></td>
+            <td class="tc-id">TC-FE-036</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Correct request headers and authentication tokens are sent</div></td>
+            <td class="bug-caught">Missing <code>Authorization: Bearer</code>, wrong <code>Content-Type</code>, or missing CSRF/tenant header.</td>
+            <td><span class="code-snippet">expect(req.headers()['authorization']).toMatch(/^Bearer .+/)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-037"></td>
+            <td class="tc-id">TC-FE-037</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Request payload contains the correct fields and values</div></td>
+            <td class="bug-caught">Wrong data types (string "NaN", undefined keys) or missing nested items array.</td>
+            <td><span class="code-snippet">const body = req.postDataJSON(); expect(typeof body.total).toBe('number')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-038"></td>
+            <td class="tc-id">TC-FE-038</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Mandatory and optional fields are handled correctly in the payload</div></td>
+            <td class="bug-caught">Empty optional fields sent as invalid empty string "" instead of null/omitted causing 400.</td>
+            <td><span class="code-snippet">expect(body.remarks === null || body.remarks === undefined).toBeTruthy()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-039"></td>
+            <td class="tc-id">TC-FE-039</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">No unexpected or duplicate API requests</div></td>
+            <td class="bug-caught">Infinite <code>useEffect</code> fetch loops or firing identical GET requests 3-5x on page load.</td>
+            <td><span class="code-snippet">expect(getRequestsToListEndpoint.length).toBe(1)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-040"></td>
+            <td class="tc-id">TC-FE-040</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">API response data is displayed correctly in the UI</div></td>
+            <td class="bug-caught">API returns 200 with data, but UI binds to wrong property path (e.g. <code>res.data.results</code> vs <code>res.data</code>).</td>
+            <td><span class="code-snippet">await expect(page.locator('table tbody tr').first()).toContainText(apiData.code)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-041"></td>
+            <td class="tc-id">TC-FE-041</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Correct response status is handled (200, 201, 400, 401, 403, 404, 500)</div></td>
+            <td class="bug-caught">UI only checks <code>status === 200</code> and treats <code>201 Created</code> or <code>204</code> as an error.</td>
+            <td><span class="code-snippet">await page.route(url, r => r.fulfill({ status: 403 })); await expect(page.getByText(/permission/i)).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-042"></td>
+            <td class="tc-id">TC-FE-042</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">API failure displays an appropriate error message</div></td>
+            <td class="bug-caught">Showing raw JSON stack traces or no message at all when API returns 400/500.</td>
+            <td><span class="code-snippet">await mock400({ detail: 'Insufficient stock' }); await expect(alert).toContainText('Insufficient stock')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-043"></td>
+            <td class="tc-id">TC-FE-043</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Unauthorized sessions (401) are handled correctly</div></td>
+            <td class="bug-caught">401 response leaving user stuck on broken page instead of redirecting to Login.</td>
+            <td><span class="code-snippet">await mock401(); await expect(page).toHaveURL(/\/login/)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-044"></td>
+            <td class="tc-id">TC-FE-044</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Loading indicators stop after API completion (success or error)</div></td>
+            <td class="bug-caught">Missing <code>finally { setLoading(false) }</code> leaving spinner stuck forever after an error.</td>
+            <td><span class="code-snippet">await mock500(); await trigger(); await expect(page.locator('.spinner')).toBeHidden()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-045"></td>
+            <td class="tc-id">TC-FE-045</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">API response does not cause frontend crashes (null/empty safety)</div></td>
+            <td class="bug-caught">White screen crash (<code>Cannot read properties of null</code>) when optional nested fields are null.</td>
+            <td><span class="code-snippet">await mock200({ results: [{ id: 1, customer: null }] }); await expect(page.locator('table')).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-046"></td>
+            <td class="tc-id">TC-FE-046</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Query parameters sent accurately for search, filter, sort &amp; pagination <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">UI filter changes visually but fails to pass <code>?status=APPROVED&amp;page=1</code> to API.</td>
+            <td><span class="code-snippet">const req = await page.waitForRequest(r => r.url().includes('status=APPROVED'))</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-047"></td>
+            <td class="tc-id">TC-FE-047</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Network offline / timeout handled gracefully <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Dropped internet freezing UI with unhandled promise rejection instead of offline warning.</td>
+            <td><span class="code-snippet">await context.setOffline(true); await saveBtn.click(); await expect(toast).toContainText(/network|offline/i)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-048"></td>
+            <td class="tc-id">TC-FE-048</td>
+            <td><span class="badge badge-moderate">Moderate</span></td>
+            <td><div class="check-title">Race-condition / stale response protection on rapid filter/search <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Slower earlier search response overwriting newer search results in the table.</td>
+            <td><span class="code-snippet">await delayReq1(); await typeFast('AB'); await expect(rows).toContainText('AB')</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 5. TABLE, LIST & DATA DISPLAY -->
+  <!-- ===================================================================== -->
+  <section class="category-section" id="cat-5">
+    <div class="category-header">
+      <div class="category-title">5. Table, List &amp; Data Display</div>
+      <div class="category-meta">
+        <span class="category-badge" data-cat-count="cat-5"></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="test-table">
+        <thead>
+          <tr>
+            <th width="36">Done</th>
+            <th width="105">ID</th>
+            <th width="92">Severity</th>
+            <th width="340">Checklist Verification Item</th>
+            <th>What Bug It Catches</th>
+            <th width="290">Frontend Automation Assertion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-049"></td>
+            <td class="tc-id">TC-FE-049</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">All expected columns are displayed</div></td>
+            <td class="bug-caught">Missing table headers or shifted column definitions after UI update.</td>
+            <td><span class="code-snippet">await expect(page.locator('thead th')).toHaveText(['Code', 'Customer', 'Date', 'Total', 'Status', 'Action'])</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-050"></td>
+            <td class="tc-id">TC-FE-050</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Correct data appears in each column</div></td>
+            <td class="bug-caught">Column misalignment (e.g., Date shown under Total column, or raw ID instead of Name).</td>
+            <td><span class="code-snippet">await expect(row.locator('td').nth(1)).toHaveText('Walton Plaza')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-051"></td>
+            <td class="tc-id">TC-FE-051</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Empty data shows the correct empty-state message</div></td>
+            <td class="bug-caught">Blank white box or stuck skeleton loader when API returns <code>[]</code>.</td>
+            <td><span class="code-snippet">await mockEmptyList(); await expect(page.getByText(/No records found/i)).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-052"></td>
+            <td class="tc-id">TC-FE-052</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Search returns relevant results</div></td>
+            <td class="bug-caught">Search box not triggering API or not updating rendered table rows.</td>
+            <td><span class="code-snippet">await searchBox.fill('SO-2611'); await expect(rows).toContainText(['SO-2611'])</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-053"></td>
+            <td class="tc-id">TC-FE-053</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Filters work correctly (and reset page to 1)</div></td>
+            <td class="bug-caught">Applying filter while on Page 4 returning empty list because page wasn't reset to 1.</td>
+            <td><span class="code-snippet">await selectFilter('APPROVED'); expect(lastReq.url()).toContain('page=1')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-054"></td>
+            <td class="tc-id">TC-FE-054</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Sorting works correctly (ASC / DESC &amp; default newest first)</div></td>
+            <td class="bug-caught">Clicking column header does nothing or reverses wrong column; newest records buried.</td>
+            <td><span class="code-snippet">await page.click('th:has-text("Date")'); expect(lastReq.url()).toContain('ordering=')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-055"></td>
+            <td class="tc-id">TC-FE-055</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Pagination and page size work correctly</div></td>
+            <td class="bug-caught">Next/Previous buttons broken or changing page size (10 → 50) not updating row count.</td>
+            <td><span class="code-snippet">await page.click('button:has-text("Next")'); expect(lastReq.url()).toContain('page=2')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-056"></td>
+            <td class="tc-id">TC-FE-056</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Total records and counts are accurate</div></td>
+            <td class="bug-caught">Summary showing "Showing 1-10 of 0" or mismatching API's <code>count</code> field.</td>
+            <td><span class="code-snippet">await expect(page.locator('.pagination-info')).toContainText('of 124')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-057"></td>
+            <td class="tc-id">TC-FE-057</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Row click opens the correct details</div></td>
+            <td class="bug-caught">Clicking row opens wrong record ID or dead link.</td>
+            <td><span class="code-snippet">await row.click(); await expect(page).toHaveURL(/\/orders\/105/)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-058"></td>
+            <td class="tc-id">TC-FE-058</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Data refreshes automatically after create, update, and delete</div></td>
+            <td class="bug-caught">User must manually hit F5 browser refresh to see newly created/edited/deleted row.</td>
+            <td><span class="code-snippet">await createRecord('New Item'); await expect(rows.first()).toContainText('New Item')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-059"></td>
+            <td class="tc-id">TC-FE-059</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Currency, dates &amp; status badges formatted accurately <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Raw ISO timestamps (<code>2026-11-30T00:00:00Z</code>) or unformatted floats (<code>12500.5</code>) displayed.</td>
+            <td><span class="code-snippet">await expect(priceCell).toHaveText(/৳\s?[\d,]+\.\d{2}/)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 6. BUTTONS & USER INTERACTIONS -->
+  <!-- ===================================================================== -->
+  <section class="category-section" id="cat-6">
+    <div class="category-header">
+      <div class="category-title">6. Buttons &amp; User Interactions</div>
+      <div class="category-meta">
+        <span class="category-badge" data-cat-count="cat-6"></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="test-table">
+        <thead>
+          <tr>
+            <th width="36">Done</th>
+            <th width="105">ID</th>
+            <th width="92">Severity</th>
+            <th width="340">Checklist Verification Item</th>
+            <th>What Bug It Catches</th>
+            <th width="290">Frontend Automation Assertion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-060"></td>
+            <td class="tc-id">TC-FE-060</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Every button performs its expected action</div></td>
+            <td class="bug-caught">Action buttons wired to wrong handler or triggering unintended navigation.</td>
+            <td><span class="code-snippet">await page.getByRole('button', { name: 'Export' }).click(); await expect(downloadEvent).toBeTruthy()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-061"></td>
+            <td class="tc-id">TC-FE-061</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">No dead or unresponsive buttons</div></td>
+            <td class="bug-caught">Buttons with missing <code>onClick</code> or covered by invisible overlay elements.</td>
+            <td><span class="code-snippet">await btn.click({ trial: true }); // verifies clickable &amp; not obscured</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-062"></td>
+            <td class="tc-id">TC-FE-062</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Dropdown menus open and close correctly (including click-outside)</div></td>
+            <td class="bug-caught">Dropdown stuck open or failing to close when clicking elsewhere on screen.</td>
+            <td><span class="code-snippet">await menuBtn.click(); await expect(menu).toBeVisible(); await page.click('body'); await expect(menu).toBeHidden()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-063"></td>
+            <td class="tc-id">TC-FE-063</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Modals open and close correctly (X button, Cancel, ESC key)</div></td>
+            <td class="bug-caught">Modal cannot be closed or leaves dark backdrop stuck blocking entire page.</td>
+            <td><span class="code-snippet">await page.keyboard.press('Escape'); await expect(page.locator('.modal')).toBeHidden()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-064"></td>
+            <td class="tc-id">TC-FE-064</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Checkboxes and radio buttons work</div></td>
+            <td class="bug-caught">Controlled checkbox/radio stuck in one state or selecting multiple radios in same group.</td>
+            <td><span class="code-snippet">await checkbox.check(); await expect(checkbox).toBeChecked()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-065"></td>
+            <td class="tc-id">TC-FE-065</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Toggle switches update state and UI correctly</div></td>
+            <td class="bug-caught">Toggle flips visually then reverts, or fails to revert when API call fails.</td>
+            <td><span class="code-snippet">await toggle.click(); await expect(toggle).toHaveAttribute('aria-checked', 'true')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-066"></td>
+            <td class="tc-id">TC-FE-066</td>
+            <td><span class="badge badge-moderate">Moderate</span></td>
+            <td><div class="check-title">Copy-to-clipboard functionality works</div></td>
+            <td class="bug-caught">Broken clipboard copy on document codes or missing "Copied!" feedback.</td>
+            <td><span class="code-snippet">await copyBtn.click(); expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('SO-001')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-067"></td>
+            <td class="tc-id">TC-FE-067</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Navigation links &amp; cross-module links redirect to correct pages</div></td>
+            <td class="bug-caught">Broken sidebar links, breadcrumbs, or SO → Quotation / Delivery links leading to 404.</td>
+            <td><span class="code-snippet">await page.click('a:has-text("QT-2611")'); await expect(page).toHaveURL(/\/quotations\//)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-068"></td>
+            <td class="tc-id">TC-FE-068</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Disabled buttons cannot trigger actions</div></td>
+            <td class="bug-caught">CSS-only disabled buttons still firing click handlers when clicked.</td>
+            <td><span class="code-snippet">await expect(disabledBtn).toBeDisabled()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-069"></td>
+            <td class="tc-id">TC-FE-069</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Double-clicking does not trigger duplicate operations</div></td>
+            <td class="bug-caught">Double-clicking Approve, Post, or Delete firing duplicate API mutations.</td>
+            <td><span class="code-snippet">await approveBtn.dblclick(); expect(approveHits).toBe(1)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-070"></td>
+            <td class="tc-id">TC-FE-070</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Workflow / lifecycle state-gated buttons show/hide accurately <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Approve/Reject shown on already Approved doc, or Make button shown on Draft order.</td>
+            <td><span class="code-snippet">await expect(page.getByRole('button', { name: 'Approve' })).toHaveCount(0)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 7. EDIT, VIEW & DELETE OPERATIONS -->
+  <!-- ===================================================================== -->
+  <section class="category-section" id="cat-7">
+    <div class="category-header">
+      <div class="category-title">7. Edit, View &amp; Delete Operations</div>
+      <div class="category-meta">
+        <span class="category-badge" data-cat-count="cat-7"></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="test-table">
+        <thead>
+          <tr>
+            <th width="36">Done</th>
+            <th width="105">ID</th>
+            <th width="92">Severity</th>
+            <th width="340">Checklist Verification Item</th>
+            <th>What Bug It Catches</th>
+            <th width="290">Frontend Automation Assertion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-071"></td>
+            <td class="tc-id">TC-FE-071</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">View displays the correct record details</div></td>
+            <td class="bug-caught">View drawer/page showing cached data from previously viewed record or missing fields.</td>
+            <td><span class="code-snippet">await viewBtn.click(); await expect(page.locator('.detail-code')).toHaveText('SO-2611-01')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-072"></td>
+            <td class="tc-id">TC-FE-072</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Edit loads existing data correctly (including dropdowns, dates, line items)</div></td>
+            <td class="bug-caught">Edit modal opens with blank dropdowns or empty date fields instead of current values.</td>
+            <td><span class="code-snippet">await editBtn.click(); await expect(customerSelect).toContainText('Walton'); await expect(qtyInput).toHaveValue('10')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-073"></td>
+            <td class="tc-id">TC-FE-073</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Updated values are saved correctly</div></td>
+            <td class="bug-caught">Edited field ignored in PUT/PATCH payload or UI fails to reflect updated value.</td>
+            <td><span class="code-snippet">await qtyInput.fill('25'); await save(); await expect(row).toContainText('25')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-074"></td>
+            <td class="tc-id">TC-FE-074</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Unchanged fields retain their original values after Edit</div></td>
+            <td class="bug-caught">Editing one field accidentally nulls out other untouched fields (e.g. remarks or attachments).</td>
+            <td><span class="code-snippet">expect(patchPayload.remarks).toBe('Original Remark')</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-075"></td>
+            <td class="tc-id">TC-FE-075</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Delete confirmation dialog appears before deleting</div></td>
+            <td class="bug-caught">Single accidental click immediately firing DELETE without confirmation modal.</td>
+            <td><span class="code-snippet">await deleteBtn.click(); await expect(page.getByRole('dialog')).toContainText(/confirm|delete/i)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-076"></td>
+            <td class="tc-id">TC-FE-076</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Canceling deletion does not delete the record (zero DELETE hit)</div></td>
+            <td class="bug-caught">Clicking Cancel on delete modal still triggering DELETE request or hiding row.</td>
+            <td><span class="code-snippet">await cancelDeleteBtn.click(); expect(deleteHits).toBe(0); await expect(row).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-077"></td>
+            <td class="tc-id">TC-FE-077</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Successful deletion removes the correct record from UI</div></td>
+            <td class="bug-caught">Wrong row removed from table or deleted row stays visible until page reload.</td>
+            <td><span class="code-snippet">await confirmDelete(); await expect(page.getByText('SO-DEL-01')).toHaveCount(0)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-078"></td>
+            <td class="tc-id">TC-FE-078</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Deleted records do not reappear after page refresh</div></td>
+            <td class="bug-caught">Optimistic UI delete hides row locally even though DELETE API failed or wasn't called.</td>
+            <td><span class="code-snippet">await page.reload(); await expect(page.getByText('SO-DEL-01')).toHaveCount(0)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-079"></td>
+            <td class="tc-id">TC-FE-079</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">No stale state leak when switching Edit A → Create New / Edit B <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Opening Edit on Record A, closing, then clicking Create New shows Record A's values.</td>
+            <td><span class="code-snippet">await openEdit(rowA); await close(); await openCreate(); await expect(nameInput).toHaveValue('')</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 8. UI/UX & RESPONSIVE TESTING -->
+  <!-- ===================================================================== -->
+  <section class="category-section" id="cat-8">
+    <div class="category-header">
+      <div class="category-title">8. UI/UX &amp; Responsive Testing</div>
+      <div class="category-meta">
+        <span class="category-badge" data-cat-count="cat-8"></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="test-table">
+        <thead>
+          <tr>
+            <th width="36">Done</th>
+            <th width="105">ID</th>
+            <th width="92">Severity</th>
+            <th width="340">Checklist Verification Item</th>
+            <th>What Bug It Catches</th>
+            <th width="290">Frontend Automation Assertion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-080"></td>
+            <td class="tc-id">TC-FE-080</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">No overlapping or broken UI elements</div></td>
+            <td class="bug-caught">Buttons overlapping inputs, sticky headers covering content, or broken flex/grid layout.</td>
+            <td><span class="code-snippet">expect(boxA.x + boxA.width &lt;= boxB.x || boxA.y + boxA.height &lt;= boxB.y).toBeTruthy()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-081"></td>
+            <td class="tc-id">TC-FE-081</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">No horizontal overflow or unwanted page scrolling</div></td>
+            <td class="bug-caught">Wide tables or fixed-width divs breaking page viewport horizontally.</td>
+            <td><span class="code-snippet">expect(await page.evaluate(() => document.documentElement.scrollWidth &lt;= window.innerWidth)).toBe(true)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-082"></td>
+            <td class="tc-id">TC-FE-082</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Layout works on desktop (1920px), tablet (1024px), and mobile (375px)</div></td>
+            <td class="bug-caught">Sidebar covering main content or action buttons clipped off-screen on tablet/mobile.</td>
+            <td><span class="code-snippet">await page.setViewportSize({ width: 1024, height: 768 }); await expect(mainContent).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-083"></td>
+            <td class="tc-id">TC-FE-083</td>
+            <td><span class="badge badge-moderate">Moderate</span></td>
+            <td><div class="check-title">Text, buttons, and input fields are properly aligned</div></td>
+            <td class="bug-caught">Misaligned form rows or mismatched input/button heights hurting usability.</td>
+            <td><span class="code-snippet">expect(Math.abs(inputBox.height - btnBox.height)).toBeLessThanOrEqual(4)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-084"></td>
+            <td class="tc-id">TC-FE-084</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Long text does not break the layout</div></td>
+            <td class="bug-caught">Long customer/item names expanding cards or pushing action buttons off-screen.</td>
+            <td><span class="code-snippet">await expect(cell).toHaveCSS('overflow', /hidden|ellipsis|auto/)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-085"></td>
+            <td class="tc-id">TC-FE-085</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Modals and dropdowns remain within viewport &amp; proper z-index</div></td>
+            <td class="bug-caught">Datepicker or select dropdown clipped inside modal overflow or hidden behind modal header.</td>
+            <td><span class="code-snippet">expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(viewport.height)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-086"></td>
+            <td class="tc-id">TC-FE-086</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">No broken images, icons, or static assets</div></td>
+            <td class="bug-caught">Broken company logo, missing avatar (<code>naturalWidth === 0</code>), or 404 SVG/font files.</td>
+            <td><span class="code-snippet">expect(await img.evaluate(i => i.complete &amp;&amp; i.naturalWidth > 0)).toBe(true)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-087"></td>
+            <td class="tc-id">TC-FE-087</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Browser console has no critical frontend errors</div></td>
+            <td class="bug-caught">Hidden React hydration mismatches, missing key warnings, or uncaught exceptions.</td>
+            <td><span class="code-snippet">page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) }); expect(errors).toEqual([])</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 9. AUTHENTICATION & PERMISSION -->
+  <!-- ===================================================================== -->
+  <section class="category-section" id="cat-9">
+    <div class="category-header">
+      <div class="category-title">9. Authentication &amp; Permission (Frontend RBAC &amp; Session)</div>
+      <div class="category-meta">
+        <span class="category-badge" data-cat-count="cat-9"></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="test-table">
+        <thead>
+          <tr>
+            <th width="36">Done</th>
+            <th width="105">ID</th>
+            <th width="92">Severity</th>
+            <th width="340">Checklist Verification Item</th>
+            <th>What Bug It Catches</th>
+            <th width="290">Frontend Automation Assertion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-088"></td>
+            <td class="tc-id">TC-FE-088</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Unauthenticated users cannot access protected pages</div></td>
+            <td class="bug-caught">Direct URL navigation (<code>/sales/orders</code>) rendering protected UI without login.</td>
+            <td><span class="code-snippet">await page.goto('/sales/orders'); await expect(page).toHaveURL(/\/login/)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-089"></td>
+            <td class="tc-id">TC-FE-089</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Login and logout work correctly (clean session wipe)</div></td>
+            <td class="bug-caught">Logout leaving tokens/user state in memory/localStorage or allowing Back button access.</td>
+            <td><span class="code-snippet">await logout(); await page.goBack(); await expect(page).toHaveURL(/\/login/)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-090"></td>
+            <td class="tc-id">TC-FE-090</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Expired tokens are handled correctly</div></td>
+            <td class="bug-caught">Expired JWT causing endless error toasts instead of token refresh or clean login redirect.</td>
+            <td><span class="code-snippet">await mock401Expired(); await expect(page).toHaveURL(/\/login/)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-091"></td>
+            <td class="tc-id">TC-FE-091</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Users cannot see unauthorized menu items</div></td>
+            <td class="bug-caught">Sidebar exposing Finance/Admin/Payroll links to roles without module permission.</td>
+            <td><span class="code-snippet">await expect(page.locator('nav a:has-text("Payroll")')).toHaveCount(0)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-092"></td>
+            <td class="tc-id">TC-FE-092</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Unauthorized actions &amp; deep links are blocked in UI</div></td>
+            <td class="bug-caught">View-only user seeing Create/Edit/Delete buttons or bypassing menu via direct URL.</td>
+            <td><span class="code-snippet">await page.goto('/admin/settings'); await expect(page.getByText(/403|No Permission/i)).toBeVisible()</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-093"></td>
+            <td class="tc-id">TC-FE-093</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Session expiration redirects appropriately (with return URL)</div></td>
+            <td class="bug-caught">Session timeout losing user context or trapping user in blank screen.</td>
+            <td><span class="code-snippet">await expect(page).toHaveURL(/\/login\?redirect=/)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-094"></td>
+            <td class="tc-id">TC-FE-094</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Maker-checker UI isolation enforced <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Creator of a draft voucher/order seeing enabled Approve button for their own record.</td>
+            <td><span class="code-snippet">await expect(page.getByRole('button', { name: 'Approve' })).toBeDisabled()</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 10. REGRESSION & STABILITY -->
+  <!-- ===================================================================== -->
+  <section class="category-section" id="cat-10">
+    <div class="category-header">
+      <div class="category-title">10. Regression &amp; Stability</div>
+      <div class="category-meta">
+        <span class="category-badge" data-cat-count="cat-10"></span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="test-table">
+        <thead>
+          <tr>
+            <th width="36">Done</th>
+            <th width="105">ID</th>
+            <th width="92">Severity</th>
+            <th width="340">Checklist Verification Item</th>
+            <th>What Bug It Catches</th>
+            <th width="290">Frontend Automation Assertion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-095"></td>
+            <td class="tc-id">TC-FE-095</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">Existing features continue working after code changes</div></td>
+            <td class="bug-caught">Core user journeys (Create → View → Edit → Approve) breaking after unrelated PRs.</td>
+            <td><span class="code-snippet">Run full smoke E2E suite on every PR / release build</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-096"></td>
+            <td class="tc-id">TC-FE-096</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">No previously working fields or buttons disappear</div></td>
+            <td class="bug-caught">Shared component refactor silently dropping props/buttons on other pages.</td>
+            <td><span class="code-snippet">Assert snapshot/contract of required form fields &amp; toolbar buttons</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-097"></td>
+            <td class="tc-id">TC-FE-097</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">No existing API integration breaks</div></td>
+            <td class="bug-caught">Frontend service layer rename/change breaking endpoint URL or response parsing.</td>
+            <td><span class="code-snippet">page.on('response', r => expect(r.status()).toBeLessThan(400))</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-098"></td>
+            <td class="tc-id">TC-FE-098</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">No unexpected changes to existing displayed data</div></td>
+            <td class="bug-caught">UI formatting/mapping bug corrupting displayed totals, statuses, or dates on old records.</td>
+            <td><span class="code-snippet">Verify existing fixture record renders exact expected values</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-099"></td>
+            <td class="tc-id">TC-FE-099</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">No JavaScript runtime errors (<code>pageerror</code>)</div></td>
+            <td class="bug-caught">Uncaught TypeError / ReferenceError crashing React component tree.</td>
+            <td><span class="code-snippet">page.on('pageerror', err => pageErrors.push(err)); expect(pageErrors).toHaveLength(0)</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-100"></td>
+            <td class="tc-id">TC-FE-100</td>
+            <td><span class="badge badge-critical">Critical</span></td>
+            <td><div class="check-title">No critical console errors or failed network requests (4xx/5xx)</div></td>
+            <td class="bug-caught">Silent failed background calls or broken chunk/asset loads in production build.</td>
+            <td><span class="code-snippet">page.on('requestfailed', req => failed.push(req.url())); expect(failed).toEqual([])</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-101"></td>
+            <td class="tc-id">TC-FE-101</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Related modules continue working after shared component changes</div></td>
+            <td class="bug-caught">Updating shared Table/Modal/Select in Sales breaking Production or HRM screens.</td>
+            <td><span class="code-snippet">Run cross-module sanity checks across dependent routes</span></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="TC-FE-102"></td>
+            <td class="tc-id">TC-FE-102</td>
+            <td><span class="badge badge-major">Major</span></td>
+            <td><div class="check-title">Hard Refresh (F5) &amp; Browser Back/Forward work cleanly <span class="tag-senior">Senior Guard</span></div></td>
+            <td class="bug-caught">Detail page crashing on direct refresh because it relied only on in-memory router state.</td>
+            <td><span class="code-snippet">await page.reload(); await expect(page.locator('.detail-header')).toBeVisible()</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  Frontend Automation Testing Checklist (SQA &amp; Dev Standard) • Covers UI → API Request Hit → UI Response Handling Only
+</footer>
+
+<script>
+  const STORAGE_KEY = 'nexora_fe_sqa_checklist_v2';
+
+  function loadState() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function saveState(state) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  function updateStats() {
+    const checks = Array.from(document.querySelectorAll('.row-check'));
+    const total = checks.length;
+    const checked = checks.filter(c => c.checked).length;
+    const pct = total ? Math.round((checked / total) * 100) : 0;
+
+    document.getElementById('totalItemsNum').textContent = total;
+    document.getElementById('criticalItemsNum').textContent = document.querySelectorAll('.badge-critical').length;
+    document.getElementById('seniorItemsNum').textContent = document.querySelectorAll('.tag-senior').length;
+    document.getElementById('progressText').textContent = `${checked} / ${total} Verified (${pct}%)`;
+    document.getElementById('progressFill').style.width = `${pct}%`;
+
+    document.querySelectorAll('.category-section').forEach(sec => {
+      const secChecks = Array.from(sec.querySelectorAll('.row-check'));
+      const secDone = secChecks.filter(c => c.checked).length;
+      const badge = sec.querySelector('[data-cat-count]');
+      if (badge) badge.textContent = `${secDone} / ${secChecks.length} checks`;
+    });
+  }
+
+  function applyFilters() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const sev = document.getElementById('severityFilter').value;
+    const status = document.getElementById('statusFilter').value;
+
+    document.querySelectorAll('.test-table tbody tr').forEach(row => {
+      const text = row.innerText.toLowerCase();
+      const cb = row.querySelector('.row-check');
+      const isChecked = cb ? cb.checked : false;
+
+      let rowSev = 'moderate';
+      if (row.querySelector('.badge-critical')) rowSev = 'critical';
+      else if (row.querySelector('.badge-major')) rowSev = 'major';
+
+      const matchText = !q || text.includes(q);
+      const matchSev = sev === 'all' || rowSev === sev;
+      const matchStatus =
+        status === 'all' ||
+        (status === 'checked' && isChecked) ||
+        (status === 'unchecked' && !isChecked);
+
+      row.style.display = (matchText && matchSev && matchStatus) ? '' : 'none';
+    });
+  }
+
+  function resetChecks() {
+    if (!confirm('Reset all checklist checkboxes?')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    document.querySelectorAll('.row-check').forEach(cb => {
+      cb.checked = false;
+      cb.closest('tr').classList.remove('checked-row');
+    });
+    updateStats();
+    applyFilters();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const state = loadState();
+    document.querySelectorAll('.row-check').forEach(cb => {
+      const id = cb.dataset.id;
+      if (state[id]) {
+        cb.checked = true;
+        cb.closest('tr').classList.add('checked-row');
+      }
+      cb.addEventListener('change', () => {
+        const s = loadState();
+        s[id] = cb.checked;
+        saveState(s);
+        cb.closest('tr').classList.toggle('checked-row', cb.checked);
+        updateStats();
+        applyFilters();
+      });
+    });
+    updateStats();
+  });
+</script>
+
+</body>
+</html>

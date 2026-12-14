@@ -12,10 +12,12 @@ module.exports = defineConfig({
   workers: 1,
   reporter: [
     ['list'],
-    ['html', { outputFolder: 'playwright-report', open: 'never' }]
+    ['json', { outputFile: 'tests/test_attendance/playwright-results.json' }],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['./tests/helpers/timewise_playwright_reporter.js']
   ],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: process.env.BASE_URL || 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'off',
     video: 'off',
@@ -78,4 +80,14 @@ module.exports = defineConfig({
       dependencies: ['setup'],
     },
   ],
+  ...(process.env.SKIP_WEBSERVER === '1'
+    ? {}
+    : {
+        webServer: {
+          command: 'npm run dev',
+          url: process.env.BASE_URL || 'http://localhost:3000',
+          reuseExistingServer: true,
+          timeout: 120 * 1000,
+        },
+      }),
 });
