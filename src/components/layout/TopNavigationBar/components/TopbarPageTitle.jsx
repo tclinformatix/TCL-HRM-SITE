@@ -6,8 +6,6 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 import { getMenuItemFromURL, findMenuItem } from '@/helpers/Menu';
 
-import GuideButton from '@/guidance/components/GuideButton';
-
 /**
  * Format kebab-case or underscore slugs into human-readable Title Case
  */
@@ -112,9 +110,6 @@ export default function TopbarPageTitle() {
       >
         {activeTitle}
       </span>
-
-      {/* Page Guide Button */}
-      <GuideButton />
     </div>
   );
 }
