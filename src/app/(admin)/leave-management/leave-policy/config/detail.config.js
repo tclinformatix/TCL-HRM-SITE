@@ -30,7 +30,15 @@ export const leavePolicyDetailConfig = {
     {
       label: 'Carry Forward',
       icon: 'solar:calendar-add-broken',
-      value: (record) => `${record?.max_carry_forward_percentage ?? 0}%`,
+      value: (record) => {
+        if (record?.max_carry_forward_percentage !== undefined && record?.max_carry_forward_percentage !== null) {
+          return `${record.max_carry_forward_percentage}%`;
+        }
+        if (record?.max_carry_forward_days !== undefined && record?.max_carry_forward_days !== null) {
+          return `${record.max_carry_forward_days} days`;
+        }
+        return '0%';
+      },
       variant: 'info',
     },
     {
@@ -69,7 +77,15 @@ export const leavePolicyDetailConfig = {
           label: 'Carry Forward',
           key: 'max_carry_forward_percentage',
           col: 3,
-          render: (val) => `${val !== null && val !== undefined ? val : 0}% of unused days`,
+          value: (record) => {
+            if (record?.max_carry_forward_percentage !== undefined && record?.max_carry_forward_percentage !== null) {
+              return `${record.max_carry_forward_percentage}% of unused days`;
+            }
+            if (record?.max_carry_forward_days !== undefined && record?.max_carry_forward_days !== null) {
+              return `${record.max_carry_forward_days} days`;
+            }
+            return '0% of unused days';
+          },
         },
         {
           label: 'Paid Status',

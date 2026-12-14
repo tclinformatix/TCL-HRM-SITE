@@ -53,7 +53,7 @@ test.describe.serial('Leave management — employee leave management (thorough)'
     )
 
     await page.goto('/leave-management/employee-leave-management', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByText('Leave Requests', { exact: false }).first()).toBeVisible()
+    await expect(page.getByText('Leave Requests', { exact: false }).locator('visible=true').first()).toBeVisible()
 
     const [fetchRes, utilsRes] = await Promise.all([fetchPromise, utilsPromise])
     expect(fetchRes.status()).toBe(200)
@@ -63,7 +63,7 @@ test.describe.serial('Leave management — employee leave management (thorough)'
     await verifyGuideButtonOpensPanel(page, /Employee Leave Management/i)
     await verifyDarkModeOnPage(page, 'employee-leave-management list')
 
-    const searchInput = page.getByPlaceholder(/Search By Name|Search/i).first()
+    const searchInput = page.locator('input.table-search-input').first()
     await expect(searchInput).toBeVisible()
 
     const searchFetch = page.waitForResponse(
@@ -84,7 +84,7 @@ test.describe.serial('Leave management — employee leave management (thorough)'
 
   test('checkbox cell click toggles selection without navigating to details', async () => {
     const { page } = session
-    await expect(page.getByText('Leave Requests', { exact: false }).first()).toBeVisible()
+    await expect(page.getByText('Leave Requests', { exact: false }).locator('visible=true').first()).toBeVisible()
 
     const multiSelectBtn = page.getByRole('button', { name: /Multi-Select/i })
     await expect(multiSelectBtn).toBeVisible()

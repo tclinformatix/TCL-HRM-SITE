@@ -49,7 +49,7 @@ test.describe.serial('Leave management — leave policy (thorough)', () => {
     await verifyGuideButtonOpensPanel(page, /Leave Policy/i)
     await verifyDarkModeOnPage(page, 'leave-policy list')
 
-    const searchInput = page.getByPlaceholder(/Search/i).first()
+    const searchInput = page.locator('input.table-search-input').first()
     if (await searchInput.isVisible().catch(() => false)) {
       const searchFetch = page.waitForResponse(
         (res) => res.url().includes(`${API_PATH}/fetch/`) && res.status() === 200

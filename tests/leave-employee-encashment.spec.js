@@ -49,7 +49,7 @@ test.describe.serial('Leave management — employee encashment (thorough)', () =
     await verifyGuideButtonOpensPanel(page, /Employee Encashment Management/i)
     await verifyDarkModeOnPage(page, 'employee-encashment list')
 
-    const searchInput = page.getByPlaceholder(/Search/i).first()
+    const searchInput = page.locator('input.table-search-input').first()
     if (await searchInput.isVisible().catch(() => false)) {
       const searchFetch = page.waitForResponse(
         (res) => res.url().includes(`${API_PATH}/fetch/`) && res.status() === 200

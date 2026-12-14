@@ -23,13 +23,12 @@ const fetchHeaderTotals = async (detail) => {
         mess_fooding_id: messFoodingId,
         pay_period_id: payPeriodId,
         page: 1,
-        page_size: 1,
+        page_size: 20,
       },
     });
     const rows = Array.isArray(listRes?.results) ? listRes.results : [];
     const targetPk = detail?.pk ?? detail?.id;
-    const match =
-      rows.find((r) => String(r?.pk ?? r?.id) === String(targetPk)) || rows[0];
+    const match = rows.find((r) => String(r?.pk ?? r?.id) === String(targetPk));
 
     if (!match) return detail;
 

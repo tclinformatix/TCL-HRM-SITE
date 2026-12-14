@@ -155,7 +155,7 @@ Nexora replaces fragmented spreadsheets and disconnected HR/Finance/Site/Warehou
 | 3 | `Business & Company` + `Core HR` | `day-03-business-company-core-hr.md` | ✅ 370/370 (14 files) | ✅ 0 crit/maj · 2 minor fixed | ✅ `business-company` 10/10 · `core-hr` pass (5xx only on Day 20 `/api/dashboard/*`) | ✅ Shipped / Ready |
 | 4 | `Employees` | `day-04-employees.md` | ✅ 339/339 (14 files) | ✅ 31 files reviewed · all actionable fixes verified | ✅ `employees-suite` 12/12 · `employee-hierarchy` 22/22 | ✅ Shipped / Ready |
 | 5 | `Attendance` | `day-05-attendance.md` | ✅ 442/442 (17 files) | ✅ 49 files reviewed · 3 TDD fixes verified (0 remaining) | ✅ `attendance-config-reports` 5/5 · `attendance-core` 6/6 | ✅ Shipped / Ready |
-| 6 | `Leave Management` + `Mess Fooding` | `day-06-leave-mess-fooding.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
+| 6 | `Leave Management` + `Mess Fooding` | `day-06-leave-mess-fooding.md` | ✅ 397/397 (14 files) | ✅ 57 files reviewed · 3 TDD fixes + 1 major catch verified (0 remaining) | ✅ 8 Leave specs (22/22) · `mess-fooding` (7/7) = 30/30 | ✅ Shipped / Ready |
 | 7 | `Salary` + `Promotion & Appraisal` + `Investment Management` | `day-07-salary-appraisal-investment.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 8 | `Loan` + `Salary Advance` + `Employee Offboarding` | `day-08-loan-advance-offboarding.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 9 | `Payroll` (+ Payroll Accounting Bridge) | `day-09-payroll-tax-bridge.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
