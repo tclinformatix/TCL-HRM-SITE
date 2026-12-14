@@ -11,6 +11,16 @@ import {
   guideAnchor,
 } from '@/core';
 
+const getInitials = (name) => {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
 export default function DepartmentEmployeesCard({
   details,
   canAssign = false,
@@ -22,7 +32,10 @@ export default function DepartmentEmployeesCard({
 }) {
   const [searchTerm, setSearchTerm] = useState('');
 
-  const employees = Array.isArray(details?.employees) ? details.employees : [];
+  const employees = useMemo(
+    () => (Array.isArray(details?.employees) ? details.employees : []),
+    [details?.employees]
+  );
   const totalEmployees = details?.employee_count ?? employees.length;
 
   const filteredEmployees = useMemo(() => {
@@ -63,37 +76,56 @@ export default function DepartmentEmployeesCard({
   };
 
   return (
-    <Card className="h-auto details-card-animated border shadow-none mb-0">
-      <CardHeader className="bg-body-tertiary py-2.5 px-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <Card className="h-auto details-card-animated border shadow-none mb-0 overflow-hidden">
+      <CardHeader className="bg-body-tertiary py-3 px-3 border-bottom border-secondary-subtle d-flex align-items-center justify-content-between flex-wrap gap-2">
         <div className="d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:users-group-two-rounded-bold-duotone" className="text-primary fs-18" />
-          <h6 className="mb-0 fw-bold text-body-emphasis">Assigned Employees ({totalEmployees})</h6>
+          <span
+            className="d-inline-flex align-items-center justify-content-center rounded-2 bg-primary-subtle text-primary"
+            style={{ width: '30px', height: '30px' }}
+          >
+            <IconifyIcon icon="solar:users-group-two-rounded-bold-duotone" className="fs-16" />
+          </span>
+          <div className="d-flex align-items-center gap-2">
+            <h6 className="mb-0 fw-semibold text-body-emphasis">Assigned Employees</h6>
+            <span className="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0.5 fs-11 fw-semibold">
+              {totalEmployees}
+            </span>
+          </div>
         </div>
+
         <div className="d-flex align-items-center gap-2 flex-wrap">
-          {employees.length > 5 && (
-            <div style={{ minWidth: '200px' }}>
+          {employees.length > 3 && (
+            <div className="position-relative" style={{ minWidth: '220px' }}>
+              <IconifyIcon
+                icon="solar:magnifer-broken"
+                className="position-absolute top-50 translate-middle-y text-muted fs-14"
+                style={{ left: '10px', pointerEvents: 'none' }}
+              />
               <input
                 type="text"
-                className="form-control form-control-sm"
-                placeholder="Search employees..."
+                className="form-control form-control-sm ps-4"
+                placeholder="Search ID, name, role..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
           )}
+
           {canAssign && (
             <>
               {selectedIds.length > 0 && (
                 <AppButton
+                  pill
                   size="sm"
                   variant="outline-danger"
                   icon="solar:user-minus-broken"
                   onClick={openBulkRemove}
                 >
-                  Remove Selected ({selectedIds.length})
+                  Remove ({selectedIds.length})
                 </AppButton>
               )}
               <AppButton
+                pill
                 size="sm"
                 variant="outline-primary"
                 icon="solar:users-group-two-rounded-broken"
@@ -103,6 +135,7 @@ export default function DepartmentEmployeesCard({
                 Bulk Assign
               </AppButton>
               <AppButton
+                pill
                 size="sm"
                 variant="primary"
                 icon="solar:user-plus-broken"
@@ -120,10 +153,13 @@ export default function DepartmentEmployeesCard({
         {filteredEmployees.length > 0 ? (
           <div className="table-responsive">
             <Table hover className="align-middle mb-0 fs-13">
-              <thead className="bg-body-tertiary text-uppercase fs-11 text-muted">
+              <thead
+                className="bg-light-subtle text-uppercase fs-11 text-muted border-bottom"
+                style={{ letterSpacing: '0.04em' }}
+              >
                 <tr>
                   {canAssign && (
-                    <th scope="col" style={{ width: '40px' }} className="text-center">
+                    <th scope="col" style={{ width: '44px' }} className="text-center ps-3 py-2.5">
                       <Form.Check
                         type="checkbox"
                         checked={allVisibleSelected}
@@ -132,20 +168,26 @@ export default function DepartmentEmployeesCard({
                       />
                     </th>
                   )}
-                  <th scope="col" style={{ width: '160px' }}>
+                  <th scope="col" className={`py-2.5 ${canAssign ? '' : 'ps-3'}`} style={{ width: '150px' }}>
                     Employee ID
                   </th>
-                  <th scope="col">Employee Name</th>
-                  <th scope="col">Designation</th>
-                  <th scope="col">Working Location</th>
-                  <th scope="col" style={{ width: '130px' }}>
+                  <th scope="col" className="py-2.5">
+                    Employee
+                  </th>
+                  <th scope="col" className="py-2.5">
+                    Designation
+                  </th>
+                  <th scope="col" className="py-2.5">
+                    Working Location
+                  </th>
+                  <th scope="col" className="py-2.5" style={{ width: '125px' }}>
                     Status
                   </th>
-                  <th scope="col" style={{ width: '150px' }}>
+                  <th scope="col" className="py-2.5" style={{ width: '135px' }}>
                     Joining Date
                   </th>
                   {canAssign && (
-                    <th scope="col" style={{ width: '80px' }} className="text-end">
+                    <th scope="col" style={{ width: '84px' }} className="text-end pe-3 py-2.5">
                       Action
                     </th>
                   )}
@@ -154,49 +196,76 @@ export default function DepartmentEmployeesCard({
               <tbody>
                 {filteredEmployees.map((emp, index) => {
                   const fullName =
-                    emp.name || [emp.first_name, emp.last_name].filter(Boolean).join(' ') || '—';
+                    emp.name || [emp.first_name, emp.last_name].filter(Boolean).join(' ');
                   const isChecked = selectedIds.includes(emp.employee_id);
                   return (
-                    <tr key={emp.employee_id || index}>
+                    <tr key={emp.employee_id || index} className={isChecked ? 'table-active' : ''}>
                       {canAssign && (
-                        <td className="text-center">
+                        <td className="text-center ps-3 py-2.5">
                           <Form.Check
                             type="checkbox"
                             checked={isChecked}
                             onChange={() => toggleSelect(emp.employee_id)}
-                            aria-label={`Select ${fullName}`}
+                            aria-label={`Select ${fullName || emp.employee_id}`}
                           />
                         </td>
                       )}
-                      <td>
+                      <td className={`py-2.5 ${canAssign ? '' : 'ps-3'}`}>
                         <Link
                           href={`/employees/${emp.employee_id}`}
-                          className="font-monospace fw-semibold text-primary px-2 py-1 rounded bg-primary-subtle text-decoration-none d-inline-block fs-12"
+                          className="font-monospace fw-semibold text-primary px-2 py-1 rounded-pill bg-primary-subtle border border-primary-subtle text-decoration-none d-inline-block fs-12"
                         >
                           {emp.employee_id}
                         </Link>
                       </td>
-                      <td>
-                        <span className="fw-bold text-body-emphasis">{fullName}</span>
+                      <td className="py-2.5">
+                        <div className="d-flex align-items-center gap-2">
+                          <span
+                            className="rounded-circle bg-primary-subtle text-primary fw-semibold d-inline-flex align-items-center justify-content-center flex-shrink-0 fs-11"
+                            style={{ width: '30px', height: '30px' }}
+                          >
+                            {getInitials(fullName)}
+                          </span>
+                          <Link
+                            href={`/employees/${emp.employee_id}`}
+                            className="fw-semibold text-body-emphasis text-decoration-none"
+                          >
+                            {fullName || <span className="text-muted opacity-50">—</span>}
+                          </Link>
+                        </div>
                       </td>
-                      <td>
-                        <span className="text-muted fs-12">
-                          {emp.designation?.title || '—'}
-                        </span>
+                      <td className="py-2.5">
+                        {emp.designation?.title ? (
+                          <span className="text-body-secondary fs-12 d-inline-flex align-items-center gap-1">
+                            <IconifyIcon icon="solar:case-minimalistic-broken" className="text-muted fs-14" />
+                            {emp.designation.title}
+                          </span>
+                        ) : (
+                          <span className="text-muted opacity-50">—</span>
+                        )}
                       </td>
-                      <td>
-                        <span className="text-muted fs-12">
-                          {emp.working_location?.name || '—'}
-                        </span>
+                      <td className="py-2.5">
+                        {emp.working_location?.name ? (
+                          <span className="text-body-secondary fs-12 d-inline-flex align-items-center gap-1">
+                            <IconifyIcon icon="solar:map-point-broken" className="text-muted fs-14" />
+                            {emp.working_location.name}
+                          </span>
+                        ) : (
+                          <span className="text-muted opacity-50">—</span>
+                        )}
                       </td>
-                      <td>
-                        <StatusBadge value={emp.status || 'Active'} />
+                      <td className="py-2.5">
+                        {emp.status ? (
+                          <StatusBadge value={emp.status} />
+                        ) : (
+                          <span className="text-muted opacity-50">—</span>
+                        )}
                       </td>
-                      <td className="font-monospace text-muted fs-12">
-                        {emp.joining_date ? formatDateText(emp.joining_date) : '—'}
+                      <td className="font-monospace text-muted fs-12 py-2.5">
+                        {emp.joining_date ? formatDateText(emp.joining_date) : <span className="opacity-50">—</span>}
                       </td>
                       {canAssign && (
-                        <td className="text-end">
+                        <td className="text-end pe-3 py-2.5">
                           <AppButton
                             size="sm"
                             variant="soft-danger"
@@ -233,6 +302,7 @@ export default function DepartmentEmployeesCard({
             {!searchTerm && canAssign && (
               <div className="d-flex justify-content-center gap-2">
                 <AppButton
+                  pill
                   size="sm"
                   variant="primary"
                   icon="solar:user-plus-broken"
@@ -241,6 +311,7 @@ export default function DepartmentEmployeesCard({
                   Assign Employee
                 </AppButton>
                 <AppButton
+                  pill
                   size="sm"
                   variant="outline-primary"
                   icon="solar:users-group-two-rounded-broken"
