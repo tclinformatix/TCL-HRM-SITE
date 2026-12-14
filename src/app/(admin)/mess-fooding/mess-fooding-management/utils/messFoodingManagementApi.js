@@ -75,6 +75,11 @@ const baseApi = createCrudApi(BASE, {
       const response = await authenticatedFetch(url, { method: 'GET' });
       return downloadBlobResponse(response, 'Mess_Fooding_Adjustment.pdf');
     },
+    exportSummaryPdf: async (params = {}) => {
+      const url = `${BaseURL}${base}/export-summary-pdf/${serializeParams(params)}`;
+      const response = await authenticatedFetch(url, { method: 'GET' });
+      return downloadBlobResponse(response, 'Mess_Fooding_Summary.pdf');
+    },
   }),
 });
 

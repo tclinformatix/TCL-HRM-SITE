@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Alert, Col, Form, ProgressBar, Row, Table } from 'react-bootstrap'
 
 import PaymentMethodFields from '@/components/accounting/PaymentMethodFields'
+import { assignLeaves, leafSelectionError } from '@/components/payroll/chequeLeaves'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { todayDhaka } from '@/utils/dhakaDate'
@@ -200,6 +201,8 @@ const DisburseModal = ({
   defaultMethod = 'BANK',
   /** Defaults to `true` in single mode and `false` in batch mode. */
   allowPartial = undefined,
+  /** Choose which cheque page is used. Needs `sources.chequeLeaves` to be routed. */
+  chooseChequePage = false,
   /** When salary recovery starts, for the note under the form. */
   recoveryNote = 'Recovery from salary starts as soon as the disbursement is recorded',
 }) => {
@@ -210,7 +213,11 @@ const DisburseModal = ({
   const [date, setDate] = useState('')
   const [reference, setReference] = useState('')
   const [remarks, setRemarks] = useState('')
-  const [payment, setPayment] = useState({ method: defaultMethod })
+  const initialPayment = () => ({
+    method: defaultMethod,
+    ...(isBatch && chooseChequePage ? { cheque_mode: 'PER_EMPLOYEE' } : {}),
+  })
+  const [payment, setPayment] = useState(initialPayment)
 
   // Batch-only state: `rows` snapshots `rowsProp` on open so clearing the caller's selection
   // after completion doesn't empty the results table while the user is reading it.
@@ -228,7 +235,10 @@ const DisburseModal = ({
     setDate(todayDhaka())
     setReference('')
     setRemarks('')
-    setPayment({ method: defaultMethod })
+    setPayment({
+      method: defaultMethod,
+      ...(isBatch && chooseChequePage ? { cheque_mode: 'PER_EMPLOYEE' } : {}),
+    })
     setRunning(false)
     setResults({})
     setDone(false)
@@ -250,6 +260,23 @@ const DisburseModal = ({
   const isCheque = payment.method === 'CHEQUE'
   const chequeIncomplete = isCheque && !payment.cheque_book_id
   const busy = isBatch ? running : submitting
+  const pageMissing = !isBatch && chooseChequePage && isCheque && !payment.cheque_leaf_id
+  const choosingPages = isBatch && chooseChequePage && isCheque && Boolean(payment.cheque_book_id)
+  const pageProblem = choosingPages
+    ? leafSelectionError(payment.cheque_leaf_ids, rows.length)
+    : null
+  const pageLabels = payment.cheque_leaf_labels || {}
+  const rowPages = choosingPages
+    ? assignLeaves(
+        rows,
+        payment.cheque_leaf_ids,
+        Object.keys(pageLabels)
+          .sort((a, b) =>
+            String(pageLabels[a]).localeCompare(String(pageLabels[b]), undefined, { numeric: true }),
+          )
+          .map((id) => ({ id })),
+      )
+    : {}
 
   // Single-mode derived state
   const singleAmountErr = !isBatch && effectiveAllowPartial ? amountError(singleAmount, outstanding) : null
@@ -279,8 +306,10 @@ const DisburseModal = ({
     ...(effectiveAllowPartial ? { disbursed_amount: amounts[row.id] } : {}),
     ...(isCheque ? {
       cheque: {
-        // Each employee gets their own cheque on the book's next free leaf.
-        cheque_number: '',
+        // Never the number typed into the form: a shared number would put several people on
+        // one cheque. Each row gets its own chosen page, or ERP's next free leaf.
+        cheque_number: pageLabels[rowPages[row.id]] || '',
+        ...(rowPages[row.id] ? { cheque_leaf_id: rowPages[row.id] } : {}),
         cheque_date: payment.cheque_date || date,
         payee_name: row.employeeName || '',
       },
@@ -298,7 +327,10 @@ const DisburseModal = ({
         ...(isCheque ? {
           cheque: {
             cheque_book_id: payment.cheque_book_id || null,
-            cheque_number: payment.cheque_number || '',
+            ...(chooseChequePage ? {
+              cheque_leaf_id: payment.cheque_leaf_id,
+              cheque_number: pageLabels[payment.cheque_leaf_id] || '',
+            } : { cheque_number: payment.cheque_number || '' }),
             cheque_date: payment.cheque_date || date,
             payee_name: payment.payee_name || subject?.employeeName || '',
             is_post_dated: Boolean(payment.is_post_dated),
@@ -350,8 +382,8 @@ const DisburseModal = ({
   }
 
   const submitDisabled = isBatch
-    ? running || (!done && (!rows.length || !date || chequeIncomplete || batchAmountsInvalid))
-    : submitting || !date || chequeIncomplete || outstanding <= 0 || Boolean(singleAmountErr)
+    ? running || (!done && (!rows.length || !date || chequeIncomplete || Boolean(pageProblem) || batchAmountsInvalid))
+    : submitting || !date || chequeIncomplete || pageMissing || outstanding <= 0 || Boolean(singleAmountErr)
 
   return (
     <AppModal
@@ -437,9 +469,10 @@ const DisburseModal = ({
             companyId={companyId}
             sources={sources}
             defaultDate={date}
+            leafCount={chooseChequePage ? (isBatch ? rows.length : 1) : null}
             disabled={busy}
             showPayeeName={!isBatch}
-            showChequeNumber={!isBatch}
+            showChequeNumber={chooseChequePage ? false : !isBatch}
           />
 
           <Form.Group className="mt-3 mb-3">
@@ -456,9 +489,34 @@ const DisburseModal = ({
           {isBatch && isCheque && (
             <Alert variant="info" className="fs-12 py-2">
               <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-              One cheque per employee, each on the next free leaf of the chosen book —{' '}
-              {rows.length} leaves in all. The payee is the employee&apos;s own name.
+              {chooseChequePage
+                ? `One cheque per ${noun}, each on its own page — ${rows.length} in all.`
+                : `One cheque per employee, each on the next free leaf of the chosen book — ${rows.length} leaves in all.`}{' '}
+              The payee is the employee&apos;s own name.
             </Alert>
+          )}
+
+          {choosingPages && !pageProblem && (
+            <div className="table-responsive border rounded mb-3" style={{ maxHeight: '15rem' }}>
+              <Table className="mb-0 align-middle fs-13">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th className="text-end">Cheque page</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td><RowLabel row={row} /></td>
+                      <td className="text-end font-monospace">
+                        {pageLabels[rowPages[row.id]] || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
           )}
 
           {chequeIncomplete && (

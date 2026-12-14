@@ -49,6 +49,28 @@ export const emergencyAdvancePayoutApi = createCrudApi(BASE, {
     /** Raise the salary advance that resolves the record. */
     startAdvance: (id, data) => http.post(`${base}/${id}/resolve/advance/`, data),
 
+    /**
+     * Where each of `ids` stands now, brought up to date: `{ results: [{ id, employee_id,
+     * employee_name, pay_period_name, location_name, amount, over_cap_acknowledged, resolution }],
+     * missing }`. What a bulk action on the list acts on, so it never works from a stale row.
+     */
+    getBulkResolution: (companyId, ids) =>
+        request(`${BASE}/bulk-resolution/${toQuery({ company_id: companyId, ids: ids.join(',') })}`),
+
+    /**
+     * Pay several records of **one** payroll run on one voucher: the disbursement modal's
+     * payload plus `ids`. All or nothing; a refusal carries `rows: [{ id, error }]`.
+     */
+    bulkResolveViaPayroll: (data) =>
+        request(`${BASE}/bulk-resolve/payroll/`, { method: 'POST', body: JSON.stringify(data) }),
+
+    /**
+     * Raise the advances of several records: `{ items: [{ id, amount }], remarks }`. Each is
+     * raised or refused on its own: `{ results: [{ id, ok, advance_id?, error? }], raised, failed }`.
+     */
+    bulkStartAdvance: (data) =>
+        request(`${BASE}/bulk-resolve/advance/`, { method: 'POST', body: JSON.stringify(data) }),
+
     /** Open records a payroll run should warn about, grouped by what they need. */
     getForRun: (payrollRunId) =>
       http.get(`${base}/for-run/`, { params: normalizeParams({ payroll_run_id: payrollRunId }) }),

@@ -141,6 +141,7 @@ describe('Loan Management Module (Refactored)', () => {
     total_installments: 12,
     interest_rate: 5,
     repayment_start_date: '2026-02-01',
+    reason: 'Personal vehicle purchase',
     remarks: 'Personal vehicle loan',
   };
 

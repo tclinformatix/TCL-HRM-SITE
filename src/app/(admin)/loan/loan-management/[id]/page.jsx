@@ -183,6 +183,8 @@ export default function LoanDetailsPage() {
           onConfirm={(payload) => handleDisburse(payload, reload)}
           submitting={disbursing}
           title="Disburse Loan"
+          defaultMethod="CASH"
+          chooseChequePage
           companyId={record?.company_id || record?.company || companyId}
           sources={loanPaymentSources}
           subject={{

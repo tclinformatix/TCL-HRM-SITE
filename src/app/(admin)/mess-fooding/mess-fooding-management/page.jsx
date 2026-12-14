@@ -10,12 +10,15 @@ import {
   AppButton,
   formatCurrency,
 } from '@/core';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { MESS_FOODING_MANAGEMENT_CONFIG } from './config/module.config';
 import { messFoodingManagementApi } from './utils/messFoodingManagementApi';
 import { useMessFoodingManagementTableConfig } from './hooks/useMessFoodingManagementTableConfig';
 import { guideAnchor } from '@/guidance/anchor';
 import CreateMessFoodingHeaderModal from './modals/CreateMessFoodingHeaderModal';
 import BulkActionModal from '@/components/modals/BulkActionModal';
+import ExportDropdown from '@/components/ui/ExportDropdown';
+import MessFoodingSummaryExportModal from './modals/MessFoodingSummaryExportModal';
 import { buildHeaderBulkActionConfig } from './config/bulkAction.config';
 
 /**
@@ -38,6 +41,11 @@ export default function MessFoodingManagementPage() {
   // Multi-select → Bulk Submit / Bulk Finalize
   const can = crud.can || {};
   const canBulk = Boolean(can.submit || can.finalize);
+  const { can: exportPerms } = useModulePermissions(
+    MESS_FOODING_MANAGEMENT_CONFIG.featureName,
+    ['export']
+  );
+  const canExport = Boolean(exportPerms?.export);
   const payPeriodId = crud.activeFilters?.pay_period_id;
 
   const tableRows = useMemo(
@@ -61,11 +69,21 @@ export default function MessFoodingManagementPage() {
   );
 
   const bulkActionModal = useModal();
+  const summaryExportModal = useModal();
   const [bulkAction, setBulkAction] = useState('submit');
   const openBulkAction = (action) => {
     setBulkAction(action);
     bulkActionModal.show();
   };
+
+  const payPeriodLabel = useMemo(() => {
+    if (!payPeriodId) return '';
+    const fromRows = (crud.records || []).find((row) => row.pay_period_name)?.pay_period_name;
+    if (fromRows) return fromRows;
+    const field = (crud.filterFields || []).find((f) => f.queryParamKey === 'pay_period_id');
+    const option = (field?.options || []).find((o) => String(o.value) === String(payPeriodId));
+    return option?.label || '';
+  }, [payPeriodId, crud.records, crud.filterFields]);
 
   // Leaving the pay period filter clears selection mode
   const { active: selectionActive, toggle: toggleSelection } = selection;
@@ -87,17 +105,32 @@ export default function MessFoodingManagementPage() {
   const moreThanOnePage = Number(crud.pagination?.totalRecords || 0) > tableRows.length;
 
   const searchActions =
-    crud.company && canBulk ? (
-      <AppButton
-        variant={selection.active ? 'danger' : 'outline-primary'}
-        icon={selection.active ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'}
-        onClick={selection.toggle}
-        disabled={!selection.active && !payPeriodId}
-        title={!payPeriodId ? 'Filter by a pay period to select its headers' : undefined}
-        {...guideAnchor('mess-fooding-management.list.multi_select')}
-      >
-        {selection.active ? 'Cancel Selection' : 'Multi-Select'}
-      </AppButton>
+    crud.company && (canBulk || (canExport && payPeriodId)) ? (
+      <div className="d-flex align-items-center gap-2">
+        {canExport && payPeriodId && (
+          <ExportDropdown
+            can={{ export: true, excel_export: false }}
+            label="Export"
+            onExport={() => summaryExportModal.show()}
+          />
+        )}
+        {canBulk && (
+          <AppButton
+            variant={selection.active ? 'danger' : 'outline-primary'}
+            icon={
+              selection.active
+                ? 'solar:close-circle-broken'
+                : 'solar:checklist-minimalistic-broken'
+            }
+            onClick={selection.toggle}
+            disabled={!selection.active && !payPeriodId}
+            title={!payPeriodId ? 'Filter by a pay period to select its headers' : undefined}
+            {...guideAnchor('mess-fooding-management.list.multi_select')}
+          >
+            {selection.active ? 'Cancel Selection' : 'Multi-Select'}
+          </AppButton>
+        )}
+      </div>
     ) : null;
 
   const bulkActionsSection = selection.active ? (
@@ -178,6 +211,14 @@ export default function MessFoodingManagementPage() {
           selection.clear();
           crud.refetch();
         }}
+      />
+
+      <MessFoodingSummaryExportModal
+        show={summaryExportModal.open}
+        onHide={summaryExportModal.hide}
+        company={crud.company}
+        payPeriodId={payPeriodId}
+        payPeriodLabel={payPeriodLabel}
       />
     </CrudListPage>
   );

@@ -71,6 +71,10 @@ const sharedLoanFields = {
     toTrimmedString,
     z.string().min(1, 'Repayment start date is required.')
   ),
+  reason: z.preprocess(
+    toTrimmedString,
+    z.string().min(1, 'Reason is required.')
+  ),
   remarks: z.string().optional().or(z.literal('')),
 };
 

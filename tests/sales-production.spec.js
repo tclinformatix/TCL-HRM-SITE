@@ -6,7 +6,7 @@
  * gating is the point of the module. Nothing is created or submitted.
  */
 
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./helpers/session');
 
 const LISTS = [
   '/sales-management/customers',

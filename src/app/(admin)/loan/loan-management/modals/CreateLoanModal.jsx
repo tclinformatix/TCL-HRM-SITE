@@ -49,6 +49,7 @@ export default function CreateLoanModal({
       loan_date: todayDhaka(),
       total_installments: '',
       interest_rate: 0,
+      reason: '',
       remarks: '',
       repayment_start_date: '',
       ...(initialValues || {}),
@@ -210,6 +211,7 @@ export default function CreateLoanModal({
       loan_date: values.loan_date,
       total_installments: Number(values.total_installments),
       interest_rate: Number(values.interest_rate || 0),
+      reason: String(values.reason || '').trim(),
       remarks: values.remarks || '',
       repayment_start_date: values.repayment_start_date || null,
     };
@@ -390,12 +392,23 @@ export default function CreateLoanModal({
           />
         </Col>
 
+        {/* Reason */}
+        <Col md={12}>
+          <RHFTextarea
+            name="reason"
+            label="Reason"
+            placeholder="Why is this loan being requested?"
+            rows={3}
+            required
+          />
+        </Col>
+
         {/* Remarks / Justification */}
         <Col md={12}>
           <RHFTextarea
             name="remarks"
             label="Remarks / Justification"
-            placeholder="Provide any additional comments or reason for the loan request..."
+            placeholder="Add notes..."
             rows={3}
             maxLength={500}
           />

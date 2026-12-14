@@ -327,6 +327,7 @@ export default function SalaryAdvanceDetailsPage() {
               submitting={markPaidLoading}
               title="Disburse Salary Advance"
               defaultMethod="CASH"
+              chooseChequePage
               recoveryNote="Payroll recovers what has been disbursed so far, from the recovery period on"
               companyId={effectiveCompanyId}
               sources={advancePaymentSources}

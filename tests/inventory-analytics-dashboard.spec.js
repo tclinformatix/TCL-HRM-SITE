@@ -14,7 +14,7 @@
  * stock movement in a shared environment cannot be undone by an `afterEach`.
  */
 
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./helpers/session');
 
 const INVENTORY = '/dashboards/inventory-analytics';
 

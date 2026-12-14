@@ -5,12 +5,26 @@
  * opens on the next N pages, must stay at exactly N, and Review lists who gets which.
  *
  * Read-only: the window is walked to Review and cancelled. Nothing is disbursed.
- * Uses run `E2E_CHEQUE_RUN` (default 301) of `E2E_CHEQUE_COMPANY` (default 1).
+ * Uses run `E2E_CHEQUE_RUN` of `E2E_CHEQUE_COMPANY` when both are set; otherwise the first
+ * approved run with somebody left to pay, and skips when there is none.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/session'
+import { API, authHeaders } from './helpers/auth'
 
-const RUN = process.env.E2E_CHEQUE_RUN || '301'
-const COMPANY = process.env.E2E_CHEQUE_COMPANY || '1'
+/** The first approved run with somebody still to pay, or null. */
+const findPayableRun = async (page) => {
+  const headers = await authHeaders(page)
+  const utils = await (await page.request.get(
+    `${API}/api/service_payroll/payroll/disbursement/utils/?static=true`, { headers })).json()
+  for (const company of utils?.companies || []) {
+    const runs = await (await page.request.get(
+      `${API}/api/service_payroll/payroll/disbursement/runs/?company_id=${company.id}`,
+      { headers })).json()
+    const run = (runs?.results || []).find((r) => parseFloat(r.outstanding_total) > 0)
+    if (run) return { runId: run.id, companyId: company.id }
+  }
+  return null
+}
 
 const disburseModal = (page) =>
   page.locator('.modal.show .modal-content').filter({ hasText: 'Disburse Payroll' })
@@ -28,7 +42,14 @@ const continueUntil = async (modal, visible) => {
 }
 
 test('cheque pages: next page for one cheque, exactly N for one each', async ({ page }) => {
-  await page.goto(`/payroll/payroll-disbursement/${RUN}?company_id=${COMPANY}`)
+  await page.goto('/payroll/payroll-disbursement')
+  const pinned = process.env.E2E_CHEQUE_RUN && process.env.E2E_CHEQUE_COMPANY
+  const target = pinned
+    ? { runId: process.env.E2E_CHEQUE_RUN, companyId: process.env.E2E_CHEQUE_COMPANY }
+    : await findPayableRun(page)
+  test.skip(!target, 'No approved run with somebody left to pay')
+  const RUN = target.runId
+  await page.goto(`/payroll/payroll-disbursement/${RUN}?company_id=${target.companyId}`)
   const disburse = page.getByRole('button', { name: /^Disburse$/ }).first()
   await expect(disburse).toBeVisible()
   test.skip(await disburse.isDisabled(), `Run ${RUN} has nobody left to pay`)

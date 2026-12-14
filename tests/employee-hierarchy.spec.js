@@ -6,7 +6,7 @@
  * all tests, matching `tests/employees-suite.spec.js`.
  */
 
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./helpers/session');
 
 const PAGE = '/employees/employee-hierarchy';
 const TEST_LEVEL = '9'; // Well clear of the levels real data uses.
@@ -252,8 +252,12 @@ test.describe.serial('Employee Hierarchy — Deep E2E Suite', () => {
     await openTab(page, 'Reporting Lines');
     await expect(page.locator('table tbody tr').first()).toBeVisible({ timeout: 15000 });
 
-    await page.locator('table tbody tr button[title="Actions"]').first().click();
-    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    // The table refreshes once after it first paints and can drop an open menu,
+    // so open the menu and choose Edit together, retrying as one step.
+    await expect(async () => {
+      await page.locator('table tbody tr button[title="Actions"]').first().click();
+      await page.getByRole('button', { name: 'Edit', exact: true }).click({ timeout: 5000 });
+    }).toPass({ timeout: 30000 });
 
     const modal = page.locator('.modal.show').first();
     await expect(modal).toBeVisible({ timeout: 10000 });

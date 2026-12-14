@@ -63,7 +63,7 @@ const PaymentMethodFields = ({
   const isCheque = method === 'CHEQUE'
   const isCash = method === 'CASH'
   const renderPayeeName = showPayeeName ?? value.cheque_mode !== 'PER_EMPLOYEE'
-  const renderChequeNumber = showChequeNumber ?? !showChequeMode
+  const renderChequeNumber = showChequeNumber ?? (!showChequeMode && leafCount == null)
 
   const set = useCallback((patch) => onChange({ ...value, ...patch }), [onChange, value])
 
@@ -251,6 +251,7 @@ const PaymentMethodFields = ({
                 </Col>
               )}
 
+              {/* Choosing the page settles the number. */}
               {renderChequeNumber && (
                 <Col md={6}>
                   <Form.Label>Cheque Number</Form.Label>

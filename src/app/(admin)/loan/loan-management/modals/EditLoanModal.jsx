@@ -51,6 +51,7 @@ export default function EditLoanModal({
       loan_date: record?.loan_date || '',
       total_installments: record?.total_installments || '',
       interest_rate: record?.interest_rate ?? 0,
+      reason: record?.reason || '',
       remarks: record?.remarks || '',
       repayment_start_date: record?.repayment_start_date || '',
     }),
@@ -85,6 +86,7 @@ export default function EditLoanModal({
         loan_date: record.loan_date || '',
         total_installments: record.total_installments || '',
         interest_rate: record.interest_rate ?? 0,
+        reason: record.reason || '',
         remarks: record.remarks || '',
         repayment_start_date: record.repayment_start_date || '',
       });
@@ -168,6 +170,7 @@ export default function EditLoanModal({
       loan_date: values.loan_date,
       total_installments: Number(values.total_installments),
       interest_rate: Number(values.interest_rate || 0),
+      reason: String(values.reason || '').trim(),
       remarks: values.remarks || '',
       repayment_start_date: values.repayment_start_date || null,
     };
@@ -327,6 +330,17 @@ export default function EditLoanModal({
             label="Interest Rate"
             disabled
             helperText="Pre-configured by selected loan type"
+          />
+        </Col>
+
+        {/* Reason */}
+        <Col md={12}>
+          <RHFTextarea
+            name="reason"
+            label="Reason"
+            rows={3}
+            placeholder="Why is this loan being requested?"
+            required
           />
         </Col>
 

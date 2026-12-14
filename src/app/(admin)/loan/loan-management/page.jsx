@@ -236,6 +236,8 @@ export default function LoanManagementPage() {
       }}
     >
       <DisburseModal
+        defaultMethod="CASH"
+        chooseChequePage
         show={bulkDisburseModal.open}
         onHide={bulkDisburseModal.hide}
         rows={bulkRows}
