@@ -473,7 +473,8 @@ export default function CreateSalaryIncrementModal({
             companyId={watchedCompany}
             dependencies={{ locationId: selectedLocation }}
             initialOption={
-              currentSalaryData?.department?.id
+              currentSalaryData?.department?.id &&
+              String(selectedLocation) === String(currentSalaryData?.working_location?.id ?? '')
                 ? {
                     value: String(currentSalaryData.department.id),
                     label: currentSalaryData.department.name,

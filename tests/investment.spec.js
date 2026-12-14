@@ -196,7 +196,7 @@ test.describe.serial('Investment Management modules (thorough)', () => {
     })
     page = await context.newPage()
 
-    await page.goto('/dashboards/analytics', { waitUntil: 'domcontentloaded' })
+    await page.goto('/settings', { waitUntil: 'domcontentloaded' })
     await expect
       .poll(
         async () => {
@@ -259,7 +259,7 @@ test.describe.serial('Investment Management modules (thorough)', () => {
     await verifyDarkModeOnPage(page, 'employee-investment-management list')
 
     // Search + clear
-    const searchInput = page.getByPlaceholder(/Search/i).first()
+    const searchInput = page.locator('input.table-search-input').first()
     if (await searchInput.isVisible().catch(() => false)) {
       const searchFetch = page.waitForResponse(
         (res) => res.url().includes(`${apiPath}/fetch/`) && res.status() === 200

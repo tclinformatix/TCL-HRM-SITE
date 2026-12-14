@@ -3,7 +3,7 @@ import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { http } from '@/utils/httpClient';
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, todayDhaka } from '@/core';
 
 import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
 import {
@@ -203,11 +203,8 @@ describe('Employee Investment Management Module (Core Architecture)', () => {
   });
 
   // 5. Generalized Zod Schema Validation Tests
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const localTodayStr = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-    now.getDate()
-  ).padStart(2, '0')}`;
+  const localTodayStr = todayDhaka();
+  const currentYear = Number(localTodayStr.slice(0, 4));
   const validPayload = {
     employee: '42',
     fiscal_year: String(currentYear),
@@ -285,7 +282,7 @@ describe('Employee Investment Management Module (Core Architecture)', () => {
     it('uses consistent local calendar-date semantics for Jan 1 and local day boundaries', () => {
       vi.useFakeTimers();
       try {
-        vi.setSystemTime(new Date(2026, 10, 29, 19, 0, 0));
+        vi.setSystemTime(new Date('2026-11-29T13:00:00Z'));
 
         const janFirst = employeeInvestmentSchema.safeParse({
           ...validPayload,

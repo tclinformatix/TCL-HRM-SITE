@@ -281,7 +281,8 @@ export default function CreateSalaryIncrementRequestModal({
             disabled={!selectedLocation}
             disabledPlaceholder="Select Location first..."
             initialOption={
-              currentSalaryData?.department?.id
+              currentSalaryData?.department?.id &&
+              String(selectedLocation) === String(currentSalaryData?.working_location?.id ?? '')
                 ? {
                     value: String(currentSalaryData.department.id),
                     label: currentSalaryData.department.name,

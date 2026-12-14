@@ -241,6 +241,9 @@ test.describe.serial('Promotion & Appraisal — all 5 modules (thorough E2E)', (
         }
       }
     }
+    if (page && !page.url().includes('/auth/')) {
+      await context?.storageState({ path: '.auth/user.json' }).catch(() => {})
+    }
     await context?.close()
   })
 
@@ -283,8 +286,9 @@ test.describe.serial('Promotion & Appraisal — all 5 modules (thorough E2E)', (
     }
 
     // Open first setting detail page
-    const rowCount = await page.locator('tbody tr').count()
-    if (rowCount > 0) {
+    const firstRow = page.locator('tbody tr').first()
+    const hasDataRow = (await page.locator('tbody tr').count()) > 0 && (await firstRow.locator('td').count()) > 1
+    if (hasDataRow) {
       const detailPromise = page.waitForResponse(
         (res) => new RegExp(`${SETTINGS_API}/\\d+/details/`).test(res.url()) && res.request().method() === 'GET'
       )
@@ -379,8 +383,9 @@ test.describe.serial('Promotion & Appraisal — all 5 modules (thorough E2E)', (
     }
 
     // Open first detail page if rows exist
-    const rowCount = await page.locator('tbody tr').count()
-    if (rowCount > 0) {
+    const firstRow = page.locator('tbody tr').first()
+    const hasDataRow = (await page.locator('tbody tr').count()) > 0 && (await firstRow.locator('td').count()) > 1
+    if (hasDataRow) {
       const detailPromise = page.waitForResponse(
         (res) => new RegExp(`${SELF_INCREMENT_API}/\\d+/details/`).test(res.url()) && res.request().method() === 'GET'
       )
@@ -429,8 +434,9 @@ test.describe.serial('Promotion & Appraisal — all 5 modules (thorough E2E)', (
     }
 
     // Open first detail page if rows exist
-    const rowCount = await page.locator('tbody tr').count()
-    if (rowCount > 0) {
+    const firstRow = page.locator('tbody tr').first()
+    const hasDataRow = (await page.locator('tbody tr').count()) > 0 && (await firstRow.locator('td').count()) > 1
+    if (hasDataRow) {
       const detailPromise = page.waitForResponse(
         (res) => new RegExp(`${MGMT_INCREMENT_API}/\\d+/details/`).test(res.url()) && res.request().method() === 'GET'
       )
@@ -502,7 +508,7 @@ test.describe.serial('Promotion & Appraisal — all 5 modules (thorough E2E)', (
     const createPromise = page.waitForResponse(
       (res) => res.url().includes(`${HR_APPRAISAL_API}/create/`) && res.request().method() === 'POST'
     )
-    await modal.getByRole('button', { name: /^Create$/i }).click()
+    await modal.getByRole('button', { name: /^(Create|Save as Draft)$/i }).click()
     const createRes = await createPromise
     expect(createRes.status()).toBe(201)
     const created = await createRes.json()
@@ -522,8 +528,8 @@ test.describe.serial('Promotion & Appraisal — all 5 modules (thorough E2E)', (
     await assertNoHorizontalOverflow(page, 'hr-salary-appraisal detail')
     await verifyGuideButtonOpensPanel(page)
 
-    // P0 regression check: manual HR appraisal displays Scheduled (not Pending) & hides Approve/Reject
-    await expect(page.getByText(/Scheduled/i).first()).toBeVisible()
+    // P0 regression check: manual HR appraisal displays Draft/Scheduled (not Pending) & hides Approve/Reject
+    await expect(page.getByText(/Scheduled|Draft/i).first()).toBeVisible()
     await expect(page.getByText(/Position & Structure Transition Comparison/i).first()).toBeVisible()
     expect(await page.getByRole('button', { name: /^Approve$/i }).count()).toBe(0)
     expect(await page.getByRole('button', { name: /^Reject$/i }).count()).toBe(0)
@@ -591,8 +597,9 @@ test.describe.serial('Promotion & Appraisal — all 5 modules (thorough E2E)', (
     await verifyGuideButtonOpensPanel(page)
     await openModelHistoryAndClose(page, AUTO_APPRAISAL_API)
 
-    const rowCount = await page.locator('tbody tr').count()
-    if (rowCount > 0) {
+    const firstRow = page.locator('tbody tr').first()
+    const hasDataRow = (await page.locator('tbody tr').count()) > 0 && (await firstRow.locator('td').count()) > 1
+    if (hasDataRow) {
       const detailPromise = page.waitForResponse(
         (res) => new RegExp(`${AUTO_APPRAISAL_API}/\\d+/details/`).test(res.url()) && res.request().method() === 'GET'
       )

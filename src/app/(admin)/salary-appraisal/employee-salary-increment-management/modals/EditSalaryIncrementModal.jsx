@@ -315,7 +315,9 @@ export default function EditSalaryIncrementModal({
             disabled={!selectedLocation}
             disabledPlaceholder="Select Location first..."
             initialOption={
-              record?.final_department_details
+              record?.final_department_details &&
+              String(selectedLocation) ===
+                String(record?.final_working_location_details?.id ?? record?.final_working_location ?? '')
                 ? {
                     value: String(record.final_department_details.id),
                     label: record.final_department_details.name,

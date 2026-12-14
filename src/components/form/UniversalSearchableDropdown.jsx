@@ -512,10 +512,17 @@ const UniversalSearchableDropdown = ({
         }
       })
     }
-    // Surface the pre-selected option only when not actively searching. Otherwise a
-    // search that matches nothing would still list the current selection as if it were
-    // a result — the menu must be empty when the query finds nothing.
-    const activeSelectedOpt = mappedInitialOption || (!isMulti && selected ? selected : null);
+    // Surface the pre-selected option only when not actively searching and it still
+    // matches the current value (preventing stale initialOption leakage after reset).
+    const hasSingleValue = value !== undefined && value !== null && value !== '';
+    const matchingInitialOpt =
+      !isMulti &&
+      hasSingleValue &&
+      mappedInitialOption &&
+      String(mappedInitialOption.value) === String(value)
+        ? mappedInitialOption
+        : null;
+    const activeSelectedOpt = !isMulti ? (matchingInitialOpt || selected) : null;
     if (!searchTerm && activeSelectedOpt && !finalOptions.some(opt => String(opt.value) === String(activeSelectedOpt.value))) {
       finalOptions.unshift(activeSelectedOpt)
     }
@@ -555,6 +562,7 @@ const UniversalSearchableDropdown = ({
     serverSearch,
     fetchOptions,
     mappedInitialOption,
+    value,
   ])
 
   const remainingCount = useMemo(() => {
