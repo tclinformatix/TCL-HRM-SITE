@@ -34,6 +34,7 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.useDropdownSource).toBeDefined();
     expect(CoreExports.useCompanySolver).toBeDefined();
     expect(CoreExports.useUrlFilter).toBeDefined();
+    expect(CoreExports.useWorkspaceList).toBeDefined();
   });
 
   it('exports Details Architecture primitives', () => {
@@ -208,6 +209,84 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.createReportApi).toBeDefined();
     expect(CoreExports.buildReportQuery).toBeDefined();
     expect(CoreExports.defineReportConfig).toBeDefined();
+  });
+
+  it('exports Company-Singleton Configuration Engine primitives (Archetype F)', () => {
+    expect(CoreExports.CrudConfigPage).toBeDefined();
+    expect(CoreExports.useCrudConfig).toBeDefined();
+    expect(CoreExports.SENTINEL_UNCONFIGURED_ID).toBe('-1');
+    expect(CoreExports.CONFIG_LOOKUP_BUILDERS).toBeDefined();
+    expect(CoreExports.stripSentinelRecords).toBeDefined();
+    expect(CoreExports.detectSentinelPlaceholder).toBeDefined();
+    expect(CoreExports.isNotFoundConfigError).toBeDefined();
+    expect(CoreExports.unwrapConfigRecord).toBeDefined();
+    expect(CoreExports.unwrapConfigLookups).toBeDefined();
+    expect(CoreExports.buildConfigLookupOptions).toBeDefined();
+    expect(CoreExports.resolveFormConfigWithLookups).toBeDefined();
+    expect(CoreExports.resolveConfigReadValue).toBeDefined();
+  });
+
+  it('exports Hierarchical Tree & Grouped List Engine primitives (Archetype G)', () => {
+    expect(CoreExports.useLazyTree).toBeDefined();
+    expect(CoreExports.CrudTreeTable).toBeDefined();
+    expect(CoreExports.CrudGroupedTable).toBeDefined();
+    expect(CoreExports.CrudTreeListPage).toBeDefined();
+    expect(CoreExports.DEFAULT_GET_ID).toBeDefined();
+    expect(CoreExports.DEFAULT_GET_PARENT_ID).toBeDefined();
+    expect(CoreExports.DEFAULT_GET_HAS_CHILDREN).toBeDefined();
+    expect(CoreExports.normalizeTreeId).toBeDefined();
+    expect(CoreExports.getTreeNodeId).toBeDefined();
+    expect(CoreExports.getTreeParentId).toBeDefined();
+    expect(CoreExports.getTreeHasChildren).toBeDefined();
+    expect(CoreExports.unwrapTreeItems).toBeDefined();
+    expect(CoreExports.buildTreeFromFlat).toBeDefined();
+    expect(CoreExports.flattenVisibleTree).toBeDefined();
+    expect(CoreExports.groupRootsBy).toBeDefined();
+    expect(CoreExports.groupRecordsBy).toBeDefined();
+    expect(CoreExports.normalizeGroupedSections).toBeDefined();
+  });
+
+  it('exports Multi-Line Document Engine primitives (Archetype D)', () => {
+    expect(CoreExports.RHFLineItemsGrid).toBeDefined();
+    expect(CoreExports.DocumentTotalsCard).toBeDefined();
+    expect(CoreExports.CrudDocumentLinesSection).toBeDefined();
+    expect(CoreExports.AccountingTraceCard).toBeDefined();
+    expect(CoreExports.GLPreviewPanel).toBeDefined();
+    expect(CoreExports.DocumentAttachmentsSection).toBeDefined();
+    expect(CoreExports.computeCommercialTotals).toBeDefined();
+    expect(CoreExports.computeJournalTotals).toBeDefined();
+    expect(CoreExports.getRowFieldError).toBeDefined();
+    expect(CoreExports.getArrayRootError).toBeDefined();
+    expect(CoreExports.formatAttachmentSize).toBeDefined();
+    expect(CoreExports.isImageAttachment).toBeDefined();
+    expect(CoreExports.isPdfAttachment).toBeDefined();
+    expect(CoreExports.normalizeDocumentAttachments).toBeDefined();
+    expect(CoreExports.normalizeAccountingVouchers).toBeDefined();
+  });
+
+  it('exports Multi-Tab & Hierarchical Workspace Hub Engine primitives (Archetype E)', () => {
+    expect(CoreExports.CrudWorkspaceHub).toBeDefined();
+    expect(CoreExports.WorkspaceContext).toBeDefined();
+    expect(CoreExports.WorkspaceProvider).toBeDefined();
+    expect(CoreExports.useWorkspaceScope).toBeDefined();
+    expect(CoreExports.DEFAULT_WORKSPACE_ACTIONS).toBeDefined();
+    expect(CoreExports.DEFAULT_CLEAR_ON_TAB_CHANGE).toBeDefined();
+    expect(CoreExports.normalizeWorkspaceTab).toBeDefined();
+    expect(CoreExports.normalizeWorkspaceTabs).toBeDefined();
+    expect(CoreExports.collectWorkspaceFeatureConfig).toBeDefined();
+    expect(CoreExports.toUiPermissions).toBeDefined();
+    expect(CoreExports.buildFeatureCanMap).toBeDefined();
+    expect(CoreExports.evaluateTabAccess).toBeDefined();
+    expect(CoreExports.filterPermittedWorkspaceTabs).toBeDefined();
+    expect(CoreExports.resolveWorkspaceTabState).toBeDefined();
+    expect(CoreExports.buildWorkspaceTabUrl).toBeDefined();
+  });
+
+  it('exports Specialized Interactive Workbench Engine primitives (Archetype H)', () => {
+    expect(CoreExports.CrudWorkbenchPage).toBeDefined();
+    expect(CoreExports.WorkbenchContext).toBeDefined();
+    expect(CoreExports.WorkbenchProvider).toBeDefined();
+    expect(CoreExports.useWorkbenchScope).toBeDefined();
   });
 });
 

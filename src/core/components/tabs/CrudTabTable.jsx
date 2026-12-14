@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BulkUploadModal from '@/components/bulk/BulkUploadModal';
@@ -67,14 +68,22 @@ export default function CrudTabTable({
   showIndex = true,
   headerActions: propHeaderActions,
   rowActions: propRowActions,
+  onRowClick = null,
   extraFilters,
+  filterParams,
   queryOptions,
   onMutationSuccess,
   colProps = { xl: 12 },
   guideId,
 }) {
+  const isFilterElement = React.isValidElement(extraFilters);
+  const resolvedFilterParams =
+    filterParams || (!isFilterElement && extraFilters && typeof extraFilters === 'object' ? extraFilters : {});
+  const uiExtraFilters = isFilterElement ? extraFilters : null;
+
   const crudTab = useCrudTab(config, api, {
     parentRecord,
+    extraFilters: resolvedFilterParams,
     queryOptions,
     onMutationSuccess,
     can: propCan,
@@ -257,6 +266,35 @@ export default function CrudTabTable({
 
   const resolvedFormConfig = formConfig || config?.formConfig || null;
   const resolvedDetailConfig = detailConfig || config?.detailConfig || null;
+  const tabKey = config?.key || config?.modelName || 'crud-tab';
+
+  const viewRecordId = crudTab.viewingRecord?.id ?? crudTab.viewingRecord?.pk;
+  const shouldFetchViewDetail = Boolean(
+    resolvedDetailConfig?.fetchDetail &&
+      crudTab.viewModal.open &&
+      viewRecordId &&
+      typeof api?.getById === 'function'
+  );
+  const { data: fetchedViewDetail, isLoading: viewDetailLoading } = useQuery({
+    queryKey: [tabKey, 'view-detail', viewRecordId],
+    queryFn: () => api.getById(viewRecordId),
+    enabled: shouldFetchViewDetail,
+  });
+
+  const editRecordId = crudTab.selectedRecord?.id ?? crudTab.selectedRecord?.pk;
+  const shouldFetchEditDetail = Boolean(
+    !EditModal &&
+      resolvedFormConfig?.fetchDetail &&
+      crudTab.editModal.open &&
+      editRecordId &&
+      typeof api?.getById === 'function'
+  );
+  const { data: fetchedEditDetail, isLoading: editDetailLoading } = useQuery({
+    queryKey: [tabKey, 'edit-detail', editRecordId],
+    queryFn: () => api.getById(editRecordId),
+    enabled: shouldFetchEditDetail,
+    staleTime: 0,
+  });
 
   return (
     <>
@@ -280,8 +318,9 @@ export default function CrudTabTable({
         showIndex={showIndex}
         headerActions={resolvedHeaderActions}
         rowActions={resolvedRowActions}
+        onRowClick={onRowClick}
         emptyText={crudTab.config.emptyText}
-        extraFilters={extraFilters}
+        extraFilters={uiExtraFilters}
         colProps={colProps}
         guideId={guideId}
       />
@@ -344,11 +383,16 @@ export default function CrudTabTable({
               crudTab.setSelectedRecord(null);
             }}
             formConfig={resolvedFormConfig}
-            record={crudTab.selectedRecord}
+            record={
+              shouldFetchEditDetail
+                ? fetchedEditDetail || (editDetailLoading ? null : crudTab.selectedRecord)
+                : crudTab.selectedRecord
+            }
             isEdit={true}
             title={`Edit ${config?.modelName || 'Record'}`}
             onSubmit={handleEditSubmit}
             submitting={crudTab.submitting}
+            submitDisabled={shouldFetchEditDetail && editDetailLoading && !fetchedEditDetail}
             submitLabel="Save Changes"
             guideId={guideId ? `${guideId}.edit` : undefined}
           />
@@ -363,10 +407,13 @@ export default function CrudTabTable({
             crudTab.viewModal.hide();
             crudTab.setViewingRecord(null);
           }}
-          record={crudTab.viewingRecord}
+          record={
+            shouldFetchViewDetail ? fetchedViewDetail || crudTab.viewingRecord : crudTab.viewingRecord
+          }
           detailConfig={resolvedDetailConfig}
           config={config}
           can={crudTab.tabCan}
+          loading={shouldFetchViewDetail && viewDetailLoading && !fetchedViewDetail}
           onEdit={
             (EditModal || resolvedFormConfig) && crudTab.tabCan?.update && crudTab.effectiveParentCanEdit
               ? (rec) => {

@@ -1,6 +1,7 @@
 import {
   FEATURE_KEYS,
   defineModuleConfig,
+  defineTabConfig,
   HEADER_ACTIONS,
   LIST_ACTIONS,
   DETAILS_ACTIONS,
@@ -47,6 +48,30 @@ export const BIN_LOCATION_CONFIG = defineModuleConfig(FEATURE_KEYS.BIN_LOCATION,
   filterKeys: ['erp_inv_warehouse', 'is_active'],
   headerActions: [HEADER_ACTIONS.CREATE],
   listActions: [LIST_ACTIONS.VIEW, LIST_ACTIONS.DELETE, LIST_ACTIONS.HISTORY],
+});
+
+export const WAREHOUSE_BIN_LOCATIONS_TAB = defineTabConfig(FEATURE_KEYS.BIN_LOCATION, {
+  key: 'bin-locations',
+  label: 'Bin Locations',
+  icon: 'solar:map-point-broken',
+  modelName: 'Bin Location',
+  hasDetailsPage: false,
+  recordLabel: (row) =>
+    row?.code ? `${row.name} (${row.code})` : row?.name || `Bin #${row?.id ?? ''}`,
+  parentKey: 'warehouse_id',
+  requiresParentEdit: false,
+  defaultPageSize: 10,
+  createLabel: 'Create Bin Location',
+  headerActions: [HEADER_ACTIONS.CREATE],
+  listActions: [
+    LIST_ACTIONS.VIEW,
+    LIST_ACTIONS.EDIT,
+    LIST_ACTIONS.DELETE,
+    LIST_ACTIONS.HISTORY,
+  ],
+  searchable: true,
+  searchPlaceholder: 'Search by bin name or code…',
+  emptyText: 'No Bin Locations Found.',
 });
 
 export default WAREHOUSE_CONFIG;

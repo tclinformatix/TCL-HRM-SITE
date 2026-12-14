@@ -7,8 +7,6 @@ import { Col, Row } from 'react-bootstrap';
 import {
   ActionConfirmModal,
   AppButton as Button,
-  GlobalDropdown,
-  IconifyIcon,
   SmartTableSection,
   UniversalSearchableDropdown,
   getDropdownConfig,
@@ -16,28 +14,32 @@ import {
   parseDropdownOptions,
   showToast,
   useUrlFilter,
+  useWorkspaceScope,
 } from '@/core';
 import FilterContainer from '@/components/ui/FilterContainer';
 import ResetButton from '@/components/ui/buttons/ResetButton';
 import { reconciliationApi } from '../utils/reconciliationApi';
+import { useReconciliationLookups } from '../hooks/useReconciliationLookups';
 import { useReconciliationTableConfig } from '../hooks/useReconciliationTableConfig';
 import { readDropdownVal } from '../../_shared/accountingApiUtils';
 
 const ReconciliationTableSection = ({
-  companyId,
-  companies = [],
-  onCompany,
-  bankAccount,
-  bankAccountOptions = [],
-  onBank,
-  bankStatementStatuses,
-  uiPermissions,
+  companyId: companyIdProp,
+  can: canProp,
+  parentCan: parentCanProp,
 }) => {
+  const workspace = useWorkspaceScope({ optional: true });
+  const companyId = companyIdProp ?? workspace?.companyId ?? '';
+  const can = canProp ?? workspace?.can ?? {};
+  const parentCan = parentCanProp ?? workspace?.parentCan ?? {};
+
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
 
-  const can = uiPermissions.reconciliations || {};
-  const canUpdate = Boolean(can.update || can.create || uiPermissions.parent?.update);
+  const bankAccount = searchParams.get('bank') || '';
+  const { bankStatementStatuses } = useReconciliationLookups(companyId);
+
+  const canUpdate = Boolean(can.update || can.create || parentCan.update);
 
   const pageNo = parseInt(searchParams.get('page') || '1', 10);
   const pageSize = parseInt(searchParams.get('page_size') || '10', 10);
@@ -59,11 +61,11 @@ const ReconciliationTableSection = ({
     refetch,
   } = useQuery({
     queryKey: ['bank-recon-list', companyId, bankAccount, statusFilter, pageNo, pageSize],
-    enabled: Boolean(companyId && (can.view || uiPermissions.parent?.view)),
+    enabled: Boolean(companyId && (can.view || parentCan.view)),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
     queryFn: () =>
-      reconciliationApi.recons.fetch({
+      reconciliationApi.recons.list({
         companyId: companyId || undefined,
         bankAccount: bankAccount || undefined,
         status: statusFilter || undefined,
@@ -142,15 +144,6 @@ const ReconciliationTableSection = ({
 
   const appliedFilters = useMemo(() => {
     const list = [];
-    if (bankAccount) {
-      list.push({
-        key: 'bank',
-        label: 'Bank Account',
-        value:
-          bankAccountOptions.find((o) => String(o.value) === String(bankAccount))?.label ??
-          bankAccount,
-      });
-    }
     if (statusFilter) {
       list.push({
         key: 'status',
@@ -161,31 +154,19 @@ const ReconciliationTableSection = ({
       });
     }
     return list;
-  }, [bankAccount, bankAccountOptions, statusFilter, statusOptions]);
+  }, [statusFilter, statusOptions]);
 
   const handleRemoveFilter = (key) => {
-    if (key === 'bank') onBank?.('');
-    else patchUrl({ [key]: '', page: '1' });
+    patchUrl({ [key]: '', page: '1' });
   };
 
   const handleClearFilters = useCallback(() => {
-    patchUrl({ bank: '', status: '', search: '', page: '1' });
+    patchUrl({ status: '', search: '', page: '1' });
   }, [patchUrl]);
 
-  if (!companyId) {
-    return (
-      <div className="p-3">
-        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
-          <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
-          <span>Select a company to view reconciliations.</span>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <>
-      <div className="px-3 pt-2">
+    <div>
+      <div className="mb-3">
         <FilterContainer
           sticky={false}
           activeFilterCount={appliedFilters.length}
@@ -194,25 +175,7 @@ const ReconciliationTableSection = ({
           onClearFilters={handleClearFilters}
         >
           <Row className="g-2 align-items-end">
-            <Col md={4}>
-              <GlobalDropdown
-                type="company"
-                options={companies}
-                value={companyId}
-                onChange={(e) => onCompany?.(readDropdownVal(e))}
-              />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="Bank Account"
-                options={bankAccountOptions}
-                value={bankAccount}
-                onChange={(e) => onBank?.(readDropdownVal(e))}
-                placeholder="All bank accounts"
-                showIcon={false}
-              />
-            </Col>
-            <Col md={4}>
+            <Col xs={12} sm={6} md={4}>
               <UniversalSearchableDropdown
                 label="Status"
                 options={statusOptions}
@@ -222,9 +185,12 @@ const ReconciliationTableSection = ({
                 showIcon={false}
               />
             </Col>
-          </Row>
-          <Row className="mt-2" data-filter-actions="true">
-            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
+            <Col
+              xs={12}
+              sm={6}
+              md={8}
+              className="d-flex justify-content-end align-items-center gap-2 pb-1"
+            >
               <ResetButton
                 onClick={handleClearFilters}
                 disabled={appliedFilters.length === 0}
@@ -249,56 +215,54 @@ const ReconciliationTableSection = ({
         </FilterContainer>
       </div>
 
-      <div className="px-3 pb-3">
-        <SmartTableSection
-          title="Reconciliations"
-          titleIcon="solar:checklist-minimalistic-broken"
-          company={companyId}
-          data={filtered}
-          columns={columns}
-          actions={actions}
-          can={can}
-          pagination={pagination}
-          tableLoading={loading}
-          searchText={searchText}
-          onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
-          pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-          onPageChange={(p) => patchUrl({ page: String(p) })}
-          guideId="bank-reconciliation.recons"
-        />
+      <SmartTableSection
+        title="Reconciliations"
+        titleIcon="solar:checklist-minimalistic-broken"
+        company={companyId}
+        data={filtered}
+        columns={columns}
+        actions={actions}
+        can={can}
+        pagination={pagination}
+        tableLoading={loading}
+        searchText={searchText}
+        onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        guideId="bank-reconciliation.recons"
+      />
 
-        <ActionConfirmModal
-          show={Boolean(confirmReopen)}
-          onHide={() => setConfirmReopen(null)}
-          onConfirm={async () => {
-            const r = confirmReopen;
-            setConfirmReopen(null);
-            await reopen(r);
-          }}
-          actionName="Re-open"
-          variant="warning"
-          icon="solar:lock-keyhole-unlocked-broken"
-          message="Are you sure you want to re-open this reconciliation? It will become editable again and matching can resume."
-        />
+      <ActionConfirmModal
+        show={Boolean(confirmReopen)}
+        onHide={() => setConfirmReopen(null)}
+        onConfirm={async () => {
+          const r = confirmReopen;
+          setConfirmReopen(null);
+          await reopen(r);
+        }}
+        actionName="Re-open"
+        variant="warning"
+        icon="solar:lock-keyhole-unlocked-broken"
+        message="Are you sure you want to re-open this reconciliation? It will become editable again and matching can resume."
+      />
 
-        <ActionConfirmModal
-          show={showCloseConfirm}
-          onHide={() => setShowCloseConfirm(false)}
-          onConfirm={closeReconciliation}
-          actionName="Close"
-          actionTimeName="Closing"
-          variant="danger"
-          icon="solar:lock-keyhole-broken"
-          message={`Close this reconciliation? ${
-            openRecon?.cleared_count !== undefined
-              ? `${openRecon.cleared_count} reconciled voucher(s) `
-              : 'Reconciliation '
-          } will be finalized and locked.`}
-          submitting={busy}
-        />
-      </div>
-    </>
+      <ActionConfirmModal
+        show={showCloseConfirm}
+        onHide={() => setShowCloseConfirm(false)}
+        onConfirm={closeReconciliation}
+        actionName="Close"
+        actionTimeName="Closing"
+        variant="danger"
+        icon="solar:lock-keyhole-broken"
+        message={`Close this reconciliation? ${
+          openRecon?.cleared_count !== undefined
+            ? `${openRecon.cleared_count} reconciled voucher(s) `
+            : 'Reconciliation '
+        } will be finalized and locked.`}
+        submitting={busy}
+      />
+    </div>
   );
 };
 

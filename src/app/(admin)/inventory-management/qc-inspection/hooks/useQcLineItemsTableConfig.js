@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { Form } from 'react-bootstrap';
-import { AppBadge } from '@/core';
+import { AppBadge, UniversalSearchableDropdown, readEventValue } from '@/core';
 import CopyButton from '@/components/ui/CopyButton';
 
 export function useQcLineItemsTableConfig({
@@ -208,22 +208,17 @@ export function useQcLineItemsTableConfig({
                   >
                     Disposition
                   </Form.Label>
-                  <Form.Select
-                    size="sm"
+                  <UniversalSearchableDropdown
+                    options={dispositionOptions}
                     value={record.disposition || ''}
                     onChange={(e) =>
-                      handleCellChange(record.line_id, 'disposition', e.target.value)
+                      handleCellChange(record.line_id, 'disposition', readEventValue(e))
                     }
+                    placeholder="Select…"
                     disabled={submitting}
-                    style={{ height: '26px', fontSize: '11px' }}
-                  >
-                    <option value="">Select…</option>
-                    {dispositionOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </Form.Select>
+                    showIcon={false}
+                    isClearable={true}
+                  />
                 </div>
                 <div>
                   <Form.Label

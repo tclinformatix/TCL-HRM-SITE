@@ -3,12 +3,17 @@ import { erpHttp, isErpPath, DROPDOWN_REGISTRY } from '@/core';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
-import { ITEM_SUB_CATEGORY_CONFIG } from '../config/module.config';
+import {
+  ITEM_SUB_CATEGORY_CONFIG,
+  ITEM_SUBCATEGORY_ITEMS_TAB,
+} from '../config/module.config';
 import { ITEM_SUB_CATEGORY_DETAIL_CONFIG } from '../config/detail.config';
 import {
   itemSubcategoryCreateSchema,
   itemSubcategoryEditSchema,
   normalizeItemSubcategoryPayload,
+  buildItemSubcategoryFormConfig,
+  ITEM_SUBCATEGORY_FORM_CONFIG,
 } from '../config/form.config';
 import {
   itemSubcategoryApi,
@@ -84,5 +89,15 @@ describe('Item Sub-Category Module (PR 3A)', () => {
       name: 'Rods',
     });
     expect(itemSubcategoryEditSchema.safeParse({ name: 'Rods' }).success).toBe(true);
+    expect(ITEM_SUBCATEGORY_FORM_CONFIG.fields[0].editDisabled).toBe(true);
+    expect(ITEM_SUBCATEGORY_ITEMS_TAB.parentKey).toBe('sub_category_id');
+    const nestedCfg = buildItemSubcategoryFormConfig({
+      defaultCompanyId: '1',
+      defaultCategoryId: '9',
+      lockCompany: true,
+      lockCategory: true,
+    });
+    expect(nestedCfg.defaultValues.category).toBe('9');
+    expect(nestedCfg.fields[2].disabled).toBe(true);
   });
 });

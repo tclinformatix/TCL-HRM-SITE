@@ -1,10 +1,9 @@
 'use client';
 
-import { Suspense, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Card, CardBody, CardHeader } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { CrudDetailsPage, IconifyIcon } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { workBreakdownApi } from '../utils/workBreakdownApi';
 import { WORK_BREAKDOWN_CONFIG } from '../config/module.config';
 import { WORK_BREAKDOWN_DETAIL_CONFIG } from '../config/detail.config';
@@ -81,7 +80,7 @@ function HierarchyNode({ node, currentId, companyId, level = 0, onNavigate }) {
   );
 }
 
-function WorkBreakdownDetailContent() {
+export default function WorkBreakdownDetailPage() {
   const { id } = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -137,21 +136,5 @@ function WorkBreakdownDetailContent() {
         </Card>
       )}
     />
-  );
-}
-
-export default function WorkBreakdownDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Project Management"
-          title="Work Breakdown Details"
-          message="Loading work breakdown details..."
-        />
-      }
-    >
-      <WorkBreakdownDetailContent />
-    </Suspense>
   );
 }

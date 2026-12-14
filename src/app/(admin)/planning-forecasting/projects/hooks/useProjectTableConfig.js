@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import { AppBadge, formatCeil3Decimals, formatDateText } from '@/core'
 import EntityLink from '@/components/planning/EntityLink'
-import { formatCeil3Decimals } from '@/utils/numberFormatter'
 
-export const useProjectTableConfig = ({ onView }) => {
+export const useProjectTableConfig = ({ onView } = {}) => {
   const columns = useMemo(
     () => [
       {
@@ -14,7 +13,12 @@ export const useProjectTableConfig = ({ onView }) => {
         width: 280,
         render: (value, row) => (
           <div className="d-flex flex-column">
-            <EntityLink type="project" id={row.project_code} label={value || row.project_code} plain />
+            <EntityLink
+              type="project"
+              id={row.project_code}
+              label={value || row.project_code}
+              plain
+            />
             <small className="text-muted font-monospace">{row.project_code}</small>
           </div>
         ),
@@ -25,9 +29,9 @@ export const useProjectTableConfig = ({ onView }) => {
         align: 'center',
         width: 145,
         render: (value) => (
-          <Badge bg="light" className="text-dark border font-monospace fs-12">
+          <AppBadge variant="secondary" size="sm" className="font-monospace">
             {value || '—'}
-          </Badge>
+          </AppBadge>
         ),
       },
       {
@@ -58,11 +62,7 @@ export const useProjectTableConfig = ({ onView }) => {
         label: 'Works',
         align: 'center',
         width: 80,
-        render: (value) => (
-          <span className="font-monospace fs-13 text-dark">
-            {value ?? 0}
-          </span>
-        ),
+        render: (value) => <span className="font-monospace fs-13 text-dark">{value ?? 0}</span>,
       },
       {
         key: 'created_at',
@@ -70,9 +70,7 @@ export const useProjectTableConfig = ({ onView }) => {
         align: 'center',
         width: 130,
         render: (value) => (
-          <span className="fs-13 text-muted">
-            {value ? new Date(value).toLocaleDateString('en-US') : '—'}
-          </span>
+          <span className="fs-13 text-muted">{value ? formatDateText(value) : '—'}</span>
         ),
       },
     ],
@@ -86,13 +84,14 @@ export const useProjectTableConfig = ({ onView }) => {
         label: 'Open Workspace',
         icon: 'solar:arrow-right-up-broken',
         variant: 'soft-primary',
+        permission: 'view',
         onClick: onView,
       },
     ],
     [onView]
   )
 
-  return { columns, actions, searchPlaceholder: 'search by project code, project name' }
+  return { columns, actions, searchPlaceholder: 'Search by project code, project name...' }
 }
 
 export default useProjectTableConfig

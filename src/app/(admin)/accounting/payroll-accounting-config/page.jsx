@@ -1,343 +1,176 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Card, Col, Row, Spinner } from 'react-bootstrap';
+import { useQueryClient } from '@tanstack/react-query';
 import {
+  AppBadge,
   AppButton,
   BackButton,
-  CardTabs,
-  GlobalDropdown,
-  ModuleGuard,
-  PageTitle,
+  CrudConfigPage,
+  HistoryViewModal,
   guideAnchor,
-  showToast,
-  useCompanySolver,
-  useFeaturePermissions,
   useModal,
-  useTabNavigation,
 } from '@/core';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import PayrollConfigForm, {
-  buildInitialPayrollFormData as buildInitialFormData,
-} from './components/PayrollConfigForm';
 import PayrollReadinessBanner from './components/PayrollReadinessBanner';
 import ComponentAccountMapTab from './components/ComponentAccountMapTab';
 import { usePayrollComponentCoverage } from './hooks/usePayrollComponentCoverage';
 import { payrollAccountingConfigApi } from './utils/payrollAccountingConfigApi';
 import { payrollComponentMapApi } from './utils/payrollMapApi';
 import { PAYROLL_ACCOUNTING_CONFIG } from './config/module.config';
-import { readDropdownVal } from '../_shared/accountingApiUtils';
+import { buildPayrollAccountingFormConfig } from './config/form.config';
 
-const PayrollAccountingConfigPage = () => {
+function PayrollReadinessSlot({ companyId, selectedCompany, record, statusData }) {
+  const coverage = usePayrollComponentCoverage({
+    erpCompanyId: companyId,
+    hrmCompanyId: selectedCompany?.reference_id || '',
+    config: record,
+  });
+
+  return (
+    <div {...guideAnchor('payroll-accounting.readiness')}>
+      <PayrollReadinessBanner statusInfo={statusData} coverage={coverage} />
+    </div>
+  );
+}
+
+function PayrollUnmappedBadge({ companyId, selectedCompany, record }) {
+  const coverage = usePayrollComponentCoverage({
+    erpCompanyId: companyId,
+    hrmCompanyId: selectedCompany?.reference_id || '',
+    config: record,
+  });
+
+  if (!coverage.unmappedCount) return null;
+  return (
+    <AppBadge variant="warning" size="sm" pill className="ms-1 font-monospace">
+      {coverage.unmappedCount}
+    </AppBadge>
+  );
+}
+
+function PayrollComponentMapPane({ companyId, selectedCompany, lookups, record, can, canSave }) {
+  const mapHistoryModal = useModal();
+
+  const accountOptions = useMemo(
+    () =>
+      (lookups?.accounts || []).map((a) => ({
+        value: a.id,
+        label: `${a.code} — ${a.name}`,
+      })),
+    [lookups?.accounts]
+  );
+
+  return (
+    <div {...guideAnchor('payroll-accounting.component-map')}>
+      {can?.auditViewModel && (
+        <div className="d-flex justify-content-end mb-2">
+          <AppButton
+            variant="outline-secondary"
+            size="sm"
+            icon="solar:history-broken"
+            onClick={mapHistoryModal.show}
+          >
+            Mapping History
+          </AppButton>
+        </div>
+      )}
+
+      <ComponentAccountMapTab
+        companyId={companyId}
+        hrmCompanyId={selectedCompany?.reference_id || ''}
+        accountOptions={accountOptions}
+        config={record}
+        canUpdate={canSave}
+      />
+
+      {can?.auditViewModel && (
+        <HistoryViewModal
+          show={mapHistoryModal.open}
+          onHide={mapHistoryModal.hide}
+          fetchData={payrollComponentMapApi.getModelHistory}
+          modelName="Payroll Component Account Mapping"
+        />
+      )}
+    </div>
+  );
+}
+
+export default function PayrollAccountingConfigPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const { loading: permissionsLoading, can } = useFeaturePermissions(
-    PAYROLL_ACCOUNTING_CONFIG,
-    PAYROLL_ACCOUNTING_CONFIG.listPermissions
+  const extraTabs = useMemo(
+    () =>
+      ({ companyId, selectedCompany, record }) => [
+        {
+          key: 'components',
+          label: 'Component Map',
+          icon: 'solar:layers-minimalistic-broken',
+          badge: (
+            <PayrollUnmappedBadge
+              companyId={companyId}
+              selectedCompany={selectedCompany}
+              record={record}
+            />
+          ),
+          component: PayrollComponentMapPane,
+        },
+      ],
+    []
   );
-
-  const {
-    companies,
-    companyId: company,
-    selectedCompany,
-    loading: initLoading,
-    handleCompanyChange,
-  } = useCompanySolver({
-    utilsApi: () => payrollAccountingConfigApi.getCompanies(),
-    urlKey: 'company',
-    autoSelectFirst: true,
-    syncUrl: true,
-  });
-
-  const { activeTab, setTab: handleTabChange } = useTabNavigation('tab', 'defaults', {
-    preserveParams: ['company'],
-  });
-
-  const configHistoryModal = useModal();
-  const mapHistoryModal = useModal();
-
-  const [isEditing, setIsEditing] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [formData, setFormData] = useState(() => buildInitialFormData());
-
-  const canSaveConfig = Boolean(can.create || can.update);
-
-  const { data: utilsRes, isFetching: utilsLoading } = useQuery({
-    queryKey: ['payroll-accounting-utils', company],
-    enabled: Boolean(company),
-    staleTime: 60_000,
-    queryFn: () => payrollAccountingConfigApi.getUtils(company),
-  });
-
-  const { data: configRes, isFetching: configLoading } = useQuery({
-    queryKey: ['payroll-accounting-config', company],
-    enabled: Boolean(company),
-    staleTime: 30_000,
-    queryFn: () => payrollAccountingConfigApi.getConfig(company),
-  });
-
-  const { data: statusRes, isFetching: statusLoading } = useQuery({
-    queryKey: ['payroll-accounting-status', company],
-    enabled: Boolean(company),
-    staleTime: 30_000,
-    queryFn: () => payrollAccountingConfigApi.getConfigStatus(company),
-  });
-
-  const hasSavedConfig = Boolean(configRes && configRes.id);
-
-  useEffect(() => {
-    if (!company) {
-      setFormData(buildInitialFormData());
-      setIsEditing(false);
-      return;
-    }
-    if (configRes && configRes.id) {
-      setFormData(buildInitialFormData(configRes));
-      setIsEditing(false);
-    } else if (!configLoading) {
-      setFormData(buildInitialFormData());
-      setIsEditing(canSaveConfig);
-    }
-  }, [company, configRes, configLoading, canSaveConfig]);
-
-  const optionSets = useMemo(() => {
-    const accounts = (utilsRes?.accounts || []).map((a) => ({
-      value: a.id,
-      label: `${a.code} — ${a.name}`,
-    }));
-    const journals = (utilsRes?.journal || []).map((j) => ({
-      value: j.id,
-      label: `${j.code || j.short_code || ''} ${j.name}`.trim(),
-    }));
-    const bank_accounts = (utilsRes?.bank_accounts || []).map((b) => ({
-      value: b.id,
-      label: `${b.account_name} (${b.account_number})`,
-    }));
-    return { accounts, journals, bank_accounts };
-  }, [utilsRes]);
-
-  const hrmCompanyId = selectedCompany?.reference_id || '';
-  const coverage = usePayrollComponentCoverage({
-    erpCompanyId: company,
-    hrmCompanyId,
-    config: configRes,
-  });
-
-  const handleFieldChange = useCallback((field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  }, []);
-
-  const handleSave = async (e) => {
-    e.preventDefault();
-    if (!company) return;
-
-    setSubmitting(true);
-    try {
-      const payload = { ...formData, company };
-      Object.keys(payload).forEach((k) => {
-        if (payload[k] === '') payload[k] = null;
-      });
-      await payrollAccountingConfigApi.setConfig(payload);
-      showToast('Payroll accounting configuration saved successfully.', 'success');
-      setIsEditing(false);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['payroll-accounting-config', company] }),
-        queryClient.invalidateQueries({ queryKey: ['payroll-accounting-status', company] }),
-      ]);
-      coverage.refresh();
-    } catch (error) {
-      showToast(error?.message || 'Failed to save configuration.', 'danger');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleResetForm = useCallback(() => {
-    if (configRes && configRes.id) {
-      setFormData(buildInitialFormData(configRes));
-      setIsEditing(false);
-    } else {
-      setFormData(buildInitialFormData());
-    }
-  }, [configRes]);
-
-  const tabs = useMemo(
-    () => [
-      {
-        eventKey: 'defaults',
-        label: 'Account & Journal Defaults',
-        icon: 'solar:settings-broken',
-      },
-      {
-        eventKey: 'components',
-        label: 'Component Map',
-        icon: 'solar:layers-minimalistic-broken',
-        badge: coverage.unmappedCount > 0 ? coverage.unmappedCount : undefined,
-        badgeVariant: 'warning',
-      },
-    ],
-    [coverage.unmappedCount]
-  );
-
-  if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
-        subName={PAYROLL_ACCOUNTING_CONFIG.subName}
-        title={PAYROLL_ACCOUNTING_CONFIG.title}
-        message="Loading payroll accounting configuration..."
-      />
-    );
-  }
-
-  const loadingData = utilsLoading || configLoading || statusLoading;
 
   return (
-    <ModuleGuard config={PAYROLL_ACCOUNTING_CONFIG} can={can}>
-      <PageTitle
-        subName={PAYROLL_ACCOUNTING_CONFIG.subName}
-        title={PAYROLL_ACCOUNTING_CONFIG.title}
-        actions={
-          <div className="d-flex align-items-center gap-2 flex-wrap">
-            <BackButton
-              onClick={() =>
-                router.push(
-                  `/accounting/accounting-configuration${company ? `?company=${company}` : ''}`
-                )
-              }
-              text="Back to Accounting Setup"
-            />
-            {can.auditViewModel && company && (
-              <AppButton
-                variant="outline-secondary"
-                size="sm"
-                icon="solar:history-broken"
-                onClick={() =>
-                  activeTab === 'components'
-                    ? mapHistoryModal.show()
-                    : configHistoryModal.show()
-                }
-              >
-                Model History
-              </AppButton>
-            )}
-          </div>
-        }
-      />
-
-      <Card className="border shadow-sm mb-3" {...guideAnchor('payroll-accounting.filters')}>
-        <Card.Body className="py-3">
-          <Row className="g-3 align-items-end">
-            <Col xs={12} md={4} {...guideAnchor('payroll-accounting.filters.company')}>
-              <GlobalDropdown
-                type="company"
-                options={companies}
-                value={company}
-                onChange={(e) => handleCompanyChange(readDropdownVal(e))}
-              />
-            </Col>
-            <Col xs={12} md={8}>
-              <div className="text-muted fs-13">
-                Configure default journals, expense accounts, liability accounts, and per-component overrides used when posting payroll runs to the ledger.
-              </div>
-            </Col>
-          </Row>
-        </Card.Body>
-      </Card>
-
-      {!company ? (
-        <Card className="border shadow-sm">
-          <Card.Body className="text-center py-5 text-muted">
-            Select a company above to view or configure payroll accounting defaults.
-          </Card.Body>
-        </Card>
-      ) : loadingData && !utilsRes ? (
-        <div className="text-center py-5">
-          <Spinner animation="border" />
+    <CrudConfigPage
+      config={PAYROLL_ACCOUNTING_CONFIG}
+      api={payrollAccountingConfigApi}
+      formConfig={buildPayrollAccountingFormConfig}
+      companyParamKey="company"
+      setupTitle="Account & Journal Defaults"
+      defaultTabKey="defaults"
+      defaultTabLabel="Account & Journal Defaults"
+      defaultTabIcon="solar:settings-broken"
+      extraTabs={extraTabs}
+      saveSuccessMessage="Payroll accounting configuration saved successfully."
+      selectCompanyMessage="Select a company above to view or configure payroll accounting defaults."
+      titleActions={({ companyId }) => (
+        <BackButton
+          onClick={() =>
+            router.push(
+              `/accounting/accounting-configuration${companyId ? `?company=${companyId}` : ''}`
+            )
+          }
+          text="Back to Accounting Setup"
+        />
+      )}
+      companyBarExtra={
+        <div className="text-muted fs-13">
+          Configure default journals, expense accounts, liability accounts, and per-component
+          overrides used when posting payroll runs to the ledger.
         </div>
-      ) : (
-        <>
-          {utilsRes?.accountsPlaceholder && (
-            <Alert variant="warning" className="d-flex align-items-center justify-content-between gap-2 mb-3">
-              <span>
-                Chart of Accounts is not initialized for this company yet. Create accounts before selecting default GL mappings.
-              </span>
-              <Link
-                href={`/accounting/chart-of-accounts?company=${company}`}
-                className="btn btn-sm btn-outline-warning text-nowrap"
-              >
-                Open Chart of Accounts
-              </Link>
-            </Alert>
-          )}
-
-          <div className="mb-3" {...guideAnchor('payroll-accounting.readiness')}>
-            <PayrollReadinessBanner statusInfo={statusRes} coverage={coverage} />
-          </div>
-
-          <Card className="border shadow-sm">
-            <CardTabs
-              tabs={tabs}
-              activeKey={activeTab}
-              onSelect={handleTabChange}
-            />
-            <Card.Body>
-              {activeTab === 'defaults' ? (
-                <div {...guideAnchor('payroll-accounting.defaults')}>
-                  <PayrollConfigForm
-                    formData={formData}
-                    config={hasSavedConfig ? configRes : null}
-                    isEditing={isEditing}
-                    submitting={submitting}
-                    canUpdate={canSaveConfig}
-                    canAudit={Boolean(can.auditViewModel)}
-                    optionSets={optionSets}
-                    missing={statusRes?.missing || []}
-                    onFormChange={handleFieldChange}
-                    onEdit={() => setIsEditing(true)}
-                    onCancel={handleResetForm}
-                    onSubmit={handleSave}
-                    onShowHistory={() => configHistoryModal.show()}
-                  />
-                </div>
-              ) : (
-                <div {...guideAnchor('payroll-accounting.component-map')}>
-                  <ComponentAccountMapTab
-                    companyId={company}
-                    hrmCompanyId={hrmCompanyId}
-                    accountOptions={optionSets.accounts}
-                    config={configRes}
-                    canUpdate={canSaveConfig}
-                  />
-                </div>
-              )}
-            </Card.Body>
-          </Card>
-        </>
+      }
+      sentinelAlert={({ companyId }) => ({
+        variant: 'warning',
+        message:
+          'Chart of Accounts is not initialized for this company yet. Create accounts before selecting default GL mappings.',
+        actionLabel: 'Open Chart of Accounts',
+        actionHref: `/accounting/chart-of-accounts?company=${companyId}`,
+      })}
+      beforeCard={({ companyId, selectedCompany, record, statusData }) => (
+        <PayrollReadinessSlot
+          companyId={companyId}
+          selectedCompany={selectedCompany}
+          record={record}
+          statusData={statusData}
+        />
       )}
-
-      {can.auditViewModel && (
-        <>
-          <HistoryViewModal
-            show={configHistoryModal.open}
-            onHide={configHistoryModal.hide}
-            fetchData={() => payrollAccountingConfigApi.getModelHistory()}
-            modelName="Payroll Accounting Configuration"
-          />
-          <HistoryViewModal
-            show={mapHistoryModal.open}
-            onHide={mapHistoryModal.hide}
-            fetchData={() => payrollComponentMapApi.getModelHistory()}
-            modelName="Payroll Component Account Mapping"
-          />
-        </>
-      )}
-    </ModuleGuard>
+      onSaveSuccess={({ companyId }) => {
+        if (companyId) {
+          queryClient.invalidateQueries({
+            queryKey: ['payroll-component-coverage', companyId],
+          });
+        }
+      }}
+    />
   );
-};
-
-export default PayrollAccountingConfigPage;
+}

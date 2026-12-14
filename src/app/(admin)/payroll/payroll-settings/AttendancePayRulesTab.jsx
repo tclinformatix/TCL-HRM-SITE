@@ -3,9 +3,15 @@
 import React, { useMemo } from 'react';
 import { Alert, Col } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { AppButton, CrudListPage, IconifyIcon, useCrudList, useModal } from '@/core';
+import {
+  AppButton,
+  CrudListPage,
+  IconifyIcon,
+  UniversalSearchableDropdown,
+  useCrudList,
+  useModal,
+} from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
 import { ATTENDANCE_PAY_RULES_CONFIG } from './config/module.config';
 import { attendancePayRuleApi } from './utils/attendancePayRuleApi';
@@ -21,10 +27,27 @@ const toOptions = (choiceMap = {}) =>
 /**
  * Attendance Pay Rules Tab (nested under `payroll-settings`).
  */
-export function AttendancePayRulesTab({ isTab = false }) {
+export function AttendancePayRulesTab({
+  isTab = false,
+  companyId: parentCompanyId = '',
+  parentCompanies = [],
+}) {
   const crud = useCrudList(ATTENDANCE_PAY_RULES_CONFIG, attendancePayRuleApi, {
     extraFilterKeys: ['location_id', 'department_id'],
   });
+  const effectiveCompany = parentCompanyId || crud.company;
+  const effectiveCompanies = parentCompanies.length > 0 ? parentCompanies : crud.companies;
+  const scopedCrud = useMemo(
+    () =>
+      isTab
+        ? {
+            ...crud,
+            company: effectiveCompany,
+            companies: [],
+          }
+        : crud,
+    [isTab, crud, effectiveCompany]
+  );
   const { columns } = useAttendancePayRuleTableConfig();
   const previewModal = useModal();
 
@@ -56,7 +79,7 @@ export function AttendancePayRulesTab({ isTab = false }) {
     departmentOptions,
     departmentLoading,
     onDepartmentSearch,
-  } = useScopePickers(crud.company);
+  } = useScopePickers(effectiveCompany);
 
   const emptyText =
     crud.activeFilterCount > 0 || crud.searchText
@@ -66,7 +89,7 @@ export function AttendancePayRulesTab({ isTab = false }) {
   return (
     <CrudListPage
       config={ATTENDANCE_PAY_RULES_CONFIG}
-      crud={crud}
+      crud={scopedCrud}
       columns={columns}
       title={isTab ? false : ATTENDANCE_PAY_RULES_CONFIG.title}
       tableTitle="Attendance Pay Rules"
@@ -76,8 +99,8 @@ export function AttendancePayRulesTab({ isTab = false }) {
       CreateModal={CreateAttendancePayRuleModal}
       EditModal={EditAttendancePayRuleModal}
       createModalProps={{
-        companies: crud.companies,
-        companyId: crud.company,
+        companies: effectiveCompanies,
+        companyId: effectiveCompany,
         statusOptions,
         modeOptions,
         locationOptions,
@@ -88,8 +111,8 @@ export function AttendancePayRulesTab({ isTab = false }) {
         onDepartmentSearch,
       }}
       editModalProps={{
-        companies: crud.companies,
-        companyId: crud.company,
+        companies: effectiveCompanies,
+        companyId: effectiveCompany,
         statusOptions,
         modeOptions,
         locationOptions,
@@ -113,7 +136,7 @@ export function AttendancePayRulesTab({ isTab = false }) {
               onChange={(e) => crud.handleFilterChange('location_id', e.target.value)}
               placeholder="All Locations"
               showIcon={false}
-              disabled={!crud.company}
+              disabled={!effectiveCompany}
             />
           </Col>
           <Col xs={12} md={6} lg={3}>
@@ -128,13 +151,13 @@ export function AttendancePayRulesTab({ isTab = false }) {
               onChange={(e) => crud.handleFilterChange('department_id', e.target.value)}
               placeholder="All Departments"
               showIcon={false}
-              disabled={!crud.company}
+              disabled={!effectiveCompany}
             />
           </Col>
         </>
       }
       preActions={
-        crud.company ? (
+        effectiveCompany ? (
           <AppButton
             variant="soft-primary"
             size="sm"
@@ -182,7 +205,7 @@ export function AttendancePayRulesTab({ isTab = false }) {
       <PreviewAttendancePayRuleModal
         show={previewModal.open}
         onHide={previewModal.hide}
-        companyId={crud.company}
+        companyId={effectiveCompany}
       />
     </CrudListPage>
   );

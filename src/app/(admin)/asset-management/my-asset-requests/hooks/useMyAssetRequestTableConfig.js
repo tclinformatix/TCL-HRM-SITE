@@ -1,17 +1,6 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge } from '@/core';
-
-const truncateText = (text, maxLength = 25) => {
-  if (!text) return '—';
-  const str = String(text);
-  return str.length > maxLength ? `${str.slice(0, maxLength)}…` : str;
-};
-
-const formatDate = (value) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('en-GB');
-};
+import { AppBadge, StatusBadge, formatDateText } from '@/core';
+import { truncateText } from '@/utils/text';
 
 export const useMyAssetRequestTableConfig = () => {
   const columns = useMemo(
@@ -49,7 +38,7 @@ export const useMyAssetRequestTableConfig = () => {
       {
         key: 'created_at',
         label: 'Date',
-        render: formatDate,
+        render: (v) => formatDateText(v),
       },
       {
         key: 'request_type',
@@ -86,7 +75,7 @@ export const useMyAssetRequestTableConfig = () => {
       {
         key: 'required_date',
         label: 'Required By',
-        render: formatDate,
+        render: (v) => formatDateText(v),
       },
       {
         key: 'status',
@@ -104,7 +93,19 @@ export const useMyAssetRequestTableConfig = () => {
     []
   );
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      {
+        key: 'delete',
+        visibleWhen: (row) => String(row?.status || '').toUpperCase() === 'DRAFT',
+      },
+      { key: 'history' },
+    ],
+    []
+  );
+
+  return { columns, actions };
 };
 
 export default useMyAssetRequestTableConfig;

@@ -1,17 +1,20 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Badge } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Badge } from 'react-bootstrap';
+import {
+  AppButton,
+  HistoryViewModal,
+  IconifyIcon,
+  ModelHistoryButton,
+  SmartTableSection,
+  StatusBadge,
+  handleFormError,
+  useModal,
+} from '@/core';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { useModal } from '@/hooks/useModalView';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
-import StatusBadge from '@/components/ui/StatusBadge';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
 import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
 import { toArray } from '../../shared/normalize';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const TYPE_BADGE = {
     SUPPLIER: 'primary',
@@ -45,7 +48,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
     const historyModal = useModal();
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         if (!companyId) return;
         try {
             setLoading(true);
@@ -68,7 +71,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
         } finally {
             setLoading(false);
         }
-    };
+    }, [companyId, pageSize, page, showAlert]);
 
     useEffect(() => {
         setPage(1);
@@ -76,8 +79,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
     useEffect(() => {
         if (uiPermissions.canView && companyId) fetchData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uiPermissions.canView, companyId, pageSize, page]);
+    }, [uiPermissions.canView, companyId, fetchData]);
 
     const typeLabel = (val) => entityTypes.find((t) => t.value === val)?.label || val;
 
@@ -98,7 +100,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
         setModalMode('edit'); setSelected(row); setModalError(''); setShowModal(true);
     };
 
-    const handleSave = async (data) => {
+    const handleSave = async (data, form) => {
         try {
             setSubmitting(true); setModalError('');
             const payload = { ...data, company: companyId };
@@ -113,7 +115,11 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
             await fetchData();
             onChanged?.();
         } catch (e) {
-            setModalError(e.message);
+            const msg = handleFormError(e, form, {
+                fallbackMessage: 'Failed to save subsidiary entity',
+                toast: false,
+            });
+            setModalError(msg);
         } finally {
             setSubmitting(false);
         }

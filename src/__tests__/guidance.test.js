@@ -116,10 +116,17 @@ describe.each(keys)('guide %s', (key) => {
         derived.add(id)
       } else if (content.includes('defineModuleConfig') || file.endsWith('module.config.js')) {
         // CrudListPage derives <id>.list, <id>.filters, <id>.create, <id>.edit
+        // CrudWorkspaceHub derives <id>.tabs, <id>.filters
+        // CrudConfigPage derives <id>.company, <id>.form, <id>.setup, <id>.defaults
         addWithStandardParts(`${id}.list`)
         addWithStandardParts(`${id}.filters`)
         addWithStandardParts(`${id}.create`)
         addWithStandardParts(`${id}.edit`)
+        derived.add(`${id}.tabs`)
+        derived.add(`${id}.company`)
+        derived.add(`${id}.form`)
+        derived.add(`${id}.setup`)
+        derived.add(`${id}.defaults`)
         // Parse declared filterKeys and optional guideFilterAliases from this exact module config
         const aliasMap = {}
         const aliasBlock = content.match(/guideFilterAliases\s*:\s*\{([^}]*)\}/)

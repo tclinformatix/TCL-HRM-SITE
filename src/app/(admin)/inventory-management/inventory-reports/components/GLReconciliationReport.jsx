@@ -4,9 +4,14 @@ import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Row, Col, Alert } from 'react-bootstrap';
 import Link from 'next/link';
-import { IconifyIcon, ReportExplorerFrame, showToast } from '@/core';
+import {
+  IconifyIcon,
+  ReportExplorerFrame,
+  UniversalSearchableDropdown,
+  readEventValue,
+  showToast,
+} from '@/core';
 import { glReconciliationApi } from '../../gl-reconciliation/utils/glReconciliationApi';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import ThreeWayBridge from '../../gl-reconciliation/components/ThreeWayBridge';
 import VarianceWaterfall from '../../gl-reconciliation/components/VarianceWaterfall';
 
@@ -62,17 +67,24 @@ const GLReconciliationReport = ({ companyId, companyOptions, onCompanyChange }) 
           </Link>
         }
         filters={
-          <Row className="g-2 align-items-end">
-            <Col xs={12} sm={6} md={4} className="d-flex">
-              <CompanyFilter
-                className="w-100"
-                options={companyOptions}
-                value={companyId}
-                onChange={(e) => onCompanyChange(e.target.value)}
-                placeholder="Select company…"
-              />
-            </Col>
-          </Row>
+          Array.isArray(companyOptions) && companyOptions.length > 1 ? (
+            <Row className="g-2 align-items-end">
+              <Col xs={12} sm={6} md={4} className="d-flex">
+                <UniversalSearchableDropdown
+                  className="w-100"
+                  options={companyOptions}
+                  value={companyId}
+                  label="Company"
+                  required
+                  isClearable={false}
+                  showIcon={false}
+                  data-company-filter="true"
+                  onChange={(e) => onCompanyChange(readEventValue(e))}
+                  placeholder="Select company…"
+                />
+              </Col>
+            </Row>
+          ) : null
         }
       >
         {data && (

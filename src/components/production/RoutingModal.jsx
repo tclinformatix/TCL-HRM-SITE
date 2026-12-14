@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
 import { Col, Form, Row, Table } from 'react-bootstrap';
@@ -9,6 +9,7 @@ import {
   AppButton,
   CrudModal,
   IconifyIcon,
+  RHFCompanyField,
   UniversalSearchableDropdown,
   applyServerErrors,
   showToast,
@@ -88,14 +89,7 @@ const RoutingModal = ({
 }) => {
   const resolvedId = routingId || record?.id || recordId || null;
   const isEdit = Boolean(resolvedId);
-  const resolvedCompanyId = companyId || company || record?.company || '';
-
-  const { data: lookupRes, isLoading: loadingLookups } = useQuery({
-    queryKey: ['prod-routing-lookups', resolvedCompanyId],
-    enabled: Boolean(show && resolvedCompanyId),
-    staleTime: 60_000,
-    queryFn: () => routingApi.lookups(resolvedCompanyId),
-  });
+  const propCompanyId = companyId || company || record?.company || '';
 
   const { data: detailRes, isLoading: loadingDetail } = useQuery({
     queryKey: ['prod-routing-detail', resolvedId],
@@ -107,7 +101,7 @@ const RoutingModal = ({
 
   const form = useForm({
     resolver: zodResolver(buildRoutingSchema(inUse)),
-    defaultValues: { ...EMPTY, operations: [emptyOp([])] },
+    defaultValues: { ...EMPTY, _company: String(propCompanyId || ''), operations: [emptyOp([])] },
     mode: 'onBlur',
   });
 
@@ -117,6 +111,16 @@ const RoutingModal = ({
     getValues,
     formState: { errors, isSubmitting },
   } = form;
+
+  const watchedCompany = useWatch({ control, name: '_company' }) || '';
+  const resolvedCompanyId = propCompanyId || watchedCompany || '';
+
+  const { data: lookupRes, isLoading: loadingLookups } = useQuery({
+    queryKey: ['prod-routing-lookups', resolvedCompanyId],
+    enabled: Boolean(show && resolvedCompanyId),
+    staleTime: 60_000,
+    queryFn: () => routingApi.lookups(resolvedCompanyId),
+  });
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -129,6 +133,7 @@ const RoutingModal = ({
       const doc = detailRes?.data;
       if (!doc || !doc.id) return;
       reset({
+        _company: String(doc.company || propCompanyId || ''),
         name: doc.name || '',
         item: doc.item || '',
         is_active: doc.is_active ?? true,
@@ -143,9 +148,9 @@ const RoutingModal = ({
         })),
       });
     } else {
-      reset({ ...EMPTY, operations: [emptyOp([])] });
+      reset({ ...EMPTY, _company: String(propCompanyId || ''), operations: [emptyOp([])] });
     }
-  }, [show, isEdit, detailRes, reset]);
+  }, [show, isEdit, detailRes, propCompanyId, reset]);
 
   const lookups = lookupRes?.data || {};
   const workCenters = (lookups.work_centers || []).map((w) => ({
@@ -220,6 +225,16 @@ const RoutingModal = ({
       guideId={guideId}
     >
       <Row className="g-3">
+        {!isEdit && !propCompanyId && (
+          <RHFCompanyField
+            name="_company"
+            col={12}
+            utilsApi={routingApi.getUtils}
+            resetFieldsOnChange={['item']}
+            required
+            disabled={submitting || isSubmitting}
+          />
+        )}
         <Section title="Routing" icon="solar:routing-2-broken" />
         <Field label="Name" required md={5} error={errors.name?.message}>
           <Controller

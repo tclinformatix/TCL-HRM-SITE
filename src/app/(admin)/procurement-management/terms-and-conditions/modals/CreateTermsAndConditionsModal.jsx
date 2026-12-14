@@ -6,9 +6,18 @@ import { Controller, useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import 'react-quill/dist/quill.snow.css';
-import { CrudModal, RHFSwitch, RHFTextInput, zodResolver } from '@/core';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import { fetchAllTermsSuppliers } from '../utils/termsAndConditionsApi';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFSwitch,
+  RHFTextInput,
+  UniversalMultiSelectDropdown,
+  zodResolver,
+} from '@/core';
+import {
+  fetchAllTermsSuppliers,
+  termsAndConditionsApi,
+} from '../utils/termsAndConditionsApi';
 import {
   TERMS_AND_CONDITIONS_SCHEMA,
   TERMS_DEFAULTS,
@@ -32,33 +41,38 @@ export function CreateTermsAndConditionsModal({
   onHide,
   onSubmit,
   company,
-  companyId: propCompanyId,
+  companyId: initialCompanyId,
   record = null,
   form: externalForm,
   submitting = false,
   guideId,
 }) {
   const isEdit = Boolean(record?.id);
-  const resolvedCompanyId =
+  const propCompanyId =
     company ||
-    propCompanyId ||
+    initialCompanyId ||
     record?.company_id ||
     (typeof record?.company === 'object' ? record?.company?.id : record?.company) ||
     '';
 
   const internalForm = useForm({
     resolver: zodResolver(TERMS_AND_CONDITIONS_SCHEMA),
-    defaultValues: TERMS_DEFAULTS,
+    defaultValues: { ...TERMS_DEFAULTS, _company: String(propCompanyId || '') },
   });
 
   const form = externalForm || internalForm;
   const { control, reset, watch, setValue, formState: { errors } } = form;
+  const watchedCompany = watch('_company') || '';
+  const resolvedCompanyId = propCompanyId || watchedCompany || '';
   const selectedSupplierIds = (watch('for_supplier') || []).map(String);
 
   useEffect(() => {
     if (!show) return;
-    reset(isEdit ? getTermsFormValues(record) : { ...TERMS_DEFAULTS });
-  }, [show, isEdit, record, reset]);
+    reset({
+      ...(isEdit ? getTermsFormValues(record) : { ...TERMS_DEFAULTS }),
+      _company: String(propCompanyId || ''),
+    });
+  }, [show, isEdit, record, propCompanyId, reset]);
 
   const { data: suppliers = [], isLoading: loadingSuppliers } = useQuery({
     queryKey: ['terms-and-conditions', 'suppliers', resolvedCompanyId],
@@ -77,26 +91,15 @@ export function CreateTermsAndConditionsModal({
     [suppliers]
   );
 
-  const toggleSupplier = useCallback(
-    (supplierId) => {
-      const sId = String(supplierId);
-      const next = selectedSupplierIds.includes(sId)
-        ? selectedSupplierIds.filter((id) => id !== sId)
-        : [...selectedSupplierIds, sId];
-      setValue('for_supplier', next, { shouldDirty: true, shouldValidate: true });
+  const handleSuppliersChange = useCallback(
+    (nextIds) => {
+      setValue(
+        'for_supplier',
+        (Array.isArray(nextIds) ? nextIds : []).map(String),
+        { shouldDirty: true, shouldValidate: true }
+      );
     },
-    [selectedSupplierIds, setValue]
-  );
-
-  const handleSelectAllSuppliers = useCallback(
-    (ids, select) => {
-      const strIds = ids.map(String);
-      const next = select
-        ? Array.from(new Set([...selectedSupplierIds, ...strIds]))
-        : selectedSupplierIds.filter((id) => !strIds.includes(id));
-      setValue('for_supplier', next, { shouldDirty: true, shouldValidate: true });
-    },
-    [selectedSupplierIds, setValue]
+    [setValue]
   );
 
   const handleFormSubmit = useCallback(
@@ -121,6 +124,16 @@ export function CreateTermsAndConditionsModal({
       guideId={guideId}
     >
       <Row className="g-3">
+        {!isEdit && !propCompanyId && (
+          <RHFCompanyField
+            name="_company"
+            col={12}
+            utilsApi={termsAndConditionsApi.getUtils}
+            resetFieldsOnChange={['for_supplier']}
+            required
+            disabled={submitting}
+          />
+        )}
         <Col md={12}>
           <RHFTextInput
             name="title"
@@ -171,18 +184,16 @@ export function CreateTermsAndConditionsModal({
               <span className="text-muted fs-12">Loading suppliers...</span>
             </div>
           ) : (
-            <SearchableCheckboxList
+            <UniversalMultiSelectDropdown
               items={supplierItems}
               selectedIds={selectedSupplierIds}
-              onToggle={toggleSupplier}
-              onSelectAll={handleSelectAllSuppliers}
-              placeholder="Search suppliers by name or code..."
+              onChange={handleSuppliersChange}
+              placeholder="Select suppliers..."
+              searchPlaceholder="Search suppliers by name or code..."
               disabled={submitting}
               label={isEdit ? 'Assigned Suppliers' : 'Select Suppliers'}
               required={false}
               emptyText="No suppliers found for this company"
-              labelText={`Selected: ${selectedSupplierIds.length} supplier${selectedSupplierIds.length !== 1 ? 's' : ''}`}
-              showIdBadge={false}
             />
           )}
         </Col>

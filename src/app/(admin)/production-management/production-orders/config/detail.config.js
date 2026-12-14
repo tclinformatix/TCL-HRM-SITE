@@ -1,6 +1,7 @@
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, FEATURE_KEYS, PERMISSIONS } from '@/core';
 import {
   ORDER_SOURCES,
+  isActiveOrder,
   labelOf,
   money,
 } from '@/components/production/productionHelpers';
@@ -43,6 +44,149 @@ export const PRODUCTION_ORDER_STEPS = {
       'Close the order? What is left in WIP is posted to the production variance account.',
   },
 };
+
+export const buildProductionOrderActions = ({ hasPostings = false } = {}) => [
+  {
+    key: DETAILS_ACTIONS.EXPORT,
+    permission: PERMISSIONS.EXPORT,
+    label: 'Job Card',
+    icon: 'solar:printer-minimalistic-broken',
+    placement: 'primary',
+    variant: 'soft-secondary',
+    visible: (doc) => Boolean(doc?.id),
+  },
+  {
+    key: DETAILS_ACTIONS.EDIT,
+    permission: PERMISSIONS.UPDATE,
+    label: 'Edit',
+    icon: 'solar:pen-2-broken',
+    placement: 'primary',
+    variant: 'soft-warning',
+    visible: (doc) => Boolean(doc?.is_editable),
+  },
+  {
+    key: DETAILS_ACTIONS.SUBMIT,
+    permission: PERMISSIONS.SUBMIT,
+    label: PRODUCTION_ORDER_STEPS.submit.label,
+    icon: PRODUCTION_ORDER_STEPS.submit.icon,
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => Boolean(doc?.is_editable),
+    confirm: {
+      title: PRODUCTION_ORDER_STEPS.submit.label,
+      message: PRODUCTION_ORDER_STEPS.submit.message,
+      confirmLabel: PRODUCTION_ORDER_STEPS.submit.label,
+      variant: 'success',
+      icon: PRODUCTION_ORDER_STEPS.submit.icon,
+      irreversible: false,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.RELEASE,
+    permission: PERMISSIONS.RELEASE,
+    label: PRODUCTION_ORDER_STEPS.release.label,
+    icon: PRODUCTION_ORDER_STEPS.release.icon,
+    placement: 'primary',
+    variant: 'soft-primary',
+    visible: (doc) => doc?.status === 'APPROVED',
+    confirm: {
+      title: 'Release Production Order',
+      message: PRODUCTION_ORDER_STEPS.release.message,
+      confirmLabel: PRODUCTION_ORDER_STEPS.release.label,
+      variant: 'primary',
+      icon: PRODUCTION_ORDER_STEPS.release.icon,
+      irreversible: true,
+    },
+  },
+  {
+    key: 'complete',
+    permission: PERMISSIONS.COMPLETE,
+    label: PRODUCTION_ORDER_STEPS.complete.label,
+    icon: PRODUCTION_ORDER_STEPS.complete.icon,
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) =>
+      isActiveOrder(doc?.status) && Number(doc?.received_quantity) > 0,
+    confirm: {
+      title: 'Complete Production Order',
+      message: PRODUCTION_ORDER_STEPS.complete.message,
+      confirmLabel: PRODUCTION_ORDER_STEPS.complete.label,
+      variant: 'success',
+      icon: PRODUCTION_ORDER_STEPS.complete.icon,
+      irreversible: true,
+    },
+  },
+  {
+    key: 'close',
+    feature: FEATURE_KEYS.PRODUCTION_COSTING,
+    permission: PERMISSIONS.CLOSE,
+    label: PRODUCTION_ORDER_STEPS.close.label,
+    icon: PRODUCTION_ORDER_STEPS.close.icon,
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => doc?.status === 'COMPLETED',
+    confirm: {
+      title: PRODUCTION_ORDER_STEPS.close.label,
+      message: PRODUCTION_ORDER_STEPS.close.message,
+      confirmLabel: PRODUCTION_ORDER_STEPS.close.label,
+      variant: 'success',
+      icon: PRODUCTION_ORDER_STEPS.close.icon,
+      irreversible: true,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.REOPEN,
+    feature: FEATURE_KEYS.PRODUCTION_COSTING,
+    permission: PERMISSIONS.REOPEN,
+    label: 'Reopen',
+    icon: 'solar:lock-keyhole-unlocked-broken',
+    placement: 'dropdown',
+    variant: 'warning',
+    requiresReason: true,
+    modalTitle: 'Reopen Production Order',
+    modalMessage:
+      'The variance voucher is reversed and the order goes back to Completed.',
+    submitLabel: 'Reopen',
+    visible: (doc) => doc?.status === 'CLOSED',
+  },
+  {
+    key: DETAILS_ACTIONS.CANCEL,
+    permission: PERMISSIONS.CANCEL,
+    label: 'Cancel Order',
+    icon: 'solar:close-circle-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    irreversible: true,
+    modalTitle: 'Cancel Production Order',
+    modalMessage:
+      'Only possible while nothing is posted on the order. Component holds are released.',
+    submitLabel: 'Cancel It',
+    visible: (doc) =>
+      !hasPostings &&
+      ['DRAFT', 'REJECTED', 'APPROVED', 'RELEASED', 'IN_PROGRESS'].includes(
+        doc?.status
+      ),
+  },
+  {
+    key: DETAILS_ACTIONS.DELETE,
+    permission: PERMISSIONS.DELETE,
+    label: PRODUCTION_ORDER_STEPS.delete.label,
+    icon: PRODUCTION_ORDER_STEPS.delete.icon,
+    placement: 'dropdown',
+    variant: 'danger',
+    visible: (doc) => doc?.status === 'DRAFT',
+    confirm: {
+      title: 'Delete Production Order',
+      message: PRODUCTION_ORDER_STEPS.delete.message,
+      confirmLabel: PRODUCTION_ORDER_STEPS.delete.label,
+      variant: 'danger',
+      icon: PRODUCTION_ORDER_STEPS.delete.icon,
+      irreversible: true,
+    },
+  },
+  DETAILS_ACTIONS.HISTORY,
+];
 
 export const buildProductionOrderSections = (record) => {
   if (!record) return [];
@@ -174,7 +318,7 @@ export const buildProductionOrderSections = (record) => {
 
 export const PRODUCTION_ORDERS_DETAIL_CONFIG = {
   guideId: 'production-orders/detail',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: buildProductionOrderActions(),
   sections: buildProductionOrderSections,
 };
 

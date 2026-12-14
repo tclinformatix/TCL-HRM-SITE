@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { todayDhaka } from '@/utils/dhakaDate';
-import { formatAmount } from '@/utils/numberFormatter';
+import { addMoney, formatAmount, subMoney, todayDhaka } from '@/core';
 
 const optStr = () =>
   z
@@ -19,6 +18,7 @@ export const VENDOR_ADJUSTMENT_LINE_SCHEMA = z.object({
 
 export const VENDOR_ADJUSTMENT_SCHEMA = z
   .object({
+    company: optStr(),
     supplier: optStr().refine((v) => v.length > 0, 'Select a supplier.'),
     adjustment_date: z
       .string()
@@ -42,6 +42,7 @@ export const VENDOR_ADJUSTMENT_SCHEMA = z
 
 export function getVendorAdjustmentDefaults(record = null) {
   return {
+    company: record?.company ? String(record.company) : '',
     supplier: record?.supplier ? String(record.supplier) : '',
     adjustment_date: record?.adjustment_date || todayDhaka(),
     narration: record?.narration || '',
@@ -61,12 +62,12 @@ export function validateAdjustmentCreditLimits(lines = [], credits = []) {
   (lines || []).forEach((l) => {
     if (!l?.advance || !(Number(l.amount) > 0)) return;
     const key = String(l.advance);
-    usedByCredit[key] = (usedByCredit[key] || 0) + Number(l.amount);
+    usedByCredit[key] = addMoney(usedByCredit[key] || 0, l.amount, 3);
   });
 
   const over = Object.entries(usedByCredit).find(
     ([id, used]) =>
-      creditById[id] && used > (parseFloat(creditById[id].available) || 0) + 1e-9
+      creditById[id] && subMoney(creditById[id].available || 0, used, 3) < 0
   );
   if (over) {
     const credit = creditById[over[0]];

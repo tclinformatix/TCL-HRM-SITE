@@ -9,13 +9,13 @@ import {
   CrudModal,
   IconifyIcon,
   RHFCompanyField,
+  RHFMultiSelectDropdown,
   RHFSwitch,
   RHFTextInput,
   applyServerErrors,
   showToast,
   zodResolver,
 } from '@/core';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 
 import { GroupConflictError, payrollGroupApi } from '../utils/payrollGroupApi';
 import {
@@ -149,21 +149,16 @@ export default function PayrollGroupFormModal({
 
   const items = useMemo(() => toPickerItems(employees, record?.id), [employees, record?.id]);
 
-  const handleToggleEmployee = (id) => {
-    setConflicts([]);
-    const key = String(id);
-    const next = selectedEmployeeIds.includes(key)
-      ? selectedEmployeeIds.filter((x) => x !== key)
-      : [...selectedEmployeeIds, key];
-    setValue('employee_ids', next, { shouldDirty: true });
-  };
-
-  const handleSelectAllEmployees = (ids, select) => {
-    setConflicts([]);
-    const next = new Set(selectedEmployeeIds);
-    ids.forEach((id) => (select ? next.add(String(id)) : next.delete(String(id))));
-    setValue('employee_ids', Array.from(next), { shouldDirty: true });
-  };
+  const initialSelectedItems = useMemo(
+    () =>
+      isEdit && Array.isArray(groupDetail?.members)
+        ? groupDetail.members.map((m) => ({
+            id: String(m.id),
+            name: m.name || m.employee_id || String(m.id),
+          }))
+        : [],
+    [isEdit, groupDetail?.members]
+  );
 
   const handleFormSubmit = handleSubmit(async (values) => {
     if (editBlocked) return;
@@ -294,18 +289,18 @@ export default function PayrollGroupFormModal({
               </AppButton>
             </Alert>
           ) : (
-            <SearchableCheckboxList
+            <RHFMultiSelectDropdown
+              name="employee_ids"
+              control={control}
               label={`Employees (${selectedEmployeeIds.length} selected)`}
               items={items}
-              selectedIds={selectedEmployeeIds}
-              onToggle={handleToggleEmployee}
-              onSelectAll={handleSelectAllEmployees}
-              placeholder="Search by name, ID, location…"
+              initialSelectedItems={initialSelectedItems}
+              onChange={() => setConflicts([])}
+              placeholder="Select employees..."
+              searchPlaceholder="Search by name, ID, location…"
               emptyText={selectedCompany ? 'No active employees found.' : 'Pick a company first.'}
               loading={loadingEmployees}
               maxHeight="300px"
-              dropdown={false}
-              showIdBadge
               disabled={!selectedCompany}
             />
           )}

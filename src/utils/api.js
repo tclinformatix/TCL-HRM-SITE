@@ -32,7 +32,9 @@ export const handleApiError = async (response) => {
         // If it's a 400 Bad Request and contains structured validation errors,
         // throw the JSON string of the error map so form components can parse it.
         if (response.status === 400 && typeof error === 'object' && error !== null) {
-            throw new Error(JSON.stringify(error));
+            const err400 = new Error(JSON.stringify(error));
+            err400.status = response.status;
+            throw err400;
         }
 
         // Otherwise, extract a human-readable message string
@@ -56,7 +58,9 @@ export const handleApiError = async (response) => {
 
         message = message || 'API request failed';
         const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/);
-        throw new Error(nonFieldMatch ? nonFieldMatch[1] : message);
+        const httpErr = new Error(nonFieldMatch ? nonFieldMatch[1] : message);
+        httpErr.status = response.status;
+        throw httpErr;
     }
 
     if (response.status === 204 || response.headers.get('content-length') === '0') {

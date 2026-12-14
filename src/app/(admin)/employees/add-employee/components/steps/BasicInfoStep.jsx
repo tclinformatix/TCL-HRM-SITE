@@ -1,15 +1,18 @@
 'use client';
 
 import React from 'react';
-import { guideAnchor } from '@/guidance/anchor';
-import { Row, Col, Form, InputGroup } from 'react-bootstrap';
+import { Row, Col, Form } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import Image from 'next/image';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import TextFormInput from '@/components/form/TextFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
+import {
+  GlobalDropdown,
+  IconifyIcon,
+  RHFDatePicker,
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  guideAnchor,
+  readEventValue,
+} from '@/core';
 
 const BasicInfoStep = ({
   control,
@@ -106,15 +109,16 @@ const BasicInfoStep = ({
             name="employee_company"
             control={control}
             render={({ field }) => (
-              <CompanyFilter
+              <GlobalDropdown
+                type="company"
                 options={companies}
                 value={field.value}
-                onChange={(e) => field.onChange(e.target.value)}
+                onChange={(val) => field.onChange(readEventValue(val))}
                 disabled={uiPermissions.isReadOnly}
                 required={true}
-                label={<label className="form-label fw-semibold text-body fs-13 m-0">Company *</label>}
+                isClearable={false}
+                label="Company"
                 placeholder="Select Company"
-                className=""
                 valueKey="id"
                 labelKey="name"
                 isInvalid={!!errors.employee_company}
@@ -415,19 +419,19 @@ const BasicInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_first_name')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_first_name"
             placeholder="Enter First Name"
-            label="First Name *"
-            error={errors.employee_first_name?.message}
+            label="First Name"
+            required
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_middle_name')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_middle_name"
             placeholder="Enter Middle Name"
@@ -438,12 +442,11 @@ const BasicInfoStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_last_name')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_last_name"
             placeholder="Enter Last Name"
             label="Last Name"
-            error={errors.employee_last_name?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -451,38 +454,35 @@ const BasicInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_hiring_date')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFDatePicker
             control={control}
             name="employee_hiring_date"
-            type="date"
-            label="Hiring Date *"
+            label="Hiring Date"
+            required
             disabled={uiPermissions.isReadOnly}
-            error={errors.employee_hiring_date?.message}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_joining_date')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFDatePicker
             control={control}
             name="employee_joining_date"
-            type="date"
-            label="Joining Date *"
+            label="Joining Date"
+            required
             disabled={uiPermissions.isReadOnly}
-            error={errors.employee_joining_date?.message}
           />
         </div>
       </Col>
       {employeeStatus === 'Resigned' && (
         <Col lg={6} {...guideAnchor('add-employee.field.employee_resigned_date')}>
           <div className="mb-2">
-            <TextFormInput
+            <RHFDatePicker
               control={control}
               name="employee_resigned_date"
-              type="date"
-              label="Resignation Date *"
+              label="Resignation Date"
+              required
               disabled={uiPermissions.isReadOnly}
-              error={errors.employee_resigned_date?.message}
             />
           </div>
         </Col>
@@ -490,13 +490,12 @@ const BasicInfoStep = ({
       {employeeStatus === 'Terminated' && (
         <Col lg={6} {...guideAnchor('add-employee.field.employee_termination_date')}>
           <div className="mb-2">
-            <TextFormInput
+            <RHFDatePicker
               control={control}
               name="employee_termination_date"
-              type="date"
-              label="Termination Date *"
+              label="Termination Date"
+              required
               disabled={uiPermissions.isReadOnly}
-              error={errors.employee_termination_date?.message}
             />
           </div>
         </Col>
@@ -504,13 +503,12 @@ const BasicInfoStep = ({
       {employeeStatus === 'Retired' && (
         <Col lg={6} {...guideAnchor('add-employee.field.employee_retired_date')}>
           <div className="mb-2">
-            <TextFormInput
+            <RHFDatePicker
               control={control}
               name="employee_retired_date"
-              type="date"
-              label="Retirement Date *"
+              label="Retirement Date"
+              required
               disabled={uiPermissions.isReadOnly}
-              error={errors.employee_retired_date?.message}
             />
           </div>
         </Col>
@@ -518,13 +516,12 @@ const BasicInfoStep = ({
       {employeeStatus === 'Inactive' && (
         <Col lg={6} {...guideAnchor('add-employee.field.employee_inactive_date')}>
           <div className="mb-2">
-            <TextFormInput
+            <RHFDatePicker
               control={control}
               name="employee_inactive_date"
-              type="date"
-              label="Inactive Date *"
+              label="Inactive Date"
+              required
               disabled={uiPermissions.isReadOnly}
-              error={errors.employee_inactive_date?.message}
             />
           </div>
         </Col>

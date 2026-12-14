@@ -7,7 +7,7 @@ import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { DetailsField } from '@/components/details/DetailsCard';
+import { DetailsField } from '@/core';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
@@ -521,7 +521,11 @@ const EducationTab = ({ employee, onRefresh }) => {
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:square-academic-cap-broken" className="fs-17 text-secondary" />
@@ -576,11 +580,17 @@ const EducationTab = ({ employee, onRefresh }) => {
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 style={{
-                                                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                                                    padding: '5px 12px', borderRadius: '8px',
+                                                    display: 'inline-flex',
+alignItems: 'center',
+gap: 6,
+                                                    padding: '5px 12px',
+borderRadius: '8px',
                                                     background: isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5',
-                                                    color: '#10b981', border: isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0',
-                                                    fontSize: '0.75rem', fontWeight: 700, textDecoration: 'none'
+                                                    color: '#10b981',
+border: isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0',
+                                                    fontSize: '0.75rem',
+fontWeight: 700,
+textDecoration: 'none'
                                                 }}
                                             >
                                                 <IconifyIcon icon="solar:document-bold-duotone" style={{ fontSize: '0.9rem' }} />

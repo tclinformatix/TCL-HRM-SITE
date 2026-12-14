@@ -1,10 +1,20 @@
 'use client';
 
-import React, { Suspense, useMemo } from 'react';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
-import { ModuleGuard, PageTitle, showToast, useFeaturePermissions } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import ChequeManagement from './components/ChequeManagement';
+import React, { useCallback, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Col } from 'react-bootstrap';
+import {
+  CrudWorkspaceHub,
+  FEATURE_KEYS,
+  UniversalSearchableDropdown,
+  useUrlFilter,
+} from '@/core';
+import ChequeTableSection from './components/ChequeTableSection';
+import ChequeBookTableSection from './components/ChequeBookTableSection';
+import DepositSlipTableSection from './components/DepositSlipTableSection';
+import PrintTemplatesTab from './components/PrintTemplatesTab';
+import { chequeApi } from './utils/chequeApi';
+import { useChequeBankAccounts } from './hooks/useChequeBankAccounts';
 import {
   CHEQUE_BOOK_CONFIG,
   CHEQUE_MANAGEMENT_CONFIG,
@@ -12,136 +22,120 @@ import {
   PDC_REGISTER_CONFIG,
   PRINT_TEMPLATES_CONFIG,
 } from './config/module.config';
+import { readDropdownVal } from '../_shared/accountingApiUtils';
 
-const ChequeManagementPage = () => {
-  const { loading: regLoading, can: canReg } = useFeaturePermissions(
-    CHEQUE_MANAGEMENT_CONFIG,
-    CHEQUE_MANAGEMENT_CONFIG.listPermissions
-  );
-  const { loading: pdcLoading, can: canPdc } = useFeaturePermissions(
-    PDC_REGISTER_CONFIG,
-    PDC_REGISTER_CONFIG.listPermissions
-  );
-  const { loading: bookLoading, can: canBook } = useFeaturePermissions(
-    CHEQUE_BOOK_CONFIG,
-    CHEQUE_BOOK_CONFIG.listPermissions
-  );
-  const { loading: slipLoading, can: canSlip } = useFeaturePermissions(
-    DEPOSIT_SLIP_CONFIG,
-    DEPOSIT_SLIP_CONFIG.listPermissions
-  );
-  const { loading: tempLoading, can: canTemp } = useFeaturePermissions(
-    PRINT_TEMPLATES_CONFIG,
-    PRINT_TEMPLATES_CONFIG.listPermissions
-  );
+const TAB_RESET_KEYS = ['page', 'page_size', 'search', 'direction', 'status'];
+const COMPANY_CLEAR_KEYS = ['bank', ...TAB_RESET_KEYS];
+const PRESERVE_PARAMS = ['company', 'bank'];
 
-  const permissionsLoading =
-    regLoading || pdcLoading || bookLoading || slipLoading || tempLoading;
+const ChequeBankAccountScopeCol = ({ companyId }) => {
+  const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
+  const bankAccount = searchParams.get('bank') || '';
+  const { bankAccountOptions } = useChequeBankAccounts(companyId);
 
-  const uiPermissions = useMemo(() => {
-    const canPrint = Boolean(canReg.create);
-    return {
-      register: {
-        canView: Boolean(canReg.view),
-        canCreate: Boolean(canReg.create),
-        canUpdate: Boolean(canReg.update),
-        canDelete: Boolean(canReg.delete),
-        canPost: Boolean(canReg.post || canReg.update),
-        canCancel: Boolean(canReg.cancel || canReg.update),
-        canExport: Boolean(canReg.export),
-        canPrint,
-        canAuditView: Boolean(canReg.auditView),
-        canAuditViewModel: Boolean(canReg.auditViewModel),
-      },
-      pdc: {
-        canView: Boolean(canPdc.view),
-        canCreate: Boolean(canPdc.create),
-        canUpdate: Boolean(canPdc.update),
-        canDelete: Boolean(canPdc.delete),
-        canPost: Boolean(canPdc.post || canReg.post || canPdc.update),
-        canCancel: Boolean(canPdc.cancel || canReg.cancel || canPdc.update),
-        canExport: Boolean(canPdc.export),
-        canPrint,
-        canAuditView: Boolean(canPdc.auditView),
-        canAuditViewModel: Boolean(canPdc.auditViewModel),
-      },
-      books: {
-        canView: Boolean(canBook.view),
-        canCreate: Boolean(canBook.create),
-        canUpdate: Boolean(canBook.update),
-        canDelete: Boolean(canBook.delete),
-        canExport: Boolean(canBook.export),
-        canAuditView: Boolean(canBook.auditView),
-        canAuditViewModel: Boolean(canBook.auditViewModel),
-      },
-      slips: {
-        canView: Boolean(canSlip.view),
-        canCreate: Boolean(canSlip.create),
-        canUpdate: Boolean(canSlip.update),
-        canDelete: Boolean(canSlip.delete),
-        canExport: Boolean(canSlip.export),
-        canAuditView: Boolean(canSlip.auditView),
-        canAuditViewModel: Boolean(canSlip.auditViewModel),
-      },
-      templates: {
-        canView: Boolean(canTemp.view),
-        canCreate: Boolean(canTemp.create),
-        canUpdate: Boolean(canTemp.update),
-        canDelete: Boolean(canTemp.delete),
-        canExport: Boolean(canTemp.export),
-        canAuditView: Boolean(canTemp.auditView),
-        canAuditViewModel: Boolean(canTemp.auditViewModel),
-      },
-    };
-  }, [canReg, canPdc, canBook, canSlip, canTemp]);
-
-  if (permissionsLoading) {
-    return (
-      <LoadingComponent
-        subName={CHEQUE_MANAGEMENT_CONFIG.subName}
-        title={CHEQUE_MANAGEMENT_CONFIG.title}
-        message="Checking permissions..."
-      />
-    );
-  }
-
-  const hasAnyView = Boolean(
-    uiPermissions.register.canView ||
-      uiPermissions.pdc.canView ||
-      uiPermissions.books.canView ||
-      uiPermissions.slips.canView ||
-      uiPermissions.templates.canView
+  const handleBankChange = useCallback(
+    (e) => {
+      patchUrl({ bank: readDropdownVal(e) }, TAB_RESET_KEYS);
+    },
+    [patchUrl]
   );
 
   return (
-    <ModuleGuard config={CHEQUE_MANAGEMENT_CONFIG} can={{ view: hasAnyView }}>
-      <PageTitle
-        subName={CHEQUE_MANAGEMENT_CONFIG.subName}
-        title={CHEQUE_MANAGEMENT_CONFIG.title}
+    <Col xs={12} sm={6} md={4} lg={4} className="d-flex">
+      <UniversalSearchableDropdown
+        className="h-100 w-100 d-flex flex-column"
+        label="Bank Account"
+        options={bankAccountOptions}
+        value={bankAccount}
+        onChange={handleBankChange}
+        placeholder="All bank accounts"
+        showIcon={false}
+        disabled={!companyId}
+        isClearable
       />
-      <Row>
-        <Col xl={12}>
-          <Card className="border shadow-sm">
-            <CardBody className="p-0">
-              <Suspense
-                fallback={
-                  <LoadingComponent
-                    subName={CHEQUE_MANAGEMENT_CONFIG.subName}
-                    title={CHEQUE_MANAGEMENT_CONFIG.title}
-                    message="Loading…"
-                  />
-                }
-              >
-                <ChequeManagement
-                  uiPermissions={uiPermissions}
-                  showAlert={(msg, type = 'success') => showToast(msg, type)}
-                />
-              </Suspense>
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
-    </ModuleGuard>
+    </Col>
+  );
+};
+
+const ChequeManagementPage = () => {
+  const companyScope = useMemo(
+    () => ({
+      utilsApi: () => chequeApi.lookups.companies(),
+      urlKey: 'company',
+      autoSelectFirst: true,
+      syncUrl: true,
+      required: true,
+      showSelector: true,
+      clearParamsOnChange: COMPANY_CLEAR_KEYS,
+      emptyTitle: 'Select a Company',
+      emptyMessage: 'Choose a company above to manage cheques, books, deposit slips, and templates.',
+    }),
+    []
+  );
+
+  const tabs = useMemo(
+    () => [
+      {
+        key: 'register',
+        label: 'Cheque Register',
+        icon: 'solar:bill-list-broken',
+        feature: FEATURE_KEYS.CHEQUE_MANAGEMENT,
+        permissions: CHEQUE_MANAGEMENT_CONFIG.listPermissions,
+        component: ChequeTableSection,
+        props: { mode: 'register' },
+      },
+      {
+        key: 'pdc',
+        label: 'PDC Register',
+        icon: 'solar:calendar-mark-broken',
+        feature: FEATURE_KEYS.PDC_REGISTER,
+        permissions: PDC_REGISTER_CONFIG.listPermissions,
+        component: ChequeTableSection,
+        props: { mode: 'pdc' },
+      },
+      {
+        key: 'books',
+        label: 'Cheque Books',
+        icon: 'solar:notebook-broken',
+        feature: FEATURE_KEYS.CHEQUE_BOOK,
+        permissions: CHEQUE_BOOK_CONFIG.listPermissions,
+        component: ChequeBookTableSection,
+      },
+      {
+        key: 'slips',
+        label: 'Deposit Slips',
+        icon: 'solar:bill-check-broken',
+        feature: FEATURE_KEYS.DEPOSIT_SLIP,
+        permissions: DEPOSIT_SLIP_CONFIG.listPermissions,
+        component: DepositSlipTableSection,
+      },
+      {
+        key: 'templates',
+        label: 'Print Templates',
+        icon: 'solar:ruler-pen-broken',
+        feature: FEATURE_KEYS.PRINT_TEMPLATES,
+        permissions: PRINT_TEMPLATES_CONFIG.listPermissions,
+        component: PrintTemplatesTab,
+      },
+    ],
+    []
+  );
+
+  return (
+    <CrudWorkspaceHub
+      config={CHEQUE_MANAGEMENT_CONFIG}
+      tabs={tabs}
+      defaultTab="register"
+      preserveParams={PRESERVE_PARAMS}
+      clearOnTabChange={TAB_RESET_KEYS}
+      companyScope={companyScope}
+      scopeBarExtra={(ctx) =>
+        ctx.activeTab !== 'templates' ? (
+          <ChequeBankAccountScopeCol companyId={ctx.companyId} />
+        ) : null
+      }
+    />
   );
 };
 

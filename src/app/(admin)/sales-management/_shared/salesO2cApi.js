@@ -1,5 +1,4 @@
-import { createCrudApi, erpHttp, normalizeParams } from '@/core';
-import { saveBlob } from '@/utils/downloadBlob';
+import { createCrudApi, downloadBlob, erpHttp, normalizeParams } from '@/core';
 
 export const ERP_SALES_UTILS_URL =
   '/api/accounting/accounting-utils/journal-entries/utils/';
@@ -42,6 +41,7 @@ function buildSalesDocCrudApi(basePath, extraCustom) {
         ),
       getLookups: (company) =>
         http.get(`${base}/lookups/`, { params: normalizeParams({ company }) }),
+      submit: (id) => http.post(`${base}/${id}/submit-approval/`, {}),
       submitApproval: (id) => http.post(`${base}/${id}/submit-approval/`, {}),
       postAction: (id, path, body = {}) =>
         http.post(`${base}/${id}/${path}/`, body),
@@ -81,7 +81,7 @@ export const deliveryCrudApi = buildSalesDocCrudApi(
       const blob = await http.blob(
         `${base}/${id}/attachments/${attachmentId}/download/`
       );
-      saveBlob(blob, filename);
+      downloadBlob(blob, filename);
     },
   })
 );

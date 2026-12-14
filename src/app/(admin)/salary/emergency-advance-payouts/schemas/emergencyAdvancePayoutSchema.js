@@ -4,6 +4,7 @@ import { z } from 'zod';
  * Schema for updating an unresolved Emergency Advance / Early Payout record.
  */
 export const editEmergencyAdvancePayoutSchema = z.object({
+  pay_period: z.string().optional().or(z.literal('')),
   amount: z.coerce
     .number({ invalid_type_error: 'Amount must be a number.' })
     .positive('Amount must be greater than zero.')

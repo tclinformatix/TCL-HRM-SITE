@@ -2,10 +2,10 @@ import React, { useMemo, useState, useCallback } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import GlobalDropdown from '@/components/form/GlobalDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { getDropdownConfig, smartHumanizeLabel } from '@/config/dropdownRegistry';
+import { readEventValue } from '../../utils/handleFormError';
 
 import { getFilterPlaceholder } from '@/utils/filter';
 
@@ -166,13 +166,17 @@ export default function CrudFilterBar({
             md={6}
             style={companyOptions.length <= 1 ? { display: 'none' } : undefined}
           >
-            <CompanyFilter
+            <GlobalDropdown
+              type="company"
               options={companyOptions}
               value={company}
-              onChange={(e) => onCompanyChange?.(e.target.value)}
+              onChange={(val) => onCompanyChange?.(readEventValue(val))}
               valueKey="id"
               labelKey="name"
+              label="Company"
               placeholder="Select Company"
+              required
+              isClearable={false}
             />
           </Col>
         )}

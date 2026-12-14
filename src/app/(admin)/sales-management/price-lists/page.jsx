@@ -18,11 +18,11 @@ export default function PriceListsPage() {
       columns={columns}
       CreateModal={PriceListModal}
       createModalProps={{
-        companyId: crud.company,
+        companies: crud.companies,
       }}
       EditModal={PriceListModal}
       editModalProps={{
-        companyId: crud.company,
+        companies: crud.companies,
       }}
     />
   );

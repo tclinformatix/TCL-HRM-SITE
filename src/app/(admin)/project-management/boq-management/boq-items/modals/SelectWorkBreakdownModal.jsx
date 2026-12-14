@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Row, Col, Spinner, Card, Button, Form } from 'react-bootstrap';
-import { AppModal, GlobalDropdown, IconifyIcon, showToast } from '@/core';
+import React, { useEffect, useState } from 'react';
+import { Row, Col, Spinner, Card, Form } from 'react-bootstrap';
+import { AppButton, AppModal, GlobalDropdown, IconifyIcon, showToast, useLazyTree } from '@/core';
 import { boqLineItemApi } from '../utils/boqItemApi';
 import { workBreakdownApi } from '@/app/(admin)/project-management/work-breakdown/utils/workBreakdownApi';
 
@@ -18,29 +18,63 @@ export default function SelectWorkBreakdownModal({
   const [projectCode, setProjectCode] = useState('');
   const [workTypeId, setWorkTypeId] = useState('');
 
-  const [items, setItems] = useState([]);
-  const [expandedIds, setExpandedIds] = useState(new Set());
-  const [loadingIds, setLoadingIds] = useState(new Set());
-  const [treeLoading, setTreeLoading] = useState(false);
-
   const [newName, setNewName] = useState('');
   const [creatingRoot, setCreatingRoot] = useState(false);
   const [creatingChildOfId, setCreatingChildOfId] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
 
+  // Shared @/core lazy tree engine (replaces manual splice expand/collapse)
+  const tree = useLazyTree({
+    fetchRoots: async ({ pCode, wtId } = {}) => {
+      const activeProject = pCode ?? projectCode;
+      const activeWorkType = wtId ?? workTypeId;
+      if (!activeProject) return [];
+      const res = await boqLineItemApi.getWorkBreakdownHierarchy({
+        companyId,
+        projectCode: activeProject,
+        workTypeId: activeWorkType || undefined,
+      });
+      return Array.isArray(res?.work_breakdown) ? res.work_breakdown : [];
+    },
+    fetchChildren: async (parentNode) => {
+      const res = await boqLineItemApi.getWorkBreakdownHierarchy({
+        companyId,
+        projectCode,
+        parentId: parentNode.id,
+      });
+      return Array.isArray(res?.work_breakdown) ? res.work_breakdown : [];
+    },
+    onError: (_err, context) => {
+      showToast(
+        context === 'loadRoots'
+          ? 'Failed to load root work breakdowns.'
+          : 'Failed to load children.',
+        'danger'
+      );
+    },
+  });
+
   useEffect(() => {
     if (show) {
       setProjectCode(preselectedProjectCode || '');
       setWorkTypeId(preselectedWorkTypeId ? String(preselectedWorkTypeId) : '');
-      setItems([]);
-      setExpandedIds(new Set());
-      setLoadingIds(new Set());
+      tree.reset();
       setNewName('');
       setCreatingRoot(false);
       setCreatingChildOfId(null);
       setIsCreating(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, preselectedProjectCode, preselectedWorkTypeId]);
+
+  useEffect(() => {
+    if (show && projectCode) {
+      tree.loadRoots({ pCode: projectCode, wtId: workTypeId });
+    } else if (show && !projectCode) {
+      tree.reset();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, projectCode, workTypeId]);
 
   const handleCreateSave = async (parentId = null) => {
     if (!newName.trim() || !projectCode || !workTypeId) return;
@@ -69,98 +103,11 @@ export default function SelectWorkBreakdownModal({
   const handleProjectChange = (code) => {
     setProjectCode(code || '');
     setWorkTypeId('');
-    setItems([]);
+    tree.reset();
   };
 
   const handleWorkTypeChange = (wtId) => {
     setWorkTypeId(wtId || '');
-    setItems([]);
-  };
-
-  const loadRootBreakdowns = useCallback(async () => {
-    if (!projectCode) return;
-    setTreeLoading(true);
-    try {
-      const res = await boqLineItemApi.getWorkBreakdownHierarchy({
-        companyId,
-        projectCode,
-        workTypeId: workTypeId || undefined,
-      });
-      const roots = Array.isArray(res?.work_breakdown) ? res.work_breakdown : [];
-      setItems(roots.map((item) => ({ ...item, level: 0 })));
-      setExpandedIds(new Set());
-      setLoadingIds(new Set());
-    } catch {
-      showToast('Failed to load root work breakdowns.', 'danger');
-    } finally {
-      setTreeLoading(false);
-    }
-  }, [companyId, projectCode, workTypeId]);
-
-  useEffect(() => {
-    if (show && projectCode) {
-      loadRootBreakdowns();
-    }
-  }, [show, projectCode, workTypeId, loadRootBreakdowns]);
-
-  const expandNode = async (id, level) => {
-    setLoadingIds((prev) => {
-      const next = new Set(prev);
-      next.add(id);
-      return next;
-    });
-    try {
-      const res = await boqLineItemApi.getWorkBreakdownHierarchy({
-        companyId,
-        projectCode,
-        parentId: id,
-      });
-      const children = Array.isArray(res?.work_breakdown) ? res.work_breakdown : [];
-      const mappedChildren = children.map((c) => ({ ...c, level: level + 1 }));
-
-      setItems((prev) => {
-        const idx = prev.findIndex((item) => item.id === id);
-        if (idx === -1) return prev;
-        const updated = [...prev];
-        updated.splice(idx + 1, 0, ...mappedChildren);
-        return updated;
-      });
-
-      setExpandedIds((prev) => {
-        const next = new Set(prev);
-        next.add(id);
-        return next;
-      });
-    } catch {
-      showToast('Failed to load children.', 'danger');
-    } finally {
-      setLoadingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-    }
-  };
-
-  const collapseNode = (id, level) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-
-    setItems((prev) => {
-      const idx = prev.findIndex((item) => item.id === id);
-      if (idx === -1) return prev;
-
-      const updated = prev.slice(0, idx + 1);
-      for (let i = idx + 1; i < prev.length; i++) {
-        if (prev[i].level <= level) {
-          updated.push(prev[i]);
-        }
-      }
-      return updated;
-    });
   };
 
   return (
@@ -207,22 +154,35 @@ export default function SelectWorkBreakdownModal({
       <Card className="border shadow-sm">
         <Card.Header className="py-2 bg-transparent border-bottom d-flex align-items-center justify-content-between">
           <span className="fw-semibold text-dark fs-13">Work Breakdown Tree Explorer</span>
-          {canCreateWorkBreakdown && projectCode && workTypeId && (
-            <Button
-              variant="primary"
-              size="sm"
-              className="py-1 px-3 fs-12 fw-semibold rounded-pill"
-              onClick={() => {
-                setCreatingRoot(true);
-                setCreatingChildOfId(null);
-                setNewName('');
-              }}
-              disabled={creatingRoot || isCreating}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-              Create Root
-            </Button>
-          )}
+          <div className="d-flex align-items-center gap-2">
+            {tree.flatRows.length > 0 && tree.expandedIds.size > 0 && (
+              <AppButton
+                variant="soft-secondary"
+                size="sm"
+                onClick={tree.collapseAll}
+                title="Collapse all levels"
+              >
+                <IconifyIcon icon="solar:double-alt-arrow-up-linear" className="me-1" />
+                Collapse All
+              </AppButton>
+            )}
+            {canCreateWorkBreakdown && projectCode && workTypeId && (
+              <AppButton
+                variant="primary"
+                size="sm"
+                className="py-1 px-3 fs-12 fw-semibold rounded-pill"
+                onClick={() => {
+                  setCreatingRoot(true);
+                  setCreatingChildOfId(null);
+                  setNewName('');
+                }}
+                disabled={creatingRoot || isCreating}
+              >
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                Create Root
+              </AppButton>
+            )}
+          </div>
         </Card.Header>
         <Card.Body
           className="p-0"
@@ -234,14 +194,14 @@ export default function SelectWorkBreakdownModal({
               <h5>No Project Selected</h5>
               <p>Select a project to explore and select a work breakdown.</p>
             </div>
-          ) : treeLoading ? (
+          ) : tree.rootsLoading ? (
             <div className="text-center py-5">
               <Spinner animation="border" role="status" className="text-primary">
                 <span className="visually-hidden">Loading...</span>
               </Spinner>
               <p className="mt-2 text-muted">Loading hierarchy tree...</p>
             </div>
-          ) : items.length > 0 || creatingRoot ? (
+          ) : tree.flatRows.length > 0 || creatingRoot ? (
             <div className="table-responsive">
               <table className="table align-middle text-nowrap table-hover mb-0">
                 <tbody>
@@ -269,15 +229,15 @@ export default function SelectWorkBreakdownModal({
                               }
                             }}
                           />
-                          <Button
+                          <AppButton
                             variant="primary"
                             size="sm"
                             onClick={() => handleCreateSave(null)}
                             disabled={isCreating || !newName.trim()}
                           >
                             {isCreating ? 'Saving...' : 'Save'}
-                          </Button>
-                          <Button
+                          </AppButton>
+                          <AppButton
                             variant="secondary"
                             size="sm"
                             onClick={() => {
@@ -287,16 +247,16 @@ export default function SelectWorkBreakdownModal({
                             disabled={isCreating}
                           >
                             Cancel
-                          </Button>
+                          </AppButton>
                         </div>
                       </td>
                     </tr>
                   )}
 
-                  {items.map((row) => {
+                  {tree.flatRows.map((row) => {
                     const hasChildren = Boolean(row.has_children);
-                    const isExpanded = expandedIds.has(row.id);
-                    const isLoading = loadingIds.has(row.id);
+                    const isExpanded = tree.isExpanded(row.id);
+                    const isLoading = tree.isLoading(row.id);
                     const level = row.level || 0;
                     const indent = level * 24;
 
@@ -313,17 +273,14 @@ export default function SelectWorkBreakdownModal({
                             <div className="d-flex align-items-center justify-content-between">
                               <div className="d-flex align-items-center">
                                 {hasChildren ? (
-                                  <Button
-                                    variant="link"
-                                    size="sm"
-                                    className="p-0 me-2 text-decoration-none d-inline-flex align-items-center justify-content-center"
+                                  <button
+                                    type="button"
+                                    className="btn btn-link btn-sm p-0 me-2 text-decoration-none d-inline-flex align-items-center justify-content-center"
+                                    aria-expanded={isExpanded}
+                                    aria-label={isExpanded ? 'Collapse branch' : 'Expand branch'}
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      if (isExpanded) {
-                                        collapseNode(row.id, level);
-                                      } else {
-                                        expandNode(row.id, level);
-                                      }
+                                      tree.toggle(row);
                                     }}
                                     style={{ width: '20px', border: 'none', background: 'transparent' }}
                                     disabled={isLoading}
@@ -337,7 +294,7 @@ export default function SelectWorkBreakdownModal({
                                       className="text-muted fs-14"
                                       style={{ opacity: isLoading ? 0.5 : 1 }}
                                     />
-                                  </Button>
+                                  </button>
                                 ) : (
                                   <span
                                     style={{
@@ -359,7 +316,9 @@ export default function SelectWorkBreakdownModal({
                                     <IconifyIcon
                                       icon={
                                         hasChildren
-                                          ? 'solar:folder-bold-duotone'
+                                          ? isExpanded
+                                            ? 'solar:folder-open-bold-duotone'
+                                            : 'solar:folder-bold-duotone'
                                           : 'solar:document-bold-duotone'
                                       }
                                       className={`me-2 ${
@@ -382,7 +341,7 @@ export default function SelectWorkBreakdownModal({
 
                               <div className="d-flex align-items-center">
                                 {canCreateWorkBreakdown && (
-                                  <Button
+                                  <AppButton
                                     variant="soft-secondary"
                                     size="sm"
                                     className="p-1 d-inline-flex align-items-center justify-content-center me-2 rounded-circle"
@@ -396,17 +355,17 @@ export default function SelectWorkBreakdownModal({
                                     disabled={isCreating}
                                   >
                                     <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
-                                  </Button>
+                                  </AppButton>
                                 )}
 
-                                <Button
+                                <AppButton
                                   variant="soft-primary"
                                   size="sm"
                                   className="py-1 px-3 fs-12 fw-semibold rounded-pill me-3"
                                   onClick={() => onSelect?.(row)}
                                 >
                                   Select
-                                </Button>
+                                </AppButton>
                               </div>
                             </div>
                           </td>
@@ -442,15 +401,15 @@ export default function SelectWorkBreakdownModal({
                                     }
                                   }}
                                 />
-                                <Button
+                                <AppButton
                                   variant="primary"
                                   size="sm"
                                   onClick={() => handleCreateSave(row.id)}
                                   disabled={isCreating || !newName.trim()}
                                 >
                                   {isCreating ? 'Saving...' : 'Save'}
-                                </Button>
-                                <Button
+                                </AppButton>
+                                <AppButton
                                   variant="secondary"
                                   size="sm"
                                   onClick={() => {
@@ -460,7 +419,7 @@ export default function SelectWorkBreakdownModal({
                                   disabled={isCreating}
                                 >
                                   Cancel
-                                </Button>
+                                </AppButton>
                               </div>
                             </td>
                           </tr>

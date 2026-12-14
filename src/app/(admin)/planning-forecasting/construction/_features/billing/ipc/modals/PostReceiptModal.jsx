@@ -1,153 +1,140 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useMemo, useRef } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  GLPreviewPanel,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFNumberInput,
+  handleFormError,
+  showToast,
+  todayDhaka,
+  useWorkspaceScope,
+  zodResolver,
+} from '@/core';
+import { ipcApi, lookupApi } from '../../../../utils/constructionApi';
+import { buildIpcReceiptGlLines } from '../../../../_shared/constructionGl';
+import { postReceiptSchema } from '../../../../ipc/[id]/config/form.config';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
-import ModalFooter from '@/components/ui/ModalFooter'
-import { ipcApi, lookupApi } from '../../../../utils/constructionApi'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+const PostReceiptModal = ({
+  show = false,
+  onHide = () => {},
+  company = '',
+  companyId = '',
+  ipc = null,
+  onSaved,
+}) => {
+  const { companyId: scopeCompanyId } = useWorkspaceScope();
+  const resolvedCompany = company || companyId || scopeCompanyId || ipc?.company || '';
 
-const n = (v) => Number(v) || 0
-
-const PostReceiptModal = ({ show, onHide, companyId, ipc, onSaved }) => {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+  const form = useForm({
+    resolver: zodResolver(postReceiptSchema),
+    defaultValues: {
+      bank_account: '',
+      amount: '',
+      receipt_date: todayDhaka(),
+    },
+    mode: 'onBlur',
+  });
 
   const {
-    options,
-    fetchers,
-    handleClearFilters,
-  } = useDependencyDropdowns(
-    (params) => lookupApi.bankAccounts(params.company_id, params.search),
-    {
-      company: {
-        value: companyId || '',
-        queryParamKey: 'company_id',
-      },
-      bank_account: {
-        dependsOn: 'company',
-        apiKey: 'bank_account',
-        valueKey: 'id',
-        labelKey: 'label',
-      },
-    },
-    {
-      syncUrl: false,
-    }
-  )
+    control,
+    reset,
+    formState: { isSubmitting },
+  } = form;
 
+  const amountVal = useWatch({ control, name: 'amount' });
+  const modalCompanyId = show ? resolvedCompany : '';
+
+  const bankAccountLookup = useMemo(
+    () => (params) => lookupApi.bankAccounts(params.company_id, params.search),
+    []
+  );
+
+  const initializedKeyRef = useRef(null);
   useEffect(() => {
-    if (show) {
-      handleClearFilters()
-      if (ipc) {
-        setForm({
-          amount: ipc.net_certified_amount,
-          receipt_date: new Date().toISOString().slice(0, 10),
-        })
-      }
+    if (!show || !ipc?.id) {
+      initializedKeyRef.current = null;
+      return;
     }
-  }, [show, ipc, handleClearFilters])
+    const key = `receipt:${ipc.id}`;
+    if (initializedKeyRef.current === key) return;
+    initializedKeyRef.current = key;
 
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.bank_account || !form.receipt_date) {
-      showToast('Bank account and receipt date are required.', 'warning')
-      return
-    }
-    setSubmitting(true)
+    reset({
+      bank_account: '',
+      amount:
+        ipc.net_certified_amount != null ? String(ipc.net_certified_amount) : '',
+      receipt_date: todayDhaka(),
+    });
+  }, [show, ipc, reset]);
+
+  const glLines = useMemo(
+    () => buildIpcReceiptGlLines(amountVal),
+    [amountVal]
+  );
+
+  const handleValidSubmit = async (vals) => {
     try {
       await ipcApi.postReceipt(ipc.id, {
-        bank_account: form.bank_account,
-        receipt_date: form.receipt_date,
-        amount: form.amount ? Number(form.amount) : null,
-      })
-      showToast('Receipt posted — IPC received.', 'success')
-      onSaved()
-      onHide()
+        bank_account: vals.bank_account,
+        receipt_date: vals.receipt_date,
+        amount: vals.amount ? Number(vals.amount) : null,
+      });
+      showToast('Receipt posted — IPC received.', 'success');
+      onSaved?.();
+      onHide?.();
     } catch (err) {
-      showToast(err.message || 'Failed to post receipt.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, 'Failed to post receipt.');
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Post Client Receipt</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <GLPreviewPanel
-            lines={[
-              {
-                account: 'Bank',
-                debit: n(form.amount) 
-              },
-              {
-                account: 'Accounts Receivable',
-                credit: n(form.amount) 
-              },
-            ]}
-            title="GL Preview — receipt"
-            note="Creates a real Receipt (Dr Bank / Cr AR)."
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Post Client Receipt"
+      size="md"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitLabel="Post Receipt"
+      submitVariant="success"
+      submitting={isSubmitting}
+    >
+      <GLPreviewPanel
+        lines={glLines}
+        title="GL Preview — receipt"
+        note="Creates a real Receipt (Dr Bank / Cr AR)."
+      />
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFDropdown
+            name="bank_account"
+            type="construction_ipc_bank_account"
+            label="Bank Account"
+            protocol="lookup"
+            lookupFn={bankAccountLookup}
+            companyId={modalCompanyId}
+            requiresCompany
+            valueKey="id"
+            labelKey="label"
+            placeholder="Select bank account"
+            showIcon={false}
+            required
           />
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Label>Bank Account <span className="text-danger">*</span></Form.Label>
-              <UniversalSearchableDropdown
-                options={options.bank_account || []}
-                fetchOptions={fetchers.bank_account}
-                value={form.bank_account || ''}
-                onChange={(e) => setForm((f) => ({
-                  ...f,
-                  bank_account: e.target.value
-                }))}
-                placeholder="Select bank account"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Amount</Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                placeholder="0.000"
-                value={form.amount || ''}
-                onChange={(e) => setForm((f) => ({
-                  ...f,
-                  amount: e.target.value 
-                }))}
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Receipt Date <span className="text-danger">*</span></Form.Label>
-              <UniversalDatePicker
-                type="date"
-                value={form.receipt_date || ''}
-                onChange={(e) => setForm((f) => ({
-                  ...f,
-                  receipt_date: e.target.value 
-                }))}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Post Receipt"
-          submitVariant="success"
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
-}
+        </Col>
+        <Col md={6}>
+          <RHFNumberInput name="amount" label="Amount" step="0.001" />
+        </Col>
+        <Col md={6}>
+          <RHFDatePicker name="receipt_date" label="Receipt Date" required />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
 
-export default PostReceiptModal
+export default PostReceiptModal;

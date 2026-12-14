@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const TableSearch = React.forwardRef(({
@@ -14,6 +14,7 @@ const TableSearch = React.forwardRef(({
   className = '',
   size = 'md',
   type = 'search',
+  debounceMs = 400,
   style,
   ...props
 }, ref) => {
@@ -25,6 +26,60 @@ const TableSearch = React.forwardRef(({
     : (isSm ? '32px' : isLg ? '44px' : '38px');
 
   const resolvedPadding = isSm ? '0 10px' : isLg ? '0 14px' : '0 12px';
+
+  const externalValue = value ?? '';
+  const [inputValue, setInputValue] = useState(externalValue);
+  const timerRef = useRef(null);
+  const lastEmittedRef = useRef(externalValue);
+
+  const clearPendingTimer = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    // Only sync when parent value changes externally (e.g. Reset button, URL back/forward)
+    // rather than echoing back our own debounced emission.
+    if (externalValue !== lastEmittedRef.current) {
+      clearPendingTimer();
+      lastEmittedRef.current = externalValue;
+      setInputValue(externalValue);
+    }
+  }, [externalValue]);
+
+  useEffect(() => clearPendingTimer, []);
+
+  const emitImmediate = (nextVal) => {
+    clearPendingTimer();
+    lastEmittedRef.current = nextVal;
+    onChange?.(nextVal);
+  };
+
+  const handleInputChange = (e) => {
+    const nextVal = e.target.value;
+    setInputValue(nextVal);
+
+    if (!debounceMs || debounceMs <= 0) {
+      emitImmediate(nextVal);
+      return;
+    }
+
+    clearPendingTimer();
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      lastEmittedRef.current = nextVal;
+      onChange?.(nextVal);
+    }, debounceMs);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      emitImmediate(inputValue);
+    }
+  };
 
   return (
     <div
@@ -56,8 +111,9 @@ const TableSearch = React.forwardRef(({
         type={type}
         className="table-search-input"
         placeholder={placeholder}
-        value={value || ''}
-        onChange={(e) => onChange?.(e.target.value)}
+        value={inputValue}
+        onChange={handleInputChange}
+        onKeyDown={handleKeyDown}
         disabled={disabled}
         style={{
           height: '100%',
@@ -66,11 +122,14 @@ const TableSearch = React.forwardRef(({
           fontSize: isSm ? '11.5px' : isLg ? '14px' : undefined,
         }}
       />
-      {value && (
+      {inputValue && (
         <button
           type="button"
           className="table-search-clear"
-          onClick={() => onChange?.('')}
+          onClick={() => {
+            setInputValue('');
+            emitImmediate('');
+          }}
           aria-label="Clear search"
         >
           <IconifyIcon icon="solar:close-circle-bold-duotone" className={isSm ? 'fs-14' : 'fs-16'} />
@@ -83,4 +142,3 @@ const TableSearch = React.forwardRef(({
 TableSearch.displayName = 'TableSearch'
 
 export default TableSearch
-

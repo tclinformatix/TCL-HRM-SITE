@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addMoney, mulMoney, percentOf, roundMoney, subMoney } from '@/core';
 
 const pctField = (label) =>
   z
@@ -49,9 +50,9 @@ export const SQ_LINE_ITEM_DEFAULTS = {
 
 export function toSqHeaderPayload(values) {
   return {
-    vat_percentage: Number(values.vat_percentage || 0).toFixed(3),
-    ait_percentage: Number(values.ait_percentage || 0).toFixed(3),
-    discount: Number(values.discount || 0).toFixed(3),
+    vat_percentage: roundMoney(values.vat_percentage || 0, 3).toFixed(3),
+    ait_percentage: roundMoney(values.ait_percentage || 0, 3).toFixed(3),
+    discount: roundMoney(values.discount || 0, 3).toFixed(3),
   };
 }
 
@@ -59,14 +60,16 @@ export function toSqLineItemPayload(values) {
   const idVal = Number(values.rfq_line_item_id);
   return {
     rfq_line_item_id: Number.isNaN(idVal) ? values.rfq_line_item_id : idVal,
-    unit_price: Number(values.unit_price || 0).toFixed(3),
-    value_added_tax_percentage: Number(
-      values.value_added_tax_percentage || 0
+    unit_price: roundMoney(values.unit_price || 0, 3).toFixed(3),
+    value_added_tax_percentage: roundMoney(
+      values.value_added_tax_percentage || 0,
+      3
     ).toFixed(3),
-    advance_income_tax_percentage: Number(
-      values.advance_income_tax_percentage || 0
+    advance_income_tax_percentage: roundMoney(
+      values.advance_income_tax_percentage || 0,
+      3
     ).toFixed(3),
-    discount_amount: Number(values.discount_amount || 0).toFixed(3),
+    discount_amount: roundMoney(values.discount_amount || 0, 3).toFixed(3),
     notes: String(values.notes || '').trim(),
   };
 }
@@ -78,13 +81,11 @@ export function computeSqLinePreviewTotal({
   aitPercentage = 0,
   discountAmount = 0,
 }) {
-  const qty = Number(quantity || 0);
-  const price = Number(unitPrice || 0);
-  const subtotal = qty * price;
-  const vatAmount = subtotal * (Number(vatPercentage || 0) / 100);
-  const aitAmount = (subtotal + vatAmount) * (Number(aitPercentage || 0) / 100);
-  const discount = Number(discountAmount || 0);
-  return subtotal + vatAmount - aitAmount - discount;
+  const subtotal = mulMoney(quantity, unitPrice, 4);
+  const vatAmount = percentOf(subtotal, vatPercentage, 4);
+  const subtotalWithVat = addMoney(subtotal, vatAmount, 4);
+  const aitAmount = percentOf(subtotalWithVat, aitPercentage, 4);
+  return subMoney(subMoney(subtotalWithVat, aitAmount, 4), discountAmount, 4);
 }
 
 export const SQ_LINE_ITEM_FORM_TEST_CASES = {

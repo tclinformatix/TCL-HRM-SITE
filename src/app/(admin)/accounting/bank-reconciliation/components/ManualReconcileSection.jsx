@@ -6,55 +6,55 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Alert, Col, Form, Row } from 'react-bootstrap';
 import {
   AppButton as Button,
-  GlobalDropdown,
   IconifyIcon,
   KpiTile,
   SmartTableSection,
   UniversalDatePicker,
-  UniversalSearchableDropdown,
+  formatAmount,
   guideAnchor,
   normalizePaginatedResponse,
+  readEventValue,
   showToast,
+  todayDhaka,
   useUrlFilter,
+  useWorkspaceScope,
 } from '@/core';
 import FilterContainer from '@/components/ui/FilterContainer';
 import ResetButton from '@/components/ui/buttons/ResetButton';
-import { formatAmount } from '@/utils/numberFormatter';
 import { reconciliationApi } from '../utils/reconciliationApi';
 import { useManualReconciliationTableConfig } from '../hooks/useManualReconciliationTableConfig';
-import { readDropdownVal } from '../../_shared/accountingApiUtils';
 
-const today = () => new Date().toISOString().slice(0, 10);
-const monthAgo = () => {
-  const d = new Date();
-  d.setMonth(d.getMonth() - 1);
-  return d.toISOString().slice(0, 10);
+const monthAgoDhaka = () => {
+  const [y, m, d] = todayDhaka().split('-').map(Number);
+  const dt = new Date(y, m - 2, d);
+  const yyyy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
 };
 
 const ManualReconcileSection = ({
-  companyId,
-  companies = [],
-  onCompany,
-  bankAccount,
-  bankAccountOptions = [],
-  onBank,
-  uiPermissions,
+  companyId: companyIdProp,
+  can: canProp,
+  parentCan: parentCanProp,
 }) => {
+  const workspace = useWorkspaceScope({ optional: true });
+  const companyId = companyIdProp ?? workspace?.companyId ?? '';
+  const can = canProp ?? workspace?.can ?? {};
+  const parentCan = parentCanProp ?? workspace?.parentCan ?? {};
+
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
 
-  const can = uiPermissions.reconcileEntry || {};
-  const canModify = Boolean(
-    can.create ||
-      can.update ||
-      uiPermissions.parent?.create ||
-      uiPermissions.parent?.update
-  );
+  const bankAccount = searchParams.get('bank') || '';
+  const canModify = Boolean(can.create || can.update || parentCan.create || parentCan.update);
 
   const pageNo = parseInt(searchParams.get('page') || '1', 10);
   const pageSize = parseInt(searchParams.get('page_size') || '10', 10);
-  const fromDate = searchParams.get('from_date') || monthAgo();
-  const toDate = searchParams.get('to_date') || today();
+  const defaultFromDate = useMemo(() => monthAgoDhaka(), []);
+  const defaultToDate = useMemo(() => todayDhaka(), []);
+  const fromDate = searchParams.get('from_date') || defaultFromDate;
+  const toDate = searchParams.get('to_date') || defaultToDate;
   const pendingParam = searchParams.get('pending_only');
   const pendingOnly = pendingParam !== '0';
 
@@ -106,8 +106,9 @@ const ManualReconcileSection = ({
 
   useEffect(() => {
     const pd = {};
+    const fallbackToday = todayDhaka();
     rows.forEach((r) => {
-      pd[r.journal_line] = r.bank_pass_date || r.voucher_date || today();
+      pd[r.journal_line] = r.bank_pass_date || r.voucher_date || fallbackToday;
     });
     setPassDates(pd);
     setSelected(new Set());
@@ -170,15 +171,6 @@ const ManualReconcileSection = ({
 
   const appliedFilters = useMemo(() => {
     const list = [];
-    if (bankAccount) {
-      list.push({
-        key: 'bank',
-        label: 'Bank Account',
-        value:
-          bankAccountOptions.find((o) => String(o.value) === String(bankAccount))?.label ??
-          bankAccount,
-      });
-    }
     if (searchParams.get('from_date')) {
       list.push({ key: 'from_date', label: 'From Date', value: fromDate });
     }
@@ -189,12 +181,10 @@ const ManualReconcileSection = ({
       list.push({ key: 'pending_only', label: 'Pending only', value: 'Yes' });
     }
     return list;
-  }, [bankAccount, bankAccountOptions, searchParams, fromDate, toDate, pendingParam]);
+  }, [searchParams, fromDate, toDate, pendingParam]);
 
   const handleRemoveFilter = (key) => {
-    if (key === 'bank') {
-      onBank?.('');
-    } else if (key === 'pending_only') {
+    if (key === 'pending_only') {
       patchUrl({ pending_only: '0', page: '1' });
     } else {
       patchUrl({ [key]: '', page: '1' });
@@ -202,7 +192,7 @@ const ManualReconcileSection = ({
   };
 
   const handleClearFilters = useCallback(() => {
-    patchUrl({ bank: '', from_date: '', to_date: '', pending_only: '', page: '1' });
+    patchUrl({ from_date: '', to_date: '', pending_only: '', page: '1' });
   }, [patchUrl]);
 
   const { columns } = useManualReconciliationTableConfig({
@@ -218,20 +208,9 @@ const ManualReconcileSection = ({
     canUpdate: canModify,
   });
 
-  if (!companyId) {
-    return (
-      <div className="p-3">
-        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
-          <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
-          <span>Select a company to load vouchers.</span>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <>
-      <div className="px-3 pt-2" {...guideAnchor('bank-reconciliation.filters')}>
+    <div>
+      <div className="mb-3" {...guideAnchor('bank-reconciliation.manual.filters')}>
         <FilterContainer
           sticky={false}
           activeFilterCount={appliedFilters.length}
@@ -240,43 +219,25 @@ const ManualReconcileSection = ({
           onClearFilters={handleClearFilters}
         >
           <Row className="g-2 align-items-end">
-            <Col md={3} {...guideAnchor('bank-reconciliation.filters.company')}>
-              <GlobalDropdown
-                type="company"
-                options={companies}
-                value={companyId}
-                onChange={(e) => onCompany?.(readDropdownVal(e))}
-              />
-            </Col>
-            <Col md={3}>
-              <UniversalSearchableDropdown
-                label="Bank Account"
-                options={bankAccountOptions}
-                value={bankAccount}
-                onChange={(e) => onBank?.(readDropdownVal(e))}
-                placeholder="Select bank account..."
-                showIcon={false}
-              />
-            </Col>
-            <Col md={2}>
+            <Col xs={12} sm={6} md={3}>
               <UniversalDatePicker
                 label="From Date"
                 type="date"
                 value={fromDate}
-                onChange={(e) => patchUrl({ from_date: e.target.value, page: '1' })}
+                onChange={(e) => patchUrl({ from_date: readEventValue(e), page: '1' })}
                 style={{ height: '38px' }}
               />
             </Col>
-            <Col md={2}>
+            <Col xs={12} sm={6} md={3}>
               <UniversalDatePicker
                 label="To Date"
                 type="date"
                 value={toDate}
-                onChange={(e) => patchUrl({ to_date: e.target.value, page: '1' })}
+                onChange={(e) => patchUrl({ to_date: readEventValue(e), page: '1' })}
                 style={{ height: '38px' }}
               />
             </Col>
-            <Col md={2} className="pb-2">
+            <Col xs={12} sm={6} md={3} className="pb-2">
               <Form.Check
                 type="checkbox"
                 id="pending-only"
@@ -287,9 +248,7 @@ const ManualReconcileSection = ({
                 }
               />
             </Col>
-          </Row>
-          <Row className="mt-2" data-filter-actions="true">
-            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
+            <Col xs={12} sm={6} md={3} className="d-flex justify-content-end pb-1">
               <ResetButton
                 onClick={handleClearFilters}
                 disabled={appliedFilters.length === 0}
@@ -299,80 +258,93 @@ const ManualReconcileSection = ({
         </FilterContainer>
       </div>
 
-      <div className="px-3 pb-3">
-        {!bankAccount && (
-          <Alert variant="info" className="mb-3">
-            Select a Bank Account, From Date, and To Date to view cash-book vouchers for reconciliation.
-          </Alert>
-        )}
+      {!bankAccount && (
+        <Alert variant="info" className="mb-3">
+          Select a Bank Account in the scope bar above to view cash-book vouchers for reconciliation.
+        </Alert>
+      )}
 
-        {bankAccount && rows.length > 0 && (
-          <Row className="g-2 mb-3" {...guideAnchor('bank-reconciliation.manual.kpis')}>
-            <Col xs={6} md={2}>
-              <KpiTile label="Total" value={summary.total ?? 0} variant="info" icon="solar:layers-broken" />
-            </Col>
-            <Col xs={6} md={2}>
-              <KpiTile label="Reconciled" value={summary.reconciled ?? 0} variant="success" icon="solar:check-circle-broken" />
-            </Col>
-            <Col xs={6} md={2}>
-              <KpiTile label="Pending" value={summary.pending ?? 0} variant="warning" icon="solar:clock-circle-broken" />
-            </Col>
-            <Col xs={6} md={2}>
-              <KpiTile label="New" value={summary.new ?? 0} variant="secondary" icon="solar:document-add-broken" />
-            </Col>
-            <Col xs={12} md={4}>
-              <KpiTile
-                label="Book Opening Balance"
-                value={formatAmount(bookOpeningBalance)}
-                variant="primary"
-                icon="solar:wallet-money-broken"
-              />
-            </Col>
-          </Row>
-        )}
+      {bankAccount && rows.length > 0 && (
+        <Row className="g-2 mb-3" {...guideAnchor('bank-reconciliation.manual.kpis')}>
+          <Col xs={6} md={2}>
+            <KpiTile label="Total" value={summary.total ?? 0} variant="info" icon="solar:layers-broken" />
+          </Col>
+          <Col xs={6} md={2}>
+            <KpiTile
+              label="Reconciled"
+              value={summary.reconciled ?? 0}
+              variant="success"
+              icon="solar:check-circle-broken"
+            />
+          </Col>
+          <Col xs={6} md={2}>
+            <KpiTile
+              label="Pending"
+              value={summary.pending ?? 0}
+              variant="warning"
+              icon="solar:clock-circle-broken"
+            />
+          </Col>
+          <Col xs={6} md={2}>
+            <KpiTile
+              label="New"
+              value={summary.new ?? 0}
+              variant="secondary"
+              icon="solar:document-add-broken"
+            />
+          </Col>
+          <Col xs={12} md={4}>
+            <KpiTile
+              label="Book Opening Balance"
+              value={formatAmount(bookOpeningBalance)}
+              variant="primary"
+              icon="solar:wallet-money-broken"
+            />
+          </Col>
+        </Row>
+      )}
 
-        {bankAccount && rows.length > 0 && (
-          <div className="d-flex align-items-center justify-content-between mb-2">
-            <span className="text-muted small">
-              {selected.size} of {selectable.length} selected
-            </span>
-            {canModify && (
-              <Button
-                variant="success"
-                size="sm"
-                onClick={reconcileSelected}
-                disabled={busy || selected.size === 0}
-              >
-                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                Reconcile Selected
-              </Button>
-            )}
-          </div>
-        )}
+      {bankAccount && rows.length > 0 && (
+        <div className="d-flex align-items-center justify-content-between mb-2">
+          <span className="text-muted small">
+            {selected.size} of {selectable.length} selected
+          </span>
+          {canModify && (
+            <Button
+              variant="success"
+              size="sm"
+              onClick={reconcileSelected}
+              disabled={busy || selected.size === 0}
+            >
+              <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+              Reconcile Selected
+            </Button>
+          )}
+        </div>
+      )}
 
-        <SmartTableSection
-          title="GL Vouchers"
-          titleIcon="solar:bill-list-broken"
-          company={companyId}
-          data={rows}
-          columns={columns}
-          actions={[]}
-          pagination={pagination}
-          tableLoading={loading}
-          pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-          onPageChange={(p) => patchUrl({ page: String(p) })}
-          rowClassName="entity-list-row"
-          emptyText={
-            !bankAccount
-              ? 'Select a bank account, From Date, and To Date to view reconciliations.'
-              : 'No vouchers found for this account and date range.'
-          }
-          showSerial={false}
-          guideId="bank-reconciliation.manual"
-        />
-      </div>
-    </>
+      <SmartTableSection
+        title="GL Vouchers"
+        titleIcon="solar:bill-list-broken"
+        company={companyId}
+        data={rows}
+        columns={columns}
+        actions={[]}
+        pagination={pagination}
+        tableLoading={loading}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        rowClassName="entity-list-row"
+        emptyText={
+          !bankAccount
+            ? 'Select a bank account, From Date, and To Date to view reconciliations.'
+            : 'No vouchers found for this account and date range.'
+        }
+        showSerial={false}
+        guideId="bank-reconciliation.manual"
+      />
+    </div>
   );
 };
 

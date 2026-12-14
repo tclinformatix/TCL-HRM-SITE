@@ -3,10 +3,12 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { workCenterSchema } from '@/components/production/WorkCenterModal';
 import { rateSchema } from '@/components/production/RateModal';
 import { buildRoutingSchema } from '@/components/production/RoutingModal';
-import { bomSchema } from '@/components/production/BomModal';
-import { buildOrderSchema } from '@/components/production/OrderModal';
-import { logSchema } from '@/components/production/LogModal';
-import { trueUpSchema } from '@/components/production/TrueUpModal';
+import { bomSchema } from '../../bom/config/form.config';
+import {
+  buildOrderSchema,
+  logSchema,
+} from '../../production-orders/config/form.config';
+import { trueUpSchema } from '../../overhead-true-up/config/form.config';
 import { mrpRunSchema } from '@/components/production/MrpRunModal';
 import { mrpRequisitionSchema } from '@/components/production/MrpRequisitionModal';
 
@@ -196,11 +198,16 @@ describe('PR 5C Production Schemas, Details Builders & Page Exports', () => {
   });
 
   testZodSchema(mrpRunSchema, {
-    validPayload: { as_of: '2026-12-07' },
+    validPayload: { company: '1', as_of: '2026-12-07' },
     invalidCases: [
       {
+        description: 'missing company',
+        payload: { company: '', as_of: '2026-12-07' },
+        expectedPath: 'company',
+      },
+      {
         description: 'missing run date',
-        payload: { as_of: '' },
+        payload: { company: '1', as_of: '' },
         expectedPath: 'as_of',
       },
     ],

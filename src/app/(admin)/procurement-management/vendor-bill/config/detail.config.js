@@ -1,4 +1,4 @@
-import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS, todayDhaka } from '@/core';
 import { fmt } from '../utils/helper';
 import {
   renderMatchStatusBadge,
@@ -34,6 +34,38 @@ export const VENDOR_BILL_DETAIL_ACTIONS = [
     icon: 'solar:pen-new-square-broken',
     label: 'Edit Draft Bill',
     statusFallback: (s) => String(s || '').toUpperCase() === 'DRAFT',
+  },
+  {
+    key: DETAILS_ACTIONS.REVERSE,
+    permission: null,
+    placement: 'primary',
+    variant: 'soft-danger',
+    icon: 'solar:undo-left-round-broken',
+    label: 'Reverse',
+    visibleWhen: (record, { can }) =>
+      String(record?.status || '').toUpperCase() === 'POSTED' &&
+      Boolean(can?.reverse || can?.update),
+    requiresReason: true,
+    reasonRequired: false,
+    reasonField: 'reason',
+    reasonLabel: 'Reversal Reason',
+    reasonPlaceholder: 'Optional reason for reversing this vendor bill…',
+    promptFields: [
+      {
+        name: 'reversal_date',
+        label: 'Reversal Date',
+        type: 'date',
+        required: true,
+        defaultValue: todayDhaka(),
+        col: 12,
+      },
+    ],
+    confirm: {
+      title: 'Reverse Vendor Bill',
+      message: 'Posts a mirror journal entry and reverses this posted vendor bill.',
+      confirmLabel: 'Reverse Bill',
+      variant: 'danger',
+    },
   },
   DETAILS_ACTIONS.HISTORY,
 ];

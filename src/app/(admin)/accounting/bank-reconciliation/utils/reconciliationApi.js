@@ -33,6 +33,17 @@ export const reconciliationApi = {
       return erpHttp.post(`${BASE}/import-statement/`, fd);
     },
 
+    list: ({ companyId, company_id, bankAccount, bank_account, status, page, pageSize, page_size } = {}) =>
+      erpHttp.get(`${BASE}/fetch-statements/`, {
+        params: normalizeParams({
+          company_id: company_id || companyId,
+          bank_account: bank_account || bankAccount,
+          status,
+          page,
+          page_size: page_size ?? pageSize,
+        }),
+      }),
+
     fetch: ({ companyId, company_id, bankAccount, bank_account, status, page, pageSize, page_size } = {}) =>
       erpHttp.get(`${BASE}/fetch-statements/`, {
         params: normalizeParams({
@@ -91,6 +102,17 @@ export const reconciliationApi = {
   },
 
   recons: {
+    list: ({ companyId, company_id, bankAccount, bank_account, status, page, pageSize, page_size } = {}) =>
+      erpHttp.get(`${BASE}/fetch/`, {
+        params: normalizeParams({
+          company_id: company_id || companyId,
+          bank_account: bank_account || bankAccount,
+          status,
+          page,
+          page_size: page_size ?? pageSize,
+        }),
+      }),
+
     fetch: ({ companyId, company_id, bankAccount, bank_account, status, page, pageSize, page_size } = {}) =>
       erpHttp.get(`${BASE}/fetch/`, {
         params: normalizeParams({

@@ -1,14 +1,86 @@
 'use client';
 
-import { useMemo, useCallback, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useMemo, useCallback, useEffect, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useUrlFilter from './useUrlFilter';
 import { useRecordActions } from './useRecordActions';
 import { getDropdownConfig } from '../config/dropdownRegistry';
 import { showToast, normalizeCompanies, normalizePaginatedResponse } from '../utils';
+
+/**
+ * Internal list-scoped company bootstrapper (inlined from retired legacy `useCompanyFilter`).
+ * Reads `company` / `company_id` from URL, falls back to first company, and clears
+ * dependent query params when the user explicitly switches companies.
+ */
+function useListCompanyContext(fetchFn, { urlKey = 'company' } = {}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [companies, setCompanies] = useState([]);
+  const [companyId, setCompanyId] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      setLoading(true);
+      try {
+        const list = await fetchFn();
+        if (cancelled) return;
+
+        const normalised = Array.isArray(list) ? list : [];
+        setCompanies(normalised);
+
+        const urlId = searchParams?.get?.(urlKey) || searchParams?.get?.('company_id');
+        const urlIsValid = urlId && normalised.some((c) => String(c.id) === String(urlId));
+        const resolved = urlIsValid
+          ? String(urlId)
+          : normalised.length > 0
+          ? String(normalised[0].id)
+          : '';
+
+        if (resolved) {
+          setCompanyId(resolved);
+          if (!urlIsValid) {
+            const params = new URLSearchParams(searchParams?.toString?.() || '');
+            params.set(urlKey, resolved);
+            router.replace(`${pathname}?${params.toString()}`);
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error('[useCrudList] Failed to resolve company list:', err);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleCompanyChange = useCallback(
+    (id) => {
+      const raw = id && typeof id === 'object' ? (id.target?.value ?? id.value ?? id.id ?? '') : id;
+      const resolved = raw ? String(raw) : '';
+      setCompanyId(resolved);
+
+      const params = new URLSearchParams();
+      if (resolved) params.set(urlKey, resolved);
+      router.replace(`${pathname}?${params.toString()}`);
+    },
+    [urlKey, pathname, router]
+  );
+
+  return { companies, companyId, loading, handleCompanyChange };
+}
 
 /**
  * Universal Hook for CRUD Listing Pages.
@@ -62,7 +134,7 @@ export function useCrudList(config, api, options = {}) {
     companyId: company,
     loading: companyLoading,
     handleCompanyChange,
-  } = useCompanyFilter(async () => {
+  } = useListCompanyContext(async () => {
     if (!requireCompany) return [];
     if (typeof api?.getUtils === 'function') {
       const res = await api.getUtils({ static: 'true' }).catch(() => null);

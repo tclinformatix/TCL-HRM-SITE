@@ -40,7 +40,7 @@ const KINDS = [
     fallbackField: 'allowance_expense_default',
     fallbackLabel: 'Allowance expense default',
     nameKey: 'allowance_name',
-    fetch: hrmComponentCatalogueApi.getAllowanceTypes,
+    fetchCatalogue: hrmComponentCatalogueApi.getAllowanceTypes,
   },
   {
     value: 'DEDUCTION',
@@ -49,7 +49,7 @@ const KINDS = [
     fallbackField: 'other_deductions_payable_default',
     fallbackLabel: 'Other deductions payable default',
     nameKey: 'deduction_name',
-    fetch: hrmComponentCatalogueApi.getDeductionTypes,
+    fetchCatalogue: hrmComponentCatalogueApi.getDeductionTypes,
   },
 ]
 
@@ -71,7 +71,7 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
       const [catalogueRows, mappingRows] = await Promise.all([
         // Without an HRM company id there is nothing to map *from*; the existing
         // mappings still render so nothing already configured disappears.
-        hrmCompanyId ? activeKind.fetch(hrmCompanyId).catch(() => []) : Promise.resolve([]),
+        hrmCompanyId ? activeKind.fetchCatalogue(hrmCompanyId).catch(() => []) : Promise.resolve([]),
         payrollComponentMapApi.getMappings(companyId, kind).catch(() => []),
       ])
       const list = Array.isArray(catalogueRows)

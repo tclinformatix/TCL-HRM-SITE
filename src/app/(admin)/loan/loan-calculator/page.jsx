@@ -1,21 +1,14 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import {
-  ModuleGuard,
-  CrudTabs,
-  useFeaturePermissions,
-  useCompanySolver,
-  useModal,
-  showToast,
-  guideAnchor,
+  CrudWorkspaceHub,
   FEATURE_KEYS,
+  guideAnchor,
+  showToast,
+  useModal,
 } from '@/core';
-import PageTitle from '@/components/ui/PageTitle';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import FilterContainer from '@/components/ui/FilterContainer';
-import useOpt from '@/hooks/useOpt';
 
 import { LOAN_CALCULATOR_CONFIG } from './config/module.config';
 import { loanCalculatorApi } from './utils/loanCalculatorApi';
@@ -29,17 +22,17 @@ import SettlementTab from './tabs/settlement/SettlementTab';
 import { loanApi } from '../loan-management/utils/loanApi';
 import CreateLoanModal from '../loan-management/modals/CreateLoanModal';
 
-const LOAN_CREATE_PERM_CONFIG = {
-  featureName: FEATURE_KEYS.LOAN_MANAGEMENT,
-  actions: ['create'],
-};
-
 const CALCULATOR_TABS = [
   { key: 'installment', label: 'Installment Calculator', icon: 'solar:calculator-broken' },
   { key: 'schedule', label: 'Amortization Schedule', icon: 'solar:calendar-broken' },
   { key: 'eligibility', label: 'Eligibility Check', icon: 'solar:user-check-broken' },
   { key: 'settlement', label: 'Early Settlement', icon: 'solar:banknote-2-broken' },
 ];
+
+const WORKSPACE_FEATURES = {
+  [FEATURE_KEYS.LOAN_CALCULATOR]: ['view', 'calculate'],
+  [FEATURE_KEYS.LOAN_MANAGEMENT]: ['create'],
+};
 
 /**
  * Keeps visited tab panels mounted across tab switches so entered inputs and
@@ -110,47 +103,24 @@ function CalculatorTabPanels({
 }
 
 /**
- * Loan Calculator Page
- * Multi-tab borrowing calculator powered by @/core primitives (ModuleGuard, CrudTabs,
- * useCompanySolver, RHF/Zod) and TanStack Query.
+ * Loan Calculator Page (Architecture E — Multi-Tab Workspace Hub via CrudWorkspaceHub).
  */
 export default function LoanCalculatorPage() {
-  // 1. Declarative RBAC Permissions
-  const { loading: permissionsLoading, can } = useFeaturePermissions(
-    LOAN_CALCULATOR_CONFIG
-  );
-  const { can: loanCan } = useFeaturePermissions(LOAN_CREATE_PERM_CONFIG);
-
-  // 2. Apply-for-loan modal state
   const applyModal = useModal();
   const [applySeed, setApplySeed] = useState(null);
   const [applyErrors, setApplyErrors] = useState({});
 
-  // 3. Static Companies Lookup (TanStack Query cached)
-  const { data: utilsData, isLoading: utilsLoading } = useQuery({
-    queryKey: [LOAN_CALCULATOR_CONFIG.queryKey, 'utils', 'static'],
-    queryFn: () => loanCalculatorApi.getUtils({ static: 'true' }),
-    enabled: Boolean(can?.view),
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-  });
-
-  const utilsCompanies = useMemo(
-    () => (Array.isArray(utilsData?.companies) ? utilsData.companies : []),
-    [utilsData]
+  const companyScope = useMemo(
+    () => ({
+      utilsApi: loanCalculatorApi.getUtils,
+      autoSelectFirst: true,
+      syncUrl: true,
+      required: false,
+      label: 'Company',
+    }),
+    []
   );
 
-  // 4. Unified Company Context (URL-synced, auto-selects first company)
-  const { companies, companyId, handleCompanyChange } = useCompanySolver({
-    companies: utilsCompanies,
-    syncUrl: true,
-    autoSelectFirst: true,
-    enabled: !utilsLoading,
-  });
-
-  const companyOptions = useOpt(companies, 'id', 'name');
-
-  // 5. Apply-for-loan mutation via loan-management API
   const applyMutation = useMutation({
     mutationFn: (payload) => loanApi.create(payload),
     onSuccess: (res) => {
@@ -180,59 +150,40 @@ export default function LoanCalculatorPage() {
   );
 
   return (
-    <ModuleGuard
+    <CrudWorkspaceHub
       config={LOAN_CALCULATOR_CONFIG}
-      can={can}
-      loading={permissionsLoading || (can?.view && utilsLoading)}
+      title={LOAN_CALCULATOR_CONFIG.title}
+      subName="Loan"
+      guideId={LOAN_CALCULATOR_CONFIG.guideId}
+      features={WORKSPACE_FEATURES}
+      companyScope={companyScope}
+      tabs={CALCULATOR_TABS}
+      tabKey="tab"
+      defaultTab="installment"
+      preserveParams={['company', 'company_id']}
+      cardClassName="border-0 shadow-sm mb-3"
+      afterTabs={({ canByFeature }) =>
+        canByFeature?.[FEATURE_KEYS.LOAN_MANAGEMENT]?.create ? (
+          <CreateLoanModal
+            show={applyModal.open}
+            onHide={applyModal.hide}
+            onSubmit={(payload) => applyMutation.mutate(payload)}
+            submitting={applyMutation.isPending}
+            formErrors={applyErrors}
+            initialValues={applySeed}
+          />
+        ) : null
+      }
     >
-      <PageTitle title={LOAN_CALCULATOR_CONFIG.title} />
-
-      {companies.length > 1 && (
-        <div {...guideAnchor('loan-calculator.company')}>
-          <FilterContainer>
-            <div className="w-100" style={{ maxWidth: '340px' }}>
-              <CompanyFilter
-                options={companyOptions}
-                value={companyId}
-                onChange={handleCompanyChange}
-              />
-            </div>
-          </FilterContainer>
-        </div>
-      )}
-
-      <div {...guideAnchor('loan-calculator.tabs')}>
-        <CrudTabs
-          tabs={CALCULATOR_TABS}
-          tabKey="tab"
-          defaultTab="installment"
-          can={can}
-          cardClassName="border-0 shadow-sm mb-3"
-        >
-          {({ activeTab }) => (
-            <CalculatorTabPanels
-              activeTab={activeTab}
-              companyId={companyId}
-              canCalculate={Boolean(can?.calculate)}
-              canApply={Boolean(loanCan?.create)}
-              onApply={openApplyModal}
-            />
-          )}
-        </CrudTabs>
-      </div>
-
-      {/* Mounted only for users who may apply: its dropdowns load from
-          loan-management's utils on mount, which would 403 for anyone else. */}
-      {loanCan?.create && (
-        <CreateLoanModal
-          show={applyModal.open}
-          onHide={applyModal.hide}
-          onSubmit={(payload) => applyMutation.mutate(payload)}
-          submitting={applyMutation.isPending}
-          formErrors={applyErrors}
-          initialValues={applySeed}
+      {({ activeTab, companyId, can, canByFeature }) => (
+        <CalculatorTabPanels
+          activeTab={activeTab}
+          companyId={companyId}
+          canCalculate={Boolean(can?.calculate)}
+          canApply={Boolean(canByFeature?.[FEATURE_KEYS.LOAN_MANAGEMENT]?.create)}
+          onApply={openApplyModal}
         />
       )}
-    </ModuleGuard>
+    </CrudWorkspaceHub>
   );
 }

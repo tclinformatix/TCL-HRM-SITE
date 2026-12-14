@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import { useMemo } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
 import { routingApi } from '@/components/production/productionApi';
 import RoutingModal from '@/components/production/RoutingModal';
@@ -11,15 +11,18 @@ export default function RoutingsPage() {
   const crud = useCrudList(ROUTINGS_CONFIG, routingApi);
   const { columns } = useRoutingTableConfig();
 
+  const createModalProps = useMemo(
+    () => (crud.company ? { company: crud.company } : {}),
+    [crud.company]
+  );
+
   return (
     <CrudListPage
       config={ROUTINGS_CONFIG}
       crud={crud}
       columns={columns}
       CreateModal={RoutingModal}
-      createModalProps={{
-        companyId: crud.company,
-      }}
+      createModalProps={createModalProps}
     />
   );
 }

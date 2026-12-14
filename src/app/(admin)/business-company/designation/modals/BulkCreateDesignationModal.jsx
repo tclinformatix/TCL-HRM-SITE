@@ -2,12 +2,15 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Table } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import { subAnchor } from '@/guidance/anchor';
-import AppButton from '@/components/ui/AppButton';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { showToast } from '@/utils/toast';
+import {
+    AppModal,
+    AppButton,
+    GlobalDropdown,
+    IconifyIcon,
+    showToast,
+    subAnchor,
+    readEventValue,
+} from '@/core';
 
 const DEFAULT_ROW = () => ({
     id: Math.random().toString(36).substring(2, 11),
@@ -134,12 +137,15 @@ const BulkCreateDesignationModal = ({
         >
                 <Row className="g-3 mb-3 align-items-center">
                     <Col xs={12} md={6} {...subAnchor(guideId, 'field.company')}>
-                        <CompanyFilter
+                        <GlobalDropdown
+                            type="company"
                             options={companies}
                             value={selectedCompany}
-                            onChange={(e) => setSelectedCompany(e.target.value)}
+                            onChange={(val) => setSelectedCompany(readEventValue(val))}
                             label="Company"
+                            placeholder="Select Company"
                             required={true}
+                            isClearable={false}
                             disabled={submitting}
                         />
                         {errors.company && (

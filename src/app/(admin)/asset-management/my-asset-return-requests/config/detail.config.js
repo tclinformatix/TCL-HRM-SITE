@@ -1,10 +1,4 @@
-import { StatusBadge } from '@/core';
-
-const formatDate = (val) => {
-  if (!val) return '—';
-  const d = new Date(val);
-  return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleDateString('en-GB');
-};
+import { StatusBadge, formatDateText } from '@/core';
 
 const formatDateTime = (val) => {
   if (!val) return '—';
@@ -41,11 +35,11 @@ export const MY_ASSET_RETURN_REQUESTS_DETAIL_CONFIG = {
           },
           {
             label: 'Assigned From',
-            value: formatDate(assignment?.assigned_from),
+            value: formatDateText(assignment?.assigned_from),
           },
           {
             label: 'Assigned To',
-            value: formatDate(assignment?.assigned_to),
+            value: formatDateText(assignment?.assigned_to),
           },
           {
             label: 'Requester',

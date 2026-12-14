@@ -1,14 +1,13 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { CrudDetailsPage } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { assetReturnRequestApi } from '../utils/assetReturnRequestApi';
 import { ALL_ASSET_RETURN_REQUESTS_CONFIG } from '../config/module.config';
 import { ALL_ASSET_RETURN_REQUESTS_DETAIL_CONFIG } from '../config/detail.config';
 
-function AllAssetReturnRequestDetailContent() {
+export default function AllAssetReturnRequestDetailPage() {
   const { pk } = useParams();
   const searchParams = useSearchParams();
 
@@ -22,31 +21,12 @@ function AllAssetReturnRequestDetailContent() {
     };
   }, [searchParams]);
 
-  const actions = useMemo(() => [{ key: 'history' }], []);
-
   return (
     <CrudDetailsPage
       config={ALL_ASSET_RETURN_REQUESTS_CONFIG}
       detailConfig={detailConfig}
       api={assetReturnRequestApi}
       recordId={pk}
-      actions={actions}
     />
-  );
-}
-
-export default function AllAssetReturnRequestDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Return Request Details"
-          message="Loading return request details..."
-        />
-      }
-    >
-      <AllAssetReturnRequestDetailContent />
-    </Suspense>
   );
 }

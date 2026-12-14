@@ -11,10 +11,13 @@ import {
   IconifyIcon,
   PERMISSIONS,
   UniversalSearchableDropdown,
+  handleFormError,
+  showToast,
   useFeaturePermissions,
   useModal,
 } from '@/core';
 import CreateTermsAndConditionsModal from '@/app/(admin)/procurement-management/terms-and-conditions/modals/CreateTermsAndConditionsModal';
+import { termsAndConditionsApi } from '@/app/(admin)/procurement-management/terms-and-conditions/utils/termsAndConditionsApi';
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false });
 
@@ -51,6 +54,7 @@ const PurchaseOrderTermsCard = ({
   );
   const createTemplateModal = useModal();
   const [locallyCreated, setLocallyCreated] = useState([]);
+  const [creatingTemplate, setCreatingTemplate] = useState(false);
 
   const mergedOptions = useMemo(() => {
     const base = Array.isArray(termsOptions) ? termsOptions : [];
@@ -75,6 +79,26 @@ const PurchaseOrderTermsCard = ({
       onTemplateChange?.(String(created.id), newOpt.content);
     },
     [onTemplateCreated, onTemplateChange]
+  );
+
+  const handleCreateTemplateSubmit = useCallback(
+    async (payload, formArg) => {
+      setCreatingTemplate(true);
+      try {
+        const res = await termsAndConditionsApi.create(payload);
+        const created = res?.data || res;
+        showToast(res?.message || 'Terms template created.', 'success');
+        createTemplateModal.hide();
+        handleCreated(created);
+        return created;
+      } catch (err) {
+        handleFormError(err, formArg, 'Failed to create terms template.');
+        throw err;
+      } finally {
+        setCreatingTemplate(false);
+      }
+    },
+    [createTemplateModal, handleCreated]
   );
 
   const handleSelectChange = useCallback(
@@ -167,8 +191,9 @@ const PurchaseOrderTermsCard = ({
       <CreateTermsAndConditionsModal
         show={createTemplateModal.open}
         onHide={createTemplateModal.hide}
-        companyId={companyId}
-        onSuccess={handleCreated}
+        company={companyId}
+        submitting={creatingTemplate}
+        onSubmit={handleCreateTemplateSubmit}
       />
 
       <style jsx global>{`

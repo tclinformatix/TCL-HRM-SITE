@@ -53,6 +53,7 @@ export function useDropdownSource(type, {
   pageParam: pageParamOverride,
   valueKey: valueKeyOverride,
   labelKey: labelKeyOverride,
+  humanize: humanizeOverride,
   isStatic: isStaticOverride,
   optionalDependencies: optionalDependenciesOverride,
   requiredDependencies: requiredDependenciesOverride,
@@ -67,6 +68,11 @@ export function useDropdownSource(type, {
     if (pageParamOverride !== undefined) merged.pageParam = pageParamOverride;
     if (valueKeyOverride !== undefined) merged.valueKey = valueKeyOverride;
     if (labelKeyOverride !== undefined) merged.labelKey = labelKeyOverride;
+    if (humanizeOverride !== undefined) {
+      merged.humanize = humanizeOverride;
+    } else if (typeof labelKeyOverride === 'function' && merged.humanize === undefined) {
+      merged.humanize = false;
+    }
     if (isStaticOverride !== undefined) merged.isStatic = isStaticOverride;
     if (optionalDependenciesOverride !== undefined) {
       merged.optionalDependencies = optionalDependenciesOverride;
@@ -83,6 +89,7 @@ export function useDropdownSource(type, {
     pageParamOverride,
     valueKeyOverride,
     labelKeyOverride,
+    humanizeOverride,
     isStaticOverride,
     optionalDependenciesOverride,
     requiredDependenciesOverride,

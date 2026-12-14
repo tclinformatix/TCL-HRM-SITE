@@ -1,15 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useEffect, useMemo, useState } from 'react';
+import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import {
   CrudModal,
   RHFSearchableDropdown,
-  UniversalSearchableDropdown,
+  handleFormError,
   showToast,
   zodResolver,
 } from '@/core';
+import DynamicAttributesFields, {
+  validateDynamicAttributes,
+} from '../components/DynamicAttributesFields';
 import { vendorCrudApi, vendorTypeApi } from '../utils/vendorApi';
 import { assignTypeSchema } from '../config/form.config';
 
@@ -28,8 +32,6 @@ const TypeAssignModal = ({
 }) => {
   const isEdit = Boolean(assignment);
 
-  const [typeOptions, setTypeOptions] = useState([]);
-  const [attributes, setAttributes] = useState([]);
   const [values, setValues] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -40,59 +42,44 @@ const TypeAssignModal = ({
 
   const selectedTypeId = form.watch('vendor_type');
 
-  useEffect(() => {
-    if (!show || !companyId) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const types = await vendorTypeApi.dropdown(companyId);
-        if (!cancelled) setTypeOptions(Array.isArray(types) ? types : []);
-      } catch (err) {
-        showToast(err.message || 'Failed to load vendor types', 'danger');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [show, companyId]);
+  const { data: typeOptions = [] } = useQuery({
+    queryKey: ['vendor-type-assign-dropdown', companyId],
+    enabled: Boolean(show && companyId),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const types = await vendorTypeApi.dropdown(companyId);
+      return Array.isArray(types) ? types : [];
+    },
+  });
+
+  const { data: fetchedTypeDetail } = useQuery({
+    queryKey: ['vendor-type-detail-attrs', selectedTypeId, companyId],
+    enabled: Boolean(show && !isEdit && selectedTypeId && companyId),
+    staleTime: 60_000,
+    queryFn: () => vendorTypeApi.getById(selectedTypeId, { company_id: companyId }),
+  });
 
   useEffect(() => {
     if (!show) return;
     if (isEdit && assignment) {
       form.reset({ vendor_type: String(assignment.vendor_type) });
-      setAttributes(assignment.attributes || []);
       setValues(assignment.values || {});
     } else {
       form.reset({ vendor_type: '' });
-      setAttributes([]);
       setValues({});
     }
   }, [show, isEdit, assignment, form]);
 
-  const loadTypeAttributes = useCallback(
-    async (typeId) => {
-      if (!typeId || !companyId || isEdit) return;
-      setValues({});
-      setAttributes([]);
-      try {
-        const detail = await vendorTypeApi.getById(typeId, { company_id: companyId });
-        setAttributes(detail?.attributes || []);
-      } catch (err) {
-        showToast(err.message || 'Failed to load attributes', 'danger');
-      }
-    },
-    [companyId, isEdit]
-  );
-
   useEffect(() => {
-    if (!show || isEdit) return;
-    if (selectedTypeId) {
-      loadTypeAttributes(selectedTypeId);
-    } else {
-      setAttributes([]);
+    if (show && !isEdit) {
       setValues({});
     }
-  }, [show, isEdit, selectedTypeId, loadTypeAttributes]);
+  }, [show, isEdit, selectedTypeId]);
+
+  const attributes = useMemo(
+    () => (isEdit ? assignment?.attributes || [] : fetchedTypeDetail?.attributes || []),
+    [isEdit, assignment?.attributes, fetchedTypeDetail?.attributes]
+  );
 
   const typeOpts = useMemo(
     () => typeOptions.map((t) => ({ value: String(t.id), label: `${t.name} (${t.code})` })),
@@ -101,48 +88,11 @@ const TypeAssignModal = ({
 
   const setVal = (key, v) => setValues((prev) => ({ ...prev, [key]: v }));
 
-  const renderAttr = (attr) => {
-    const value = values[attr.key] ?? '';
-    if (attr.data_type === 'BOOLEAN') {
-      return (
-        <Form.Check
-          checked={Boolean(values[attr.key])}
-          onChange={(e) => setVal(attr.key, e.target.checked)}
-        />
-      );
-    }
-    if (attr.data_type === 'SELECT' || attr.data_type === 'MULTISELECT') {
-      const opts = (attr.options || []).map((o) => ({ value: o, label: String(o) }));
-      return (
-        <UniversalSearchableDropdown
-          options={opts}
-          value={value}
-          isMulti={attr.data_type === 'MULTISELECT'}
-          onChange={(e) => setVal(attr.key, e.target.value)}
-          placeholder="Select..."
-          showIcon={false}
-        />
-      );
-    }
-    const type = attr.data_type === 'NUMBER' ? 'number' : attr.data_type === 'DATE' ? 'date' : 'text';
-    return (
-      <Form.Control
-        type={type}
-        value={value}
-        onChange={(e) => setVal(attr.key, e.target.value)}
-      />
-    );
-  };
-
   const handleValidSubmit = async (formData) => {
-    for (const attr of attributes) {
-      const v = values[attr.key];
-      const isEmpty =
-        v === undefined || v === '' || v === null || (Array.isArray(v) && v.length === 0);
-      if (attr.is_required && isEmpty) {
-        showToast(`"${attr.label}" is required`, 'warning');
-        return;
-      }
+    const errMsg = validateDynamicAttributes([{ attributes, values }]);
+    if (errMsg) {
+      showToast(errMsg, 'warning');
+      return;
     }
 
     setSubmitting(true);
@@ -154,7 +104,7 @@ const TypeAssignModal = ({
       showToast(isEdit ? 'Attributes updated' : 'Vendor type assigned', 'success');
       onSaved?.();
     } catch (err) {
-      showToast(err.message || 'Save failed', 'danger');
+      handleFormError(err, form, 'Failed to save vendor type assignment.');
     } finally {
       setSubmitting(false);
     }
@@ -183,15 +133,12 @@ const TypeAssignModal = ({
             required
           />
         </Col>
-        {attributes.map((attr) => (
-          <Col md={6} key={attr.id}>
-            <Form.Label className="fs-12">
-              {attr.label}
-              {attr.is_required && <span className="text-danger"> *</span>}
-            </Form.Label>
-            {renderAttr(attr)}
-          </Col>
-        ))}
+        <DynamicAttributesFields
+          attributes={attributes}
+          values={values}
+          onChange={setVal}
+          colMd={6}
+        />
         {selectedTypeId && attributes.length === 0 && (
           <Col md={12}>
             <div className="text-muted fs-12">This type has no additional attributes.</div>

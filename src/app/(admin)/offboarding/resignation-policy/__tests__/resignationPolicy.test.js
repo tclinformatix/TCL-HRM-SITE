@@ -257,7 +257,7 @@ describe('Resignation Policy Module (Refactored)', () => {
   // 5. Canonical Actions Confirmation Modal Contract Test
   describe('Canonical Actions Confirmation Modal Contract', () => {
     it('ensures delete action requires confirmation modal', async () => {
-      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+      const { CANONICAL_ACTIONS } = await import('@/core/components/details/canonicalActions');
 
       const deleteAction = CANONICAL_ACTIONS.delete;
       expect(deleteAction).toBeDefined();
@@ -268,14 +268,14 @@ describe('Resignation Policy Module (Refactored)', () => {
     });
 
     it('ensures non-mutating actions (edit, history) do not have confirmation modals', async () => {
-      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+      const { CANONICAL_ACTIONS } = await import('@/core/components/details/canonicalActions');
 
       expect(CANONICAL_ACTIONS.edit.confirm).toBeUndefined();
       expect(CANONICAL_ACTIONS.history.confirm).toBeUndefined();
     });
 
     it('resolves policy actions correctly via partitionActions', async () => {
-      const { partitionActions } = await import('@/components/details/resolveAction');
+      const { partitionActions } = await import('@/core/components/details/resolveAction');
 
       const mockRecord = { id: 10, notice_period_name: 'Test Policy', can_delete: true, can_edit: true };
       const handlers = {
@@ -358,18 +358,20 @@ describe('Resignation Policy Module (Refactored)', () => {
 
   // 7. Production Details Workflow & Dynamic Backend Toast Test
   describe('Generalized TanStack Details Workflow Contract', () => {
-    it('invokes the production delete workflow handler and emits the backend response message via showToast', async () => {
-      const { useDetailsWorkflow } = await import('@/hooks/useDetailsWorkflow');
+    it('invokes the production delete workflow handler and emits a success toast', async () => {
+      const { useCrudDetails } = await import('@/core');
       const mockApi = {
+        getById: vi.fn().mockResolvedValue({ id: 7 }),
         delete: vi.fn().mockResolvedValueOnce({ detail: 'Policy deleted successfully.' }),
       };
 
       let captured = null;
       function Harness() {
-        captured = useDetailsWorkflow({
+        captured = useCrudDetails({
           config: RESIGNATION_POLICY_CONFIG,
           api: mockApi,
           recordId: '7',
+          queryOptions: { enabled: false },
         });
         return null;
       }
@@ -380,7 +382,10 @@ describe('Resignation Policy Module (Refactored)', () => {
           await captured.handlers.delete();
         });
         expect(mockApi.delete).toHaveBeenCalledWith('7');
-        expect(showToast).toHaveBeenCalledWith('Policy deleted successfully.', 'success');
+        expect(showToast).toHaveBeenCalledWith(
+          `${RESIGNATION_POLICY_CONFIG.modelName} deleted successfully.`,
+          'success'
+        );
       } finally {
         await mounted.unmount();
       }

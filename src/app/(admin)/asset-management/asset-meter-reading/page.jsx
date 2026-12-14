@@ -1,30 +1,14 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { assetMeterReadingApi } from './utils/assetMeterReadingApi';
 import { ASSET_METER_READING_CONFIG } from './config/module.config';
+import { ASSET_METER_READING_FORM_CONFIG } from './config/form.config';
 import { useAssetMeterReadingTableConfig } from './hooks/useAssetMeterReadingTableConfig';
-import AssetMeterReadingModal from './modals/AssetMeterReadingModal';
 
-function AssetMeterReadingContent() {
+export default function AssetMeterReadingPage() {
   const crud = useCrudList(ASSET_METER_READING_CONFIG, assetMeterReadingApi);
-  const { columns } = useAssetMeterReadingTableConfig();
-
-  const actions = useMemo(
-    () => [
-      { key: 'view' },
-      {
-        key: 'delete',
-        visibleWhen: (row) => row?.can_delete === true,
-      },
-      { key: 'history' },
-    ],
-    []
-  );
-
-  const modalProps = useMemo(() => ({ companyId: crud.company }), [crud.company]);
+  const { columns, actions } = useAssetMeterReadingTableConfig();
 
   return (
     <CrudListPage
@@ -32,8 +16,7 @@ function AssetMeterReadingContent() {
       crud={crud}
       columns={columns}
       actions={actions}
-      CreateModal={AssetMeterReadingModal}
-      createModalProps={modalProps}
+      formConfig={ASSET_METER_READING_FORM_CONFIG}
       createLabel="Create Reading"
       titleIcon="solar:settings-broken"
       tableTitle="Asset Meter Readings"
@@ -42,21 +25,5 @@ function AssetMeterReadingContent() {
         selectCompanyText: 'Select A Company To Load Asset Meter Readings.',
       }}
     />
-  );
-}
-
-export default function AssetMeterReadingPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Asset Meter Readings"
-          message="Loading meter readings..."
-        />
-      }
-    >
-      <AssetMeterReadingContent />
-    </Suspense>
   );
 }

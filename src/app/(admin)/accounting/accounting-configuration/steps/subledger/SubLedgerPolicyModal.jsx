@@ -1,141 +1,201 @@
-import { useState, useEffect } from 'react';
-import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+'use client';
+
+import React, { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Alert, Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFSearchableDropdown,
+  RHFSwitch,
+  zodResolver,
+} from '@/core';
 import AccountPicker from '@/components/form/AccountPicker';
 import { STRICTNESS_OPTIONS, SUBLEDGER_ENTITY_FLAGS } from '../../utils/subLedgerApi';
 
+const flagShape = Object.fromEntries(
+  SUBLEDGER_ENTITY_FLAGS.map((f) => [f.key, z.boolean().default(false)])
+);
+
+const FIRST_FLAG_KEY = SUBLEDGER_ENTITY_FLAGS[0]?.key || 'allow_supplier';
+
+export const subLedgerPolicySchema = z
+  .object({
+    account: z
+      .union([z.string(), z.number()])
+      .refine((v) => v !== '' && v !== null && v !== undefined, 'Account is required'),
+    strictness: z.enum(['OPTIONAL', 'REQUIRED'], {
+      required_error: 'Strictness is required',
+    }),
+    is_active: z.boolean().default(true),
+    ...flagShape,
+  })
+  .superRefine((data, ctx) => {
+    const anyAllowed = SUBLEDGER_ENTITY_FLAGS.some((f) => Boolean(data[f.key]));
+    if (!anyAllowed) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [FIRST_FLAG_KEY],
+        message: 'Allow at least one entity type to tag this account with.',
+      });
+    }
+  });
+
 const buildEmpty = () => ({
-    account: '',
-    strictness: 'REQUIRED',
-    is_active: true,
-    ...Object.fromEntries(SUBLEDGER_ENTITY_FLAGS.map((f) => [f.key, false])),
+  account: '',
+  strictness: 'REQUIRED',
+  is_active: true,
+  ...Object.fromEntries(SUBLEDGER_ENTITY_FLAGS.map((f) => [f.key, false])),
 });
 
-const SubLedgerPolicyModal = ({ show, mode, policy, companyId, onHide, onSave, submitting, error = '' }) => {
-    const [formData, setFormData] = useState(buildEmpty());
-    const [errors, setErrors] = useState({});
+const SubLedgerPolicyModal = ({
+  show,
+  mode = 'create',
+  policy,
+  companyId,
+  onHide,
+  onSave,
+  submitting = false,
+  error = '',
+}) => {
+  const form = useForm({
+    resolver: zodResolver(subLedgerPolicySchema),
+    defaultValues: buildEmpty(),
+  });
 
-    useEffect(() => {
-        if (!show) return;
-        if (mode === 'edit' && policy) {
-            setFormData({
-                account: policy.account ?? '',
-                strictness: policy.strictness || 'REQUIRED',
-                is_active: policy.is_active ?? true,
-                ...Object.fromEntries(SUBLEDGER_ENTITY_FLAGS.map((f) => [f.key, !!policy[f.key]])),
-            });
-        } else {
-            setFormData(buildEmpty());
-        }
-        setErrors({});
-    }, [show, mode, policy]);
+  const {
+    reset,
+    watch,
+    setValue,
+    clearErrors,
+    formState: { errors },
+  } = form;
 
-    const change = (field, value) => {
-        setFormData((p) => ({ ...p, [field]: value }));
-        if (errors[field]) setErrors((p) => { const n = { ...p }; delete n[field]; return n; });
-    };
+  const accountValue = watch('account');
+  const isActive = watch('is_active');
+  const flagsError = errors[FIRST_FLAG_KEY]?.message;
 
-    const validate = () => {
-        const e = {};
-        if (!formData.account) e.account = 'Account is required';
-        const anyAllowed = SUBLEDGER_ENTITY_FLAGS.some((f) => formData[f.key]);
-        if (!anyAllowed) e.flags = 'Allow at least one entity type to tag this account with.';
-        setErrors(e);
-        return Object.keys(e).length === 0;
-    };
+  useEffect(() => {
+    if (!show) return;
+    if (mode === 'edit' && policy) {
+      reset({
+        account: policy.account ?? '',
+        strictness: policy.strictness || 'REQUIRED',
+        is_active: policy.is_active ?? true,
+        ...Object.fromEntries(SUBLEDGER_ENTITY_FLAGS.map((f) => [f.key, Boolean(policy[f.key])])),
+      });
+    } else {
+      reset(buildEmpty());
+    }
+  }, [show, mode, policy, reset]);
 
-    const submit = (e) => {
-        e.preventDefault();
-        if (!validate()) return;
-        onSave({ ...formData, account: Number(formData.account) });
-    };
-
-    const title = mode === 'create' ? 'Add Sub-ledger Policy' : 'Edit Sub-ledger Policy';
-
-    return (
-        <Modal show={show} onHide={onHide} size="lg" centered>
-            <Modal.Header closeButton>
-                <Modal.Title>
-                    <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
-                    {title}
-                </Modal.Title>
-            </Modal.Header>
-            <Form onSubmit={submit}>
-                <Modal.Body>
-                    {error && (
-                        <Alert variant="danger" className="mb-3">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            {error}
-                        </Alert>
-                    )}
-                    <Row>
-                        <Col md={7}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Control Account <span className="text-danger">*</span></Form.Label>
-                                <AccountPicker
-                                    companyId={companyId}
-                                    value={formData.account}
-                                    onChange={(id) => change('account', id)}
-                                    initialCode={mode === 'edit' ? policy?.account_code : null}
-                                    initialName={mode === 'edit' ? policy?.account_name : null}
-                                    isInvalid={!!errors.account}
-                                    disabled={mode === 'edit'}
-                                    required
-                                />
-                                {errors.account && <div className="text-danger small mt-1">{errors.account}</div>}
-                            </Form.Group>
-                        </Col>
-                        <Col md={5}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Strictness <span className="text-danger">*</span></Form.Label>
-                                <Form.Select value={formData.strictness} onChange={(e) => change('strictness', e.target.value)}>
-                                    {STRICTNESS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                                </Form.Select>
-                            </Form.Group>
-                        </Col>
-                    </Row>
-
-                    <Form.Label className="fw-semibold">Allowed entity types <span className="text-danger">*</span></Form.Label>
-                    <div className="border rounded p-3 mb-2">
-                        <Row>
-                            {SUBLEDGER_ENTITY_FLAGS.map((f) => (
-                                <Col md={4} key={f.key} className="mb-2">
-                                    <Form.Check
-                                        type="checkbox"
-                                        id={`flag-${f.key}`}
-                                        label={<span><IconifyIcon icon={f.icon} className="text-muted" />{f.label}</span>}
-                                        checked={formData[f.key]}
-                                        onChange={(e) => change(f.key, e.target.checked)}
-                                    />
-                                </Col>
-                            ))}
-                        </Row>
-                    </div>
-                    {errors.flags && <div className="text-danger small mb-2">{errors.flags}</div>}
-
-                    <Form.Check
-                        type="switch"
-                        id="policy-active-switch"
-                        label={formData.is_active ? 'Active' : 'Inactive'}
-                        checked={formData.is_active}
-                        onChange={(e) => change('is_active', e.target.checked)}
-                        className="mt-2"
-                    />
-                </Modal.Body>
-                <Modal.Footer>
-                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-                    <AppButton variant="primary" type="submit" disabled={submitting}>
-                        {submitting ? (
-                            <><Spinner animation="border" size="sm" className="" />Saving…</>
-                        ) : (
-                            <><IconifyIcon icon="solar:check-circle-broken" className="" />{mode === 'create' ? 'Create' : 'Update'}</>
-                        )}
-                    </AppButton>
-                </Modal.Footer>
-            </Form>
-        </Modal>
+  const handleValidatedSubmit = async (values) => {
+    const numericAccount = Number(values.account);
+    await onSave(
+      {
+        ...values,
+        account: Number.isNaN(numericAccount) ? values.account : numericAccount,
+      },
+      form
     );
+  };
+
+  const title = mode === 'create' ? 'Add Sub-ledger Policy' : 'Edit Sub-ledger Policy';
+
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={submitting}
+      submitLabel={mode === 'create' ? 'Create' : 'Update'}
+      submitIcon={<IconifyIcon icon="solar:check-circle-broken" className="me-1" />}
+      title={
+        <span className="d-inline-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:shield-check-broken" />
+          {title}
+        </span>
+      }
+    >
+      {error && (
+        <Alert variant="danger" className="mb-3">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+          {error}
+        </Alert>
+      )}
+
+      <Row className="g-3 mb-3">
+        <Col md={7}>
+          <Form.Group>
+            <Form.Label className="fs-13 fw-semibold">
+              Control Account <span className="text-danger">*</span>
+            </Form.Label>
+            <AccountPicker
+              companyId={companyId}
+              value={accountValue}
+              onChange={(id) => setValue('account', id ?? '', { shouldValidate: true })}
+              initialCode={mode === 'edit' ? policy?.account_code : null}
+              initialName={mode === 'edit' ? policy?.account_name : null}
+              isInvalid={Boolean(errors.account)}
+              disabled={mode === 'edit'}
+              required
+            />
+            {errors.account && (
+              <div className="text-danger small mt-1">{errors.account.message}</div>
+            )}
+          </Form.Group>
+        </Col>
+        <Col md={5}>
+          <RHFSearchableDropdown
+            name="strictness"
+            label="Strictness"
+            options={STRICTNESS_OPTIONS}
+            placeholder="Select strictness"
+            showIcon={false}
+            required
+          />
+        </Col>
+      </Row>
+
+      <Form.Label className="fs-13 fw-semibold">
+        Allowed entity types <span className="text-danger">*</span>
+      </Form.Label>
+      <div className={`border rounded p-3 mb-2 ${flagsError ? 'border-danger' : ''}`}>
+        <Row>
+          {SUBLEDGER_ENTITY_FLAGS.map((f) => {
+            const checked = Boolean(watch(f.key));
+            return (
+              <Col md={4} key={f.key} className="mb-2">
+                <Form.Check
+                  type="checkbox"
+                  id={`flag-${f.key}`}
+                  label={
+                    <span className="d-inline-flex align-items-center gap-1">
+                      <IconifyIcon icon={f.icon} className="text-muted" />
+                      {f.label}
+                    </span>
+                  }
+                  checked={checked}
+                  onChange={(e) => {
+                    setValue(f.key, e.target.checked, { shouldDirty: true });
+                    if (e.target.checked) clearErrors(FIRST_FLAG_KEY);
+                  }}
+                />
+              </Col>
+            );
+          })}
+        </Row>
+      </div>
+      {flagsError && <div className="text-danger small mb-2">{flagsError}</div>}
+
+      <div className="mt-2">
+        <RHFSwitch name="is_active" label={isActive ? 'Active' : 'Inactive'} />
+      </div>
+    </CrudModal>
+  );
 };
 
 export default SubLedgerPolicyModal;

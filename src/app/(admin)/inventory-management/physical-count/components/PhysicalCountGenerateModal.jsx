@@ -7,6 +7,7 @@ import {
   CrudModal,
   RHFDatePicker,
   RHFDropdown,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { physicalCountApi } from '../../stock-adjustment/utils/physicalCountApi';
@@ -23,7 +24,7 @@ export function PhysicalCountGenerateModal({
     resolver: zodResolver(GENERATE_ADJUSTMENT_SCHEMA),
     defaultValues: {
       cost_center_id: '',
-      adjustment_date: new Date().toISOString().split('T')[0],
+      adjustment_date: todayDhaka(),
     },
   });
 
@@ -31,16 +32,19 @@ export function PhysicalCountGenerateModal({
     if (show) {
       form.reset({
         cost_center_id: '',
-        adjustment_date: new Date().toISOString().split('T')[0],
+        adjustment_date: todayDhaka(),
       });
     }
   }, [show, form]);
 
   const handleFormSubmit = async (values) => {
-    await onSubmit?.({
-      cost_center_id: values.cost_center_id || undefined,
-      adjustment_date: values.adjustment_date || undefined,
-    });
+    await onSubmit?.(
+      {
+        cost_center_id: values.cost_center_id || undefined,
+        adjustment_date: values.adjustment_date || undefined,
+      },
+      form
+    );
   };
 
   return (
@@ -76,7 +80,7 @@ export function PhysicalCountGenerateModal({
             name="adjustment_date"
             label="Adjustment Date"
             required
-            max={new Date().toISOString().split('T')[0]}
+            max={todayDhaka()}
           />
         </Col>
       </Row>

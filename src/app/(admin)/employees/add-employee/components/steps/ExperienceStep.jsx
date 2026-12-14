@@ -1,16 +1,13 @@
 'use client';
 
 import React from 'react';
-import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form } from 'react-bootstrap';
-import TextFormInput from '@/components/form/TextFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { RHFDatePicker, RHFTextInput, guideAnchor } from '@/core';
 
 const ExperienceStep = ({
   control,
-  errors = {},
   uiPermissions = {},
-  handleFileChange
+  handleFileChange,
 }) => {
   return (
     <Row className="g-3">
@@ -26,48 +23,42 @@ const ExperienceStep = ({
 
       <Col lg={12} {...guideAnchor('add-employee.field.employee_previous_organization_name')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_previous_organization_name"
             placeholder="Enter Previous Organization Name"
             label="Previous Organization Name"
-            error={errors.employee_previous_organization_name?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={12} {...guideAnchor('add-employee.field.employee_previous_organization_designation')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_previous_organization_designation"
             placeholder="Enter Previous Designation"
             label="Previous Designation"
-            error={errors.employee_previous_organization_designation?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_previous_organization_joining_date')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFDatePicker
             control={control}
             name="employee_previous_organization_joining_date"
-            type="date"
             label="Previous Job Joining Date"
-            error={errors.employee_previous_organization_joining_date?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_previous_organization_leaving_date')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFDatePicker
             control={control}
             name="employee_previous_organization_leaving_date"
-            type="date"
             label="Previous Job Leaving Date"
-            error={errors.employee_previous_organization_leaving_date?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>

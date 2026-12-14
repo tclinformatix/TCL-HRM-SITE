@@ -41,6 +41,12 @@ describe('Emergency Advance & Early Payouts Module (Refactored)', () => {
         { params: { company_id: '1', employee_id: 'TCL101', pay_period_id: '12' } }
       );
 
+      await emergencyAdvancePayoutApi.getCreationState('1', 'TCL101', '12', 42);
+      expect(getSpy).toHaveBeenCalledWith(
+        `${EMERGENCY_ADVANCE_PAYOUT_CONFIG.apiBasePath}/creation-state/`,
+        { params: { company_id: '1', employee_id: 'TCL101', pay_period_id: '12', record_id: 42 } }
+      );
+
       await emergencyAdvancePayoutApi.getSummary({ companyId: '1', status: 'UNRESOLVED' });
       expect(getSpy).toHaveBeenCalledWith(
         `${EMERGENCY_ADVANCE_PAYOUT_CONFIG.apiBasePath}/summary/`,

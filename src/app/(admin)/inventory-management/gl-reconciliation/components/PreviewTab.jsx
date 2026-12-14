@@ -9,10 +9,9 @@ import {
   GlobalDropdown,
   IconifyIcon,
   UniversalDatePicker,
-  applyServerErrors,
+  handleFormError,
   showToast,
   useCompanySolver,
-  useFeaturePermissions,
   useModal,
 } from '@/core';
 import FilterContainer from '@/components/ui/FilterContainer';
@@ -22,10 +21,9 @@ import CreateReconciliationModal from './CreateReconciliationModal';
 import ThreeWayBridge from './ThreeWayBridge';
 import VarianceWaterfall from './VarianceWaterfall';
 
-export function PreviewTab() {
+export function PreviewTab({ can = {} } = {}) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { can } = useFeaturePermissions(GL_RECONCILIATION_CONFIG, ['view', 'create']);
   const { companyId, handleCompanyChange } = useCompanySolver(glReconciliationApi.getUtils, {
     autoSelectFirst: true,
     syncUrl: true,
@@ -63,9 +61,9 @@ export function PreviewTab() {
         );
       }
     } catch (err) {
-      if (!applyServerErrors(err, form?.setError)) {
-        showToast(err?.message || 'Failed to open the reconciliation.', 'danger');
-      }
+      handleFormError(err, form, {
+        fallbackMessage: 'Failed to open the reconciliation.',
+      });
     } finally {
       setCreating(false);
     }
@@ -163,7 +161,6 @@ export function PreviewTab() {
         show={createModal.open}
         onHide={createModal.hide}
         onSubmit={handleCreateSubmit}
-        companyId={companyId}
         submitting={creating}
       />
     </div>

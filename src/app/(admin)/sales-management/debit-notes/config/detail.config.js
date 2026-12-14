@@ -1,11 +1,91 @@
 import Link from 'next/link';
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
 import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField';
 import {
   DEBIT_NOTE_REASONS,
   labelOf,
   money,
 } from '@/components/sales/salesHelpers';
+
+export const DEBIT_NOTE_DETAIL_ACTIONS = [
+  {
+    key: DETAILS_ACTIONS.EDIT,
+    permission: PERMISSIONS.UPDATE,
+    label: 'Edit',
+    icon: 'solar:pen-2-broken',
+    placement: 'primary',
+    variant: 'soft-warning',
+    visible: (doc) => ['DRAFT', 'REJECTED'].includes(doc?.status),
+  },
+  {
+    key: DETAILS_ACTIONS.SUBMIT,
+    permission: PERMISSIONS.SUBMIT,
+    label: 'Submit for Approval',
+    icon: 'solar:check-circle-broken',
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => ['DRAFT', 'REJECTED'].includes(doc?.status),
+    confirm: {
+      title: 'Submit for Approval',
+      message:
+        'Send this debit note to its approvers? On approval it is added to what the customer owes.',
+      confirmLabel: 'Submit for Approval',
+      variant: 'success',
+      icon: 'solar:check-circle-broken',
+      irreversible: false,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.CANCEL,
+    permission: PERMISSIONS.CANCEL,
+    label: 'Cancel',
+    icon: 'solar:close-circle-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    reasonRequired: false,
+    irreversible: true,
+    modalTitle: 'Cancel Debit Note',
+    modalMessage: 'The draft is dropped.',
+    submitLabel: 'Cancel Note',
+    visible: (doc) => ['DRAFT', 'REJECTED'].includes(doc?.status),
+  },
+  {
+    key: DETAILS_ACTIONS.REVERSE,
+    permission: PERMISSIONS.REVERSE,
+    label: 'Reverse',
+    icon: 'solar:undo-left-round-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    reasonRequired: true,
+    irreversible: true,
+    modalTitle: 'Reverse Debit Note',
+    modalMessage:
+      'The debit note voucher is undone. Unallocate any receipts set against it first.',
+    submitLabel: 'Reverse',
+    visible: (doc) =>
+      doc?.status === 'POSTED' && Number(doc?.settled_amount) === 0,
+  },
+  {
+    key: DETAILS_ACTIONS.DELETE,
+    permission: PERMISSIONS.DELETE,
+    label: 'Delete',
+    icon: 'solar:trash-bin-trash-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    visible: (doc) => doc?.status === 'DRAFT',
+    confirm: {
+      title: 'Delete Debit Note',
+      message: 'Delete this draft debit note?',
+      confirmLabel: 'Delete',
+      variant: 'danger',
+      icon: 'solar:trash-bin-trash-broken',
+      irreversible: true,
+    },
+  },
+  DETAILS_ACTIONS.HISTORY,
+];
 
 export const buildDebitNoteStats = (doc) => {
   if (!doc) return [];
@@ -107,7 +187,7 @@ export const buildDebitNoteSections = (doc) => {
 export const DEBIT_NOTES_DETAIL_CONFIG = {
   guideId: 'debit-notes/detail',
   statsGuideAnchor: 'debit-notes/detail.stats',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: DEBIT_NOTE_DETAIL_ACTIONS,
   stats: buildDebitNoteStats,
   sections: buildDebitNoteSections,
 };

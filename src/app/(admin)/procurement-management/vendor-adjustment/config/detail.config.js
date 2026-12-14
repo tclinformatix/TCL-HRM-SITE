@@ -1,16 +1,20 @@
-import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
-import { formatAmount as fmt } from '@/utils/numberFormatter';
+import {
+  DETAILS_ACTIONS,
+  PERMISSIONS,
+  formatAmount as fmt,
+  sumMoney,
+  todayDhaka,
+} from '@/core';
+import { hasSignatoryData } from '@/components/signatory/SignatoryCard';
 import { renderAdjustmentVoucher } from '../components/detailRenderers';
 
 export function computeAdjustmentTotals(record) {
-  return (record?.lines || []).reduce(
-    (acc, l) => ({
-      amount: acc.amount + (parseFloat(l.amount) || 0),
-      ait: acc.ait + (parseFloat(l.ait_released) || 0),
-      ap: acc.ap + (parseFloat(l.ap_settled) || 0),
-    }),
-    { amount: 0, ait: 0, ap: 0 }
-  );
+  const lines = Array.isArray(record?.lines) ? record.lines : [];
+  return {
+    amount: sumMoney(lines, 2, (l) => l?.amount ?? 0),
+    ait: sumMoney(lines, 2, (l) => l?.ait_released ?? 0),
+    ap: sumMoney(lines, 2, (l) => l?.ap_settled ?? 0),
+  };
 }
 
 export const VENDOR_ADJUSTMENT_DETAIL_ACTIONS = [
@@ -22,6 +26,69 @@ export const VENDOR_ADJUSTMENT_DETAIL_ACTIONS = [
     icon: 'solar:pen-broken',
     label: 'Edit',
     statusFallback: (s) => String(s || '').toUpperCase() === 'DRAFT',
+  },
+  {
+    key: DETAILS_ACTIONS.SUBMIT,
+    permission: PERMISSIONS.SUBMIT,
+    apiMethod: 'submit',
+    placement: 'primary',
+    variant: 'primary',
+    icon: 'solar:square-arrow-right-up-broken',
+    label: 'Submit',
+    visibleWhen: (record) =>
+      String(record?.status || '').toUpperCase() === 'DRAFT' &&
+      !hasSignatoryData(record?.signatory_details),
+    confirm: {
+      title: 'Submit Vendor Adjustment',
+      message:
+        'Submit this adjustment for approval? The approver must be someone other than you.',
+      confirmLabel: 'Submit',
+      variant: 'primary',
+      irreversible: false,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.APPROVE,
+    permission: PERMISSIONS.APPROVE,
+    apiMethod: 'approve',
+    placement: 'primary',
+    variant: 'info',
+    icon: 'solar:check-circle-broken',
+    label: 'Approve',
+    visibleWhen: (record) =>
+      String(record?.status || '').toUpperCase() === 'SUBMITTED' &&
+      !hasSignatoryData(record?.signatory_details),
+    confirm: {
+      title: 'Approve Vendor Adjustment',
+      message:
+        'Approve this adjustment? The approver must be someone other than the submitter.',
+      confirmLabel: 'Approve',
+      variant: 'info',
+      irreversible: false,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.REJECT,
+    permission: PERMISSIONS.REJECT,
+    apiMethod: 'reject',
+    placement: 'primary',
+    variant: 'soft-danger',
+    icon: 'solar:close-square-broken',
+    label: 'Reject',
+    visibleWhen: (record) =>
+      ['SUBMITTED', 'APPROVED'].includes(String(record?.status || '').toUpperCase()) &&
+      !hasSignatoryData(record?.signatory_details),
+    requiresReason: true,
+    reasonRequired: true,
+    reasonField: 'rejection_reason',
+    reasonLabel: 'Rejection Reason',
+    reasonPlaceholder: 'Explain why this adjustment is being sent back…',
+    confirm: {
+      title: 'Reject Vendor Adjustment',
+      message: 'Send this adjustment back to draft?',
+      confirmLabel: 'Reject',
+      variant: 'danger',
+    },
   },
   {
     key: DETAILS_ACTIONS.POST,
@@ -40,6 +107,63 @@ export const VENDOR_ADJUSTMENT_DETAIL_ACTIONS = [
       variant: 'success',
       icon: 'solar:check-circle-broken',
       irreversible: true,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.CANCEL,
+    permission: PERMISSIONS.CANCEL,
+    apiMethod: 'cancel',
+    placement: 'dropdown',
+    variant: 'soft-secondary',
+    icon: 'solar:close-circle-broken',
+    label: 'Cancel',
+    visibleWhen: (record) =>
+      ['DRAFT', 'SUBMITTED', 'APPROVED'].includes(
+        String(record?.status || '').toUpperCase()
+      ),
+    requiresReason: true,
+    reasonRequired: true,
+    reasonField: 'reason',
+    reasonLabel: 'Cancellation Reason',
+    reasonPlaceholder: 'Enter reason for cancelling…',
+    confirm: {
+      title: 'Cancel Vendor Adjustment',
+      message: 'Cancel this vendor adjustment?',
+      confirmLabel: 'Cancel',
+      variant: 'danger',
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.REVERSE,
+    permission: PERMISSIONS.REVERSE,
+    apiMethod: 'reverse',
+    placement: 'primary',
+    variant: 'soft-danger',
+    icon: 'solar:undo-left-round-broken',
+    label: 'Reverse',
+    visibleWhen: (record) =>
+      String(record?.status || '').toUpperCase() === 'POSTED',
+    requiresReason: true,
+    reasonRequired: true,
+    reasonField: 'reason',
+    reasonLabel: 'Reversal Reason',
+    reasonPlaceholder: 'Explain why this adjustment is being reversed…',
+    promptFields: [
+      {
+        name: 'reversal_date',
+        label: 'Reversal Date',
+        type: 'date',
+        required: true,
+        defaultValue: todayDhaka(),
+        col: 12,
+      },
+    ],
+    confirm: {
+      title: 'Reverse Vendor Adjustment',
+      message:
+        'Posts a mirror voucher and puts the amounts back on the bills and credits.',
+      confirmLabel: 'Reverse',
+      variant: 'danger',
     },
   },
   DETAILS_ACTIONS.HISTORY,

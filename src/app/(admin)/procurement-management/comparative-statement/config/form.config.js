@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const CREATE_CS_SCHEMA = z.object({
+  company: z.string().optional().default(''),
   rfq_id: z.string().trim().min(1, 'RFQ selection is required.'),
   compared_quotation_ids: z
     .array(z.string().trim().min(1))
@@ -9,6 +10,7 @@ export const CREATE_CS_SCHEMA = z.object({
 });
 
 export const CREATE_CS_DEFAULTS = {
+  company: '',
   rfq_id: '',
   compared_quotation_ids: [],
   recommendation_notes: '',

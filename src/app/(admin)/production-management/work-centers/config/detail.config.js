@@ -103,7 +103,7 @@ export const buildWorkCenterSections = (record) => {
 
 export const WORK_CENTERS_DETAIL_CONFIG = {
   guideId: 'work-centers/detail',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: [DETAILS_ACTIONS.EDIT, DETAILS_ACTIONS.HISTORY],
   sections: buildWorkCenterSections,
 };
 

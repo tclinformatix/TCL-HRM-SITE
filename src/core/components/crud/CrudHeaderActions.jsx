@@ -224,8 +224,9 @@ export default function CrudHeaderActions({
               size="sm"
               items={visibleCreateOptions.map((opt) => ({
                 label: opt.label,
+                subtitle: opt.subtitle,
                 icon: opt.icon || 'solar:add-circle-broken',
-                iconVariant: (opt.variant || 'primary').replace(/^(outline|soft)-/, ''),
+                iconVariant: opt.iconVariant || (opt.variant || 'primary').replace(/^(outline|soft)-/, ''),
                 onClick: opt.onClick,
                 disabled: Boolean(opt.disabled),
               }))}

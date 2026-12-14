@@ -20,6 +20,8 @@ export default function RHFTextInput({
   prefixText,
   suffixText,
   className = '',
+  inputClassName = '',
+  labelClassName = 'fs-13 fw-semibold',
   type = 'text',
   onChange: customOnChange,
   onValueChange,
@@ -38,7 +40,7 @@ export default function RHFTextInput({
         return (
           <Form.Group className={`rhf-text-input ${className}`}>
             {label && (
-              <Form.Label className="fs-13 fw-semibold">
+              <Form.Label className={labelClassName}>
                 {label}
                 {required && <span className="text-danger ms-1">*</span>}
               </Form.Label>
@@ -59,6 +61,7 @@ export default function RHFTextInput({
                 placeholder={placeholder}
                 disabled={disabled}
                 isInvalid={isInvalid}
+                className={inputClassName || undefined}
                 {...rest}
                 onChange={(e) => {
                   field.onChange(e);

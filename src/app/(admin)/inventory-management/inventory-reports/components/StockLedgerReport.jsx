@@ -11,10 +11,10 @@ import {
   UniversalDatePicker,
   UniversalSearchableDropdown,
   formatNumber,
+  readEventValue,
   showToast,
 } from '@/core';
 import useOpt from '@/hooks/useOpt';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import { inventoryReportApi } from '../utils/inventoryReportApi';
 
@@ -374,15 +374,22 @@ const StockLedgerReport = ({ companyId, companyOptions, onCompanyChange }) => {
         }
         filters={
           <Row className="g-2 align-items-end">
-            <Col xs={12} sm={6} md={4} className="d-flex">
-              <CompanyFilter
-                className="w-100"
-                options={companyOptions}
-                value={companyId}
-                onChange={(e) => onCompanyChange(e.target.value)}
-                placeholder="Select company…"
-              />
-            </Col>
+            {Array.isArray(companyOptions) && companyOptions.length > 1 && (
+              <Col xs={12} sm={6} md={4} className="d-flex">
+                <UniversalSearchableDropdown
+                  className="w-100"
+                  options={companyOptions}
+                  value={companyId}
+                  label="Company"
+                  required
+                  isClearable={false}
+                  showIcon={false}
+                  data-company-filter="true"
+                  onChange={(e) => onCompanyChange(readEventValue(e))}
+                  placeholder="Select company…"
+                />
+              </Col>
+            )}
             <Col xs={12} sm={6} md={4}>
               <UniversalSearchableDropdown
                 className="w-100"

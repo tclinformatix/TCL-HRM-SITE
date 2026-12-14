@@ -127,4 +127,20 @@ export {
 export * from './components/reports';
 export { createReportApi, buildReportQuery } from '@/utils/reportApi';
 
+// 11. Company-Singleton Configuration Architecture (Archetype F)
+export * from './components/config';
+
+// 12. Hierarchical Tree & Grouped List Architecture (Archetype G)
+export * from './components/tree';
+
+// 13. Multi-Line Commercial & Financial Document Architecture (Archetype D)
+export * from './components/document';
+
+// 14. Multi-Tab & Hierarchical Workspace Hub Architecture (Archetype E)
+export * from './components/workspace';
+
+// 15. Specialized Interactive Workbench Architecture (Archetype H)
+export * from './components/workbench';
+
+
 

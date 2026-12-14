@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
-import { CrudDetailsPage, AppButton, IconifyIcon } from '@/core';
-import { openPdfPreview } from '@/utils/openPdfPreview';
+import { CrudDetailsPage, AppButton, IconifyIcon, openPdfPreview } from '@/core';
 import { projectApi } from '@/app/(admin)/project-management/project/utils/projectApi';
 import { BOQ_MANAGEMENT_CONFIG } from '../../config/module.config';
 import { BOQ_MANAGEMENT_DETAIL_CONFIG } from '../../config/detail.config';

@@ -1,91 +1,101 @@
 'use client';
 
-import React, { useMemo, useCallback } from 'react';
+import React, { useCallback } from 'react';
+import { Col } from 'react-bootstrap';
 import Link from 'next/link';
 import {
-  ModuleGuard,
-  PageTitle,
   AppButton,
-  useFeaturePermissions,
-  showToast,
+  CrudWorkbenchPage,
+  FEATURE_KEYS,
+  UniversalDatePicker,
   guideAnchor,
+  readEventValue,
+  showToast,
 } from '@/core';
 import { DAILY_SITE_REQUISITIONS_CONFIG } from './config/module.config';
 import { REQUISITION_SUMMARIZER_CONFIG } from '../requisition-summarizer/config/module.config';
 import DailySiteRequisitionsTab from '../requisition-summarizer/components/DailySiteRequisitionsTab';
-import SummarizerFilterBar from '../requisition-summarizer/components/SummarizerFilterBar';
-import useSummarizerFilters, {
+import useSummarizerDate, {
   SUMMARIZER_PATH,
   summarizerHref,
 } from '../requisition-summarizer/hooks/useSummarizerFilters';
+import { summarizerApi } from '../requisition-summarizer/utils/summarizerApi';
+
+const DAILY_SITE_FEATURES = {
+  [FEATURE_KEYS.REQUISITION_SUMMARIZER]: ['view'],
+};
+
+const DAILY_SITE_COMPANY_SCOPE = {
+  utilsApi: () => summarizerApi.getSummaryHeaderUtils({ static: 'true' }),
+  urlKey: 'company',
+  autoSelectFirst: true,
+  syncUrl: true,
+  clearParamsOnChange: [],
+  colProps: { xs: 12, md: 5, lg: 4 },
+};
 
 export default function DailySiteRequisitionsPage() {
-  const filters = useSummarizerFilters();
-  const { companyId, date } = filters;
-
-  const {
-    loading: permLoading,
-    can: dsCan,
-    isSuperUser,
-  } = useFeaturePermissions(
-    DAILY_SITE_REQUISITIONS_CONFIG,
-    DAILY_SITE_REQUISITIONS_CONFIG.actions
-  );
-  const { loading: summarizerPermLoading, can: summarizerCan } = useFeaturePermissions(
-    REQUISITION_SUMMARIZER_CONFIG,
-    ['view']
-  );
-
-  const permissions = useMemo(
-    () => ({
-      canView: Boolean(dsCan?.view),
-      canCreate: Boolean(dsCan?.create),
-      canUpdate: Boolean(dsCan?.update),
-      canDelete: Boolean(dsCan?.delete),
-      canAuditView: Boolean(dsCan?.auditView),
-      canAuditViewModel: Boolean(dsCan?.auditViewModel),
-      canExport: Boolean(dsCan?.export || dsCan?.excelExport || dsCan?.excel_export),
-      isSuperUser: Boolean(isSuperUser),
-    }),
-    [dsCan, isSuperUser]
-  );
+  const { date, setDate } = useSummarizerDate();
 
   const showAlert = useCallback((message, type = 'success') => {
     showToast(message, type);
   }, []);
 
-  const summarizerLink = summarizerCan?.view ? (
-    <AppButton
-      as={Link}
-      href={summarizerHref(SUMMARIZER_PATH, { companyId, date })}
-      variant="soft-primary"
-      size="sm"
-      icon="solar:magic-stick-3-bold-duotone"
-    >
-      Requisition Summarizer
-    </AppButton>
-  ) : null;
-
   return (
-    <ModuleGuard
+    <CrudWorkbenchPage
       config={DAILY_SITE_REQUISITIONS_CONFIG}
-      can={dsCan}
-      loading={permLoading || summarizerPermLoading}
-    >
-      <div className="container-fluid px-0 requisition-summarizer-page">
-        <PageTitle title={DAILY_SITE_REQUISITIONS_CONFIG.title} />
-        <div {...guideAnchor('daily-site-requisitions.filters')}>
-          <SummarizerFilterBar filters={filters} aside={summarizerLink} />
-        </div>
-        <div {...guideAnchor('daily-site-requisitions.list')}>
-          <DailySiteRequisitionsTab
-            companyId={companyId}
-            date={date}
-            permissions={permissions}
-            showAlert={showAlert}
+      features={DAILY_SITE_FEATURES}
+      companyScope={DAILY_SITE_COMPANY_SCOPE}
+      className="container-fluid px-0 requisition-summarizer-page"
+      filters={
+        <Col xs={12} md={4} lg={3}>
+          <UniversalDatePicker
+            label="Requisition Date"
+            value={date}
+            onChange={(e) => setDate(readEventValue(e))}
+            max="9999-12-31"
           />
-        </div>
-      </div>
-    </ModuleGuard>
+        </Col>
+      }
+      toolbarActions={({ companyId, canByFeature }) => {
+        const summarizerCan = canByFeature?.[REQUISITION_SUMMARIZER_CONFIG.featureName];
+        if (!summarizerCan?.view) return null;
+        return (
+          <AppButton
+            as={Link}
+            href={summarizerHref(SUMMARIZER_PATH, { companyId, date })}
+            variant="soft-primary"
+            size="sm"
+            icon="solar:magic-stick-3-bold-duotone"
+          >
+            Requisition Summarizer
+          </AppButton>
+        );
+      }}
+    >
+      {({ companyId, can, isSuperUser }) => {
+        const permissions = {
+          canView: Boolean(can?.view),
+          canCreate: Boolean(can?.create),
+          canUpdate: Boolean(can?.update),
+          canDelete: Boolean(can?.delete),
+          canAuditView: Boolean(can?.auditView),
+          canAuditViewModel: Boolean(can?.auditViewModel),
+          canExport: Boolean(can?.export || can?.excelExport || can?.excel_export),
+          isSuperUser: Boolean(isSuperUser),
+        };
+
+        return (
+          <div {...guideAnchor('daily-site-requisitions.list')}>
+            <DailySiteRequisitionsTab
+              companyId={companyId}
+              date={date}
+              permissions={permissions}
+              showAlert={showAlert}
+            />
+          </div>
+        );
+      }}
+    </CrudWorkbenchPage>
   );
 }

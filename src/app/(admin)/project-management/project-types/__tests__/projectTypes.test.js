@@ -92,4 +92,24 @@ describe('Project Types Module (PR 2C)', () => {
 
     expect(projectTypeEditSchema.safeParse({ type_name: 'Commercial' }).success).toBe(true);
   });
+
+  it('exports declarative PROJECT_TYPES_FORM_CONFIG and PROJECT_TYPE_PROJECTS_TAB contracts', async () => {
+    const { PROJECT_TYPES_FORM_CONFIG } = await import('../config/form.config');
+    const { PROJECT_TYPE_PROJECTS_TAB } = await import('../config/module.config');
+
+    expect(PROJECT_TYPES_FORM_CONFIG.fetchDetail).toBe(true);
+    expect(PROJECT_TYPES_FORM_CONFIG.fields.find((f) => f.name === 'company')?.editDisabled).toBe(
+      true
+    );
+    const hydrated = PROJECT_TYPES_FORM_CONFIG.initialValues({
+      id: 4,
+      company: { id: 'co-1', company_name: 'TCL' },
+      type_name: 'Marine',
+    });
+    expect(hydrated).toEqual({ company: 'co-1', type_name: 'Marine' });
+
+    expect(PROJECT_TYPE_PROJECTS_TAB.parentKey).toBe('project_type');
+    expect(PROJECT_TYPE_PROJECTS_TAB.rowKey).toBe('project_code');
+    expect(PROJECT_TYPE_PROJECTS_TAB.requiresParentEdit).toBe(false);
+  });
 });

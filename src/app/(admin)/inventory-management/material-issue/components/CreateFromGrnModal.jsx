@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Col, Form, Row, Spinner, Table } from 'react-bootstrap';
+import { Col, Row, Spinner, Table } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -10,37 +10,45 @@ import {
   CrudModal,
   FEATURE_KEYS,
   IconifyIcon,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
+  RHFLineItemsGrid,
   RHFTextInput,
-  applyServerErrors,
+  formatNumber,
+  handleFormError,
+  mulMoney,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
 import { materialIssueApi } from '../utils/materialIssueApi';
 import { MATERIAL_ISSUE_GRN_SCHEMA } from '../config/form.config';
 
-export function CreateFromGrnModal({ show, onHide, companyId = '', onCreated }) {
+export function CreateFromGrnModal({ show, onHide, onCreated }) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  const [rows, setRows] = useState([]);
 
   const form = useForm({
     resolver: zodResolver(MATERIAL_ISSUE_GRN_SCHEMA),
     defaultValues: {
+      company: '',
       grn_id: '',
-      issue_date: new Date().toISOString().split('T')[0],
+      issue_date: todayDhaka(),
       project_code: '',
       cost_center_id: '',
       purpose: '',
       remarks: '',
+      lines: [],
     },
   });
 
-  const { reset, watch } = form;
+  const { reset, watch, setValue } = form;
+  const companyId = watch('company');
   const grnId = watch('grn_id');
   const projectCode = watch('project_code');
+  const watchedLines = watch('lines');
 
   const grnLookup = useMemo(() => (params) => materialIssueApi.lookups.grns(params), []);
   const projectLookup = useMemo(() => (params) => materialIssueApi.lookups.projects(params), []);
@@ -56,16 +64,18 @@ export function CreateFromGrnModal({ show, onHide, companyId = '', onCreated }) 
   useEffect(() => {
     if (show) {
       reset({
+        company: form.getValues('company') || '',
         grn_id: '',
-        issue_date: new Date().toISOString().split('T')[0],
+        issue_date: todayDhaka(),
         project_code: '',
         cost_center_id: '',
         purpose: '',
         remarks: '',
+        lines: [],
       });
-      setRows([]);
     }
-  }, [show, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show]);
 
   const { data: grnLinesRes, isFetching: loadingLines } = useQuery({
     queryKey: [FEATURE_KEYS.MATERIAL_ISSUE, 'issuable-grn-lines', grnId],
@@ -74,38 +84,161 @@ export function CreateFromGrnModal({ show, onHide, companyId = '', onCreated }) 
   });
 
   const grnMeta = useMemo(() => grnLinesRes?.data || null, [grnLinesRes]);
+  const allGrnLines = useMemo(() => grnLinesRes?.data?.lines || [], [grnLinesRes]);
+
+  const blockedRows = useMemo(
+    () => allGrnLines.filter((r) => Number(r.remaining_issuable) <= 0),
+    [allGrnLines]
+  );
 
   useEffect(() => {
     if (!grnId) {
-      setRows([]);
+      setValue('lines', []);
       return;
     }
     if (!grnLinesRes) return;
-    setRows(
-      (grnLinesRes?.data?.lines || []).map((line) => ({
+    const issuable = (grnLinesRes?.data?.lines || [])
+      .filter((line) => Number(line.remaining_issuable) > 0)
+      .map((line) => ({
         ...line,
-        quantity: Number(line.remaining_issuable) > 0 ? String(line.remaining_issuable) : '0',
+        selected: true,
+        quantity: String(line.remaining_issuable),
         remarks: '',
-      }))
-    );
-  }, [grnId, grnLinesRes]);
+      }));
+    setValue('lines', issuable);
+  }, [grnId, grnLinesRes, setValue]);
 
-  const updateRow = (grnLineId, patch) => {
-    setRows((prev) => prev.map((r) => (r.grn_line_id === grnLineId ? { ...r, ...patch } : r)));
-  };
+  const lineColumns = useMemo(
+    () => [
+      {
+        key: 'line_no',
+        label: '#',
+        width: 45,
+        render: ({ row }) => <span className="text-muted fs-12">{row.line_no}</span>,
+      },
+      {
+        key: 'item',
+        label: 'Item',
+        minWidth: 180,
+        render: ({ row }) => (
+          <div className="d-flex flex-column fs-12">
+            <span className="text-dark fw-medium">{row.item_name}</span>
+            <small className="text-muted font-monospace">{row.item_sku}</small>
+          </div>
+        ),
+      },
+      {
+        key: 'uom',
+        label: 'UoM',
+        width: 75,
+        render: ({ row }) => (
+          <AppBadge variant="soft-secondary" size="sm">
+            {row.base_uom_symbol || row.order_uom_symbol || '—'}
+          </AppBadge>
+        ),
+      },
+      {
+        key: 'batch',
+        label: 'Batch',
+        width: 100,
+        render: ({ row }) => (
+          <span className="text-muted font-monospace fs-12">{row.batch_number || '—'}</span>
+        ),
+      },
+      {
+        key: 'received',
+        label: 'Received',
+        align: 'end',
+        width: 85,
+        render: ({ row }) => (
+          <span className="font-monospace text-muted fs-12">{row.received_quantity}</span>
+        ),
+      },
+      {
+        key: 'released',
+        label: 'Released',
+        align: 'end',
+        width: 85,
+        render: ({ row }) => (
+          <span className="font-monospace text-muted fs-12">{row.released_quantity}</span>
+        ),
+      },
+      {
+        key: 'already_issued',
+        label: 'Already Issued',
+        align: 'end',
+        width: 100,
+        render: ({ row }) => (
+          <span className="font-monospace text-muted fs-12">{row.already_issued}</span>
+        ),
+      },
+      {
+        key: 'remaining',
+        label: 'Remaining',
+        align: 'end',
+        width: 90,
+        render: ({ row }) => (
+          <span className="font-monospace fw-semibold text-dark fs-12">
+            {row.remaining_issuable}
+          </span>
+        ),
+      },
+      {
+        name: 'quantity',
+        label: 'Issue Qty',
+        type: 'quantity',
+        minWidth: 120,
+        maxField: 'remaining_issuable',
+      },
+      {
+        key: 'unit_cost',
+        label: 'Unit Cost',
+        align: 'end',
+        width: 95,
+        render: ({ row }) => (
+          <span className="font-monospace text-muted fs-12">
+            {row.indicative_unit_cost != null
+              ? formatNumber(row.indicative_unit_cost, {
+                  minimumFractionDigits: 3,
+                  maximumFractionDigits: 3,
+                })
+              : '—'}
+          </span>
+        ),
+      },
+      {
+        key: 'value',
+        label: 'Value',
+        align: 'end',
+        width: 105,
+        render: ({ row }) => {
+          const unitCost = row.indicative_unit_cost;
+          if (unitCost == null) return <span className="text-muted">—</span>;
+          const lineValue = mulMoney(row.quantity || 0, unitCost, 3);
+          return (
+            <span className="font-monospace fw-semibold text-dark fs-12">
+              {formatNumber(lineValue, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+            </span>
+          );
+        },
+      },
+      {
+        name: 'remarks',
+        label: 'Remarks',
+        type: 'text',
+        minWidth: 140,
+        placeholder: 'Optional',
+      },
+    ],
+    []
+  );
 
-  const issuableRows = useMemo(
-    () => rows.filter((r) => Number(r.remaining_issuable) > 0),
-    [rows]
-  );
-  const blockedRows = useMemo(
-    () => rows.filter((r) => Number(r.remaining_issuable) <= 0),
-    [rows]
-  );
+  const issuableCount = Array.isArray(watchedLines) ? watchedLines.length : 0;
 
   const handleFormSubmit = async (values) => {
     const lines = [];
-    for (const row of rows) {
+    for (const row of values.lines || []) {
+      if (row.selected === false) continue;
       const qty = Number(row.quantity);
       if (!qty || qty <= 0) continue;
       if (qty > Number(row.remaining_issuable)) {
@@ -125,7 +258,7 @@ export function CreateFromGrnModal({ show, onHide, companyId = '', onCreated }) 
     }
 
     if (!lines.length) {
-      showToast('Enter an issue quantity on at least one line.', 'warning');
+      showToast('Enter an issue quantity on at least one selected line.', 'warning');
       return;
     }
 
@@ -150,10 +283,7 @@ export function CreateFromGrnModal({ show, onHide, companyId = '', onCreated }) 
         router.push(`/inventory-management/material-issue/${newId}${companyQs}`);
       }
     } catch (err) {
-      const mapped = applyServerErrors(err, form.setError);
-      if (!mapped) {
-        showToast(err?.message || 'Failed to create Material Issue from GRN.', 'danger');
-      }
+      handleFormError(err, form, 'Failed to create Material Issue from GRN.');
     } finally {
       setSubmitting(false);
     }
@@ -169,10 +299,18 @@ export function CreateFromGrnModal({ show, onHide, companyId = '', onCreated }) 
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Create Material Issue"
-      submitDisabled={submitting || !grnId || issuableRows.length === 0 || loadingLines}
+      submitDisabled={submitting || !grnId || issuableCount === 0 || loadingLines}
     >
       <div style={{ maxHeight: '72vh', overflowY: 'auto' }} className="pe-1">
         <Row className="gy-3">
+          <RHFCompanyField
+            name="company"
+            col={12}
+            utilsApi={materialIssueApi.getUtils}
+            resetFieldsOnChange={['grn_id', 'project_code', 'cost_center_id']}
+            disabled={submitting}
+          />
+
           <Col xs={12} md={6}>
             <RHFDropdown
               name="grn_id"
@@ -191,7 +329,7 @@ export function CreateFromGrnModal({ show, onHide, companyId = '', onCreated }) 
               name="issue_date"
               label="Issue Date"
               required
-              max={new Date().toISOString().split('T')[0]}
+              max={todayDhaka()}
             />
           </Col>
 
@@ -257,107 +395,28 @@ export function CreateFromGrnModal({ show, onHide, companyId = '', onCreated }) 
           </InfoAlert>
         )}
 
-        {!loadingLines && grnId && rows.length === 0 && (
+        {!loadingLines && grnId && allGrnLines.length === 0 && (
           <InfoAlert variant="warning">This GRN has no lines available to issue.</InfoAlert>
         )}
 
-        {!loadingLines && issuableRows.length > 0 && (
+        {!loadingLines && issuableCount > 0 && (
           <>
-            <div className="text-muted fs-11 mb-1 d-flex align-items-center gap-1">
+            <div className="text-muted fs-11 mb-2 d-flex align-items-center gap-1">
               <IconifyIcon icon="solar:info-circle-broken" className="fs-13" />
               Unit cost is indicative (live moving-average of available stock). The final value is set
               when the issue is approved.
             </div>
-            <div className="table-responsive">
-              <Table size="sm" className="align-middle mb-0">
-                <thead className="table-light">
-                  <tr>
-                    <th style={{ width: 50 }}>#</th>
-                    <th>Item</th>
-                    <th>UoM</th>
-                    <th>Batch</th>
-                    <th className="text-end">Received</th>
-                    <th className="text-end">Released</th>
-                    <th className="text-end">Already Issued</th>
-                    <th className="text-end">Remaining</th>
-                    <th style={{ width: 140 }} className="text-end">
-                      Issue Qty
-                    </th>
-                    <th className="text-end">Unit Cost</th>
-                    <th className="text-end">Value</th>
-                    <th style={{ width: 160 }}>Remarks</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {issuableRows.map((row) => {
-                    const unitCost = row.indicative_unit_cost;
-                    const lineValue =
-                      unitCost != null ? Number(row.quantity || 0) * Number(unitCost) : null;
-                    return (
-                      <tr key={row.grn_line_id}>
-                        <td className="text-muted">{row.line_no}</td>
-                        <td>
-                          <div className="d-flex flex-column">
-                            <span className="text-dark fw-medium">{row.item_name}</span>
-                            <small className="text-muted font-monospace">{row.item_sku}</small>
-                          </div>
-                        </td>
-                        <td>
-                          <AppBadge variant="soft-secondary" size="sm">
-                            {row.base_uom_symbol || row.order_uom_symbol || '—'}
-                          </AppBadge>
-                        </td>
-                        <td className="text-muted font-monospace fs-12">
-                          {row.batch_number || '—'}
-                        </td>
-                        <td className="text-end font-monospace text-muted">
-                          {row.received_quantity}
-                        </td>
-                        <td className="text-end font-monospace text-muted">
-                          {row.released_quantity}
-                        </td>
-                        <td className="text-end font-monospace text-muted">{row.already_issued}</td>
-                        <td className="text-end font-monospace fw-semibold text-dark">
-                          {row.remaining_issuable}
-                        </td>
-                        <td>
-                          <Form.Control
-                            type="number"
-                            size="sm"
-                            className="text-end font-monospace"
-                            min="0"
-                            max={row.remaining_issuable}
-                            step="0.001"
-                            value={row.quantity}
-                            onChange={(e) =>
-                              updateRow(row.grn_line_id, { quantity: e.target.value })
-                            }
-                            isInvalid={Number(row.quantity) > Number(row.remaining_issuable)}
-                          />
-                        </td>
-                        <td className="text-end font-monospace text-muted">
-                          {unitCost != null ? Number(unitCost).toFixed(3) : '—'}
-                        </td>
-                        <td className="text-end font-monospace fw-semibold text-dark">
-                          {lineValue != null ? lineValue.toFixed(3) : '—'}
-                        </td>
-                        <td>
-                          <Form.Control
-                            type="text"
-                            size="sm"
-                            value={row.remarks}
-                            onChange={(e) =>
-                              updateRow(row.grn_line_id, { remarks: e.target.value })
-                            }
-                            placeholder="Optional"
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
-            </div>
+            <RHFLineItemsGrid
+              control={form.control}
+              setValue={form.setValue}
+              name="lines"
+              mode="pick"
+              title="Issuable GRN Line Items"
+              columns={lineColumns}
+              showIndex={false}
+              emptyText="No issuable line items found on this GRN."
+              disabled={submitting}
+            />
           </>
         )}
 

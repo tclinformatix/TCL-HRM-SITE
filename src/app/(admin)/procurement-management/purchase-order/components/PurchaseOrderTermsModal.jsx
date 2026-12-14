@@ -1,9 +1,9 @@
 'use client'
 
-import { Badge, Modal } from 'react-bootstrap'
+import { Badge } from 'react-bootstrap'
 import 'react-quill/dist/quill.snow.css'
 
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { AppModal, IconifyIcon } from '@/core'
 import { sanitizeHtml } from '@/utils/sanitizeHtml'
 
 /**
@@ -17,9 +17,15 @@ const PurchaseOrderTermsModal = ({ show, onHide, record }) => {
   const hasDrifted = Boolean(templateTitle && templateBody && savedText && templateBody !== savedText)
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered scrollable>
-      <Modal.Header closeButton className="border-bottom">
-        <Modal.Title className="d-flex align-items-center flex-wrap gap-2 fs-16">
+    <AppModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      showSubmit={false}
+      cancelLabel="Close"
+      scrollable
+      title={
+        <span className="d-flex align-items-center flex-wrap gap-2 fs-16">
           <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-20" />
           <span>Terms &amp; Conditions</span>
           {templateTitle && (
@@ -32,18 +38,18 @@ const PurchaseOrderTermsModal = ({ show, onHide, record }) => {
               Modified from template
             </Badge>
           )}
-        </Modal.Title>
-      </Modal.Header>
-
-      <Modal.Body>
-        <div
-          className="bg-light p-3 rounded border text-break ql-editor fs-13"
-          dangerouslySetInnerHTML={{
-            __html: savedText ? sanitizeHtml(savedText) : '<span class="text-muted">No terms &amp; conditions specified.</span>',
-          }}
-        />
-      </Modal.Body>
-    </Modal>
+        </span>
+      }
+    >
+      <div
+        className="bg-light p-3 rounded border text-break ql-editor fs-13"
+        dangerouslySetInnerHTML={{
+          __html: savedText
+            ? sanitizeHtml(savedText)
+            : '<span class="text-muted">No terms &amp; conditions specified.</span>',
+        }}
+      />
+    </AppModal>
   )
 }
 

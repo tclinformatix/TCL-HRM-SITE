@@ -1,20 +1,17 @@
 'use client';
 
-import { Suspense, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { CrudListPage, FEATURE_KEYS, useCrudList, useFeaturePermissions } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import ExportButtons from '@/components/ui/ExportButtons';
-import { projectReportApi } from '../utils/projectReportApi';
+import { CrudListPage, useCrudList } from '@/core';
+import { useProjectReportExport } from '../utils/useProjectReportExport';
 import { projectApi, projectBulkApi } from './utils/projectApi';
 import { PROJECT_CONFIG } from './config/module.config';
 import { useProjectTableConfig } from './hooks/useProjectTableConfig';
 import ProjectModal from './modals/ProjectModal';
 
-function ProjectContent() {
+export default function ProjectPage() {
   const router = useRouter();
   const crud = useCrudList(PROJECT_CONFIG, projectApi);
-  const { can: projectTypeCan } = useFeaturePermissions(FEATURE_KEYS.PROJECT_TYPES, ['create']);
 
   const handleWorksClick = useCallback(
     (row) => {
@@ -26,17 +23,7 @@ function ProjectContent() {
     [crud.company, router]
   );
 
-  const { columns } = useProjectTableConfig({ onWorksClick: handleWorksClick });
-
-  const actions = useMemo(
-    () => [
-      { key: 'view', label: 'Project Works' },
-      { key: 'edit' },
-      { key: 'delete' },
-      { key: 'history' },
-    ],
-    []
-  );
+  const { columns, actions } = useProjectTableConfig({ onWorksClick: handleWorksClick });
 
   const bulkUpload = useMemo(
     () => ({
@@ -47,20 +34,17 @@ function ProjectContent() {
     []
   );
 
-  const createModalProps = useMemo(
-    () => ({
-      companyId: crud.company,
-      canCreateProjectType: Boolean(projectTypeCan?.create),
-    }),
-    [crud.company, projectTypeCan?.create]
-  );
-
-  const editModalProps = useMemo(
-    () => ({
-      companyId: crud.company,
-    }),
-    [crud.company]
-  );
+  const reportExport = useProjectReportExport({
+    slug: 'projects',
+    companyId: crud.company,
+    filters: {
+      location: crud.filterValues?.location || undefined,
+      project_type: crud.filterValues?.project_type || undefined,
+      manager: crud.filterValues?.manager || undefined,
+      search: crud.searchText || undefined,
+    },
+    canExport: crud.can?.export,
+  });
 
   return (
     <CrudListPage
@@ -70,47 +54,15 @@ function ProjectContent() {
       actions={actions}
       CreateModal={ProjectModal}
       EditModal={ProjectModal}
-      createModalProps={createModalProps}
-      editModalProps={editModalProps}
       createLabel="Create Project"
       bulkUpload={bulkUpload}
+      reportExport={reportExport}
       titleIcon="solar:buildings-2-broken"
       tableTitle="Projects"
-      extraActions={
-        <ExportButtons
-          slug="projects"
-          companyId={crud.company}
-          reportApi={projectReportApi}
-          filters={{
-            location: crud.filterValues?.location || undefined,
-            project_type: crud.filterValues?.project_type || undefined,
-            manager: crud.filterValues?.manager || undefined,
-            search: crud.searchText || undefined,
-          }}
-          canExport={crud.can?.export}
-          disabled={!crud.company}
-        />
-      }
       tableProps={{
         rowClassName: 'entity-list-row cursor-pointer',
         selectCompanyText: 'Select A Company To Load Projects.',
       }}
     />
-  );
-}
-
-export default function ProjectPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Project Management"
-          title="Projects"
-          message="Loading projects..."
-        />
-      }
-    >
-      <ProjectContent />
-    </Suspense>
   );
 }

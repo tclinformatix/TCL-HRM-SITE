@@ -1,13 +1,66 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useRef } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  handleFormError,
+  readEventValue,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { riskApi } from '../../utils/riskApi';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import ModalFooter from '@/components/ui/ModalFooter'
-import { riskApi } from '../../utils/riskApi'
+const optStr = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v == null ? '' : String(v).trim()));
+
+export const riskRegisterSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Title is required.'),
+    risk_type: z.string().optional().default('threat'),
+    description: z.string().optional().default(''),
+    probability_level: optStr.transform((v) => v || '3'),
+    impact_level: optStr.transform((v) => v || '3'),
+    status: z.string().optional().default('identified'),
+    response_strategy: optStr,
+    schedule_impact_days: optStr,
+    cost_impact_amount: optStr,
+    category: optStr,
+    owner: optStr,
+    project_schedule: optStr,
+    schedule_task: optStr,
+    cause: z.string().optional().default(''),
+    effect: z.string().optional().default(''),
+    impact_areas: z.array(z.string()).optional().default([]),
+    identified_by: optStr,
+    identified_date: optStr,
+    review_date: optStr,
+    next_review_date: optStr,
+    residual_probability_level: optStr,
+    residual_impact_level: optStr,
+    acceptance_justification: z.string().optional().default(''),
+  })
+  .superRefine((data, ctx) => {
+    if (data.response_strategy === 'accept' && !data.acceptance_justification?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['acceptance_justification'],
+        message: 'Acceptance justification is required when response strategy is Accept.',
+      });
+    }
+  });
+
+const IMPACT_AREAS = ['schedule', 'cost', 'quality', 'safety', 'reputation'];
 
 export default function RiskModal({
   show,
@@ -15,26 +68,72 @@ export default function RiskModal({
   projectCode,
   record,
   onSuccess,
-  threatTypeOptions,
-  responseStrategyOptions,
-  riskStatusOptions,
-  probabilityLevelOptions,
-  impactLevelOptions,
-  riskCategoryOptions,
-  employeeOptions,
-  projectScheduleOptions,
-  scheduleTaskOptions,
+  threatTypeOptions = [],
+  responseStrategyOptions = [],
+  riskStatusOptions = [],
+  probabilityLevelOptions = [],
+  impactLevelOptions = [],
+  riskCategoryOptions = [],
+  employeeOptions = [],
+  projectScheduleOptions = [],
+  scheduleTaskOptions = [],
   setScheduleId,
 }) {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+  const isEdit = Boolean(record?.id);
 
+  const form = useForm({
+    resolver: zodResolver(riskRegisterSchema),
+    defaultValues: {
+      title: '',
+      risk_type: 'threat',
+      description: '',
+      probability_level: '3',
+      impact_level: '3',
+      status: 'identified',
+      response_strategy: '',
+      schedule_impact_days: '',
+      cost_impact_amount: '',
+      category: '',
+      owner: '',
+      project_schedule: '',
+      schedule_task: '',
+      cause: '',
+      effect: '',
+      impact_areas: [],
+      identified_by: '',
+      identified_date: '',
+      review_date: '',
+      next_review_date: '',
+      residual_probability_level: '',
+      residual_impact_level: '',
+      acceptance_justification: '',
+    },
+    mode: 'onBlur',
+  });
+
+  const {
+    control,
+    reset,
+    setValue,
+    formState: { isSubmitting },
+  } = form;
+
+  const projectScheduleVal = useWatch({ control, name: 'project_schedule' }) || '';
+  const responseStrategy = useWatch({ control, name: 'response_strategy' }) || '';
+  const impactAreas = useWatch({ control, name: 'impact_areas' }) || [];
+
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (!show) return
-    const scheduleVal = record?.project_schedule ? String(record.project_schedule) : ''
-    setScheduleId(scheduleVal)
-    setForm({
+    if (!show) {
+      initKeyRef.current = null;
+      return;
+    }
+    const key = record?.id ? `edit:${record.id}` : 'create';
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
+    const scheduleVal = record?.project_schedule ? String(record.project_schedule) : '';
+    setScheduleId?.(scheduleVal);
+    reset({
       title: record?.title || '',
       risk_type: record?.risk_type || 'threat',
       description: record?.description || '',
@@ -42,8 +141,10 @@ export default function RiskModal({
       impact_level: String(record?.impact_level || 3),
       status: record?.status || 'identified',
       response_strategy: record?.response_strategy || '',
-      schedule_impact_days: record?.schedule_impact_days ?? '',
-      cost_impact_amount: record?.cost_impact_amount ?? '',
+      schedule_impact_days:
+        record?.schedule_impact_days != null ? String(record.schedule_impact_days) : '',
+      cost_impact_amount:
+        record?.cost_impact_amount != null ? String(record.cost_impact_amount) : '',
       category: record?.category ? String(record.category) : '',
       owner: record?.owner ? String(record.owner) : '',
       project_schedule: scheduleVal,
@@ -53,285 +154,260 @@ export default function RiskModal({
       impact_areas: Array.isArray(record?.impact_areas)
         ? record.impact_areas
         : typeof record?.impact_areas === 'object' && record?.impact_areas !== null
-        ? Object.keys(record.impact_areas)
-        : [],
+          ? Object.keys(record.impact_areas)
+          : [],
       identified_by: record?.identified_by ? String(record.identified_by) : '',
       identified_date: record?.identified_date || '',
       review_date: record?.review_date || '',
       next_review_date: record?.next_review_date || '',
-      residual_probability_level: record?.residual_probability_level ? String(record.residual_probability_level) : '',
-      residual_impact_level: record?.residual_impact_level ? String(record.residual_impact_level) : '',
+      residual_probability_level: record?.residual_probability_level
+        ? String(record.residual_probability_level)
+        : '',
+      residual_impact_level: record?.residual_impact_level
+        ? String(record.residual_impact_level)
+        : '',
       acceptance_justification: record?.acceptance_justification || '',
-    })
-  }, [show, record, setScheduleId])
+    });
+  }, [show, record, setScheduleId, reset]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const handleScheduleChange = (e) => {
-    const val = e.target.value
-    setScheduleId(val)
-    setForm((f) => ({
-      ...f,
-      project_schedule: val,
-      schedule_task: '',
-    }))
-  }
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.title?.trim()) return showToast('Title is required.', 'danger')
-    if (form.response_strategy === 'accept' && !form.acceptance_justification?.trim()) {
-      return showToast('Acceptance justification is required when response strategy is Accept.', 'danger')
-    }
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
       const body = {
-        title: form.title.trim(),
-        risk_type: form.risk_type,
-        description: form.description,
-        probability_level: Number(form.probability_level),
-        impact_level: Number(form.impact_level),
-        status: form.status,
-        response_strategy: form.response_strategy || null,
-        schedule_impact_days: form.schedule_impact_days === '' ? null : Number(form.schedule_impact_days),
-        cost_impact_amount: form.cost_impact_amount === '' ? null : Number(form.cost_impact_amount),
-        category: form.category || null,
-        owner: form.owner || null,
-        project_schedule: form.project_schedule || null,
-        schedule_task: form.schedule_task || null,
-        cause: form.cause || null,
-        effect: form.effect || null,
-        impact_areas: form.impact_areas || [],
-        identified_by: form.identified_by || null,
-        identified_date: form.identified_date || null,
-        review_date: form.review_date || null,
-        next_review_date: form.next_review_date || null,
-        residual_probability_level: form.residual_probability_level ? Number(form.residual_probability_level) : null,
-        residual_impact_level: form.residual_impact_level ? Number(form.residual_impact_level) : null,
-        acceptance_justification: form.acceptance_justification || null,
-      }
-      let saved = null
-      if (isEdit) {
-        saved = await riskApi.update(record.id, body)
-      } else {
-        saved = await riskApi.create({ level: 'project', project: projectCode, ...body })
-      }
-      showToast(`Risk ${isEdit ? 'updated' : 'created'}.`, 'success')
-      onSuccess(saved)
-      onHide()
+        title: data.title.trim(),
+        risk_type: data.risk_type,
+        description: data.description,
+        probability_level: Number(data.probability_level),
+        impact_level: Number(data.impact_level),
+        status: data.status,
+        response_strategy: data.response_strategy || null,
+        schedule_impact_days:
+          data.schedule_impact_days === '' ? null : Number(data.schedule_impact_days),
+        cost_impact_amount:
+          data.cost_impact_amount === '' ? null : Number(data.cost_impact_amount),
+        category: data.category || null,
+        owner: data.owner || null,
+        project_schedule: data.project_schedule || null,
+        schedule_task: data.schedule_task || null,
+        cause: data.cause || null,
+        effect: data.effect || null,
+        impact_areas: data.impact_areas || [],
+        identified_by: data.identified_by || null,
+        identified_date: data.identified_date || null,
+        review_date: data.review_date || null,
+        next_review_date: data.next_review_date || null,
+        residual_probability_level: data.residual_probability_level
+          ? Number(data.residual_probability_level)
+          : null,
+        residual_impact_level: data.residual_impact_level
+          ? Number(data.residual_impact_level)
+          : null,
+        acceptance_justification: data.acceptance_justification || null,
+      };
+      const saved = isEdit
+        ? await riskApi.update(record.id, body)
+        : await riskApi.create({ level: 'project', project: projectCode, ...body });
+      showToast(`Risk ${isEdit ? 'updated' : 'created'}.`, 'success');
+      onSuccess?.(saved);
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save risk.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to save risk.' });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {isEdit ? 'Edit Risk' : 'New Risk'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={8}>
-              <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.title || ''} onChange={(e) => set('title', e.target.value)} autoFocus />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={threatTypeOptions}
-                value={form.risk_type || ''}
-                label="Type"
-                onChange={(e) => set('risk_type', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={12}>
-              <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.description || ''} onChange={(e) => set('description', e.target.value)} />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Cause</Form.Label>
-              <Form.Control value={form.cause || ''} onChange={(e) => set('cause', e.target.value)} placeholder="e.g. Port congestion" />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Effect</Form.Label>
-              <Form.Control value={form.effect || ''} onChange={(e) => set('effect', e.target.value)} placeholder="e.g. Schedule slip on milestone" />
-            </Col>
-            <Col md={3}>
-              <UniversalSearchableDropdown
-                options={probabilityLevelOptions}
-                value={form.probability_level || ''}
-                label="Probability"
-                onChange={(e) => set('probability_level', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={3}>
-              <UniversalSearchableDropdown
-                options={impactLevelOptions}
-                value={form.impact_level || ''}
-                label="Impact"
-                onChange={(e) => set('impact_level', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={3}>
-              <UniversalSearchableDropdown
-                options={probabilityLevelOptions}
-                value={form.residual_probability_level || ''}
-                label="Residual Probability"
-                onChange={(e) => set('residual_probability_level', e.target.value)}
-                showIcon={false}
-                placeholder="Optional"
-              />
-            </Col>
-            <Col md={3}>
-              <UniversalSearchableDropdown
-                options={impactLevelOptions}
-                value={form.residual_impact_level || ''}
-                label="Residual Impact"
-                onChange={(e) => set('residual_impact_level', e.target.value)}
-                showIcon={false}
-                placeholder="Optional"
-              />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={responseStrategyOptions}
-                value={form.response_strategy || ''}
-                label="Response Strategy"
-                onChange={(e) => set('response_strategy', e.target.value)}
-                placeholder="None"
-                showIcon={false}
-              />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={riskStatusOptions}
-                value={form.status || ''}
-                label="Status"
-                onChange={(e) => set('status', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={riskCategoryOptions}
-                value={form.category || ''}
-                label="Category"
-                onChange={(e) => set('category', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Schedule Impact (d)</Form.Label>
-              <Form.Control type="number" value={form.schedule_impact_days ?? ''} onChange={(e) => set('schedule_impact_days', e.target.value)} />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Cost Impact</Form.Label>
-              <Form.Control type="number" value={form.cost_impact_amount ?? ''} onChange={(e) => set('cost_impact_amount', e.target.value)} />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={employeeOptions}
-                value={form.owner || ''}
-                label="Owner"
-                onChange={(e) => set('owner', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={employeeOptions}
-                value={form.identified_by || ''}
-                label="Identified By"
-                onChange={(e) => set('identified_by', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Identified Date</Form.Label>
-              <UniversalDatePicker type="date" value={form.identified_date || ''} onChange={(e) => set('identified_date', e.target.value)} />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Review Date</Form.Label>
-              <UniversalDatePicker type="date" value={form.review_date || ''} onChange={(e) => set('review_date', e.target.value)} />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Next Review Date</Form.Label>
-              <UniversalDatePicker type="date" value={form.next_review_date || ''} onChange={(e) => set('next_review_date', e.target.value)} />
-            </Col>
-            <Col md={4}>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      title={isEdit ? 'Edit Risk' : 'New Risk'}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel={isEdit ? 'Save' : 'Create'}
+      submitting={isSubmitting}
+    >
+      <Row className="g-3">
+        <Col md={8}>
+          <RHFTextInput name="title" label="Title" required autoFocus />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="risk_type"
+            label="Type"
+            options={threatTypeOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={12}>
+          <RHFTextarea name="description" label="Description" rows={2} />
+        </Col>
+        <Col md={6}>
+          <RHFTextInput name="cause" label="Cause" placeholder="e.g. Port congestion" />
+        </Col>
+        <Col md={6}>
+          <RHFTextInput
+            name="effect"
+            label="Effect"
+            placeholder="e.g. Schedule slip on milestone"
+          />
+        </Col>
+        <Col md={3}>
+          <RHFSearchableDropdown
+            name="probability_level"
+            label="Probability"
+            options={probabilityLevelOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={3}>
+          <RHFSearchableDropdown
+            name="impact_level"
+            label="Impact"
+            options={impactLevelOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={3}>
+          <RHFSearchableDropdown
+            name="residual_probability_level"
+            label="Residual Probability"
+            options={probabilityLevelOptions}
+            showIcon={false}
+            placeholder="Optional"
+          />
+        </Col>
+        <Col md={3}>
+          <RHFSearchableDropdown
+            name="residual_impact_level"
+            label="Residual Impact"
+            options={impactLevelOptions}
+            showIcon={false}
+            placeholder="Optional"
+          />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="response_strategy"
+            label="Response Strategy"
+            options={responseStrategyOptions}
+            placeholder="None"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="status"
+            label="Status"
+            options={riskStatusOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="category"
+            label="Category"
+            options={riskCategoryOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput name="schedule_impact_days" label="Schedule Impact (d)" />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput name="cost_impact_amount" label="Cost Impact" />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="owner"
+            label="Owner"
+            options={employeeOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="identified_by"
+            label="Identified By"
+            options={employeeOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={4}>
+          <RHFDatePicker name="identified_date" label="Identified Date" />
+        </Col>
+        <Col md={4}>
+          <RHFDatePicker name="review_date" label="Review Date" />
+        </Col>
+        <Col md={4}>
+          <RHFDatePicker name="next_review_date" label="Next Review Date" />
+        </Col>
+        <Col md={4}>
+          <Controller
+            name="project_schedule"
+            control={control}
+            render={({ field }) => (
               <UniversalSearchableDropdown
                 options={projectScheduleOptions}
-                value={form.project_schedule || ''}
+                value={field.value || ''}
                 label="Linked Schedule"
-                onChange={handleScheduleChange}
+                onChange={(e) => {
+                  const val = readEventValue(e);
+                  field.onChange(val);
+                  setScheduleId?.(val);
+                  setValue('schedule_task', '');
+                }}
                 placeholder="Optional"
                 showIcon={false}
               />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={scheduleTaskOptions}
-                value={form.schedule_task || ''}
-                label="Linked Task"
-                onChange={(e) => set('schedule_task', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-                disabled={!form.project_schedule}
-              />
-            </Col>
-            <Col md={12}>
-              <Form.Label className="d-block mb-1">Impact Areas</Form.Label>
-              {['schedule', 'cost', 'quality', 'safety', 'reputation'].map((area) => (
-                <Form.Check
-                  inline
-                  key={area}
-                  type="checkbox"
-                  label={area.charAt(0).toUpperCase() + area.slice(1)}
-                  checked={form.impact_areas?.includes(area) || false}
-                  onChange={(e) => {
-                    const checked = e.target.checked
-                    set('impact_areas', checked
-                      ? [...(form.impact_areas || []), area]
-                      : (form.impact_areas || []).filter((a) => a !== area)
-                    )
-                  }}
-                />
-              ))}
-            </Col>
-            {form.response_strategy === 'accept' && (
-              <Col md={12}>
-                <Form.Label>Acceptance Justification <span className="text-danger">*</span></Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={form.acceptance_justification || ''}
-                  onChange={(e) => set('acceptance_justification', e.target.value)}
-                  placeholder="Why is this risk accepted? (e.g. Cost of mitigation exceeds impact)"
-                />
-              </Col>
             )}
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel={isEdit ? 'Save' : 'Create'}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
+          />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="schedule_task"
+            label="Linked Task"
+            options={scheduleTaskOptions}
+            placeholder="Optional"
+            showIcon={false}
+            disabled={!projectScheduleVal}
+          />
+        </Col>
+        <Col md={12}>
+          <Form.Label className="d-block mb-1">Impact Areas</Form.Label>
+          {IMPACT_AREAS.map((area) => (
+            <Form.Check
+              inline
+              key={area}
+              type="checkbox"
+              label={area.charAt(0).toUpperCase() + area.slice(1)}
+              checked={impactAreas.includes(area)}
+              onChange={(e) => {
+                const next = e.target.checked
+                  ? [...impactAreas, area]
+                  : impactAreas.filter((a) => a !== area);
+                setValue('impact_areas', next, { shouldDirty: true });
+              }}
+            />
+          ))}
+        </Col>
+        {responseStrategy === 'accept' && (
+          <Col md={12}>
+            <RHFTextarea
+              name="acceptance_justification"
+              label="Acceptance Justification"
+              rows={2}
+              required
+              placeholder="Why is this risk accepted? (e.g. Cost of mitigation exceeds impact)"
+            />
+          </Col>
+        )}
+      </Row>
+    </CrudModal>
+  );
 }

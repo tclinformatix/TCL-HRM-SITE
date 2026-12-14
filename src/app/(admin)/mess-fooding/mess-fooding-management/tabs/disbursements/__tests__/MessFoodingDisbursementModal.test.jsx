@@ -1,5 +1,6 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -13,23 +14,28 @@ import { messFoodingDisbursementApi } from '../../../utils/messFoodingDisburseme
 import { showToast } from '@/utils/toast'
 
 const mount = async (element) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  const wrap = (el) => <QueryClientProvider client={queryClient}>{el}</QueryClientProvider>
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
   await act(async () => {
-    root.render(element)
+    root.render(wrap(element))
   })
   return {
     container,
     rerender: async (nextElement) => {
       await act(async () => {
-        root.render(nextElement)
+        root.render(wrap(nextElement))
       })
     },
     unmount: async () => {
       await act(async () => {
         root.unmount()
       })
+      queryClient.clear()
       container.remove()
     },
   }

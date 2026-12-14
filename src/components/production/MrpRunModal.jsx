@@ -4,21 +4,25 @@ import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
-import { Form, Row } from 'react-bootstrap';
+import { Col, Form, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDatePicker,
   UniversalSearchableDropdown,
-  applyServerErrors,
+  handleFormError,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { mrpApi } from './productionApi';
 import { Field, Section, readDropdownVal } from './ProductionFormParts';
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 export const mrpRunSchema = z.object({
+  company: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((v) => String(v ?? '').trim())
+    .refine((v) => v.length > 0, 'Company is required.'),
   as_of: z
     .union([z.string(), z.null(), z.undefined()])
     .transform((v) => String(v ?? '').trim())
@@ -39,6 +43,7 @@ export const mrpRunSchema = z.object({
 });
 
 const EMPTY = {
+  company: '',
   as_of: '',
   horizon_date: '',
   warehouse: '',
@@ -50,19 +55,15 @@ const EMPTY = {
 const MrpRunModal = ({
   show = false,
   onHide = () => {},
-  company = '',
-  companyId = '',
   onSaved,
   onSubmit,
   onSuccess,
   submitting = false,
   guideId,
 }) => {
-  const resolvedCompanyId = companyId || company || '';
-
   const form = useForm({
     resolver: zodResolver(mrpRunSchema),
-    defaultValues: { ...EMPTY, as_of: today() },
+    defaultValues: { ...EMPTY, as_of: todayDhaka() },
     mode: 'onBlur',
   });
   const {
@@ -71,36 +72,35 @@ const MrpRunModal = ({
     formState: { errors, isSubmitting },
   } = form;
 
+  const watchedCompany = useWatch({ control, name: 'company' }) || '';
   const asOf = useWatch({ control, name: 'as_of' }) || '';
 
   useEffect(() => {
-    if (show) reset({ ...EMPTY, as_of: today() });
+    if (show) reset({ ...EMPTY, as_of: todayDhaka() });
   }, [show, reset]);
 
   const { data: lookupRes } = useQuery({
-    queryKey: ['prod-mrp-lookups', resolvedCompanyId],
-    enabled: Boolean(show && resolvedCompanyId),
+    queryKey: ['prod-mrp-lookups', watchedCompany],
+    enabled: Boolean(show && watchedCompany),
     staleTime: 60_000,
-    queryFn: () => mrpApi.lookups(resolvedCompanyId),
+    queryFn: () => mrpApi.lookups(watchedCompany),
   });
 
   const warehouses = lookupRes?.data?.warehouses || [];
 
   const handleValidSubmit = async (vals) => {
-    const payload = { company: resolvedCompanyId, ...vals };
     try {
       if (onSubmit) {
-        await onSubmit(payload, form);
+        await onSubmit(vals, form);
         return;
       }
-      const res = await mrpApi.run(payload);
+      const res = await mrpApi.run(vals);
       showToast(res?.message || 'MRP run complete', 'success');
       onSaved?.(res?.data);
       onSuccess?.();
       onHide?.();
     } catch (err) {
-      const mapped = applyServerErrors(err, form.setError);
-      if (!mapped) showToast(err?.message || 'MRP run failed', 'danger');
+      handleFormError(err, form, { fallback: 'MRP run failed' });
     }
   };
 
@@ -118,6 +118,14 @@ const MrpRunModal = ({
     >
       <Row className="g-3">
         <Section title="Planning Run" icon="solar:routing-2-broken" />
+        <Col md={12}>
+          <RHFCompanyField
+            name="company"
+            label="Company"
+            utilsApi={mrpApi.getUtils}
+            required
+          />
+        </Col>
         <Field label="Run Date" required md={4} error={errors.as_of?.message}>
           <RHFDatePicker control={control} name="as_of" />
         </Field>

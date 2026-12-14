@@ -1,15 +1,14 @@
 'use client';
 
-import { Suspense, useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { CrudListPage, showToast, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import { CrudListPage, useCrudList } from '@/core';
 import { assetSubCategoryApi } from './utils/assetSubCategoryApi';
 import { ASSET_SUB_CATEGORY_CONFIG } from './config/module.config';
+import { buildAssetSubCategoryFormConfig } from './config/form.config';
 import { useAssetSubCategoryTableConfig } from './hooks/useAssetSubCategoryTableConfig';
-import AssetSubCategoryModal from './modals/AssetSubCategoryModal';
 
-function AssetSubCategoryContent() {
+export default function AssetSubCategoryPage() {
   const router = useRouter();
   const crud = useCrudList(ASSET_SUB_CATEGORY_CONFIG, assetSubCategoryApi);
   const { columns } = useAssetSubCategoryTableConfig({
@@ -17,40 +16,12 @@ function AssetSubCategoryContent() {
     router,
   });
 
-  const handleCreateSubmit = useCallback(
-    async (payload, { createModal, setSubmitting }) => {
-      setSubmitting(true);
-      try {
-        const created = await assetSubCategoryApi.create(payload);
-        showToast('Asset sub-category created successfully.', 'success');
-        createModal.hide();
-        if (created?.id) {
-          router.push(
-            `/asset-management/asset-sub-category/${created.id}?company=${crud.company}`
-          );
-          return;
-        }
-        crud.refetch();
-      } catch (err) {
-        showToast(err.message || 'Failed to create asset sub-category.', 'danger');
-      } finally {
-        setSubmitting(false);
-      }
-    },
-    [crud, router]
-  );
-
-  const createModalProps = useMemo(
-    () => ({
-      companyId: crud.company,
-      initialCategoryId: crud.filterValues?.category_id || '',
-    }),
-    [crud.company, crud.filterValues?.category_id]
-  );
-
-  const editModalProps = useMemo(
-    () => ({ companyId: crud.company }),
-    [crud.company]
+  const formConfig = useMemo(
+    () =>
+      buildAssetSubCategoryFormConfig({
+        defaultCategoryId: crud.filterValues?.category_id || '',
+      }),
+    [crud.filterValues?.category_id]
   );
 
   return (
@@ -58,11 +29,7 @@ function AssetSubCategoryContent() {
       config={ASSET_SUB_CATEGORY_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={AssetSubCategoryModal}
-      EditModal={AssetSubCategoryModal}
-      createModalProps={createModalProps}
-      editModalProps={editModalProps}
-      onCreateSubmit={handleCreateSubmit}
+      formConfig={formConfig}
       createLabel="Create Sub-Category"
       titleIcon="solar:folder-open-broken"
       tableTitle="Asset Sub Categories"
@@ -71,21 +38,5 @@ function AssetSubCategoryContent() {
         selectCompanyText: 'Select A Company To Load Asset Sub Categories.',
       }}
     />
-  );
-}
-
-export default function AssetSubCategoryPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Asset Sub Categories"
-          message="Loading asset sub-categories..."
-        />
-      }
-    >
-      <AssetSubCategoryContent />
-    </Suspense>
   );
 }

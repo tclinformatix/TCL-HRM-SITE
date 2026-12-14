@@ -46,8 +46,7 @@ export const MANAGE_METERIALS_RECEIVED_CONFIG = defineModuleConfig(
       erp_inv_date_from: 'date_from',
       erp_inv_date_to: 'date_to',
     },
-    // Multi-mode creation dropdown is rendered cleanly in extraActions
-    headerActions: [HEADER_ACTIONS.MODEL_HISTORY],
+    headerActions: [HEADER_ACTIONS.CREATE, HEADER_ACTIONS.MODEL_HISTORY],
     listActions: [
       LIST_ACTIONS.VIEW,
       LIST_ACTIONS.DELETE,

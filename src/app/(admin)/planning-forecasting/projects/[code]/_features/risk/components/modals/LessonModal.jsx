@@ -1,12 +1,38 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import { showToast } from '@/utils/toast'
-import ModalFooter from '@/components/ui/ModalFooter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useOpt from '@/hooks/useOpt'
-import { lessonApi } from '../../utils/riskApi'
+import { useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  RHFTextInput,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import useOpt from '@/hooks/useOpt';
+import { lessonApi } from '../../utils/riskApi';
+
+const optStr = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v == null ? '' : String(v).trim()));
+
+export const lessonLearnedSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required.'),
+  source_type: z.string().optional().default('risk'),
+  source_ref: z.string().optional().default(''),
+  category: optStr,
+  what_happened: z.string().optional().default(''),
+  what_went_well: z.string().optional().default(''),
+  what_to_improve: z.string().optional().default(''),
+  recommendation: z.string().optional().default(''),
+  tags: z.string().optional().default(''),
+  visibility: z.string().optional().default('company'),
+});
 
 export default function LessonModal({
   show,
@@ -16,20 +42,64 @@ export default function LessonModal({
   onSuccess,
   utilsData: propUtilsData,
 }) {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-  const [utilsData, setUtilsData] = useState(null)
-  const [utilsLoading, setUtilsLoading] = useState(false)
+  const isEdit = Boolean(record?.id);
+  const [utilsData, setUtilsData] = useState(null);
+  const [utilsLoading, setUtilsLoading] = useState(false);
 
+  const form = useForm({
+    resolver: zodResolver(lessonLearnedSchema),
+    defaultValues: {
+      source_type: 'risk',
+      source_ref: '',
+      category: '',
+      title: '',
+      what_happened: '',
+      what_went_well: '',
+      what_to_improve: '',
+      recommendation: '',
+      tags: '',
+      visibility: 'company',
+    },
+    mode: 'onBlur',
+  });
+
+  const {
+    reset,
+    getValues,
+    setValue,
+    formState: { isSubmitting },
+  } = form;
+
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (show) {
+    if (!show) {
+      initKeyRef.current = null;
+      setUtilsData(null);
+      return;
+    }
+
+    const applyDefaultsFromUtils = (u) => {
+      if (!u) return;
+      const cur = getValues();
+      if (!cur.source_type && u.source_type) {
+        setValue('source_type', Object.keys(u.source_type)[0] || 'risk');
+      }
+      if (!cur.visibility && u.visibility) {
+        setValue('visibility', Object.keys(u.visibility)[0] || 'company');
+      }
+      if (!cur.category && Array.isArray(u.risk_categories) && u.risk_categories.length > 0) {
+        setValue('category', String(u.risk_categories[0].id));
+      }
+    };
+
+    const key = record?.id ? `edit:${record.id}` : 'create';
+    if (initKeyRef.current !== key) {
+      initKeyRef.current = key;
       if (isEdit) {
-        setForm({
-          ...record,
+        reset({
           source_type: record.source_type || 'risk',
           source_ref: record.source_ref || '',
-          category: record.category || '',
+          category: record.category ? String(record.category) : '',
           title: record.title || '',
           what_happened: record.what_happened || '',
           what_went_well: record.what_went_well || '',
@@ -37,9 +107,9 @@ export default function LessonModal({
           recommendation: record.recommendation || '',
           tags: Array.isArray(record.tags) ? record.tags.join(', ') : record.tags || '',
           visibility: record.visibility || 'company',
-        })
+        });
       } else {
-        setForm({
+        reset({
           source_type: 'risk',
           source_ref: '',
           category: '',
@@ -50,232 +120,160 @@ export default function LessonModal({
           recommendation: '',
           tags: '',
           visibility: 'company',
-        })
+        });
       }
-
-      if (propUtilsData) {
-        setUtilsData(propUtilsData)
-        // Set defaults if not present
-        const sourceDefault = propUtilsData.source_type ? Object.keys(propUtilsData.source_type)[0] : 'risk'
-        const visibilityDefault = propUtilsData.visibility ? Object.keys(propUtilsData.visibility)[0] : 'company'
-        const categoryDefault = Array.isArray(propUtilsData.risk_categories) && propUtilsData.risk_categories.length > 0 ? propUtilsData.risk_categories[0].id : ''
-
-        setForm((prev) => ({
-          ...prev,
-          source_type: prev.source_type || sourceDefault,
-          visibility: prev.visibility || visibilityDefault,
-          category: prev.category || categoryDefault,
-        }))
-      } else {
-        setUtilsLoading(true)
-        lessonApi
-          .utils(projectCode)
-          .then((res) => {
-            setUtilsData(res)
-            if (res) {
-              // Set defaults if not present
-              const sourceDefault = res.source_type ? Object.keys(res.source_type)[0] : 'risk'
-              const visibilityDefault = res.visibility ? Object.keys(res.visibility)[0] : 'company'
-              const categoryDefault = Array.isArray(res.risk_categories) && res.risk_categories.length > 0 ? res.risk_categories[0].id : ''
-
-              setForm((prev) => ({
-                ...prev,
-                source_type: prev.source_type || sourceDefault,
-                visibility: prev.visibility || visibilityDefault,
-                category: prev.category || categoryDefault,
-              }))
-            }
-          })
-          .catch(() => {
-            /* Fallback */
-          })
-          .finally(() => {
-            setUtilsLoading(false)
-          })
-      }
-    } else {
-      setUtilsData(null)
     }
-  }, [show, isEdit, record, projectCode, propUtilsData])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+    if (propUtilsData) {
+      setUtilsData(propUtilsData);
+      applyDefaultsFromUtils(propUtilsData);
+    } else {
+      setUtilsLoading(true);
+      lessonApi
+        .utils(projectCode)
+        .then((res) => {
+          setUtilsData(res);
+          applyDefaultsFromUtils(res);
+        })
+        .catch(() => {})
+        .finally(() => setUtilsLoading(false));
+    }
+  }, [show, isEdit, record, projectCode, propUtilsData, reset, getValues, setValue]);
 
-  // Convert utils options to dropdown options using useOpt
-  const sourceTypeOptions = useOpt(utilsData?.source_type)
-  const visibilityOptions = useOpt(utilsData?.visibility)
-  const categoryOptions = useOpt(utilsData?.risk_categories, 'id', 'name')
+  const sourceTypeOptions = useOpt(utilsData?.source_type);
+  const visibilityOptions = useOpt(utilsData?.visibility);
+  const categoryOptions = useOpt(utilsData?.risk_categories, 'id', 'name');
 
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.title?.trim()) return showToast('Title is required.', 'danger')
-
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
-      const parsedTags = form.tags
-        ? form.tags
+      const parsedTags = data.tags
+        ? data.tags
             .split(',')
             .map((t) => t.trim())
             .filter(Boolean)
-        : []
-
+        : [];
       const payload = {
         project: projectCode,
-        source_type: form.source_type || 'risk',
-        source_ref: form.source_ref?.trim() || null,
-        category: form.category || null,
-        title: form.title.trim(),
-        what_happened: form.what_happened?.trim() || null,
-        what_went_well: form.what_went_well?.trim() || null,
-        what_to_improve: form.what_to_improve?.trim() || null,
-        recommendation: form.recommendation?.trim() || null,
+        source_type: data.source_type || 'risk',
+        source_ref: data.source_ref?.trim() || null,
+        category: data.category || null,
+        title: data.title.trim(),
+        what_happened: data.what_happened?.trim() || null,
+        what_went_well: data.what_went_well?.trim() || null,
+        what_to_improve: data.what_to_improve?.trim() || null,
+        recommendation: data.recommendation?.trim() || null,
         tags: parsedTags,
-        visibility: form.visibility || 'company',
-      }
-
+        visibility: data.visibility || 'company',
+      };
       if (isEdit) {
-        await lessonApi.update(record.id, payload)
-        showToast('Lesson updated.', 'success')
+        await lessonApi.update(record.id, payload);
+        showToast('Lesson updated.', 'success');
       } else {
-        await lessonApi.create(payload)
-        showToast('Lesson captured.', 'success')
+        await lessonApi.create(payload);
+        showToast('Lesson captured.', 'success');
       }
-      onSuccess()
-      onHide()
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save lesson.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to save lesson.' });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {isEdit ? 'Edit Lesson' : 'Capture Lesson'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                value={form.title || ''}
-                onChange={(e) => set('title', e.target.value)}
-                placeholder="e.g. Vendor lead-time buffers save schedule"
-                autoFocus
-                required
-              />
-            </Col>
-
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={sourceTypeOptions}
-                value={form.source_type || ''}
-                label="Source Type"
-                onChange={(e) => set('source_type', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-                loading={utilsLoading}
-              />
-            </Col>
-
-            <Col md={4}>
-              <Form.Label>Source Ref</Form.Label>
-              <Form.Control
-                value={form.source_ref || ''}
-                onChange={(e) => set('source_ref', e.target.value)}
-                placeholder="e.g. RISK-0007"
-              />
-            </Col>
-
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={categoryOptions}
-                value={form.category || ''}
-                label="Category"
-                onChange={(e) => set('category', e.target.value)}
-                showIcon={false}
-                loading={utilsLoading}
-                placeholder="Select category"
-              />
-            </Col>
-
-            <Col md={12}>
-              <Form.Label>What happened</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.what_happened || ''}
-                onChange={(e) => set('what_happened', e.target.value)}
-                placeholder="Describe what occurred..."
-              />
-            </Col>
-
-            <Col md={6}>
-              <Form.Label>What went well</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.what_went_well || ''}
-                onChange={(e) => set('what_went_well', e.target.value)}
-                placeholder="Describe positive aspects..."
-              />
-            </Col>
-
-            <Col md={6}>
-              <Form.Label>What to improve</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.what_to_improve || ''}
-                onChange={(e) => set('what_to_improve', e.target.value)}
-                placeholder="Describe areas for improvement..."
-              />
-            </Col>
-
-            <Col md={12}>
-              <Form.Label>Recommendation</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.recommendation || ''}
-                onChange={(e) => set('recommendation', e.target.value)}
-                placeholder="Enter actions recommended for future projects..."
-              />
-            </Col>
-
-            <Col md={8}>
-              <Form.Label>Tags</Form.Label>
-              <Form.Control
-                value={form.tags || ''}
-                onChange={(e) => set('tags', e.target.value)}
-                placeholder="e.g. procurement, schedule (comma-separated)"
-              />
-            </Col>
-
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={visibilityOptions}
-                value={form.visibility || ''}
-                label="Visibility"
-                onChange={(e) => set('visibility', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-                loading={utilsLoading}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Save"
-          submitting={submitting}
-          cancelDisabled={utilsLoading}
-          submitDisabled={utilsLoading}
-        />
-      </Form>
-    </Modal>
-  )
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      title={isEdit ? 'Edit Lesson' : 'Capture Lesson'}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel="Save"
+      submitting={isSubmitting}
+      submitDisabled={utilsLoading}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextInput
+            name="title"
+            label="Title"
+            placeholder="e.g. Vendor lead-time buffers save schedule"
+            required
+            autoFocus
+          />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="source_type"
+            label="Source Type"
+            options={sourceTypeOptions}
+            showIcon={false}
+            hidePlaceholderOption
+            loading={utilsLoading}
+          />
+        </Col>
+        <Col md={4}>
+          <RHFTextInput name="source_ref" label="Source Ref" placeholder="e.g. RISK-0007" />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="category"
+            label="Category"
+            options={categoryOptions}
+            showIcon={false}
+            loading={utilsLoading}
+            placeholder="Select category"
+          />
+        </Col>
+        <Col md={12}>
+          <RHFTextarea
+            name="what_happened"
+            label="What happened"
+            rows={2}
+            placeholder="Describe what occurred..."
+          />
+        </Col>
+        <Col md={6}>
+          <RHFTextarea
+            name="what_went_well"
+            label="What went well"
+            rows={2}
+            placeholder="Describe positive aspects..."
+          />
+        </Col>
+        <Col md={6}>
+          <RHFTextarea
+            name="what_to_improve"
+            label="What to improve"
+            rows={2}
+            placeholder="Describe areas for improvement..."
+          />
+        </Col>
+        <Col md={12}>
+          <RHFTextarea
+            name="recommendation"
+            label="Recommendation"
+            rows={2}
+            placeholder="Enter actions recommended for future projects..."
+          />
+        </Col>
+        <Col md={8}>
+          <RHFTextInput
+            name="tags"
+            label="Tags"
+            placeholder="e.g. procurement, schedule (comma-separated)"
+          />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="visibility"
+            label="Visibility"
+            options={visibilityOptions}
+            showIcon={false}
+            hidePlaceholderOption
+            loading={utilsLoading}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }

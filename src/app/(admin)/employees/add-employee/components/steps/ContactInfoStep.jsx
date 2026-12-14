@@ -1,13 +1,15 @@
 'use client';
 
-import { guideAnchor } from '@/guidance/anchor';
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Card, CardBody, Form } from 'react-bootstrap';
-import TextFormInput from '@/components/form/TextFormInput';
-import TextAreaFormInput from '@/components/form/TextAreaFormInput';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
+import {
+  AppButton,
+  IconifyIcon,
+  RHFTextarea,
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  guideAnchor,
+} from '@/core';
 
 const ContactInfoStep = ({
   control,
@@ -61,75 +63,72 @@ const ContactInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_personal_contact_no')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_personal_contact_no"
             placeholder="+1234567890"
-            label="Personal Contact *"
-            error={errors.employee_personal_contact_no?.message}
+            label="Personal Contact"
+            required
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_alternative_contact_no')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_alternative_contact_no"
             placeholder="+1234567890"
             label="Alternative Contact"
-            error={errors.employee_alternative_contact_no?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_office_contact_no')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_office_contact_no"
             placeholder="+1234567890"
             label="Office Contact"
-            error={errors.employee_office_contact_no?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_personal_email')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_personal_email"
             type="email"
             placeholder="john@example.com"
-            label="Personal Email *"
-            error={errors.employee_personal_email?.message}
+            label="Personal Email"
+            required
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_office_email')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_office_email"
             type="email"
             placeholder="john@company.com"
             label="Office Email"
-            error={errors.employee_office_email?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={12} {...guideAnchor('add-employee.field.employee_present_address')}>
         <div className="mb-2">
-          <TextAreaFormInput
+          <RHFTextarea
             control={control}
             name="employee_present_address"
-            label="Present Address *"
+            label="Present Address"
+            required
             rows={3}
             placeholder="Enter present address"
-            error={errors.employee_present_address?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -137,7 +136,9 @@ const ContactInfoStep = ({
       <Col lg={12} {...guideAnchor('add-employee.field.employee_permanent_address')}>
         <div className="mb-2">
           <div className="d-flex align-items-center gap-3 mb-1 flex-wrap">
-            <label className="form-label fw-semibold text-body fs-13 mb-0">Permanent Address *</label>
+            <label className="form-label fw-semibold text-body fs-13 mb-0">
+              Permanent Address <span className="text-danger">*</span>
+            </label>
             {!uiPermissions.isReadOnly && (
               <Form.Check
                 type="checkbox"
@@ -150,12 +151,11 @@ const ContactInfoStep = ({
               />
             )}
           </div>
-          <TextAreaFormInput
+          <RHFTextarea
             control={control}
             name="employee_permanent_address"
             rows={3}
             placeholder="Enter permanent address"
-            error={errors.employee_permanent_address?.message}
             disabled={isSameAsPresent || uiPermissions.isReadOnly}
           />
         </div>

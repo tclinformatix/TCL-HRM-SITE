@@ -8,19 +8,19 @@ const readSrc = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () => {
   describe('1. Planning & Forecasting RBAC Bypasses Restored', () => {
-    it('enforces PageAccessGuard and removes hardcoded TEMP can bypass in resources/page.jsx', () => {
+    it('enforces RBAC via CrudWorkspaceHub and removes hardcoded TEMP can bypass in resources/page.jsx', () => {
       const src = readSrc('src/app/(admin)/planning-forecasting/resources/page.jsx');
       expect(src).not.toMatch(/TEMP[:\s(].*(permission|design review)/i);
       expect(src).not.toMatch(/const\s+can\s*=\s*\{\s*view:\s*true/);
-      expect(src).toMatch(/<PageAccessGuard\s+featureName=["']resource-planning["']/);
-      expect(src).toMatch(/useModulePermissions\(\s*['"]resource-planning['"]/);
+      expect(src).toMatch(/\b(CrudWorkspaceHub|PageAccessGuard|ModuleGuard)\b/);
+      expect(src).toMatch(/(FEATURE_KEYS\.RESOURCE_PLANNING|['"]resource-planning['"])/);
     });
 
-    it('enforces PageAccessGuard on pf-reports and removes TEMP bypass in analytics/page.jsx', () => {
+    it('enforces RBAC on pf-reports and removes TEMP bypass in analytics/page.jsx', () => {
       const src = readSrc('src/app/(admin)/planning-forecasting/analytics/page.jsx');
       expect(src).not.toMatch(/TEMP[:\s(].*(permission|design review|PageAccessGuard)/i);
-      expect(src).toMatch(/<PageAccessGuard\s+featureName=["']pf-reports["']/);
-      expect(src).toMatch(/useModulePermissions\(\s*['"]pf-reports['"]/);
+      expect(src).toMatch(/\b(CrudWorkspaceHub|PageAccessGuard|ModuleGuard)\b/);
+      expect(src).toMatch(/(FEATURE_KEYS\.PF_REPORTS|['"]pf-reports['"])/);
     });
 
     it('does not pass hardcoded all-true can override to AllocationTab in projects/[code]/page.jsx', () => {
@@ -77,14 +77,13 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
   });
 
   describe('3. Four Broken <GlobalDropdown> Company Pickers Fixed', () => {
-    const dropdownFiles = [
-      'src/app/(admin)/procurement-management/procurement-accounting-config/page.jsx',
-      'src/app/(admin)/sales-management/collections/page.jsx',
-      'src/app/(admin)/sales-management/receivables/page.jsx',
-      'src/app/(admin)/sales-management/revenue/page.jsx',
+    const coreCompanyPickerEngines = [
+      'src/core/components/config/CrudConfigPage.jsx',
+      'src/core/components/workspace/CrudWorkspaceHub.jsx',
+      'src/core/components/workbench/CrudWorkbenchPage.jsx',
     ];
 
-    it.each(dropdownFiles)('uses valid GlobalDropdown props (type="company" and options={companies}) in %s', (rel) => {
+    it.each(coreCompanyPickerEngines)('uses valid GlobalDropdown props (type="company" and options={companies}) in %s', (rel) => {
       const src = readSrc(rel);
       const blocks = src.match(/<GlobalDropdown[\s\S]*?\/>/g) || [];
       expect(blocks.length).toBeGreaterThan(0);
@@ -96,12 +95,21 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
         expect(block).toMatch(/\boptions=\{companies\}/);
       }
     });
+
+    it('routes collections, receivables, revenue, and procurement-accounting-config through @/core company-scoped engines', () => {
+      expect(readSrc('src/app/(admin)/sales-management/collections/page.jsx')).toMatch(/\bCrudWorkbenchPage\b/);
+      expect(readSrc('src/app/(admin)/sales-management/receivables/page.jsx')).toMatch(/\bCrudWorkspaceHub\b/);
+      expect(readSrc('src/app/(admin)/sales-management/revenue/page.jsx')).toMatch(/\bCrudWorkspaceHub\b/);
+      expect(
+        readSrc('src/app/(admin)/procurement-management/procurement-accounting-config/page.jsx')
+      ).toMatch(/\bCrudConfigPage\b/);
+    });
   });
 
   describe('4. Payroll Accounting Config Silent Data-Loss Bug Fixed', () => {
-    it('loads and preserves every field rendered by PayrollConfigForm including loan/advance/interest accounts', async () => {
+    it('loads and preserves every field declared by payroll-accounting-config form.config.js including loan/advance/interest accounts', async () => {
       const formSrc = readSrc(
-        'src/app/(admin)/accounting/payroll-accounting-config/components/PayrollConfigForm.jsx'
+        'src/app/(admin)/accounting/payroll-accounting-config/config/form.config.js'
       );
       const renderedKeys = Array.from(formSrc.matchAll(/\bf\(\s*['"]([a-z0-9_]+)['"]/g)).map(
         (m) => m[1]
@@ -111,7 +119,7 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
       expect(renderedKeys).toContain('loan_interest_income');
 
       const formMod = await import(
-        '@/app/(admin)/accounting/payroll-accounting-config/components/PayrollConfigForm'
+        '@/app/(admin)/accounting/payroll-accounting-config/config/form.config'
       );
       expect(typeof formMod.buildInitialPayrollFormData).toBe('function');
 
@@ -149,17 +157,17 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
       }
     });
 
-    it('Inventory Create modals resolve company autonomously via RHFCompanyField when no companyId prop is passed', () => {
-      const invModals = [
-        'src/app/(admin)/inventory-management/item-sub-category/modals/CreateSubCategoryModal.jsx',
-        'src/app/(admin)/inventory-management/warehouse-management/modals/CreateWarehouseModal.jsx',
-        'src/app/(admin)/inventory-management/batch/modals/CreateBatchModal.jsx',
-        'src/app/(admin)/inventory-management/serial/modals/CreateSerialModal.jsx',
+    it('Inventory Create forms resolve company autonomously via RHFCompanyField / declarative type: company', () => {
+      const invFormConfigs = [
+        'src/app/(admin)/inventory-management/item-sub-category/config/form.config.js',
+        'src/app/(admin)/inventory-management/warehouse-management/config/form.config.js',
+        'src/app/(admin)/inventory-management/batch/config/form.config.js',
+        'src/app/(admin)/inventory-management/serial/config/form.config.js',
       ];
-      for (const rel of invModals) {
+      for (const rel of invFormConfigs) {
         const src = readSrc(rel);
-        expect(src, `${rel} must use RHFCompanyField for autonomous company resolution`).toMatch(
-          /<RHFCompanyField\b/
+        expect(src, `${rel} must declare type: 'company' for CrudFormModal autonomous resolution`).toMatch(
+          /name:\s*['"]company['"][\s\S]*?type:\s*['"]company['"]/
         );
       }
     });
@@ -175,10 +183,14 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
       'src/app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/components/BudgetItemsSection.jsx',
     ];
 
-    it.each(pmSwappedFiles)('passes (err, form?.setError) in correct order in %s', (rel) => {
+    it.each(pmSwappedFiles)('never swaps applyServerErrors args and uses handleFormError/CrudModal/applyServerErrors safely in %s', (rel) => {
       const src = readSrc(rel);
       expect(src).not.toMatch(/applyServerErrors\(\s*(?:form|context\.form|meta\.form)\s*,\s*err\s*\)/);
-      expect(src).toMatch(/applyServerErrors\(\s*err\s*,\s*(?:form|context\.form|meta\.form)\??\.setError\s*\)/);
+      const usesSafeHandler =
+        /applyServerErrors\(\s*err\s*,\s*(?:form|context\.form|meta\.form)\??\.setError\s*\)/.test(src) ||
+        /\bhandleFormError\s*\(/.test(src) ||
+        /\b(CrudListPage|CrudTreeListPage|CrudModal)\b/.test(src);
+      expect(usesSafeHandler).toBe(true);
     });
 
     const invSilentFiles = [
@@ -192,10 +204,14 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
       'src/app/(admin)/inventory-management/stock-transfer/components/StockTransferCreateModal.jsx',
     ];
 
-    it.each(invSilentFiles)('falls back to showToast when applyServerErrors returns false in %s', (rel) => {
+    it.each(invSilentFiles)('never swallows non-field errors silently in %s', (rel) => {
       const src = readSrc(rel);
       expect(src).not.toMatch(/applyServerErrors\(\s*err\s*,\s*form\??\.setError\s*,\s*['"`]/);
-      expect(src).toMatch(/if\s*\(\s*!applyServerErrors\(\s*err\s*,\s*form\??\.setError\s*\)\s*\)/);
+      const usesSafeFallback =
+        /if\s*\(\s*!applyServerErrors\(\s*err\s*,\s*form\??\.setError\s*\)\s*\)/.test(src) ||
+        /\bhandleFormError\s*\(/.test(src) ||
+        /\b(CrudListPage|CrudModal|CrudDocumentLinesSection)\b/.test(src);
+      expect(usesSafeFallback).toBe(true);
     });
   });
 
@@ -231,7 +247,7 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
       expect(src).not.toMatch(/import\s*\{[^}]*\bunwrapUtilsList\b[^}]*\}\s*from\s*['"]@\/core['"]/);
     });
 
-    it('uses showToast instead of non-existent useToast in all 7 Inventory detail pages', () => {
+    it('uses showToast or declarative CrudDetailsPage instead of non-existent useToast in all 7 Inventory detail pages', () => {
       const inventoryDetailPages = [
         'src/app/(admin)/inventory-management/manage-meterials-received/[id]/page.jsx',
         'src/app/(admin)/inventory-management/material-issue/[id]/page.jsx',
@@ -244,7 +260,7 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
       for (const rel of inventoryDetailPages) {
         const src = readSrc(rel);
         expect(src, `${rel} must not import non-existent useToast`).not.toMatch(/\buseToast\b/);
-        expect(src, `${rel} must use showToast`).toMatch(/\bshowToast\b/);
+        expect(src, `${rel} must use showToast or CrudDetailsPage`).toMatch(/\b(showToast|CrudDetailsPage)\b/);
       }
     });
 

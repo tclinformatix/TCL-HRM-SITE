@@ -79,32 +79,18 @@ export default function WorkCenterDetailPage() {
       }
       status={(doc) => (doc?.is_active ? 'active' : 'inactive')}
       EditModal={WorkCenterModal}
-      headerExtra={({ record: doc, can, openEdit }) => {
+      headerExtra={({ record: doc, can }) => {
         if (!doc) return null;
-        return (
-          <div className="d-flex flex-wrap align-items-center gap-2">
-            {can?.delete && (
-              <AppButton
-                variant="soft-danger"
-                size="sm"
-                icon="solar:trash-bin-trash-broken"
-                onClick={() => setConfirm({ kind: 'delete' })}
-              >
-                <span>Delete</span>
-              </AppButton>
-            )}
-            {can?.update && (
-              <AppButton
-                variant="soft-warning"
-                size="sm"
-                icon="solar:pen-2-broken"
-                onClick={openEdit}
-              >
-                <span>Edit</span>
-              </AppButton>
-            )}
-          </div>
-        );
+        return can?.delete ? (
+          <AppButton
+            variant="soft-danger"
+            size="sm"
+            icon="solar:trash-bin-trash-broken"
+            onClick={() => setConfirm({ kind: 'delete' })}
+          >
+            <span>Delete</span>
+          </AppButton>
+        ) : null;
       }}
       afterSections={({ record: doc, can, reload }) => {
         if (!doc) return null;

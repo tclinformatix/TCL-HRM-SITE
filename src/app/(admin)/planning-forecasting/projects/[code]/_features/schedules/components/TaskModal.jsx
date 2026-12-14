@@ -1,134 +1,196 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useMemo, useRef } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFTextInput,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { taskApi } from '../utils/schedulesApi';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import ModalFooter from '@/components/ui/ModalFooter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { taskApi } from '../utils/schedulesApi'
+const optStr = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v == null ? '' : String(v).trim()));
 
-const TaskModal = ({ show, onHide, scheduleId, record, parent, taskOptions, taskTypeOptions, onSuccess }) => {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+export const scheduleTaskSchema = z.object({
+  task_name: z.string().trim().min(1, 'Task name is required.'),
+  task_type: z.string().optional().default('activity'),
+  parent_task: optStr,
+  planned_start: z.string().trim().min(1, 'Planned start is required.'),
+  planned_duration_days: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((v) => (v == null ? '' : String(v).trim()))
+    .refine(
+      (v) => v !== '' && !Number.isNaN(Number(v)) && Number(v) >= 1,
+      'Duration must be at least 1 day.'
+    ),
+  weight: optStr,
+  budget_at_completion: optStr,
+  is_milestone: z.boolean().optional().default(false),
+});
 
+const TaskModal = ({
+  show,
+  onHide,
+  scheduleId,
+  record,
+  parent,
+  taskOptions = [],
+  taskTypeOptions = [],
+  onSuccess,
+}) => {
+  const isEdit = Boolean(record?.id);
+
+  const form = useForm({
+    resolver: zodResolver(scheduleTaskSchema),
+    defaultValues: {
+      task_name: '',
+      task_type: 'activity',
+      parent_task: '',
+      planned_start: '',
+      planned_duration_days: '',
+      weight: '',
+      budget_at_completion: '',
+      is_milestone: false,
+    },
+    mode: 'onBlur',
+  });
+
+  const {
+    control,
+    reset,
+    formState: { isSubmitting },
+  } = form;
+
+  const taskType = useWatch({ control, name: 'task_type' }) || 'activity';
+
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (!show) return
-    setForm({
+    if (!show) {
+      initKeyRef.current = null;
+      return;
+    }
+    const key = record?.id ? `edit:${record.id}` : `create:${parent?.id || 'root'}`;
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
+    reset({
       task_name: record?.task_name || '',
       task_type: record?.task_type || 'activity',
-      parent_task: record?.parent_task ? String(record.parent_task) : parent ? String(parent.id) : '',
+      parent_task: record?.parent_task
+        ? String(record.parent_task)
+        : parent
+          ? String(parent.id)
+          : '',
       planned_start: record?.planned_start || '',
-      planned_duration_days: record?.planned_duration_days ?? '',
-      weight: record?.weight ?? '',
-      budget_at_completion: record?.budget_at_completion ?? '',
+      planned_duration_days:
+        record?.planned_duration_days != null ? String(record.planned_duration_days) : '',
+      weight: record?.weight != null ? String(record.weight) : '',
+      budget_at_completion:
+        record?.budget_at_completion != null ? String(record.budget_at_completion) : '',
       is_milestone: record?.is_milestone ?? false,
-    })
-  }, [show, record, parent])
+    });
+  }, [show, record, parent, reset]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const filteredTaskOptions = useMemo(
+    () => taskOptions.filter((o) => String(o.value) !== String(record?.id)),
+    [taskOptions, record?.id]
+  );
 
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.task_name?.trim()) return showToast('Task name is required.', 'danger')
-    // planned_start and planned_end are both NOT NULL on ScheduleTask, and the
-    // API derives planned_end from the start plus the duration. A summary task
-    // is no exception: its dates only roll up once it has children, so it still
-    // needs a placeholder span of its own on the way in.
-    if (!form.planned_start) return showToast('Planned start is required.', 'danger')
-    if (form.planned_duration_days === '' || Number(form.planned_duration_days) < 1)
-      return showToast('Duration must be at least 1 day.', 'danger')
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
       const body = {
-        task_name: form.task_name.trim(),
-        task_type: form.task_type,
-        parent_task: form.parent_task || null,
-        planned_start: form.planned_start,
-        planned_duration_days: Number(form.planned_duration_days),
-        weight: form.weight === '' ? null : Number(form.weight),
-        budget_at_completion: form.budget_at_completion === '' ? null : Number(form.budget_at_completion),
-        is_milestone: form.task_type === 'milestone' ? true : !!form.is_milestone,
-      }
+        task_name: data.task_name.trim(),
+        task_type: data.task_type,
+        parent_task: data.parent_task || null,
+        planned_start: data.planned_start,
+        planned_duration_days: Number(data.planned_duration_days),
+        weight: data.weight === '' ? null : Number(data.weight),
+        budget_at_completion:
+          data.budget_at_completion === '' ? null : Number(data.budget_at_completion),
+        is_milestone: data.task_type === 'milestone' ? true : Boolean(data.is_milestone),
+      };
       if (isEdit) {
-        await taskApi.update(record.id, body)
+        await taskApi.update(record.id, body);
       } else {
-        await taskApi.create({ schedule: scheduleId, ...body })
+        await taskApi.create({ schedule: scheduleId, ...body });
       }
-      showToast(`Task ${isEdit ? 'updated' : 'created'}.`, 'success')
-      onSuccess()
-      onHide()
+      showToast(`Task ${isEdit ? 'updated' : 'created'}.`, 'success');
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save task.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to save task.' });
     }
-  }
-
-  const isSummary = form.task_type === 'summary'
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">{isEdit ? 'Edit Task' : 'Add Task'}</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={8}>
-              <Form.Label>Task Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.task_name || ''} onChange={(e) => set('task_name', e.target.value)} autoFocus />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={taskTypeOptions}
-                value={form.task_type ?? ''}
-                label="Type"
-                onChange={(e) => set('task_type', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={taskOptions.filter((o) => o.value !== String(record?.id))}
-                value={form.parent_task ?? ''}
-                label="Parent Task"
-                onChange={(e) => set('parent_task', e.target.value)}
-                placeholder="None (top-level)"
-                showIcon={false}
-                disabled={!isEdit && Boolean(parent)}
-              />
-            </Col>
-            <Col md={3}>
-              <Form.Label>Planned Start <span className="text-danger">*</span></Form.Label>
-              <UniversalDatePicker type="date" value={form.planned_start || ''} onChange={(e) => set('planned_start', e.target.value)} />
-            </Col>
-            <Col md={3}>
-              <Form.Label>Duration (days) <span className="text-danger">*</span></Form.Label>
-              <Form.Control type="number" min="1" value={form.planned_duration_days ?? ''} onChange={(e) => set('planned_duration_days', e.target.value)} />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Weight</Form.Label>
-              <Form.Control type="number" value={form.weight ?? ''} onChange={(e) => set('weight', e.target.value)} />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Budget at Completion</Form.Label>
-              <Form.Control type="number" value={form.budget_at_completion ?? ''} onChange={(e) => set('budget_at_completion', e.target.value)} />
-            </Col>
-          </Row>
-          {isSummary && <Form.Text className="text-muted mt-2 d-block">Give the summary a placeholder span now; once it has children its dates and progress roll up from them automatically.</Form.Text>}
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel={isEdit ? 'Save' : 'Add'}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
-}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      title={isEdit ? 'Edit Task' : 'Add Task'}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel={isEdit ? 'Save' : 'Add'}
+      submitting={isSubmitting}
+    >
+      <Row className="g-3">
+        <Col md={8}>
+          <RHFTextInput name="task_name" label="Task Name" required autoFocus />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="task_type"
+            label="Type"
+            options={taskTypeOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="parent_task"
+            label="Parent Task"
+            options={filteredTaskOptions}
+            placeholder="None (top-level)"
+            showIcon={false}
+            disabled={!isEdit && Boolean(parent)}
+          />
+        </Col>
+        <Col md={3}>
+          <RHFDatePicker name="planned_start" label="Planned Start" required />
+        </Col>
+        <Col md={3}>
+          <RHFNumberInput
+            name="planned_duration_days"
+            label="Duration (days)"
+            min={1}
+            required
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput name="weight" label="Weight" />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput name="budget_at_completion" label="Budget at Completion" />
+        </Col>
+      </Row>
+      {taskType === 'summary' && (
+        <Form.Text className="text-muted mt-2 d-block">
+          Give the summary a placeholder span now; once it has children its dates and progress roll
+          up from them automatically.
+        </Form.Text>
+      )}
+    </CrudModal>
+  );
+};
 
-export default TaskModal
+export default TaskModal;

@@ -3,9 +3,7 @@
 import { useMemo } from 'react'
 import { Alert, Card, CardBody, CardHeader, Col, OverlayTrigger, Row, Tooltip } from 'react-bootstrap'
 
-import { formatAmount } from '@/utils/numberFormatter'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { guideAnchor } from '@/core'
+import { IconifyIcon, addMoney, formatAmount, guideAnchor, sumMoney } from '@/core'
 import { PoStat, PoStatStrip } from './PoStat'
 import { TotalsWaterfall, buildWaterfallRows } from './PoCalculationParts'
 import { adjustmentTotals, formatPct, grandTotalFrom, rateMix, round3, sameRate } from '../utils/poCalculations'
@@ -53,7 +51,7 @@ const PurchaseOrderFinancialSummary = ({ record, items = [] }) => {
       effectiveAitPct: gross - lineDiscount > 0 ? (ait / (gross - lineDiscount)) * 100 : 0,
       // Guards against a stale page or a total that was never recalculated.
       linesMismatch: items.length > 0
-        && Math.abs(items.reduce((s, i) => s + num(i.line_total), 0) - linesTotal) > 0.001 * items.length,
+        && Math.abs(sumMoney(items, 3, (i) => i?.line_total || 0) - linesTotal) > 0.001 * items.length,
       grandMismatch: Math.abs(grandTotalFrom(linesTotal, adjustments) - grandTotal) > 0.001,
     }
   }, [record, items])
@@ -66,13 +64,13 @@ const PurchaseOrderFinancialSummary = ({ record, items = [] }) => {
   // Everything the PO is worth before deductions, and where it ends up. The identity
   //   gross + VAT + added adjustments = payable to supplier + AIT withheld + discounts & deductions
   // holds by construction, so the bar always adds to 100%.
-  const totalDiscounts = t.discount + t.deducted
+  const totalDiscounts = addMoney(t.discount, t.deducted, 3)
   const composition = [
     { key: 'payable', label: 'Payable to supplier', value: t.grandTotal, color: 'var(--bs-primary)' },
     { key: 'ait', label: 'AIT withheld (to tax authority)', value: t.ait, color: 'var(--bs-warning)' },
     { key: 'disc', label: 'Discounts & deductions', value: totalDiscounts, color: 'var(--bs-success)' },
   ]
-  const compositionBase = composition.reduce((s, c) => s + c.value, 0)
+  const compositionBase = sumMoney(composition, 3, (c) => c.value)
   const showComposition = compositionBase > 0 && composition.every((c) => c.value >= 0)
 
   return (

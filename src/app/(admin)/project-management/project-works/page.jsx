@@ -1,9 +1,8 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CrudListPage, openPdfPreview, showToast, useCrudList, useFeaturePermissions } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import ExportButtons from '@/components/ui/ExportButtons';
 import { projectReportApi } from '../utils/projectReportApi';
 import { boqApi } from '../boq-management/utils/boqApi';
@@ -117,17 +116,5 @@ function ProjectWorksContent() {
 }
 
 export default function ProjectWorksPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Project Management"
-          title="Project Works"
-          message="Loading project works..."
-        />
-      }
-    >
-      <ProjectWorksContent />
-    </Suspense>
-  );
+  return <ProjectWorksContent />;
 }

@@ -2,12 +2,16 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import { showToast } from '@/utils/toast'
-import { formatDateText, todayDhaka } from '@/core'
+import {
+  AppModal,
+  GlobalDropdown,
+  UniversalSearchableDropdown,
+  UniversalDatePicker,
+  showToast,
+  formatDateText,
+  todayDhaka,
+  readEventValue,
+} from '@/core'
 import { messFoodingDisbursementApi } from '../../../utils/messFoodingDisbursementApi'
 
 const getInitialDisbursementDate = (period) => {
@@ -347,12 +351,14 @@ const MessFoodingDisbursementModal = ({
           ) : (
             <>
               <Col md={12}>
-                <CompanyFilter
+                <GlobalDropdown
+                  type="company"
                   label="Company"
                   required
+                  isClearable={false}
                   options={companies}
                   value={formData.company}
-                  onChange={(e) => handleChange('company', e.target.value)}
+                  onChange={(val) => handleChange('company', readEventValue(val))}
                   placeholder="Select Company"
                   disabled={Boolean(resolvedCompany)}
                 />

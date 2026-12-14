@@ -66,4 +66,28 @@ describe('Asset Meter Reading Module (PR 2A)', () => {
     );
     expect(edited.asset).toBeUndefined();
   });
+
+  it('exports declarative ASSET_METER_READING_FORM_CONFIG for both standalone and locked asset contexts', async () => {
+    const {
+      ASSET_METER_READING_FORM_CONFIG,
+      buildAssetMeterReadingFormConfig,
+    } = await import('../config/form.config');
+
+    expect(ASSET_METER_READING_FORM_CONFIG.fetchDetail).toBe(true);
+    expect(
+      ASSET_METER_READING_FORM_CONFIG.fields.find((f) => f.name === 'company')?.editDisabled
+    ).toBe(true);
+
+    const nestedCfg = buildAssetMeterReadingFormConfig({
+      lockedAssetId: '14',
+      lockedAssetLabel: 'Generator (AST-14)',
+      defaultCompanyId: 'co-2',
+    });
+    expect(nestedCfg.defaultValues.asset).toBe('14');
+    expect(nestedCfg.defaultValues.asset_display).toBe('Generator (AST-14)');
+    expect(nestedCfg.fields.find((f) => f.name === 'company')).toBeUndefined();
+    expect(nestedCfg.fields.find((f) => f.name === 'asset_display')?.when({}, { isEdit: false })).toBe(
+      true
+    );
+  });
 });

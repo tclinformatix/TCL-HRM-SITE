@@ -17,7 +17,9 @@ export default function ComparativeStatementsPage() {
   const { columns } = useComparativeStatementTableConfig();
 
   const handleCreateSubmit = useCallback(
-    async (payload, { createModal }) => {
+    async (submission, { createModal }) => {
+      const { __companyId, ...payload } = submission || {};
+      const targetCompany = __companyId || crud.company;
       const res = await comparativeStatementApi.create(payload);
       const created = res?.data || res;
       showToast(
@@ -27,7 +29,7 @@ export default function ComparativeStatementsPage() {
       createModal?.hide?.();
       if (created?.id) {
         router.push(
-          `/procurement-management/comparative-statement/${created.id}?company_id=${crud.company}`
+          `/procurement-management/comparative-statement/${created.id}${targetCompany ? `?company_id=${targetCompany}` : ''}`
         );
       } else {
         crud.refetch();
@@ -45,7 +47,7 @@ export default function ComparativeStatementsPage() {
       tableTitle="All Comparative Statements"
       titleIcon="solar:clipboard-list-broken"
       CreateModal={CreateComparativeStatementModal}
-      createModalProps={{ companyId: crud.company }}
+      createModalProps={{ companies: crud.companies }}
       onCreateSubmit={handleCreateSubmit}
       tableProps={{
         searchPlaceholder: 'Search by Comparison No, RFQ No, Status…',

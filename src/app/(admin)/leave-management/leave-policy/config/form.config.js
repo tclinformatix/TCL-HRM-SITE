@@ -54,10 +54,13 @@ const baseLeavePolicyFields = {
     'Leave days per year must be a valid number.',
     'Leave days per year must be 0 or more.'
   ).default(0),
-  max_carry_forward_days: zNonNegativeNumber(
-    'Max carry forward days must be a valid number.',
-    'Max carry forward days must be 0 or more.'
-  ).default(0),
+  max_carry_forward_percentage: zRequiredNumber({
+    invalidMessage: 'Carry forward must be a percentage between 0 and 100.',
+    min: 0,
+    minMessage: 'Carry forward must be a percentage between 0 and 100.',
+    max: 100,
+    maxMessage: 'Carry forward must be a percentage between 0 and 100.',
+  }).default(0),
   is_paid: z.boolean().default(true),
   is_active: z.boolean().default(true),
   include_holidays: z.boolean().default(false),

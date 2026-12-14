@@ -7,6 +7,7 @@ import { Row, Col } from 'react-bootstrap';
 import NProgress from 'nprogress';
 import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
+import AppButton from '@/components/ui/AppButton';
 import CrudHeaderActions from './CrudHeaderActions';
 import CrudFilterPanel from './CrudFilterPanel';
 import CrudRedirectOverlay from './CrudRedirectOverlay';
@@ -24,6 +25,8 @@ import CrudFormModal from '../form/CrudFormModal';
 import CrudDetailModal from '../details/CrudDetailModal';
 import KpiStrip from '../ui/KpiStrip';
 import AnalyticsDrawerStrip from '../ui/AnalyticsDrawerStrip';
+import CrudTreeTable from '../tree/CrudTreeTable';
+import CrudGroupedTable from '../tree/CrudGroupedTable';
 
 /**
  * Universal CrudListPage Component
@@ -51,6 +54,10 @@ export default function CrudListPage({
   onDelete: propOnDelete,
   onHistory: propOnHistory,
   tableProps: propTableProps,
+  viewMode = 'table',
+  tree = null,
+  treeProps = null,
+  groupedProps = null,
   extraFilters = null,
   formConfig,
   detailConfig,
@@ -453,6 +460,25 @@ export default function CrudListPage({
     [viewModal]
   );
 
+  const defaultBulkActionsSection =
+    canBulkSubmitAction && bulkSubmit?.active ? (
+      <div className="d-flex align-items-center gap-2 flex-wrap">
+        <span className="fs-13 text-muted">
+          {bulkSubmitIds.length} draft{bulkSubmitIds.length === 1 ? '' : 's'} selected
+        </span>
+        <AppButton
+          variant="success"
+          size="sm"
+          onClick={bulkSubmitModal.show}
+          disabled={!bulkSubmitIds.length}
+          icon="solar:file-send-broken"
+          style={{ height: 32 }}
+        >
+          {bulkSubmit?.submitButtonLabel || 'Submit for Approval'}
+        </AppButton>
+      </div>
+    ) : null;
+
   const tableProps = {
     ...crud.tableProps,
     ...(!hasDetailsPage ? { getRowUrl: undefined, getRowHref: undefined } : {}),
@@ -464,6 +490,7 @@ export default function CrudListPage({
     ...(propOnClone ? { onClone: propOnClone } : {}),
     ...(propOnDelete ? { onDelete: propOnDelete } : {}),
     ...(propOnHistory ? { onHistory: propOnHistory } : {}),
+    ...(defaultBulkActionsSection ? { bulkActionsSection: defaultBulkActionsSection } : {}),
     ...propTableProps,
     onEdit: propOnEdit || (hasEditModal
       ? (row) => {
@@ -590,31 +617,65 @@ export default function CrudListPage({
         {/* Optional Top Content above Table (e.g. Analytics Summary Cards, Metric Strips) */}
         {beforeTable && <div className="crud-before-table">{beforeTable}</div>}
 
-        {/* 4. Data Table Section (Title defaults to 'All Records' to prevent repeating the page title) */}
+        {/* 4. Data Section: SmartTableSection (default) | CrudTreeTable (tree) | CrudGroupedTable (grouped) */}
         {(() => {
           const effectiveIsNavigation = propIsNavigation !== undefined ? propIsNavigation : hasDetailsPage;
           const effectiveOnRowClick = hasDetailsPage
             ? handleViewNavigation
             : (propOnRowClick !== undefined ? propOnRowClick : (hasQuickViewModal ? handleQuickView : null));
 
+          const sharedSectionProps = {
+            title: tableTitle !== undefined ? tableTitle : 'All Records',
+            titleIcon: titleIcon || config?.icon || config?.titleIcon || 'solar:settings-minimalistic-broken',
+            columns,
+            actions,
+            can,
+            isNavigation: effectiveIsNavigation,
+            onRowClick: effectiveOnRowClick,
+            showRowSpinner: !hasDetailsPage,
+            rowClassName: hasDetailsPage ? 'entity-list-row cursor-pointer' : 'entity-list-row',
+            emptyText: emptyText || config?.emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`,
+            viewportLocked: isViewportLocked,
+            ...tableProps,
+            guideId: tableProps.guideId || (resolvedGuideId ? `${resolvedGuideId}.list` : undefined),
+          };
+
+          if (viewMode === 'tree') {
+            const resolvedTree = treeProps?.tree || tree || null;
+            const { data: tableData, ...restShared } = sharedSectionProps;
+            const shouldUseTreeFlatRows = Boolean(resolvedTree && treeProps?.data === undefined);
+            return (
+              <Row className="g-0 crud-table-row">
+                <Col xl={12}>
+                  <CrudTreeTable
+                    {...restShared}
+                    {...(shouldUseTreeFlatRows ? {} : { data: tableData })}
+                    rowClassName={hasDetailsPage ? 'account-tree-row cursor-pointer' : 'account-tree-row'}
+                    {...(treeProps || {})}
+                    tree={resolvedTree}
+                  />
+                </Col>
+              </Row>
+            );
+          }
+
+          if (viewMode === 'grouped') {
+            return (
+              <Row className="g-0 crud-table-row">
+                <Col xl={12}>
+                  <CrudGroupedTable
+                    {...sharedSectionProps}
+                    {...(groupedProps || {})}
+                  />
+                </Col>
+              </Row>
+            );
+          }
+
           return (
             <Row className="g-0 crud-table-row">
               <Col xl={12}>
-                <SmartTableSection
-                  title={tableTitle !== undefined ? tableTitle : 'All Records'}
-                  titleIcon={titleIcon || config?.icon || config?.titleIcon || 'solar:settings-minimalistic-broken'}
-                  columns={columns}
-                  actions={actions}
-                  can={can}
-                  isNavigation={effectiveIsNavigation}
-                  onRowClick={effectiveOnRowClick}
-                  showRowSpinner={!hasDetailsPage}
-                  rowClassName={hasDetailsPage ? 'entity-list-row cursor-pointer' : 'entity-list-row'}
-                  emptyText={emptyText || config?.emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`}
-                  viewportLocked={isViewportLocked}
-                  {...tableProps}
-                  guideId={tableProps.guideId || (resolvedGuideId ? `${resolvedGuideId}.list` : undefined)}
-                />
+                <SmartTableSection {...sharedSectionProps} />
               </Col>
             </Row>
           );
@@ -748,8 +809,11 @@ export default function CrudListPage({
           can={can}
           title={bulkUpload?.title || `Bulk Upload ${config?.modelName || 'Record'}s`}
           templateParams={bulkUpload?.templateParams}
-          onCompleted={() => {
+          settings={bulkUpload?.settings}
+          onFixRows={bulkUpload?.onFixRows}
+          onCompleted={(job) => {
             crud.refetch();
+            bulkUpload?.onCompleted?.(job);
           }}
         />
       )}
@@ -762,8 +826,9 @@ export default function CrudListPage({
           api={resolvedBulkApi}
           company={crud.company}
           title={bulkUpload?.historyTitle || `${config?.modelName || 'Record'} Bulk Upload History`}
-          onCompleted={() => {
+          onCompleted={(job) => {
             crud.refetch();
+            bulkUpload?.onHistoryCompleted?.(job);
           }}
         />
       )}

@@ -155,18 +155,18 @@ export default function CrudFormModal({
 
   const renderedBefore =
     typeof beforeFields === 'function'
-      ? beforeFields({ form, watchedValues, isEdit, record })
+      ? beforeFields({ form, watchedValues, isEdit, record, guideId })
       : beforeFields ||
         (typeof formConfig?.beforeFields === 'function'
-          ? formConfig.beforeFields({ form, watchedValues, isEdit, record })
+          ? formConfig.beforeFields({ form, watchedValues, isEdit, record, guideId })
           : formConfig?.beforeFields);
 
   const renderedAfter =
     typeof afterFields === 'function'
-      ? afterFields({ form, watchedValues, isEdit, record })
+      ? afterFields({ form, watchedValues, isEdit, record, guideId })
       : afterFields ||
         (typeof formConfig?.afterFields === 'function'
-          ? formConfig.afterFields({ form, watchedValues, isEdit, record })
+          ? formConfig.afterFields({ form, watchedValues, isEdit, record, guideId })
           : formConfig?.afterFields);
 
   const hasSections = Array.isArray(formConfig?.sections) && formConfig.sections.length > 0;

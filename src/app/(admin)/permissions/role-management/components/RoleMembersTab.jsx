@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, CardHeader, Badge, Spinner } from 'react-bootstrap'
 
-import AppButton from '@/components/ui/AppButton'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import {
+  ActionConfirmModal,
+  AppButton,
+  IconifyIcon,
+  UniversalMultiSelectDropdown,
+  showToast,
+} from '@/core'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
 
 import { directoryApi, userRoleApi } from '../../utils/permissionApi'
 
@@ -86,18 +88,6 @@ const RoleMembersTab = ({ roleId, roleName, onChanged }) => {
   )
   const changeCount = toAdd.length + toRemove.length
 
-  const toggle = (id) =>
-    setSelectedIds((prev) =>
-      prev.includes(String(id)) ? prev.filter((x) => x !== String(id)) : [...prev, String(id)],
-    )
-
-  const selectAll = (ids, select) =>
-    setSelectedIds((prev) => {
-      const set = new Set(prev)
-      ids.forEach((id) => (select ? set.add(id) : set.delete(id)))
-      return Array.from(set)
-    })
-
   const apply = async () => {
     setSubmitting(true)
     try {
@@ -163,16 +153,15 @@ const RoleMembersTab = ({ roleId, roleName, onChanged }) => {
           </div>
         </CardHeader>
         <CardBody>
-          <SearchableCheckboxList
+          <UniversalMultiSelectDropdown
             items={items}
             selectedIds={selectedIds}
-            onToggle={toggle}
-            onSelectAll={selectAll}
-            placeholder="Search employees by name, ID or department…"
+            onChange={(nextIds) => setSelectedIds((Array.isArray(nextIds) ? nextIds : []).map(String))}
+            placeholder="Select employees…"
+            searchPlaceholder="Search employees by name, ID or department…"
             emptyText="No employees found."
             disabled={!canAssign}
             maxHeight="440px"
-            labelText={`${selectedIds.length} selected`}
           />
         </CardBody>
       </Card>

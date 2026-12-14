@@ -1,62 +1,28 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useState } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  AppModal,
+  GlobalDropdown,
+  IconifyIcon,
+  UniversalDatePicker,
+  readEventValue,
+  showToast,
+  useWorkspaceScope,
+} from '@/core';
+import InfoAlert from '@/components/ui/InfoAlert';
+import { ceilTo3Decimals } from '@/utils/numberFormatter';
+import { materialReconciliationApi } from '../../utils/siteApi';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { materialReconciliationApi } from '../../utils/siteApi'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import InfoAlert from '@/components/ui/InfoAlert'
+const ReconciliationModal = ({ show, onHide, companyId: propCompanyId, record, onSaved }) => {
+  const { companyId: scopeCompanyId } = useWorkspaceScope();
+  const companyId = propCompanyId || scopeCompanyId || '';
+  const [form, setForm] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
-const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-
-  const isEdit = !!record
-
-  const {
-    options,
-    fetchers,
-    hasMoreMap,
-    nextUrlMap,
-  } = useDependencyDropdowns(materialReconciliationApi.getUtils, {
-    company: {
-      value: show ? (companyId || record?.company || '') : '',
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      value: form.project || '',
-      queryParamKey: 'project_code',
-      apiKey: 'project',
-      responseKey: 'projects',
-      valueKey: 'project_code',
-      labelKey: (item) => `${item.project_name} (${item.project_code})`,
-    },
-    boq_line: {
-      dependsOn: 'project',
-      value: form.boq_line || '',
-      apiKey: 'boq_line',
-      responseKey: 'boq_line',
-      valueKey: 'id',
-      labelKey: (item) => `${item.code} - ${item.item_name}`,
-    },
-    item: {
-      dependsOn: 'company',
-      value: form.item_ref || '',
-      apiKey: 'item',
-      responseKey: 'key',
-      valueKey: 'id',
-      labelKey: (item) => `${item.name} (${item.sku})`,
-    },
-  }, {
-    syncUrl: false,
-  })
+  const isEdit = !!record;
+  const modalCompanyId = show ? (companyId || record?.company || '') : '';
 
   useEffect(() => {
     if (show) {
@@ -73,7 +39,7 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
           rate: record.rate != null ? Number(record.rate).toString() : '',
           period_from: record.period_from || '',
           period_to: record.period_to || '',
-        })
+        });
       } else {
         setForm({
           project: '',
@@ -87,35 +53,34 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
           rate: '',
           period_from: '',
           period_to: '',
-        })
+        });
       }
     }
-  }, [show, record, isEdit])
+  }, [show, record, isEdit]);
 
   const set = (k, v) => setForm((f) => {
     const updated = {
       ...f,
       [k]: v,
-    }
-    // If project changes, reset BOQ line
+    };
     if (k === 'project') {
-      updated.boq_line = ''
+      updated.boq_line = '';
     }
-    return updated
-  })
+    return updated;
+  });
 
   const submit = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!form.project) {
-      showToast('Project is required.', 'warning')
-      return
+      showToast('Project is required.', 'warning');
+      return;
     }
-    setSubmitting(true)
+    setSubmitting(true);
     try {
       const formatDecimal = (val) => {
-        if (val === undefined || val === null || val === '') return '0.000'
-        return ceilTo3Decimals(Number(val)).toFixed(3)
-      }
+        if (val === undefined || val === null || val === '') return '0.000';
+        return ceilTo3Decimals(Number(val)).toFixed(3);
+      };
 
       const payload = {
         company: companyId || record?.company,
@@ -130,24 +95,24 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
         rate: formatDecimal(form.rate),
         period_from: form.period_from || null,
         period_to: form.period_to || null,
-      }
+      };
 
       if (isEdit) {
-        await materialReconciliationApi.update(record.id, payload)
-        showToast('Material reconciliation updated successfully.', 'success')
+        await materialReconciliationApi.update(record.id, payload);
+        showToast('Material reconciliation updated successfully.', 'success');
       } else {
-        await materialReconciliationApi.create(payload)
-        showToast('Material reconciliation created successfully.', 'success')
+        await materialReconciliationApi.create(payload);
+        showToast('Material reconciliation created successfully.', 'success');
       }
 
-      onSaved()
-      onHide()
+      onSaved();
+      onHide();
     } catch (err) {
-      showToast(err.message || `Failed to ${isEdit ? 'update' : 'create'} material reconciliation.`, 'danger')
+      showToast(err.message || `Failed to ${isEdit ? 'update' : 'create'} material reconciliation.`, 'danger');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
     <AppModal
@@ -166,52 +131,64 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
 
       <Row className="g-3">
         <Col md={6}>
-          <Form.Label>Project <span className="text-danger">*</span></Form.Label>
-          <UniversalSearchableDropdown
-            options={options.project || []}
-            fetchOptions={fetchers.project}
-            hasMore={hasMoreMap.project}
-            nextUrl={nextUrlMap.project}
+          <GlobalDropdown
+            name="project"
+            type="construction_recon_project"
+            label="Project"
+            utilsApi={materialReconciliationApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            responseKey="projects"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
             value={form.project || ''}
-            onChange={(e) => set('project', e.target.value)}
+            onChange={(val) => set('project', readEventValue(val))}
             placeholder="Search and select project..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
             disabled={isEdit}
+            required
           />
         </Col>
 
         <Col md={6}>
-          <Form.Label>BOQ Line</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.boq_line || []}
-            fetchOptions={fetchers.boq_line}
-            hasMore={hasMoreMap.boq_line}
-            nextUrl={nextUrlMap.boq_line}
+          <GlobalDropdown
+            name="boq_line"
+            type="construction_recon_boq_line"
+            label="BOQ Line"
+            utilsApi={materialReconciliationApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="boq_line"
+            responseKey="boq_line"
+            dependencies={{ project_code: form.project || '' }}
+            requiredDependencies={['project_code']}
+            valueKey="id"
+            labelKey={(item) => `${item.code} - ${item.item_name}`}
             value={form.boq_line || ''}
-            onChange={(e) => set('boq_line', e.target.value)}
-            placeholder={form.project ? "Search and select BOQ line..." : "Select project first"}
+            onChange={(val) => set('boq_line', readEventValue(val))}
+            placeholder="Search and select BOQ line..."
+            disabledPlaceholder="Select project first"
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
-            disabled={!form.project}
           />
         </Col>
 
         <Col md={6}>
-          <Form.Label>Item / Material</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.item || []}
-            fetchOptions={fetchers.item}
-            hasMore={hasMoreMap.item}
-            nextUrl={nextUrlMap.item}
+          <GlobalDropdown
+            name="item_ref"
+            type="construction_recon_item"
+            label="Item / Material"
+            utilsApi={materialReconciliationApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="item"
+            responseKey="key"
+            valueKey="id"
+            labelKey={(item) => `${item.name} (${item.sku})`}
             value={form.item_ref || ''}
-            onChange={(e) => set('item_ref', e.target.value)}
+            onChange={(val) => set('item_ref', readEventValue(val))}
             placeholder="Search and select item..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
 
@@ -306,7 +283,7 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
         </Col>
       </Row>
     </AppModal>
-  )
-}
+  );
+};
 
-export default ReconciliationModal
+export default ReconciliationModal;

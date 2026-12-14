@@ -81,6 +81,7 @@ export default function CrudSubTable({
   bulkActions,
   headerActions,
   rowActions,
+  onRowClick = null,
   showIndex = true,
   emptyText = 'No records found.',
   emptyIcon = 'solar:folder-open-broken',
@@ -248,10 +249,14 @@ export default function CrudSubTable({
                       const serialNumber = resolvedPagination ? (currentPage - 1) * pageSize + idx + 1 : idx + 1;
 
                       return (
-                        <tr key={rowId} className={isSelected ? 'table-active' : ''}>
+                        <tr
+                          key={rowId}
+                          className={`${isSelected ? 'table-active' : ''} ${onRowClick ? 'cursor-pointer' : ''}`.trim()}
+                          onClick={onRowClick ? () => onRowClick(row) : undefined}
+                        >
                           {/* Row Checkbox */}
                           {selectable && (
-                            <td className="text-center">
+                            <td className="text-center" onClick={(e) => e.stopPropagation()}>
                               <Form.Check
                                 type="checkbox"
                                 checked={isSelected}
@@ -284,19 +289,24 @@ export default function CrudSubTable({
 
                           {/* Row Action Buttons */}
                           {resolvedRowActions && resolvedRowActions.length > 0 && (
-                            <td className="text-center text-nowrap">
+                            <td className="text-center text-nowrap" onClick={(e) => e.stopPropagation()}>
                               <div className="d-flex align-items-center justify-content-center gap-1">
                                 {resolvedRowActions.map((action) => {
                                   const isHidden = typeof action.hidden === 'function' ? action.hidden(row) : action.hidden;
                                   if (isHidden) return null;
 
                                   const isDisabled = typeof action.disabled === 'function' ? action.disabled(row) : action.disabled;
+                                  const resolvedVariant = action.variant
+                                    ? (String(action.variant).startsWith('soft-')
+                                        ? action.variant
+                                        : `soft-${action.variant}`)
+                                    : 'soft-secondary';
 
                                   return (
                                     <AppButton
                                       key={action.key}
                                       size="sm"
-                                      variant={action.variant ? `soft-${action.variant}` : 'soft-secondary'}
+                                      variant={resolvedVariant}
                                       className="btn-icon p-1"
                                       title={action.label}
                                       disabled={isDisabled}

@@ -47,3 +47,9 @@ export const RUN_STATUS_LABEL = {
 
 export const runStatusLabel = (status) => RUN_STATUS_LABEL[status || 'NO_RUN'] || status;
 
+
+/** A pay period from `utils?pay_period=true&scope=create` as a dropdown option. */
+export const toPeriodOption = (period) => ({
+    value: String(period.id),
+    label: `${period.period_name} — ${runStatusLabel(period.payroll_run_status)}`,
+});

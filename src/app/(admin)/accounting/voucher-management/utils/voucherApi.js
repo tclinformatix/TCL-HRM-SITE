@@ -1,4 +1,4 @@
-import { createCrudApi, erpHttp, normalizeCompanies, normalizeParams } from '@/core';
+import { createCrudApi, erpHttp, normalizeCompanies, normalizeParams, todayDhaka } from '@/core';
 import {
   VOUCHER_BASE_PATH,
   VOUCHER_LINE_UTILS_BASE_PATH,
@@ -87,8 +87,11 @@ export const voucherApi = {
 
   postJournal: (id) =>
     erpHttp.post(`${VOUCHER_BASE_PATH}/${id}/post-journal-entry/`, {}),
+  post: (id) =>
+    erpHttp.post(`${VOUCHER_BASE_PATH}/${id}/post-journal-entry/`, {}),
 
   get: (id) => voucherCrudApi.getById(id),
+  getById: (id) => voucherCrudApi.getById(id),
 
   getHistory: (id = null) =>
     id ? voucherCrudApi.getHistory(id) : voucherCrudApi.getModelHistory(),
@@ -106,6 +109,8 @@ export const voucherApi = {
 
   submitJournal: (id) =>
     erpHttp.post(`${VOUCHER_BASE_PATH}/${id}/submit-journal-entry/`, {}),
+  submit: (id) =>
+    erpHttp.post(`${VOUCHER_BASE_PATH}/${id}/submit-journal-entry/`, {}),
 
   resubmit: (id) =>
     erpHttp.post(`${VOUCHER_BASE_PATH}/${id}/resubmit-journal-entry/`, {}),
@@ -116,7 +121,7 @@ export const voucherApi = {
   reverse: (id, data) => {
     const payload =
       typeof data === 'string'
-        ? { reversal_date: new Date().toLocaleDateString('en-CA'), reason: data }
+        ? { reversal_date: todayDhaka(), reason: data }
         : data;
     return erpHttp.patch(`${VOUCHER_BASE_PATH}/${id}/reverse-journal-entry/`, payload);
   },
@@ -130,6 +135,8 @@ export const voucherApi = {
     }),
 
   getExport: (entryId) =>
+    erpHttp.blob(`${VOUCHER_BASE_PATH}/${entryId}/export-journal-entry/`),
+  exportPdf: (entryId) =>
     erpHttp.blob(`${VOUCHER_BASE_PATH}/${entryId}/export-journal-entry/`),
 
   exportExcel: (entryId) =>

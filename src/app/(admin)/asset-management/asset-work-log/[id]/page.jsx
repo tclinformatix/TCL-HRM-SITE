@@ -1,12 +1,16 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { CrudDetailsPage, DetailsGrid } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import { formatCeil3Decimals } from '@/utils/numberFormatter';
+import {
+  CrudDetailsPage,
+  DetailsGrid,
+  formatCeil3Decimals,
+  formatDateText,
+  smartHumanizeLabel,
+} from '@/core';
 import { assetWorkLogApi } from '../utils/assetWorkLogApi';
 import { assetMeterReadingApi } from '../../asset-meter-reading/utils/assetMeterReadingApi';
 import { assetFuelLogApi } from '../../asset-fuel-log/utils/assetFuelLogApi';
@@ -46,12 +50,9 @@ function LinkedLogReferences({ record }) {
                 fields: [
                   {
                     label: 'Meter Type',
-                    value:
-                      meterDetails.meter_type === 'HOUR_METER'
-                        ? 'Hour Meter'
-                        : meterDetails.meter_type === 'ODOMETER'
-                          ? 'Odometer'
-                          : meterDetails.meter_type || '—',
+                    value: meterDetails.meter_type
+                      ? smartHumanizeLabel(meterDetails.meter_type)
+                      : '—',
                   },
                   {
                     label: 'Reading Value',
@@ -83,13 +84,13 @@ function LinkedLogReferences({ record }) {
                 fields: [
                   {
                     label: 'Fuel Date',
-                    value: fuelDetails.fuel_date
-                      ? new Date(fuelDetails.fuel_date).toLocaleDateString('en-GB')
-                      : '—',
+                    value: fuelDetails.fuel_date ? formatDateText(fuelDetails.fuel_date) : '—',
                   },
                   {
                     label: 'Fuel Type',
-                    value: fuelDetails.fuel_type || '—',
+                    value: fuelDetails.fuel_type
+                      ? smartHumanizeLabel(fuelDetails.fuel_type)
+                      : '—',
                   },
                   {
                     label: 'Quantity',
@@ -131,10 +132,9 @@ function LinkedLogReferences({ record }) {
   );
 }
 
-function AssetWorkLogDetailContent() {
+export default function AssetWorkLogDetailPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-  const urlCompany = searchParams.get('company_id') || searchParams.get('company') || '';
 
   const detailConfig = useMemo(() => {
     const qs = searchParams.toString();
@@ -146,38 +146,15 @@ function AssetWorkLogDetailContent() {
     };
   }, [searchParams]);
 
-  const BoundEditModal = useMemo(() => {
-    const ModalWithCompany = (props) => (
-      <AssetWorkLogModal {...props} companyId={urlCompany} />
-    );
-    return ModalWithCompany;
-  }, [urlCompany]);
-
   return (
     <CrudDetailsPage
       config={ASSET_WORK_LOG_CONFIG}
       detailConfig={detailConfig}
       api={assetWorkLogApi}
       recordId={id}
-      EditModal={BoundEditModal}
+      EditModal={AssetWorkLogModal}
     >
       {({ record }) => <LinkedLogReferences record={record} />}
     </CrudDetailsPage>
-  );
-}
-
-export default function AssetWorkLogDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Work Log Details"
-          message="Loading work log..."
-        />
-      }
-    >
-      <AssetWorkLogDetailContent />
-    </Suspense>
   );
 }

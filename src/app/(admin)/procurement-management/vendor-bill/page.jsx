@@ -73,7 +73,7 @@ export default function VendorBillPage() {
       actions={actions}
       CreateModal={VendorBillModal}
       createModalProps={{
-        companyId: crud.company,
+        companies: crud.companies,
       }}
       EditModal={VendorBillEditModal}
     >

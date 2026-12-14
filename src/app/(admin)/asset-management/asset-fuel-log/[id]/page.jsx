@@ -1,18 +1,16 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { CrudDetailsPage } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { assetFuelLogApi } from '../utils/assetFuelLogApi';
 import { ASSET_FUEL_LOG_CONFIG } from '../config/module.config';
 import { ASSET_FUEL_LOG_DETAIL_CONFIG } from '../config/detail.config';
-import AssetFuelLogModal from '../modals/AssetFuelLogModal';
+import { ASSET_FUEL_LOG_FORM_CONFIG } from '../config/form.config';
 
-function AssetFuelLogDetailContent() {
+export default function AssetFuelLogDetailPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-  const urlCompany = searchParams.get('company_id') || searchParams.get('company') || '';
 
   const detailConfig = useMemo(() => {
     const qs = searchParams.toString();
@@ -33,13 +31,6 @@ function AssetFuelLogDetailContent() {
     []
   );
 
-  const BoundEditModal = useMemo(() => {
-    const ModalWithCompany = (props) => (
-      <AssetFuelLogModal {...props} companyId={urlCompany} />
-    );
-    return ModalWithCompany;
-  }, [urlCompany]);
-
   return (
     <CrudDetailsPage
       config={ASSET_FUEL_LOG_CONFIG}
@@ -47,23 +38,7 @@ function AssetFuelLogDetailContent() {
       api={assetFuelLogApi}
       recordId={id}
       actions={actions}
-      EditModal={BoundEditModal}
+      formConfig={ASSET_FUEL_LOG_FORM_CONFIG}
     />
-  );
-}
-
-export default function AssetFuelLogDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Fuel Log Details"
-          message="Loading fuel log..."
-        />
-      }
-    >
-      <AssetFuelLogDetailContent />
-    </Suspense>
   );
 }

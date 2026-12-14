@@ -1,81 +1,107 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { Modal, Form } from 'react-bootstrap'
-import ModalFooter from '@/components/ui/ModalFooter'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { planningProfileApi } from '../utils/planningProfileApi'
+import { useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import {
+  CrudModal,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { planningProfileApi } from '../utils/planningProfileApi';
 
-/** Align a project to a strategic goal with a contribution weight. */
+const optNum = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v == null ? '' : String(v).trim()))
+  .refine((v) => v === '' || (!Number.isNaN(Number(v)) && Number(v) >= 0), 'Must be >= 0.');
+
+export const alignGoalSchema = z.object({
+  strategic_goal: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((v) => (v == null ? '' : String(v).trim()))
+    .refine((v) => v.length > 0, 'Select a strategic goal.'),
+  contribution_weight: optNum,
+  notes: z.string().optional().default(''),
+});
+
+const EMPTY = { strategic_goal: '', contribution_weight: '', notes: '' };
+
 const AlignGoalModal = ({ show, onHide, projectCode, goalOptions = [], onSaved = () => {} }) => {
-  const [goal, setGoal] = useState('')
-  const [weight, setWeight] = useState('')
-  const [notes, setNotes] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const form = useForm({
+    resolver: zodResolver(alignGoalSchema),
+    defaultValues: EMPTY,
+    mode: 'onBlur',
+  });
 
+  const {
+    reset,
+    formState: { isSubmitting },
+  } = form;
+
+  const initRef = useRef(false);
   useEffect(() => {
-    if (!show) return
-    setGoal('')
-    setWeight('')
-    setNotes('')
-  }, [show])
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    if (!goal) {
-      showToast('Select a strategic goal.', 'danger')
-      return
+    if (!show) {
+      initRef.current = false;
+      return;
     }
-    setSubmitting(true)
+    if (initRef.current) return;
+    initRef.current = true;
+    reset(EMPTY);
+  }, [show, reset]);
+
+  const onValidSubmit = async (data) => {
     try {
       const saved = await planningProfileApi.alignGoal(projectCode, {
-        strategic_goal: goal,
-        contribution_weight: weight === '' ? null : Number(weight),
-        notes: notes || '',
-      })
-      showToast('Goal aligned.', 'success')
-      onSaved(saved?.data || saved)
-      onHide()
+        strategic_goal: data.strategic_goal,
+        contribution_weight: data.contribution_weight === '' ? null : Number(data.contribution_weight),
+        notes: data.notes || '',
+      });
+      showToast('Goal aligned.', 'success');
+      onSaved(saved?.data || saved);
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to align goal.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to align goal.' });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-18 fw-semibold text-primary d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:target-broken" />
-          Align Strategic Goal
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <UniversalSearchableDropdown options={goalOptions} value={goal} label="Strategic Goal" onChange={(e) => setGoal(e.target.value)} placeholder="Select goal" required showIcon={false} />
-          </div>
-          <div className="mb-3">
-            <Form.Label>Contribution Weight</Form.Label>
-            <Form.Control type="number" step="any" min="0" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="e.g. 25" />
-            <Form.Text muted>Relative contribution weight to the goal.</Form.Text>
-          </div>
-          <div className="mb-1">
-            <Form.Label>Notes</Form.Label>
-            <Form.Control as="textarea" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes" />
-          </div>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Align Goal"
-          submitting={submitting}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Align Strategic Goal"
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel="Align Goal"
+      submitting={isSubmitting}
+    >
+      <div className="mb-3">
+        <RHFSearchableDropdown
+          name="strategic_goal"
+          label="Strategic Goal"
+          options={goalOptions}
+          placeholder="Select goal"
+          required
+          showIcon={false}
         />
-      </Form>
-    </Modal>
-  )
-}
+      </div>
+      <div className="mb-3">
+        <RHFNumberInput
+          name="contribution_weight"
+          label="Contribution Weight"
+          step="any"
+          min={0}
+          placeholder="e.g. 25"
+          helpText="Relative contribution weight to the goal."
+        />
+      </div>
+      <RHFTextarea name="notes" label="Notes" rows={2} placeholder="Optional notes" />
+    </CrudModal>
+  );
+};
 
-export default AlignGoalModal
+export default AlignGoalModal;

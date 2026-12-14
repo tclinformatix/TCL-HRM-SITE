@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const GRN_HEADER_CREATE_SCHEMA = z
   .object({
+    company: z.string().optional().default(''),
     purchase_order_id: z.string().trim().min(1, 'Purchase Order is required'),
     warehouse_id: z.string().trim().min(1, 'Warehouse is required'),
     challan_no: z.string().optional().default(''),
@@ -13,6 +14,7 @@ export const GRN_HEADER_CREATE_SCHEMA = z
         message: 'Transport Cost Currency is required',
       }),
     remarks: z.string().optional().default(''),
+    lines: z.array(z.any()).optional().default([]),
   })
   .superRefine((data, ctx) => {
     if (data.settlement_mode !== 'EMPLOYEE' && !String(data.challan_no || '').trim()) {
@@ -25,10 +27,12 @@ export const GRN_HEADER_CREATE_SCHEMA = z
   });
 
 export const GRN_GENERAL_CREATE_SCHEMA = z.object({
+  company: z.string().optional().default(''),
   requisition_id: z.string().trim().min(1, 'Requisition is required'),
   warehouse_id: z.string().trim().min(1, 'Warehouse is required'),
   receive_date: z.string().trim().min(1, 'Receive Date is required'),
   remarks: z.string().optional().default(''),
+  lines: z.array(z.any()).optional().default([]),
 });
 
 export function createGrnEditSchema({ requireChallan = true } = {}) {

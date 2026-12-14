@@ -1,14 +1,48 @@
-'use client'
+'use client';
 
-import { useEffect, useState, useCallback } from 'react'
-import { Modal, Form, Row, Col } from 'react-bootstrap'
-import ModalFooter from '@/components/ui/ModalFooter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
-import { lineApi } from '../../utils/budgetApi'
+import { useCallback, useEffect, useRef } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  UniversalSearchableDropdown,
+  ceilTo3Decimals,
+  handleFormError,
+  readEventValue,
+  showToast,
+  zodResolver,
+} from '@/core';
+import useModuleUtils from '@/hooks/useModuleUtils';
+import useOpt from '@/hooks/useOpt';
+import { lineApi } from '../../utils/budgetApi';
+
+const optStr = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v == null ? '' : String(v).trim()));
+
+export const budgetLineSchema = z.object({
+  description: z.string().trim().min(1, 'Description is required.'),
+  category: optStr,
+  cost_nature: z.string().optional().default('opex'),
+  cost_type: z.string().optional().default('other'),
+  cost_center: optStr,
+  department_ref: optStr,
+  quantity: optStr,
+  unit: optStr,
+  unit_rate: optStr,
+  gl_account: optStr,
+  project_schedule: optStr,
+  schedule_task: optStr,
+  scope_item: optStr,
+  boq_budget_line: optStr,
+  currency: optStr,
+  tax_code: optStr,
+});
 
 export default function LineModal({
   show,
@@ -19,11 +53,40 @@ export default function LineModal({
   defaultScheduleId,
   onSuccess,
 }) {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+  const isEdit = Boolean(record?.id);
 
-  // 1. Fetch general line planning utilities on project mount
+  const form = useForm({
+    resolver: zodResolver(budgetLineSchema),
+    defaultValues: {
+      description: '',
+      category: '',
+      cost_nature: 'opex',
+      cost_type: 'other',
+      cost_center: '',
+      department_ref: '',
+      quantity: '',
+      unit: '',
+      unit_rate: '',
+      gl_account: '',
+      project_schedule: defaultScheduleId || '',
+      schedule_task: '',
+      scope_item: '',
+      boq_budget_line: '',
+      currency: '',
+      tax_code: '',
+    },
+    mode: 'onBlur',
+  });
+
+  const {
+    control,
+    reset,
+    setValue,
+    formState: { isSubmitting },
+  } = form;
+
+  const projectScheduleVal = useWatch({ control, name: 'project_schedule' }) || '';
+
   const {
     cost_nature = {},
     cost_type = {},
@@ -54,305 +117,259 @@ export default function LineModal({
       project_schedule: { default: [] },
     },
     { skipMount: !projectCode }
-  )
+  );
 
-  // 2. Fetch tasks for the selected project schedule
-  const {
-    schedule_task = [],
-  } = useModuleUtils(
-    useCallback(() => lineApi.utils({
-      project: projectCode,
-      project_schedule_id: form.project_schedule,
-    }), [form.project_schedule, projectCode]),
+  const { schedule_task = [] } = useModuleUtils(
+    useCallback(
+      () =>
+        lineApi.utils({
+          project: projectCode,
+          project_schedule_id: projectScheduleVal,
+        }),
+      [projectScheduleVal, projectCode]
+    ),
     {
       schedule_task: { default: [] },
     },
-    { skipMount: !form.project_schedule || !projectCode }
-  )
+    { skipMount: !projectScheduleVal || !projectCode }
+  );
 
-  const costNatureOptions = useOpt(cost_nature)
-  const costTypeOptions = useOpt(cost_type)
-  const categoryOptions = useOpt(budget_categories, 'id', (item) => `${item.code} - ${item.name}`)
-  const costCenterOptions = useOpt(cost_center, 'id', 'cost_center_name')
-  const departmentOptions = useOpt(departments, 'employee_department_id', 'employee_department_name')
-  const accountOptions = useOpt(accounts, 'id', (item) => `${item.code} - ${item.name}`)
-  const taxCodeOptions = useOpt(tax_codes, 'id', 'name')
-  // Most units in the shared master carry the same text as symbol and name, so
-  // the unconditional `symbol (name)` read "Sum (Sum)", "Each (Each)" and, at
-  // the top of the list, "Not Applicable - N/A (Not Applicable - N/A)". Only
-  // spell the name out when it actually adds something.
-  const uomOptions = useOpt(uom, 'id', (item) => (
-    item.name && item.name !== item.symbol ? `${item.symbol} (${item.name})` : (item.symbol || item.name)
-  ))
-  const currencyOptions = useOpt(currency, 'id', 'code')
-  const scopeItemOptions = useOpt(scope_item, 'id', 'name')
-  const boqBudgetLineOptions = useOpt(boq_budget_lines, 'id', (item) => `${item.boq_item__sku} - ${item.boq_item__name}`)
-  const projectScheduleOptions = useOpt(project_schedule, 'id', 'title')
-  const scheduleTaskOptions = useOpt(schedule_task, 'id', 'task_name')
+  const costNatureOptions = useOpt(cost_nature);
+  const costTypeOptions = useOpt(cost_type);
+  const categoryOptions = useOpt(budget_categories, 'id', (item) => `${item.code} - ${item.name}`);
+  const costCenterOptions = useOpt(cost_center, 'id', 'cost_center_name');
+  const departmentOptions = useOpt(departments, 'employee_department_id', 'employee_department_name');
+  const accountOptions = useOpt(accounts, 'id', (item) => `${item.code} - ${item.name}`);
+  const taxCodeOptions = useOpt(tax_codes, 'id', 'name');
+  const uomOptions = useOpt(uom, 'id', (item) =>
+    item.name && item.name !== item.symbol
+      ? `${item.symbol} (${item.name})`
+      : item.symbol || item.name
+  );
+  const currencyOptions = useOpt(currency, 'id', 'code');
+  const scopeItemOptions = useOpt(scope_item, 'id', 'name');
+  const boqBudgetLineOptions = useOpt(
+    boq_budget_lines,
+    'id',
+    (item) => `${item.boq_item__sku} - ${item.boq_item__name}`
+  );
+  const projectScheduleOptions = useOpt(project_schedule, 'id', 'title');
+  const scheduleTaskOptions = useOpt(schedule_task, 'id', 'task_name');
 
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (!show) return
-    setForm({
+    if (!show) {
+      initKeyRef.current = null;
+      return;
+    }
+    const key = record?.id ? `edit:${record.id}` : 'create';
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
+    reset({
       description: record?.description || '',
       category: record?.category ? String(record.category) : '',
       cost_nature: record?.cost_nature || 'opex',
       cost_type: record?.cost_type || 'other',
-      cost_center: record?.cost_center || '',
-      department_ref: record?.department_ref || '',
-      quantity: record?.quantity ?? '',
+      cost_center: record?.cost_center ? String(record.cost_center) : '',
+      department_ref: record?.department_ref ? String(record.department_ref) : '',
+      quantity: record?.quantity != null ? String(record.quantity) : '',
       unit: record?.unit ? String(record.unit) : '',
-      unit_rate: record?.unit_rate ?? '',
+      unit_rate: record?.unit_rate != null ? String(record.unit_rate) : '',
       gl_account: record?.gl_account ? String(record.gl_account) : '',
-      project_schedule: defaultScheduleId || '',
+      project_schedule: defaultScheduleId ? String(defaultScheduleId) : '',
       schedule_task: record?.schedule_task ? String(record.schedule_task) : '',
       scope_item: record?.scope_item ? String(record.scope_item) : '',
       boq_budget_line: record?.boq_budget_line ? String(record.boq_budget_line) : '',
       currency: record?.currency ? String(record.currency) : '',
       tax_code: record?.tax_code ? String(record.tax_code) : '',
-    })
-  }, [show, record, defaultScheduleId])
+    });
+  }, [show, record, defaultScheduleId, reset]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const handleScheduleChange = (e) => {
-    const val = e.target.value
-    setForm((f) => ({
-      ...f,
-      project_schedule: val,
-      schedule_task: '',
-    }))
-  }
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.description?.trim()) return showToast('Description is required.', 'danger')
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
       const body = {
-        description: form.description.trim(),
-        category: form.category || null,
-        cost_nature: form.cost_nature,
-        cost_type: form.cost_type,
-        cost_center: form.cost_center || null,
-        department_ref: form.department_ref || null,
-        quantity: form.quantity === '' ? null : ceilTo3Decimals(form.quantity),
-        unit: form.unit || null,
-        unit_rate: form.unit_rate === '' ? null : ceilTo3Decimals(form.unit_rate),
-        gl_account: form.gl_account || null,
-        schedule_task: form.schedule_task || null,
-        scope_item: form.scope_item || null,
-        boq_budget_line: form.boq_budget_line || null,
-        currency: form.currency || null,
-        tax_code: form.tax_code || null,
-      }
+        description: data.description.trim(),
+        category: data.category || null,
+        cost_nature: data.cost_nature,
+        cost_type: data.cost_type,
+        cost_center: data.cost_center || null,
+        department_ref: data.department_ref || null,
+        quantity: data.quantity === '' ? null : ceilTo3Decimals(data.quantity),
+        unit: data.unit || null,
+        unit_rate: data.unit_rate === '' ? null : ceilTo3Decimals(data.unit_rate),
+        gl_account: data.gl_account || null,
+        schedule_task: data.schedule_task || null,
+        scope_item: data.scope_item || null,
+        boq_budget_line: data.boq_budget_line || null,
+        currency: data.currency || null,
+        tax_code: data.tax_code || null,
+      };
       if (isEdit) {
-        await lineApi.update(record.id, body)
+        await lineApi.update(record.id, body);
       } else {
-        await lineApi.create({ version: versionId, ...body })
+        await lineApi.create({ version: versionId, ...body });
       }
-      showToast(`Line ${isEdit ? 'updated' : 'added'}.`, 'success')
-      onSuccess()
-      onHide()
+      showToast(`Line ${isEdit ? 'updated' : 'added'}.`, 'success');
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save line.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to save line.' });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {isEdit ? 'Edit Budget Line' : 'Add Budget Line'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Label>Description <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.description || ''}
-                onChange={(e) => set('description', e.target.value)}
-                autoFocus
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={categoryOptions}
-                value={form.category || ''}
-                label="Category"
-                onChange={(e) => set('category', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={accountOptions}
-                value={form.gl_account || ''}
-                label="GL Account"
-                onChange={(e) => set('gl_account', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={3}>
-              <UniversalSearchableDropdown
-                options={costNatureOptions}
-                value={form.cost_nature || ''}
-                label="Cost Nature"
-                onChange={(e) => set('cost_nature', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-
-            <Col md={3}>
-              <UniversalSearchableDropdown
-                options={costTypeOptions}
-                value={form.cost_type || ''}
-                label="Cost Type"
-                onChange={(e) => set('cost_type', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-
-            <Col md={3}>
-              <UniversalSearchableDropdown
-                options={currencyOptions}
-                value={form.currency || ''}
-                label="Currency"
-                onChange={(e) => set('currency', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={3}>
-              <UniversalSearchableDropdown
-                options={taxCodeOptions}
-                value={form.tax_code || ''}
-                label="Tax Code"
-                onChange={(e) => set('tax_code', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={costCenterOptions}
-                value={form.cost_center || ''}
-                label="Cost Center"
-                onChange={(e) => set('cost_center', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={departmentOptions}
-                value={form.department_ref || ''}
-                label="Department"
-                onChange={(e) => set('department_ref', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={scopeItemOptions}
-                value={form.scope_item || ''}
-                label="Scope Item"
-                onChange={(e) => set('scope_item', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={boqBudgetLineOptions}
-                value={form.boq_budget_line || ''}
-                label="BOQ Budget Line"
-                onChange={(e) => set('boq_budget_line', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={6}>
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      title={isEdit ? 'Edit Budget Line' : 'Add Budget Line'}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel={isEdit ? 'Save' : 'Add'}
+      submitting={isSubmitting}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextarea name="description" label="Description" rows={2} required autoFocus />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="category"
+            label="Category"
+            options={categoryOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="gl_account"
+            label="GL Account"
+            options={accountOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={3}>
+          <RHFSearchableDropdown
+            name="cost_nature"
+            label="Cost Nature"
+            options={costNatureOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={3}>
+          <RHFSearchableDropdown
+            name="cost_type"
+            label="Cost Type"
+            options={costTypeOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={3}>
+          <RHFSearchableDropdown
+            name="currency"
+            label="Currency"
+            options={currencyOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={3}>
+          <RHFSearchableDropdown
+            name="tax_code"
+            label="Tax Code"
+            options={taxCodeOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="cost_center"
+            label="Cost Center"
+            options={costCenterOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="department_ref"
+            label="Department"
+            options={departmentOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="scope_item"
+            label="Scope Item"
+            options={scopeItemOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="boq_budget_line"
+            label="BOQ Budget Line"
+            options={boqBudgetLineOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <Controller
+            name="project_schedule"
+            control={control}
+            render={({ field }) => (
               <UniversalSearchableDropdown
                 options={projectScheduleOptions}
-                value={form.project_schedule || ''}
+                value={field.value || ''}
                 label="Project Schedule"
-                onChange={handleScheduleChange}
+                onChange={(e) => {
+                  field.onChange(readEventValue(e));
+                  setValue('schedule_task', '');
+                }}
                 placeholder="Optional"
                 showIcon={false}
               />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={scheduleTaskOptions}
-                value={form.schedule_task || ''}
-                label="Schedule Task"
-                onChange={(e) => set('schedule_task', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-                disabled={!form.project_schedule}
-              />
-            </Col>
-
-            <Col md={4}>
-              <Form.Label>Quantity</Form.Label>
-              <Form.Control
-                type="number"
-                value={form.quantity ?? ''}
-                onChange={(e) => set('quantity', e.target.value)}
-              />
-            </Col>
-
-            <Col md={4}>
-              <Form.Label>Unit</Form.Label>
-              <UniversalSearchableDropdown
-                options={uomOptions}
-                value={form.unit || ''}
-                onChange={(e) => set('unit', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col md={4}>
-              <Form.Label>Unit Rate</Form.Label>
-              <Form.Control
-                type="number"
-                value={form.unit_rate ?? ''}
-                onChange={(e) => set('unit_rate', e.target.value)}
-              />
-            </Col>
-          </Row>
-          <Form.Text muted className="mt-2 d-block">
-            Planned amount is computed from quantity × unit rate (+ tax) by the backend.
-          </Form.Text>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel={isEdit ? 'Save' : 'Add'}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
+            )}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="schedule_task"
+            label="Schedule Task"
+            options={scheduleTaskOptions}
+            placeholder="Optional"
+            showIcon={false}
+            disabled={!projectScheduleVal}
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput name="quantity" label="Quantity" />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="unit"
+            label="Unit"
+            options={uomOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={4}>
+          <RHFNumberInput name="unit_rate" label="Unit Rate" />
+        </Col>
+      </Row>
+      <Form.Text muted className="mt-2 d-block">
+        Planned amount is computed from quantity × unit rate (+ tax) by the backend.
+      </Form.Text>
+    </CrudModal>
+  );
 }

@@ -10,6 +10,7 @@ import {
   RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
+  RHFMultiSelectDropdown,
   RHFTimePicker,
   RHFTextInput,
   RHFTextarea,
@@ -17,9 +18,8 @@ import {
   parseDropdownOptions,
   guideAnchor,
   showToast,
+  todayDhaka,
 } from '@/core';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import { todayDhaka } from '@/utils/dhakaDate';
 import { manualAttendanceApi } from '../utils/manualAttendanceApi';
 import {
   NO_TIME_STATUSES,
@@ -412,24 +412,8 @@ export default function CreateManualAttendanceModal({
     [invalidateWorkshiftLookup, getValues, setValue, fetchEmployeeWorkshift]
   );
 
-  const toggleEmployee = (empId) => {
-    const strId = String(empId);
-    const current = (getValues('employee_ids') || []).map(String);
-    const next = current.includes(strId)
-      ? current.filter((item) => item !== strId)
-      : [...current, strId];
-    setValue('employee_ids', next, { shouldValidate: true });
-    reconcileLookupPunchesForSelection(next);
-  };
-
-  const handleSelectAll = (targetIds, select) => {
-    const stringIds = targetIds.map(String);
-    const current = (getValues('employee_ids') || []).map(String);
-    const next = select
-      ? Array.from(new Set([...current, ...stringIds]))
-      : current.filter((id) => !stringIds.includes(id));
-    setValue('employee_ids', next, { shouldValidate: true });
-    reconcileLookupPunchesForSelection(next);
+  const handleEmployeesChange = (nextIds) => {
+    reconcileLookupPunchesForSelection((nextIds || []).map(String));
   };
 
   const handleEmployeeSearch = (query) => {
@@ -609,21 +593,21 @@ export default function CreateManualAttendanceModal({
               {employeeFetchError}
             </Alert>
           )}
-          <SearchableCheckboxList
+          <RHFMultiSelectDropdown
+            name="employee_ids"
+            control={control}
             label="Select Employees"
             required
             items={formattedEmployees}
-            selectedIds={watchedEmployeeIds.map(String)}
-            onToggle={toggleEmployee}
-            onSelectAll={handleSelectAll}
+            onChange={handleEmployeesChange}
             onSearchChange={handleEmployeeSearch}
-            placeholder="Search by name or ID…"
+            placeholder="Select employees..."
+            searchPlaceholder="Search by name or ID…"
             disabled={submitting || !watchedCompany || isResettingEmployees}
             maxHeight="240px"
             hasMore={hasMoreEmployees}
             onLoadMore={handleLoadMoreEmployees}
             loadMoreLoading={loadingEmployees}
-            gridMinWidth="220px"
             className="mb-0"
           />
         </Col>

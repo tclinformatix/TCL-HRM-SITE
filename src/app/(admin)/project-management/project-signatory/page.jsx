@@ -1,9 +1,8 @@
 'use client';
 
-import { Suspense, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CrudListPage, useCrudList, useUrlFilter } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import InfoAlert from '@/components/ui/InfoAlert';
 import { projectSignatoryApi } from './utils/projectSignatoryApi';
 import { PROJECT_SIGNATORY_CONFIG } from './config/module.config';
@@ -66,17 +65,5 @@ function ProjectSignatoryContent() {
 }
 
 export default function ProjectSignatoryPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Project Management"
-          title="Project Signatory"
-          message="Loading project signatory layers..."
-        />
-      }
-    >
-      <ProjectSignatoryContent />
-    </Suspense>
-  );
+  return <ProjectSignatoryContent />;
 }

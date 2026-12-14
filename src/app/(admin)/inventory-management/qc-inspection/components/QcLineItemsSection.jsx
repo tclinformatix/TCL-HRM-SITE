@@ -1,15 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Card, CardBody, CardHeader } from 'react-bootstrap';
 import {
   AppButton,
+  CrudDocumentLinesSection,
   HistoryViewModal,
   ModelHistoryButton,
   RecordHistoryModal,
   TableSearch,
-  TableView,
-  guideAnchor,
+  sumMoney,
   useModal,
 } from '@/core';
 import { useQcLineItemsTableConfig } from '../hooks/useQcLineItemsTableConfig';
@@ -42,7 +41,7 @@ export function QcLineItemsSection({
     submitting,
   });
 
-  const actions = useMemo(() => {
+  const extraRowActions = useMemo(() => {
     if (isEditing || !canAuditView) return [];
     return [
       {
@@ -58,75 +57,86 @@ export function QcLineItemsSection({
     ];
   }, [isEditing, canAuditView, lineHistoryModal]);
 
+  const linesTotal = useMemo(
+    () => sumMoney(filteredLineItems, 3, (li) => li?.line_total ?? 0),
+    [filteredLineItems]
+  );
+
   const isDraft = status === 'DRAFT';
 
   return (
     <>
-      <Card className="border mb-3" {...guideAnchor('qc-inspection/detail.lines')}>
-        <CardHeader className="py-2 bg-light border-bottom">
-          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-            <h6 className="mb-0 fw-semibold text-dark">Line Items</h6>
-            <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
-              <TableSearch
-                value={searchText}
-                onChange={setSearchText}
-                placeholder="Search by SKU, quantity, remarks…"
-                width={260}
-                bgClass="bg-white"
-              />
-              <ModelHistoryButton
-                show={canAuditViewModel && !isEditing}
-                size="sm"
-                onClick={lineModelHistoryModal.show}
-              />
-              {!isEditing ? (
-                isDraft &&
-                canUpdate && (
-                  <AppButton
-                    variant="soft-warning"
-                    size="sm"
-                    icon="solar:pen-2-broken"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    Record Result
-                  </AppButton>
-                )
-              ) : (
-                <>
-                  <AppButton
-                    variant="primary"
-                    size="sm"
-                    icon="solar:diskette-broken"
-                    loading={submitting}
-                    disabled={submitting}
-                    onClick={handleSubmitEdit}
-                  >
-                    Save Result
-                  </AppButton>
-                  <AppButton
-                    variant="light"
-                    size="sm"
-                    onClick={handleCancelEdit}
-                    disabled={submitting}
-                  >
-                    Cancel
-                  </AppButton>
-                </>
-              )}
-            </div>
-          </div>
-        </CardHeader>
-        <CardBody className="p-0">
-          <TableView
-            data={filteredLineItems}
-            columns={columns}
-            actions={actions}
-            showSerial
-            bordered
-            emptyText="No line items found."
-          />
-        </CardBody>
-      </Card>
+      <CrudDocumentLinesSection
+        mode="modal"
+        title="Line Items"
+        titleIcon="solar:shield-check-broken"
+        lines={filteredLineItems}
+        columns={columns}
+        readOnly={true}
+        canAdd={false}
+        canEdit={false}
+        canDelete={false}
+        showSerial={true}
+        emptyText="No line items found."
+        extraRowActions={extraRowActions}
+        totals={linesTotal > 0 ? { subtotal: linesTotal, grandTotal: linesTotal } : null}
+        totalsProps={{
+          decimals: 3,
+          subtotalLabel: 'Lines Subtotal',
+          totalLabel: 'Total Inspected Value',
+        }}
+        headerActions={
+          <>
+            <TableSearch
+              value={searchText}
+              onChange={setSearchText}
+              placeholder="Search by SKU, quantity, remarks…"
+              width={260}
+              bgClass="bg-white"
+            />
+            <ModelHistoryButton
+              show={canAuditViewModel && !isEditing}
+              size="sm"
+              onClick={lineModelHistoryModal.show}
+            />
+            {!isEditing ? (
+              isDraft &&
+              canUpdate && (
+                <AppButton
+                  variant="soft-warning"
+                  size="sm"
+                  icon="solar:pen-2-broken"
+                  onClick={() => setIsEditing(true)}
+                >
+                  Record Result
+                </AppButton>
+              )
+            ) : (
+              <>
+                <AppButton
+                  variant="primary"
+                  size="sm"
+                  icon="solar:diskette-broken"
+                  loading={submitting}
+                  disabled={submitting}
+                  onClick={handleSubmitEdit}
+                >
+                  Save Result
+                </AppButton>
+                <AppButton
+                  variant="light"
+                  size="sm"
+                  onClick={handleCancelEdit}
+                  disabled={submitting}
+                >
+                  Cancel
+                </AppButton>
+              </>
+            )}
+          </>
+        }
+        guideId="qc-inspection/detail.lines"
+      />
 
       <RecordHistoryModal
         show={lineHistoryModal.open}

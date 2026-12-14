@@ -38,11 +38,17 @@ export const isEarnedBasis = (record) => record?.salary_basis === SALARY_BASIS_E
 export const isUnpaidAttendanceCell = (record, key) =>
     isEarnedBasis(record)
     && key !== 'Late Deduction'
-    && key !== ABSENT_DEDUCTION
+    && !EDITABLE_UNPAID.has(key)
     && !Object.prototype.hasOwnProperty.call(record?.attendance_deductions || {}, key);
 
-/** The one unpaid amount an operator can type over; every other unpaid figure is derived. */
-export const ABSENT_DEDUCTION = 'Absent Deduction';
+/**
+ * The unpaid amounts an operator can type over; every other unpaid figure is derived.
+ * Matches `attendance_rules.OPERATOR_UNPAID_STATUSES` on the server.
+ */
+export const EDITABLE_UNPAID = new Set(['Unpaid Days (Not Employed)', 'Absent Deduction', 'Unrecorded Deduction']);
+
+/** Whether an edit to this field re-prices the unpaid amounts, replacing any typed over. */
+export const repricesUnpaid = (field) => field === 'base_salary' || String(field || '').startsWith('days_');
 
 const num = (value) => parseFloat(value) || 0;
 
@@ -52,9 +58,9 @@ const num = (value) => parseFloat(value) || 0;
  * sheet cannot edit (not-employed days, unpaid leave) and recomputes the rest.
  */
 export const recomputeEarnedPay = (record, triggerField = null) => {
-    // A typed Absent Deduction stands until a day count or the salary - what it is
-    // priced from - changes again.
-    const repriceAbsent = triggerField === 'base_salary' || String(triggerField || '').startsWith('days_');
+    // An amount the operator can type over stands - typed, or as the server priced it -
+    // until a day count or the salary changes.
+    const reprice = repricesUnpaid(triggerField);
     const rate = num(record.per_day_rate);
     const rates = record.attendance_pay_rates || {};
     const pct = (status) => (rates[status] === undefined ? 100 : num(rates[status]));
@@ -68,8 +74,7 @@ export const recomputeEarnedPay = (record, triggerField = null) => {
         const share = pct(status);
         paidDays += (count * share) / 100;
         if (!description) return;
-        if (description === ABSENT_DEDUCTION && !repriceAbsent
-            && unpaid[ABSENT_DEDUCTION] !== undefined && unpaid[ABSENT_DEDUCTION] !== '') return;
+        if (EDITABLE_UNPAID.has(description) && !reprice) return;
         const lost = roundTaka((rate * count * (100 - share)) / 100);
         if (lost > 0) unpaid[description] = lost;
         else delete unpaid[description];

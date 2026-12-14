@@ -1,16 +1,41 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
+import { erpHttp, normalizeParams } from '@/utils/httpClient'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
 /**
- * Shared low-level helpers + cross-cutting calls for the Planning & Forecasting module.
- * Per-feature clients (structureApi, projectsApi, …) import { getHeaders, handleApiError, PLANNING_BASE }
- * from here so every request follows the same shape (see frontend doc `00 §3`).
+ * Shared HTTP paths, payload helpers, and cross-cutting API calls for Planning & Forecasting.
+ *
+ * New / refactored modules use `erpHttp` + relative `PM_PATH` / `PLANNING_PATH` (or `createCrudApi`
+ * with `{ service: 'erp' }`). Legacy exports (`PM_BASE`, `PLANNING_BASE`, `getHeaders`,
+ * `handleApiError`, `toPagination`) remain temporarily for un-refactored hubs (Phases 5.9 / 6.4 / 6.5).
  */
 
-const API = ERP_BASE_URL
+export const PM_PATH = '/api/project-management'
+export const PLANNING_PATH = `${PM_PATH}/planning`
 
-export const PM_BASE = `${API}/api/project-management`
-export const PLANNING_BASE = `${PM_BASE}/planning`
+export const PM_BASE = `${ERP_BASE_URL}${PM_PATH}`
+export const PLANNING_BASE = `${ERP_BASE_URL}${PLANNING_PATH}`
+
+export { erpHttp }
+
+/**
+ * Unwraps single-record detail responses that may arrive either flat (`{ id, ... }`)
+ * or wrapped (`{ data: { id, ... } }`).
+ */
+export const unwrapPlanningRecord = (res) =>
+  res?.data && typeof res.data === 'object' && !Array.isArray(res.data) ? res.data : res
+
+/**
+ * Normalizes either a primitive companyId or a params object into clean snake_case query params.
+ */
+export const toPlanningCompanyParams = (companyIdOrParams = {}) => {
+  if (typeof companyIdOrParams === 'string' || typeof companyIdOrParams === 'number') {
+    return companyIdOrParams ? { company_id: companyIdOrParams } : {}
+  }
+  return normalizeParams(companyIdOrParams, {
+    keyMap: { company: 'company_id', companyId: 'company_id', company_id: 'company_id' },
+  })
+}
 
 export const getHeaders = () => ({
   Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
@@ -38,7 +63,7 @@ export const handleApiError = async (res) => {
   return res.json()
 }
 
-/** Normalize the planning paginator ({count,total_pages,current_page,page_size}) → table pagination. */
+/** Normalize the planning paginator ({count,total_pages,current_page,page_size}) -> table pagination. */
 export const toPagination = (data) => ({
   currentPage: data?.current_page ?? 1,
   totalPage: data?.total_pages ?? 1,
@@ -48,41 +73,25 @@ export const toPagination = (data) => ({
   nextPage: data?.next ? (data?.current_page ?? 1) + 1 : null,
 })
 
+const getPlanningCommonUtils = (params = {}) =>
+  erpHttp.get(`${PLANNING_PATH}/utility/utils/`, {
+    params: toPlanningCompanyParams(params),
+  })
+getPlanningCommonUtils._scopeKey = `${erpHttp.baseUrl || ''}${PLANNING_PATH}/utility/utils/`
+
 /**
- * Companies + projects source for the module's required company filter and project pickers.
- * Reuses the project-management project-works utils endpoint (same module, returns company
- * snapshots and {project_code, project_name} for a company).
+ * Cross-cutting Planning & Forecasting endpoints backed by `erpHttp`.
  */
 export const planningCommonApi = {
-  getUtils: async (params = {}) => {
-    let queryString = ''
-    if (typeof params === 'string' || typeof params === 'number') {
-      if (params) queryString = `company_id=${params}`
-    } else if (params && typeof params === 'object') {
-      const parts = []
-      Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && v !== '') {
-          parts.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-        }
-      })
-      queryString = parts.join('&')
-    }
-    return handleApiError(
-      await fetch(`${PLANNING_BASE}/utility/utils/${queryString ? `?${queryString}` : ''}`, { headers: getHeaders() }),
-    )
-  },
+  getUtils: getPlanningCommonUtils,
 
-  /** Tier-4 portfolio cockpit RAG grid (may be unavailable until Tier 4 ships → caller falls back). */
-  portfolioHealth: async (companyId) => {
-    const p = new URLSearchParams({ company_id: companyId })
-    return handleApiError(
-      await fetch(`${PM_BASE}/dashboard/cockpit/portfolio-health/?${p}`, { headers: getHeaders() }),
-    )
-  },
+  /** Tier-4 portfolio cockpit RAG grid (may be unavailable until Tier 4 ships -> caller falls back). */
+  portfolioHealth: (companyId) =>
+    erpHttp.get(`${PM_PATH}/dashboard/cockpit/portfolio-health/`, {
+      params: normalizeParams({ company_id: companyId }),
+    }),
 
   /** Tier-4 per-project KPI snapshot (degrades gracefully on the Workspace header/Overview). */
-  projectHealth: async (projectCode) =>
-    handleApiError(
-      await fetch(`${PM_BASE}/dashboard/cockpit/${projectCode}/project-health/`, { headers: getHeaders() }),
-    ),
+  projectHealth: (projectCode) =>
+    erpHttp.get(`${PM_PATH}/dashboard/cockpit/${projectCode}/project-health/`),
 }

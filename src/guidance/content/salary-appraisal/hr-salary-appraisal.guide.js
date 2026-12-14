@@ -19,8 +19,8 @@ export default defineGuide({
       body: 'Choose **Action Type**: a **Promotion** or **Demotion** requires changing the employee’s designation (salary may change or stay equal), while a **Salary Change** requires entering a **Final Salary** that differs from the current salary. Direction (**Increment**, **Decrement**, or **No Change**) and percentage are calculated automatically.',
     },
     {
-      title: 'Direct scheduling and exports',
-      body: 'HR promotions and appraisals bypass the signatory chain and are scheduled immediately to take effect on **Effective From** (you can edit or delete them until applied). Use **More Actions** in the toolbar to export filtered **PDF** or **Excel** reports or inspect **Model History**.',
+      title: 'Draft, approval workflow, and exports',
+      body: 'New HR promotions and appraisals are saved as drafts and submitted through the signatory approval chain before taking effect on **Effective From** (you can edit or delete them while permitted). Use **More Actions** in the toolbar to export filtered **PDF** or **Excel** reports or inspect **Model History**.',
     },
   ],
   actions: [
@@ -45,9 +45,9 @@ export default defineGuide({
       does: 'Filters by salary direction: Increment, Decrement, or No Change.',
     },
     {
-      anchor: 'hr-salary-appraisal.filters.is_applied',
-      label: 'Applied Status filter',
-      does: 'Filters between Scheduled (not yet applied) and Applied records.',
+      anchor: 'hr-salary-appraisal.filters.hr_salary_appraisal_status',
+      label: 'Status filter',
+      does: 'Filters by approval status (Draft, Pending, Approved, Rejected) or workflow status (Applied, Scheduled).',
     },
     {
       anchor: 'hr-salary-appraisal.filters.create',
@@ -63,7 +63,7 @@ export default defineGuide({
     {
       anchor: 'hr-salary-appraisal.list',
       label: 'Promotions and appraisals list',
-      does: 'Displays employee info, action type, salary direction, current salary, % change, final salary, effective period, and Scheduled/Applied status. Click a row to view details or edit before application.',
+      does: 'Displays employee info, action type, salary direction, current salary, % change, final salary, effective period, Approval Status, and Workflow Status. Click a row to view details, submit for approval, or edit.',
     },
     {
       anchor: 'hr-salary-appraisal.list.search',
@@ -72,8 +72,8 @@ export default defineGuide({
     },
     {
       anchor: 'hr-salary-appraisal.create.submit',
-      label: 'Create',
-      does: 'Validates and schedules the promotion or salary appraisal for its effective date.',
+      label: 'Save as Draft',
+      does: 'Validates and saves the promotion or salary appraisal as a draft ready to submit for approval.',
       permission: 'create',
     },
   ],
@@ -91,8 +91,8 @@ export default defineGuide({
         {
           anchor: 'hr-salary-appraisal.create.submit',
           title: 'Set action type, salary, placement, and effective date',
-          text: 'Select the employee, choose **Action Type** (Promotion, Demotion, or Salary Change), enter **Final Salary** and any placement updates, choose **Effective From Date**, and click **Create**.',
-          result: 'The appraisal is scheduled and opens on its details page.',
+          text: 'Select the employee, choose **Action Type** (Promotion, Demotion, or Salary Change), enter **Final Salary** and any placement updates, choose **Effective From Date**, and click **Save as Draft**.',
+          result: 'The draft is saved and opens on its details page where you can submit it for approval.',
         },
       ],
     },

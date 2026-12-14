@@ -1,0 +1,45 @@
+name: Deploy to staging
+
+# Staging: TCL HRM API/deploy/staging/README.md. Skipped until the server is set
+# up and this repository's variable STAGING_READY is `true`.
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    if: vars.STAGING_READY == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script_stop: true
+          command_timeout: 45m
+          script: |
+            set -eo pipefail
+            cd /root/app/nexora/staging/frontend
+            git fetch origin staging
+            git reset --hard origin/staging
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            npm ci
+            # The host also runs production and has run out of memory before.
+            systemd-run --wait --pipe --collect -p MemoryMax=3G --working-directory="$PWD" --setenv=PATH="$PATH" npm run build
+            systemctl restart nexora-staging-web

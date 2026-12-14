@@ -1,31 +1,33 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { CrudDetailsPage } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { warehouseApi } from '../utils/warehouseApi';
 import { WAREHOUSE_CONFIG } from '../config/module.config';
 import { WAREHOUSE_DETAIL_CONFIG } from '../config/detail.config';
-import CreateWarehouseModal from '../modals/CreateWarehouseModal';
+import { buildWarehouseFormConfig } from '../config/form.config';
 import WarehouseDetailDashboard from './components/WarehouseDetailDashboard';
 import WarehouseBinLocationsSection from './components/WarehouseBinLocationsSection';
 
-function WarehouseDetailContent() {
+export default function WarehouseDetailPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
+  const urlCompany = searchParams.get('company') || '';
 
   const detailConfig = useMemo(() => {
-    const company = searchParams.get('company');
     return {
       ...WAREHOUSE_DETAIL_CONFIG,
-      fallbackUrl: company
-        ? `/inventory-management/warehouse-management?company=${encodeURIComponent(company)}`
+      fallbackUrl: urlCompany
+        ? `/inventory-management/warehouse-management?company=${encodeURIComponent(urlCompany)}`
         : '/inventory-management/warehouse-management',
     };
-  }, [searchParams]);
+  }, [urlCompany]);
 
-  const actions = useMemo(() => [{ key: 'edit' }, { key: 'delete' }, { key: 'history' }], []);
+  const formConfig = useMemo(
+    () => buildWarehouseFormConfig({ defaultCompanyId: urlCompany }),
+    [urlCompany]
+  );
 
   return (
     <CrudDetailsPage
@@ -33,8 +35,7 @@ function WarehouseDetailContent() {
       detailConfig={detailConfig}
       api={warehouseApi}
       recordId={id}
-      actions={actions}
-      EditModal={CreateWarehouseModal}
+      formConfig={formConfig}
       afterSections={({ record }) => {
         if (!record) return null;
         const companyId =
@@ -52,21 +53,5 @@ function WarehouseDetailContent() {
         );
       }}
     />
-  );
-}
-
-export default function WarehouseDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Warehouse Details"
-          message="Loading warehouse details…"
-        />
-      }
-    >
-      <WarehouseDetailContent />
-    </Suspense>
   );
 }

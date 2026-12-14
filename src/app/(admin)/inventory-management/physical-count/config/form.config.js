@@ -1,9 +1,9 @@
 import { z } from 'zod';
+import { todayDhaka } from '@/core';
 
 const notFutureDate = (val) => {
   if (!val) return true;
-  const today = new Date().toISOString().split('T')[0];
-  return val <= today;
+  return val <= todayDhaka();
 };
 
 export const PHYSICAL_COUNT_LINE_ITEM_SCHEMA = z.object({
@@ -16,6 +16,7 @@ export const PHYSICAL_COUNT_LINE_ITEM_SCHEMA = z.object({
 
 export const PHYSICAL_COUNT_CREATE_SCHEMA = z
   .object({
+    company: z.string().optional().default(''),
     warehouse_id: z.string().trim().min(1, 'Warehouse is required'),
     count_date: z
       .string()
@@ -53,7 +54,7 @@ export const GENERATE_ADJUSTMENT_SCHEMA = z.object({
 export function getPhysicalCountDefaultValues() {
   return {
     warehouse_id: '',
-    count_date: new Date().toISOString().split('T')[0],
+    count_date: todayDhaka(),
     remarks: '',
     lines: [{ item_id: '', counted_quantity: '', remarks: '' }],
   };

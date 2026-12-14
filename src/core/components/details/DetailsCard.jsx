@@ -238,7 +238,7 @@ export const DetailsCard = ({
   const cardBodyContent = isEditing ? (
     editContent
   ) : (
-    <Row className="gy-3 gx-3">
+    <Row className="gy-2 gx-2 gy-sm-3 gx-sm-3">
       {Array.isArray(fields)
         ? visibleFields.map((f, idx) => {
             let val = f.value;
@@ -290,7 +290,7 @@ export const DetailsCard = ({
       {...makeGuideAnchor(guideAnchorId || guideId)}
     >
       <CardHeader
-        className={`py-2 ${headerBorderClass} d-flex align-items-center justify-content-between flex-wrap gap-2 ${
+        className={`px-3 py-2 ${headerBorderClass} d-flex align-items-center justify-content-between flex-wrap gap-2 ${
           collapsible ? 'cursor-pointer select-none' : ''
         }`}
         onClick={collapsible ? () => setIsCollapsed((prev) => !prev) : undefined}
@@ -317,11 +317,11 @@ export const DetailsCard = ({
       {collapsible ? (
         <Collapse in={!effectiveCollapsed}>
           <div>
-            <CardBody className="p-3">{cardBodyContent}</CardBody>
+            <CardBody className="p-2 p-sm-3">{cardBodyContent}</CardBody>
           </div>
         </Collapse>
       ) : (
-        <CardBody className="p-3">{cardBodyContent}</CardBody>
+        <CardBody className="p-2 p-sm-3">{cardBodyContent}</CardBody>
       )}
     </Card>
   );
@@ -334,7 +334,7 @@ export const DetailsSection = DetailsCard;
  * Standard grid renderer for an array of section definitions.
  * Automatically wraps each section in a responsive Col (defaulting to xl={12} full width).
  */
-export const DetailsGrid = ({ sections = [], className = 'g-3', record, children }) => {
+export const DetailsGrid = ({ sections = [], className = 'g-2 g-sm-3', record, children }) => {
   const visibleSections = sections.filter((s) => isSectionVisible(s, record));
 
   return (

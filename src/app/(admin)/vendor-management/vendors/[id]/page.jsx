@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import {
@@ -9,7 +9,6 @@ import {
   DetailsCard,
   DetailsField,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { CapsuleList, capabilityToCapsule } from '../components/Capsules';
 import { VENDORS_CONFIG } from '../config/module.config';
 import { VENDORS_DETAIL_CONFIG } from '../config/detail.config';
@@ -144,17 +143,5 @@ function VendorDetailContent() {
 }
 
 export default function VendorDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Vendor Management"
-          title="Vendor Details"
-          message="Loading vendor details..."
-        />
-      }
-    >
-      <VendorDetailContent />
-    </Suspense>
-  );
+  return <VendorDetailContent />;
 }

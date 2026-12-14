@@ -22,8 +22,7 @@ import SignatoryHistoryModal from '@/components/signatory/SignatoryHistoryModal'
 import { getStatus } from '@/components/signatory/EmployeeRow'
 import StatusBadge from '@/components/ui/StatusBadge'
 
-// Shared "does this record actually have signatories to show" check, used by
-// SignatoryCard itself and by SignatoryApprovalButton to decide whether to render.
+// Shared "does this record actually have signatories to show" check used by SignatoryCard.
 export const hasSignatoryData = (signatory_details = {}) => {
   if (!signatory_details) return false
   const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data

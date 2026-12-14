@@ -2,8 +2,15 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
-import { CrudDetailsPage, AppButton, IconifyIcon, DETAILS_ACTIONS } from '@/core';
-import { openPdfPreview } from '@/utils/openPdfPreview';
+import {
+  CrudDetailsPage,
+  AppButton,
+  IconifyIcon,
+  DETAILS_ACTIONS,
+  openPdfPreview,
+  roundMoney,
+  subMoney,
+} from '@/core';
 import { projectApi } from '@/app/(admin)/project-management/project/utils/projectApi';
 import { BUDGET_MANAGEMENT_CONFIG } from '../../config/module.config';
 import { BUDGET_MANAGEMENT_DETAIL_CONFIG } from '../../config/detail.config';
@@ -212,8 +219,8 @@ export default function BudgetHeaderDetailPage() {
         ) : null
       }
       afterSections={({ record, can, reload }) => {
-        const estimatedCost = Number(record?.boq_header_line_estimated_cost || 0);
-        const remainingAmount = estimatedCost - Number(grandTotal?.total_cost || 0);
+        const estimatedCost = roundMoney(record?.boq_header_line_estimated_cost || 0, 3);
+        const remainingAmount = subMoney(estimatedCost, grandTotal?.total_cost || 0, 3);
 
         return (
           <>

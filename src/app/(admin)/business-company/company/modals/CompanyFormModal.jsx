@@ -2,12 +2,13 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Row, Col, Tab, Tabs } from 'react-bootstrap';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import {
   CrudModal,
   RHFTextInput,
   RHFTextarea,
   RHFDropdown,
+  RHFMultiSelectDropdown,
   RHFDatePicker,
   RHFSwitch,
   zodResolver,
@@ -15,7 +16,6 @@ import {
   useDropdownSource,
   showToast,
 } from '@/core';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import RHFCityField from '@/components/business-company/RHFCityField';
 import {
   SharedBrandAssetUploadGrid,
@@ -95,7 +95,7 @@ export default function CompanyFormModal({
     },
   });
 
-  const { reset, setValue, control } = form;
+  const { reset, setValue } = form;
 
   useEffect(() => {
     if (!show) return;
@@ -352,44 +352,14 @@ export default function CompanyFormModal({
             </Col>
 
             <Col md={6} {...subAnchor(guideId, 'field.industries')}>
-              <Controller
+              <RHFMultiSelectDropdown
                 name="industries"
-                control={control}
-                render={({ field }) => {
-                  const selectedIds = Array.isArray(field.value)
-                    ? field.value.map(String)
-                    : [];
-                  return (
-                    <SearchableCheckboxList
-                      label="Associated Industries"
-                      items={industryItems}
-                      selectedIds={selectedIds}
-                      onToggle={(id) => {
-                        const numId = Number(id);
-                        const curr = Array.isArray(field.value) ? field.value.map(Number) : [];
-                        field.onChange(
-                          curr.includes(numId)
-                            ? curr.filter((x) => x !== numId)
-                            : [...curr, numId]
-                        );
-                      }}
-                      onSelectAll={(ids, select) => {
-                        const nums = ids.map(Number);
-                        const curr = Array.isArray(field.value) ? field.value.map(Number) : [];
-                        field.onChange(
-                          select
-                            ? Array.from(new Set([...curr, ...nums]))
-                            : curr.filter((x) => !nums.includes(x))
-                        );
-                      }}
-                      placeholder="Search industries..."
-                      emptyText="No industries available."
-                      showIdBadge={false}
-                      dropdown={true}
-                      disabled={submitting}
-                    />
-                  );
-                }}
+                label="Associated Industries"
+                items={industryItems}
+                placeholder="Select industries..."
+                searchPlaceholder="Search industries..."
+                emptyText="No industries available."
+                disabled={submitting}
               />
             </Col>
           </Row>

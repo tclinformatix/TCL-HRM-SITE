@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
-import { buildSalesDocumentSchema } from '@/components/sales/SalesDocumentModal';
+import { buildSalesComposerSchema as buildSalesDocumentSchema } from '../SalesDocumentComposerModal';
 import { buildQuotationSections } from '../../quotations/config/detail.config';
 import {
   buildSalesOrderSections,

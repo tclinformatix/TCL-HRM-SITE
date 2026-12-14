@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { AppBadge } from '@/core';
+import { AppBadge, formatCeil3Decimals, formatDateText } from '@/core';
 import { truncateText } from '@/utils/text';
 
 export const useAssetWorkLogTableConfig = () => {
@@ -22,11 +22,7 @@ export const useAssetWorkLogTableConfig = () => {
         key: 'work_date',
         label: 'Work Date',
         align: 'center',
-        render: (value) => {
-          if (!value) return '—';
-          const d = new Date(value);
-          return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-GB');
-        },
+        render: (value) => (value ? formatDateText(value) : '—'),
       },
       {
         key: 'start_time',
@@ -46,11 +42,7 @@ export const useAssetWorkLogTableConfig = () => {
         align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—';
-          const formatted = new Intl.NumberFormat('en-US', {
-            minimumFractionDigits: 3,
-            maximumFractionDigits: 3,
-          }).format(value);
-          return <span className="fw-bold font-monospace">{formatted}</span>;
+          return <span className="fw-bold font-monospace">{formatCeil3Decimals(value)}</span>;
         },
       },
       {

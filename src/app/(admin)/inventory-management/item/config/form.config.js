@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { itemApi } from '../utils/itemApi';
 
 const requiredId = (label) =>
   z
@@ -97,6 +98,7 @@ export const cloneItemSchema = z.object({
 });
 
 export const supplierLinkCreateSchema = z.object({
+  company: optionalString,
   supplier: requiredId('Supplier'),
   supplier_sku: optionalString,
   last_purchase_price: optionalString,
@@ -105,6 +107,7 @@ export const supplierLinkCreateSchema = z.object({
 });
 
 export const supplierLinkEditSchema = z.object({
+  company: optionalString,
   supplier: optionalString,
   supplier_sku: optionalString,
   last_purchase_price: optionalString,
@@ -231,6 +234,23 @@ export function normalizeItemPayload(values, { isEdit = false } = {}) {
   };
 }
 
+export function getDefaultSupplierLinkValues(record = null, defaultCompanyId = '') {
+  return {
+    company: String(defaultCompanyId || ''),
+    supplier: record?.supplier ? String(record.supplier) : '',
+    supplier_sku: record?.supplier_sku || '',
+    last_purchase_price:
+      record?.last_purchase_price !== null && record?.last_purchase_price !== undefined
+        ? String(record.last_purchase_price)
+        : '',
+    lead_time_days:
+      record?.lead_time_days !== null && record?.lead_time_days !== undefined
+        ? String(record.lead_time_days)
+        : '',
+    is_preferred: Boolean(record?.is_preferred),
+  };
+}
+
 export function normalizeSupplierLinkPayload(values, { editingRecord = null } = {}) {
   const leadTimeRaw = String(values?.lead_time_days ?? '').trim();
   const payload = {
@@ -245,4 +265,77 @@ export function normalizeSupplierLinkPayload(values, { editingRecord = null } = 
   }
 
   return { ...payload, supplier: toNullableId(values?.supplier) };
+}
+
+export function buildSupplierLinkFormConfig({ defaultCompanyId = '' } = {}) {
+  return {
+    modelName: 'Supplier Link',
+    icon: 'solar:shop-broken',
+    size: 'md',
+    fetchDetail: false,
+    utilsApi: itemApi.getUtils,
+    schema: supplierLinkCreateSchema,
+    editSchema: supplierLinkEditSchema,
+    defaultValues: getDefaultSupplierLinkValues(null, defaultCompanyId),
+    initialValues: (record) => getDefaultSupplierLinkValues(record, defaultCompanyId),
+    transformSubmit: (values, { record }) =>
+      normalizeSupplierLinkPayload(values, { editingRecord: record }),
+    fields: [
+      {
+        name: 'company',
+        label: 'Company',
+        type: 'company',
+        col: 12,
+        editDisabled: true,
+        disabled: true,
+      },
+      {
+        name: 'supplier',
+        label: 'Supplier',
+        type: 'dropdown',
+        registryType: 'erp_inv_supplier',
+        col: 12,
+        required: true,
+        editDisabled: true,
+        initialOption: (record) =>
+          record?.supplier
+            ? {
+                value: String(record.supplier),
+                label: record.supplier_name || String(record.supplier),
+              }
+            : undefined,
+      },
+      {
+        name: 'supplier_sku',
+        label: 'Supplier SKU',
+        type: 'text',
+        col: 12,
+        placeholder: 'e.g. SUP-SKU-001',
+      },
+      {
+        name: 'last_purchase_price',
+        label: 'Last Purchase Price',
+        type: 'number',
+        col: 6,
+        min: 0,
+        step: '0.0001',
+        placeholder: 'e.g. 150.00',
+      },
+      {
+        name: 'lead_time_days',
+        label: 'Lead Time (Days)',
+        type: 'number',
+        col: 6,
+        min: 0,
+        step: 1,
+        placeholder: 'e.g. 7',
+      },
+      {
+        name: 'is_preferred',
+        label: 'Is Preferred Supplier',
+        type: 'switch',
+        col: 12,
+      },
+    ],
+  };
 }

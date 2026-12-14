@@ -2,10 +2,13 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Form, Spinner, Alert, Nav } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { showToast } from '@/utils/toast';
+import {
+    AppButton,
+    AppModal,
+    IconifyIcon,
+    UniversalSearchableDropdown,
+    showToast,
+} from '@/core';
 import { payrollCostCenterApi, ASSIGNMENT_REASON_LABELS } from '../utils/payrollCostCenterApi';
 
 const TAB_UNASSIGNED = 'unassigned';
@@ -207,12 +210,18 @@ const AssignCostCentersModal = ({
         }
     };
 
-    const costCentreOptions = costCenters.map((cc) => (
-        <option key={cc.id} value={cc.id}>
-            {cc.cost_center_name}
-            {cc.cost_center_location__location_name ? ` — ${cc.cost_center_location__location_name}` : ''}
-        </option>
-    ));
+    const costCentreOptions = useMemo(
+        () =>
+            costCenters.map((cc) => ({
+                value: String(cc.id),
+                label: `${cc.cost_center_name}${
+                    cc.cost_center_location__location_name
+                        ? ` — ${cc.cost_center_location__location_name}`
+                        : ''
+                }`,
+            })),
+        [costCenters]
+    );
 
     return (
         <AppModal
@@ -279,16 +288,19 @@ const AssignCostCentersModal = ({
                                 size="sm"
                                 style={{ maxWidth: 260 }}
                             />
-                            <Form.Select
-                                size="sm"
-                                value={bulkCostCenter}
-                                onChange={(e) => handleApplyToAll(e.target.value)}
-                                style={{ maxWidth: 300 }}
-                                disabled={costCenters.length === 0}
-                            >
-                                <option value="">Apply one cost centre to all shown…</option>
-                                {costCentreOptions}
-                            </Form.Select>
+                            <div style={{ minWidth: 240, maxWidth: 300, flex: '1 1 240px' }}>
+                                <UniversalSearchableDropdown
+                                    size="sm"
+                                    name="bulk_cost_center"
+                                    options={costCentreOptions}
+                                    value={bulkCostCenter}
+                                    onValueChange={(val) => handleApplyToAll(val || '')}
+                                    placeholder="Apply one cost centre to all shown…"
+                                    disabled={costCenters.length === 0}
+                                    showIcon={false}
+                                    isClearable
+                                />
+                            </div>
                             <span className="ms-auto align-self-center text-muted fs-12">
                                 {assignedCount} of {employees.length} chosen
                             </span>
@@ -338,15 +350,20 @@ const AssignCostCentersModal = ({
                                                     )}
                                                 </td>
                                                 <td>
-                                                    <Form.Select
+                                                    <UniversalSearchableDropdown
                                                         size="sm"
+                                                        name={`cost_center_${emp.employee_id}`}
+                                                        options={costCentreOptions}
                                                         value={selections[emp.employee_id] || ''}
-                                                        onChange={(e) => handleSelect(emp.employee_id, e.target.value)}
+                                                        onValueChange={(val) =>
+                                                            handleSelect(emp.employee_id, val || '')
+                                                        }
+                                                        placeholder="Select a cost centre…"
                                                         isInvalid={!selections[emp.employee_id]}
-                                                    >
-                                                        <option value="">Select a cost centre…</option>
-                                                        {costCentreOptions}
-                                                    </Form.Select>
+                                                        disabled={costCenters.length === 0}
+                                                        showIcon={false}
+                                                        isClearable
+                                                    />
                                                 </td>
                                             </tr>
                                         ))
@@ -416,19 +433,29 @@ const AssignCostCentersModal = ({
                                                 )}
                                             </td>
                                             <td>
-                                                <Form.Select
+                                                <UniversalSearchableDropdown
                                                     size="sm"
+                                                    name={`assigned_cc_${row.id}`}
+                                                    options={
+                                                        costCenters.length === 0 && row.cost_center
+                                                            ? [
+                                                                {
+                                                                    value: String(row.cost_center),
+                                                                    label:
+                                                                        row.cost_center_name ||
+                                                                        String(row.cost_center),
+                                                                },
+                                                            ]
+                                                            : costCentreOptions
+                                                    }
                                                     value={String(row.cost_center || '')}
                                                     disabled={savingId === row.id || costCenters.length === 0}
-                                                    onChange={(e) => handleChangeAssignment(row, e.target.value)}
-                                                >
-                                                    {costCenters.length === 0 && (
-                                                        <option value={String(row.cost_center || '')}>
-                                                            {row.cost_center_name}
-                                                        </option>
-                                                    )}
-                                                    {costCentreOptions}
-                                                </Form.Select>
+                                                    onValueChange={(val) =>
+                                                        handleChangeAssignment(row, val || '')
+                                                    }
+                                                    showIcon={false}
+                                                    isClearable={false}
+                                                />
                                             </td>
                                             <td className="text-end">
                                                 <AppButton

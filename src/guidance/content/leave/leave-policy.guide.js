@@ -100,11 +100,11 @@ export default defineGuide({
     {
       anchor: 'leave-policy.create.field.max_carry_forward_days',
       group: 'Basic Information',
-      label: 'Max Carry Forward',
-      meaning: 'The most unused days an employee can bring into next year. Anything above this is lost when the year is carried forward.',
-      format: 'Whole number, 0 or more.',
-      example: '5',
-      rules: 'Locked at 0 for earned and special leave. Carry-forward is run from **Leave Balance**.',
+      label: 'Carry Forward (%)',
+      meaning: 'The share of unused days an employee brings into next year. Unused means still available less days in pending requests; the result is rounded to the nearest whole day (50% of 7 carries 4). The rest is lost. Set 0 for no carry-forward.',
+      format: 'Whole number from 0 to 100.',
+      example: '50',
+      rules: 'Locked at 0 for special leave. For earned leave the carry also stops at Max Balance. Carry-forward runs automatically at 11:59 PM on 31 December and can also be run from **Leave Balance**.',
     },
     {
       anchor: 'leave-policy.create.field.is_paid',
@@ -154,7 +154,7 @@ export default defineGuide({
       group: 'Earned Leave & Encashment',
       label: 'Enable Earned Leave',
       meaning: 'Makes this the company’s earned leave: days are credited every day from attendance rather than given up front, and employees may encash them.',
-      rules: 'Only one active earned policy per company. Turning it on sets Days Per Year and Max Carry Forward to 0 and turns Special Leave off.',
+      rules: 'Only one active earned policy per company. Turning it on sets Days Per Year to 0 and turns Special Leave off; Carry Forward (%) stays editable.',
     },
     {
       anchor: 'leave-policy.create.field.employee_eligibilty',
@@ -263,7 +263,7 @@ export default defineGuide({
         {
           anchor: 'leave-policy.create.field.leave_days_per_year',
           title: 'Set the entitlement',
-          text: 'Enter **Days Per Year** and, if unused days may carry over, **Max Carry Forward**.',
+          text: 'Enter **Days Per Year** and, if unused days may carry over, **Carry Forward (%)**.',
           fill: '10',
         },
         {
@@ -299,7 +299,7 @@ export default defineGuide({
           anchor: 'leave-policy.create.field.include_earned_leave',
           title: 'Switch on earned leave',
           text: 'Turn on **Enable Earned Leave** in the **Earned Leave & Encashment Settings** card.',
-          result: 'Days Per Year and Max Carry Forward are set to 0 and the earned-leave fields open.',
+          result: 'Days Per Year is set to 0 and the earned-leave fields open.',
           next: 'click',
         },
         {

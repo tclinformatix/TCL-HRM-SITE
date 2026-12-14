@@ -1,284 +1,218 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Row, Col, Card, CardBody, CardHeader, Badge, Table } from 'react-bootstrap';
+import { useMemo } from 'react';
+import { Row, Col, Card, CardBody, CardHeader, Badge } from 'react-bootstrap';
 import {
-  ActionConfirmModal,
-  AppButton,
-  useActionConfirm,
-  useModal,
+  AccountingTraceCard,
+  CrudDocumentLinesSection,
+  sumMoney,
 } from '@/core';
 import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import LifecycleActionModal from '@/components/modals/LifecycleActionModal';
 import PaymentTrace from './PaymentTrace';
-import { paymentApi } from '../utils/paymentApi';
-import { fmt, STATUS_COLORS, allowedActions, getPaymentLifecycleModalProps } from '../utils/helper';
-
-const PAYMENT_LIFECYCLE_MODAL_PROPS = getPaymentLifecycleModalProps(paymentApi)
-
-const Field = ({ label, children }) => (
-  <Col md={3} className="mb-3">
-    <div className="text-muted small">{label}</div>
-    <div className="fw-semibold">{children ?? '—'}</div>
-  </Col>
-)
-
-// Sensitive transitions get a plain confirm; irreversible ones say so.
-const CONFIRM_COPY = {
-  submit: {
- variant: 'primary',
-message: 'Submit this payment for approval? This starts the signatory approval chain.' 
-},
-  release: {
- variant: 'info',
-message: 'Release this payment? For cheque payments this issues the linked cheque.' 
-},
-  post: {
- variant: 'success',
-message: 'Post this payment to the general ledger and settle the linked payables? This cannot be undone.' 
-},
-}
+import { fmt } from '../utils/helper';
 
 /**
- * Payment detail — header + confirmed lifecycle actions, source-document trace per allocation,
- * the bank/cheque cash leg, the signatory approval chain, and the audit history.
+ * Payment detail domain body rendered inside `CrudDetailsPage.afterSections`:
+ * - Advance-to-supplier details (when applicable)
+ * - In-place signatory approval chain (`SignatoryCard`)
+ * - Accounting Voucher trace (`AccountingTraceCard`)
+ * - Read-only Allocations & Procure-to-Pay trace (`CrudDocumentLinesSection` + `DocumentTotalsCard`)
+ * - Bank / Cheque cash leg card
  */
-const PaymentDetail = ({ paymentId, can = {}, showAlert, onBack }) => {
-  const [payment, setPayment] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const [action, setAction] = useState(null) // cancel/reverse input modal
-  const historyModal = useModal()
-  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+const PaymentDetail = ({ payment, can = {}, onReload }) => {
+  const allocations = useMemo(
+    () => (Array.isArray(payment?.allocations) ? payment.allocations : []),
+    [payment?.allocations]
+  );
 
-  const fetchPayment = useCallback(async () => {
-    try {
-      setLoading(true)
-      const res = await paymentApi.payments.get(paymentId)
-      setPayment(res?.data ?? res)
-    } catch (e) {
-      showAlert(`Failed to load payment: ${e.message}`, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [paymentId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const allocatedSum = useMemo(
+    () => sumMoney(allocations, 2, (a) => a?.allocated_amount ?? 0),
+    [allocations]
+  );
 
-  useEffect(() => { fetchPayment() }, [fetchPayment])
+  const allocationColumns = useMemo(
+    () => [
+      {
+        key: 'sequence',
+        label: '#',
+        width: 50,
+        render: (val) => <span className="text-muted small font-monospace">{val || '—'}</span>,
+      },
+      {
+        key: 'allocated_amount',
+        label: 'Allocated',
+        align: 'end',
+        width: 140,
+        render: (val) => <span className="fw-semibold font-monospace">{fmt(val)}</span>,
+      },
+      {
+        key: 'trace',
+        label: 'Procure-to-Pay Trace',
+        render: (_, a) => <PaymentTrace trace={a.bill_trace || a.payable_trace} />,
+      },
+    ],
+    []
+  );
 
-  const runSimpleAction = useCallback(async (key) => {
-    try {
-      setBusy(true)
-      await paymentApi.payments[key](payment.id)
-      showAlert('Done', 'success')
-      await fetchPayment()
-    } catch (e) {
-      showAlert(e.message, 'danger')
-    } finally {
-      setBusy(false)
-    }
-  }, [payment, fetchPayment, showAlert])
+  if (!payment) return null;
 
-  const handleAction = (act) => {
-    if (act.needs) {
-      // cancel / reverse need extra input → dedicated modal
-      setAction({
- payment,
-...act 
-})
-    } else {
-      // submit / release / post → confirm first (sensitive, some irreversible)
-      const copy = CONFIRM_COPY[act.key] || {}
-      triggerConfirm({
-        actionName: act.label,
-        variant: copy.variant || 'primary',
-        message: copy.message || `Are you sure you want to ${act.label.toLowerCase()} this payment?`,
-        onConfirm: () => runSimpleAction(act.key),
-      })
-    }
-  }
-
-  // Gate each lifecycle action by its own permission grant.
-  const permByKey = useMemo(() => ({
-    submit: can.submit,
-release: can.release,
-post: can.post,
-cancel: can.cancel,
-reverse: can.reverse,
-  }), [can])
-
-  if (loading) return <LoadingComponent subName="Accounting" title="Payment" message="Loading payment…" />
-  if (!payment) return <div className="p-4 text-muted">Payment not found.</div>
-
-  const acts = allowedActions(payment).filter((a) => permByKey[a.key])
-  const bank = payment.bank_transaction_info
-  const cheque = payment.cheque_info
-  const allocations = payment.allocations || []
+  const bank = payment.bank_transaction_info;
+  const cheque = payment.cheque_info;
+  const companyId = payment.company_id || payment.company || '';
 
   return (
-    <div className="p-3">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <div className="d-flex align-items-center gap-2">
-          <AppButton variant="soft-secondary" size="sm" icon="solar:arrow-left-broken" onClick={onBack}>
-            Back
-          </AppButton>
-          <h5 className="mb-0">{payment.payment_no}</h5>
-          <Badge bg={STATUS_COLORS[payment.status] || 'secondary'}>{payment.status_display || payment.status}</Badge>
-        </div>
-        <div className="d-flex gap-1 flex-wrap">
-          {can.auditView && (
-            <AppButton variant="soft-secondary" size="sm" icon="solar:history-broken" onClick={historyModal.show}>
-              History
-            </AppButton>
-          )}
-          {acts.map((a) => (
-            <AppButton key={a.key} variant={a.variant} size="sm" icon={a.icon} disabled={busy} onClick={() => handleAction(a)}>
-              {a.label}
-            </AppButton>
-          ))}
-        </div>
-      </div>
-
-      <Row>
+    <Row className="g-3 mb-3">
+      {parseFloat(payment.advance_amount) > 0 && (
         <Col xs={12}>
-          <Card className="mb-3">
-            <CardHeader className="py-2 border-bottom"><span className="fw-medium">Payment details</span></CardHeader>
-            <CardBody>
-              <Row>
-                <Field label="Type">{payment.payment_type_display || payment.payment_type}</Field>
-                <Field label="Method">{payment.payment_method}</Field>
-                <Field label="Payee">{payment.payee_name || payment.supplier_name || '—'}</Field>
-                <Field label="Date">{payment.payment_date}</Field>
-                <Field label="Amount">{fmt(payment.amount)}</Field>
-                <Field label="Allocated">{fmt(payment.allocated_total)}</Field>
-                <Field label="Withheld AIT">{fmt(payment.withheld_ait)}</Field>
-                <Field label={payment.payment_method === 'CHEQUE' ? 'Net paid (cheque amount)' : 'Net paid from bank'}>
-                  {fmt(payment.net_amount)}
-                </Field>
-                <Field label="Rejection reason">{payment.rejection_reason || '—'}</Field>
-                {parseFloat(payment.advance_amount) > 0 && (
-                  <Field label="Advance (before billing)">{fmt(payment.advance_amount)}</Field>
-                )}
-                {payment.payment_type === 'VENDOR' && (
-                  <Field label="Bills chosen">
-                    {payment.allocation_strategy === 'FIFO'
-                      ? <Badge bg="info">Oldest first</Badge>
-                      : <Badge bg="light" text="dark">By hand</Badge>}
-                  </Field>
-                )}
-              </Row>
-              {parseFloat(payment.advance_amount) > 0 && (
-                <div className="border rounded p-2 mt-2 bg-light-subtle small">
-                  <div className="fw-semibold mb-1">Advance to supplier</div>
-                  <div>
-                    Usable on: {payment.advance_purchase_order_no ? `PO ${payment.advance_purchase_order_no}` : 'any bill'}
-                    {payment.advance_project_name ? ` · project ${payment.advance_project_name}` : ''}
-                  </div>
-                  {payment.advance_po_headroom != null && (
-                    <div>PO value not yet billed or advanced (excluding this payment): <strong>{fmt(payment.advance_po_headroom)}</strong></div>
-                  )}
-                  {payment.advance_over_cap_reason && (
-                    <div className="text-warning-emphasis">Over the PO headroom because: {payment.advance_over_cap_reason}</div>
-                  )}
-                  {(payment.vendor_advances || []).map((a) => (
-                    <div key={a.id} className="mt-1">
-                      Credit <strong>{a.advance_no}</strong> — {fmt(a.amount)}, adjusted {fmt(a.adjusted_amount)},
-                      refunded {fmt(a.refunded_amount)}, balance <strong>{fmt(a.balance)}</strong> <Badge bg="secondary">{a.status}</Badge>
-                    </div>
-                  ))}
+          <Card className="border mb-0">
+            <CardHeader className="py-2 bg-light border-bottom">
+              <span className="fw-semibold fs-13 text-dark">Advance to Supplier</span>
+            </CardHeader>
+            <CardBody className="small">
+              <div>
+                Usable on:{' '}
+                {payment.advance_purchase_order_no
+                  ? `PO ${payment.advance_purchase_order_no}`
+                  : 'any bill'}
+                {payment.advance_project_name ? ` · project ${payment.advance_project_name}` : ''}
+              </div>
+              {payment.advance_po_headroom != null && (
+                <div>
+                  PO value not yet billed or advanced (excluding this payment):{' '}
+                  <strong className="font-monospace">{fmt(payment.advance_po_headroom)}</strong>
                 </div>
               )}
-
-              {/* The approval chain, approvable in place (SignatoryApprovalButton is a deprecated stub that renders nothing). */}
-              {hasSignatoryData(payment.signatory_details) && (
-                <>
-                  <hr className="my-2" />
-                  <SignatoryCard
-                    signatory_details={payment.signatory_details ?? {}}
-                    signatory_history={payment.signatory_history ?? {}}
-                    objectId={payment.id}
-                    modelName="payment"
-                    status={payment.status}
-                    uiPermissions={{
-                      canSubmit: can.submit,
-                      canResubmit: can.submit,
-                      canAuditView: can.auditView,
-                    }}
-                    onActionSuccess={fetchPayment}
-                  />
-                </>
-              )}
-            </CardBody>
-          </Card>
-
-          <Card className="mb-3">
-            <CardHeader className="py-2 border-bottom"><span className="fw-medium">Allocations &amp; source trace</span></CardHeader>
-            <CardBody className="p-0">
-              {allocations.length === 0 ? (
-                <div className="p-3 text-muted">No allocations.</div>
-              ) : (
-                <Table className="align-middle mb-0">
-                  <thead className="bg-light-subtle">
-                    <tr><th style={{ width: 40 }}>#</th><th style={{ width: 140 }} className="text-end">Allocated</th><th>Procure-to-Pay trace</th></tr>
-                  </thead>
-                  <tbody>
-                    {allocations.map((a) => (
-                      <tr key={a.id}>
-                        <td className="text-muted small">{a.sequence || '—'}</td>
-                        <td className="text-end fw-semibold">{fmt(a.allocated_amount)}</td>
-                        <td><PaymentTrace trace={a.bill_trace || a.payable_trace} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              )}
-            </CardBody>
-          </Card>
-
-          <Card className="mb-3">
-            <CardHeader className="py-2 border-bottom"><span className="fw-medium">Bank cash leg</span></CardHeader>
-            <CardBody>
-              {bank ? (
-                <div className="d-flex align-items-center gap-3 flex-wrap">
-                  <span><span className="text-muted">Txn:</span> <strong>{bank.txn_no}</strong></span>
-                  <Badge bg="info">{bank.txn_type}</Badge>
-                  <Badge bg={bank.status === 'POSTED' ? 'success' : 'secondary'}>{bank.status}</Badge>
-                  <span><span className="text-muted">Amount:</span> {fmt(bank.amount)}</span>
+              {payment.advance_over_cap_reason && (
+                <div className="text-warning-emphasis">
+                  Over the PO headroom because: {payment.advance_over_cap_reason}
                 </div>
-              ) : cheque ? (
-                <div className="d-flex align-items-center gap-3 flex-wrap">
-                  <span><span className="text-muted">Cheque:</span> <strong>{cheque.cheque_number}</strong></span>
-                  <Badge bg="secondary">{cheque.status}</Badge>
-                  <span><span className="text-muted">Amount:</span> {fmt(cheque.amount)}</span>
-                  <span className="text-muted small">Bank moves when the cheque clears.</span>
-                </div>
-              ) : (
-                <span className="text-muted">No bank transaction yet — the cash leg posts when the payment is posted.</span>
               )}
+              {(payment.vendor_advances || []).map((a) => (
+                <div key={a.id} className="mt-1">
+                  Credit <strong className="font-monospace">{a.advance_no}</strong> —{' '}
+                  {fmt(a.amount)}, adjusted {fmt(a.adjusted_amount)}, refunded{' '}
+                  {fmt(a.refunded_amount)}, balance{' '}
+                  <strong className="font-monospace">{fmt(a.balance)}</strong>{' '}
+                  <Badge bg="secondary">{a.status}</Badge>
+                </div>
+              ))}
             </CardBody>
           </Card>
         </Col>
-      </Row>
+      )}
 
-      <LifecycleActionModal
-        action={action}
-        onHide={() => setAction(null)}
-        onDone={() => { setAction(null); fetchPayment() }}
-        showAlert={showAlert}
-        {...PAYMENT_LIFECYCLE_MODAL_PROPS}
-      />
+      {hasSignatoryData(payment.signatory_details) && (
+        <Col xs={12}>
+          <Card className="border mb-0">
+            <CardHeader className="py-2 bg-light border-bottom">
+              <span className="fw-semibold fs-13 text-dark">Approval Chain</span>
+            </CardHeader>
+            <CardBody>
+              <SignatoryCard
+                signatory_details={payment.signatory_details ?? {}}
+                signatory_history={payment.signatory_history ?? {}}
+                objectId={payment.id}
+                modelName="payment"
+                status={payment.status}
+                uiPermissions={{
+                  canSubmit: can.submit,
+                  canResubmit: can.submit,
+                  canAuditView: can.auditView,
+                }}
+                onActionSuccess={onReload}
+              />
+            </CardBody>
+          </Card>
+        </Col>
+      )}
 
-      <ActionConfirmModal {...confirmModalProps} submitting={busy} />
+      <Col xs={12}>
+        <AccountingTraceCard
+          companyId={companyId}
+          vouchers={
+            payment.journal_entry || payment.journal_doc_no
+              ? [
+                  {
+                    label: 'Payment Voucher',
+                    entryId: payment.journal_entry,
+                    docNo: payment.journal_doc_no,
+                    status: payment.journal_entry_status,
+                  },
+                ]
+              : []
+          }
+          hideWhenEmpty={true}
+        />
+      </Col>
 
-      <RecordHistoryModal
-        show={historyModal.open}
-        onHide={historyModal.hide}
-        fetchData={() => paymentApi.payments.getHistory(payment.id)}
-        modelName={`Payment: ${payment.payment_no}`}
-      />
-    </div>
-  )
-}
+      <Col xs={12}>
+        <CrudDocumentLinesSection
+          mode="modal"
+          title="Allocations & Source Trace"
+          titleIcon="solar:bill-list-broken"
+          lines={allocations}
+          columns={allocationColumns}
+          readOnly={true}
+          showSerial={false}
+          emptyText="No allocations."
+          totals={
+            allocations.length > 0
+              ? { subtotal: allocatedSum, grandTotal: allocatedSum }
+              : null
+          }
+          totalsProps={{
+            decimals: 2,
+            subtotalLabel: 'Allocated Subtotal',
+            totalLabel: 'Total Allocated',
+          }}
+          guideId="payment-management/detail.allocations"
+        />
+      </Col>
 
-export default PaymentDetail
+      <Col xs={12}>
+        <Card className="border mb-0">
+          <CardHeader className="py-2 bg-light border-bottom">
+            <span className="fw-semibold fs-13 text-dark">Bank Cash Leg</span>
+          </CardHeader>
+          <CardBody>
+            {bank ? (
+              <div className="d-flex align-items-center gap-3 flex-wrap">
+                <span>
+                  <span className="text-muted">Txn:</span>{' '}
+                  <strong className="font-monospace">{bank.txn_no}</strong>
+                </span>
+                <Badge bg="info">{bank.txn_type}</Badge>
+                <Badge bg={bank.status === 'POSTED' ? 'success' : 'secondary'}>
+                  {bank.status}
+                </Badge>
+                <span>
+                  <span className="text-muted">Amount:</span>{' '}
+                  <span className="font-monospace fw-semibold">{fmt(bank.amount)}</span>
+                </span>
+              </div>
+            ) : cheque ? (
+              <div className="d-flex align-items-center gap-3 flex-wrap">
+                <span>
+                  <span className="text-muted">Cheque:</span>{' '}
+                  <strong className="font-monospace">{cheque.cheque_number}</strong>
+                </span>
+                <Badge bg="secondary">{cheque.status}</Badge>
+                <span>
+                  <span className="text-muted">Amount:</span>{' '}
+                  <span className="font-monospace fw-semibold">{fmt(cheque.amount)}</span>
+                </span>
+                <span className="text-muted small">Bank moves when the cheque clears.</span>
+              </div>
+            ) : (
+              <span className="text-muted">
+                No bank transaction yet — the cash leg posts when the payment is posted.
+              </span>
+            )}
+          </CardBody>
+        </Card>
+      </Col>
+    </Row>
+  );
+};
+
+export default PaymentDetail;

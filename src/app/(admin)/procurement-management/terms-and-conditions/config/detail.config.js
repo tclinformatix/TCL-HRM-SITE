@@ -1,5 +1,4 @@
-import { DETAILS_ACTIONS } from '@/core';
-import { fmtDate } from '@/app/(admin)/requisition-management/requisition-list/utils/helper';
+import { DETAILS_ACTIONS, formatDateText } from '@/core';
 import {
   renderAssignedSuppliers,
   renderTermsHtml,
@@ -43,14 +42,14 @@ export const TERMS_DETAIL_SECTIONS = [
         label: 'Created At',
         key: 'created_at',
         mono: true,
-        render: (val) => (val ? fmtDate(val) : '—'),
+        render: (val) => (val ? formatDateText(val) : '—'),
       },
       { label: 'Updated By', key: 'updated_by_name' },
       {
         label: 'Updated At',
         key: 'updated_at',
         mono: true,
-        render: (val) => (val ? fmtDate(val) : '—'),
+        render: (val) => (val ? formatDateText(val) : '—'),
       },
     ],
   },

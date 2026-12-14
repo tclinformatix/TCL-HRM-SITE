@@ -7,13 +7,13 @@ import {
   AppButton,
   ModuleGuard,
   IconifyIcon,
+  PageTitle,
   useFeaturePermissions,
   useModal,
   useRecordActions,
   ModuleActionModals,
   useCompanySolver,
 } from '@/core';
-import PageTitle from '@/components/ui/PageTitle';
 
 import { ATTENDANCE_SETTINGS_CONFIG } from './config/module.config';
 import { attendanceSettingsApi } from './utils/attendanceSettingsApi';

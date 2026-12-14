@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import PageTitle from '@/components/ui/PageTitle';
 import {
   ModuleGuard,
+  PageTitle,
   useCompanySolver,
   useFeaturePermissions,
 } from '@/core';

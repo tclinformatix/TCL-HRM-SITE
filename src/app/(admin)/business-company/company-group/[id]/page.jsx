@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import { DetailsCard, DetailsField } from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
 import { safeHref } from '@/utils/safeNavigation';
 import {

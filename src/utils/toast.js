@@ -244,3 +244,7 @@ const triggerToast = (message, type, options) => {
       toast(message, options)
   }
 }
+
+export const dismissToast = (id) => {
+  toast.dismiss(id)
+}

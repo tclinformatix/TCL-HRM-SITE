@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -11,7 +11,6 @@ import {
   showToast,
   useCrudList,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { writeOffCrudApi } from '../_shared/salesO2cApi';
 import { WRITE_OFFS_CONFIG } from './config/module.config';
 import { WRITE_OFF_DETAIL_CONFIG } from './config/detail.config';
@@ -131,17 +130,5 @@ function WriteOffsContent() {
 }
 
 export default function WriteOffsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Sales Management"
-          title="Write-offs"
-          message="Loading write-offs…"
-        />
-      }
-    >
-      <WriteOffsContent />
-    </Suspense>
-  );
+  return <WriteOffsContent />;
 }

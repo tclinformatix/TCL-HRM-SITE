@@ -8,6 +8,7 @@ import {
   DetailsHeader,
   ModuleActionModals,
   showToast,
+  todayDhaka,
   useFeaturePermissions,
   useRecordActions,
 } from '@/core';
@@ -267,7 +268,7 @@ export default function EmployeeDetailsPage() {
               employeeData?.employment_details?.company || 'Not Assigned',
           },
         ]}
-        selectedDate={new Date().toISOString().split('T')[0]}
+        selectedDate={todayDhaka()}
         showDatePicker
         onSelectReportType={reports.handleSelectReportType}
       />

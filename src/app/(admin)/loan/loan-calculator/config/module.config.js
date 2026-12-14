@@ -10,6 +10,7 @@ export const LOAN_CALCULATOR_CONFIG = defineModuleConfig(
   {
     modelName: 'Loan Calculator',
     apiBasePath: '/api/service_payroll/calculator',
+    guideId: 'loan-calculator',
     actions: ['view', 'calculate'],
   }
 );

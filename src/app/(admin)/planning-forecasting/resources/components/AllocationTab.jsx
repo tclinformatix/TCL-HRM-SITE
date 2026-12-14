@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Card, CardBody, CardHeader, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
+import { AppButton, IconifyIcon, shiftDate, showToast, todayDhaka } from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
 import ChartPanel from '@/components/planning/ChartPanel'
-import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -19,11 +17,7 @@ import ConflictRegisterCard from './ConflictRegisterCard'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
-const isoOffset = (days) => {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  return d.toISOString().slice(0, 10)
-}
+const isoOffset = (days) => shiftDate(todayDhaka(), days)
 
 /** Allocation heatmap (resource × day utilisation %) + the resource conflict register. */
 const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {

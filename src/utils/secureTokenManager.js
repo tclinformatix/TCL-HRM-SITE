@@ -508,7 +508,7 @@ export const authenticatedFetch = async (url, options = {}) => {
     Authorization: `Bearer ${token}`,
   }
 
-  const response = await fetch(url, { ...options, headers })
+  const response = await fetch(url, { ...options, headers, _skipInterceptorRetry: true })
 
   if (response.status === 401) {
     const refreshed = await refreshAccessToken()
@@ -516,7 +516,7 @@ export const authenticatedFetch = async (url, options = {}) => {
     if (refreshed) {
       const newToken = authManager.getAccessToken() || authManager.getRawAccessToken()
       headers['Authorization'] = `Bearer ${newToken}`
-      return fetch(url, { ...options, headers })
+      return fetch(url, { ...options, headers, _skipInterceptorRetry: true })
     }
     throw new Error('Session expired')
   }
@@ -567,7 +567,7 @@ if (isBrowser && originalFetch) {
       return originalFetch(input, init)
     }
 
-    const options = { ...init }
+    const { _isRetry, _skipInterceptorRetry, ...options } = init || {}
     const headers = new Headers(options.headers || (typeof input !== 'string' ? input?.headers : undefined) || {})
 
     const currentAuth = headers.get('Authorization')
@@ -591,15 +591,14 @@ if (isBrowser && originalFetch) {
 
     const response = await originalFetch(input, options)
 
-    // Retry once on 401 with a refreshed token
-    if (response.status === 401 && !options._isRetry) {
+    // Retry once on 401 with a refreshed token (unless caller already handles 401 retry)
+    if (response.status === 401 && !_isRetry && !_skipInterceptorRetry) {
       const refreshed = await refreshAccessToken()
       if (refreshed) {
         const newToken = authManager.getAccessToken() || authManager.getRawAccessToken()
         if (newToken) {
           headers.set('Authorization', `Bearer ${newToken}`)
           options.headers = headers
-          options._isRetry = true
           return originalFetch(input, options)
         }
       }

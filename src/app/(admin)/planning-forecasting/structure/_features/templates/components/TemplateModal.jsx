@@ -1,19 +1,52 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { Modal, Form, Row, Col } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalFooter from '@/components/ui/ModalFooter'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
-import { templateApi } from '../../../utils/structureApi'
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFSearchableDropdown,
+  RHFSwitch,
+  RHFTextInput,
+  RHFTextarea,
+  handleFormError,
+  showToast,
+  useWorkspaceScope,
+  zodResolver,
+} from '@/core';
+import useModuleUtils from '@/hooks/useModuleUtils';
+import useOpt from '@/hooks/useOpt';
+import { templateApi } from '../../../utils/structureApi';
 
-const TemplateModal = ({ show, onHide, companyId, record = null, onSuccess = () => {} }) => {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+export const templateSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required'),
+  template_type: z.string().default('wbs'),
+  category: z.union([z.string(), z.number(), z.null(), z.undefined()]).optional().default(''),
+  description: z.string().optional().default(''),
+  is_active: z.boolean().default(true),
+});
+
+const EMPTY = {
+  name: '',
+  template_type: 'wbs',
+  category: '',
+  description: '',
+  is_active: true,
+};
+
+const TemplateModal = ({ show, onHide, record = null, onSuccess = () => {} }) => {
+  const isEdit = Boolean(record);
+  const { companyId } = useWorkspaceScope();
+  const [submitting, setSubmitting] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(templateSchema),
+    defaultValues: EMPTY,
+  });
+
+  const { reset } = form;
 
   const {
     template_type: templateTypes = {},
@@ -24,17 +57,11 @@ const TemplateModal = ({ show, onHide, companyId, record = null, onSuccess = () 
     {
       template_type: {
         default: {},
-        deps: [
-          show,
-          'static',
-        ],
+        deps: [show, 'static'],
       },
       categories: {
         default: {},
-        deps: [
-          show,
-          companyId,
-        ],
+        deps: [show, companyId],
         paginated: true,
         responseKey: 'project_categories',
         singularKey: 'category',
@@ -46,136 +73,119 @@ const TemplateModal = ({ show, onHide, companyId, record = null, onSuccess = () 
       companyId,
       useParamsObject: true,
     }
-  )
+  );
 
-  const typeOptions = useOpt(templateTypes)
+  const typeOptions = useOpt(templateTypes);
 
   useEffect(() => {
-    if (!show) return
-    setForm({
+    if (!show) return;
+    reset({
       name: record?.name || '',
       template_type: record?.template_type || 'wbs',
       category: record?.category ? String(record.category) : '',
       description: record?.description || '',
       is_active: record?.is_active ?? true,
-    })
-  }, [show, record])
+    });
+  }, [show, record, reset]);
 
-  const set = (k, v) => setForm((f) => ({
-    ...f,
-    [k]: v,
-  }))
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    if (!form.name?.trim()) return showToast('Name is required.', 'danger')
-    setSubmitting(true)
+  const handleValidatedSubmit = async (values) => {
+    setSubmitting(true);
     try {
       const body = {
-        name: form.name.trim(),
-        template_type: form.template_type,
-        category: form.category || null,
-        description: form.description?.trim() || null,
-        is_active: !!form.is_active,
-      }
+        name: values.name.trim(),
+        template_type: values.template_type,
+        category: values.category || null,
+        description: values.description?.trim() || null,
+        is_active: Boolean(values.is_active),
+      };
       const res = isEdit
         ? await templateApi.update(record.id, body)
         : await templateApi.create({
-          company: companyId,
-          ...body,
-        })
-      showToast(`Template ${isEdit ? 'updated' : 'created'}.`, 'success')
-      onSuccess(res?.data || res)
-      onHide()
+            company: companyId,
+            ...body,
+          });
+      showToast(`Template ${isEdit ? 'updated' : 'created'}.`, 'success');
+      onSuccess(res?.data || res);
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save template.', 'danger')
+      handleFormError(err, form, {
+        fallbackMessage: 'Failed to save template.',
+      });
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="md" backdrop="static" className="animate__animated animate__fadeIn">
-      <Modal.Header closeButton className="border-0 pb-0">
-        <Modal.Title className="fs-18 fw-semibold text-primary d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:copy-broken" className="fs-22" />
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="md"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Create Template'}
+      title={
+        <span className="d-inline-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:copy-broken" className="fs-20" />
           {isEdit ? 'Edit Template' : 'Create Template'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body className="py-3">
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Label className="fw-medium text-dark">
-                Name <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                value={form.name || ''}
-                onChange={(e) => set('name', e.target.value)}
-                placeholder="e.g. PF-SEED Standard Civil WBS"
-                autoFocus
-              />
-            </Col>
+        </span>
+      }
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextInput
+            name="name"
+            label="Name"
+            placeholder="e.g. PF-SEED Standard Civil WBS"
+            autoFocus
+            required
+          />
+        </Col>
 
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={typeOptions}
-                value={form.template_type || 'wbs'}
-                label="Template Type"
-                onChange={(e) => set('template_type', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-                disabled={utilsLoading}
-              />
-            </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="template_type"
+            label="Template Type"
+            options={typeOptions}
+            showIcon={false}
+            hidePlaceholderOption
+            disabled={utilsLoading}
+          />
+        </Col>
 
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                fetchOptions={fetchCategories}
-                initialLabel={record?.category_name || (record?.category ? `Category (ID: ${record.category})` : '')}
-                value={form.category || ''}
-                label="Category"
-                onChange={(e) => set('category', e.target.value)}
-                placeholder="Select category (optional)"
-                showIcon={false}
-                valueKey="id"
-                labelKey="{name} ({code})"
-                disabled={utilsLoading}
-              />
-            </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="category"
+            label="Category"
+            fetchOptions={fetchCategories}
+            initialLabel={
+              record?.category_name ||
+              (record?.category ? `Category (ID: ${record.category})` : '')
+            }
+            placeholder="Select category (optional)"
+            showIcon={false}
+            valueKey="id"
+            labelKey="{name} ({code})"
+            disabled={utilsLoading}
+          />
+        </Col>
 
-            <Col md={12}>
-              <Form.Label className="fw-medium text-dark">Description</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.description || ''}
-                onChange={(e) => set('description', e.target.value)}
-                placeholder="Briefly describe the template's purpose and usage scope..."
-              />
-            </Col>
+        <Col md={12}>
+          <RHFTextarea
+            name="description"
+            label="Description"
+            rows={2}
+            placeholder="Briefly describe the template's purpose and usage scope..."
+          />
+        </Col>
 
-            <Col md={12} className="pt-2">
-              <Form.Check
-                type="switch"
-                id="template-active"
-                label="Mark this Template as Active"
-                checked={!!form.is_active}
-                onChange={(e) => set('is_active', e.target.checked)}
-                className="fw-medium text-dark"
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          cancelVariant="light"
-          submitLabel={isEdit ? 'Save Changes' : 'Create Template'}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
-}
+        <Col md={12} className="pt-1">
+          <RHFSwitch name="is_active" label="Mark this Template as Active" />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
 
-export default TemplateModal
+export default TemplateModal;

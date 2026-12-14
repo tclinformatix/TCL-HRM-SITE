@@ -1,6 +1,7 @@
 import {
   FEATURE_KEYS,
   defineModuleConfig,
+  defineTabConfig,
   HEADER_ACTIONS,
   LIST_ACTIONS,
   DETAILS_ACTIONS,
@@ -39,6 +40,23 @@ export const PROJECT_CONFIG = defineModuleConfig(FEATURE_KEYS.PROJECT, {
   emptyText: 'No Projects Found.',
   guideId: 'project',
   detailGuideId: 'project/detail',
+});
+
+export const PROJECT_DETAIL_WORKS_TAB = defineTabConfig(FEATURE_KEYS.PROJECT_WORKS, {
+  key: 'project_detail_works',
+  label: 'Works',
+  modelName: 'Work',
+  icon: 'solar:clipboard-list-broken',
+  rowKey: 'project_work_id',
+  parentKey: 'project_code',
+  companyParamKey: 'company_id',
+  requiresParentEdit: false,
+  bulkUpload: true,
+  defaultPageSize: 10,
+  searchPlaceholder: 'Search by Project Work name…',
+  emptyText: 'No works have been added to this project yet.',
+  headerActions: ['create', 'bulk-upload'],
+  listActions: ['edit', 'delete', 'history'],
 });
 
 export default PROJECT_CONFIG;

@@ -5,6 +5,7 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { PROCUREMENT_ACCOUNTING_CONFIG } from '../config/module.config';
 import {
   PROCUREMENT_ACCOUNTING_CONFIG_SCHEMA,
+  PROCUREMENT_ACCOUNTING_FORM_CONFIG,
   PROCUREMENT_CONFIG_FORM_TEST_CASES,
   toProcurementConfigForm,
   toProcurementConfigPayload,
@@ -101,5 +102,6 @@ describe('Procurement Accounting Config Module (PR 4A)', () => {
       price_tolerance_percentage: 5,
     });
     expect(formState.price_tolerance_percentage).toBe('5.000');
+    expect(PROCUREMENT_ACCOUNTING_FORM_CONFIG.sections).toHaveLength(4);
   });
 });

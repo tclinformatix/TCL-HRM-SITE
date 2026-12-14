@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Col } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -9,7 +9,6 @@ import {
   normalizePaginatedResponse,
   useCrudList,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import InfoAlert from '@/components/ui/InfoAlert';
 import { signatoryEngineApi } from '../erp-signatory-engine/utils/signatoryEngineApi';
 import { signatoryLayerApi } from './utils/signatoryLayerApi';
@@ -147,17 +146,5 @@ function SignatoryLayersContent() {
 }
 
 export default function SignatoryLayersStandalonePage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="ERP Signatory"
-          title="ERP Signatory Layers"
-          message="Loading signatory layers..."
-        />
-      }
-    >
-      <SignatoryLayersContent />
-    </Suspense>
-  );
+  return <SignatoryLayersContent />;
 }

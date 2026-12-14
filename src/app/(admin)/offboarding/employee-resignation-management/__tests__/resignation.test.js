@@ -16,12 +16,6 @@ const mockRouter = { push: vi.fn(), replace: vi.fn(), back: vi.fn() };
 const mockParams = { id: '25' };
 const mockNavHistory = { getFallbackUrl: (url) => url || '/', goBack: vi.fn() };
 const mockLayoutContext = { theme: 'light' };
-let mockCompanyFilterState = {
-  companies: [{ id: 1, name: 'Test Company' }],
-  companyId: '1',
-  loading: false,
-  handleCompanyChange: vi.fn(),
-};
 
 vi.mock('next/navigation', () => ({
   useParams: () => mockParams,
@@ -43,10 +37,6 @@ vi.mock('@/context/NavigationHistoryContext', () => ({
 
 vi.mock('@/context/useLayoutContext', () => ({
   useLayoutContext: () => mockLayoutContext,
-}));
-
-vi.mock('@/hooks/useCompanyFilter', () => ({
-  default: vi.fn(() => mockCompanyFilterState),
 }));
 
 vi.mock('@/core/hooks/useRecordActions', async (importOriginal) => {
@@ -101,12 +91,6 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSearchParams = new URLSearchParams();
-    mockCompanyFilterState = {
-      companies: [{ id: 1, name: 'Test Company' }],
-      companyId: '1',
-      loading: false,
-      handleCompanyChange: vi.fn(),
-    };
   });
   // 1. Generalized Config Test
   testModuleConfig(RESIGNATION_CONFIG);
@@ -406,6 +390,9 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       const mockApi = {
         ...resignationApi,
         get: vi.fn().mockResolvedValueOnce(mockApiResponse),
+        getUtils: vi.fn().mockResolvedValue({
+          companies: [{ id: 1, name: 'Test Company' }],
+        }),
       };
 
       let captured = null;
@@ -439,7 +426,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
   // 6. Canonical Actions Confirmation Modal Contract Test
   describe('Canonical Actions Confirmation Modal Contract', () => {
     it('ensures all mutating actions (submit, approve, reject, cancel, reverse, delete) require confirmation modal', async () => {
-      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+      const { CANONICAL_ACTIONS } = await import('@/core/components/details/canonicalActions');
 
       const mutatingActions = ['submit', 'approve', 'reject', 'cancel', 'reverse', 'delete'];
 
@@ -454,10 +441,10 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       });
     });
 
-    it('ensures non-mutating actions (edit, history, exportPdf) do not have confirmation modals', async () => {
-      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+    it('ensures non-mutating actions (edit, history, export) do not have confirmation modals', async () => {
+      const { CANONICAL_ACTIONS } = await import('@/core/components/details/canonicalActions');
 
-      const nonMutatingActions = ['edit', 'history', 'exportPdf'];
+      const nonMutatingActions = ['edit', 'history', 'export'];
 
       nonMutatingActions.forEach((actionKey) => {
         const action = CANONICAL_ACTIONS[actionKey];
@@ -467,7 +454,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
     });
 
     it('preserves confirm configuration when actions are resolved and partitioned', async () => {
-      const { partitionActions } = await import('@/components/details/resolveAction');
+      const { partitionActions } = await import('@/core/components/details/resolveAction');
 
       const mockRecord = { status: 'DRAFT', can_submit: true, can_cancel: true, can_edit: true };
       const handlers = {
@@ -564,18 +551,20 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
   // 8. Production Details Workflow & Dynamic Backend Toast Test
   describe('Generalized TanStack Details Workflow Contract', () => {
     it('invokes the production cancel workflow handler and emits the backend response message via showToast', async () => {
-      const { useDetailsWorkflow } = await import('@/hooks/useDetailsWorkflow');
+      const { useCrudDetails } = await import('@/core');
       const mockApi = {
+        getById: vi.fn().mockResolvedValue({ id: 25 }),
         cancel: vi.fn().mockResolvedValueOnce({ message: 'Resignation cancelled successfully.' }),
         submit: vi.fn().mockResolvedValueOnce({ detail: 'Resignation request submitted for approval.' }),
       };
 
       let captured = null;
       function Harness() {
-        captured = useDetailsWorkflow({
+        captured = useCrudDetails({
           config: RESIGNATION_CONFIG,
           api: mockApi,
           recordId: '25',
+          queryOptions: { enabled: false },
         });
         return null;
       }
@@ -689,7 +678,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
     });
 
     it('strictly respects explicit can_edit, can_cancel, can_submit flags from backend', async () => {
-      const { resolveAction } = await import('@/components/details/resolveAction');
+      const { resolveAction } = await import('@/core/components/details/resolveAction');
 
       const handlers = {
         edit: () => {},

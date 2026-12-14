@@ -1,18 +1,12 @@
-import { AppBadge } from '@/core';
-import { formatCeil3Decimals } from '@/utils/numberFormatter';
-
-const formatDate = (value) => {
-  if (!value) return '—';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-GB');
-};
+import { AppBadge, formatCeil3Decimals, formatDateText } from '@/core';
 
 export const ASSET_WORK_LOG_DETAIL_CONFIG = {
   title: (record) =>
     record?.asset_name
       ? `${record.asset_name} (${record.asset_code})`
       : record?.asset_code || 'Work Log',
-  subtitle: (record) => (record?.work_date ? `Work Date: ${formatDate(record.work_date)}` : ''),
+  subtitle: (record) =>
+    record?.work_date ? `Work Date: ${formatDateText(record.work_date)}` : '',
   fallbackUrl: '/asset-management/asset-work-log',
   guideId: 'asset-work-log/detail',
   sections: (record) => [
@@ -34,7 +28,7 @@ export const ASSET_WORK_LOG_DETAIL_CONFIG = {
         },
         {
           label: 'Work Date',
-          value: formatDate(record?.work_date),
+          value: record?.work_date ? formatDateText(record.work_date) : '—',
         },
         {
           label: 'Start Time',

@@ -12,6 +12,7 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import { readDropdownVal } from '../../_shared/accountingApiUtils';
 
 const BankFilters = ({
+  showCompany = false,
   companies = [],
   company = '',
   onCompanyChange = () => {},
@@ -62,24 +63,26 @@ const BankFilters = ({
       {...guideAnchor(`${guideId}.filters`)}
     >
       <Row className="g-2 align-items-stretch">
-        <Col
-          xs={12}
-          sm={bankOptions ? 4 : 6}
-          md={4}
-          lg={3}
-          className="d-flex"
-          {...guideAnchor(`${guideId}.filters.company`)}
-        >
-          <GlobalDropdown
-            type="company"
-            options={companies}
-            value={company}
-            onChange={(e) => onCompanyChange(readDropdownVal(e))}
-          />
-        </Col>
+        {showCompany && (
+          <Col
+            xs={12}
+            sm={bankOptions ? 4 : 6}
+            md={4}
+            lg={3}
+            className="d-flex"
+            {...guideAnchor(`${guideId}.filters.company`)}
+          >
+            <GlobalDropdown
+              type="company"
+              options={companies}
+              value={company}
+              onChange={(e) => onCompanyChange(readDropdownVal(e))}
+            />
+          </Col>
+        )}
 
         {bankOptions && (
-          <Col xs={12} sm={4} md={4} lg={3} className="d-flex">
+          <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
             <UniversalSearchableDropdown
               className="h-100 w-100 d-flex flex-column"
               options={bankOptions}
@@ -93,7 +96,7 @@ const BankFilters = ({
           </Col>
         )}
 
-        <Col xs={12} sm={bankOptions ? 4 : 6} md={4} lg={2} className="d-flex">
+        <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={statusOptions}

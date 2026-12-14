@@ -1,18 +1,23 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ActionConfirmModal, CrudDetailsPage, showToast, useModal } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import {
+  ActionConfirmModal,
+  CrudDetailsPage,
+  CrudFormModal,
+  handleFormError,
+  showToast,
+  useModal,
+} from '@/core';
 import { allAssetRequestApi } from '../utils/allAssetRequestApi';
 import { ALL_ASSET_REQUESTS_CONFIG } from '../config/module.config';
 import { ALL_ASSET_REQUESTS_DETAIL_CONFIG } from '../config/detail.config';
-import AssetAssignModal from '../modals/AssetAssignModal';
+import { ASSET_ASSIGN_FORM_CONFIG } from '../config/form.config';
 
-function AllAssetRequestDetailContent() {
+export default function AllAssetRequestDetailPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
-  const urlCompany = searchParams.get('company_id') || searchParams.get('company') || '';
 
   const assignModal = useModal();
   const removeModal = useModal();
@@ -62,7 +67,7 @@ function AllAssetRequestDetailContent() {
   );
 
   const handleAssignSubmit = useCallback(
-    async (record, payload, reload) => {
+    async (record, payload, form, reload) => {
       setSubmitting(true);
       try {
         await allAssetRequestApi.assign(record?.id || id, payload);
@@ -70,7 +75,7 @@ function AllAssetRequestDetailContent() {
         assignModal.hide();
         await reload?.();
       } catch (err) {
-        showToast(err?.message || 'Failed to assign asset.', 'danger');
+        handleFormError(err, form, 'Failed to assign asset.');
       } finally {
         setSubmitting(false);
       }
@@ -107,12 +112,16 @@ function AllAssetRequestDetailContent() {
       customHandlers={customHandlers}
       extraModals={({ record, reload }) => (
         <>
-          <AssetAssignModal
+          <CrudFormModal
             show={assignModal.open}
             onHide={() => !submitting && assignModal.hide()}
+            formConfig={ASSET_ASSIGN_FORM_CONFIG}
             record={record}
-            companyId={record?.company_information?.company_pk || urlCompany}
-            onSubmit={(payload) => handleAssignSubmit(record, payload, reload)}
+            isEdit={false}
+            title="Assign Asset to Request"
+            icon="solar:box-broken"
+            submitLabel="Assign Asset"
+            onSubmit={(payload, form) => handleAssignSubmit(record, payload, form, reload)}
             submitting={submitting}
             guideId="all-asset-requests/detail.assign"
           />
@@ -130,21 +139,5 @@ function AllAssetRequestDetailContent() {
         </>
       )}
     />
-  );
-}
-
-export default function AllAssetRequestDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Asset Request Details"
-          message="Loading asset request details..."
-        />
-      }
-    >
-      <AllAssetRequestDetailContent />
-    </Suspense>
   );
 }

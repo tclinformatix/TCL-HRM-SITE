@@ -3,28 +3,28 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Col, Row } from 'react-bootstrap';
 import {
   ActionConfirmModal,
-  GlobalDropdown,
   SmartTableSection,
   normalizePaginatedResponse,
+  showToast,
   useUrlFilter,
+  useWorkspaceScope,
 } from '@/core';
-import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import { usePrintTemplateTableConfig } from '../hooks/usePrintTemplateTableConfig';
 import ChequeTemplateModal from '../modals/ChequeTemplateModal';
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi';
-import { readDropdownVal } from '../../_shared/accountingApiUtils';
 
 const PrintTemplatesTab = ({
-  companyId,
-  companies = [],
-  onCompany,
-  uiPermissions,
-  showAlert,
+  companyId: companyIdProp,
+  uiPermissions: uiPermissionsProp,
+  showAlert = showToast,
 }) => {
+  const workspace = useWorkspaceScope({ optional: true });
+  const companyId = companyIdProp ?? workspace?.companyId ?? '';
+  const uiPermissions = uiPermissionsProp ?? workspace?.uiPermissions ?? {};
+
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
 
@@ -51,7 +51,7 @@ const PrintTemplatesTab = ({
     placeholderData: keepPreviousData,
     staleTime: 20_000,
     queryFn: () =>
-      chequePrintApi.templates.fetch({
+      chequePrintApi.templates.list({
         company: companyId,
         page,
         page_size: pageSize,
@@ -107,9 +107,9 @@ const PrintTemplatesTab = ({
   };
 
   const { columns, actions } = usePrintTemplateTableConfig({
-    canUpdate: uiPermissions.canUpdate,
-    canExport: uiPermissions.canExport,
-    canDelete: uiPermissions.canDelete,
+    canUpdate: Boolean(uiPermissions.canUpdate),
+    canExport: Boolean(uiPermissions.canExport),
+    canDelete: Boolean(uiPermissions.canDelete),
     busy,
     testPrint,
     setEditing,
@@ -120,71 +120,56 @@ const PrintTemplatesTab = ({
   });
 
   const tablePermissions = {
-    view: uiPermissions.canView,
-    update: uiPermissions.canUpdate,
-    delete: uiPermissions.canDelete,
-    auditView: uiPermissions.canAuditView,
-    auditViewModel: uiPermissions.canAuditViewModel,
+    view: Boolean(uiPermissions.canView),
+    update: Boolean(uiPermissions.canUpdate),
+    delete: Boolean(uiPermissions.canDelete),
+    auditView: Boolean(uiPermissions.canAuditView),
+    auditViewModel: Boolean(uiPermissions.canAuditViewModel),
   };
 
   return (
-    <>
-      <div className="px-3 pt-2">
-        <FilterContainer sticky={false} activeFilterCount={0}>
-          <Row className="g-2 align-items-end">
-            <Col md={4}>
-              <GlobalDropdown
-                type="company"
-                options={companies}
-                value={companyId}
-                onChange={(e) => onCompany?.(readDropdownVal(e))}
-              />
-            </Col>
-          </Row>
-          <Row className="mt-2" data-filter-actions="true">
-            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
-              <FilterActionButtons
-                showCreate={uiPermissions.canCreate}
-                onCreate={() => {
-                  setEditing(null);
-                  setShowModal(true);
-                }}
-                createLabel="New Template"
-                createIcon="solar:plus-broken"
-              />
-            </Col>
-          </Row>
-        </FilterContainer>
-      </div>
-
-      <div className="px-3 pb-3">
-        <SmartTableSection
-          title="Print Templates"
-          titleIcon="solar:printer-2-broken"
-          company={companyId}
-          data={items}
-          columns={columns}
-          actions={actions}
-          can={tablePermissions}
-          pagination={pagination}
-          tableLoading={loading}
-          searchText={searchParam}
-          onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
-          searchPlaceholder="Search Templates…"
-          pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-          onPageChange={(p) => patchUrl({ page: String(p) })}
-          onRowClick={(r) => {
-            if (uiPermissions.canUpdate) {
-              setEditing(r);
+    <div>
+      {uiPermissions.canCreate && (
+        <div className="d-flex justify-content-end align-items-center gap-2 mb-3">
+          <FilterActionButtons
+            showCreate={Boolean(uiPermissions.canCreate)}
+            onCreate={() => {
+              setEditing(null);
               setShowModal(true);
-            }
-          }}
-          rowClassName={uiPermissions.canUpdate ? 'cursor-pointer' : ''}
-          emptyText="No print templates found."
-          guideId="cheque-management.templates"
-        />
-      </div>
+            }}
+            createLabel="New Template"
+            createIcon="solar:plus-broken"
+            showReset={false}
+          />
+        </div>
+      )}
+
+      <SmartTableSection
+        title="Print Templates"
+        titleIcon="solar:printer-2-broken"
+        company={companyId}
+        data={items}
+        columns={columns}
+        actions={actions}
+        can={tablePermissions}
+        pagination={pagination}
+        tableLoading={loading}
+        searchText={searchParam}
+        onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
+        searchPlaceholder="Search Templates…"
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        onRowClick={(r) => {
+          if (uiPermissions.canUpdate) {
+            setEditing(r);
+            setShowModal(true);
+          }
+        }}
+        rowClassName={uiPermissions.canUpdate ? 'cursor-pointer' : ''}
+        emptyText="No print templates found."
+        guideId="cheque-management.templates"
+      />
 
       <ChequeTemplateModal
         show={showModal}
@@ -213,7 +198,7 @@ const PrintTemplatesTab = ({
         submitting={busy}
         error={deleteError}
       />
-    </>
+    </div>
   );
 };
 

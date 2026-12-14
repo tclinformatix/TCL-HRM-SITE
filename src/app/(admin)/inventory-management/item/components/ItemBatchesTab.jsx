@@ -1,71 +1,77 @@
 'use client';
 
-import { AppButton, FEATURE_KEYS, IconifyIcon, useFeaturePermissions } from '@/core';
-import AccessDeniedView from '@/components/guards/AccessDeniedView';
-import BatchManager from '@/app/(admin)/inventory-management/batch/components/BatchManager';
+import { useMemo } from 'react';
+import { CrudTabTable } from '@/core';
+import { batchApi } from '@/app/(admin)/inventory-management/batch/utils/batchApi';
+import { useBatchTableConfig } from '@/app/(admin)/inventory-management/batch/hooks/useBatchTableConfig';
+import {
+  buildBatchFormConfig,
+  getDefaultBatchValues,
+} from '@/app/(admin)/inventory-management/batch/config/form.config';
+import { ITEM_BATCHES_TAB } from '../config/module.config';
 
-const ItemBatchesTab = ({ companyId, itemId, isActive = true }) => {
-  const { loading: permissionsLoading, can } = useFeaturePermissions(FEATURE_KEYS.BATCH, [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model',
-  ]);
+export default function ItemBatchesTab({ companyId, itemId, item }) {
+  const { columns } = useBatchTableConfig({ hideItemColumn: true });
 
-  if (permissionsLoading) {
-    return (
-      <div className="p-4 text-center">
-        <span className="spinner-border spinner-border-sm me-2" role="status" />
-        Checking Batch Permissions…
-      </div>
-    );
-  }
+  const parentRecord = useMemo(
+    () => ({ ...(item || {}), id: itemId, company: companyId, company_id: companyId }),
+    [item, itemId, companyId]
+  );
 
-  if (!can?.view) {
-    return <AccessDeniedView tabName="Batch" onBack={() => {}} />;
-  }
+  const formConfig = useMemo(() => {
+    const base = buildBatchFormConfig({ item_id: String(itemId || '') });
+    const itemLabel = item?.sku
+      ? `${item.sku}${item?.name ? ` — ${item.name}` : ''}`
+      : item?.name || String(itemId || '');
+
+    return {
+      ...base,
+      defaultValues: {
+        ...base.defaultValues,
+        company: String(companyId || ''),
+        item: String(itemId || ''),
+      },
+      initialValues: (rec) => ({
+        ...getDefaultBatchValues(rec, { fixedItemId: itemId }),
+        company: String(companyId || ''),
+      }),
+      fields: base.fields.map((field) => {
+        if (field.name === 'company') {
+          return { ...field, disabled: true };
+        }
+        if (field.name === 'item') {
+          return {
+            ...field,
+            disabled: true,
+            initialOption: () =>
+              itemId ? { value: String(itemId), label: itemLabel } : undefined,
+          };
+        }
+        return field;
+      }),
+    };
+  }, [companyId, itemId, item?.sku, item?.name]);
+
+  const tabApi = useMemo(
+    () => ({
+      ...batchApi,
+      create: ({ item_id, ...body }) =>
+        batchApi.create({
+          ...body,
+          item: Number(body.item || item_id || itemId),
+        }),
+    }),
+    [itemId]
+  );
 
   return (
-    <BatchManager
-      companyId={companyId}
-      itemId={itemId}
-      can={can}
-      hideItemColumn={true}
-      isActive={isActive}
-      renderSearchActions={({ createModal, modelHistoryModal }) => (
-        <div className="d-flex align-items-center gap-2">
-          {can?.create && (
-            <AppButton
-              variant="soft-primary"
-              size="sm"
-              onClick={createModal.show}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 32 }}
-              disabled={!companyId || !itemId}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              Create Batch
-            </AppButton>
-          )}
-          {can?.auditViewModel && (
-            <AppButton
-              variant="soft-secondary"
-              size="sm"
-              onClick={modelHistoryModal.show}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 32 }}
-              disabled={!companyId}
-            >
-              <IconifyIcon icon="solar:history-broken" className="fs-16" />
-              History
-            </AppButton>
-          )}
-        </div>
-      )}
+    <CrudTabTable
+      config={ITEM_BATCHES_TAB}
+      api={tabApi}
+      parentRecord={parentRecord}
+      columns={columns}
+      formConfig={formConfig}
+      colProps={false}
     />
   );
-};
-
-export default ItemBatchesTab;
+}

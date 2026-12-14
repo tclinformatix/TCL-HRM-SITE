@@ -1,13 +1,10 @@
 'use client'
 
-import { useCallback, useEffect } from 'react'
+import { useCallback } from 'react'
 import { Col, Row, Spinner } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { useModal } from '@/hooks/useModalView'
+import { SmartTableSection, useModal, useWorkspaceList } from '@/core'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { scopeApi } from '../utils/scopeApi'
@@ -25,46 +22,30 @@ export default function BaselineTab({
   const router = useRouter()
   const { loading: permissionsLoading, can } = useModulePermissions('planning-scope')
 
-  // 1. Fetch Paginated List
   const {
-    dataList: baselines,
+    rows: baselines,
     pagination,
     loading: tableLoading,
-    fetchList: fetchBaselines,
-  } = useFetchList(
-    (unusedCompanyId, size, pageNum, activeFilters) => {
-      return scopeApi.listBaselines(projectCode, {
-        page: pageNum,
-        page_size: size,
-        status: activeFilters.status,
-        search: activeFilters.search,
-      })
-    },
-    {
-      errorMessage: 'Failed to fetch baselines.',
-    }
-  )
-
-  // 2. Sync Filters and Pagination with URL
-  const {
-    pageNo,
     pageSize,
     patchUrl,
     activeFilters,
     activeFilterCount,
     handleClearFilters: handleResetFilter,
     handleFilterChange,
-  } = useModuleFilters({
+  } = useWorkspaceList({
+    queryKey: ['pf-scope-baselines', projectCode],
+    queryFn: ({ page, pageSize: size, search, filters }) =>
+      scopeApi.listBaselines(projectCode, {
+        page,
+        page_size: size,
+        status: filters.status,
+        search,
+      }),
+    enabled: Boolean(projectCode && !permissionsLoading),
     filterKeys: ['status'],
     defaultPageSize: PAGE_SIZE,
+    errorMessage: 'Failed to fetch baselines.',
   })
-
-  // 3. Fetch list when parameters change
-  useEffect(() => {
-    if (projectCode && !permissionsLoading) {
-      fetchBaselines('true', pageNo, pageSize, activeFilters)
-    }
-  }, [projectCode, pageNo, pageSize, activeFilters, fetchBaselines, permissionsLoading])
 
   // 4. Setup Record Actions
   const recordActions = useRecordActions({

@@ -6,8 +6,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Col, Row } from 'react-bootstrap';
 import {
   AppButton,
-  GlobalDropdown,
+  FEATURE_KEYS,
+  ModelHistoryButton,
   ModuleActionModals,
+  RichActionDropdown,
   SmartTableSection,
   UniversalSearchableDropdown,
   getDropdownConfig,
@@ -16,13 +18,13 @@ import {
   showToast,
   useRecordActions,
   useUrlFilter,
+  useWorkspaceScope,
 } from '@/core';
 import FilterContainer from '@/components/ui/FilterContainer';
 import ResetButton from '@/components/ui/buttons/ResetButton';
 import LifecycleActionModal from '@/components/modals/LifecycleActionModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import { useChequeTableConfig } from '../hooks/useChequeTableConfig';
+import { useChequeBankAccounts } from '../hooks/useChequeBankAccounts';
 import ChequeModal from '../modals/ChequeModal';
 import ChequeDetailModal from '../modals/ChequeDetailModal';
 import ChequePrintModal from '../modals/ChequePrintModal';
@@ -40,19 +42,41 @@ const CHEQUE_LIFECYCLE_MODAL_PROPS = getChequeLifecycleModalProps(chequeApi);
 
 const ChequeTableSection = ({
   mode = 'register',
-  companyId,
-  companies = [],
-  onCompany,
-  bankAccount,
-  bankAccounts = [],
-  bankAccountOptions = [],
-  onBank,
-  uiPermissions,
+  companyId: companyIdProp,
+  can: canProp,
+  canByFeature: canByFeatureProp,
+  uiPermissions: uiPermissionsProp,
   showAlert = showToast,
 }) => {
+  const workspace = useWorkspaceScope({ optional: true });
+  const companyId = companyIdProp ?? workspace?.companyId ?? '';
+  const activeCan = canProp ?? workspace?.can ?? {};
+  const canByFeature = canByFeatureProp ?? workspace?.canByFeature ?? {};
+  const baseUi = uiPermissionsProp ?? workspace?.uiPermissions ?? {};
+
+  const regCan = canByFeature?.[FEATURE_KEYS.CHEQUE_MANAGEMENT] || activeCan;
+  const uiPermissions = useMemo(
+    () => ({
+      canView: Boolean(baseUi.canView ?? activeCan.view),
+      canCreate: Boolean(baseUi.canCreate ?? activeCan.create),
+      canUpdate: Boolean(baseUi.canUpdate ?? activeCan.update),
+      canDelete: Boolean(baseUi.canDelete ?? activeCan.delete),
+      canPost: Boolean(activeCan.post || regCan.post || activeCan.update),
+      canCancel: Boolean(activeCan.cancel || regCan.cancel || activeCan.update),
+      canExport: Boolean(baseUi.canExport ?? activeCan.export),
+      canPrint: Boolean(regCan.create),
+      canAuditView: Boolean(baseUi.canAuditView ?? activeCan.auditView),
+      canAuditViewModel: Boolean(baseUi.canAuditViewModel ?? activeCan.auditViewModel),
+    }),
+    [baseUi, activeCan, regCan]
+  );
+
   const isPdc = mode === 'pdc';
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
+
+  const bankAccount = searchParams.get('bank') || '';
+  const { bankAccounts } = useChequeBankAccounts(companyId);
 
   const pageNo = parseInt(searchParams.get('page') || '1', 10);
   const pageSize = parseInt(searchParams.get('page_size') || '20', 10);
@@ -107,7 +131,7 @@ const ChequeTableSection = ({
             page: pageNo,
             pageSize,
           })
-        : chequeApi.cheques.fetch({
+        : chequeApi.cheques.list({
             company_id: companyId,
             direction: directionFilter,
             status: statusFilter,
@@ -237,15 +261,6 @@ const ChequeTableSection = ({
 
   const appliedFilters = useMemo(() => {
     const list = [];
-    if (bankAccount) {
-      list.push({
-        key: 'bank',
-        label: 'Bank Account',
-        value:
-          bankAccountOptions.find((o) => String(o.value) === String(bankAccount))?.label ??
-          bankAccount,
-      });
-    }
     if (directionFilter) {
       list.push({
         key: 'direction',
@@ -265,28 +280,19 @@ const ChequeTableSection = ({
       });
     }
     return list;
-  }, [
-    bankAccount,
-    bankAccountOptions,
-    directionFilter,
-    directionOptions,
-    isPdc,
-    statusFilter,
-    statusOptions,
-  ]);
+  }, [directionFilter, directionOptions, isPdc, statusFilter, statusOptions]);
 
   const handleRemoveFilter = (key) => {
-    if (key === 'bank') onBank?.('');
-    else patchUrl({ [key]: '', page: '1' });
+    patchUrl({ [key]: '', page: '1' });
   };
 
   const handleClearFilters = useCallback(() => {
-    patchUrl({ bank: '', direction: '', status: '', search: '', page: '1' });
+    patchUrl({ direction: '', status: '', search: '', page: '1' });
   }, [patchUrl]);
 
   return (
-    <>
-      <div className="px-3 pt-2" {...guideAnchor('cheque-management.filters')}>
+    <div>
+      <div className="mb-3" {...guideAnchor('cheque-management.filters')}>
         <FilterContainer
           sticky={false}
           activeFilterCount={appliedFilters.length}
@@ -295,25 +301,7 @@ const ChequeTableSection = ({
           onClearFilters={handleClearFilters}
         >
           <Row className="g-2 align-items-end">
-            <Col md={isPdc ? 4 : 3} {...guideAnchor('cheque-management.filters.company')}>
-              <GlobalDropdown
-                type="company"
-                options={companies}
-                value={companyId}
-                onChange={(e) => onCompany?.(readDropdownVal(e))}
-              />
-            </Col>
-            <Col md={isPdc ? 4 : 3}>
-              <UniversalSearchableDropdown
-                label="Bank Account"
-                options={bankAccountOptions}
-                value={bankAccount}
-                onChange={(e) => onBank?.(readDropdownVal(e))}
-                placeholder="All bank accounts"
-                showIcon={false}
-              />
-            </Col>
-            <Col md={isPdc ? 4 : 3}>
+            <Col xs={12} sm={6} md={4} lg={3}>
               <UniversalSearchableDropdown
                 label="Direction"
                 options={directionOptions}
@@ -324,7 +312,7 @@ const ChequeTableSection = ({
               />
             </Col>
             {!isPdc && (
-              <Col md={3}>
+              <Col xs={12} sm={6} md={4} lg={3}>
                 <UniversalSearchableDropdown
                   label="Status"
                   options={statusOptions}
@@ -335,9 +323,12 @@ const ChequeTableSection = ({
                 />
               </Col>
             )}
-          </Row>
-          <Row className="mt-2" data-filter-actions="true">
-            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
+            <Col
+              xs={12}
+              md={isPdc ? 8 : 4}
+              lg={isPdc ? 9 : 6}
+              className="d-flex justify-content-end align-items-center gap-2 pb-1"
+            >
               <ResetButton
                 onClick={handleClearFilters}
                 disabled={appliedFilters.length === 0}
@@ -373,28 +364,26 @@ const ChequeTableSection = ({
         </FilterContainer>
       </div>
 
-      <div className="px-3 pb-3">
-        <SmartTableSection
-          title={isPdc ? 'PDC Register' : 'Cheques'}
-          titleIcon={isPdc ? 'solar:calendar-mark-broken' : 'solar:bill-list-broken'}
-          company={companyId}
-          data={items}
-          columns={columns}
-          actions={actions}
-          can={tablePermissions}
-          pagination={pagination}
-          tableLoading={loading}
-          searchText={searchText}
-          onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
-          pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-          onPageChange={(p) => patchUrl({ page: String(p) })}
-          onRowClick={(r) => setDetailId(r.id)}
-          rowClassName="entity-list-row cursor-pointer"
-          emptyText={isPdc ? 'No post-dated cheques' : 'No cheques'}
-          guideId="cheque-management.list"
-        />
-      </div>
+      <SmartTableSection
+        title={isPdc ? 'PDC Register' : 'Cheques'}
+        titleIcon={isPdc ? 'solar:calendar-mark-broken' : 'solar:bill-list-broken'}
+        company={companyId}
+        data={items}
+        columns={columns}
+        actions={actions}
+        can={tablePermissions}
+        pagination={pagination}
+        tableLoading={loading}
+        searchText={searchText}
+        onSearchChange={(val) => patchUrl({ search: val, page: '1' })}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        onRowClick={(r) => setDetailId(r.id)}
+        rowClassName="entity-list-row cursor-pointer"
+        emptyText={isPdc ? 'No post-dated cheques' : 'No cheques'}
+        guideId="cheque-management.list"
+      />
 
       <ChequeModal
         show={showModal || Boolean(editCheque)}
@@ -467,7 +456,7 @@ const ChequeTableSection = ({
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </>
+    </div>
   );
 };
 

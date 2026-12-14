@@ -43,7 +43,6 @@ export function PhysicalCountTab() {
       titleIcon="solar:checklist-broken"
       tableTitle="All Physical Counts"
       CreateModal={PhysicalCountCreateModal}
-      createModalProps={{ companyId: crud.company }}
       createLabel="Create Physical Count"
       tableProps={{
         rowClassName: 'entity-list-row cursor-pointer',

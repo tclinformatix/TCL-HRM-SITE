@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { itemCategoryApi } from '../utils/itemCategoryApi';
 
 const requiredCompany = z
   .union([z.string(), z.number()])
@@ -48,10 +49,21 @@ export const itemCategoryCreateSchema = z.object({
   ...baseFields,
 });
 
-export const itemCategoryEditSchema = z.object({
-  company: optionalId,
-  ...baseFields,
-});
+export const itemCategoryEditSchema = z
+  .object({
+    _selfId: optionalId,
+    company: optionalId,
+    ...baseFields,
+  })
+  .superRefine((data, ctx) => {
+    if (data._selfId && data.parent && String(data.parent) === String(data._selfId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['parent'],
+        message: 'A category cannot be its own parent.',
+      });
+    }
+  });
 
 export function getDefaultItemCategoryValues(record = null, companyId = '', initialFilters = {}) {
   const resolvedCompany =
@@ -63,6 +75,7 @@ export function getDefaultItemCategoryValues(record = null, companyId = '', init
   };
 
   return {
+    _selfId: record?.id ? String(record.id) : '',
     company: resolvedCompany ? String(resolvedCompany) : '',
     name: record?.name || '',
     parent: extractId(record?.parent ?? initialFilters?.parent_id),
@@ -100,8 +113,132 @@ export function normalizeItemCategoryPayload(values, { isEdit = false } = {}) {
     return base;
   }
 
+  const companyNum = Number(values?.company);
   return {
-    company: toNullableId(values?.company),
+    company:
+      Number.isFinite(companyNum) && String(values?.company).trim() !== ''
+        ? companyNum
+        : values?.company,
     ...base,
   };
 }
+
+export function buildItemCategoryFormConfig({
+  defaultCompanyId = '',
+  lockCompany = false,
+  initialFilters = {},
+} = {}) {
+  return {
+    modelName: 'Item Category',
+    icon: 'solar:folder-with-files-broken',
+    size: 'lg',
+    fetchDetail: true,
+    utilsApi: itemCategoryApi.getUtils,
+    schema: itemCategoryCreateSchema,
+    editSchema: itemCategoryEditSchema,
+    defaultValues: getDefaultItemCategoryValues(null, defaultCompanyId, initialFilters),
+    initialValues: (record) => getDefaultItemCategoryValues(record, defaultCompanyId, initialFilters),
+    transformSubmit: (values, { isEdit }) => normalizeItemCategoryPayload(values, { isEdit }),
+    fields: [
+      {
+        name: 'company',
+        label: 'Company',
+        type: 'company',
+        col: 6,
+        editDisabled: true,
+        disabled: lockCompany,
+        companyName: (record) => record?.company_name || record?.company?.company_name,
+        resetOnChange: [
+          'parent',
+          'inventory_account',
+          'cogs_account',
+          'adjustment_account',
+          'wip_account',
+          'direct_cost_account',
+        ],
+        required: true,
+      },
+      {
+        name: 'name',
+        label: 'Category Name',
+        type: 'text',
+        col: 6,
+        required: true,
+        placeholder: 'e.g. Electronics',
+      },
+      {
+        name: 'parent',
+        label: 'Parent Category',
+        type: 'dropdown',
+        registryType: 'erp_inv_parent_category',
+        placeholder: 'Select parent category (optional)…',
+        col: 6,
+      },
+      {
+        name: 'valuation_method',
+        label: 'Valuation Method',
+        type: 'dropdown',
+        registryType: 'erp_inv_valuation_method',
+        required: true,
+        col: 6,
+      },
+      {
+        name: 'inventory_account',
+        label: 'Inventory Account',
+        type: 'dropdown',
+        registryType: 'erp_inv_account',
+        placeholder: 'Select inventory account…',
+        col: 4,
+      },
+      {
+        name: 'cogs_account',
+        label: 'COGS Account',
+        type: 'dropdown',
+        registryType: 'erp_inv_account',
+        placeholder: 'Select COGS account…',
+        col: 4,
+      },
+      {
+        name: 'adjustment_account',
+        label: 'Adjustment Account',
+        type: 'dropdown',
+        registryType: 'erp_inv_account',
+        placeholder: 'Select adjustment account…',
+        col: 4,
+      },
+      {
+        name: 'wip_account',
+        label: 'WIP Account',
+        type: 'dropdown',
+        registryType: 'erp_inv_account',
+        placeholder: 'Select WIP account…',
+        col: 4,
+      },
+      {
+        name: 'direct_cost_account',
+        label: 'Direct Cost Account',
+        type: 'dropdown',
+        registryType: 'erp_inv_account',
+        placeholder: 'Select direct cost account…',
+        col: 4,
+      },
+      {
+        name: 'category_priority',
+        label: 'Category Priority',
+        type: 'number',
+        min: 0,
+        step: 1,
+        col: 4,
+        helpText: 'Lower number = higher priority during cost allocation.',
+      },
+      {
+        name: 'is_active',
+        label: 'Active Status',
+        type: 'switch',
+        col: 12,
+      },
+    ],
+  };
+}
+
+export const ITEM_CATEGORY_FORM_CONFIG = buildItemCategoryFormConfig();

@@ -1,11 +1,4 @@
-import { AppBadge } from '@/core';
-import { formatCeil3Decimals } from '@/utils/numberFormatter';
-
-const formatDate = (value) => {
-  if (!value) return '—';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-GB');
-};
+import { AppBadge, formatCeil3Decimals, formatDateText } from '@/core';
 
 export const ASSET_MAINTENANCE_PLAN_DETAIL_CONFIG = {
   title: (record) => record?.name || 'Maintenance Plan',
@@ -59,7 +52,7 @@ export const ASSET_MAINTENANCE_PLAN_DETAIL_CONFIG = {
         },
         {
           label: 'Last Service Date',
-          value: formatDate(record?.last_service_date),
+          value: record?.last_service_date ? formatDateText(record.last_service_date) : '—',
         },
         {
           label: 'Last Service Hour Meter',
@@ -71,7 +64,7 @@ export const ASSET_MAINTENANCE_PLAN_DETAIL_CONFIG = {
         },
         {
           label: 'Next Due Date',
-          value: formatDate(record?.next_due_date),
+          value: record?.next_due_date ? formatDateText(record.next_due_date) : '—',
         },
         {
           label: 'Next Due Hours',

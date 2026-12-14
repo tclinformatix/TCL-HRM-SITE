@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { formatAmount } from '@/utils/numberFormatter'
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import { formatAmount } from '@/core';
 
 export const useStatementTableConfig = ({ setDetailId }) => {
   const columns = useMemo(

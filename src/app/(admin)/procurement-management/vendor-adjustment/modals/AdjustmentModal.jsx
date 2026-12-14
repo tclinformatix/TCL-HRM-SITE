@@ -8,13 +8,18 @@ import {
   AppButton,
   CrudModal,
   IconifyIcon,
+  RHFCompanyField,
   RHFDatePicker,
   RHFTextInput,
   UniversalSearchableDropdown,
+  formatAmount as fmt,
+  handleFormError,
+  readEventValue,
   showToast,
+  sumMoney,
+  useCompanySolver,
   zodResolver,
 } from '@/core';
-import { formatAmount as fmt } from '@/utils/numberFormatter';
 import { vendorAdjustmentApi } from '../utils/vendorAdjustmentApi';
 import {
   VENDOR_ADJUSTMENT_SCHEMA,
@@ -27,7 +32,8 @@ const num = (v) => parseFloat(v) || 0;
 
 const AdjustmentModal = ({
   show = false,
-  companyId = '',
+  companyId: propCompanyId = '',
+  companies: propCompanies,
   adjustment = null,
   record = null,
   recordId = null,
@@ -41,12 +47,14 @@ const AdjustmentModal = ({
   const initialDoc = adjustment || record || null;
   const resolvedId = initialDoc?.id || recordId || null;
   const editing = Boolean(resolvedId);
-  const resolvedCompanyId =
-    companyId || initialDoc?.company || '';
+  const fixedCompanyId = propCompanyId || initialDoc?.company || '';
 
   const form = useForm({
     resolver: zodResolver(VENDOR_ADJUSTMENT_SCHEMA),
-    defaultValues: getVendorAdjustmentDefaults(null),
+    defaultValues: {
+      ...getVendorAdjustmentDefaults(null),
+      company: fixedCompanyId ? String(fixedCompanyId) : '',
+    },
     mode: 'onBlur',
   });
 
@@ -56,6 +64,24 @@ const AdjustmentModal = ({
     setValue,
     formState: { errors, isSubmitting },
   } = form;
+
+  const {
+    companies,
+    loading: companiesLoading,
+    companyId: solvedCompanyId,
+  } = useCompanySolver({
+    utilsApi: () => vendorAdjustmentApi.lookups.companies(),
+    companies: propCompanies,
+    companyId: fixedCompanyId,
+    setValue,
+    name: 'company',
+    autoSelectSingle: true,
+    enabled: show && !editing,
+  });
+
+  const watchedCompany = useWatch({ control, name: 'company' }) || '';
+  const resolvedCompanyId =
+    watchedCompany || fixedCompanyId || solvedCompanyId || '';
 
   const { fields, append, remove, replace } = useFieldArray({
     control,
@@ -88,8 +114,12 @@ const AdjustmentModal = ({
         reset(getVendorAdjustmentDefaults(activeDoc));
       }
     } else {
-      reset(getVendorAdjustmentDefaults(null));
+      reset({
+        ...getVendorAdjustmentDefaults(null),
+        company: fixedCompanyId || form.getValues('company') || '',
+      });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, editing, activeDoc, reset]);
 
   const { data: initialSuppliersRes } = useQuery({
@@ -196,7 +226,7 @@ const AdjustmentModal = ({
   );
 
   const totalUsed = useMemo(
-    () => watchedLines.reduce((acc, l) => acc + num(l?.amount), 0),
+    () => sumMoney(watchedLines, 3, (l) => l?.amount || 0),
     [watchedLines]
   );
 
@@ -236,18 +266,23 @@ const AdjustmentModal = ({
       return;
     }
 
-    const saved = editing
-      ? await vendorAdjustmentApi.update(resolvedId, payload)
-      : await vendorAdjustmentApi.create(payload);
-    showToast(
-      editing
-        ? 'Vendor Adjustment updated.'
-        : 'Vendor Adjustment draft created.',
-      'success'
-    );
-    onSaved?.(saved?.data ?? saved);
-    onSuccess?.();
-    onHide?.();
+    try {
+      const saved = editing
+        ? await vendorAdjustmentApi.update(resolvedId, payload)
+        : await vendorAdjustmentApi.create(payload);
+      showToast(
+        editing
+          ? 'Vendor Adjustment updated.'
+          : 'Vendor Adjustment draft created.',
+        'success'
+      );
+      onSaved?.(saved?.data ?? saved);
+      onSuccess?.();
+      onHide?.();
+    } catch (err) {
+      handleFormError(err, form, 'Failed to save Vendor Adjustment.');
+      throw err;
+    }
   };
 
   const busy = Boolean(submitting || isSubmitting);
@@ -292,6 +327,24 @@ const AdjustmentModal = ({
       </div>
 
       <Row className="g-3 mb-3">
+        {!editing && !fixedCompanyId && (
+          <Col md={12}>
+            <RHFCompanyField
+              name="company"
+              label="Company"
+              companies={companies}
+              loading={companiesLoading}
+              required
+              disabled={busy}
+              onCompanyChange={() => {
+                setValue('supplier', '');
+                replace([]);
+                setCreditError('');
+              }}
+            />
+          </Col>
+        )}
+
         <Col md={5}>
           <Form.Label className="fw-semibold">
             Supplier <span className="text-danger">*</span>
@@ -306,7 +359,8 @@ const AdjustmentModal = ({
                 serverSearch={Boolean(resolvedCompanyId)}
                 value={field.value || ''}
                 onChange={(val) => {
-                  field.onChange(val ? String(val) : '');
+                  const next = readEventValue(val);
+                  field.onChange(next ? String(next) : '');
                   replace([]);
                   setCreditError('');
                 }}

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { StatusBadge } from '@/core';
+import { formatDateText, StatusBadge } from '@/core';
 import { truncateText } from '@/utils/text';
 
 const resolveVariant = (value) => {
@@ -8,12 +8,6 @@ const resolveVariant = (value) => {
   if (upper.includes('RETURN') || upper.includes('COMPLETED') || upper.includes('REMOV'))
     return 'secondary';
   return 'primary';
-};
-
-const formatDate = (value) => {
-  if (!value) return '—';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-GB');
 };
 
 export const useAssetAssignmentTableConfig = () => {
@@ -34,13 +28,13 @@ export const useAssetAssignmentTableConfig = () => {
         key: 'assigned_from',
         label: 'Assigned From',
         align: 'center',
-        render: formatDate,
+        render: (value) => (value ? formatDateText(value) : '—'),
       },
       {
         key: 'assigned_to',
         label: 'Assigned To',
         align: 'center',
-        render: formatDate,
+        render: (value) => (value ? formatDateText(value) : '—'),
       },
       {
         key: 'operator_information',
@@ -64,7 +58,22 @@ export const useAssetAssignmentTableConfig = () => {
     []
   );
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      {
+        key: 'delete',
+        label: 'Remove',
+        icon: 'solar:minus-circle-broken',
+        variant: 'soft-danger',
+        visibleWhen: (row) => Boolean(row?.can_remove_assignment),
+      },
+      { key: 'history' },
+    ],
+    []
+  );
+
+  return { columns, actions };
 };
 
 export default useAssetAssignmentTableConfig;

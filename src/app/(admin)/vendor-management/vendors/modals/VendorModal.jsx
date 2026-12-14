@@ -1,22 +1,28 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppButton,
   CrudModal,
   IconifyIcon,
   RHFCheckbox,
+  RHFCompanyField,
   RHFSearchableDropdown,
   RHFTextInput,
   RHFTextarea,
   UniversalSearchableDropdown,
+  handleFormError,
   showToast,
   subAnchor,
   zodResolver,
 } from '@/core';
 import { CapsuleList } from '../components/Capsules';
+import DynamicAttributesFields, {
+  validateDynamicAttributes,
+} from '../components/DynamicAttributesFields';
 import { COUNTRIES_LIST, itemPathLabel } from '../utils/helper';
 import { vendorCrudApi, vendorTypeApi } from '../utils/vendorApi';
 import {
@@ -37,12 +43,7 @@ const COUNTRY_OPTIONS = COUNTRIES_LIST.map((c) => ({
 }));
 
 /**
- * Create / edit a vendor, including its vendor types (with each type's dynamic
- * attributes expanded inline) and the items/categories/services it can deliver
- * (shown as capsules). Everything saves in ONE atomic request — the backend
- * accepts `type_assignments` + `capabilities` nested on create/update.
- *
- * Works seamlessly with `CrudListPage`, `CrudDetailsPage`, or standalone callers.
+ * Create / edit a vendor using pure RHF + autonomous `RHFCompanyField` + shared `DynamicAttributesFields`.
  */
 const VendorModal = ({
   show = false,
@@ -57,14 +58,11 @@ const VendorModal = ({
 }) => {
   const targetVendor = record || vendor;
   const isEdit = Boolean(targetVendor?.id);
-  const effectiveCompanyId = companyId || targetVendor?.company || '';
 
-  const [loading, setLoading] = useState(false);
   const [internalSubmitting, setInternalSubmitting] = useState(false);
   const submitting = externalSubmitting || internalSubmitting;
 
   // Dynamic vendor types + attribute schemas
-  const [typeOptions, setTypeOptions] = useState([]);
   const [selectedTypeIds, setSelectedTypeIds] = useState([]);
   const [schemas, setSchemas] = useState({});
   const [typeValues, setTypeValues] = useState({});
@@ -72,8 +70,6 @@ const VendorModal = ({
   // Capabilities (items, services, categories, sub-categories, custom tags)
   const [itemOptions, setItemOptions] = useState([]);
   const [serviceOptions, setServiceOptions] = useState([]);
-  const [categoryOptions, setCategoryOptions] = useState([]);
-  const [subCategoryOptions, setSubCategoryOptions] = useState([]);
   const [selectedItems, setSelectedItems] = useState([]);
   const [selectedServices, setSelectedServices] = useState([]);
   const [selectedCategories, setSelectedCategories] = useState([]);
@@ -86,145 +82,169 @@ const VendorModal = ({
     defaultValues: VENDOR_FORM_DEFAULTS,
   });
 
+  const watchedCompany = form.watch('company');
   const isLocalShop = Boolean(form.watch('is_local_shop'));
+  const effectiveCompanyId = companyId || watchedCompany || targetVendor?.company || '';
+
+  const { data: detail, isFetching: loadingDetail } = useQuery({
+    queryKey: ['vendor-modal-detail', targetVendor?.id, effectiveCompanyId],
+    enabled: Boolean(show && isEdit && targetVendor?.id && effectiveCompanyId),
+    staleTime: 0,
+    queryFn: () =>
+      vendorCrudApi.getById(targetVendor.id, { company_id: effectiveCompanyId }),
+  });
+
+  const { data: typeOptions = [], isFetching: loadingTypes } = useQuery({
+    queryKey: ['vendor-modal-types', effectiveCompanyId],
+    enabled: Boolean(show && effectiveCompanyId),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const rows = await vendorTypeApi.dropdown(effectiveCompanyId);
+      return Array.isArray(rows) ? rows : [];
+    },
+  });
+
+  const { data: catsData } = useQuery({
+    queryKey: ['vendor-modal-categories', effectiveCompanyId],
+    enabled: Boolean(show && effectiveCompanyId),
+    staleTime: 60_000,
+    queryFn: () => vendorCrudApi.categoriesDropdown(effectiveCompanyId),
+  });
+
+  const categoryOptions = catsData?.categories || [];
+  const subCategoryOptions = catsData?.sub_categories || [];
+
+  const taggedIdsKey = useMemo(() => {
+    const caps = detail?.capabilities || [];
+    const items = caps.filter((c) => c.capability_type === 'ITEM').map((c) => String(c.item));
+    const services = caps.filter((c) => c.capability_type === 'SERVICE').map((c) => String(c.item));
+    return { items, services };
+  }, [detail?.capabilities]);
+
+  const { data: initialItems } = useQuery({
+    queryKey: ['vendor-modal-items', effectiveCompanyId, taggedIdsKey.items],
+    enabled: Boolean(show && effectiveCompanyId && (!isEdit || Boolean(detail))),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const rows = await vendorCrudApi.itemsDropdown(effectiveCompanyId, {
+        isService: false,
+        includeIds: taggedIdsKey.items,
+      });
+      return Array.isArray(rows) ? rows : [];
+    },
+  });
+
+  const { data: initialServices } = useQuery({
+    queryKey: ['vendor-modal-services', effectiveCompanyId, taggedIdsKey.services],
+    enabled: Boolean(show && effectiveCompanyId && (!isEdit || Boolean(detail))),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const rows = await vendorCrudApi.itemsDropdown(effectiveCompanyId, {
+        isService: true,
+        includeIds: taggedIdsKey.services,
+      });
+      return Array.isArray(rows) ? rows : [];
+    },
+  });
+
+  useEffect(() => {
+    if (Array.isArray(initialItems)) setItemOptions(initialItems);
+  }, [initialItems]);
+
+  useEffect(() => {
+    if (Array.isArray(initialServices)) setServiceOptions(initialServices);
+  }, [initialServices]);
+
+  // Reset form when modal opens for create, or when fetched detail arrives in edit mode
+  const hydratedKeyRef = useRef(null);
+  useEffect(() => {
+    if (!show) {
+      hydratedKeyRef.current = null;
+      return;
+    }
+
+    if (isEdit) {
+      if (!detail) return;
+      const nextKey = `edit:${detail.id}:${detail.updated_at || ''}`;
+      if (hydratedKeyRef.current === nextKey) return;
+      hydratedKeyRef.current = nextKey;
+
+      form.reset({
+        ...VENDOR_FORM_DEFAULTS,
+        company: String(detail.company || effectiveCompanyId || ''),
+        vendor_name: detail.vendor_name || detail.supplier_name || '',
+        contact_no: detail.contact_no || '',
+        email: detail.email || '',
+        representative: detail.representative || '',
+        country: detail.country || '',
+        office_address: detail.office_address || '',
+        is_a_foreign_supplier: Boolean(detail.is_a_foreign_supplier),
+        is_active: detail.is_active !== false,
+        is_local_shop: Boolean(detail.is_local_shop),
+        bank_name: detail.bank_name || '',
+        branch_name: detail.branch_name || '',
+        account_name: detail.account_name || '',
+        account_no: detail.account_no || '',
+        bank_routing_no: detail.bank_routing_no || '',
+        tin_no: detail.tin_no || '',
+        bin_no: detail.bin_no || '',
+      });
+
+      const assignments = detail.type_assignments || [];
+      const caps = detail.capabilities || [];
+      setSelectedTypeIds(assignments.map((a) => String(a.vendor_type)));
+      setSchemas(
+        Object.fromEntries(assignments.map((a) => [String(a.vendor_type), a.attributes || []]))
+      );
+      setTypeValues(
+        Object.fromEntries(assignments.map((a) => [String(a.vendor_type), a.values || {}]))
+      );
+      setSelectedItems(taggedIdsKey.items);
+      setSelectedServices(taggedIdsKey.services);
+      setSelectedCategories(
+        caps.filter((c) => c.capability_type === 'ITEM_CATEGORY').map((c) => String(c.item_category))
+      );
+      setSelectedSubCategories(
+        caps
+          .filter((c) => c.capability_type === 'ITEM_SUBCATEGORY')
+          .map((c) => String(c.item_sub_category))
+      );
+      setCustomTags(
+        caps.filter((c) => c.capability_type === 'CUSTOM').map((c) => c.custom_label)
+      );
+      setCustomDraft('');
+    } else if (hydratedKeyRef.current !== 'create') {
+      hydratedKeyRef.current = 'create';
+      form.reset({
+        ...VENDOR_FORM_DEFAULTS,
+        company: String(companyId || ''),
+      });
+      setSelectedTypeIds([]);
+      setSchemas({});
+      setTypeValues({});
+      setSelectedItems([]);
+      setSelectedServices([]);
+      setSelectedCategories([]);
+      setSelectedSubCategories([]);
+      setCustomTags([]);
+      setCustomDraft('');
+    }
+  }, [show, isEdit, detail, companyId, effectiveCompanyId, taggedIdsKey, form]);
 
   const loadSchema = useCallback(
     async (typeId) => {
       if (!typeId || !effectiveCompanyId) return;
-      setSchemas((prev) => {
-        if (prev[typeId]) return prev;
-        return prev;
-      });
       try {
-        const detail = await vendorTypeApi.getById(typeId, {
+        const typeDetail = await vendorTypeApi.getById(typeId, {
           company_id: effectiveCompanyId,
         });
-        setSchemas((prev) => ({ ...prev, [typeId]: detail?.attributes || [] }));
+        setSchemas((prev) => ({ ...prev, [typeId]: typeDetail?.attributes || [] }));
       } catch (err) {
         showToast(err.message || 'Failed to load type attributes', 'danger');
       }
     },
     [effectiveCompanyId]
   );
-
-  // Hydrate full detail record (in edit mode) + System B dropdown lookups on open
-  useEffect(() => {
-    if (!show || !effectiveCompanyId) return;
-    let cancelled = false;
-
-    (async () => {
-      setLoading(true);
-      try {
-        const detail = isEdit
-          ? await vendorCrudApi.getById(targetVendor.id, {
-              company_id: effectiveCompanyId,
-            })
-          : null;
-        if (cancelled) return;
-
-        const caps = detail?.capabilities || [];
-        const taggedItems = caps
-          .filter((c) => c.capability_type === 'ITEM')
-          .map((c) => String(c.item));
-        const taggedServices = caps
-          .filter((c) => c.capability_type === 'SERVICE')
-          .map((c) => String(c.item));
-
-        const [types, items, services, cats] = await Promise.all([
-          vendorTypeApi.dropdown(effectiveCompanyId),
-          vendorCrudApi.itemsDropdown(effectiveCompanyId, {
-            isService: false,
-            includeIds: taggedItems,
-          }),
-          vendorCrudApi.itemsDropdown(effectiveCompanyId, {
-            isService: true,
-            includeIds: taggedServices,
-          }),
-          vendorCrudApi.categoriesDropdown(effectiveCompanyId),
-        ]);
-        if (cancelled) return;
-
-        setTypeOptions(Array.isArray(types) ? types : []);
-        setItemOptions(Array.isArray(items) ? items : []);
-        setServiceOptions(Array.isArray(services) ? services : []);
-        setCategoryOptions(cats?.categories || []);
-        setSubCategoryOptions(cats?.sub_categories || []);
-
-        if (detail) {
-          form.reset({
-            ...VENDOR_FORM_DEFAULTS,
-            vendor_name: detail.vendor_name || detail.supplier_name || '',
-            contact_no: detail.contact_no || '',
-            email: detail.email || '',
-            representative: detail.representative || '',
-            country: detail.country || '',
-            office_address: detail.office_address || '',
-            is_a_foreign_supplier: Boolean(detail.is_a_foreign_supplier),
-            is_active: detail.is_active !== false,
-            is_local_shop: Boolean(detail.is_local_shop),
-            bank_name: detail.bank_name || '',
-            branch_name: detail.branch_name || '',
-            account_name: detail.account_name || '',
-            account_no: detail.account_no || '',
-            bank_routing_no: detail.bank_routing_no || '',
-            tin_no: detail.tin_no || '',
-            bin_no: detail.bin_no || '',
-          });
-
-          const assignments = detail.type_assignments || [];
-          setSelectedTypeIds(assignments.map((a) => String(a.vendor_type)));
-          setSchemas(
-            Object.fromEntries(
-              assignments.map((a) => [String(a.vendor_type), a.attributes || []])
-            )
-          );
-          setTypeValues(
-            Object.fromEntries(
-              assignments.map((a) => [String(a.vendor_type), a.values || {}])
-            )
-          );
-
-          setSelectedItems(taggedItems);
-          setSelectedServices(taggedServices);
-          setSelectedCategories(
-            caps
-              .filter((c) => c.capability_type === 'ITEM_CATEGORY')
-              .map((c) => String(c.item_category))
-          );
-          setSelectedSubCategories(
-            caps
-              .filter((c) => c.capability_type === 'ITEM_SUBCATEGORY')
-              .map((c) => String(c.item_sub_category))
-          );
-          setCustomTags(
-            caps
-              .filter((c) => c.capability_type === 'CUSTOM')
-              .map((c) => c.custom_label)
-          );
-          setCustomDraft('');
-        } else {
-          form.reset(VENDOR_FORM_DEFAULTS);
-          setSelectedTypeIds([]);
-          setSchemas({});
-          setTypeValues({});
-          setSelectedItems([]);
-          setSelectedServices([]);
-          setSelectedCategories([]);
-          setSelectedSubCategories([]);
-          setCustomTags([]);
-          setCustomDraft('');
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load vendor details', 'danger');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [show, effectiveCompanyId, isEdit, targetVendor?.id, form]);
 
   // Fetch schema for any newly selected vendor type so its dynamic attributes expand inline
   useEffect(() => {
@@ -281,40 +301,6 @@ const VendorModal = ({
       [typeId]: { ...(prev[typeId] || {}), [key]: value },
     }));
 
-  const renderAttrInput = (typeId, attr) => {
-    const value = typeValues[typeId]?.[attr.key] ?? '';
-    if (attr.data_type === 'BOOLEAN') {
-      return (
-        <Form.Check
-          checked={Boolean(typeValues[typeId]?.[attr.key])}
-          onChange={(e) => setAttrValue(typeId, attr.key, e.target.checked)}
-        />
-      );
-    }
-    if (attr.data_type === 'SELECT' || attr.data_type === 'MULTISELECT') {
-      const opts = (attr.options || []).map((o) => ({ value: o, label: String(o) }));
-      return (
-        <UniversalSearchableDropdown
-          options={opts}
-          value={value}
-          isMulti={attr.data_type === 'MULTISELECT'}
-          onChange={(e) => setAttrValue(typeId, attr.key, e.target.value)}
-          placeholder="Select an option..."
-          showIcon={false}
-        />
-      );
-    }
-    const type = attr.data_type === 'NUMBER' ? 'number' : attr.data_type === 'DATE' ? 'date' : 'text';
-    return (
-      <Form.Control
-        type={type}
-        value={value}
-        onChange={(e) => setAttrValue(typeId, attr.key, e.target.value)}
-        placeholder={type === 'date' ? undefined : 'e.g. Sample value'}
-      />
-    );
-  };
-
   const addCustomTag = () => {
     const trimmed = customDraft.trim();
     if (!trimmed) return;
@@ -327,24 +313,15 @@ const VendorModal = ({
   };
 
   const handleValidSubmit = async (values) => {
-    // Validate required dynamic attributes on selected vendor types
-    for (const typeId of selectedTypeIds) {
-      for (const attr of schemas[typeId] || []) {
-        const val = typeValues[typeId]?.[attr.key];
-        const isEmpty =
-          val === undefined ||
-          val === '' ||
-          val === null ||
-          (Array.isArray(val) && val.length === 0);
-        if (attr.is_required && isEmpty) {
-          const t = typeOptions.find((x) => String(x.id) === String(typeId));
-          showToast(
-            `"${attr.label}" is required for ${t?.name || 'the selected type'}`,
-            'warning'
-          );
-          return;
-        }
-      }
+    const typeEntries = selectedTypeIds.map((typeId) => ({
+      typeName: typeOptions.find((x) => String(x.id) === String(typeId))?.name || 'the selected type',
+      attributes: schemas[typeId] || [],
+      values: typeValues[typeId] || {},
+    }));
+    const attrError = validateDynamicAttributes(typeEntries);
+    if (attrError) {
+      showToast(attrError, 'warning');
+      return;
     }
 
     const typeAssignments = selectedTypeIds.map((id) => ({
@@ -383,11 +360,13 @@ const VendorModal = ({
       }
       onSaved?.();
     } catch (err) {
-      showToast(err.message || 'Failed to save vendor', 'danger');
+      handleFormError(err, form, 'Failed to save vendor.');
     } finally {
       setInternalSubmitting(false);
     }
   };
+
+  const modalLoading = Boolean((isEdit && loadingDetail && !detail) || (loadingTypes && !typeOptions.length));
 
   return (
     <CrudModal
@@ -398,13 +377,33 @@ const VendorModal = ({
       form={form}
       onSubmit={handleValidSubmit}
       submitting={submitting}
-      submitDisabled={loading}
-      loading={loading}
+      submitDisabled={modalLoading}
+      loading={modalLoading}
       loadingMessage="Loading vendor profile..."
       submitLabel={isEdit ? 'Update Vendor' : 'Add Vendor'}
       guideId={guideId}
     >
       <Row className="g-3">
+        <RHFCompanyField
+          name="company"
+          utilsApi={vendorCrudApi.getUtils}
+          isEdit={isEdit}
+          record={detail || targetVendor}
+          col={12}
+          required
+          onValueChange={() => {
+            if (!isEdit) {
+              setSelectedTypeIds([]);
+              setSchemas({});
+              setTypeValues({});
+              setSelectedItems([]);
+              setSelectedServices([]);
+              setSelectedCategories([]);
+              setSelectedSubCategories([]);
+            }
+          }}
+        />
+
         <SectionHeading title="Basic" />
         <Col md={6} {...subAnchor(guideId, 'field.vendor_name')}>
           <RHFTextInput
@@ -479,7 +478,7 @@ const VendorModal = ({
             options={typeOpts}
             value={selectedTypeIds}
             isMulti
-            onChange={(e) => setSelectedTypeIds(e.target.value || [])}
+            onChange={(e) => setSelectedTypeIds((e && e.target ? e.target.value : e) || [])}
             placeholder="Select vendor types..."
             showIcon={false}
           />
@@ -495,15 +494,12 @@ const VendorModal = ({
                   {type?.name || 'Type'} attributes
                 </div>
                 <Row className="g-2">
-                  {attrs.map((attr) => (
-                    <Col md={4} key={attr.id}>
-                      <Form.Label className="fs-12">
-                        {attr.label}
-                        {attr.is_required && <span className="text-danger"> *</span>}
-                      </Form.Label>
-                      {renderAttrInput(typeId, attr)}
-                    </Col>
-                  ))}
+                  <DynamicAttributesFields
+                    attributes={attrs}
+                    values={typeValues[typeId]}
+                    onChange={(k, v) => setAttrValue(typeId, k, v)}
+                    colMd={4}
+                  />
                 </Row>
               </div>
             </Col>
@@ -518,7 +514,7 @@ const VendorModal = ({
             options={categoryOpts}
             value={selectedCategories}
             isMulti
-            onChange={(e) => setSelectedCategories(e.target.value || [])}
+            onChange={(e) => setSelectedCategories((e && e.target ? e.target.value : e) || [])}
             placeholder="Select item categories..."
             icon="solar:folder-broken"
           />
@@ -529,7 +525,7 @@ const VendorModal = ({
             options={subCategoryOpts}
             value={selectedSubCategories}
             isMulti
-            onChange={(e) => setSelectedSubCategories(e.target.value || [])}
+            onChange={(e) => setSelectedSubCategories((e && e.target ? e.target.value : e) || [])}
             placeholder="Select item sub-categories..."
             icon="solar:folder-broken"
           />
@@ -542,7 +538,7 @@ const VendorModal = ({
             isMulti
             serverSearch
             onSearchChange={(term) => searchItems(term, false)}
-            onChange={(e) => setSelectedItems(e.target.value || [])}
+            onChange={(e) => setSelectedItems((e && e.target ? e.target.value : e) || [])}
             placeholder="Select items..."
             icon="solar:box-broken"
           />
@@ -555,7 +551,7 @@ const VendorModal = ({
             isMulti
             serverSearch
             onSearchChange={(term) => searchItems(term, true)}
-            onChange={(e) => setSelectedServices(e.target.value || [])}
+            onChange={(e) => setSelectedServices((e && e.target ? e.target.value : e) || [])}
             placeholder="Select services..."
             icon="solar:settings-broken"
           />

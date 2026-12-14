@@ -16,13 +16,17 @@ export const emergencyAdvancePayoutApi = createCrudApi(BASE, {
         params: normalizeParams({ company_id: companyId, employee_id: employeeId }),
       }),
 
-    /** What can be recorded for this employee and period: route, suggested and max amount, caps. */
-    getCreationState: (companyId, employeeId, payPeriodId) =>
+    /**
+     * What can be recorded for this employee and period: route, suggested and max amount, caps.
+     * `recordId`: the record being edited, so its own open record does not block the period.
+     */
+    getCreationState: (companyId, employeeId, payPeriodId, recordId) =>
       http.get(`${base}/creation-state/`, {
         params: normalizeParams({
           company_id: companyId,
           employee_id: employeeId,
           pay_period_id: payPeriodId,
+          record_id: recordId,
         }),
       }),
 

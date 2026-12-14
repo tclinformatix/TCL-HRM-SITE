@@ -1,8 +1,7 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { CrudListPage, showToast, useCrudList } from '@/core';
-import { openPdfPreview } from '@/utils/openPdfPreview';
+import { CrudListPage, openPdfPreview, showToast, useCrudList } from '@/core';
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi';
 import { STOCK_ADJUSTMENT_CONFIG } from '../config/module.config';
 import { useStockAdjustmentTableConfig } from '../hooks/useStockAdjustmentTableConfig';
@@ -51,7 +50,6 @@ export function StockAdjustmentTab() {
       titleIcon="solar:tuning-2-broken"
       tableTitle="All Stock Adjustments"
       CreateModal={StockAdjustmentCreateModal}
-      createModalProps={{ companyId: crud.company }}
       createLabel="Create Stock Adjustment"
       tableProps={{
         rowClassName: 'entity-list-row cursor-pointer',

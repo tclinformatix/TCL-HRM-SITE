@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { addMoney } from '@/core';
 
 export const QC_CREATE_SCHEMA = z.object({
+  company: z.string().optional().default(''),
   grn_id: z.string().trim().min(1, 'Goods Receipt Note (GRN) is required'),
 });
 
@@ -28,8 +30,9 @@ export function validateQcResultLines(lines = []) {
     if (inspected > received) {
       return `Inspected quantity for "${name}" cannot exceed received quantity (${received}).`;
     }
-    if (Math.abs(accepted + rejected - inspected) > 0.0001) {
-      return `The sum of accepted and rejected quantities (${accepted + rejected}) must equal the inspected quantity (${inspected}) for "${name}".`;
+    const totalChecked = addMoney(accepted, rejected, 3);
+    if (Math.abs(totalChecked - inspected) > 0.0001) {
+      return `The sum of accepted and rejected quantities (${totalChecked}) must equal the inspected quantity (${inspected}) for "${name}".`;
     }
     if (inspected > 0 && !line.disposition) {
       return `Please select a disposition for "${name}" since it has been inspected.`;

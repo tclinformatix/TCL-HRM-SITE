@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Form, Row, Col, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import { AppModal, UniversalMultiSelectDropdown } from '@/core';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import RecoveryPreviewPanel from '../components/RecoveryPreviewPanel';
 
@@ -204,7 +203,7 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                                 <small className="text-muted">Loading employees for rebate...</small>
                             </div>
                         ) : (
-                            <SearchableCheckboxList
+                            <UniversalMultiSelectDropdown
                                 label="Select Employees to Apply Rebate"
                                 items={rebateEmployees}
                                 selectedIds={config.apply_rebate_for_employees?.map(String) || []}
@@ -237,10 +236,10 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                                         }
                                     });
                                 }}
-                                placeholder="Search employees..."
+                                placeholder="Select employees to apply rebate..."
+                                searchPlaceholder="Search employees..."
                                 maxHeight="280px"
                                 disabled={submitting}
-                                showIdBadge={true}
                                 emptyText="No employees found for verification."
                             />
                         )}

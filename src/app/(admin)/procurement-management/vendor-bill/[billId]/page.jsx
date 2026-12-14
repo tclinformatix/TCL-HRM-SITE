@@ -1,14 +1,12 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import { AppButton, CrudDetailsPage, showToast } from '@/core';
-import LifecycleActionModal from '@/components/modals/LifecycleActionModal';
 import { VENDOR_BILL_CONFIG } from '../config/module.config';
 import { VENDOR_BILL_DETAIL_CONFIG } from '../config/detail.config';
 import { vendorBillApi } from '../utils/vendorBillApi';
-import { getVendorBillLifecycleModalProps } from '../utils/helper';
 import VendorBillEditModal from '../modals/VendorBillEditModal';
 import BillSettlementCard from '../components/BillSettlementCard';
 import {
@@ -16,14 +14,10 @@ import {
   BillThreeWayMatchCard,
 } from '../components/detailRenderers';
 
-const VENDOR_BILL_LIFECYCLE_MODAL_PROPS =
-  getVendorBillLifecycleModalProps(vendorBillApi);
-
 export default function VendorBillDetailPage() {
   const { billId } = useParams();
   const [match, setMatch] = useState(null);
   const [matchLoading, setMatchLoading] = useState(false);
-  const [reverseAction, setReverseAction] = useState(null);
 
   const handleRunMatch = useCallback(async (id) => {
     try {
@@ -50,29 +44,28 @@ export default function VendorBillDetailPage() {
     []
   );
 
-  const afterSections = useMemo(
-    () =>
-      ({ record, can, reload }) => {
-        if (!record) return null;
-        return (
-          <Row className="gy-3 mb-3">
-            <BillThreeWayMatchCard match={match} />
+  const afterSections = useCallback(
+    ({ record, can, reload }) => {
+      if (!record) return null;
+      return (
+        <Row className="gy-3 mb-3">
+          <BillThreeWayMatchCard match={match} />
 
-            <BillLinesAndTaxesSection bill={record} />
+          <BillLinesAndTaxesSection bill={record} />
 
-            {record.status === 'POSTED' && (
-              <Col xs={12}>
-                <BillSettlementCard
-                  bill={record}
-                  canHold={Boolean(can?.hold)}
-                  onChanged={reload}
-                  showAlert={showToast}
-                />
-              </Col>
-            )}
-          </Row>
-        );
-      },
+          {record.status === 'POSTED' && (
+            <Col xs={12}>
+              <BillSettlementCard
+                bill={record}
+                canHold={Boolean(can?.hold)}
+                onChanged={reload}
+                showAlert={showToast}
+              />
+            </Col>
+          )}
+        </Row>
+      );
+    },
     [match]
   );
 
@@ -85,57 +78,22 @@ export default function VendorBillDetailPage() {
       subtitle={detailSubtitle}
       EditModal={VendorBillEditModal}
       onUpdateSuccess={() => setMatch(null)}
-      headerExtra={({ record, can }) => {
+      headerExtra={({ record }) => {
         if (!record) return null;
-        const canReverse =
-          String(record.status || '').toUpperCase() === 'POSTED' &&
-          (can?.reverse || can?.update);
         return (
-          <div className="d-flex flex-wrap align-items-center gap-2">
-            <AppButton
-              variant="soft-info"
-              size="sm"
-              loading={matchLoading}
-              disabled={matchLoading}
-              onClick={() => handleRunMatch(record.id || billId)}
-              icon="solar:checklist-minimalistic-broken"
-            >
-              <span>Run Match</span>
-            </AppButton>
-
-            {canReverse && (
-              <AppButton
-                variant="soft-danger"
-                size="sm"
-                onClick={() =>
-                  setReverseAction({
-                    bill: record,
-                    key: 'reverse',
-                    label: 'Reverse',
-                    needs: 'reverse',
-                  })
-                }
-                icon="solar:undo-left-round-broken"
-              >
-                <span>Reverse</span>
-              </AppButton>
-            )}
-          </div>
+          <AppButton
+            variant="soft-info"
+            size="sm"
+            loading={matchLoading}
+            disabled={matchLoading}
+            onClick={() => handleRunMatch(record.id || billId)}
+            icon="solar:checklist-minimalistic-broken"
+          >
+            <span>Run Match</span>
+          </AppButton>
         );
       }}
       afterSections={afterSections}
-      extraModals={({ reload }) => (
-        <LifecycleActionModal
-          action={reverseAction}
-          onHide={() => setReverseAction(null)}
-          onDone={() => {
-            setReverseAction(null);
-            reload?.();
-          }}
-          showAlert={showToast}
-          {...VENDOR_BILL_LIFECYCLE_MODAL_PROPS}
-        />
-      )}
     />
   );
 }

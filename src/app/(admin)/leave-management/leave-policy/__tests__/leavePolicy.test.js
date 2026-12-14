@@ -30,7 +30,7 @@ describe('Leave Policy Module Contracts', () => {
       company: 1,
       leave_type: 'Annual Leave',
       leave_days_per_year: 14,
-      max_carry_forward_days: 7,
+      max_carry_forward_percentage: 50,
       is_paid: true,
       is_active: true,
     },
@@ -52,6 +52,16 @@ describe('Leave Policy Module Contracts', () => {
           leave_days_per_year: 14,
         },
         expectedPath: 'leave_type',
+      },
+      {
+        description: 'carry forward percentage above 100',
+        payload: {
+          company: 1,
+          leave_type: 'Annual Leave',
+          leave_days_per_year: 14,
+          max_carry_forward_percentage: 120,
+        },
+        expectedPath: 'max_carry_forward_percentage',
       },
       {
         description: 'both earned leave and special leave enabled',

@@ -1,11 +1,100 @@
 import Link from 'next/link';
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
 import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField';
 import {
   CREDIT_NOTE_REASONS,
   labelOf,
   money,
 } from '@/components/sales/salesHelpers';
+
+export const CREDIT_NOTE_DETAIL_ACTIONS = [
+  {
+    key: DETAILS_ACTIONS.EXPORT,
+    permission: PERMISSIONS.EXPORT,
+    label: 'PDF',
+    icon: 'solar:printer-minimalistic-broken',
+    placement: 'primary',
+    variant: 'soft-secondary',
+    visible: (doc) => Boolean(doc?.id),
+  },
+  {
+    key: DETAILS_ACTIONS.EDIT,
+    permission: PERMISSIONS.UPDATE,
+    label: 'Edit',
+    icon: 'solar:pen-2-broken',
+    placement: 'primary',
+    variant: 'soft-warning',
+    visible: (doc) =>
+      ['DRAFT', 'REJECTED'].includes(doc?.status) && !doc?.sales_return,
+  },
+  {
+    key: DETAILS_ACTIONS.SUBMIT,
+    permission: PERMISSIONS.SUBMIT,
+    label: 'Submit for Approval',
+    icon: 'solar:check-circle-broken',
+    placement: 'primary',
+    variant: 'soft-success',
+    visible: (doc) => ['DRAFT', 'REJECTED'].includes(doc?.status),
+    confirm: {
+      title: 'Submit for Approval',
+      message:
+        'Send this credit note to its approvers? On approval it reduces what the customer owes and is set against its invoice.',
+      confirmLabel: 'Submit for Approval',
+      variant: 'success',
+      icon: 'solar:check-circle-broken',
+      irreversible: false,
+    },
+  },
+  {
+    key: DETAILS_ACTIONS.CANCEL,
+    permission: PERMISSIONS.CANCEL,
+    label: 'Cancel',
+    icon: 'solar:close-circle-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    reasonRequired: false,
+    irreversible: true,
+    modalTitle: 'Cancel Credit Note',
+    modalMessage: 'The draft is dropped.',
+    submitLabel: 'Cancel Note',
+    visible: (doc) => ['DRAFT', 'REJECTED'].includes(doc?.status),
+  },
+  {
+    key: DETAILS_ACTIONS.REVERSE,
+    permission: PERMISSIONS.REVERSE,
+    label: 'Reverse',
+    icon: 'solar:undo-left-round-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    requiresReason: true,
+    reasonRequired: true,
+    irreversible: true,
+    modalTitle: 'Reverse Credit Note',
+    modalMessage:
+      'The credit note voucher is undone and anything it settled is open again.',
+    submitLabel: 'Reverse',
+    visible: (doc) => doc?.status === 'POSTED',
+  },
+  {
+    key: DETAILS_ACTIONS.DELETE,
+    permission: PERMISSIONS.DELETE,
+    label: 'Delete',
+    icon: 'solar:trash-bin-trash-broken',
+    placement: 'dropdown',
+    variant: 'danger',
+    visible: (doc) => doc?.status === 'DRAFT' && !doc?.sales_return,
+    confirm: {
+      title: 'Delete Credit Note',
+      message: 'Delete this draft credit note?',
+      confirmLabel: 'Delete',
+      variant: 'danger',
+      icon: 'solar:trash-bin-trash-broken',
+      irreversible: true,
+    },
+  },
+  DETAILS_ACTIONS.HISTORY,
+];
 
 export const buildCreditNoteStats = (doc) => {
   if (!doc) return [];
@@ -123,7 +212,7 @@ export const buildCreditNoteSections = (doc) => {
 export const CREDIT_NOTES_DETAIL_CONFIG = {
   guideId: 'credit-notes/detail',
   statsGuideAnchor: 'credit-notes/detail.stats',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: CREDIT_NOTE_DETAIL_ACTIONS,
   stats: buildCreditNoteStats,
   sections: buildCreditNoteSections,
 };

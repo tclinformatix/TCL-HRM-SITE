@@ -1,70 +1,54 @@
 'use client';
 
-import React from 'react';
-import { guideAnchor } from '@/guidance/anchor';
+import React, { useMemo } from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
-import { Controller, useWatch } from 'react-hook-form';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import TextFormInput from '@/components/form/TextFormInput';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { Controller } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import {
+  RHFDatePicker,
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  guideAnchor,
+  parseDropdownOptions,
+  todayDhaka,
+} from '@/core';
 import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
+
+const getMaxBirthDate = () => {
+  const [y, m, d] = todayDhaka().split('-').map(Number);
+  const targetYear = y - 18;
+  const maxDay = m === 2 && d === 29 ? 28 : d;
+  return `${targetYear}-${String(m).padStart(2, '0')}-${String(maxDay).padStart(2, '0')}`;
+};
 
 const PersonalInfoStep = ({
   control,
-  errors,
   isActive = false,
-  uiPermissions = {}
+  uiPermissions = {},
 }) => {
-  const maritalStatus = useWatch({
-    control,
-    name: 'employee_marital_status',
-    defaultValue: 'Single'
+  const { data: personalUtils, isLoading: dropdownLoading } = useQuery({
+    queryKey: ['onboarding-personal-utils'],
+    queryFn: () => employeeDetailAPI.getPersonalDetailsUtils({ static: 'true' }),
+    staleTime: Infinity,
   });
-  const isMarried = maritalStatus && typeof maritalStatus === 'string' && maritalStatus.toLowerCase() === 'married';
 
-  const {
-    options: dropdownOptions,
-    fetchers: dropdownFetchers,
-    hasMoreMap,
-    loadingMoreMap,
-    handleLoadMore,
-    nextUrlMap,
-    loading: dropdownLoading,
-  } = useDependencyDropdowns(
-    employeeDetailAPI.getPersonalDetailsUtils,
-    {
-      gender: {
-        apiKey: 'static',
-        responseKey: 'gender_choice_list',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-      marital_status: {
-        apiKey: 'static',
-        responseKey: 'marital_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-      religion: {
-        apiKey: 'static',
-        responseKey: 'religion_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-      blood_group: {
-        apiKey: 'static',
-        responseKey: 'blood_group_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-    },
-    { syncUrl: false }
+  const genderOptions = useMemo(
+    () => parseDropdownOptions(personalUtils, { responseKey: 'gender_choice_list' }),
+    [personalUtils]
   );
-
-  const genderOptions = dropdownOptions.gender || [];
-  const maritalOptions = dropdownOptions.marital_status || [];
-  const religionOptions = dropdownOptions.religion || [];
-  const bloodGroupOptions = dropdownOptions.blood_group || [];
+  const maritalOptions = useMemo(
+    () => parseDropdownOptions(personalUtils, { responseKey: 'marital_choice' }),
+    [personalUtils]
+  );
+  const religionOptions = useMemo(
+    () => parseDropdownOptions(personalUtils, { responseKey: 'religion_choice' }),
+    [personalUtils]
+  );
+  const bloodGroupOptions = useMemo(
+    () => parseDropdownOptions(personalUtils, { responseKey: 'blood_group_choice' }),
+    [personalUtils]
+  );
+  const maxBirthDate = useMemo(() => getMaxBirthDate(), []);
 
   if (isActive && dropdownLoading && genderOptions.length === 0) {
     return (
@@ -103,11 +87,6 @@ const PersonalInfoStep = ({
                 name="employee_gender"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
-                hasMore={hasMoreMap.gender}
-                nextUrl={nextUrlMap?.gender}
-                loadingMore={loadingMoreMap.gender}
-                fetchOptions={dropdownFetchers?.gender}
-                onLoadMore={() => handleLoadMore('gender')}
               />
             )}
           />
@@ -115,37 +94,36 @@ const PersonalInfoStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_date_of_birth')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFDatePicker
             control={control}
             name="employee_date_of_birth"
-            type="date"
-            label="Date of Birth *"
-            max={new Date(new Date().getFullYear() - 18, new Date().getMonth(), new Date().getDate()).toISOString().split('T')[0]}
-            error={errors.employee_date_of_birth?.message}
+            label="Date of Birth"
+            required
+            max={maxBirthDate}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_fathers_name')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_fathers_name"
             placeholder="Enter Father's Name"
-            label="Father's Name *"
-            error={errors.employee_fathers_name?.message}
+            label="Father's Name"
+            required
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_mothers_name')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_mothers_name"
             placeholder="Enter Mother's Name"
-            label="Mother's Name *"
-            error={errors.employee_mothers_name?.message}
+            label="Mother's Name"
+            required
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -167,11 +145,6 @@ const PersonalInfoStep = ({
                 name="employee_religion"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={true}
-                hasMore={hasMoreMap.religion}
-                nextUrl={nextUrlMap?.religion}
-                loadingMore={loadingMoreMap.religion}
-                fetchOptions={dropdownFetchers?.religion}
-                onLoadMore={() => handleLoadMore('religion')}
               />
             )}
           />
@@ -194,11 +167,6 @@ const PersonalInfoStep = ({
                 name="employee_marital_status"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
-                hasMore={hasMoreMap.marital_status}
-                nextUrl={nextUrlMap?.marital_status}
-                loadingMore={loadingMoreMap.marital_status}
-                fetchOptions={dropdownFetchers?.marital_status}
-                onLoadMore={() => handleLoadMore('marital_status')}
               />
             )}
           />
@@ -206,12 +174,11 @@ const PersonalInfoStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_spouse_name')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_spouse_name"
             placeholder="Enter Spouse Name"
             label="Spouse Name"
-            error={errors.employee_spouse_name?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -233,11 +200,6 @@ const PersonalInfoStep = ({
                 name="employee_blood_group"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={true}
-                hasMore={hasMoreMap.blood_group}
-                nextUrl={nextUrlMap?.blood_group}
-                loadingMore={loadingMoreMap.blood_group}
-                fetchOptions={dropdownFetchers?.blood_group}
-                onLoadMore={() => handleLoadMore('blood_group')}
               />
             )}
           />

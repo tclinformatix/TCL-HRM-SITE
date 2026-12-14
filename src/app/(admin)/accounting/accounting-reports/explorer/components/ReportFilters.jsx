@@ -1,11 +1,13 @@
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import {
+  AppButton,
+  IconifyIcon,
+  UniversalDatePicker,
+  UniversalSearchableDropdown,
+  readEventValue,
+} from '@/core'
 import FilterContainer from '@/components/ui/FilterContainer'
-import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 /**
@@ -47,14 +49,22 @@ const ReportFilters = ({
     <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
-        <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
-          <CompanyFilter
-            options={companyOptions}
-            value={company}
-            onChange={(e) => onCompanyChange(e.target.value)}
-            placeholder="Select company…"
-          />
-        </Col>
+        {companyOptions.length > 1 && (
+          <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+            <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
+              options={companyOptions}
+              value={company}
+              label="Company"
+              required
+              isClearable={false}
+              showIcon={false}
+              data-company-filter="true"
+              onChange={(e) => onCompanyChange(readEventValue(e))}
+              placeholder="Select company…"
+            />
+          </Col>
+        )}
 
         {/* Account (trial-balance root) */}
         <Col xs={12} sm={6} md={4} lg={5} className="d-flex">

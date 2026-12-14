@@ -3,7 +3,7 @@
 import React from 'react';
 import { CrudListPage, useCrudList } from '@/core';
 import { overheadTrueUpApi } from '@/components/production/productionApi';
-import TrueUpModal from '@/components/production/TrueUpModal';
+import TrueUpFormModal from './modals/TrueUpFormModal';
 import { OVERHEAD_TRUE_UP_CONFIG } from './config/module.config';
 import { useOverheadTrueUpTableConfig } from './hooks/useOverheadTrueUpTableConfig';
 
@@ -17,9 +17,9 @@ export default function OverheadTrueUpPage() {
       config={OVERHEAD_TRUE_UP_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={TrueUpModal}
+      CreateModal={TrueUpFormModal}
       createModalProps={{
-        companyId: crud.company,
+        companies: crud.companies,
       }}
     />
   );

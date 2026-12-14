@@ -17,6 +17,7 @@ export default function RfqsPage() {
     async (submission, { createModal }) => {
       const mode = submission?.__mode;
       const body = submission?.payload || submission;
+      const targetCompany = submission?.__companyId || crud.company;
       const res =
         mode === 'po'
           ? await rfqApi.raiseFromPo(body)
@@ -26,7 +27,7 @@ export default function RfqsPage() {
       createModal?.hide?.();
       if (created?.id) {
         router.push(
-          `/procurement-management/request-for-quotation/${created.id}?company_id=${crud.company}`
+          `/procurement-management/request-for-quotation/${created.id}${targetCompany ? `?company_id=${targetCompany}` : ''}`
         );
       } else {
         crud.refetch();
@@ -44,7 +45,7 @@ export default function RfqsPage() {
       tableTitle="All RFQs"
       titleIcon="solar:clipboard-list-broken"
       CreateModal={CreateRfqModal}
-      createModalProps={{ companyId: crud.company }}
+      createModalProps={{ companies: crud.companies }}
       onCreateSubmit={handleCreateSubmit}
       tableProps={{
         searchPlaceholder: 'Search by RFQ No, Requisition No…',

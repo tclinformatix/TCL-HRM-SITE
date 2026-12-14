@@ -27,6 +27,7 @@ export default function CrudForm({
   cancelLabel = 'Cancel',
   actions = true,
   form: externalForm,
+  formId,
   className = '',
   rowClassName = 'g-3',
   guideId,
@@ -87,7 +88,7 @@ export default function CrudForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={handleSubmit(handleFormSubmit)} className={className} noValidate>
+      <form id={formId} onSubmit={handleSubmit(handleFormSubmit)} className={className} noValidate>
         {typeof beforeFields === 'function'
           ? beforeFields({ form, watchedValues, isEdit, record, submitting })
           : beforeFields}

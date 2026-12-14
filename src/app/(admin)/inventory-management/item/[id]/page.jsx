@@ -1,15 +1,14 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
-import { Card, Col, Row, Tab } from 'react-bootstrap';
+import { useMemo } from 'react';
+import { Col, Row } from 'react-bootstrap';
 import { useParams, useSearchParams } from 'next/navigation';
 import {
-  CardTabs,
   CrudDetailsPage,
+  CrudTabs,
   FEATURE_KEYS,
   useFeaturePermissions,
 } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { itemApi } from '../utils/itemApi';
 import { ITEM_CONFIG } from '../config/module.config';
 import { ITEM_DETAIL_CONFIG } from '../config/detail.config';
@@ -63,14 +62,6 @@ function ItemDetailTabs({ record, itemId }) {
     record?.is_batch_tracked,
   ]);
 
-  const [activeTab, setActiveTab] = useState('suppliers');
-
-  useEffect(() => {
-    if (tabsConfig.length > 0 && !tabsConfig.some((t) => t.key === activeTab)) {
-      setActiveTab(tabsConfig[0].key);
-    }
-  }, [tabsConfig, activeTab]);
-
   return (
     <>
       {record?.is_stock_item && <ItemStockPanel companyId={companyId} itemId={itemId} />}
@@ -78,61 +69,25 @@ function ItemDetailTabs({ record, itemId }) {
       {tabsConfig.length > 0 && (
         <Row className="gy-3 mt-2">
           <Col xl={12}>
-            <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || tabsConfig[0].key)}>
-              <Card className="mb-0 overflow-hidden shadow-sm border-0">
-                <CardTabs
-                  tabs={tabsConfig}
-                  activeKey={activeTab}
-                  onSelect={(k) => setActiveTab(k || tabsConfig[0].key)}
-                />
-                <Tab.Content>
-                  {itemCan?.view && (
-                    <Tab.Pane eventKey="suppliers" mountOnEnter unmountOnExit>
-                      <ItemSuppliersTab
-                        companyId={companyId}
-                        itemId={itemId}
-                        isActive={activeTab === 'suppliers'}
-                      />
-                    </Tab.Pane>
+            <CrudTabs tabs={tabsConfig} tabKey="tab" defaultTab={tabsConfig[0]?.key}>
+              {({ activeTab }) => (
+                <>
+                  {activeTab === 'suppliers' && (
+                    <ItemSuppliersTab companyId={companyId} itemId={itemId} parentRecord={record} />
                   )}
-
-                  {uomCan?.view && (
-                    <Tab.Pane eventKey="uom" mountOnEnter unmountOnExit>
-                      <ItemUomsTab companyId={companyId} isActive={activeTab === 'uom'} />
-                    </Tab.Pane>
+                  {activeTab === 'uom' && <ItemUomsTab companyId={companyId} />}
+                  {activeTab === 'uomConversion' && (
+                    <ItemUomConversionsTab companyId={companyId} />
                   )}
-
-                  {convCan?.view && (
-                    <Tab.Pane eventKey="uomConversion" mountOnEnter unmountOnExit>
-                      <ItemUomConversionsTab
-                        companyId={companyId}
-                        isActive={activeTab === 'uomConversion'}
-                      />
-                    </Tab.Pane>
+                  {activeTab === 'serial' && (
+                    <ItemSerialsTab companyId={companyId} itemId={itemId} item={record} />
                   )}
-
-                  {record?.is_serial_tracked && serialCan?.view && (
-                    <Tab.Pane eventKey="serial" mountOnEnter unmountOnExit>
-                      <ItemSerialsTab
-                        companyId={companyId}
-                        itemId={itemId}
-                        isActive={activeTab === 'serial'}
-                      />
-                    </Tab.Pane>
+                  {activeTab === 'batch' && (
+                    <ItemBatchesTab companyId={companyId} itemId={itemId} item={record} />
                   )}
-
-                  {record?.is_batch_tracked && batchCan?.view && (
-                    <Tab.Pane eventKey="batch" mountOnEnter unmountOnExit>
-                      <ItemBatchesTab
-                        companyId={companyId}
-                        itemId={itemId}
-                        isActive={activeTab === 'batch'}
-                      />
-                    </Tab.Pane>
-                  )}
-                </Tab.Content>
-              </Card>
-            </Tab.Container>
+                </>
+              )}
+            </CrudTabs>
           </Col>
         </Row>
       )}
@@ -140,7 +95,7 @@ function ItemDetailTabs({ record, itemId }) {
   );
 }
 
-function ItemDetailContent() {
+export default function ItemDetailPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
 
@@ -163,35 +118,16 @@ function ItemDetailContent() {
     };
   }, [searchParams]);
 
-  const actions = useMemo(() => [{ key: 'edit' }, { key: 'delete' }, { key: 'history' }], []);
-
   return (
     <CrudDetailsPage
       config={ITEM_CONFIG}
       detailConfig={detailConfig}
       api={itemApi}
       recordId={id}
-      actions={actions}
       EditModal={CreateItemModal}
       afterSections={({ record }) =>
         record ? <ItemDetailTabs record={record} itemId={id} /> : null
       }
     />
-  );
-}
-
-export default function ItemDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Item Details"
-          message="Loading item details…"
-        />
-      }
-    >
-      <ItemDetailContent />
-    </Suspense>
   );
 }

@@ -1,14 +1,13 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { openingStockApi } from './utils/opening-stockApi';
 import { OPENING_STOCK_CONFIG } from './config/module.config';
 import { useOpeningStockTableConfig } from './hooks/useOpeningStockTableConfig';
 import OpeningStockCreateModal from './components/OpeningStockCreateModal';
 
-function OpeningStockListContent() {
+export default function OpeningStockPage() {
   const crud = useCrudList(OPENING_STOCK_CONFIG, openingStockApi);
   const { columns } = useOpeningStockTableConfig();
 
@@ -46,7 +45,6 @@ function OpeningStockListContent() {
       columns={columns}
       actions={actions}
       CreateModal={OpeningStockCreateModal}
-      createModalProps={{ companyId: crud.company }}
       createLabel="New Opening Stock"
       titleIcon="solar:inbox-in-broken"
       tableTitle="All Opening Stock Records"
@@ -55,21 +53,5 @@ function OpeningStockListContent() {
         selectCompanyText: 'Select A Company To Load Opening Stock Records.',
       }}
     />
-  );
-}
-
-export default function OpeningStockPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Opening Stock"
-          message="Loading opening stock records…"
-        />
-      }
-    >
-      <OpeningStockListContent />
-    </Suspense>
   );
 }

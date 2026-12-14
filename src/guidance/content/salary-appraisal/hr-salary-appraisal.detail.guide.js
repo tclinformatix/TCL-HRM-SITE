@@ -21,7 +21,7 @@ export default defineGuide({
     {
       anchor: 'hr-salary-appraisal/detail.header',
       label: 'Header & Actions',
-      does: 'Shows employee title, current vs proposed salary subtitle, Scheduled/Applied status badge, and **Edit**, **Delete** (while unapplied), and **Record Audit History** actions.',
+      does: 'Shows employee title, current vs proposed salary subtitle, approval/workflow status badge, and **Submit**, **Edit**, **Delete**, and **Record Audit History** actions.',
     },
     {
       anchor: 'hr-salary-appraisal/detail.financial',
@@ -36,7 +36,7 @@ export default defineGuide({
     {
       anchor: 'hr-salary-appraisal/detail.timeline',
       label: 'Timeline & Policy Details',
-      does: 'Shows applied status, effective start/end dates, policy exclusion status, and creation mode.',
+      does: 'Shows approval status, workflow status, applied status, effective start/end dates, policy exclusion status, and creation mode.',
     },
     {
       anchor: 'hr-salary-appraisal/detail.transition',

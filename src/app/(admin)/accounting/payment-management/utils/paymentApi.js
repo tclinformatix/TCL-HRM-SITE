@@ -19,6 +19,15 @@ export const paymentCrudApi = createCrudApi(PAYMENT_BASE_PATH, {
 
 paymentCrudApi.getUtils = ({ search } = {}) =>
   paymentApi.lookups.companies(search);
+paymentCrudApi.submit = (id) => paymentApi.payments.submit(id);
+paymentCrudApi.release = (id) => paymentApi.payments.release(id);
+paymentCrudApi.post = (id) => paymentApi.payments.post(id);
+paymentCrudApi.cancel = (id, reasonOrPayload) =>
+  paymentApi.payments.cancel(
+    id,
+    typeof reasonOrPayload === 'string' ? reasonOrPayload : reasonOrPayload?.reason ?? ''
+  );
+paymentCrudApi.reverse = (id, payload) => paymentApi.payments.reverse(id, payload);
 
 export const paymentApi = {
   payments: {
@@ -57,8 +66,13 @@ export const paymentApi = {
     submit: (id) => erpHttp.post(`${PAYMENT_BASE_PATH}/${id}/submit/`, {}),
     release: (id) => erpHttp.post(`${PAYMENT_BASE_PATH}/${id}/release/`, {}),
     post: (id) => erpHttp.post(`${PAYMENT_BASE_PATH}/${id}/post/`, {}),
-    cancel: (id, reason) =>
-      erpHttp.post(`${PAYMENT_BASE_PATH}/${id}/cancel/`, { reason }),
+    cancel: (id, reasonOrPayload) =>
+      erpHttp.post(
+        `${PAYMENT_BASE_PATH}/${id}/cancel/`,
+        typeof reasonOrPayload === 'string'
+          ? { reason: reasonOrPayload }
+          : { reason: reasonOrPayload?.reason ?? '' }
+      ),
     reverse: (id, { reversal_date, reason } = {}) =>
       erpHttp.post(`${PAYMENT_BASE_PATH}/${id}/reverse/`, {
         reversal_date,

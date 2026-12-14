@@ -1,19 +1,20 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Col, Row, Spinner } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppModal,
   CrudModal,
+  RHFDropdown,
+  RHFMultiSelectDropdown,
   RHFSearchableDropdown,
   RHFTextInput,
   RHFTextarea,
   zodResolver,
 } from '@/core';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import useOpt from '@/hooks/useOpt';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { createPayrollRunSchema } from '../schemas/payrollRunSchema';
 import useRunEmployeeSelection from '../hooks/useRunEmployeeSelection';
@@ -23,6 +24,13 @@ import {
 } from '../components/RunEmployeeSelection';
 
 const EMPTY_ARRAY = [];
+
+const extractList = (res, key) => {
+  const raw = res?.[key];
+  if (Array.isArray(raw)) return raw;
+  if (Array.isArray(raw?.results)) return raw.results;
+  return EMPTY_ARRAY;
+};
 
 const CreatePayrollRunModal = ({
   show,
@@ -49,7 +57,6 @@ const CreatePayrollRunModal = ({
   const {
     control,
     watch,
-    setValue,
     reset,
     handleSubmit,
     formState: { isValid },
@@ -58,62 +65,36 @@ const CreatePayrollRunModal = ({
   const selectedLocations = watch('location') || EMPTY_ARRAY;
   const selectedPayPeriod = watch('pay_period') || '';
 
-  const { fields, handleFilterChange, handleClearFilters } = useDependencyDropdowns(
-    payrollRunApi.getUtils,
-    {
-      company: { value: preselectedCompany, queryParamKey: 'company_id' },
-      location: {
-        dependsOn: 'company',
-        apiKey: 'location',
-        queryParamKey: 'location_id',
-        responseKey: 'locations',
-        pageParam: 'locations_page',
-        searchParam: 'location_search',
-        label: 'Location',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
-      pay_period: {
-        dependsOn: 'company',
-        value: selectedPayPeriod,
-        apiKey: 'pay_period',
-        queryParamKey: 'pay_period_id',
-        responseKey: 'payperiods',
-        pageParam: 'payperiods_page',
-        searchParam: 'pay_period_search',
-        label: 'Pay Period',
-        valueKey: 'id',
-        labelKey: 'period_name',
-      },
-    },
-    { syncUrl: false }
+  const { data: locationsRes, isLoading: loadingLocations } = useQuery({
+    queryKey: ['payroll-run-modal', 'locations', preselectedCompany],
+    queryFn: () =>
+      payrollRunApi.getUtils({ company_id: preselectedCompany, location: 'true' }),
+    enabled: Boolean(show && preselectedCompany),
+    staleTime: 60 * 1000,
+  });
+
+  const locationItems = useMemo(
+    () =>
+      extractList(locationsRes, 'locations').map((loc) => ({
+        id: String(loc.id),
+        name: loc.name || '',
+        subtitle: '',
+      })),
+    [locationsRes]
   );
-
-  const locationField = fields.find((f) => f.queryParamKey === 'location_id');
-  const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
-
-  const checkboxItems = useMemo(() => {
-    const rawLocations = locationField?.options || [];
-    return rawLocations.map((loc) => ({
-      id: String(loc.value),
-      name: loc.label || '',
-      subtitle: '',
-    }));
-  }, [locationField?.options]);
 
   const companyOptions = useOpt(companies, 'id', 'name');
 
   const sel = useRunEmployeeSelection({
     companyId: preselectedCompany,
-    payPeriodId: selectedPayPeriod || payPeriodField?.value,
+    payPeriodId: selectedPayPeriod,
     selectedLocations,
-    locationItems: checkboxItems,
+    locationItems,
   });
 
   useEffect(() => {
     if (show) {
       setIsEmployeeModalOpen(false);
-      handleClearFilters();
       reset({
         company: String(preselectedCompany || ''),
         location: [],
@@ -122,26 +103,7 @@ const CreatePayrollRunModal = ({
         notes: '',
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, preselectedCompany, reset]);
-
-  const handleToggleLocation = (id) => {
-    const idStr = String(id);
-    const current = selectedLocations.map(String);
-    const next = current.includes(idStr)
-      ? current.filter((val) => val !== idStr)
-      : [...current, idStr];
-    setValue('location', next, { shouldValidate: true, shouldDirty: true });
-  };
-
-  const handleSelectAllLocations = (ids, select) => {
-    const idStrings = ids.map(String);
-    const current = selectedLocations.map(String);
-    const next = select
-      ? Array.from(new Set([...current, ...idStrings]))
-      : current.filter((val) => !idStrings.includes(val));
-    setValue('location', next, { shouldValidate: true, shouldDirty: true });
-  };
 
   const handleFormSubmit = handleSubmit((values) => {
     const employeeIds = sel.allIncludedEmployees.map((emp) => emp.employee_id);
@@ -186,51 +148,33 @@ const CreatePayrollRunModal = ({
           </Col>
 
           <Col md={6}>
-            {locationField?.loading ? (
-              <div className="d-flex align-items-center gap-2 py-3 border rounded bg-body-tertiary px-3">
-                <Spinner animation="border" size="sm" variant="primary" />
-                <small className="text-muted">Loading locations...</small>
-              </div>
-            ) : (
-              <SearchableCheckboxList
-                label="Locations"
-                items={checkboxItems}
-                selectedIds={selectedLocations.map(String)}
-                onToggle={handleToggleLocation}
-                onSelectAll={handleSelectAllLocations}
-                placeholder="Search locations..."
-                maxHeight="240px"
-                required
-                disabled={!preselectedCompany}
-                showIdBadge={false}
-                emptyText="No locations available"
-              />
-            )}
+            <RHFMultiSelectDropdown
+              control={control}
+              name="location"
+              label="Locations"
+              items={locationItems}
+              loading={loadingLocations}
+              placeholder="Select locations..."
+              searchPlaceholder="Search locations..."
+              maxHeight="240px"
+              required
+              disabled={!preselectedCompany}
+              emptyText="No locations available"
+            />
           </Col>
 
           <Col md={6}>
-            {payPeriodField?.loading ? (
-              <div className="d-flex align-items-center gap-2 py-3 border rounded bg-body-tertiary px-3">
-                <Spinner animation="border" size="sm" variant="primary" />
-                <small className="text-muted">Loading pay periods...</small>
-              </div>
-            ) : (
-              <RHFSearchableDropdown
-                control={control}
-                name="pay_period"
-                label="Pay Period"
-                options={payPeriodField?.options || EMPTY_ARRAY}
-                disabled={!preselectedCompany || payPeriodField?.disabled}
-                placeholder="Select Pay Period"
-                valueKey="value"
-                labelKey="label"
-                showIcon={false}
-                required
-                onChange={(val) => {
-                  handleFilterChange(payPeriodField?.queryParamKey, val);
-                }}
-              />
-            )}
+            <RHFDropdown
+              control={control}
+              name="pay_period"
+              type="pay_period"
+              label="Pay Period"
+              utilsApi={payrollRunApi.getUtils}
+              companyId={preselectedCompany}
+              disabled={!preselectedCompany}
+              placeholder="Select Pay Period"
+              required
+            />
           </Col>
 
           <Col md={6}>
@@ -271,7 +215,7 @@ const CreatePayrollRunModal = ({
           setIsEmployeeModalOpen(false);
         }}
         submitLabel="Done"
-        cancelLabel="Back to Run Details"
+        cancelLabel="Back to Run Setup"
       >
         <RunEmployeeSelectionTables sel={sel} />
       </AppModal>

@@ -2,11 +2,14 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Form, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableSearch from '@/components/table/TableSearch';
-import { showToast } from '@/utils/toast';
+import {
+    AppButton,
+    AppModal,
+    IconifyIcon,
+    TableSearch,
+    UniversalSearchableDropdown,
+    showToast,
+} from '@/core';
 import { payrollRunApi } from '../utils/payrollRunApi';
 
 /**
@@ -132,19 +135,22 @@ export const AddEmployeesModal = ({ show, onHide, payrollRunId, locations = [], 
                     disabled={loading || submitting}
                 />
                 {locations.length > 1 && (
-                    <Form.Select
-                        size="sm"
-                        value={locationId}
-                        onChange={(e) => setLocationId(e.target.value)}
-                        disabled={loading || submitting}
-                        aria-label="Filter candidates by location"
-                        style={{ width: 'auto', minWidth: '160px' }}
-                    >
-                        <option value="">All run locations</option>
-                        {locations.map(loc => (
-                            <option key={loc.id} value={loc.id}>{loc.name}</option>
-                        ))}
-                    </Form.Select>
+                    <div style={{ minWidth: '200px' }}>
+                        <UniversalSearchableDropdown
+                            size="sm"
+                            name="candidate_location"
+                            options={locations.map((loc) => ({
+                                value: String(loc.id),
+                                label: loc.name,
+                            }))}
+                            value={locationId}
+                            onValueChange={(val) => setLocationId(val || '')}
+                            placeholder="All run locations"
+                            disabled={loading || submitting}
+                            showIcon={false}
+                            isClearable
+                        />
+                    </div>
                 )}
                 <AppButton
                     variant="outline-secondary"

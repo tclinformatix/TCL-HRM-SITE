@@ -1,12 +1,7 @@
 import { z } from 'zod';
+import { todayDhaka } from '@/core';
 
-export const getTodayDhaka = () => {
-  try {
-    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
-};
+export const getTodayDhaka = todayDhaka;
 
 const addConditionalRequestIssues = (val, ctx) => {
   if (val.request_type === 'PROJECT' && !String(val.project ?? '').trim()) {
@@ -53,7 +48,7 @@ const sharedRequestFields = {
   }),
   duration_months: z.union([z.string(), z.number()]).optional().default(''),
   description: z.string().trim().min(1, 'Description is required.'),
-  justification: z.string().trim().optional().default(''),
+  justification: z.string().trim().min(1, 'Business Justification is required.'),
 };
 
 export const assetRequestCreateSchema = z

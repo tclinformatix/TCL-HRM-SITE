@@ -65,10 +65,11 @@ const hasActionableFilterControl = (nodes) => {
     const type = node.type
     const typeName = typeof type === 'string' ? type : (type?.displayName || type?.name || '')
 
-    // Check if node is CompanyFilter or CompanySelector
+    // Check if node is a company-scoped GlobalDropdown or CompanySelector
     const isCompanyField =
-      typeName === 'CompanyFilter' ||
       typeName === 'CompanySelector' ||
+      (typeName === 'GlobalDropdown' &&
+        (node.props?.type === 'company' || node.props?.name === 'company')) ||
       Boolean(node.props?.['data-company-filter'])
 
     if (isCompanyField) {

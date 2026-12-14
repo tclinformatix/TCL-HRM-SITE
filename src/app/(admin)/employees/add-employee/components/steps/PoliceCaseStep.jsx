@@ -1,11 +1,9 @@
 'use client';
 
 import React from 'react';
-import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form } from 'react-bootstrap';
 import { Controller, useWatch } from 'react-hook-form';
-import TextAreaFormInput from '@/components/form/TextAreaFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { IconifyIcon, RHFTextarea, guideAnchor } from '@/core';
 
 const PoliceCaseStep = ({
   control,
@@ -83,7 +81,7 @@ const PoliceCaseStep = ({
       {hasPoliceCaseHistory && (
         <Col lg={12} className="mt-2" {...guideAnchor('add-employee.field.police_case_description')}>
           <div className="mb-2">
-            <TextAreaFormInput
+            <RHFTextarea
               control={control}
               name="police_case_description"
               label="Police Case Description"

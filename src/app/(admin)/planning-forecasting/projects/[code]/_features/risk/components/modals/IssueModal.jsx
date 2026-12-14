@@ -1,153 +1,155 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  RHFTextInput,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import useOpt from '@/hooks/useOpt';
+import { issueApi } from '../../utils/riskApi';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import ModalFooter from '@/components/ui/ModalFooter'
-import useOpt from '@/hooks/useOpt'
-import { issueApi } from '../../utils/riskApi'
+export const projectIssueSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required.'),
+  description: z.string().optional().default(''),
+  severity: z.string().optional().default('low'),
+  priority: z.string().optional().default('medium'),
+  status: z.string().optional().default('open'),
+  due_date: z.string().optional().default(''),
+});
 
-export default function IssueModal({
-  show,
-  onHide,
-  projectCode,
-  record,
-  onSuccess,
-}) {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-  const [utilsData, setUtilsData] = useState(null)
+export default function IssueModal({ show, onHide, projectCode, record, onSuccess }) {
+  const isEdit = Boolean(record?.id);
+  const [utilsData, setUtilsData] = useState(null);
 
-  const severityOptions = useOpt(utilsData?.issue_levels)
-  const priorityOptions = useOpt(utilsData?.priority)
-  const statusOptions = useOpt(utilsData?.status)
+  const severityOptions = useOpt(utilsData?.issue_levels);
+  const priorityOptions = useOpt(utilsData?.priority);
+  const statusOptions = useOpt(utilsData?.status);
 
+  const form = useForm({
+    resolver: zodResolver(projectIssueSchema),
+    defaultValues: {
+      title: '',
+      description: '',
+      severity: 'low',
+      priority: 'medium',
+      status: 'open',
+      due_date: '',
+    },
+    mode: 'onBlur',
+  });
+
+  const {
+    reset,
+    formState: { isSubmitting },
+  } = form;
+
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (!show) return
-    setForm({
+    if (!show) {
+      initKeyRef.current = null;
+      return;
+    }
+    const key = record?.id ? `edit:${record.id}` : 'create';
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
+    reset({
       title: record?.title || '',
       description: record?.description || '',
       severity: record?.severity || 'low',
       priority: record?.priority || 'medium',
       status: record?.status || 'open',
       due_date: record?.due_date || '',
-    })
-  }, [show, record])
+    });
+  }, [show, record, reset]);
 
   useEffect(() => {
-    if (!show) return
-    const loadUtils = async () => {
-      try {
-        const u = await issueApi.utils(projectCode)
-        setUtilsData(u)
-      } catch (err) {
-        console.error('Failed to load issue utils', err)
-      }
-    }
-    loadUtils()
-  }, [show, projectCode])
+    if (!show) return;
+    issueApi
+      .utils(projectCode)
+      .then((u) => setUtilsData(u))
+      .catch(() => {});
+  }, [show, projectCode]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.title?.trim()) return showToast('Title is required.', 'danger')
-
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
       const body = {
-        title: form.title.trim(),
-        description: form.description || '',
-        severity: form.severity || 'low',
-        priority: form.priority || 'medium',
-        status: form.status || 'open',
-        due_date: form.due_date || null,
-      }
+        title: data.title.trim(),
+        description: data.description || '',
+        severity: data.severity || 'low',
+        priority: data.priority || 'medium',
+        status: data.status || 'open',
+        due_date: data.due_date || null,
+      };
       if (isEdit) {
-        await issueApi.update(record.id, body)
+        await issueApi.update(record.id, body);
       } else {
-        await issueApi.create({
-          level: 'project',
-          project: projectCode,
-          ...body,
-        })
+        await issueApi.create({ level: 'project', project: projectCode, ...body });
       }
-      showToast(`Issue ${isEdit ? 'updated' : 'created'}.`, 'success')
-      onSuccess()
-      onHide()
+      showToast(`Issue ${isEdit ? 'updated' : 'created'}.`, 'success');
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save issue.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to save issue.' });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {isEdit ? 'Edit Issue' : 'New Issue'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-            <Form.Control value={form.title || ''} onChange={(e) => set('title', e.target.value)} autoFocus />
-          </div>
-          <Row className="g-3">
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={severityOptions}
-                value={form.severity || ''}
-                label="Severity"
-                onChange={(e) => set('severity', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={priorityOptions}
-                value={form.priority || ''}
-                label="Priority"
-                onChange={(e) => set('priority', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={statusOptions}
-                value={form.status || ''}
-                label="Status"
-                onChange={(e) => set('status', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Due Date</Form.Label>
-              <UniversalDatePicker type="date" value={form.due_date || ''} onChange={(e) => set('due_date', e.target.value)} />
-            </Col>
-            <Col md={12}>
-              <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.description || ''} onChange={(e) => set('description', e.target.value)} />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel={isEdit ? 'Save' : 'Create'}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Issue' : 'New Issue'}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel={isEdit ? 'Save' : 'Create'}
+      submitting={isSubmitting}
+    >
+      <div className="mb-3">
+        <RHFTextInput name="title" label="Title" required autoFocus />
+      </div>
+      <Row className="g-3">
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="severity"
+            label="Severity"
+            options={severityOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="priority"
+            label="Priority"
+            options={priorityOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="status"
+            label="Status"
+            options={statusOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFDatePicker name="due_date" label="Due Date" />
+        </Col>
+        <Col md={12}>
+          <RHFTextarea name="description" label="Description" rows={2} />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
-
-

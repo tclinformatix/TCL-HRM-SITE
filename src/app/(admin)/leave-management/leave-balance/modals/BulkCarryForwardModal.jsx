@@ -72,7 +72,7 @@ export default function BulkCarryForwardModal({
           <Alert variant="warning" className="border-warning border-opacity-25 fs-12 mb-0 d-flex gap-2">
             <IconifyIcon icon="solar:info-circle-broken" className="fs-18 flex-shrink-0 mt-0.5" />
             <div>
-              This operation automatically calculates unused balances for all employees in the selected company and year, and rolls them forward into the next year according to each policy&apos;s carry forward rules.
+              This will calculate and apply unused leave balances from the selected year to the subsequent year for all eligible employees in the company. Each leave type carries its Carry Forward (%) of the unused days (available less pending), rounded to the nearest whole day.
             </div>
           </Alert>
         </Col>

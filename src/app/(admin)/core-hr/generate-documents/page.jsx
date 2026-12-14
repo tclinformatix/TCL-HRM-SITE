@@ -1,15 +1,14 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, InputGroup, Row } from 'react-bootstrap';
+import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AppButton,
+  CrudWorkbenchPage,
   IconifyIcon,
-  ModuleGuard,
-  PageTitle,
   showToast,
-  useFeaturePermissions,
+  useWorkbenchScope,
 } from '@/core';
 import { GENERATE_DOCUMENTS_CONFIG } from './config/module.config';
 import { generateDocumentsApi } from './utils/generateDocumentsApi';
@@ -22,9 +21,9 @@ const EMPTY_DROPDOWNS = {
   designations: [],
 };
 
-export default function DocumentTemplatesPage() {
+function GenerateDocumentsWorkbench() {
   const queryClient = useQueryClient();
-  const { can, loading: permissionsLoading } = useFeaturePermissions(GENERATE_DOCUMENTS_CONFIG);
+  const { can } = useWorkbenchScope();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState(null);
@@ -40,7 +39,7 @@ export default function DocumentTemplatesPage() {
   } = useQuery({
     queryKey: ['generate-documents', 'templates'],
     queryFn: generateDocumentsApi.getTemplates,
-    enabled: Boolean(can.view && !permissionsLoading),
+    enabled: Boolean(can.view),
     staleTime: 2 * 60 * 1000,
   });
 
@@ -98,13 +97,7 @@ export default function DocumentTemplatesPage() {
   };
 
   return (
-    <ModuleGuard
-      config={GENERATE_DOCUMENTS_CONFIG}
-      can={can}
-      loading={permissionsLoading || templatesLoading}
-    >
-      <PageTitle title={GENERATE_DOCUMENTS_CONFIG.title} subName={GENERATE_DOCUMENTS_CONFIG.subName} />
-
+    <>
       <Row>
         <Col xl={12}>
           <Card>
@@ -132,7 +125,12 @@ export default function DocumentTemplatesPage() {
             </CardHeader>
 
             <CardBody>
-              {templatesError ? (
+              {templatesLoading ? (
+                <div className="text-center py-5 text-muted">
+                  <Spinner animation="border" size="sm" className="me-2" />
+                  Loading document templates...
+                </div>
+              ) : templatesError ? (
                 <Alert
                   variant="danger"
                   className="d-flex align-items-center justify-content-between gap-2 mb-0"
@@ -220,6 +218,17 @@ export default function DocumentTemplatesPage() {
           queryClient.invalidateQueries({ queryKey: ['generate-documents', 'employees'] });
         }}
       />
-    </ModuleGuard>
+    </>
+  );
+}
+
+export default function DocumentTemplatesPage() {
+  return (
+    <CrudWorkbenchPage
+      config={GENERATE_DOCUMENTS_CONFIG}
+      filterContainer={false}
+    >
+      <GenerateDocumentsWorkbench />
+    </CrudWorkbenchPage>
   );
 }

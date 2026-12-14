@@ -1,18 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Col, Row, Table } from 'react-bootstrap';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
 import {
-  AppButton,
   CrudModal,
-  IconifyIcon,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
-  RHFNumberInput,
+  RHFLineItemsGrid,
   RHFTextarea,
-  applyServerErrors,
+  handleFormError,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { physicalCountApi } from '../utils/physicalCountApi';
@@ -21,13 +21,14 @@ import {
   getPhysicalCountDefaultValues,
 } from '../../physical-count/config/form.config';
 
+const EMPTY_COUNT_LINE = { item_id: '', counted_quantity: '', remarks: '' };
+
 export function PhysicalCountCreateModal({
   show = true,
   onHide,
   onClose,
   onSubmit,
   onSubmitSuccess,
-  companyId = '',
   submitting: externalSubmitting = false,
   guideId,
 }) {
@@ -37,12 +38,15 @@ export function PhysicalCountCreateModal({
 
   const form = useForm({
     resolver: zodResolver(PHYSICAL_COUNT_CREATE_SCHEMA),
-    defaultValues: getPhysicalCountDefaultValues(),
+    defaultValues: {
+      company: '',
+      ...getPhysicalCountDefaultValues(),
+    },
   });
 
   const { control, reset, setValue, watch } = form;
-  const { fields, append, remove, replace } = useFieldArray({ control, name: 'lines' });
 
+  const companyId = watch('company');
   const watchedWarehouseId = watch('warehouse_id');
   const itemDeps = useMemo(
     () => (watchedWarehouseId ? { warehouse_id: watchedWarehouseId } : {}),
@@ -51,13 +55,57 @@ export function PhysicalCountCreateModal({
 
   useEffect(() => {
     if (show) {
-      reset(getPhysicalCountDefaultValues());
+      reset({
+        company: form.getValues('company') || '',
+        ...getPhysicalCountDefaultValues(),
+      });
     }
-  }, [show, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show]);
 
   const handleWarehouseChange = () => {
-    replace([{ item_id: '', counted_quantity: '', remarks: '' }]);
+    setValue('lines', [{ ...EMPTY_COUNT_LINE }]);
   };
+
+  const lineColumns = useMemo(
+    () => [
+      {
+        key: 'item_id',
+        label: 'Item',
+        required: true,
+        minWidth: 230,
+        render: ({ index, disabled }) => (
+          <RHFDropdown
+            name={`lines.${index}.item_id`}
+            type="erp_inv_adj_available_item"
+            utilsApi={physicalCountApi.getUtils}
+            companyId={companyId}
+            dependencies={itemDeps}
+            placeholder={watchedWarehouseId ? 'Select Item…' : 'Select a warehouse first'}
+            disabled={disabled || !companyId || !watchedWarehouseId}
+          />
+        ),
+      },
+      {
+        name: 'counted_quantity',
+        label: 'Counted Qty',
+        type: 'quantity',
+        required: true,
+        min: 0,
+        step: '0.001',
+        minWidth: 130,
+        placeholder: '0.000',
+      },
+      {
+        name: 'remarks',
+        label: 'Remarks',
+        type: 'text',
+        minWidth: 180,
+        placeholder: 'Remarks',
+      },
+    ],
+    [companyId, itemDeps, watchedWarehouseId]
+  );
 
   const handleFormSubmit = async (values) => {
     const payload = {
@@ -84,9 +132,7 @@ export function PhysicalCountCreateModal({
       handleClose();
       onSubmitSuccess?.(newId);
     } catch (err) {
-      if (!applyServerErrors(err, form.setError)) {
-        showToast(err?.message || 'Failed to create Physical Count.', 'danger');
-      }
+      handleFormError(err, form, 'Failed to create Physical Count.');
     } finally {
       setInternalSubmitting(false);
     }
@@ -106,6 +152,14 @@ export function PhysicalCountCreateModal({
       guideId={guideId}
     >
       <Row className="gy-3">
+        <RHFCompanyField
+          name="company"
+          col={12}
+          utilsApi={physicalCountApi.getUtils}
+          resetFieldsOnChange={['warehouse_id']}
+          disabled={submitting}
+        />
+
         <Col md={6}>
           <RHFDropdown
             name="warehouse_id"
@@ -124,7 +178,7 @@ export function PhysicalCountCreateModal({
             name="count_date"
             label="Count Date"
             required
-            max={new Date().toISOString().split('T')[0]}
+            max={todayDhaka()}
           />
         </Col>
 
@@ -137,91 +191,20 @@ export function PhysicalCountCreateModal({
           />
         </Col>
 
-        <Col xs={12} className="mt-3">
-          <div className="d-flex justify-content-between align-items-center mb-2">
-            <span className="fw-semibold text-dark fs-14">Line Items</span>
-            <AppButton
-              type="button"
-              variant="outline-primary"
-              size="sm"
-              onClick={() => append({ item_id: '', counted_quantity: '', remarks: '' })}
-              className="d-inline-flex align-items-center gap-1"
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Add Line
-            </AppButton>
-          </div>
-
-          <div className="border rounded">
-            <Table className="align-middle mb-0" size="sm" hover>
-              <thead className="bg-light text-muted fs-11 text-uppercase">
-                <tr>
-                  <th style={{ width: '40%' }} className="ps-3 py-2">
-                    Item <span className="text-danger">*</span>
-                  </th>
-                  <th style={{ width: '20%' }} className="py-2">
-                    Counted Qty <span className="text-danger">*</span>
-                  </th>
-                  <th style={{ width: '30%' }} className="py-2">
-                    Remarks
-                  </th>
-                  <th style={{ width: '10%' }} className="text-center py-2">
-                    Action
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {fields.map((field, index) => (
-                  <tr key={field.id}>
-                    <td className="ps-3 py-2">
-                      <RHFDropdown
-                        name={`lines.${index}.item_id`}
-                        type="erp_inv_adj_available_item"
-                        utilsApi={physicalCountApi.getUtils}
-                        companyId={companyId}
-                        dependencies={itemDeps}
-                        placeholder={
-                          watchedWarehouseId ? 'Select Item…' : 'Select a warehouse first'
-                        }
-                        disabled={!companyId || !watchedWarehouseId}
-                      />
-                    </td>
-                    <td className="py-2">
-                      <RHFNumberInput
-                        name={`lines.${index}.counted_quantity`}
-                        step="0.001"
-                        min={0}
-                        placeholder="0.000"
-                      />
-                    </td>
-                    <td className="py-2">
-                      <RHFTextarea
-                        name={`lines.${index}.remarks`}
-                        rows={1}
-                        placeholder="Remarks"
-                      />
-                    </td>
-                    <td className="text-center py-2">
-                      <AppButton
-                        type="button"
-                        variant="soft-danger"
-                        size="sm"
-                        onClick={() => {
-                          if (fields.length > 1) {
-                            remove(index);
-                          } else {
-                            setValue('lines.0', { item_id: '', counted_quantity: '', remarks: '' });
-                          }
-                        }}
-                        className="p-1 btn-icon"
-                      >
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                      </AppButton>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </div>
+        <Col xs={12}>
+          <RHFLineItemsGrid
+            control={control}
+            setValue={setValue}
+            name="lines"
+            mode="editable"
+            title="Count Line Items"
+            columns={lineColumns}
+            emptyRow={EMPTY_COUNT_LINE}
+            addLabel="Add Line"
+            minRows={1}
+            showIndex={true}
+            disabled={submitting}
+          />
         </Col>
       </Row>
     </CrudModal>

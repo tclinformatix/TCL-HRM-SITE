@@ -1,15 +1,18 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Badge } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Badge } from 'react-bootstrap';
+import {
+  AppButton,
+  HistoryViewModal,
+  IconifyIcon,
+  ModelHistoryButton,
+  SmartTableSection,
+  StatusBadge,
+  handleFormError,
+  useModal,
+} from '@/core';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { useModal } from '@/hooks/useModalView';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
 import TaxCodeModal from './TaxCodeModal';
-import StatusBadge from '@/components/ui/StatusBadge';
 import { taxCodeApi } from '../../utils/taxCodeApi';
 import { toArray } from '../../shared/normalize';
 
@@ -41,7 +44,7 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
 
     const historyModal = useModal();
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         if (!companyId) return;
         try {
             setLoading(true);
@@ -55,7 +58,7 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [companyId, pageSize, page, showAlert]);
 
     useEffect(() => {
         setPage(1);
@@ -63,8 +66,7 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
 
     useEffect(() => {
         if (uiPermissions.canView && companyId) fetchData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uiPermissions.canView, companyId, pageSize, page]);
+    }, [uiPermissions.canView, companyId, fetchData]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -83,7 +85,7 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         setModalMode('edit'); setSelected(row); setModalError(''); setShowModal(true);
     };
 
-    const handleSave = async (data) => {
+    const handleSave = async (data, form) => {
         try {
             setSubmitting(true); setModalError('');
             const payload = { ...data, company: companyId };
@@ -98,7 +100,11 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             await fetchData();
             onChanged?.();
         } catch (e) {
-            setModalError(e.message);
+            const msg = handleFormError(e, form, {
+                fallbackMessage: 'Failed to save tax code',
+                toast: false,
+            });
+            setModalError(msg);
         } finally {
             setSubmitting(false);
         }

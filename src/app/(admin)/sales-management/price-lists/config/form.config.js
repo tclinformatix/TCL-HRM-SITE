@@ -64,6 +64,7 @@ export const PRICE_LIST_LINE_SCHEMA = z
 
 export const PRICE_LIST_SCHEMA = z
   .object({
+    company: optStr(),
     name: z.string().trim().min(1, 'Name is required.'),
     kind: z.enum(['SALES', 'TRANSFER', 'INTERCOMPANY']).default('SALES'),
     currency: optStr(),

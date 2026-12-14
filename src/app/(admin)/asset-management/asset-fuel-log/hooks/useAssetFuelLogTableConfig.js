@@ -1,19 +1,5 @@
 import { useMemo } from 'react';
-import { AppBadge } from '@/core';
-
-const formatFuelType = (value) => {
-  if (!value) return '—';
-  return String(value)
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-};
-
-const formatNum3 = (value) =>
-  new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  }).format(value);
+import { AppBadge, formatCeil3Decimals, formatDateText, smartHumanizeLabel } from '@/core';
 
 export const useAssetFuelLogTableConfig = () => {
   const columns = useMemo(
@@ -35,16 +21,12 @@ export const useAssetFuelLogTableConfig = () => {
         key: 'fuel_date',
         label: 'Fuel Date',
         align: 'center',
-        render: (value) => {
-          if (!value) return '—';
-          const d = new Date(value);
-          return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-GB');
-        },
+        render: (value) => (value ? formatDateText(value) : '—'),
       },
       {
         key: 'fuel_type',
         label: 'Fuel Type',
-        render: formatFuelType,
+        render: (value) => (value ? smartHumanizeLabel(value) : '—'),
       },
       {
         key: 'quantity',
@@ -54,7 +36,7 @@ export const useAssetFuelLogTableConfig = () => {
           if (value === null || value === undefined || value === '') return '—';
           return (
             <span className="font-monospace text-dark">
-              {formatNum3(value)}{' '}
+              {formatCeil3Decimals(value)}{' '}
               <small className="text-muted fw-normal">{record?.unit || ''}</small>
             </span>
           );
@@ -66,7 +48,7 @@ export const useAssetFuelLogTableConfig = () => {
         align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—';
-          return <span className="font-monospace text-dark">{formatNum3(value)}</span>;
+          return <span className="font-monospace text-dark">{formatCeil3Decimals(value)}</span>;
         },
       },
       {
@@ -75,7 +57,9 @@ export const useAssetFuelLogTableConfig = () => {
         align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—';
-          return <span className="font-monospace text-dark fw-bold">{formatNum3(value)}</span>;
+          return (
+            <span className="font-monospace text-dark fw-bold">{formatCeil3Decimals(value)}</span>
+          );
         },
       },
       {
@@ -87,7 +71,19 @@ export const useAssetFuelLogTableConfig = () => {
     []
   );
 
-  return { columns };
+  const actions = useMemo(
+    () => [
+      { key: 'view' },
+      {
+        key: 'delete',
+        visibleWhen: (row) => row?.can_delete === true,
+      },
+      { key: 'history' },
+    ],
+    []
+  );
+
+  return { columns, actions };
 };
 
 export default useAssetFuelLogTableConfig;

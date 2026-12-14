@@ -1,6 +1,7 @@
 import {
   FEATURE_KEYS,
   defineModuleConfig,
+  defineTabConfig,
   HEADER_ACTIONS,
   LIST_ACTIONS,
   DETAILS_ACTIONS,
@@ -23,6 +24,22 @@ export const ASSET_SUB_CATEGORY_CONFIG = defineModuleConfig(FEATURE_KEYS.ASSET_S
   emptyText: 'No Asset Sub Categories Found.',
   guideId: 'asset-sub-category',
   detailGuideId: 'asset-sub-category/detail',
+});
+
+export const SUB_CATEGORY_ASSETS_TAB_CONFIG = defineTabConfig(FEATURE_KEYS.ASSET, {
+  key: 'assets',
+  label: 'Assets',
+  icon: 'solar:box-minimalistic-broken',
+  modelName: 'Asset',
+  recordLabel: (row) => row?.name || row?.asset_code || `#${row?.id ?? ''}`,
+  parentKey: 'sub_category_id',
+  requiresParentEdit: false,
+  bulkUpload: false,
+  headerActions: [HEADER_ACTIONS.CREATE],
+  listActions: [LIST_ACTIONS.VIEW, LIST_ACTIONS.HISTORY, LIST_ACTIONS.DELETE],
+  searchable: true,
+  searchPlaceholder: 'Search assets…',
+  emptyText: 'No assets found in this sub-category.',
 });
 
 export default ASSET_SUB_CATEGORY_CONFIG;

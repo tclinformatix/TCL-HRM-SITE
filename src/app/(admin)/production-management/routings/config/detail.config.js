@@ -71,7 +71,7 @@ export const buildRoutingSections = (record) => {
 
 export const ROUTINGS_DETAIL_CONFIG = {
   guideId: 'routings/detail',
-  actions: [DETAILS_ACTIONS.HISTORY],
+  actions: [DETAILS_ACTIONS.EDIT, DETAILS_ACTIONS.HISTORY],
   sections: buildRoutingSections,
 };
 

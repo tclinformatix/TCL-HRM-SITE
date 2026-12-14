@@ -1,7 +1,5 @@
-import { StatusBadge } from '@/core';
+import { StatusBadge, VoucherLink, formatNumber } from '@/core';
 import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField';
-import VoucherLink from '@/components/ui/VoucherLink';
-import { formatNumber } from '@/utils/numberFormatter';
 
 const formatAmount = (value) =>
   value != null

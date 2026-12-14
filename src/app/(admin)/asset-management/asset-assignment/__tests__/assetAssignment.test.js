@@ -95,5 +95,27 @@ describe('Asset Assignment Module (PR 2A)', () => {
       expect(payload.location).toBe('loc-uuid');
       expect(payload.notes).toBe('Handover');
     });
+
+    it('exports declarative ASSET_ASSIGNMENT_FORM_CONFIG with fetchDetail and edit-locked asset/operator', async () => {
+      const { ASSET_ASSIGNMENT_FORM_CONFIG } = await import('../config/form.config');
+
+      expect(ASSET_ASSIGNMENT_FORM_CONFIG.fetchDetail).toBe(true);
+      expect(ASSET_ASSIGNMENT_FORM_CONFIG.fields.find((f) => f.name === 'company')?.editDisabled).toBe(true);
+      expect(ASSET_ASSIGNMENT_FORM_CONFIG.fields.find((f) => f.name === 'asset')?.when({}, { isEdit: true })).toBe(false);
+      expect(ASSET_ASSIGNMENT_FORM_CONFIG.fields.find((f) => f.name === 'asset_display')?.when({}, { isEdit: true })).toBe(true);
+      expect(ASSET_ASSIGNMENT_FORM_CONFIG.fields.find((f) => f.name === 'operator_display')?.when({}, { isEdit: true })).toBe(true);
+
+      const hydrated = ASSET_ASSIGNMENT_FORM_CONFIG.initialValues({
+        pk: 9,
+        asset_information: { asset_pk: 15, asset_name: 'Excavator', asset_code: 'AST-01' },
+        operator_information: { employee_id: 'EMP-9', employee_full_name: 'Karim' },
+        location_information: { location_name: 'Dhaka Yard' },
+        project_information: { project_code: 'PRJ-5', project_name: 'Bridge' },
+      });
+      expect(hydrated.asset).toBe('15');
+      expect(hydrated.asset_display).toBe('Excavator (AST-01)');
+      expect(hydrated.operator_display).toBe('Karim (EMP-9)');
+      expect(hydrated.project).toBe('PRJ-5');
+    });
   });
 });

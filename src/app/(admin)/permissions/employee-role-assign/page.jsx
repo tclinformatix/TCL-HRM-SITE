@@ -3,10 +3,15 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import { ModuleGuard, useFeaturePermissions } from '@/core'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 
 const FEATURE_NAME = 'employee-role-assign'
+const MODULE_CONFIG = {
+  subName: 'Access Control',
+  title: 'Employee Role Assignment',
+  featureName: FEATURE_NAME,
+}
 
 /**
  * Role assignment now lives on the employee detail page's Roles tab, with bulk
@@ -17,15 +22,18 @@ const FEATURE_NAME = 'employee-role-assign'
  */
 const EmployeeRoleAssignRedirect = () => {
   const router = useRouter()
+  const { loading: permissionsLoading, can } = useFeaturePermissions(MODULE_CONFIG, ['view'])
 
   useEffect(() => {
-    router.replace('/permissions/employee-permissions')
-  }, [router])
+    if (!permissionsLoading && can?.view) {
+      router.replace('/permissions/employee-permissions')
+    }
+  }, [permissionsLoading, can?.view, router])
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+    <ModuleGuard config={MODULE_CONFIG} can={can} loading={permissionsLoading}>
       <LoadingComponent message="Opening employee permissions…" />
-    </PageAccessGuard>
+    </ModuleGuard>
   )
 }
 

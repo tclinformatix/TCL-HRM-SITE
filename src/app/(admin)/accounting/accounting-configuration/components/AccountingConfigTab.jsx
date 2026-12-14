@@ -1,17 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
     Spinner, Col, Row, Badge, Card, CardHeader, CardBody, Alert
 } from 'react-bootstrap';
-import Button from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+    AppButton as Button,
+    HistoryViewModal,
+    IconifyIcon,
+    ModelHistoryButton,
+} from '@/core';
 import { accountingConfigApi } from '../utils/accountingConfigApi';
 import AccountingConfigModal from '../modals/AccountingConfigModal';
-import DeleteConfirmModal from '../../../../../components/modals/DeleteConfirmModal';
-import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import formatDate from '@/utils/formatDate';
 
-const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
+const AccountingConfigTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
     const [loading, setLoading] = useState(true);
     const [config, setConfig] = useState(null);
@@ -29,7 +31,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
     const [showHistoryModal, setShowHistoryModal] = useState(false);
     
     // Fetch accounting configuration
-    const fetchConfig = async () => {
+    const fetchConfig = useCallback(async () => {
         if (!companyId) return;
 
         try {
@@ -41,7 +43,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [companyId, showAlert]);
 
     const fetchHistory = async (historyId = null) => {
         return (historyId) ? 
@@ -53,7 +55,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
         if (uiPermissions.canView && companyId) {
             fetchConfig();
         }
-    }, [uiPermissions.canView, companyId]);
+    }, [uiPermissions.canView, companyId, fetchConfig]);
 
     // Modal Handlers
     const handleShowModal = (mode) => {
@@ -105,6 +107,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                 showAlert('Accounting configuration updated successfully', 'success');
             }
             await fetchConfig();
+            onChanged?.();
             handleCloseModal();
         } catch (error) {
             throw error;
@@ -133,6 +136,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
             await accountingConfigApi.deleteConfig(config.pk);
             showAlert('Accounting configuration deleted successfully', 'success');
             await fetchConfig();
+            onChanged?.();
             handleCloseDeleteModal();
         } catch (error) {
             setDeleteError(error.message); // Set error instead of showing alert

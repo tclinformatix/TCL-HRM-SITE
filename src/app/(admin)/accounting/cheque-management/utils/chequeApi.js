@@ -46,6 +46,15 @@ export const depositSlipCrudApi = createCrudApi(DEPOSIT_SLIP_BASE_PATH, {
 
 export const chequeApi = {
   books: {
+    list: ({ bank_account, company_id, company, status, search, page, page_size, pageSize } = {}) =>
+      chequeBookCrudApi.get({
+        bank_account,
+        company_id: company_id || company,
+        status,
+        search,
+        page,
+        page_size: page_size ?? pageSize,
+      }),
     fetch: ({ bank_account, company_id, company, status, search, page, page_size, pageSize } = {}) =>
       chequeBookCrudApi.get({
         bank_account,
@@ -65,6 +74,33 @@ export const chequeApi = {
   },
 
   cheques: {
+    list: ({
+      company,
+      company_id,
+      direction,
+      status,
+      bankAccount,
+      bank_account,
+      search,
+      subsidiary_entity,
+      payee_name,
+      drawer_name,
+      page,
+      pageSize,
+      page_size,
+    } = {}) =>
+      chequeCrudApi.get({
+        company_id: company_id || company,
+        direction,
+        status,
+        bank_account: bank_account || bankAccount,
+        search,
+        subsidiary_entity,
+        payee_name,
+        drawer_name,
+        page,
+        page_size: page_size ?? pageSize,
+      }),
     fetch: ({
       company,
       company_id,
@@ -128,6 +164,14 @@ export const chequeApi = {
   },
 
   slips: {
+    list: ({ company, company_id, page, page_size, pageSize, search } = {}) =>
+      depositSlipCrudApi.get({
+        company_id: company_id || company,
+        company: company_id || company,
+        page,
+        page_size: page_size ?? pageSize,
+        search,
+      }),
     fetch: ({ company, company_id, page, page_size, pageSize, search } = {}) =>
       depositSlipCrudApi.get({
         company_id: company_id || company,

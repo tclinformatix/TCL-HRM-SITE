@@ -23,7 +23,7 @@ export default defineGuide({
     },
     {
       title: 'Carry forward',
-      body: 'At year end, unused days of a standard leave type move into next year, up to the policy’s **Max Carry Forward**. Do it for one employee from the row, or for everyone with **Bulk Carry Forward**. Running it again is safe: it recalculates the carried amount and never touches days already used next year. Earned leave is not carried by this tool; the daily accrual does it.',
+      body: 'At 11:59 PM on 31 December, the policy’s **Carry Forward (%)** of each employee’s unused days (available less pending, rounded to the nearest whole day) moves into next year automatically. You can also do it for one employee from the row, or for everyone with **Bulk Carry Forward**. Running it again is safe: it recalculates the carried amount and never touches days already used next year. Earned leave is not carried by this tool; the daily accrual does it.',
     },
   ],
   actions: [
@@ -151,7 +151,7 @@ export default defineGuide({
       label: 'Carry Forward From Year',
       required: true,
       meaning: 'The year whose unused days are carried. They land in the following year: choosing 2026 fills the carry-forward of 2027.',
-      rules: 'Applies to active, non-earned leave types and active employees who joined by that year. Missing balance rows are created. Each employee’s carry is capped by the policy’s Max Carry Forward.',
+      rules: 'Applies to active, non-earned leave types and active employees who joined by that year. Missing balance rows are created. Each employee carries the policy’s Carry Forward (%) of their unused days.',
     },
   ],
   flows: [

@@ -1,64 +1,25 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BackButton,
+  CrudWorkbenchPage,
+  GlobalDropdown,
   IconifyIcon,
-  ModuleGuard,
-  useCompanySolver,
-  useFeaturePermissions,
+  useWorkbenchScope,
 } from '@/core';
-import BackButton from '@/components/ui/BackButton';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import TemplateCardGrid from '@/components/document-templates/TemplateCardGrid';
 import BankAdviceTemplateEditor from '@/components/bank-advice/BankAdviceTemplateEditor';
-import useOpt from '@/hooks/useOpt';
 import { bankAdviceTemplateApi } from '@/utils/bankAdviceApi';
 import { BANK_ADVICE_TEMPLATES_CONFIG } from './config/module.config';
 
-/**
- * Bank advice layouts for one company.
- *
- * Gated on `payroll-settings` rather than `bank-advice` so layout configuration
- * stays separated from routine monthly advice generation.
- */
-export default function BankAdviceTemplatesPage() {
-  const router = useRouter();
+function BankAdviceTemplatesStudio({ editing, openEditor, closeEditor, editorSessionRef }) {
   const queryClient = useQueryClient();
-
-  const { can, loading: permissionsLoading } = useFeaturePermissions(
-    BANK_ADVICE_TEMPLATES_CONFIG,
-    ['view', 'create', 'update', 'delete']
-  );
-
-  // undefined = list, null = new template, object = editing existing template
-  const [editing, setEditing] = useState(undefined);
-  const editorSessionRef = useRef(0);
-
-  const openEditor = useCallback((target) => {
-    editorSessionRef.current += 1;
-    setEditing(target);
-  }, []);
-
-  const closeEditor = useCallback(() => {
-    editorSessionRef.current += 1;
-    setEditing(undefined);
-  }, []);
-
-  const {
-    companies,
-    companyId,
-    loading: companyLoading,
-    handleCompanyChange,
-  } = useCompanySolver({
-    utilsApi: bankAdviceTemplateApi.getUtils,
-    syncUrl: true,
-    enabled: Boolean(can.view),
-    onCompanySelected: closeEditor,
-  });
+  const { companyId, can } = useWorkbenchScope();
 
   const activeCompanyRef = useRef(companyId);
   activeCompanyRef.current = companyId;
@@ -87,7 +48,6 @@ export default function BankAdviceTemplatesPage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const companyOptions = useOpt(companies, 'id', 'name');
   const inEditor = editing !== undefined;
 
   const refresh = useCallback(
@@ -99,43 +59,15 @@ export default function BankAdviceTemplatesPage() {
     [queryClient, companyId]
   );
 
-  useEffect(() => {
-    document.title = 'NEXORA | Bank Advice Templates';
-  }, []);
-
   const apiError = templatesError || catalogueError;
 
   return (
-    <ModuleGuard
-      config={BANK_ADVICE_TEMPLATES_CONFIG}
-      can={can}
-      loading={permissionsLoading || companyLoading}
-      apiError={apiError}
-    >
-      <div className="page-title-box">
-        <div className="d-flex align-items-center gap-2">
-          <BackButton
-            fallbackUrl="/payroll/bank-advice"
-            onClick={() => router.push('/payroll/bank-advice')}
-          />
-          <h4 className="mb-0 fw-semibold">Bank Advice Templates</h4>
-        </div>
-      </div>
-
-      {companies.length > 1 && (
-        <FilterContainer>
-          <Row className="g-2">
-            <Col xs={12} sm={6} md={4} lg={3}>
-              <CompanyFilter
-                options={companyOptions}
-                value={companyId}
-                onChange={handleCompanyChange}
-                valueKey="id"
-                labelKey="name"
-              />
-            </Col>
-          </Row>
-        </FilterContainer>
+    <>
+      {apiError && (
+        <Alert variant="danger" className="mb-3">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+          {apiError?.message || 'Failed to load bank advice templates.'}
+        </Alert>
       )}
 
       {!companyId ? (
@@ -200,6 +132,84 @@ export default function BankAdviceTemplatesPage() {
           template asks for one.
         </div>
       )}
-    </ModuleGuard>
+    </>
+  );
+}
+
+/**
+ * Bank advice layouts for one company.
+ *
+ * Gated on `payroll-settings` rather than `bank-advice` so layout configuration
+ * stays separated from routine monthly advice generation.
+ */
+export default function BankAdviceTemplatesPage() {
+  const router = useRouter();
+
+  // undefined = list, null = new template, object = editing existing template
+  const [editing, setEditing] = useState(undefined);
+  const editorSessionRef = useRef(0);
+
+  const openEditor = useCallback((target) => {
+    editorSessionRef.current += 1;
+    setEditing(target);
+  }, []);
+
+  const closeEditor = useCallback(() => {
+    editorSessionRef.current += 1;
+    setEditing(undefined);
+  }, []);
+
+  useEffect(() => {
+    document.title = 'NEXORA | Bank Advice Templates';
+  }, []);
+
+  return (
+    <CrudWorkbenchPage
+      config={BANK_ADVICE_TEMPLATES_CONFIG}
+      companyScope={{
+        utilsApi: bankAdviceTemplateApi.getUtils,
+        syncUrl: true,
+        showSelector: false,
+        onCompanySelected: closeEditor,
+      }}
+      header={
+        <div className="page-title-box">
+          <div className="d-flex align-items-center gap-2">
+            <BackButton
+              fallbackUrl="/payroll/bank-advice"
+              onClick={() => router.push('/payroll/bank-advice')}
+            />
+            <h4 className="mb-0 fw-semibold">Bank Advice Templates</h4>
+          </div>
+        </div>
+      }
+      renderToolbar={({ companies, companyId, setCompanyId }) =>
+        companies.length > 1 ? (
+          <FilterContainer>
+            <Row className="g-2">
+              <Col xs={12} sm={6} md={4} lg={3}>
+                <GlobalDropdown
+                  type="company"
+                  options={companies}
+                  value={companyId}
+                  onChange={setCompanyId}
+                  label="Company"
+                  placeholder="Select Company"
+                  required
+                  isClearable={false}
+                />
+              </Col>
+            </Row>
+          </FilterContainer>
+        ) : null
+      }
+    >
+      <BankAdviceTemplatesStudio
+        editing={editing}
+        openEditor={openEditor}
+        closeEditor={closeEditor}
+        editorSessionRef={editorSessionRef}
+      />
+    </CrudWorkbenchPage>
   );
 }

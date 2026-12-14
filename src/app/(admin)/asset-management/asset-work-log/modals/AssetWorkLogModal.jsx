@@ -1,24 +1,33 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AppButton,
+  CrudFormModal,
   CrudModal,
+  formatDateText,
+  handleFormError,
   IconifyIcon,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
   RHFNumberInput,
+  RHFSearchableDropdown,
   RHFTextarea,
+  RHFTimePicker,
   showToast,
+  smartHumanizeLabel,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { assetWorkLogApi } from '../utils/assetWorkLogApi';
 import { assetMeterReadingApi } from '../../asset-meter-reading/utils/assetMeterReadingApi';
+import { buildAssetMeterReadingFormConfig } from '../../asset-meter-reading/config/form.config';
 import { assetFuelLogApi } from '../../asset-fuel-log/utils/assetFuelLogApi';
-import AssetMeterReadingModal from '../../asset-meter-reading/modals/AssetMeterReadingModal';
-import AssetFuelLogModal from '../../asset-fuel-log/modals/AssetFuelLogModal';
+import { buildAssetFuelLogFormConfig } from '../../asset-fuel-log/config/form.config';
 import {
   assetWorkLogCreateSchema,
   assetWorkLogEditSchema,
@@ -40,73 +49,85 @@ export default function AssetWorkLogModal({
 }) {
   const isEdit = Boolean(record?.id);
   const isAssetLocked = isEdit || Boolean(lockedAssetId);
-  const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
-
-  const [meterReadings, setMeterReadings] = useState([]);
-  const [fuelReadings, setFuelReadings] = useState([]);
-  const [loadingDeps, setLoadingDeps] = useState(false);
+  const todayIso = useMemo(() => todayDhaka(), []);
+  const queryClient = useQueryClient();
 
   const [nestedModal, setNestedModal] = useState(null); // 'meter' | 'fuel' | null
   const [nestedSubmitting, setNestedSubmitting] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(isEdit ? assetWorkLogEditSchema : assetWorkLogCreateSchema),
-    defaultValues: getDefaultAssetWorkLogValues(record, lockedAssetId),
+    defaultValues: getDefaultAssetWorkLogValues(record, lockedAssetId, companyId),
   });
 
   useEffect(() => {
     if (show) {
-      form.reset(getDefaultAssetWorkLogValues(record, lockedAssetId));
+      form.reset(getDefaultAssetWorkLogValues(record, lockedAssetId, companyId));
       setNestedModal(null);
     }
-  }, [show, record, lockedAssetId, form]);
+  }, [show, record, lockedAssetId, companyId, form]);
 
+  const watchedCompany = useWatch({ control: form.control, name: 'company' });
   const selectedAsset = useWatch({ control: form.control, name: 'asset' });
   const startTime = useWatch({ control: form.control, name: 'start_time' });
   const endTime = useWatch({ control: form.control, name: 'end_time' });
   const startMeter = useWatch({ control: form.control, name: 'start_meter' });
   const endMeter = useWatch({ control: form.control, name: 'end_meter' });
 
-  const loadDependencies = useCallback(
-    async (assetId, { autoSelect = false, preferredMeterId = null, preferredFuelId = null } = {}) => {
-      if (!companyId || !assetId) {
-        setMeterReadings([]);
-        setFuelReadings([]);
-        return;
-      }
-      setLoadingDeps(true);
-      try {
-        const res = await assetWorkLogApi.getAssetDependencies(companyId, assetId);
-        const meters = Array.isArray(res?.asset_meter_reading) ? res.asset_meter_reading : [];
-        const fuels = Array.isArray(res?.asset_fuel_log) ? res.asset_fuel_log : [];
-        setMeterReadings(meters);
-        setFuelReadings(fuels);
+  const effectiveCompanyId = String(
+    watchedCompany || companyId || record?.company_id || record?.company || ''
+  );
 
-        if (preferredMeterId) {
-          form.setValue('asset_meter_reading', String(preferredMeterId), { shouldValidate: true });
-        } else if (autoSelect && meters.length > 0 && !form.getValues('asset_meter_reading')) {
-          form.setValue('asset_meter_reading', String(meters[0].id), { shouldValidate: true });
-        }
+  const depsQueryKey = useMemo(
+    () => ['erp-asset-work-log-deps', effectiveCompanyId, selectedAsset],
+    [effectiveCompanyId, selectedAsset]
+  );
 
-        if (preferredFuelId) {
-          form.setValue('asset_fuel_reading', String(preferredFuelId), { shouldValidate: true });
-        } else if (autoSelect && fuels.length > 0 && !form.getValues('asset_fuel_reading')) {
-          form.setValue('asset_fuel_reading', String(fuels[0].id), { shouldValidate: true });
-        }
-      } catch {
-        setMeterReadings([]);
-        setFuelReadings([]);
-      } finally {
-        setLoadingDeps(false);
-      }
-    },
-    [companyId, form]
+  const { data: depsData, isFetching: loadingDeps } = useQuery({
+    queryKey: depsQueryKey,
+    queryFn: () => assetWorkLogApi.getAssetDependencies(effectiveCompanyId, selectedAsset),
+    enabled: Boolean(show && !isEdit && effectiveCompanyId && selectedAsset),
+    staleTime: 30 * 1000,
+  });
+
+  const meterReadings = useMemo(
+    () => (Array.isArray(depsData?.asset_meter_reading) ? depsData.asset_meter_reading : []),
+    [depsData]
+  );
+  const fuelReadings = useMemo(
+    () => (Array.isArray(depsData?.asset_fuel_log) ? depsData.asset_fuel_log : []),
+    [depsData]
   );
 
   useEffect(() => {
-    if (!show || isEdit) return;
-    loadDependencies(selectedAsset, { autoSelect: true });
-  }, [show, isEdit, selectedAsset, loadDependencies]);
+    if (!show || isEdit || !selectedAsset || !depsData) return;
+    if (meterReadings.length > 0 && !form.getValues('asset_meter_reading')) {
+      form.setValue('asset_meter_reading', String(meterReadings[0].id), { shouldValidate: true });
+    }
+    if (fuelReadings.length > 0 && !form.getValues('asset_fuel_reading')) {
+      form.setValue('asset_fuel_reading', String(fuelReadings[0].id), { shouldValidate: true });
+    }
+  }, [show, isEdit, selectedAsset, depsData, meterReadings, fuelReadings, form]);
+
+  const meterOptions = useMemo(
+    () =>
+      meterReadings.map((item) => ({
+        value: String(item.id),
+        label: `${item.reading_value} (${smartHumanizeLabel(item.meter_type)})${
+          item.reading_at ? ` - ${formatDateText(item.reading_at)}` : ''
+        }`,
+      })),
+    [meterReadings]
+  );
+
+  const fuelOptions = useMemo(
+    () =>
+      fuelReadings.map((item) => ({
+        value: String(item.id),
+        label: `${item.quantity} ${item.unit} - ${formatDateText(item.fuel_date)}`,
+      })),
+    [fuelReadings]
+  );
 
   const liveRunHours = useMemo(
     () => calculateLiveRunHours(startTime, endTime),
@@ -125,43 +146,43 @@ export default function AssetWorkLogModal({
   }, [startMeter, endMeter]);
 
   const handleNestedMeterSubmit = useCallback(
-    async (payload) => {
+    async (payload, nestedForm) => {
       setNestedSubmitting(true);
       try {
         const created = await assetMeterReadingApi.create(payload);
         showToast('Meter reading created successfully.', 'success');
         setNestedModal(null);
-        await loadDependencies(selectedAsset, {
-          autoSelect: true,
-          preferredMeterId: created?.id ?? null,
-        });
+        await queryClient.invalidateQueries({ queryKey: depsQueryKey });
+        if (created?.id) {
+          form.setValue('asset_meter_reading', String(created.id), { shouldValidate: true });
+        }
       } catch (err) {
-        showToast(err.message || 'Failed to create meter reading.', 'danger');
+        handleFormError(err, nestedForm, 'Failed to create meter reading.');
       } finally {
         setNestedSubmitting(false);
       }
     },
-    [selectedAsset, loadDependencies]
+    [depsQueryKey, form, queryClient]
   );
 
   const handleNestedFuelSubmit = useCallback(
-    async (payload) => {
+    async (payload, nestedForm) => {
       setNestedSubmitting(true);
       try {
         const created = await assetFuelLogApi.create(payload);
         showToast('Fuel log created successfully.', 'success');
         setNestedModal(null);
-        await loadDependencies(selectedAsset, {
-          autoSelect: true,
-          preferredFuelId: created?.id ?? null,
-        });
+        await queryClient.invalidateQueries({ queryKey: depsQueryKey });
+        if (created?.id) {
+          form.setValue('asset_fuel_reading', String(created.id), { shouldValidate: true });
+        }
       } catch (err) {
-        showToast(err.message || 'Failed to create fuel log.', 'danger');
+        handleFormError(err, nestedForm, 'Failed to create fuel log.');
       } finally {
         setNestedSubmitting(false);
       }
     },
-    [selectedAsset, loadDependencies]
+    [depsQueryKey, form, queryClient]
   );
 
   const handleValidSubmit = (values) => {
@@ -174,6 +195,28 @@ export default function AssetWorkLogModal({
       ? `${record.asset_name} (${record.asset_code})`
       : record?.asset_code || `Asset #${record?.asset}`
     : lockedAssetLabel || `Asset #${lockedAssetId}`;
+
+  const resolvedLockedLabel = lockedAssetLabel || (selectedAsset ? `Asset #${selectedAsset}` : '');
+
+  const nestedMeterConfig = useMemo(
+    () =>
+      buildAssetMeterReadingFormConfig({
+        lockedAssetId: String(selectedAsset || ''),
+        lockedAssetLabel: resolvedLockedLabel,
+        defaultCompanyId: effectiveCompanyId,
+      }),
+    [selectedAsset, resolvedLockedLabel, effectiveCompanyId]
+  );
+
+  const nestedFuelConfig = useMemo(
+    () =>
+      buildAssetFuelLogFormConfig({
+        lockedAssetId: String(selectedAsset || ''),
+        lockedAssetLabel: resolvedLockedLabel,
+        defaultCompanyId: effectiveCompanyId,
+      }),
+    [selectedAsset, resolvedLockedLabel, effectiveCompanyId]
+  );
 
   return (
     <>
@@ -190,6 +233,25 @@ export default function AssetWorkLogModal({
         guideId={guideId}
       >
         <Row className="g-3">
+          {!isAssetLocked && (
+            <RHFCompanyField
+              name="company"
+              isEdit={isEdit}
+              record={record}
+              utilsApi={assetWorkLogApi.getUtils}
+              resetFieldsOnChange={[
+                'asset',
+                'asset_meter_reading',
+                'asset_fuel_reading',
+                'project',
+                'cost_center',
+                'operator',
+              ]}
+              required
+              col={12}
+            />
+          )}
+
           <Col md={12}>
             {isAssetLocked ? (
               <Form.Group>
@@ -203,8 +265,9 @@ export default function AssetWorkLogModal({
                 type="erp_asset_item"
                 label="Asset"
                 required
-                companyId={companyId}
+                companyId={effectiveCompanyId}
                 utilsApi={assetWorkLogApi.getUtils}
+                resetFieldsOnChange={['asset_meter_reading', 'asset_fuel_reading']}
                 disabled={submitting}
               />
             )}
@@ -213,121 +276,72 @@ export default function AssetWorkLogModal({
           {!isEdit && (
             <>
               <Col md={6}>
-                <Controller
+                <div className="d-flex align-items-center justify-content-between mb-1">
+                  <Form.Label className="mb-0 fw-semibold fs-13">
+                    Asset Meter Reading <span className="text-danger">*</span>
+                  </Form.Label>
+                  {selectedAsset && (
+                    <AppButton
+                      variant="link"
+                      className="p-0 fs-12 text-primary text-decoration-none fw-semibold"
+                      onClick={() => setNestedModal('meter')}
+                    >
+                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      Add New
+                    </AppButton>
+                  )}
+                </div>
+                <RHFSearchableDropdown
                   control={form.control}
                   name="asset_meter_reading"
-                  render={({ field, fieldState }) => (
-                    <Form.Group>
-                      <Form.Label className="d-flex align-items-center justify-content-between fw-semibold fs-13">
-                        <span>
-                          Asset Meter Reading <span className="text-danger">*</span>
-                        </span>
-                        {selectedAsset && (
-                          <AppButton
-                            variant="link"
-                            className="p-0 fs-12 text-primary text-decoration-none fw-semibold"
-                            onClick={() => setNestedModal('meter')}
-                          >
-                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                            Add New
-                          </AppButton>
-                        )}
-                      </Form.Label>
-                      <InputGroup>
-                        <Form.Select
-                          {...field}
-                          isInvalid={Boolean(fieldState.error)}
-                          disabled={loadingDeps || !selectedAsset || submitting}
-                        >
-                          <option value="">
-                            {loadingDeps
-                              ? 'Loading readings...'
-                              : !selectedAsset
-                                ? 'Select asset first...'
-                                : meterReadings.length === 0
-                                  ? 'No readings found. Create one!'
-                                  : 'Select meter reading...'}
-                          </option>
-                          {meterReadings.map((item) => (
-                            <option key={item.id} value={String(item.id)}>
-                              {item.reading_value} ({item.meter_type})
-                              {item.reading_at
-                                ? ` - ${new Date(item.reading_at).toLocaleDateString('en-GB')}`
-                                : ''}
-                            </option>
-                          ))}
-                        </Form.Select>
-                        {loadingDeps && (
-                          <InputGroup.Text>
-                            <Spinner animation="border" size="sm" />
-                          </InputGroup.Text>
-                        )}
-                        {fieldState.error && (
-                          <Form.Control.Feedback type="invalid">
-                            {fieldState.error.message}
-                          </Form.Control.Feedback>
-                        )}
-                      </InputGroup>
-                    </Form.Group>
-                  )}
+                  options={meterOptions}
+                  loading={loadingDeps}
+                  disabled={loadingDeps || !selectedAsset || submitting}
+                  placeholder={
+                    loadingDeps
+                      ? 'Loading readings...'
+                      : !selectedAsset
+                        ? 'Select asset first...'
+                        : meterOptions.length === 0
+                          ? 'No readings found. Create one!'
+                          : 'Select meter reading...'
+                  }
+                  isClearable={false}
                 />
               </Col>
 
               <Col md={6}>
-                <Controller
+                <div className="d-flex align-items-center justify-content-between mb-1">
+                  <Form.Label className="mb-0 fw-semibold fs-13">
+                    Asset Fuel Reading <span className="text-danger">*</span>
+                  </Form.Label>
+                  {selectedAsset && (
+                    <AppButton
+                      variant="link"
+                      className="p-0 fs-12 text-primary text-decoration-none fw-semibold"
+                      onClick={() => setNestedModal('fuel')}
+                    >
+                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      Add New
+                    </AppButton>
+                  )}
+                </div>
+                <RHFSearchableDropdown
                   control={form.control}
                   name="asset_fuel_reading"
-                  render={({ field, fieldState }) => (
-                    <Form.Group>
-                      <Form.Label className="d-flex align-items-center justify-content-between fw-semibold fs-13">
-                        <span>
-                          Asset Fuel Reading <span className="text-danger">*</span>
-                        </span>
-                        {selectedAsset && (
-                          <AppButton
-                            variant="link"
-                            className="p-0 fs-12 text-primary text-decoration-none fw-semibold"
-                            onClick={() => setNestedModal('fuel')}
-                          >
-                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                            Add New
-                          </AppButton>
-                        )}
-                      </Form.Label>
-                      <InputGroup>
-                        <Form.Select
-                          {...field}
-                          isInvalid={Boolean(fieldState.error)}
-                          disabled={loadingDeps || !selectedAsset || submitting}
-                        >
-                          <option value="">
-                            {loadingDeps
-                              ? 'Loading fuel logs...'
-                              : !selectedAsset
-                                ? 'Select asset first...'
-                                : fuelReadings.length === 0
-                                  ? 'No fuel logs found. Create one!'
-                                  : 'Select fuel log...'}
-                          </option>
-                          {fuelReadings.map((item) => (
-                            <option key={item.id} value={String(item.id)}>
-                              {item.quantity} {item.unit} - {item.fuel_date}
-                            </option>
-                          ))}
-                        </Form.Select>
-                        {loadingDeps && (
-                          <InputGroup.Text>
-                            <Spinner animation="border" size="sm" />
-                          </InputGroup.Text>
-                        )}
-                        {fieldState.error && (
-                          <Form.Control.Feedback type="invalid">
-                            {fieldState.error.message}
-                          </Form.Control.Feedback>
-                        )}
-                      </InputGroup>
-                    </Form.Group>
-                  )}
+                  options={fuelOptions}
+                  loading={loadingDeps}
+                  disabled={loadingDeps || !selectedAsset || submitting}
+                  placeholder={
+                    loadingDeps
+                      ? 'Loading fuel logs...'
+                      : !selectedAsset
+                        ? 'Select asset first...'
+                        : fuelOptions.length === 0
+                          ? 'No fuel logs found. Create one!'
+                          : 'Select fuel log...'
+                  }
+                  isClearable={false}
                 />
               </Col>
             </>
@@ -345,54 +359,26 @@ export default function AssetWorkLogModal({
           </Col>
 
           <Col md={4}>
-            <Controller
+            <RHFTimePicker
               control={form.control}
               name="start_time"
-              render={({ field, fieldState }) => (
-                <Form.Group>
-                  <Form.Label className="fw-semibold fs-13">
-                    Start Time <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control
-                    {...field}
-                    type="time"
-                    step="1"
-                    isInvalid={Boolean(fieldState.error)}
-                    disabled={submitting}
-                  />
-                  {fieldState.error && (
-                    <Form.Control.Feedback type="invalid">
-                      {fieldState.error.message}
-                    </Form.Control.Feedback>
-                  )}
-                </Form.Group>
-              )}
+              label="Start Time"
+              required
+              step="1"
+              disabled={submitting}
+              className="mb-0"
             />
           </Col>
 
           <Col md={4}>
-            <Controller
+            <RHFTimePicker
               control={form.control}
               name="end_time"
-              render={({ field, fieldState }) => (
-                <Form.Group>
-                  <Form.Label className="fw-semibold fs-13">
-                    End Time <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control
-                    {...field}
-                    type="time"
-                    step="1"
-                    isInvalid={Boolean(fieldState.error)}
-                    disabled={submitting}
-                  />
-                  {fieldState.error && (
-                    <Form.Control.Feedback type="invalid">
-                      {fieldState.error.message}
-                    </Form.Control.Feedback>
-                  )}
-                </Form.Group>
-              )}
+              label="End Time"
+              required
+              step="1"
+              disabled={submitting}
+              className="mb-0"
             />
           </Col>
 
@@ -449,8 +435,13 @@ export default function AssetWorkLogModal({
               name="project"
               type="erp_asset_work_project"
               label="Project"
-              companyId={companyId}
+              companyId={effectiveCompanyId}
               utilsApi={assetWorkLogApi.getUtils}
+              initialOption={
+                record?.project && record?.project_name
+                  ? { value: String(record.project), label: record.project_name }
+                  : undefined
+              }
               isClearable
               disabled={submitting}
             />
@@ -462,8 +453,13 @@ export default function AssetWorkLogModal({
               name="cost_center"
               type="erp_asset_cost_center"
               label="Cost Center"
-              companyId={companyId}
+              companyId={effectiveCompanyId}
               utilsApi={assetWorkLogApi.getUtils}
+              initialOption={
+                record?.cost_center && record?.cost_center_name
+                  ? { value: String(record.cost_center), label: record.cost_center_name }
+                  : undefined
+              }
               isClearable
               disabled={submitting}
             />
@@ -475,8 +471,13 @@ export default function AssetWorkLogModal({
               name="operator"
               type="erp_asset_work_operator"
               label="Operator"
-              companyId={companyId}
+              companyId={effectiveCompanyId}
               utilsApi={assetWorkLogApi.getUtils}
+              initialOption={
+                record?.operator && record?.operator_name
+                  ? { value: String(record.operator), label: record.operator_name }
+                  : undefined
+              }
               isClearable
               disabled={submitting}
             />
@@ -507,24 +508,24 @@ export default function AssetWorkLogModal({
         </Row>
       </CrudModal>
 
-      <AssetMeterReadingModal
+      <CrudFormModal
         show={show && nestedModal === 'meter'}
         onHide={() => setNestedModal(null)}
-        companyId={companyId}
-        lockedAssetId={String(selectedAsset || '')}
-        lockedAssetLabel={lockedAssetLabel || `Asset #${selectedAsset}`}
+        formConfig={nestedMeterConfig}
+        title="Create Meter Reading"
         onSubmit={handleNestedMeterSubmit}
         submitting={nestedSubmitting}
+        submitLabel="Create Reading"
       />
 
-      <AssetFuelLogModal
+      <CrudFormModal
         show={show && nestedModal === 'fuel'}
         onHide={() => setNestedModal(null)}
-        companyId={companyId}
-        lockedAssetId={String(selectedAsset || '')}
-        lockedAssetLabel={lockedAssetLabel || `Asset #${selectedAsset}`}
+        formConfig={nestedFuelConfig}
+        title="Create Fuel Log"
         onSubmit={handleNestedFuelSubmit}
         submitting={nestedSubmitting}
+        submitLabel="Create Fuel Log"
       />
     </>
   );

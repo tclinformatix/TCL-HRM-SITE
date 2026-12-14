@@ -1,15 +1,18 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Col, Form, Row } from 'react-bootstrap'
+import { Col, Form, Row } from 'react-bootstrap'
 
-import AppModal from '@/components/ui/AppModal'
+import {
+  AppBadge,
+  AppModal,
+  IconifyIcon,
+  KpiTile,
+  SmoothCollapse,
+  TableSearch,
+  showToast,
+} from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import KpiTile from '@/components/ui/KpiTile'
-import SmoothCollapse from '@/components/ui/SmoothCollapse'
-import TableSearch from '@/components/table/TableSearch'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
 
 import { roleApi } from '../../utils/permissionApi'
 
@@ -127,17 +130,17 @@ const RoleDeleteModal = ({ show, onHide, role, onDeleted }) => {
             <div className="text-muted fs-11 text-truncate">{member.employee_id}</div>
           </div>
           {losesNothing ? (
-            <Badge bg="success" className="bg-opacity-10 text-success fw-normal fs-11 flex-shrink-0">
+            <AppBadge variant="success" soft className="fw-normal fs-11 flex-shrink-0">
               {member.is_superuser ? 'Superuser — keeps everything' : 'Keeps everything'}
-            </Badge>
+            </AppBadge>
           ) : (
             <>
               {member.kept_count > 0 && (
                 <span className="text-muted fs-11 flex-shrink-0 d-none d-sm-inline">keeps {member.kept_count}</span>
               )}
-              <Badge bg="danger" className="bg-opacity-10 text-danger fw-normal fs-11 flex-shrink-0">
+              <AppBadge variant="danger" soft className="fw-normal fs-11 flex-shrink-0">
                 loses {member.lost_count}
-              </Badge>
+              </AppBadge>
               <IconifyIcon
                 icon={isOpen ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'}
                 className="fs-16 text-muted flex-shrink-0"
@@ -152,9 +155,9 @@ const RoleDeleteModal = ({ show, onHide, role, onDeleted }) => {
               <div key={group.feature} className="d-flex flex-wrap align-items-center gap-1 mt-2">
                 <span className="fs-12 fw-medium text-dark me-1 text-break">{group.label}</span>
                 {group.actions.map((action) => (
-                  <Badge key={action} bg="danger" className="bg-opacity-10 text-danger fw-normal fs-11">
+                  <AppBadge key={action} variant="danger" soft className="fw-normal fs-11">
                     {action}
-                  </Badge>
+                  </AppBadge>
                 ))}
               </div>
             ))}

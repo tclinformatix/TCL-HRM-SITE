@@ -2,10 +2,16 @@
 
 import React, { useState, useEffect } from 'react';
 import { Form, Row, Col } from 'react-bootstrap';
-import { AppButton, AppModal, IconifyIcon, showToast } from '@/core';
-import GlobalDropdown from '@/components/form/GlobalDropdown';
+import {
+  AppButton,
+  AppModal,
+  GlobalDropdown,
+  IconifyIcon,
+  downloadBlob,
+  showToast,
+  todayDhaka,
+} from '@/core';
 import ExportDropdown from '@/components/ui/ExportDropdown';
-import { downloadBlobResponse } from '@/utils/downloadBlob';
 import { payrollRunApi } from '../utils/payrollRunApi';
 
 export const ExportPayPeriodSummaryModal = ({
@@ -60,8 +66,8 @@ export const ExportPayPeriodSummaryModal = ({
       };
 
       const response = await payrollRunApi.exportPayPeriodSummary(params);
-      const fallbackFilename = `pay_period_summary_${selectedPayPeriod}_${new Date().toISOString().split('T')[0]}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
-      await downloadBlobResponse(response, fallbackFilename);
+      const fallbackFilename = `pay_period_summary_${selectedPayPeriod}_${todayDhaka()}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
+      await downloadBlob(response, fallbackFilename);
       showToast(`Report exported successfully in ${format.toUpperCase()} format.`, 'success');
       onHide();
     } catch (err) {

@@ -1,141 +1,168 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
-import Button from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+'use client';
+
+import { useMemo } from 'react';
+import { Alert, Form } from 'react-bootstrap';
+import { z } from 'zod';
+import { CrudConfigPage, IconifyIcon, zOptionalId } from '@/core';
 import AccountPicker from '@/components/form/AccountPicker';
 import CostCenterPicker from '@/components/form/CostCenterPicker';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { treasuryConfigApi, TREASURY_FIELD_GROUPS } from '../../utils/moduleGLApi';
 
-const ALL_FIELDS = TREASURY_FIELD_GROUPS.flatMap((g) => g.fields.map(([k]) => k));
+const ALL_TREASURY_FIELDS = TREASURY_FIELD_GROUPS.flatMap((g) => g.fields.map(([k]) => k));
 
-const TreasuryConfigForm = ({ uiPermissions, showAlert, companyId, journals = [], onChanged }) => {
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
-    const [config, setConfig] = useState(null);
-    const [form, setForm] = useState({});
+const TREASURY_SCHEMA = z.object(
+  Object.fromEntries(ALL_TREASURY_FIELDS.map((key) => [key, zOptionalId()]))
+);
 
-    const journalOptions = useMemo(
-        () => journals.map((j) => ({ value: String(j.id), label: `${j.name}${j.category ? ` (${j.category})` : ''}` })),
-        [journals],
-    );
-
-    const load = async () => {
-        try {
-            setLoading(true); setError('');
-            let cfg = null;
-            try {
-                cfg = await treasuryConfigApi.get(companyId);
-            } catch (e) {
-                if (!/no treasury config/i.test(e.message)) throw e; // 404 = not configured yet
-            }
-            setConfig(cfg);
-            const next = {};
-            ALL_FIELDS.forEach((k) => { next[k] = cfg?.[k] || ''; });
-            setForm(next);
-        } catch (e) {
-            setError(e.message);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => { load(); }, [companyId]);
-
-    const change = (k, v) => setForm((p) => ({ ...p, [k]: v }));
-
-    const save = async (e) => {
-        e.preventDefault();
-        try {
-            setSaving(true); setError('');
-            const payload = { company: companyId };
-            ALL_FIELDS.forEach((k) => { payload[k] = form[k] || null; });
-            if (config?.id) {
-                await treasuryConfigApi.update(config.id, payload);
-            } else {
-                await treasuryConfigApi.create(payload);
-            }
-            showAlert('Treasury GL config saved', 'success');
-            await load();
-            onChanged?.();
-        } catch (e) {
-            setError(e.message);
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    if (loading) {
-        return <div className="text-center py-5"><Spinner animation="border" variant="primary" /></div>;
-    }
-
-    const readOnly = !uiPermissions.canUpdate && !uiPermissions.canCreate;
-    const labelFor = (key) => config?.field_labels?.[key] || null;
-
-    return (
-        <Form onSubmit={save} className="p-4">
-            <Alert variant="info" className="d-flex align-items-start gap-2">
-                <IconifyIcon icon="solar:info-circle-broken" className="mt-1" />
-                <div>Default accounts &amp; journals for bank/treasury auto-postings. All fields are optional fallbacks.</div>
-            </Alert>
-
-            {TREASURY_FIELD_GROUPS.map((group) => (
-                <div key={group.title} className="mb-3">
-                    <h6 className="fw-semibold text-uppercase text-muted mb-2" style={{ fontSize: '.72rem', letterSpacing: '.04em' }}>
-                        {group.title}
-                    </h6>
-                    <Row>
-                        {group.fields.map(([key, label]) => (
-                            <Col md={4} key={key}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="small">{label}</Form.Label>
-                                    {group.type === 'journal' ? (
-                                        <UniversalSearchableDropdown
-                                            name={key}
-                                            options={journalOptions}
-                                            value={form[key] ? String(form[key]) : ''}
-                                            onChange={(e) => change(key, e.target.value)}
-                                            placeholder="— none —"
-                                            showIcon={false}
-                                            disabled={readOnly}
-                                        />
-                                    ) : group.type === 'cost_center' ? (
-                                        <CostCenterPicker
-                                            companyId={companyId}
-                                            value={form[key]}
-                                            onChange={(id) => change(key, id)}
-                                            initialName={labelFor(key)?.name}
-                                            placeholder="— none —"
-                                            disabled={readOnly}
-                                        />
-                                    ) : (
-                                        <AccountPicker
-                                            companyId={companyId}
-                                            value={form[key]}
-                                            onChange={(id) => change(key, id)}
-                                            initialCode={labelFor(key)?.code}
-                                            initialName={labelFor(key)?.name}
-                                            placeholder="— none —"
-                                            disabled={readOnly}
-                                        />
-                                    )}
-                                </Form.Group>
-                            </Col>
-                        ))}
-                    </Row>
-                </div>
-            ))}
-
-            {error && <Alert variant="danger">{error}</Alert>}
-            {!readOnly && (
-                <Button type="submit" variant="primary" disabled={saving}>
-                    {saving ? <><Spinner animation="border" size="sm" className="" />Saving…</>
-                        : <><IconifyIcon icon="solar:check-circle-broken" className="" />{config ? 'Update' : 'Save'} Configuration</>}
-                </Button>
-            )}
-        </Form>
-    );
+const TREASURY_MODULE_CONFIG = {
+  featureName: 'accounting-configuration',
+  queryKey: 'treasury-gl-config',
+  title: 'Treasury GL Configuration',
+  modelName: 'Treasury GL Configuration',
+  companyParamKey: 'company',
 };
 
-export default TreasuryConfigForm;
+const SECTION_ICONS = {
+  journal: 'solar:notebook-broken',
+  account: 'solar:wallet-money-broken',
+  cost_center: 'solar:pie-chart-2-broken',
+};
+
+const formatPickerReadLabel = (rec, key) => {
+  const lbl = rec?.field_labels?.[key];
+  if (lbl) {
+    return [lbl.code, lbl.name].filter(Boolean).join(' - ') || '—';
+  }
+  return rec?.[key] ? String(rec[key]) : '—';
+};
+
+export default function TreasuryConfigForm({
+  uiPermissions = {},
+  companyId,
+  journals = [],
+  onChanged,
+}) {
+  const can = useMemo(
+    () => ({
+      view: uiPermissions.canView !== false,
+      create: Boolean(uiPermissions.canCreate),
+      update: Boolean(uiPermissions.canUpdate),
+      auditView: Boolean(uiPermissions.canAuditView),
+      auditViewModel: Boolean(uiPermissions.canAuditViewModel),
+    }),
+    [uiPermissions]
+  );
+
+  const journalOptions = useMemo(
+    () =>
+      journals.map((j) => ({
+        value: String(j.id),
+        label: `${j.name}${j.category ? ` (${j.category})` : ''}`,
+      })),
+    [journals]
+  );
+
+  const formConfig = useMemo(
+    () => ({
+      modelName: 'Treasury GL Configuration',
+      schema: TREASURY_SCHEMA,
+      defaultValues: Object.fromEntries(ALL_TREASURY_FIELDS.map((k) => [k, ''])),
+      initialValues: (rec) =>
+        Object.fromEntries(
+          ALL_TREASURY_FIELDS.map((k) => [k, rec?.[k] != null ? String(rec[k]) : ''])
+        ),
+      transformSubmit: (values) => {
+        const payload = {};
+        ALL_TREASURY_FIELDS.forEach((k) => {
+          payload[k] = values[k] || null;
+        });
+        return payload;
+      },
+      sections: TREASURY_FIELD_GROUPS.map((group) => ({
+        key: group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        title: group.title,
+        icon: SECTION_ICONS[group.type] || 'solar:settings-broken',
+        fields: group.fields.map(([key, label]) => {
+          if (group.type === 'journal') {
+            return {
+              name: key,
+              label,
+              type: 'dropdown',
+              options: journalOptions,
+              placeholder: '— none —',
+              col: 4,
+            };
+          }
+          if (group.type === 'cost_center') {
+            return {
+              name: key,
+              label,
+              col: 4,
+              readRender: (rec) => formatPickerReadLabel(rec, key),
+              render: ({ form, watchedValues, record, isDisabled }) => (
+                <Form.Group className="mb-1">
+                  <Form.Label className="fs-13 fw-semibold">{label}</Form.Label>
+                  <CostCenterPicker
+                    companyId={companyId}
+                    value={watchedValues[key] || ''}
+                    onChange={(id) => form.setValue(key, id || '', { shouldDirty: true })}
+                    initialName={record?.field_labels?.[key]?.name}
+                    placeholder="— none —"
+                    disabled={isDisabled}
+                  />
+                </Form.Group>
+              ),
+            };
+          }
+          return {
+            name: key,
+            label,
+            col: 4,
+            readRender: (rec) => formatPickerReadLabel(rec, key),
+            render: ({ form, watchedValues, record, isDisabled }) => (
+              <Form.Group className="mb-1">
+                <Form.Label className="fs-13 fw-semibold">{label}</Form.Label>
+                <AccountPicker
+                  companyId={companyId}
+                  value={watchedValues[key] || ''}
+                  onChange={(id) => form.setValue(key, id || '', { shouldDirty: true })}
+                  initialCode={record?.field_labels?.[key]?.code}
+                  initialName={record?.field_labels?.[key]?.name}
+                  placeholder="— none —"
+                  disabled={isDisabled}
+                />
+              </Form.Group>
+            ),
+          };
+        }),
+      })),
+    }),
+    [companyId, journalOptions]
+  );
+
+  return (
+    <div className="p-3">
+      <CrudConfigPage
+        embedded={true}
+        companyId={companyId}
+        can={can}
+        config={TREASURY_MODULE_CONFIG}
+        api={treasuryConfigApi}
+        formConfig={formConfig}
+        fetchLookups={false}
+        setupTitle="Treasury GL Configuration"
+        saveSuccessMessage="Treasury GL config saved."
+        beforeFields={
+          <Alert variant="info" className="d-flex align-items-start gap-2 mb-3">
+            <IconifyIcon icon="solar:info-circle-broken" className="mt-1" />
+            <div>
+              Default accounts &amp; journals for bank/treasury auto-postings. All fields are
+              optional fallbacks.
+            </div>
+          </Alert>
+        }
+        onSaveSuccess={onChanged}
+      />
+    </div>
+  );
+}

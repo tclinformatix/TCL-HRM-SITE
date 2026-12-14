@@ -1,13 +1,16 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Badge } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import StatusBadge from '@/components/ui/StatusBadge';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Badge } from 'react-bootstrap';
+import {
+  AppButton,
+  HistoryViewModal,
+  IconifyIcon,
+  ModelHistoryButton,
+  SmartTableSection,
+  StatusBadge,
+  handleFormError,
+  useModal,
+} from '@/core';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { useModal } from '@/hooks/useModalView';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
 import CostCenterModal from './CostCenterModal';
 import CostCenterTypeModal from './CostCenterTypeModal';
@@ -38,7 +41,7 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
 
     const historyModal = useModal();
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         if (!companyId) return;
         try {
             setLoading(true);
@@ -53,12 +56,11 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [companyId, showAlert]);
 
     useEffect(() => {
         if (uiPermissions.canView && companyId) fetchData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uiPermissions.canView, companyId]);
+    }, [uiPermissions.canView, companyId, fetchData]);
 
     useEffect(() => {
         setPage(1);
@@ -114,7 +116,7 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         setModalMode('edit'); setSelected(row); setModalError(''); setShowModal(true);
     };
 
-    const handleSave = async (data) => {
+    const handleSave = async (data, form) => {
         try {
             setSubmitting(true); setModalError('');
             if (modalMode === 'create') {
@@ -128,7 +130,11 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             await fetchData();
             onChanged?.();
         } catch (e) {
-            setModalError(e.message);
+            const msg = handleFormError(e, form, {
+                fallbackMessage: 'Failed to save cost center',
+                toast: false,
+            });
+            setModalError(msg);
         } finally {
             setSubmitting(false);
         }

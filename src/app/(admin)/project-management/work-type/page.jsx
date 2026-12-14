@@ -1,26 +1,24 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { AnalyticsButton, CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import ExportButtons from '@/components/ui/ExportButtons';
-import { projectReportApi } from '../utils/projectReportApi';
+import { Card, CardBody, ProgressBar } from 'react-bootstrap';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CrudListPage, useCrudList } from '@/core';
+import { useProjectReportExport } from '../utils/useProjectReportExport';
 import { workTypeApi, workTypeBulkApi } from './utils/workTypeApi';
 import { WORK_TYPE_CONFIG } from './config/module.config';
+import { WORK_TYPE_FORM_CONFIG } from './config/form.config';
 import { useWorkTypeTableConfig } from './hooks/useWorkTypeTableConfig';
-import WorkTypeStatsStrip from './components/WorkTypeStatsStrip';
-import WorkTypeModal from './modals/WorkTypeModal';
 
-function WorkTypeContent() {
+export default function WorkTypePage() {
   const router = useRouter();
-  const [showStats, setShowStats] = useState(false);
-  const [statsRefreshKey, setStatsRefreshKey] = useState(0);
+  const queryClient = useQueryClient();
 
   const crud = useCrudList(WORK_TYPE_CONFIG, workTypeApi, {
     onDeleteSuccess: () => {
       crud.refetch?.();
-      setStatsRefreshKey((prev) => prev + 1);
+      queryClient.invalidateQueries({ queryKey: ['work-type-stats'] });
     },
   });
 
@@ -36,9 +34,9 @@ function WorkTypeContent() {
     [crud.company, router]
   );
 
-  const { columns } = useWorkTypeTableConfig({ onBreakdownsClick: handleBreakdownsClick });
-
-  const actions = useMemo(() => [{ key: 'view' }, { key: 'delete' }, { key: 'history' }], []);
+  const { columns, actions } = useWorkTypeTableConfig({
+    onBreakdownsClick: handleBreakdownsClick,
+  });
 
   const bulkUpload = useMemo(
     () => ({
@@ -50,6 +48,77 @@ function WorkTypeContent() {
   );
 
   const projectCode = crud.filterValues?.project_code || '';
+  const totalRecords = crud.pagination?.totalRecords ?? 0;
+
+  const { data: statsData, isFetching: statsLoading } = useQuery({
+    queryKey: ['work-type-stats', crud.company, projectCode, totalRecords],
+    queryFn: () =>
+      workTypeApi.getStats({
+        company_id: crud.company,
+        project_code: projectCode || undefined,
+      }),
+    enabled: Boolean(crud.company),
+    staleTime: 30 * 1000,
+  });
+
+  const total = statsData?.total_work_types ?? 0;
+  const withBreakdowns = statsData?.with_breakdowns ?? 0;
+  const withoutBreakdowns = statsData?.without_breakdowns ?? 0;
+  const coveragePct = total > 0 ? Math.round((withBreakdowns / total) * 100) : 0;
+
+  const statsStrip = crud.company
+    ? {
+        collapsible: true,
+        label: 'Work Type Analytics',
+        loading: statsLoading && !statsData,
+        minWidth: 200,
+        items: [
+          {
+            key: 'total_work_types',
+            label: 'Total Work Types',
+            value: total,
+            icon: 'solar:layers-bold-duotone',
+            variant: 'primary',
+          },
+          {
+            key: 'with_breakdowns',
+            label: 'With Breakdowns',
+            value: withBreakdowns,
+            icon: 'solar:folder-bold-duotone',
+            variant: 'success',
+          },
+          {
+            key: 'without_breakdowns',
+            label: 'Without Breakdowns',
+            value: withoutBreakdowns,
+            icon: 'solar:folder-error-bold-duotone',
+            variant: 'warning',
+          },
+        ],
+        children:
+          total > 0 ? (
+            <Card className="mt-2 mb-0 border">
+              <CardBody className="py-2 px-3">
+                <div className="d-flex justify-content-between mb-1">
+                  <small className="text-muted">Breakdown Coverage</small>
+                  <small className="text-muted font-monospace">{coveragePct}%</small>
+                </div>
+                <ProgressBar now={coveragePct} variant="success" style={{ height: 5 }} />
+              </CardBody>
+            </Card>
+          ) : null,
+      }
+    : null;
+
+  const reportExport = useProjectReportExport({
+    slug: 'work-types',
+    companyId: crud.company,
+    filters: {
+      project_code: projectCode || undefined,
+      search: crud.searchText || undefined,
+    },
+    canExport: crud.can?.export,
+  });
 
   return (
     <CrudListPage
@@ -57,58 +126,17 @@ function WorkTypeContent() {
       crud={crud}
       columns={columns}
       actions={actions}
-      CreateModal={WorkTypeModal}
+      formConfig={WORK_TYPE_FORM_CONFIG}
+      statsStrip={statsStrip}
       createLabel="Create Work Type"
       bulkUpload={bulkUpload}
+      reportExport={reportExport}
       titleIcon="solar:layers-broken"
       tableTitle="Work Types"
-      preActions={
-        <AnalyticsButton show={showStats} onClick={() => setShowStats((prev) => !prev)} />
-      }
-      extraActions={
-        <ExportButtons
-          slug="work-types"
-          companyId={crud.company}
-          reportApi={projectReportApi}
-          filters={{
-            project_code: projectCode || undefined,
-            search: crud.searchText || undefined,
-          }}
-          canExport={crud.can?.export}
-          disabled={!crud.company}
-        />
-      }
-      beforeTable={
-        crud.company ? (
-          <WorkTypeStatsStrip
-            companyId={crud.company}
-            projectCode={projectCode}
-            isOpen={showStats}
-            onClose={() => setShowStats(false)}
-            refreshTrigger={statsRefreshKey}
-          />
-        ) : null
-      }
       tableProps={{
         rowClassName: 'entity-list-row cursor-pointer',
         selectCompanyText: 'Select A Company To Load Work Types.',
       }}
     />
-  );
-}
-
-export default function WorkTypePage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Project Management"
-          title="Work Types"
-          message="Loading work types..."
-        />
-      }
-    >
-      <WorkTypeContent />
-    </Suspense>
   );
 }

@@ -194,6 +194,10 @@ const ALL_DYNAMIC_KEYS = [
 ];
 
 const commonAssetShape = {
+  company: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .optional()
+    .transform((v) => (v === null || v === undefined ? '' : String(v).trim())),
   name: z.string().trim().min(1, 'Asset Name is required.'),
   current_location: z.string().trim().min(1, 'Current Location is required.'),
   project: z.string().optional().default(''),
@@ -290,9 +294,10 @@ export const assetSchema = buildAssetCreateSchema();
 
 export const getDefaultAssetValues = (
   record = null,
-  { initialCategoryId = '', initialSubCategoryId = '' } = {}
+  { initialCategoryId = '', initialSubCategoryId = '', defaultCompanyId = '' } = {}
 ) => {
   const base = {
+    company: String(record?.company ?? defaultCompanyId ?? ''),
     name: record?.name ?? '',
     category: String(record?.category ?? initialCategoryId ?? ''),
     sub_category: String(record?.sub_category ?? initialSubCategoryId ?? ''),
@@ -337,8 +342,10 @@ export const normalizeAssetPayload = (
     custodian: String(values.custodian ?? '').trim(),
   };
 
+  const resolvedCompany = values.company || companyId || '';
+
   if (!isEdit) {
-    if (companyId) payload.company = companyId;
+    if (resolvedCompany) payload.company = resolvedCompany;
     payload.category = Number(values.category);
     payload.sub_category = Number(values.sub_category);
   }

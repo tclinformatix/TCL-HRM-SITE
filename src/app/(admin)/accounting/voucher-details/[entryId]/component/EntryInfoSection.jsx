@@ -8,14 +8,11 @@ import {
   UniversalDatePicker,
   UniversalSearchableDropdown,
   formatDate,
+  readEventValue,
 } from '@/core';
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Badge, Col, Form, Row } from 'react-bootstrap'
-
-
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
-
+import { Badge, Form, Row } from 'react-bootstrap'
 
 import { voucherApi } from '../../../voucher-management/utils/voucherApi'
 import { useCompanyFormData } from '../../../voucher-management/utils/useCompanyFormData'
@@ -63,8 +60,6 @@ const EntryInfoSection = ({
   formId,
   onSaved,
   showAlert,
-  signatoryUiPermissions,
-  onSignatoryActionSuccess,
 }) => {
   const [formData, setFormData] = useState({})
 
@@ -159,6 +154,14 @@ const EntryInfoSection = ({
   }
 
   const busy = companyDataLoading
+  const periodOptions = useMemo(
+    () =>
+      (periods || []).map((period) => ({
+        value: String(period.id),
+        label: `${period.name} (${formatDate(period.start_date)} – ${formatDate(period.end_date)})`,
+      })),
+    [periods]
+  )
   const currencyLabel =
     currencies.find((currency) => String(currency.id) === String(formData.currency))?.code || entry.currency_code || entry.currency_name || '—'
 
@@ -190,14 +193,20 @@ const EntryInfoSection = ({
               </DetailsFormField>
 
               <DetailsFormField label="Period" required>
-                <Form.Select name="period" value={formData.period || ''} onChange={handleChange} required disabled={busy}>
-                  <option value="">{companyDataLoading ? 'Loading Periods…' : 'Select Period'}</option>
-                  {periods.map((period) => (
-                    <option key={period.id} value={period.id}>
-                      {period.name} ({formatDate(period.start_date)} – {formatDate(period.end_date)})
-                    </option>
-                  ))}
-                </Form.Select>
+                <UniversalSearchableDropdown
+                  name="period"
+                  options={periodOptions}
+                  value={formData.period ? String(formData.period) : ''}
+                  onChange={(e) =>
+                    handleChange({
+                      target: { name: 'period', value: readEventValue(e) },
+                    })
+                  }
+                  required
+                  disabled={busy}
+                  placeholder={companyDataLoading ? 'Loading Periods…' : 'Select Period'}
+                  showIcon={false}
+                />
               </DetailsFormField>
 
               <DetailsFormField label="Currency" required>
@@ -302,21 +311,6 @@ const EntryInfoSection = ({
           </div>
         </DetailsField>
       )}
-
-      <Col xs={12}>
-        <hr className="my-2" />
-        <div className="d-flex justify-content-end">
-          <SignatoryApprovalButton
-            signatory_details={entry.signatory_details ?? {}}
-            signatory_history={entry.signatory_history ?? {}}
-            objectId={entry.id}
-            modelName="journalentry"
-            status={entry.status}
-            uiPermissions={signatoryUiPermissions}
-            onActionSuccess={onSignatoryActionSuccess}
-          />
-        </div>
-      </Col>
     </DetailsCard>
   )
 }

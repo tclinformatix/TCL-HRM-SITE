@@ -49,7 +49,6 @@ export default function ReceiptManagementPage() {
       createLabel="New Receipt"
       CreateModal={ReceiptModal}
       createModalProps={{
-        companyId: crud.company,
         companies: crud.companies,
       }}
       beforeTable={hintBanner}

@@ -1,0 +1,36 @@
+name: Nightly
+
+# Playwright against staging, after its nightly reset. Skipped until staging exists.
+on:
+  schedule:
+    - cron: '0 20 * * *' # 02:00 in Dhaka
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Playwright on staging
+    if: vars.STAGING_READY == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 60
+    env:
+      E2E_BASE_URL: https://staging-hrm.tclinformatix.com
+      E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=setup --project=Desktop-1920x1080
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report

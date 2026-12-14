@@ -13,6 +13,9 @@ import {
   parseExportPageFit,
 } from '../utils/summarizerApi';
 import { summarizerHref, SUMMARIZER_PATH } from '../hooks/useSummarizerFilters';
+import { createLineItemSchema } from '../modals/CreateLineItemModal';
+import RequisitionSummarizerPage from '../page';
+import DailySiteRequisitionsPage from '../../daily-site-requisitions/page';
 
 testModuleConfig(DAILY_SITE_REQUISITIONS_CONFIG);
 testModuleConfig(REQUISITION_SUMMARIZER_CONFIG);
@@ -75,5 +78,31 @@ describe('Daily Site Requisitions & Summarizer — MetadataBuilder Contracts', (
       '/api/requisition-management/daily-requisition-summary-line-item/bulk-delete/',
       { ids: ['l-1', 'l-2'] }
     );
+  });
+
+  it('exports Arch H workbench pages and validates createLineItemSchema', () => {
+    expect(typeof RequisitionSummarizerPage).toBe('function');
+    expect(typeof DailySiteRequisitionsPage).toBe('function');
+
+    expect(
+      createLineItemSchema.safeParse({
+        project: '',
+        requisition: '',
+        requisition_line: '',
+        header_type: '',
+        paid: -5,
+      }).success
+    ).toBe(false);
+
+    expect(
+      createLineItemSchema.safeParse({
+        project: 'PRJ-01',
+        requisition: '12',
+        requisition_line: '88',
+        header_type: 'MATERIAL',
+        paid: '1500.50',
+        remarks: 'Site advance',
+      }).success
+    ).toBe(true);
   });
 });

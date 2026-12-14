@@ -2,17 +2,30 @@
 
 import logoDark from '@/assets/images/logo-dark.png';
 import LogoLight from '@/assets/images/logo-light.png';
-import TextFormInput from '@/components/form/TextFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { yupResolver } from '@hookform/resolvers/yup';
+import { IconifyIcon, RHFTextInput, zodResolver } from '@/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import * as yup from 'yup';
-import { apiEndpoints, authUtils } from '@/utils/api';
+import { z } from 'zod';
+import { authUtils } from '@/utils/api';
+import { authApi } from '../../_shared/authApi';
+
+const resetConfirmSchema = z
+    .object({
+        code: z
+            .string()
+            .min(1, 'Please enter reset code')
+            .regex(/^\d{6}$/, 'Reset code must be 6 digits'),
+        new_password: z.string().min(8, 'Password must be at least 8 characters'),
+        confirm_password: z.string().min(1, 'Please confirm your password'),
+    })
+    .refine((data) => data.new_password === data.confirm_password, {
+        message: 'Passwords must match',
+        path: ['confirm_password'],
+    });
 
 const PasswordResetConfirm = () => {
     const router = useRouter();
@@ -46,29 +59,13 @@ const PasswordResetConfirm = () => {
         };
     }, [router]);
 
-    const resetConfirmSchema = yup.object({
-        code: yup
-            .string()
-            .required('Please enter reset code')
-            .matches(/^\d{6}$/, 'Reset code must be 6 digits'),
-        new_password: yup
-            .string()
-            .required('Please enter new password')
-            .min(8, 'Password must be at least 8 characters'),
-        confirm_password: yup
-            .string()
-            .required('Please confirm your password')
-            .oneOf([yup.ref('new_password')], 'Passwords must match')
-    });
-
     const {
         handleSubmit,
         control,
-        formState: { errors },
         setError,
         reset
     } = useForm({
-        resolver: yupResolver(resetConfirmSchema),
+        resolver: zodResolver(resetConfirmSchema),
         defaultValues: {
             code: '',
             new_password: '',
@@ -98,22 +95,14 @@ const PasswordResetConfirm = () => {
         setApiResponse(null);
 
         try {
-            const response = await fetch(apiEndpoints.auth.passwordResetConfirm, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    identifier: userId,
-                    code: data.code,
-                    new_password: data.new_password,
-                    confirm_password: data.confirm_password
-                }),
+            const { ok, data: result } = await authApi.confirmPasswordReset({
+                identifier: userId,
+                code: data.code,
+                new_password: data.new_password,
+                confirm_password: data.confirm_password
             });
 
-            const result = await response.json();
-
-            if (response.ok) {
+            if (ok) {
                 // Success response (200)
                 setApiResponse({
                     type: 'success',
@@ -223,12 +212,13 @@ const PasswordResetConfirm = () => {
 
                                     <form onSubmit={handleSubmit(onSubmit)} className="authentication-form">
                                         <div className="mb-3">
-                                            <TextFormInput
+                                            <RHFTextInput
                                                 control={control}
                                                 name="code"
                                                 placeholder="Enter 6-digit reset code"
-                                                className="bg-light bg-opacity-50 border-light py-2 text-center"
+                                                inputClassName="bg-light bg-opacity-50 border-light py-2 text-center"
                                                 label="Reset Code"
+                                                labelClassName="form-label"
                                                 disabled={loading}
                                                 maxLength={6}
                                                 style={{ fontSize: '1.2rem', letterSpacing: '0.3rem' }}
@@ -237,13 +227,14 @@ const PasswordResetConfirm = () => {
 
                                         <div className="mb-3">
                                             <div className="position-relative">
-                                                <TextFormInput
+                                                <RHFTextInput
                                                     control={control}
                                                     name="new_password"
                                                     type={showNewPassword ? "text" : "password"}
                                                     placeholder="Enter new password"
-                                                    className="bg-light bg-opacity-50 border-light py-2 pe-5"
+                                                    inputClassName="bg-light bg-opacity-50 border-light py-2 pe-5"
                                                     label="New Password"
+                                                    labelClassName="form-label"
                                                     disabled={loading}
                                                 />
                                                 <button
@@ -265,13 +256,14 @@ const PasswordResetConfirm = () => {
 
                                         <div className="mb-3">
                                             <div className="position-relative">
-                                                <TextFormInput
+                                                <RHFTextInput
                                                     control={control}
                                                     name="confirm_password"
                                                     type={showConfirmPassword ? "text" : "password"}
                                                     placeholder="Confirm new password"
-                                                    className="bg-light bg-opacity-50 border-light py-2 pe-5"
+                                                    inputClassName="bg-light bg-opacity-50 border-light py-2 pe-5"
                                                     label="Confirm Password"
+                                                    labelClassName="form-label"
                                                     disabled={loading}
                                                 />
                                                 <button

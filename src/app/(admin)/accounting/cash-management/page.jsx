@@ -1,9 +1,8 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CrudListPage, KpiStrip, formatAmount, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { cashApi } from './utils/cashApi';
 import { CASH_MANAGEMENT_CONFIG } from './config/module.config';
 import { CASH_FORM_CONFIG } from './config/form.config';
@@ -102,17 +101,5 @@ function CashManagementContent() {
 }
 
 export default function CashManagementPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Accounting"
-          title="Cash Management"
-          message="Loading cash positions…"
-        />
-      }
-    >
-      <CashManagementContent />
-    </Suspense>
-  );
+  return <CashManagementContent />;
 }

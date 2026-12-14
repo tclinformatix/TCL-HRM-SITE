@@ -10,6 +10,7 @@ import {
   RHFTextInput,
   RHFTextarea,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { grnApi } from '../utils/grnApi';
@@ -113,7 +114,7 @@ export function GrnEditHeaderModal({
             name="receive_date"
             label="Receive Date"
             required
-            max={new Date().toLocaleDateString('en-CA')}
+            max={todayDhaka()}
           />
         </Col>
 

@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { todayDhaka } from '@/core';
 
 export const OPENING_STOCK_SCHEMA = z.object({
+  company: z.string().optional().default(''),
   project: z.string().trim().min(1, 'Project is required'),
   warehouse_id: z.string().trim().min(1, 'Warehouse is required'),
   cost_center_id: z.string().trim().min(1, 'Cost Center is required'),
@@ -33,15 +35,17 @@ export const OPENING_STOCK_REVERSE_SCHEMA = z.object({
 export function getOpeningStockDefaultValues(record = null) {
   if (!record) {
     return {
+      company: '',
       project: '',
       warehouse_id: '',
       cost_center_id: '',
       equity_account_id: '',
-      opening_date: new Date().toISOString().split('T')[0],
+      opening_date: todayDhaka(),
       remarks: '',
     };
   }
   return {
+    ...(record?.company ? { company: String(record.company) } : {}),
     project: String(record?.warehouse_project || ''),
     warehouse_id: String(record?.warehouse || ''),
     cost_center_id: String(record?.cost_center || ''),

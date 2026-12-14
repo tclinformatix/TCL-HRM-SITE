@@ -17,7 +17,7 @@ module.exports = defineConfig({
     ['./tests/helpers/timewise_playwright_reporter.js']
   ],
   use: {
-    baseURL: process.env.BASE_URL || 'http://localhost:3000',
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'off',
     video: 'off',

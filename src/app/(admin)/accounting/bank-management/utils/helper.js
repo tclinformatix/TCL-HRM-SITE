@@ -1,4 +1,4 @@
-import { formatAmount } from '@/utils/numberFormatter';
+import { formatAmount } from '@/core';
 import { unwrapUtilsList } from '../../_shared/accountingApiUtils';
 
 export const toArray = unwrapUtilsList;

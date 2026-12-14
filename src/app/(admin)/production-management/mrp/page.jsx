@@ -18,9 +18,6 @@ export default function MrpPage() {
       crud={crud}
       columns={columns}
       CreateModal={MrpRunModal}
-      createModalProps={{
-        companyId: crud.company,
-      }}
     />
   );
 }

@@ -251,4 +251,70 @@ describe('Vendors Module (Pilot C — System B /dropdown/ & Capabilities)', () =
       );
     });
   });
+
+  describe('Phase 2.1 Refactor Contracts (DynamicAttributes, Schema & Config)', () => {
+    it('validates dynamic vendor-type attributes for required and populated inputs', async () => {
+      const { validateDynamicAttributes } = await import('../components/DynamicAttributesFields');
+
+      expect(validateDynamicAttributes([])).toBeNull();
+      expect(
+        validateDynamicAttributes([
+          {
+            typeName: 'Material Supplier',
+            attributes: [
+              { key: 'iso', label: 'ISO Code', is_required: true },
+              { key: 'notes', label: 'Notes', is_required: false },
+            ],
+            values: { iso: 'ISO-9001' },
+          },
+        ])
+      ).toBeNull();
+
+      expect(
+        validateDynamicAttributes([
+          {
+            typeName: 'Material Supplier',
+            attributes: [{ key: 'iso', label: 'ISO Code', is_required: true }],
+            values: { iso: '' },
+          },
+        ])
+      ).toBe('"ISO Code" is required for Material Supplier');
+
+      expect(
+        validateDynamicAttributes([
+          {
+            attributes: [{ key: 'certs', label: 'Certificates', is_required: true }],
+            values: { certs: [] },
+          },
+        ])
+      ).toBe('"Certificates" is required');
+    });
+
+    it('exports CAPABILITY_META_FORM_CONFIG and keeps company optional in vendorSchema', async () => {
+      const {
+        CAPABILITY_META_FORM_CONFIG,
+        VENDOR_FORM_DEFAULTS,
+        vendorSchema: importedVendorSchema,
+      } = await import('../config/form.config');
+
+      expect(CAPABILITY_META_FORM_CONFIG).toBeDefined();
+      expect(Array.isArray(CAPABILITY_META_FORM_CONFIG.fields)).toBe(true);
+      expect(CAPABILITY_META_FORM_CONFIG.fields.length).toBeGreaterThan(0);
+
+      expect('company' in VENDOR_FORM_DEFAULTS).toBe(true);
+
+      const parsed = importedVendorSchema.safeParse({
+        ...VENDOR_FORM_DEFAULTS,
+        company: undefined,
+        vendor_name: 'Acme Traders',
+        is_local_shop: true,
+        is_active: true,
+      });
+      expect(parsed.success).toBe(true);
+
+      const emptyParsed = importedVendorSchema.safeParse({});
+      expect(emptyParsed.success).toBe(false);
+      expect(emptyParsed.error.issues.some((issue) => issue.path.includes('company'))).toBe(false);
+    });
+  });
 });

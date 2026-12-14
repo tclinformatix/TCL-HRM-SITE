@@ -2,8 +2,7 @@
 
 import logoDark from '@/assets/images/logo-dark.png'
 import LogoLight from '@/assets/images/logo-light.png'
-import TextFormInput from '@/components/form/TextFormInput'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon, RHFTextInput } from '@/core'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
@@ -30,7 +29,7 @@ const SignIn = () => {
     }
   }, [router])
 
-  const { loading, login, control, errors } = useSignIn()
+  const { loading, login, control } = useSignIn()
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword)
@@ -66,11 +65,11 @@ const SignIn = () => {
 
                 <form className="authentication-form" onSubmit={login}>
                   <div className="mb-3 auth-fade-in auth-delay-2">
-                    <TextFormInput
+                    <RHFTextInput
                       control={control}
                       name="identifier"
                       placeholder="Enter Employee ID or Email"
-                      className="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
+                      inputClassName="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
                       label="Employee ID or Email"
                       labelClassName="form-label"
                       autoComplete="username"
@@ -96,12 +95,12 @@ const SignIn = () => {
                     </div>
                     <div>
                       <div className="position-relative">
-                        <TextFormInput
+                        <RHFTextInput
                           control={control}
                           name="password"
                           type={showPassword ? 'text' : 'password'}
                           placeholder="Enter your password"
-                          className="bg-body border-light-subtle py-2.5 px-3 pe-5 fs-14 rounded-3"
+                          inputClassName="bg-body border-light-subtle py-2.5 px-3 pe-5 fs-14 rounded-3"
                           label=""
                           autoComplete="current-password"
                           autoCapitalize="off"

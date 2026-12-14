@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Card, CardBody, Col, Modal, Row, Spinner } from 'react-bootstrap';
-import { AppButton, IconifyIcon, showToast } from '@/core';
+import { Alert, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap';
+import { AppButton, AppModal, IconifyIcon, showToast } from '@/core';
 import { generateDocumentsApi } from '../utils/generateDocumentsApi';
 import { toNewEmployeeDocPayload } from '../schemas/generateDocumentsSchema';
 import ExistingEmployeeSelector from './ExistingEmployeeSelector';
@@ -227,23 +227,85 @@ export default function GenerateDocumentModal({
     }
   };
 
+  const footerAction = pendingDownload ? (
+    <AppButton
+      type="button"
+      variant="warning"
+      disabled={submitting}
+      onClick={handleRetryDownload}
+    >
+      {submitting ? (
+        <>
+          <Spinner animation="border" size="sm" className="me-2" />
+          Downloading...
+        </>
+      ) : (
+        <>
+          <IconifyIcon icon="solar:download-broken" className="me-1" />
+          Retry Download
+        </>
+      )}
+    </AppButton>
+  ) : generationType === 'new' ? (
+    <AppButton
+      type="submit"
+      form={NEW_EMP_FORM_ID}
+      variant="primary"
+      disabled={submitting}
+    >
+      {submitting ? (
+        <>
+          <Spinner animation="border" size="sm" className="me-2" />
+          Generating...
+        </>
+      ) : (
+        <>
+          <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+          Create &amp; Generate
+        </>
+      )}
+    </AppButton>
+  ) : (
+    <AppButton
+      type="button"
+      variant="primary"
+      disabled={submitting || selectedEmployeeIds.length === 0}
+      onClick={handleGenerateForExisting}
+    >
+      {submitting ? (
+        <>
+          <Spinner animation="border" size="sm" className="me-2" />
+          Generating...
+        </>
+      ) : (
+        <>
+          <IconifyIcon icon="solar:download-broken" className="me-1" />
+          Generate &amp; Download ({selectedEmployeeIds.length})
+        </>
+      )}
+    </AppButton>
+  );
+
   return (
-    <Modal
+    <AppModal
       show={show}
       onHide={handleClose}
       backdrop={submitting ? 'static' : true}
-      keyboard={!submitting}
       size="lg"
       centered
-    >
-      <Modal.Header closeButton={!submitting}>
-        <Modal.Title className="d-flex align-items-center gap-2">
+      submitting={submitting}
+      titleClassName="text-body"
+      title={
+        <span className="d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:document-add-broken" className="text-primary" />
           <span>Generate: {template?.name}</span>
-        </Modal.Title>
-      </Modal.Header>
-
-      <Modal.Body>
+        </span>
+      }
+      showFooter={!result && step === 'selection'}
+      showSubmit={false}
+      cancelLabel="Cancel"
+      extraRight={footerAction}
+    >
         {result ? (
           <div>
             <Alert variant="success">
@@ -387,74 +449,6 @@ export default function GenerateDocumentModal({
             )}
           </div>
         )}
-      </Modal.Body>
-
-      {!result && step === 'selection' && (
-        <Modal.Footer>
-          <AppButton type="button" variant="secondary" disabled={submitting} onClick={handleClose}>
-            Cancel
-          </AppButton>
-
-          {pendingDownload ? (
-            <AppButton
-              type="button"
-              variant="warning"
-              disabled={submitting}
-              onClick={handleRetryDownload}
-            >
-              {submitting ? (
-                <>
-                  <Spinner animation="border" size="sm" className="me-2" />
-                  Downloading...
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:download-broken" className="me-1" />
-                  Retry Download
-                </>
-              )}
-            </AppButton>
-          ) : generationType === 'new' ? (
-            <AppButton
-              type="submit"
-              form={NEW_EMP_FORM_ID}
-              variant="primary"
-              disabled={submitting}
-            >
-              {submitting ? (
-                <>
-                  <Spinner animation="border" size="sm" className="me-2" />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
-                  Create &amp; Generate
-                </>
-              )}
-            </AppButton>
-          ) : (
-            <AppButton
-              type="button"
-              variant="primary"
-              disabled={submitting || selectedEmployeeIds.length === 0}
-              onClick={handleGenerateForExisting}
-            >
-              {submitting ? (
-                <>
-                  <Spinner animation="border" size="sm" className="me-2" />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:download-broken" className="me-1" />
-                  Generate &amp; Download ({selectedEmployeeIds.length})
-                </>
-              )}
-            </AppButton>
-          )}
-        </Modal.Footer>
-      )}
-    </Modal>
+    </AppModal>
   );
 }

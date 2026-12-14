@@ -1,5 +1,6 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -15,11 +16,14 @@ vi.mock('@/utils/toast', () => ({
 import { StatusHistoryModal, BulkAssignEmployeesModal } from '@/components/modals'
 
 const mount = async (element) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  })
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
   await act(async () => {
-    root.render(element)
+    root.render(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>)
   })
   return {
     container,
@@ -27,6 +31,7 @@ const mount = async (element) => {
       await act(async () => {
         root.unmount()
       })
+      queryClient.clear()
       container.remove()
     },
   }
@@ -155,9 +160,15 @@ describe('BulkAssignEmployeesModal', () => {
       designation: 'true',
     })
     expect(document.body.textContent).toContain('Bulk Assign Employees to Operations')
+
+    const trigger = document.body.querySelector('.universal-multi-select-dropdown .form-control')
+    expect(trigger).toBeTruthy()
+    await act(async () => {
+      trigger.click()
+    })
     expect(document.body.textContent).toContain('Nadia Karim')
 
-    const itemRow = document.body.querySelector('.list-item-interactive')
+    const itemRow = document.body.querySelector('.ums-option-row')
     expect(itemRow).toBeTruthy()
     await act(async () => {
       itemRow.click()
@@ -207,7 +218,13 @@ describe('BulkAssignEmployeesModal', () => {
     })
     expect(document.body.textContent).toContain('Bulk Assign Employees to Site Manager')
 
-    const itemRow = document.body.querySelector('.list-item-interactive')
+    const trigger = document.body.querySelector('.universal-multi-select-dropdown .form-control')
+    expect(trigger).toBeTruthy()
+    await act(async () => {
+      trigger.click()
+    })
+
+    const itemRow = document.body.querySelector('.ums-option-row')
     expect(itemRow).toBeTruthy()
     await act(async () => {
       itemRow.click()

@@ -1,9 +1,8 @@
 'use client';
 
-import { Suspense, useCallback } from 'react';
+import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { BackButton, CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { voucherTypeApi } from './utils/voucherTypeApi';
 import { VOUCHER_TYPE_MANAGEMENT_CONFIG } from './config/module.config';
 import { VOUCHER_TYPE_FORM_CONFIG } from './config/form.config';
@@ -62,17 +61,5 @@ function VoucherTypeManagementContent() {
 }
 
 export default function VoucherTypeManagementPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Accounting"
-          title="Voucher Type Management"
-          message="Loading voucher types…"
-        />
-      }
-    >
-      <VoucherTypeManagementContent />
-    </Suspense>
-  );
+  return <VoucherTypeManagementContent />;
 }

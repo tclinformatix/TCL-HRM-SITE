@@ -37,6 +37,8 @@ export const priceListApi = createCrudApi(PRICE_LISTS_BASE_PATH, {
     resolvePrice: (params = {}) =>
       http.get(`${base}/resolve/`, { params: normalizeParams(params) }),
 
+    submit: (id) => http.post(`${base}/${id}/submit-approval/`),
+
     submitApproval: (id) => http.post(`${base}/${id}/submit-approval/`),
 
     newVersion: (id, validFrom) =>

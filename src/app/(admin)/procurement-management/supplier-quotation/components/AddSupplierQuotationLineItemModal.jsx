@@ -7,9 +7,10 @@ import {
   CrudModal,
   RHFNumberInput,
   RHFTextarea,
+  UniversalSearchableDropdown,
+  readEventValue,
   zodResolver,
 } from '@/core';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import {
   SQ_LINE_ITEM_DEFAULTS,
   SQ_LINE_ITEM_SCHEMA,
@@ -114,7 +115,7 @@ export function AddSupplierQuotationLineItemModal({
               <UniversalSearchableDropdown
                 options={rfqItemOptions}
                 value={field.value || ''}
-                onChange={(e) => field.onChange(e.target.value)}
+                onChange={(e) => field.onChange(readEventValue(e))}
                 label="RFQ Line Item"
                 placeholder="Select RFQ Line Item..."
                 showIcon={false}

@@ -1,11 +1,9 @@
 'use client';
 
 import React from 'react';
-import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
-import TextFormInput from '@/components/form/TextFormInput';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { RHFDatePicker, UniversalSearchableDropdown, guideAnchor } from '@/core';
 
 const WorkScheduleStep = ({
   control,
@@ -65,12 +63,11 @@ const WorkScheduleStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.schedule_effective_from')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFDatePicker
             control={control}
             name="schedule_effective_from"
-            type="date"
-            label="Schedule Effective From *"
-            error={errors.schedule_effective_from?.message}
+            label="Schedule Effective From"
+            required
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -78,10 +75,9 @@ const WorkScheduleStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.schedule_effective_to')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFDatePicker
             control={control}
             name="schedule_effective_to"
-            type="date"
             label="Schedule Effective To (Optional)"
             disabled={uiPermissions.isReadOnly}
           />

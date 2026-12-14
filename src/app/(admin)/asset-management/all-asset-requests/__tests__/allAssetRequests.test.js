@@ -100,4 +100,18 @@ describe('All Asset Requests Module (PR 2B)', () => {
       condition: 'Mint',
     });
   });
+
+  it('exports declarative ASSET_ASSIGN_FORM_CONFIG and /utils/ static dropdown configs for self-service requests', async () => {
+    const { ASSET_ASSIGN_FORM_CONFIG } = await import('../config/form.config');
+    const { getDropdownConfig } = await import('@/core');
+
+    expect(ASSET_ASSIGN_FORM_CONFIG.fields.some((f) => f.name === 'asset')).toBe(true);
+    expect(ASSET_ASSIGN_FORM_CONFIG.transformSubmit({ asset: '7', location: '' })).toEqual({
+      asset: 7,
+    });
+    expect(getDropdownConfig('erp_my_asset_request_type')?.isStatic).toBe(true);
+    expect(getDropdownConfig('erp_my_asset_request_type')?.responseKey).toBe('request_type');
+    expect(getDropdownConfig('erp_my_asset_duration_type')?.isStatic).toBe(true);
+    expect(getDropdownConfig('erp_my_asset_duration_type')?.responseKey).toBe('duration_type');
+  });
 });

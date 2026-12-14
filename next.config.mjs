@@ -76,7 +76,7 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
 
   images: {
-    domains: ['localhost', '127.0.0.1', 'hrm-api.tclinformatix.com', '192.168.11.72', '192.168.11.72'], // Allow images from this domain
+    domains: ['localhost', '127.0.0.1', 'hrm-api.tclinformatix.com', '192.168.11.72'], // Allow images from this domain
   },
 
   // Optional: Add other useful configurations

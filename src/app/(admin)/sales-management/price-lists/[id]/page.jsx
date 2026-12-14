@@ -2,21 +2,23 @@
 
 import React, { useCallback, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Alert, Badge, Form, Modal } from 'react-bootstrap';
+import { Alert, Badge, Form } from 'react-bootstrap';
 import {
-  ActionConfirmModal,
   AppButton,
+  AppModal,
   CrudDetailsPage,
+  UniversalDatePicker,
+  handleFormError,
+  readEventValue,
   showToast,
+  todayDhaka,
 } from '@/core';
 import { PRICE_LISTS_CONFIG } from '../config/module.config';
 import { PRICE_LISTS_DETAIL_CONFIG } from '../config/detail.config';
 import { priceListApi } from '../utils/priceListApi';
 import {
   PRICE_LIST_STATUS_STYLE,
-  isPriceListEditable,
   isPriceListLatestApproved,
-  todayIso,
 } from '../utils/helper';
 import PriceListModal from '../modals/PriceListModal';
 import {
@@ -28,9 +30,8 @@ export default function PriceListDetailPage() {
   const { id } = useParams();
   const router = useRouter();
 
-  const [confirmAction, setConfirmAction] = useState(null);
   const [newVersionCtx, setNewVersionCtx] = useState(null);
-  const [newValidFrom, setNewValidFrom] = useState(todayIso);
+  const [newValidFrom, setNewValidFrom] = useState(todayDhaka);
   const [busy, setBusy] = useState(false);
 
   const detailTitle = useCallback((rec) => {
@@ -64,25 +65,8 @@ export default function PriceListDetailPage() {
     []
   );
 
-  const handleConfirm = async () => {
-    if (!confirmAction) return;
-    try {
-      setBusy(true);
-      await confirmAction.run();
-      showToast(confirmAction.successMessage, 'success');
-      const reload = confirmAction.reload;
-      setConfirmAction(null);
-      await reload?.();
-    } catch (err) {
-      showToast(err?.message || 'Action failed.', 'danger');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleCreateNewVersion = async (e) => {
-    e.preventDefault();
-    if (!newVersionCtx) return;
+  const handleCreateNewVersion = async () => {
+    if (!newVersionCtx || !newValidFrom) return;
     try {
       setBusy(true);
       const res = await priceListApi.newVersion(
@@ -98,7 +82,7 @@ export default function PriceListDetailPage() {
         await newVersionCtx.reload?.();
       }
     } catch (err) {
-      showToast(err?.message || 'Failed to create new version.', 'danger');
+      handleFormError(err, null, 'Failed to create new version.');
     } finally {
       setBusy(false);
     }
@@ -123,75 +107,22 @@ export default function PriceListDetailPage() {
       headerExtra={({ record, can, reload }) => {
         if (!record) return null;
         const recId = record.id || id;
-        const canSubmit = isPriceListEditable(record) && can?.submit;
         const canVersion = isPriceListLatestApproved(record) && can?.create;
-        const canArchive =
-          String(record.status || '').toUpperCase() === 'APPROVED' &&
-          can?.update;
+        if (!canVersion) return null;
 
         return (
-          <div className="d-flex flex-wrap align-items-center gap-2">
-            {canSubmit && (
-              <AppButton
-                variant="primary"
-                size="sm"
-                icon="solar:arrow-right-up-broken"
-                disabled={busy}
-                onClick={() =>
-                  setConfirmAction({
-                    title: 'Submit Price List',
-                    message:
-                      'Submit this price list for approval? Once submitted, prices cannot be edited directly.',
-                    confirmLabel: 'Submit for Approval',
-                    variant: 'primary',
-                    successMessage: 'Price list submitted for approval.',
-                    run: () => priceListApi.submitApproval(recId),
-                    reload,
-                  })
-                }
-              >
-                <span>Submit for Approval</span>
-              </AppButton>
-            )}
-
-            {canVersion && (
-              <AppButton
-                variant="soft-primary"
-                size="sm"
-                icon="solar:copy-broken"
-                disabled={busy}
-                onClick={() => {
-                  setNewValidFrom(todayIso());
-                  setNewVersionCtx({ recordId: recId, reload });
-                }}
-              >
-                <span>New Version</span>
-              </AppButton>
-            )}
-
-            {canArchive && (
-              <AppButton
-                variant="soft-secondary"
-                size="sm"
-                icon="solar:archive-broken"
-                disabled={busy}
-                onClick={() =>
-                  setConfirmAction({
-                    title: 'Archive Price List',
-                    message:
-                      'Supersede this approved price list so it stops applying to new quotes and orders?',
-                    confirmLabel: 'Archive',
-                    variant: 'warning',
-                    successMessage: 'Price list superseded.',
-                    run: () => priceListApi.archive(recId),
-                    reload,
-                  })
-                }
-              >
-                <span>Archive</span>
-              </AppButton>
-            )}
-          </div>
+          <AppButton
+            variant="soft-primary"
+            size="sm"
+            icon="solar:copy-broken"
+            disabled={busy}
+            onClick={() => {
+              setNewValidFrom(todayDhaka());
+              setNewVersionCtx({ recordId: recId, reload });
+            }}
+          >
+            <span>New Version</span>
+          </AppButton>
         );
       }}
       afterSections={({ record }) => {
@@ -207,61 +138,33 @@ export default function PriceListDetailPage() {
         );
       }}
       extraModals={() => (
-        <>
-          <ActionConfirmModal
-            show={Boolean(confirmAction)}
-            onHide={() => !busy && setConfirmAction(null)}
-            onConfirm={handleConfirm}
-            title={confirmAction?.title || 'Confirm Action'}
-            message={confirmAction?.message || ''}
-            confirmLabel={confirmAction?.confirmLabel || 'Confirm'}
-            variant={confirmAction?.variant || 'primary'}
-            loading={busy}
-          />
-
-          <Modal
-            show={Boolean(newVersionCtx)}
-            onHide={() => !busy && setNewVersionCtx(null)}
-            centered
-          >
-            <Form onSubmit={handleCreateNewVersion}>
-              <Modal.Header closeButton>
-                <Modal.Title className="fs-16">
-                  Create New Price List Version
-                </Modal.Title>
-              </Modal.Header>
-              <Modal.Body>
-                <p className="text-muted fs-13">
-                  Clones the current item lines into a new draft version while
-                  keeping kind, currency, and customer scope locked.
-                </p>
-                <Form.Group>
-                  <Form.Label className="fs-12 fw-semibold">
-                    Valid From
-                  </Form.Label>
-                  <Form.Control
-                    type="date"
-                    value={newValidFrom}
-                    onChange={(e) => setNewValidFrom(e.target.value)}
-                    required
-                  />
-                </Form.Group>
-              </Modal.Body>
-              <Modal.Footer>
-                <AppButton
-                  variant="light"
-                  onClick={() => setNewVersionCtx(null)}
-                  disabled={busy}
-                >
-                  Cancel
-                </AppButton>
-                <AppButton type="submit" variant="primary" loading={busy}>
-                  Create Draft Version
-                </AppButton>
-              </Modal.Footer>
-            </Form>
-          </Modal>
-        </>
+        <AppModal
+          show={Boolean(newVersionCtx)}
+          onHide={() => !busy && setNewVersionCtx(null)}
+          title="Create New Price List Version"
+          size="md"
+          onSubmit={handleCreateNewVersion}
+          submitting={busy}
+          submitDisabled={!newValidFrom}
+          submitLabel="Create Draft Version"
+          cancelLabel="Cancel"
+        >
+          <p className="text-muted fs-13">
+            Clones the current item lines into a new draft version while
+            keeping kind, currency, and customer scope locked.
+          </p>
+          <Form.Group>
+            <Form.Label className="fs-12 fw-semibold">
+              Valid From <span className="text-danger">*</span>
+            </Form.Label>
+            <UniversalDatePicker
+              type="date"
+              value={newValidFrom}
+              onChange={(e) => setNewValidFrom(readEventValue(e) || '')}
+              required
+            />
+          </Form.Group>
+        </AppModal>
       )}
     />
   );

@@ -1,10 +1,9 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import { CrudDetailsPage, CrudSubTable } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi';
 import { ASSET_SIGNATORY_CONFIG } from '../config/module.config';
 import { ASSET_SIGNATORY_DETAIL_CONFIG } from '../config/detail.config';
@@ -18,12 +17,10 @@ const getSignatories = (record) => {
   return [];
 };
 
-function AssetSubCategorySignatoryDetailContent() {
+export default function AssetSubCategorySignatoryDetailPage() {
   const { id } = useParams();
   const searchParams = useSearchParams();
   const { columns: signatoryColumns } = useSignatoriesTableConfig();
-
-  const urlCompany = searchParams.get('company') || searchParams.get('company_id') || '';
 
   const detailConfig = useMemo(() => {
     const qs = searchParams.toString();
@@ -35,20 +32,13 @@ function AssetSubCategorySignatoryDetailContent() {
     };
   }, [searchParams]);
 
-  const BoundEditModal = useMemo(() => {
-    const ModalWithCompany = (props) => (
-      <AssetSubCategorySignatoryModal {...props} companyId={urlCompany || props.record?.company_id || props.record?.company} />
-    );
-    return ModalWithCompany;
-  }, [urlCompany]);
-
   return (
     <CrudDetailsPage
       config={ASSET_SIGNATORY_CONFIG}
       detailConfig={detailConfig}
       api={assetSubCategorySignatoryApi}
       recordId={id}
-      EditModal={BoundEditModal}
+      EditModal={AssetSubCategorySignatoryModal}
     >
       {({ record }) => {
         if (!record) return null;
@@ -75,21 +65,5 @@ function AssetSubCategorySignatoryDetailContent() {
         );
       }}
     </CrudDetailsPage>
-  );
-}
-
-export default function AssetSubCategorySignatoryDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Asset Management"
-          title="Asset Sub Category Signatory Details"
-          message="Loading signatory layer..."
-        />
-      }
-    >
-      <AssetSubCategorySignatoryDetailContent />
-    </Suspense>
   );
 }

@@ -1,17 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Col, Form, Row, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import {
   CrudModal,
+  RHFCompanyField,
+  RHFSearchableCheckboxList,
   RHFTextInput,
   showToast,
   subAnchor,
   zodResolver,
 } from '@/core';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import { toggleEmployeeId } from '@/utils/employeeToggle';
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi';
 import {
   ASSET_SIGNATORY_DEFAULTS,
@@ -28,10 +29,29 @@ const extractSignatoryIds = (record) => {
     : [];
 };
 
+async function fetchAllApprovers(companyId) {
+  const collected = [];
+  let page = 1;
+  let hasNext = true;
+  while (hasNext && page <= 15) {
+    const res = await assetSubCategorySignatoryApi.getEmployees({ companyId, page });
+    const block = res?.employees;
+    const rows = Array.isArray(block?.results)
+      ? block.results
+      : Array.isArray(block)
+      ? block
+      : [];
+    collected.push(...rows);
+    hasNext = Boolean(block?.next);
+    page += 1;
+  }
+  return collected;
+}
+
 /**
  * Create or Edit an Asset Sub-Category Signatory Approval Layer.
- * Loads company approvers via MetadataBuilder `?employees=true` (paginated),
- * fixing the stale unflagged `/utils/` call.
+ * Uses autonomous RHFCompanyField, TanStack Query over MetadataBuilder ?employees=true,
+ * and @/core RHFSearchableCheckboxList.
  */
 const AssetSubCategorySignatoryModal = ({
   show = false,
@@ -45,7 +65,6 @@ const AssetSubCategorySignatoryModal = ({
   guideId,
 }) => {
   const isEdit = Boolean(record?.id);
-  const effectiveCompanyId = companyId || record?.company_id || record?.company?.id || record?.company || '';
   const effectiveSubCategoryId =
     subCategoryId ||
     record?.sub_category_id ||
@@ -53,67 +72,44 @@ const AssetSubCategorySignatoryModal = ({
     record?.sub_category ||
     '';
 
-  const [employees, setEmployees] = useState([]);
-  const [employeesLoading, setEmployeesLoading] = useState(false);
-
   const form = useForm({
     resolver: zodResolver(assetSignatorySchema),
     defaultValues: ASSET_SIGNATORY_DEFAULTS,
   });
 
+  const watchedCompany = form.watch('company');
   const selectedIds = form.watch('signatory_employee_ids') || [];
+  const effectiveCompanyId =
+    watchedCompany ||
+    record?.company_id ||
+    record?.company?.id ||
+    record?.company ||
+    companyId ||
+    '';
 
   useEffect(() => {
     if (!show) return;
     if (record) {
       form.reset({
+        company: String(record.company_id || record.company?.id || record.company || companyId || ''),
         level_number: record.level_number ?? '',
         name: record.name || '',
         signatory_employee_ids: extractSignatoryIds(record),
       });
     } else {
-      form.reset(ASSET_SIGNATORY_DEFAULTS);
+      form.reset({
+        ...ASSET_SIGNATORY_DEFAULTS,
+        company: String(companyId || ''),
+      });
     }
-  }, [show, record, form]);
+  }, [show, record, companyId, form]);
 
-  // Fetch all pages of company approvers via MetadataBuilder ?employees=true
-  const loadApprovers = useCallback(async () => {
-    if (!show || !effectiveCompanyId) {
-      setEmployees([]);
-      return;
-    }
-    setEmployeesLoading(true);
-    try {
-      const collected = [];
-      let page = 1;
-      let hasNext = true;
-      while (hasNext && page <= 15) {
-        const res = await assetSubCategorySignatoryApi.getEmployees({
-          companyId: effectiveCompanyId,
-          page,
-        });
-        const block = res?.employees;
-        const rows = Array.isArray(block?.results)
-          ? block.results
-          : Array.isArray(block)
-          ? block
-          : [];
-        collected.push(...rows);
-        hasNext = Boolean(block?.next);
-        page += 1;
-      }
-      setEmployees(collected);
-    } catch (err) {
-      setEmployees([]);
-      showToast(err.message || 'Failed to load company employees.', 'danger');
-    } finally {
-      setEmployeesLoading(false);
-    }
-  }, [show, effectiveCompanyId]);
-
-  useEffect(() => {
-    loadApprovers();
-  }, [loadApprovers]);
+  const { data: employees = [], isLoading: employeesLoading } = useQuery({
+    queryKey: ['asset-signatory-approvers', effectiveCompanyId],
+    queryFn: () => fetchAllApprovers(effectiveCompanyId),
+    enabled: Boolean(show && effectiveCompanyId),
+    staleTime: 60 * 1000,
+  });
 
   const formattedEmployees = useMemo(
     () =>
@@ -130,21 +126,6 @@ const AssetSubCategorySignatoryModal = ({
     [employees, excludedEmployeeIds, selectedIds]
   );
 
-  const handleToggleEmployee = (employeeId) => {
-    form.setValue(
-      'signatory_employee_ids',
-      toggleEmployeeId(employeeId, selectedIds),
-      { shouldValidate: true }
-    );
-  };
-
-  const handleSelectAll = (ids, select) => {
-    const next = select
-      ? Array.from(new Set([...selectedIds, ...ids]))
-      : selectedIds.filter((id) => !ids.includes(id));
-    form.setValue('signatory_employee_ids', next, { shouldValidate: true });
-  };
-
   const handleValidSubmit = (values) => {
     if (!isEdit && !effectiveSubCategoryId) {
       showToast('Select a Category and Sub-Category first.', 'warning');
@@ -153,6 +134,7 @@ const AssetSubCategorySignatoryModal = ({
     onSubmit?.(
       normalizeAssetSignatoryPayload(values, {
         subCategoryId: effectiveSubCategoryId,
+        isEdit,
       }),
       form
     );
@@ -176,6 +158,15 @@ const AssetSubCategorySignatoryModal = ({
       guideId={guideId}
     >
       <Row className="g-3">
+        <RHFCompanyField
+          name="company"
+          col={12}
+          isEdit={isEdit}
+          record={record}
+          utilsApi={assetSubCategorySignatoryApi.getUtils}
+          resetFieldsOnChange={['signatory_employee_ids']}
+        />
+
         <Col md={4} {...subAnchor(guideId, 'field.level_number')}>
           <RHFTextInput
             name="level_number"
@@ -183,6 +174,8 @@ const AssetSubCategorySignatoryModal = ({
             type="number"
             min={1}
             placeholder="e.g. 1"
+            disabled={isEdit || submitting}
+            helperText={isEdit ? 'Level number cannot be changed after creation.' : undefined}
             required
           />
         </Col>
@@ -191,6 +184,7 @@ const AssetSubCategorySignatoryModal = ({
             name="name"
             label="Layer Name"
             placeholder="e.g. First Layer"
+            disabled={submitting}
             required
           />
         </Col>
@@ -203,16 +197,17 @@ const AssetSubCategorySignatoryModal = ({
                 Loading company employees...
               </div>
             ) : (
-              <SearchableCheckboxList
+              <RHFSearchableCheckboxList
+                name="signatory_employee_ids"
                 label="Signatory Employees"
-                required
-                items={formattedEmployees}
-                selectedIds={selectedIds}
-                onToggle={handleToggleEmployee}
-                onSelectAll={handleSelectAll}
+                options={formattedEmployees}
+                valueKey="id"
+                labelKey="name"
+                subLabelKey="subtitle"
                 placeholder="Search employee by name, ID, or designation..."
                 disabled={submitting}
-                maxHeight="320px"
+                maxHeight={320}
+                required
               />
             )}
           </Form.Group>

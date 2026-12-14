@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { warehouseApi } from '../utils/warehouseApi';
+import { binLocationApi } from '../utils/binLocationApi';
 
 const requiredString = (label, max = 200) =>
   z
@@ -27,6 +29,7 @@ const toNullableNumOrStr = (val) => {
 };
 
 export const warehouseSchema = z.object({
+  company: optionalId,
   name: requiredString('Warehouse name', 150),
   warehouse_type: requiredString('Warehouse type', 50),
   project: requiredId('Project'),
@@ -47,7 +50,18 @@ export const binLocationEditSchema = z.object({
   is_active: z.boolean().default(true),
 });
 
-export function getDefaultWarehouseValues(record = null, initialFilters = {}) {
+export function getDefaultWarehouseValues(
+  record = null,
+  initialFilters = {},
+  defaultCompanyId = ''
+) {
+  const resolvedCompany =
+    record?.company?.id ??
+    record?.company_id ??
+    record?.company ??
+    initialFilters?.company_id ??
+    defaultCompanyId ??
+    '';
   const resolvedProject =
     record?.project_code ??
     record?.project?.project_code ??
@@ -58,6 +72,7 @@ export function getDefaultWarehouseValues(record = null, initialFilters = {}) {
     record?.cost_center?.id ?? record?.cost_center ?? initialFilters?.cost_center_id ?? '';
 
   return {
+    company: resolvedCompany ? String(resolvedCompany) : '',
     name: record?.name || '',
     warehouse_type: record?.warehouse_type || initialFilters?.warehouse_type || '',
     project: resolvedProject ? String(resolvedProject) : '',
@@ -101,5 +116,154 @@ export function normalizeBinLocationPayload(values, { isEdit = false } = {}) {
   return {
     warehouse: toNullableNumOrStr(values?.warehouse),
     ...base,
+  };
+}
+
+export function buildWarehouseFormConfig({
+  defaultCompanyId = '',
+  lockCompany = false,
+  initialFilters = {},
+} = {}) {
+  return {
+    modelName: 'Warehouse',
+    icon: 'solar:buildings-2-broken',
+    size: 'md',
+    fetchDetail: true,
+    utilsApi: warehouseApi.getUtils,
+    schema: warehouseSchema,
+    editSchema: warehouseSchema,
+    defaultValues: getDefaultWarehouseValues(null, initialFilters, defaultCompanyId),
+    initialValues: (record) => getDefaultWarehouseValues(record, initialFilters, defaultCompanyId),
+    transformSubmit: (values) => normalizeWarehousePayload(values),
+    fields: [
+      {
+        name: 'company',
+        label: 'Company',
+        type: 'company',
+        col: 12,
+        editDisabled: true,
+        disabled: lockCompany,
+        companyName: (record) => record?.company_name || record?.company?.company_name,
+        resetOnChange: ['project', 'cost_center'],
+      },
+      {
+        name: 'name',
+        label: 'Warehouse Name',
+        type: 'text',
+        col: 12,
+        required: true,
+        placeholder: 'e.g. Main Warehouse',
+      },
+      {
+        name: 'warehouse_type',
+        label: 'Warehouse Type',
+        type: 'dropdown',
+        registryType: 'erp_inv_warehouse_type',
+        col: 12,
+        required: true,
+      },
+      {
+        name: 'project',
+        label: 'Project',
+        type: 'dropdown',
+        registryType: 'erp_inv_warehouse_project',
+        col: 12,
+        required: true,
+        initialOption: (record) => {
+          const code = record?.project_code ?? record?.project?.project_code ?? record?.project;
+          if (!code) return undefined;
+          return {
+            value: String(code),
+            label: record?.project_name ? `${code} — ${record.project_name}` : String(code),
+          };
+        },
+      },
+      {
+        name: 'cost_center',
+        label: 'Cost Center',
+        type: 'dropdown',
+        registryType: 'erp_inv_warehouse_cost_center',
+        placeholder: 'Select Cost Center (optional)…',
+        col: 12,
+        initialOption: (record) => {
+          const cc = record?.cost_center?.id ?? record?.cost_center;
+          if (!cc) return undefined;
+          return {
+            value: String(cc),
+            label: record?.cost_center_name || String(cc),
+          };
+        },
+      },
+      {
+        name: 'address',
+        label: 'Address',
+        type: 'textarea',
+        rows: 3,
+        col: 12,
+        required: true,
+        placeholder: 'Enter warehouse address…',
+      },
+      {
+        name: 'is_active',
+        label: 'Is Active',
+        type: 'switch',
+        col: 12,
+      },
+    ],
+  };
+}
+
+export const WAREHOUSE_FORM_CONFIG = buildWarehouseFormConfig();
+
+export function buildBinLocationFormConfig({
+  defaultWarehouseId = '',
+  warehouseLabel = '',
+} = {}) {
+  return {
+    modelName: 'Bin Location',
+    icon: 'solar:map-point-broken',
+    size: 'md',
+    fetchDetail: false,
+    utilsApi: binLocationApi.getUtils,
+    schema: binLocationCreateSchema,
+    editSchema: binLocationEditSchema,
+    defaultValues: getDefaultBinLocationValues(null, defaultWarehouseId),
+    initialValues: (record) => getDefaultBinLocationValues(record, defaultWarehouseId),
+    transformSubmit: (values, { isEdit }) => normalizeBinLocationPayload(values, { isEdit }),
+    fields: [
+      {
+        name: 'warehouse',
+        label: 'Warehouse',
+        type: 'dropdown',
+        registryType: 'erp_inv_warehouse',
+        col: 12,
+        required: true,
+        editDisabled: true,
+        disabled: Boolean(defaultWarehouseId),
+        initialOption: (record) => {
+          const wid = record?.warehouse?.id ?? record?.warehouse ?? defaultWarehouseId;
+          if (!wid) return undefined;
+          const wName = record?.warehouse_name || '';
+          const wCode = record?.warehouse_code || '';
+          const resolvedLabel =
+            warehouseLabel || (wName ? `${wCode ? `${wCode} — ` : ''}${wName}` : wCode || String(wid));
+          return { value: String(wid), label: resolvedLabel };
+        },
+      },
+      {
+        name: 'name',
+        label: 'Bin Location Name',
+        type: 'text',
+        col: 12,
+        required: true,
+        placeholder: 'e.g. Rack A - Shelf 1',
+      },
+      {
+        name: 'is_active',
+        label: 'Is Active',
+        type: 'switch',
+        col: 12,
+      },
+    ],
   };
 }

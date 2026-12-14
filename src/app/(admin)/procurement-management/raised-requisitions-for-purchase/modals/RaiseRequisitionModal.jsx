@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDropdown,
   RHFTextarea,
   formatCurrency,
@@ -24,32 +25,34 @@ export function RaiseRequisitionModal({
   onSubmit,
   onSave,
   company,
-  companyId: propCompanyId = '',
+  companyId: initialCompanyId = '',
   form: externalForm,
   submitting = false,
   guideId,
 }) {
-  const companyId = company || propCompanyId || '';
+  const propCompanyId = company || initialCompanyId || '';
   const submitCallback = onSubmit || onSave;
 
   const internalForm = useForm({
     resolver: zodResolver(RAISE_REQUISITION_SCHEMA),
-    defaultValues: RAISE_REQUISITION_DEFAULTS,
+    defaultValues: { ...RAISE_REQUISITION_DEFAULTS, _company: String(propCompanyId || '') },
   });
 
   const form = externalForm || internalForm;
   const { reset, watch, setValue, formState: { errors } } = form;
   const [searchTerm, setSearchTerm] = useState('');
 
+  const watchedCompany = watch('_company') || '';
+  const companyId = propCompanyId || watchedCompany || '';
   const requisitionId = watch('requisition_id') || '';
   const raiseEntire = watch('raise_entire') ?? true;
   const selectedLineIds = (watch('line_item_ids') || []).map(String);
 
   useEffect(() => {
     if (!show) return;
-    reset({ ...RAISE_REQUISITION_DEFAULTS });
+    reset({ ...RAISE_REQUISITION_DEFAULTS, _company: String(propCompanyId || '') });
     setSearchTerm('');
-  }, [show, reset]);
+  }, [show, propCompanyId, reset]);
 
   const { data: utilsRes, isLoading: loadingLines } = useQuery({
     queryKey: [
@@ -196,6 +199,19 @@ export function RaiseRequisitionModal({
         </div>
       </Form.Group>
 
+      {!propCompanyId && (
+        <div className="mb-3">
+          <RHFCompanyField
+            name="_company"
+            utilsApi={raisedRequisitionApi.getUtils}
+            resetFieldsOnChange={['requisition_id', 'line_item_ids']}
+            required
+            disabled={submitting}
+            wrapCol={false}
+          />
+        </div>
+      )}
+
       <div className="mb-3">
         <RHFDropdown
           name="requisition_id"
@@ -205,8 +221,8 @@ export function RaiseRequisitionModal({
           label="Approved Requisition"
           placeholder="Select Requisition..."
           required
-          disabled={submitting}
-          onChange={() => {
+          disabled={submitting || !companyId}
+          onValueChange={() => {
             setValue('line_item_ids', []);
             setSearchTerm('');
           }}

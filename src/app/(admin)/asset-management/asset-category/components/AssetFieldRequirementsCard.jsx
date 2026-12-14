@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Card, CardBody, CardHeader, Col, Form, Row, Table } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, Col, Row, Table } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   AppBadge,
@@ -62,8 +63,6 @@ const AssetFieldRequirementsCard = ({
   const { can: fieldReqCan } = useFeaturePermissions(FEATURE_KEYS.ASSET_FIELD_REQUIREMENT);
 
   const [items, setItems] = useState(requirements);
-  const [fieldChoices, setFieldChoices] = useState([]);
-  const [requirementLevels, setRequirementLevels] = useState(DEFAULT_LEVELS);
   const [newReq, setNewReq] = useState({ field_name: '', requirement: 'OPTIONAL' });
   const [savingId, setSavingId] = useState(null);
   const [adding, setAdding] = useState(false);
@@ -75,26 +74,20 @@ const AssetFieldRequirementsCard = ({
     setItems(Array.isArray(requirements) ? requirements : []);
   }, [requirements]);
 
-  useEffect(() => {
-    if (!utilsApi) return;
-    let active = true;
-    (async () => {
-      try {
-        const data = await utilsApi({ static: 'true' });
-        if (!active) return;
-        setFieldChoices(normalizeFieldChoices(data));
-        const levels = data?.asset_field_requirement_level;
-        if (levels && typeof levels === 'object' && Object.keys(levels).length > 0) {
-          setRequirementLevels(levels);
-        }
-      } catch {
-        // Non-fatal; fallback levels stay usable
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [utilsApi]);
+  const { data: staticUtils } = useQuery({
+    queryKey: ['asset-field-requirements-utils', subCategoryId ? 'sub-category' : 'category'],
+    queryFn: () => utilsApi({ static: 'true' }),
+    enabled: typeof utilsApi === 'function',
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const fieldChoices = useMemo(() => normalizeFieldChoices(staticUtils), [staticUtils]);
+  const requirementLevels = useMemo(() => {
+    const levels = staticUtils?.asset_field_requirement_level;
+    return levels && typeof levels === 'object' && Object.keys(levels).length > 0
+      ? levels
+      : DEFAULT_LEVELS;
+  }, [staticUtils]);
 
   const requirementOptions = useMemo(
     () =>
@@ -206,18 +199,18 @@ const AssetFieldRequirementsCard = ({
               </td>
               <td className="py-2">
                 {fieldReqCan.update ? (
-                  <Form.Select
+                  <UniversalSearchableDropdown
+                    options={requirementOptions}
                     value={String(item.requirement || 'OPTIONAL').toUpperCase()}
-                    onChange={(e) => handleUpdate(item.id, e.target.value)}
-                    disabled={savingId === item.id}
-                    size="sm"
-                  >
-                    {requirementOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </Form.Select>
+                    onChange={(e) => {
+                      const nextLevel = e?.target ? e.target.value : e;
+                      if (nextLevel) handleUpdate(item.id, nextLevel);
+                    }}
+                    isDisabled={savingId === item.id}
+                    isClearable={false}
+                    showIcon={false}
+                    compact
+                  />
                 ) : (
                   <AppBadge variant="secondary" size="sm">
                     {requirementLevels[String(item.requirement || '').toUpperCase()] ||
@@ -271,20 +264,20 @@ const AssetFieldRequirementsCard = ({
                 />
               </td>
               <td className="py-2">
-                <Form.Select
+                <UniversalSearchableDropdown
+                  options={requirementOptions}
                   value={newReq.requirement}
-                  onChange={(e) =>
-                    setNewReq((prev) => ({ ...prev, requirement: e.target.value }))
-                  }
-                  disabled={adding}
-                  size="sm"
-                >
-                  {requirementOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </Form.Select>
+                  onChange={(e) => {
+                    const nextLevel = e?.target ? e.target.value : e;
+                    if (nextLevel) {
+                      setNewReq((prev) => ({ ...prev, requirement: nextLevel }));
+                    }
+                  }}
+                  isDisabled={adding}
+                  isClearable={false}
+                  showIcon={false}
+                  compact
+                />
               </td>
               <td className="pe-2 py-2">
                 <AppButton

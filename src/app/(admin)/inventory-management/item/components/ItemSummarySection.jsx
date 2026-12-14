@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Card, CardBody, Col, Nav, Row, Spinner } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { IconifyIcon, SmoothCollapse } from '@/core';
+import { IconifyIcon, KpiStrip, SmoothCollapse } from '@/core';
 import { itemApi } from '../utils/itemApi';
 
 const ItemSummarySection = ({ companyId, open = true, onCategorySelect }) => {
@@ -61,9 +61,6 @@ const ItemSummarySection = ({ companyId, open = true, onCategorySelect }) => {
     return Math.max(...topCategories.map((c) => c.total_items || 0), 1);
   }, [topCategories]);
 
-  if (!companyId) return null;
-
-  const loading = (distLoading || catLoading) && !distribution && categories.length === 0;
   const total = distribution?.total_items || 0;
   const stock = distribution?.stock_items || 0;
   const service = distribution?.service_items || 0;
@@ -72,6 +69,48 @@ const ItemSummarySection = ({ companyId, open = true, onCategorySelect }) => {
   const stockPct = total ? ((stock / total) * 100).toFixed(1) : '0.0';
   const servicePct = total ? ((service / total) * 100).toFixed(1) : '0.0';
   const specialPct = total ? ((special / total) * 100).toFixed(1) : '0.0';
+
+  const kpiItems = useMemo(
+    () => [
+      {
+        key: 'total_items',
+        label: 'Total Items',
+        value: total.toLocaleString(),
+        sub: '100% catalog',
+        icon: 'solar:box-bold-duotone',
+        variant: 'primary',
+      },
+      {
+        key: 'stock_items',
+        label: 'Stock Items',
+        value: stock.toLocaleString(),
+        sub: `${stockPct}% of total`,
+        icon: 'solar:archive-check-bold-duotone',
+        variant: 'success',
+      },
+      {
+        key: 'service_items',
+        label: 'Service Items',
+        value: service.toLocaleString(),
+        sub: `${servicePct}% of total`,
+        icon: 'solar:bolt-circle-bold-duotone',
+        variant: 'warning',
+      },
+      {
+        key: 'special_items',
+        label: 'Producible & Tools',
+        value: special.toLocaleString(),
+        sub: `${specialPct}% of total`,
+        icon: 'solar:shield-check-bold-duotone',
+        variant: 'info',
+      },
+    ],
+    [total, stock, stockPct, service, servicePct, special, specialPct]
+  );
+
+  if (!companyId) return null;
+
+  const loading = (distLoading || catLoading) && !distribution && categories.length === 0;
 
   return (
     <SmoothCollapse in={open}>
@@ -83,81 +122,9 @@ const ItemSummarySection = ({ companyId, open = true, onCategorySelect }) => {
           </div>
         ) : (
           <>
-            <Row className="mb-3 g-3">
-              <Col xs={12} sm={6} lg={3}>
-                <Card className="border h-100 rounded-3">
-                  <CardBody className="p-3 d-flex align-items-center justify-content-between">
-                    <div className="flex-grow-1 me-2">
-                      <div className="text-muted fs-11 fw-semibold text-uppercase">Total Items</div>
-                      <div className="fs-22 fw-bold text-body mt-1">{total.toLocaleString()}</div>
-                      <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-10 mt-1">
-                        100% catalog
-                      </span>
-                    </div>
-                    <div className="bg-primary-subtle text-primary rounded-3 p-2 d-flex">
-                      <IconifyIcon icon="solar:box-bold-duotone" className="fs-22" />
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-
-              <Col xs={12} sm={6} lg={3}>
-                <Card className="border h-100 rounded-3">
-                  <CardBody className="p-3 d-flex align-items-center justify-content-between">
-                    <div className="flex-grow-1 me-2">
-                      <div className="text-muted fs-11 fw-semibold text-uppercase">Stock Items</div>
-                      <div className="fs-22 fw-bold text-success mt-1">{stock.toLocaleString()}</div>
-                      <span className="badge bg-success-subtle text-success border border-success-subtle fs-10 mt-1">
-                        {stockPct}% of total
-                      </span>
-                    </div>
-                    <div className="bg-success-subtle text-success rounded-3 p-2 d-flex">
-                      <IconifyIcon icon="solar:archive-check-bold-duotone" className="fs-22" />
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-
-              <Col xs={12} sm={6} lg={3}>
-                <Card className="border h-100 rounded-3">
-                  <CardBody className="p-3 d-flex align-items-center justify-content-between">
-                    <div className="flex-grow-1 me-2">
-                      <div className="text-muted fs-11 fw-semibold text-uppercase">
-                        Service Items
-                      </div>
-                      <div className="fs-22 fw-bold text-warning mt-1">
-                        {service.toLocaleString()}
-                      </div>
-                      <span className="badge bg-warning-subtle text-warning border border-warning-subtle fs-10 mt-1">
-                        {servicePct}% of total
-                      </span>
-                    </div>
-                    <div className="bg-warning-subtle text-warning rounded-3 p-2 d-flex">
-                      <IconifyIcon icon="solar:bolt-circle-bold-duotone" className="fs-22" />
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-
-              <Col xs={12} sm={6} lg={3}>
-                <Card className="border h-100 rounded-3">
-                  <CardBody className="p-3 d-flex align-items-center justify-content-between">
-                    <div className="flex-grow-1 me-2">
-                      <div className="text-muted fs-11 fw-semibold text-uppercase">
-                        Producible &amp; Tools
-                      </div>
-                      <div className="fs-22 fw-bold text-info mt-1">{special.toLocaleString()}</div>
-                      <span className="badge bg-info-subtle text-info border border-info-subtle fs-10 mt-1">
-                        {specialPct}% of total
-                      </span>
-                    </div>
-                    <div className="bg-info-subtle text-info rounded-3 p-2 d-flex">
-                      <IconifyIcon icon="solar:shield-check-bold-duotone" className="fs-22" />
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-            </Row>
+            <div className="mb-3">
+              <KpiStrip items={kpiItems} minWidth={200} />
+            </div>
 
             <Row className="g-3">
               <Col xs={12} md={6}>

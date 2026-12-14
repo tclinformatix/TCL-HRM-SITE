@@ -1,61 +1,27 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useState } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import {
+  AppModal,
+  GlobalDropdown,
+  UniversalDatePicker,
+  readEventValue,
+  showToast,
+  todayDhaka,
+  useWorkspaceScope,
+} from '@/core';
+import { ceilTo3Decimals } from '@/utils/numberFormatter';
+import { equipmentLogApi } from '../../utils/siteApi';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { equipmentLogApi } from '../../utils/siteApi'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
+const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSaved }) => {
+  const { companyId: scopeCompanyId } = useWorkspaceScope();
+  const companyId = propCompanyId || scopeCompanyId || '';
+  const [form, setForm] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
-const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-
-  const isEdit = !!record
-
-  const {
-    options,
-    fetchers,
-    hasMoreMap,
-    nextUrlMap,
-  } = useDependencyDropdowns(equipmentLogApi.getUtils, {
-    company: {
-      value: show ? (companyId || record?.company || '') : '',
-      queryParamKey: 'company_id',
-    },
-    project: {
-      dependsOn: 'company',
-      apiKey: 'project',
-      responseKey: 'projects',
-      valueKey: 'project_code',
-      labelKey: (item) => `${item.project_name} (${item.project_code})`,
-    },
-    resource: {
-      dependsOn: 'company',
-      apiKey: 'resource',
-      valueKey: 'id',
-      labelKey: (item) => `${item.name} (${item.code})`,
-    },
-    location: {
-      dependsOn: 'company',
-      apiKey: 'location',
-      valueKey: 'id',
-      labelKey: 'location_name',
-    },
-    employee: {
-      dependsOn: 'company',
-      apiKey: 'employee',
-      responseKey: 'employees',
-      valueKey: 'employee_id',
-      labelKey: (item) => `${item.employee_full_name} (${item.employee_id})`,
-    },
-  }, {
-    syncUrl: false,
-  })
+  const isEdit = !!record;
+  const modalCompanyId = show ? (companyId || record?.company || '') : '';
 
   useEffect(() => {
     if (show) {
@@ -73,10 +39,10 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
           operator_ref: record.operator_ref || '',
           location_ref: record.location_ref || '',
           remarks: record.remarks || '',
-        })
+        });
       } else {
         setForm({
-          log_date: new Date().toISOString().slice(0, 10),
+          log_date: todayDhaka(),
           working_hours: '',
           idle_hours: '',
           breakdown_hours: '',
@@ -88,28 +54,28 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
           operator_ref: '',
           location_ref: '',
           remarks: '',
-        })
+        });
       }
     }
-  }, [show, record, isEdit])
+  }, [show, record, isEdit]);
 
   const set = (k, v) => setForm((f) => ({
     ...f,
     [k]: v,
-  }))
+  }));
 
   const submit = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!form.project) {
-      showToast('Project is required.', 'warning')
-      return
+      showToast('Project is required.', 'warning');
+      return;
     }
-    setSubmitting(true)
+    setSubmitting(true);
     try {
       const formatDecimal = (val) => {
-        if (val === undefined || val === null || val === '') return '0.000'
-        return ceilTo3Decimals(Number(val)).toFixed(3)
-      }
+        if (val === undefined || val === null || val === '') return '0.000';
+        return ceilTo3Decimals(Number(val)).toFixed(3);
+      };
 
       const payload = {
         company: companyId || record?.company,
@@ -125,24 +91,24 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
         operator_ref: form.operator_ref || null,
         location_ref: form.location_ref || null,
         remarks: form.remarks || '',
-      }
+      };
 
       if (isEdit) {
-        await equipmentLogApi.update(record.id, payload)
-        showToast('Equipment log updated successfully.', 'success')
+        await equipmentLogApi.update(record.id, payload);
+        showToast('Equipment log updated successfully.', 'success');
       } else {
-        await equipmentLogApi.create(payload)
-        showToast('Equipment log created successfully.', 'success')
+        await equipmentLogApi.create(payload);
+        showToast('Equipment log created successfully.', 'success');
       }
 
-      onSaved()
-      onHide()
+      onSaved();
+      onHide();
     } catch (err) {
-      showToast(err.message || `Failed to ${isEdit ? 'update' : 'create'} equipment log.`, 'danger')
+      showToast(err.message || `Failed to ${isEdit ? 'update' : 'create'} equipment log.`, 'danger');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
     <AppModal
@@ -156,34 +122,40 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
     >
       <Row className="g-3">
         <Col md={6}>
-          <Form.Label>Project <span className="text-danger">*</span></Form.Label>
-          <UniversalSearchableDropdown
-            options={options.project || []}
-            fetchOptions={fetchers.project}
-            hasMore={hasMoreMap.project}
-            nextUrl={nextUrlMap.project}
+          <GlobalDropdown
+            name="project"
+            type="construction_equip_project"
+            label="Project"
+            utilsApi={equipmentLogApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="project"
+            responseKey="projects"
+            valueKey="project_code"
+            labelKey={(item) => `${item.project_name} (${item.project_code})`}
             value={form.project || ''}
-            onChange={(e) => set('project', e.target.value)}
+            onChange={(val) => set('project', readEventValue(val))}
             placeholder="Search and select project..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
             disabled={isEdit}
+            required
           />
         </Col>
         <Col md={6}>
-          <Form.Label>Resource (Equipment)</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.resource || []}
-            fetchOptions={fetchers.resource}
-            hasMore={hasMoreMap.resource}
-            nextUrl={nextUrlMap.resource}
+          <GlobalDropdown
+            name="resource"
+            type="construction_equip_resource"
+            label="Resource (Equipment)"
+            utilsApi={equipmentLogApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="resource"
+            valueKey="id"
+            labelKey={(item) => `${item.name} (${item.code})`}
             value={form.resource || ''}
-            onChange={(e) => set('resource', e.target.value)}
+            onChange={(val) => set('resource', readEventValue(val))}
             placeholder="Search and select resource..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
         <Col md={4}>
@@ -196,33 +168,38 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
           />
         </Col>
         <Col md={4}>
-          <Form.Label>Location</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.location || []}
-            fetchOptions={fetchers.location}
-            hasMore={hasMoreMap.location}
-            nextUrl={nextUrlMap.location}
-            value={form.location || ''}
-            onChange={(e) => set('location', e.target.value)}
+          <GlobalDropdown
+            name="location_ref"
+            type="construction_equip_location"
+            label="Location"
+            utilsApi={equipmentLogApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="location"
+            valueKey="id"
+            labelKey="location_name"
+            value={form.location_ref || ''}
+            onChange={(val) => set('location_ref', readEventValue(val))}
             placeholder="Search and select location..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
         <Col md={4}>
-          <Form.Label>Operator (Employee)</Form.Label>
-          <UniversalSearchableDropdown
-            options={options.employee || []}
-            fetchOptions={fetchers.employee}
-            hasMore={hasMoreMap.employee}
-            nextUrl={nextUrlMap.employee}
+          <GlobalDropdown
+            name="operator_ref"
+            type="construction_equip_employee"
+            label="Operator (Employee)"
+            utilsApi={equipmentLogApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="employee"
+            responseKey="employees"
+            valueKey="employee_id"
+            labelKey={(item) => `${item.employee_full_name} (${item.employee_id})`}
             value={form.operator_ref || ''}
-            onChange={(e) => set('operator_ref', e.target.value)}
+            onChange={(val) => set('operator_ref', readEventValue(val))}
             placeholder="Search and select operator..."
             showIcon={false}
-            valueKey="value"
-            labelKey="label"
           />
         </Col>
         <Col md={4}>
@@ -303,7 +280,7 @@ const EquipmentModal = ({ show, onHide, companyId, record, onSaved }) => {
         </Col>
       </Row>
     </AppModal>
-  )
-}
+  );
+};
 
-export default EquipmentModal
+export default EquipmentModal;

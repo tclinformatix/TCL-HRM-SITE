@@ -5,15 +5,15 @@ import { Alert, Card, CardBody, Spinner } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AppButton,
+  GlobalDropdown,
   ModuleGuard,
   CrudTabs,
   IconifyIcon,
+  PageTitle,
   useFeaturePermissions,
   useCompanySolver,
   subAnchor,
 } from '@/core';
-import PageTitle from '@/components/ui/PageTitle';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import useOpt from '@/hooks/useOpt';
 import applicationTemplateApi from '@/utils/applicationTemplateApi';
@@ -222,10 +222,15 @@ const ModuleSettingsPage = ({ moduleConfig, config, guideId: propGuideId }) => {
             <div {...subAnchor(guideId, 'company')}>
               <FilterContainer>
                 <div className="w-100" style={{ maxWidth: '340px' }}>
-                  <CompanyFilter
+                  <GlobalDropdown
+                    type="company"
                     options={companyOptions}
                     value={companyId}
                     onChange={handleCompanyChange}
+                    label="Company"
+                    placeholder="Select Company"
+                    required
+                    isClearable={false}
                   />
                 </div>
               </FilterContainer>

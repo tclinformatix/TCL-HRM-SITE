@@ -1,8 +1,7 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { batchApi } from './utils/batchApi';
 import { BATCH_CONFIG } from './config/module.config';
 import { BATCH_DETAIL_CONFIG } from './config/detail.config';
@@ -38,17 +37,5 @@ function BatchListContent() {
 }
 
 export default function BatchPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Batch Management"
-          message="Loading batch records…"
-        />
-      }
-    >
-      <BatchListContent />
-    </Suspense>
-  );
+  return <BatchListContent />;
 }

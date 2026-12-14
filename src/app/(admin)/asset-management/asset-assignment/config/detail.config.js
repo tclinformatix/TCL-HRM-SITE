@@ -1,4 +1,4 @@
-import { StatusBadge } from '@/core';
+import { formatDateText, StatusBadge } from '@/core';
 
 const resolveStatusVariant = (status) => {
   const s = String(status || '').toUpperCase();
@@ -54,11 +54,11 @@ export const ASSET_ASSIGNMENT_DETAIL_CONFIG = {
           },
           {
             label: 'Assigned From',
-            value: record?.assigned_from || '—',
+            value: record?.assigned_from ? formatDateText(record.assigned_from) : '—',
           },
           {
             label: 'Assigned To',
-            value: record?.assigned_to || '—',
+            value: record?.assigned_to ? formatDateText(record.assigned_to) : '—',
           },
           {
             label: 'Location',

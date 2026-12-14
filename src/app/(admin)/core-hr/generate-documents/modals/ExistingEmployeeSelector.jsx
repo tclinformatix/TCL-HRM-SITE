@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Alert, Badge, Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
-import { AppButton, IconifyIcon } from '@/core';
+import { AppButton, IconifyIcon, UniversalSearchableDropdown } from '@/core';
 
 const EMPTY_ARRAY = [];
 
@@ -56,6 +56,21 @@ export default function ExistingEmployeeSelector({
       return matchesSearch && matchesCompany && matchesDepartment && matchesLocation;
     });
   }, [employees, searchTerm, companyFilter, departmentFilter, locationFilter]);
+
+  const companyOptions = useMemo(
+    () => companies.map((company) => ({ value: String(company.id), label: company.name })),
+    [companies]
+  );
+
+  const locationOptions = useMemo(
+    () => filteredLocations.map((loc) => ({ value: String(loc.id), label: loc.name })),
+    [filteredLocations]
+  );
+
+  const departmentOptions = useMemo(
+    () => filteredDepartments.map((dept) => ({ value: String(dept.id), label: dept.name })),
+    [filteredDepartments]
+  );
 
   const selectedSet = useMemo(() => new Set(selectedEmployeeIds), [selectedEmployeeIds]);
 
@@ -120,59 +135,47 @@ export default function ExistingEmployeeSelector({
       {/* Cascading Filters */}
       <Row className="g-2 mb-3">
         <Col md={4}>
-          <Form.Select
+          <UniversalSearchableDropdown
             size="sm"
-            aria-label="Filter by Company"
+            options={companyOptions}
             value={companyFilter}
             disabled={disabled}
-            onChange={(e) => {
-              setCompanyFilter(e.target.value);
+            placeholder="All Companies"
+            showIcon={false}
+            isClearable
+            onValueChange={(val) => {
+              setCompanyFilter(val || '');
               setLocationFilter('');
               setDepartmentFilter('');
             }}
-          >
-            <option value="">All Companies</option>
-            {companies.map((company) => (
-              <option key={company.id} value={String(company.id)}>
-                {company.name}
-              </option>
-            ))}
-          </Form.Select>
+          />
         </Col>
         <Col md={4}>
-          <Form.Select
+          <UniversalSearchableDropdown
             size="sm"
-            aria-label="Filter by Location"
+            options={locationOptions}
             value={locationFilter}
             disabled={disabled || !companyFilter}
-            onChange={(e) => {
-              setLocationFilter(e.target.value);
+            placeholder="All Locations"
+            showIcon={false}
+            isClearable
+            onValueChange={(val) => {
+              setLocationFilter(val || '');
               setDepartmentFilter('');
             }}
-          >
-            <option value="">All Locations</option>
-            {filteredLocations.map((loc) => (
-              <option key={loc.id} value={String(loc.id)}>
-                {loc.name}
-              </option>
-            ))}
-          </Form.Select>
+          />
         </Col>
         <Col md={4}>
-          <Form.Select
+          <UniversalSearchableDropdown
             size="sm"
-            aria-label="Filter by Department"
+            options={departmentOptions}
             value={departmentFilter}
             disabled={disabled || !locationFilter || !companyFilter}
-            onChange={(e) => setDepartmentFilter(e.target.value)}
-          >
-            <option value="">All Departments</option>
-            {filteredDepartments.map((dept) => (
-              <option key={dept.id} value={String(dept.id)}>
-                {dept.name}
-              </option>
-            ))}
-          </Form.Select>
+            placeholder="All Departments"
+            showIcon={false}
+            isClearable
+            onValueChange={(val) => setDepartmentFilter(val || '')}
+          />
         </Col>
       </Row>
 

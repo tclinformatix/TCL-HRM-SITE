@@ -1,19 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { Controller, useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  CrudFormModal,
   CrudModal,
   FEATURE_KEYS,
-  IconifyIcon,
   RHFCompanyField,
   RHFDropdown,
   RHFNumberInput,
   RHFSwitch,
   RHFTextInput,
   RHFTextarea,
+  handleFormError,
   showToast,
   useDropdownSource,
   useFeaturePermissions,
@@ -21,8 +22,8 @@ import {
 } from '@/core';
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
 import { itemCategoryApi } from '../../item-category/utils/itemCategoryApi';
+import { buildItemCategoryFormConfig } from '../../item-category/config/form.config';
 import { itemSubcategoryApi } from '../../item-sub-category/utils/itemSubcategoryApi';
-import CreateCategoryModal from '../../item-category/modals/CreateCategoryModal';
 import { itemApi } from '../utils/itemApi';
 import {
   itemCreateSchema,
@@ -30,6 +31,7 @@ import {
   getDefaultItemValues,
   normalizeItemPayload,
 } from '../config/form.config';
+import ItemTypeTrackingFields from '../components/ItemTypeTrackingFields';
 
 export default function CreateItemModal({
   show,
@@ -56,7 +58,12 @@ export default function CreateItemModal({
     defaultValues: getDefaultItemValues(record, resolvedCompanyId, initialFilters),
   });
 
-  const { control, watch, setValue, formState: { errors } } = form;
+  const {
+    control,
+    watch,
+    setValue,
+    formState: { errors },
+  } = form;
 
   const watchedCompany = watch('company');
   const watchedCategory = watch('category');
@@ -87,6 +94,15 @@ export default function CreateItemModal({
     enabled: Boolean(show && activeCompanyId && watchedCategory),
   });
 
+  const quickCategoryFormConfig = useMemo(
+    () =>
+      buildItemCategoryFormConfig({
+        defaultCompanyId: String(activeCompanyId || ''),
+        lockCompany: true,
+      }),
+    [activeCompanyId]
+  );
+
   const hasTypeFlag = Boolean(
     watchedStock || watchedService || watchedProducible || watchedTool || watchedConsumable
   );
@@ -96,21 +112,24 @@ export default function CreateItemModal({
     setValue('is_service', type === 'service', { shouldValidate: true, shouldDirty: true });
   };
 
-  const handleCategoryCreated = async (payload, onCreated) => {
+  const handleCategoryCreated = async (payload, catForm, onCreated) => {
     setCreatingCategory(true);
     try {
       const created = await itemCategoryApi.create(payload);
       const createdId = created?.id ?? created?.pk;
       if (createdId !== undefined && createdId !== null) {
         const idStr = String(createdId);
-        await queryClient.invalidateQueries({ queryKey: ['dropdown'] });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['utils'] }),
+          queryClient.invalidateQueries({ queryKey: ['dropdown'] }),
+        ]);
         setValue('category', idStr, { shouldValidate: true, shouldDirty: true });
         setValue('sub_category', '', { shouldValidate: false, shouldDirty: true });
         onCreated?.(idStr);
         showToast('Item category created successfully.', 'success');
       }
     } catch (err) {
-      showToast(err?.message || 'Failed to create item category.', 'danger');
+      handleFormError(err, catForm, 'Failed to create item category.');
     } finally {
       setCreatingCategory(false);
     }
@@ -129,7 +148,10 @@ export default function CreateItemModal({
       throw new Error('Failed to create item subcategory.');
     }
     const idStr = String(createdId);
-    await queryClient.invalidateQueries({ queryKey: ['dropdown'] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['utils'] }),
+      queryClient.invalidateQueries({ queryKey: ['dropdown'] }),
+    ]);
     setValue('sub_category', idStr, { shouldValidate: true, shouldDirty: true });
     showToast('Item subcategory created successfully.', 'success');
     return idStr;
@@ -173,7 +195,7 @@ export default function CreateItemModal({
             col={12}
             utilsApi={itemApi.getUtils}
             required
-            disabled={submitting}
+            disabled={submitting || Boolean(resolvedCompanyId)}
             resetFieldsOnChange={[
               'category',
               'sub_category',
@@ -187,7 +209,6 @@ export default function CreateItemModal({
           />
         )}
 
-        {/* Category (Creatable) */}
         <Col lg={6}>
           <Controller
             name="category"
@@ -217,12 +238,14 @@ export default function CreateItemModal({
                   addButtonTitle="Create category"
                   entityLabel="category"
                   renderCreateModal={({ show: showCategory, onClose, onCreated }) => (
-                    <CreateCategoryModal
+                    <CrudFormModal
                       show={showCategory}
                       onHide={onClose}
-                      companyId={activeCompanyId}
+                      title="Create Item Category"
+                      submitLabel="Create Category"
+                      formConfig={quickCategoryFormConfig}
                       submitting={creatingCategory}
-                      onSubmit={(payload) => handleCategoryCreated(payload, onCreated)}
+                      onSubmit={(payload, catForm) => handleCategoryCreated(payload, catForm, onCreated)}
                     />
                   )}
                 />
@@ -232,7 +255,6 @@ export default function CreateItemModal({
           />
         </Col>
 
-        {/* Sub-Category (Creatable) */}
         <Col lg={6}>
           <Controller
             name="sub_category"
@@ -358,127 +380,17 @@ export default function CreateItemModal({
           />
         </Col>
 
-        {/* Type Flags */}
-        <Col lg={7} className="mt-3">
-          <h6 className="text-primary border-bottom pb-1">
-            Type Flags <span className="text-danger">*</span>
-          </h6>
-          <div className={`rounded-3 p-3 mt-2 border ${hasTypeFlag ? 'bg-light' : 'bg-danger-subtle'}`}>
-            <div className="d-flex flex-wrap align-items-start gap-5">
-              <div className="d-flex flex-column gap-2" role="radiogroup" aria-label="Item type">
-                <Form.Check
-                  type="radio"
-                  name="item-modal-type"
-                  id="item-modal-is-stock-item"
-                  label="Stock Item"
-                  className="mb-0"
-                  checked={Boolean(watchedStock)}
-                  readOnly
-                  onClick={() => handleItemTypeRadio(watchedStock ? null : 'stock')}
-                  disabled={submitting}
-                />
-                <Form.Check
-                  type="radio"
-                  name="item-modal-type"
-                  id="item-modal-is-service"
-                  label="Service"
-                  className="mb-0"
-                  checked={Boolean(watchedService)}
-                  readOnly
-                  onClick={() => handleItemTypeRadio(watchedService ? null : 'service')}
-                  disabled={submitting}
-                />
-              </div>
-              <div className="d-flex flex-column gap-2">
-                <Controller
-                  name="is_producible"
-                  control={control}
-                  render={({ field }) => (
-                    <Form.Check
-                      type="checkbox"
-                      id="item-modal-is-producible"
-                      label="Producible"
-                      className="mb-0"
-                      checked={Boolean(field.value)}
-                      onChange={(e) => field.onChange(e.target.checked)}
-                      disabled={submitting}
-                    />
-                  )}
-                />
-                <Controller
-                  name="is_tool"
-                  control={control}
-                  render={({ field }) => (
-                    <Form.Check
-                      type="checkbox"
-                      id="item-modal-is-tool"
-                      label="Tool"
-                      className="mb-0"
-                      checked={Boolean(field.value)}
-                      onChange={(e) => field.onChange(e.target.checked)}
-                      disabled={submitting}
-                    />
-                  )}
-                />
-              </div>
-            </div>
+        <ItemTypeTrackingFields
+          control={control}
+          errors={errors}
+          watchedStock={watchedStock}
+          watchedService={watchedService}
+          hasTypeFlag={hasTypeFlag}
+          onSelectItemTypeRadio={handleItemTypeRadio}
+          isEdit={isEdit}
+          submitting={submitting}
+        />
 
-            {(!hasTypeFlag || errors.is_stock_item?.message) && (
-              <div className="d-flex align-items-center gap-2 text-danger small fw-semibold mt-2">
-                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
-                <span>
-                  {errors.is_stock_item?.message ||
-                    'Choose at least one type flag before saving the item.'}
-                </span>
-              </div>
-            )}
-          </div>
-        </Col>
-
-        {/* Tracking */}
-        <Col lg={5} className="mt-3">
-          <h6 className="text-primary border-bottom pb-1">Tracking &amp; Status</h6>
-          <div className="bg-light border rounded-3 p-3 mt-2 d-flex flex-column gap-2">
-            <Controller
-              name="is_batch_tracked"
-              control={control}
-              render={({ field }) => (
-                <Form.Check
-                  type="checkbox"
-                  id="item-modal-is-batch-tracked"
-                  label="Is Batch Tracked"
-                  checked={Boolean(field.value)}
-                  onChange={(e) => field.onChange(e.target.checked)}
-                  disabled={submitting}
-                />
-              )}
-            />
-            <Controller
-              name="is_serial_tracked"
-              control={control}
-              render={({ field }) => (
-                <Form.Check
-                  type="checkbox"
-                  id="item-modal-is-serial-tracked"
-                  label="Is Serial Tracked"
-                  checked={Boolean(field.value)}
-                  onChange={(e) => field.onChange(e.target.checked)}
-                  disabled={submitting}
-                />
-              )}
-            />
-            {isEdit && (
-              <RHFSwitch
-                control={control}
-                name="is_active"
-                label="Is Active"
-                disabled={submitting}
-              />
-            )}
-          </div>
-        </Col>
-
-        {/* Stock Control & Tax */}
         <Col md={12} className="mt-3">
           <h6 className="text-primary border-bottom pb-1 mb-0">Stock Control &amp; Tax</h6>
         </Col>
@@ -519,7 +431,6 @@ export default function CreateItemModal({
           />
         </Col>
 
-        {/* Rich Catalogue */}
         <Col md={12} className="mt-3">
           <h6 className="text-primary border-bottom pb-1 mb-0">Rich Catalogue (Optional)</h6>
         </Col>

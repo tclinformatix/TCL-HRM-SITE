@@ -31,6 +31,28 @@ export const RAISED_REQUISITION_EDIT_SCHEMA = z.object({
   remarks: z.string().optional().default(''),
 });
 
+export const RAISED_REQUISITION_EDIT_FORM_CONFIG = {
+  modelName: 'Remarks',
+  icon: 'solar:pen-2-broken',
+  size: 'md',
+  fetchDetail: false,
+  schema: RAISED_REQUISITION_EDIT_SCHEMA,
+  editSchema: RAISED_REQUISITION_EDIT_SCHEMA,
+  defaultValues: { remarks: '' },
+  initialValues: (record) => ({ remarks: record?.remarks || '' }),
+  transformSubmit: (values) => ({ remarks: values.remarks || '' }),
+  fields: [
+    {
+      name: 'remarks',
+      label: 'Remarks',
+      type: 'textarea',
+      rows: 3,
+      col: 12,
+      placeholder: 'Enter remarks...',
+    },
+  ],
+};
+
 export function toRaiseRequisitionPayload(values) {
   const payload = {
     requisition_id: values.requisition_id,

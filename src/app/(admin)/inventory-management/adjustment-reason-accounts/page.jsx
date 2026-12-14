@@ -1,8 +1,7 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
 import { CrudListPage, useCrudList } from '@/core';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import InfoAlert from '@/components/ui/InfoAlert';
 import { reasonAccountApi } from './utils/reasonAccountApi';
 import { ADJUSTMENT_REASON_ACCOUNTS_CONFIG } from './config/module.config';
@@ -58,17 +57,5 @@ function AdjustmentReasonAccountsContent() {
 }
 
 export default function AdjustmentReasonAccountsPage() {
-  return (
-    <Suspense
-      fallback={
-        <LoadingComponent
-          subName="Inventory Management"
-          title="Adjustment Reason Accounts"
-          message="Loading reason mappings…"
-        />
-      }
-    >
-      <AdjustmentReasonAccountsContent />
-    </Suspense>
-  );
+  return <AdjustmentReasonAccountsContent />;
 }

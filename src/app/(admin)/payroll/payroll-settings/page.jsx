@@ -1,59 +1,70 @@
 'use client';
 
-import React from 'react';
-import { CrudTabs, FEATURE_KEYS, ModuleGuard, PageTitle, useFeaturePermissions } from '@/core';
-import { usePermissionStore } from '@/context/PermissionsStore';
-
+import React, { useMemo } from 'react';
+import { CrudConfigPage } from '@/core';
 import { PAYROLL_SETTINGS_CONFIG } from './config/module.config';
-import { GeneralPayrollSettingsTab } from './GeneralPayrollSettingsTab';
+import { buildPayrollSettingsFormConfig } from './config/form.config';
+import { payrollSettingsApi } from './utils/payrollSettingsApi';
+import DisbursementSettingsCard from './components/DisbursementSettingsCard';
 import { AttendancePayRulesTab } from './AttendancePayRulesTab';
 
-const PAYROLL_SETTINGS_TABS = [
-  {
-    key: 'general',
-    label: 'General',
-    icon: 'solar:settings-broken',
-    feature: FEATURE_KEYS.PAYROLL_SETTINGS,
-    permission: 'view',
-    component: GeneralPayrollSettingsTab,
-  },
-  {
-    key: 'attendance-rules',
-    label: 'Attendance Pay Rules',
-    icon: 'solar:calendar-mark-broken',
-    feature: FEATURE_KEYS.PAYROLL_SETTINGS,
-    permission: 'view',
-    component: AttendancePayRulesTab,
-  },
-];
-
 /**
- * Payroll Settings Hub (Archetype B — Multi-CRUD Tabbed Hub via CrudTabs).
- * Hosts General Payroll Settings and Attendance Pay Rules with URL sync (?tab=).
+ * Payroll Settings (Architecture F — Company-Singleton Configuration via CrudConfigPage).
+ * Hosts General Payroll Settings + Disbursement Defaults on the primary tab and
+ * Attendance Pay Rules via `extraTabs` (?tab=attendance-rules).
  */
 export default function PayrollSettingsPage() {
-  const { loading: permissionsLoading, can } = useFeaturePermissions(PAYROLL_SETTINGS_CONFIG, [
-    'view',
-  ]);
-  const { isLoading: storeLoading } = usePermissionStore();
+  const extraTabs = useMemo(
+    () => [
+      {
+        key: 'attendance-rules',
+        label: 'Attendance Pay Rules',
+        icon: 'solar:calendar-mark-broken',
+        render: ({ companyId, companies }) => (
+          <AttendancePayRulesTab
+            key={companyId}
+            isTab
+            companyId={companyId}
+            parentCompanies={companies}
+          />
+        ),
+      },
+    ],
+    []
+  );
 
   return (
-    <ModuleGuard
+    <CrudConfigPage
       config={PAYROLL_SETTINGS_CONFIG}
-      can={can}
-      loading={permissionsLoading || storeLoading}
-    >
-      <PageTitle title={PAYROLL_SETTINGS_CONFIG.title} />
-
-      <CrudTabs
-        tabs={PAYROLL_SETTINGS_TABS}
-        tabKey="tab"
-        defaultTab="general"
-        preserveParams={['company', 'company_id']}
-        can={can}
-        cardWrapper={false}
-        bodyClassName="pt-3"
-      />
-    </ModuleGuard>
+      api={payrollSettingsApi}
+      formConfig={buildPayrollSettingsFormConfig}
+      title="Payroll Settings"
+      subName="Payroll"
+      setupTitle="General Payroll Settings"
+      setupIcon="solar:settings-broken"
+      defaultTabKey="general"
+      defaultTabLabel="General"
+      defaultTabIcon="solar:settings-broken"
+      tabKey="tab"
+      allowDelete
+      autoEnterEditOnEmpty={false}
+      editLabel="Edit Settings"
+      initLabel="Configure Payroll Settings"
+      saveLabel="Save Settings"
+      emptyTitle="Initialize Payroll Settings"
+      emptyMessage="Payroll rules, payment dates, tax options, and overtime calculations have not been configured for this company yet. Set them up now to enable salary processing."
+      deleteConfirmMessage="Resetting deletes this company's payroll settings and returns it to Pending Configuration."
+      saveSuccessMessage="Payroll settings saved successfully."
+      deleteSuccessMessage="Payroll settings reset successfully."
+      afterFields={({ companyId, can, isEditing }) =>
+        !isEditing ? (
+          <DisbursementSettingsCard
+            companyId={companyId}
+            canUpdate={Boolean(can?.update || can?.create)}
+          />
+        ) : null
+      }
+      extraTabs={extraTabs}
+    />
   );
 }

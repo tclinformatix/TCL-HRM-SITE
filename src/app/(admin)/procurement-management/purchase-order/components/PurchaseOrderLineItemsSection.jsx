@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react'
 import { Col, Form, OverlayTrigger, Popover } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { guideAnchor } from '@/core'
+import {
+  ActionConfirmModal,
+  AppButton,
+  CrudDocumentLinesSection,
+  IconifyIcon,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  formatAmount,
+  sumMoney,
+} from '@/core'
 import { usePurchaseOrderLineItems } from '../hooks/usePurchaseOrderLineItems'
 import { usePurchaseOrderLineItemsTableConfig } from '../hooks/usePurchaseOrderLineItemsTableConfig'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import { computeApiLine, formatPct, round3, sumLines } from '../utils/poCalculations'
-import { formatAmount } from '@/utils/numberFormatter'
 
 const FooterAmount = ({ sign, value, strong }) => (
   <span className={`font-monospace ${strong ? 'fw-bold text-primary fs-14' : 'fw-semibold'} ${value < 0 ? 'text-danger' : ''}`}>
@@ -321,7 +323,7 @@ const PurchaseOrderLineItemsSection = ({
   const stockCostTotal = React.useMemo(() => {
     const allocation = record?.cost_allocation
     if (!allocation) return null
-    return round3(Object.values(allocation).reduce((sum, line) => sum + Number(line.item_cost || 0), 0))
+    return sumMoney(Object.values(allocation), 3, (line) => line?.item_cost || 0)
   }, [record?.cost_allocation])
 
   const footerCells = React.useMemo(() => {
@@ -356,21 +358,23 @@ const PurchaseOrderLineItemsSection = ({
 
   return (
     <>
-      <Col xs={12} {...guideAnchor('purchase-order/detail.lines')}>
+      <Col xs={12}>
         <Form onSubmit={handleSaveRow}>
-          <SmartTableSection
-            data={tableData}
+          <CrudDocumentLinesSection
+            mode="modal"
+            title="Purchase Line Items"
+            titleIcon="solar:checklist-minimalistic-broken"
+            lines={tableData}
             columns={columns}
             actions={tableActions}
-            company={companyId || record?.company || 'purchase-order'}
-            label="Purchase Line Items"
-            titleIcon="solar:checklist-minimalistic-broken"
-            recordCount={items.length}
             showSerial
-            bordered
+            canAdd={false}
+            canEdit={false}
+            canDelete={false}
             emptyText="No line items for this purchase order."
             footerCells={items.length > 0 ? footerCells : null}
-            searchActions={(
+            guideId="purchase-order/detail.lines"
+            headerActions={(
               <>
                 {items.length > 0 && <HowTotalsWork record={record} />}
                 {(lineItemCan.auditViewModel || lineItemCan.auditView) && (
@@ -383,16 +387,16 @@ const PurchaseOrderLineItemsSection = ({
                   </ModelHistoryButton>
                 )}
                 {creationMode === 'direct' && lineItemCan.create && linesEditable && editingLineItemId !== 'new' && (
-                <AppButton
-                  type="button"
-                  variant="soft-primary"
-                  size="sm"
-                  className="d-inline-flex align-items-center"
-                  onClick={handleStartAddRow}
-                >
-                  <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                  Add Line Item
-                </AppButton>
+                  <AppButton
+                    type="button"
+                    variant="soft-primary"
+                    size="sm"
+                    className="d-inline-flex align-items-center"
+                    onClick={handleStartAddRow}
+                  >
+                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                    Add Line Item
+                  </AppButton>
                 )}
               </>
             )}
@@ -401,17 +405,16 @@ const PurchaseOrderLineItemsSection = ({
       </Col>
 
       {creationMode !== 'direct' && record?.excluded_lines?.length > 0 && (
-        <Col xs={12} className="mt-4">
-          <SmartTableSection
-            data={record.excluded_lines}
+        <Col xs={12} className="mt-2">
+          <CrudDocumentLinesSection
+            mode="modal"
+            title="Excluded Requisition Lines"
+            titleIcon="solar:close-circle-broken"
+            lines={record.excluded_lines}
             columns={excludedColumns}
             actions={[]}
-            company={companyId || record?.company || 'purchase-order'}
-            label="Excluded Requisition Lines"
-            titleIcon="solar:close-circle-broken"
-            recordCount={record.excluded_lines.length}
+            readOnly={true}
             showSerial
-            bordered
             emptyText="No excluded requisition lines found."
             headerActions={linesEditable && lineItemCan.update && selectedExcludedIds.length > 0 ? (
               <AppButton

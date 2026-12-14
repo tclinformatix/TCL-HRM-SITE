@@ -1,16 +1,66 @@
-import { AppModal, IconifyIcon, UniversalDatePicker, UniversalSearchableDropdown, showToast } from '@/core'
-import { useState, useEffect, useMemo } from 'react'
-import { Form, Row, Col, Spinner } from 'react-bootstrap'
+'use client';
 
+import React, { useEffect, useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFDatePicker,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFSwitch,
+  RHFTextInput,
+  RHFTextarea,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { chequeApi } from '../utils/chequeApi';
+import { flattenAccounts, toArray } from '../utils/helper';
 
+const positiveAmountSchema = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? NaN : Number(v)),
+  z
+    .number({ invalid_type_error: 'Enter a positive amount' })
+    .positive('Enter a positive amount')
+);
 
-import { chequeApi } from '../utils/chequeApi'
-import { toArray, flattenAccounts } from '../utils/helper'
+const baseChequeFields = {
+  bank_account: z.string().min(1, 'Required'),
+  cheque_book: z.string().optional().default(''),
+  cheque_number: z.string().trim().min(1, 'Required'),
+  account: z.string().min(1, 'Required'),
+  journal_type: z.string().min(1, 'Required'),
+  cost_center: z.string().min(1, 'Required'),
+  project: z.string().min(1, 'Required'),
+  subsidiary_entity: z.string().optional().default(''),
+  amount: positiveAmountSchema,
+  cheque_date: z.string().min(1, 'Required'),
+  received_or_issued_date: z.string().optional().default(''),
+  clearing_date: z.string().optional().default(''),
+  payee_name: z.string().optional().default(''),
+  drawer_name: z.string().optional().default(''),
+  is_post_dated: z.boolean().optional().default(false),
+  remarks: z.string().optional().default(''),
+};
 
+export const createChequeFormSchema = (issued = true) =>
+  z.object(baseChequeFields).superRefine((data, ctx) => {
+    if (issued && !data.cheque_book) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['cheque_book'],
+        message: 'Required',
+      });
+    }
+  });
 
+export const chequeFormSchema = createChequeFormSchema(true);
 
 const emptyForm = (bankAccount = '') => ({
-  bank_account: bankAccount || '',
+  bank_account: bankAccount ? String(bankAccount) : '',
   cheque_book: '',
   cheque_number: '',
   account: '',
@@ -26,197 +76,211 @@ const emptyForm = (bankAccount = '') => ({
   drawer_name: '',
   is_post_dated: false,
   remarks: '',
-})
+});
 
 /** Create or edit an issued (outgoing) / received (incoming) cheque. Pass `cheque`
  *  (full detail) to edit; editing is only allowed for unposted cheques. */
-const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts = [], defaultBankAccount = '', onHide, onSaved, showAlert }) => {
-  const isEdit = !!cheque
-  const issued = (cheque?.direction ?? direction) === 'ISSUED'
+const ChequeModal = ({
+  show,
+  direction,
+  cheque = null,
+  companyId,
+  bankAccounts = [],
+  defaultBankAccount = '',
+  onHide,
+  onSaved,
+  showAlert,
+}) => {
+  const isEdit = Boolean(cheque);
+  const issued = (cheque?.direction ?? direction) === 'ISSUED';
 
-  const [form, setForm] = useState(() => emptyForm(defaultBankAccount))
-  const [errors, setErrors] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+  const schema = useMemo(() => createChequeFormSchema(issued), [issued]);
 
-  const [lookups, setLookups] = useState({ accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] })
-  const [books, setBooks] = useState([])
-  const [loadingLookups, setLoadingLookups] = useState(false)
-  const [isFirstLoad, setIsFirstLoad] = useState(false)
-  const [leaves, setLeaves] = useState([])
-  const [loadingLeaves, setLoadingLeaves] = useState(false)
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: emptyForm(defaultBankAccount),
+  });
 
-  const change = (field, value) => {
-    setForm((p) => ({ ...p, [field]: value }))
-    if (errors[field])
-      setErrors((p) => {
-        const n = { ...p }
-        delete n[field]
-        return n
-      })
-  }
+  const { reset, watch, setValue, getValues } = form;
+  const selectedBankAccount = watch('bank_account');
+  const selectedChequeBook = watch('cheque_book');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [lookups, setLookups] = useState({
+    accounts: [],
+    journals: [],
+    costCenters: [],
+    projects: [],
+    subsidiaries: [],
+  });
+  const [books, setBooks] = useState([]);
+  const [loadingLookups, setLoadingLookups] = useState(false);
+  const [isFirstLoad, setIsFirstLoad] = useState(false);
+  const [leaves, setLeaves] = useState([]);
+  const [loadingLeaves, setLoadingLeaves] = useState(false);
 
   useEffect(() => {
     if (!show) {
-      setIsFirstLoad(false)
-      return
+      setIsFirstLoad(false);
+      return;
     }
     if (isEdit && cheque) {
-      setForm({
-        bank_account: cheque.bank_account || '',
-        cheque_book: cheque.cheque_book || '',
+      reset({
+        bank_account: cheque.bank_account ? String(cheque.bank_account) : '',
+        cheque_book: cheque.cheque_book ? String(cheque.cheque_book) : '',
         cheque_number: cheque.cheque_number || '',
-        account: cheque.account || '',
-        journal_type: cheque.journal_type || '',
-        cost_center: cheque.cost_center || '',
-        project: cheque.project || '',
-        subsidiary_entity: cheque.subsidiary_entity || '',
+        account: cheque.account ? String(cheque.account) : '',
+        journal_type: cheque.journal_type ? String(cheque.journal_type) : '',
+        cost_center: cheque.cost_center ? String(cheque.cost_center) : '',
+        project: cheque.project ? String(cheque.project) : '',
+        subsidiary_entity: cheque.subsidiary_entity ? String(cheque.subsidiary_entity) : '',
         amount: cheque.amount ?? '',
         cheque_date: cheque.cheque_date || '',
         received_or_issued_date: cheque.received_or_issued_date || '',
         clearing_date: cheque.clearing_date || '',
         payee_name: cheque.payee_name || '',
         drawer_name: cheque.drawer_name || '',
-        is_post_dated: cheque.is_post_dated ?? false,
+        is_post_dated: Boolean(cheque.is_post_dated),
         remarks: cheque.remarks || '',
-      })
-      setIsFirstLoad(!!cheque.bank_account)
+      });
+      setIsFirstLoad(Boolean(cheque.bank_account));
     } else {
-      setForm(emptyForm(defaultBankAccount || ''))
-      setIsFirstLoad(!!defaultBankAccount)
+      reset(emptyForm(defaultBankAccount || ''));
+      setIsFirstLoad(Boolean(defaultBankAccount));
     }
-    setErrors({})
-  }, [show, cheque, isEdit, defaultBankAccount])
+  }, [show, cheque, isEdit, defaultBankAccount, reset]);
 
   // Load all lookup data from cheque utils endpoint
   useEffect(() => {
-    if (!show || !companyId || !form.bank_account) {
-      setBooks([])
-      setLookups({ accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] })
-      if (show) setIsFirstLoad(false)
-      return
+    if (!show || !companyId || !selectedBankAccount) {
+      setBooks([]);
+      setLookups({ accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] });
+      if (show) setIsFirstLoad(false);
+      return;
     }
-    ;(async () => {
+    let active = true;
+    (async () => {
       try {
-        setLoadingLookups(true)
+        setLoadingLookups(true);
         const res = await chequeApi.lookups.chequeUtils({
           company_id: companyId,
           create: true,
-          bank_account_pk: form.bank_account,
+          bank_account_pk: selectedBankAccount,
           cheque_books: 'true',
           accounts: 'true',
           journals: 'true',
           cost_center: 'true',
           project: 'true',
           subsidiary: 'true',
-        })
-        setBooks(toArray(res?.cheque_books).filter((b) => !b.status || b.status === 'ACTIVE'))
+        });
+        if (!active) return;
+        setBooks(toArray(res?.cheque_books).filter((b) => !b.status || b.status === 'ACTIVE'));
         setLookups({
           accounts: flattenAccounts(res?.accounts).filter((a) => a.is_active !== false && !a.is_header),
           journals: toArray(res?.journals ?? res?.journal_types ?? res?.journal),
           costCenters: toArray(res?.cost_centers ?? res?.cost_center ?? res?.costCenters),
           projects: toArray(res?.projects ?? res?.project),
           subsidiaries: toArray(res?.subsidiary_entities ?? res?.subsidiary_entity ?? res?.subsidiaries),
-        })
+        });
       } catch (e) {
-        showToast(e.message || 'Failed to load lookup options', 'danger')
+        if (active) showToast(e.message || 'Failed to load lookup options', 'danger');
       } finally {
-        setLoadingLookups(false)
-        setIsFirstLoad(false)
+        if (active) {
+          setLoadingLookups(false);
+          setIsFirstLoad(false);
+        }
       }
-    })()
-  }, [show, companyId, form.bank_account, isEdit])
+    })();
+    return () => {
+      active = false;
+    };
+  }, [show, companyId, selectedBankAccount, isEdit]);
 
   // Load cheque leaves when a cheque book is selected
   useEffect(() => {
-    if (!show || !companyId || !form.bank_account || !form.cheque_book) {
-      setLeaves([])
-      return
+    if (!show || !companyId || !selectedBankAccount || !selectedChequeBook) {
+      setLeaves([]);
+      return;
     }
-    ;(async () => {
+    let active = true;
+    (async () => {
       try {
-        setLoadingLeaves(true)
+        setLoadingLeaves(true);
         const res = await chequeApi.lookups.chequeUtils({
           company_id: companyId,
           create: true,
-          bank_account_pk: form.bank_account,
-          cheque_book_id: form.cheque_book,
+          bank_account_pk: selectedBankAccount,
+          cheque_book_id: selectedChequeBook,
           cheque_leafs: 'true',
-        })
-        const leafList = toArray(res?.cheque_leafs)
-        setLeaves(leafList)
+        });
+        if (!active) return;
+        const leafList = toArray(res?.cheque_leafs);
+        setLeaves(leafList);
 
+        const currentNo = getValues('cheque_number');
         if (leafList.length > 0) {
-          const match = leafList.find((l) => l.cheque_page_number === form.cheque_number)
+          const match = leafList.find((l) => String(l.cheque_page_number) === String(currentNo));
           if (!match) {
-            change('cheque_number', leafList[0].cheque_page_number)
+            setValue('cheque_number', String(leafList[0].cheque_page_number), {
+              shouldValidate: true,
+            });
           }
-        } else {
-          change('cheque_number', '')
+        } else if (!isEdit) {
+          setValue('cheque_number', '');
         }
       } catch (e) {
-        showToast(e.message || 'Failed to load cheque leaves', 'danger')
+        if (active) showToast(e.message || 'Failed to load cheque leaves', 'danger');
       } finally {
-        setLoadingLeaves(false)
+        if (active) setLoadingLeaves(false);
       }
-    })()
-  }, [show, companyId, form.bank_account, form.cheque_book])
+    })();
+    return () => {
+      active = false;
+    };
+  }, [show, companyId, selectedBankAccount, selectedChequeBook, getValues, setValue, isEdit]);
 
-  const validate = () => {
-    const e = {}
-    if (!form.bank_account) e.bank_account = 'Required'
-    if (issued && !form.cheque_book) e.cheque_book = 'Required'
-    if (!form.account) e.account = 'Required'
-    if (!form.journal_type) e.journal_type = 'Required'
-    if (!form.cost_center) e.cost_center = 'Required'
-    if (!form.project) e.project = 'Required'
-    if (!form.cheque_number) e.cheque_number = 'Required'
-    if (form.amount === '' || Number(form.amount) <= 0) e.amount = 'Enter a positive amount'
-    if (!form.cheque_date) e.cheque_date = 'Required'
-    setErrors(e)
-    return Object.keys(e).length === 0
-  }
-
-  const submit = async (ev) => {
-    ev.preventDefault()
-    if (!validate()) return
+  const handleValidatedSubmit = async (values) => {
     const payload = {
       company: companyId,
-      bank_account: form.bank_account,
-      cheque_book: form.cheque_book || null,
-      cheque_number: form.cheque_number || undefined,
-      account: form.account,
-      journal_type: form.journal_type,
-      cost_center: form.cost_center,
-      project: form.project,
-      subsidiary_entity: form.subsidiary_entity || null,
-      amount: Number(form.amount),
-      cheque_date: form.cheque_date,
-      received_or_issued_date: form.received_or_issued_date || form.cheque_date,
-      clearing_date: form.clearing_date || form.cheque_date,
-      payee_name: issued ? form.payee_name : '',
-      drawer_name: issued ? '' : form.drawer_name,
-      is_post_dated: form.is_post_dated,
-      remarks: form.remarks,
-    }
+      bank_account: values.bank_account,
+      cheque_book: values.cheque_book || null,
+      cheque_number: values.cheque_number || undefined,
+      account: values.account,
+      journal_type: values.journal_type,
+      cost_center: values.cost_center,
+      project: values.project,
+      subsidiary_entity: values.subsidiary_entity || null,
+      amount: Number(values.amount),
+      cheque_date: values.cheque_date,
+      received_or_issued_date: values.received_or_issued_date || values.cheque_date,
+      clearing_date: values.clearing_date || values.cheque_date,
+      payee_name: issued ? values.payee_name : '',
+      drawer_name: issued ? '' : values.drawer_name,
+      is_post_dated: Boolean(values.is_post_dated),
+      remarks: values.remarks,
+    };
     try {
-      setSubmitting(true)
+      setSubmitting(true);
       if (isEdit) {
-        await chequeApi.cheques.update(cheque.id, payload)
-        showAlert?.('Cheque updated', 'success')
+        await chequeApi.cheques.update(cheque.id, payload);
+        if (showAlert) showAlert('Cheque updated', 'success');
+        else showToast('Cheque updated', 'success');
       } else if (issued) {
-        await chequeApi.cheques.createIssued(payload)
-        showAlert?.('Issued cheque created', 'success')
+        await chequeApi.cheques.createIssued(payload);
+        if (showAlert) showAlert('Issued cheque created', 'success');
+        else showToast('Issued cheque created', 'success');
       } else {
-        await chequeApi.cheques.createReceived(payload)
-        showAlert?.('Received cheque created', 'success')
+        await chequeApi.cheques.createReceived(payload);
+        if (showAlert) showAlert('Received cheque created', 'success');
+        else showToast('Received cheque created', 'success');
       }
-      onSaved?.()
+      onSaved?.();
     } catch (e) {
-      showToast(e.message || 'An error occurred', 'danger')
+      handleFormError(e, form, { fallbackMessage: 'Failed to save cheque' });
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   const bankAccountOpts = useMemo(
     () =>
@@ -225,17 +289,19 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         label: `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`,
       })),
     [bankAccounts]
-  )
+  );
   const bookOpts = useMemo(
     () =>
       (books || []).map((b) => ({
         value: String(b.id),
         label: `${b.cheque_book_no}${b.cheque_book_name ? ` — ${b.cheque_book_name}` : ''}${
-          b.available_count !== undefined && b.available_count !== null ? ` (${b.available_count} left)` : ''
+          b.available_count !== undefined && b.available_count !== null
+            ? ` (${b.available_count} left)`
+            : ''
         }`,
       })),
     [books]
-  )
+  );
   const leafOpts = useMemo(
     () =>
       (leaves || []).map((l) => ({
@@ -243,7 +309,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         label: `${l.cheque_page_number} (#${l.numeric_number})`,
       })),
     [leaves]
-  )
+  );
   const accountOpts = useMemo(
     () =>
       (lookups.accounts || []).map((a) => ({
@@ -251,7 +317,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         label: `${a.code ? `${a.code} — ` : ''}${a.name}`,
       })),
     [lookups.accounts]
-  )
+  );
   const journalOpts = useMemo(
     () =>
       (lookups.journals || []).map((j) => ({
@@ -259,7 +325,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         label: `${j.code ? `${j.code} — ` : ''}${j.name}`,
       })),
     [lookups.journals]
-  )
+  );
   const costCenterOpts = useMemo(
     () =>
       (lookups.costCenters || []).map((c) => ({
@@ -267,7 +333,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         label: c.cost_center_name,
       })),
     [lookups.costCenters]
-  )
+  );
   const projectOpts = useMemo(
     () =>
       (lookups.projects || []).map((p) => ({
@@ -275,7 +341,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         label: p.project_name || p.name || p.project_code || p.id,
       })),
     [lookups.projects]
-  )
+  );
   const subsidiaryOpts = useMemo(
     () =>
       (lookups.subsidiaries || []).map((s) => ({
@@ -283,20 +349,26 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         label: s.display_name || s.code || s.id,
       })),
     [lookups.subsidiaries]
-  )
+  );
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       size="xl"
+      form={form}
+      onSubmit={handleValidatedSubmit}
       title={
         <span className="d-flex align-items-center gap-2">
-          <IconifyIcon icon={issued ? 'solar:arrow-right-up-broken' : 'solar:arrow-left-down-broken'} className={issued ? 'text-primary' : 'text-info'} />
-          <span>{isEdit ? 'Edit' : 'New'} {issued ? 'Issued' : 'Received'} Cheque</span>
+          <IconifyIcon
+            icon={issued ? 'solar:arrow-right-up-broken' : 'solar:arrow-left-down-broken'}
+            className={issued ? 'text-primary' : 'text-info'}
+          />
+          <span>
+            {isEdit ? 'Edit' : 'New'} {issued ? 'Issued' : 'Received'} Cheque
+          </span>
         </span>
       }
-      onSubmit={submit}
       submitLabel={isEdit ? 'Update' : 'Create'}
       submitIcon={<IconifyIcon icon="solar:check-circle-broken" className="me-1" />}
       submitting={submitting}
@@ -311,125 +383,83 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         <div className="mb-2">
           <div className="d-flex align-items-center gap-2 mb-3">
             <IconifyIcon icon="solar:card-broken" className="text-primary fs-18" />
-            <span className="fw-semibold text-body fs-12 text-uppercase" style={{ letterSpacing: '0.5px' }}>
-              Cheque & Payment Details
+            <span
+              className="fw-semibold text-body fs-12 text-uppercase"
+              style={{ letterSpacing: '0.5px' }}
+            >
+              Cheque &amp; Payment Details
             </span>
           </div>
           <Row className="g-4 mb-4">
             <Col md={6}>
-              <UniversalSearchableDropdown
+              <RHFSearchableDropdown
+                name="bank_account"
                 label="Bank Account"
                 required
                 options={bankAccountOpts}
-                value={form.bank_account}
-                onChange={(e) => {
-                  const val = e.target.value
-                  setForm((p) => ({
-                    ...p,
-                    bank_account: val,
-                    cheque_book: '',
-                    cheque_number: '',
-                  }))
-                  if (errors.bank_account) {
-                    setErrors((p) => {
-                      const n = { ...p }
-                      delete n.bank_account
-                      return n
-                    })
-                  }
+                onValueChange={() => {
+                  setValue('cheque_book', '');
+                  setValue('cheque_number', '');
                 }}
                 placeholder="Select Bank Account..."
                 showIcon={false}
-                isInvalid={!!errors.bank_account}
               />
-              {errors.bank_account && <div className="text-danger small mt-1">{errors.bank_account}</div>}
             </Col>
             <Col md={6}>
-              <UniversalSearchableDropdown
+              <RHFSearchableDropdown
+                name="cheque_book"
                 label="Cheque Book"
                 required={issued}
                 options={bookOpts}
-                value={form.cheque_book}
-                onChange={(e) => {
-                  const val = e.target.value
-                  change('cheque_book', val)
-                  setForm((p) => ({ ...p, cheque_number: '' }))
+                onValueChange={() => {
+                  setValue('cheque_number', '');
                 }}
                 placeholder="Select Cheque Book..."
                 showIcon={false}
-                disabled={!form.bank_account || isEdit}
-                isInvalid={!!errors.cheque_book}
+                disabled={!selectedBankAccount || isEdit}
               />
-              {errors.cheque_book && <div className="text-danger small mt-1">{errors.cheque_book}</div>}
             </Col>
           </Row>
 
           <Row className="g-4">
             <Col md={4}>
               {issued ? (
-                <>
-                  <UniversalSearchableDropdown
-                    label="Cheque Number"
-                    required
-                    options={leafOpts}
-                    value={form.cheque_number}
-                    onChange={(e) => change('cheque_number', e.target.value)}
-                    placeholder={loadingLeaves ? 'Loading cheque leaves…' : 'Select Cheque Leaf...'}
-                    showIcon={false}
-                    disabled={!form.cheque_book || loadingLeaves || isEdit}
-                    isInvalid={!!errors.cheque_number}
-                    loading={loadingLeaves}
-                  />
-                  {errors.cheque_number && <div className="text-danger small mt-1">{errors.cheque_number}</div>}
-                </>
+                <RHFSearchableDropdown
+                  name="cheque_number"
+                  label="Cheque Number"
+                  required
+                  options={leafOpts}
+                  placeholder={loadingLeaves ? 'Loading cheque leaves…' : 'Select Cheque Leaf...'}
+                  showIcon={false}
+                  disabled={!selectedChequeBook || loadingLeaves || isEdit}
+                  loading={loadingLeaves}
+                />
               ) : (
-                <>
-                  <Form.Label className="fs-12 fw-semibold text-body mb-1.5">
-                    Cheque Number <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={form.cheque_number}
-                    onChange={(e) => change('cheque_number', e.target.value)}
-                    placeholder="Enter Cheque Number..."
-                    isInvalid={!!errors.cheque_number}
-                  />
-                  {errors.cheque_number && <Form.Control.Feedback type="invalid">{errors.cheque_number}</Form.Control.Feedback>}
-                </>
+                <RHFTextInput
+                  name="cheque_number"
+                  label="Cheque Number"
+                  required
+                  placeholder="Enter Cheque Number..."
+                />
               )}
             </Col>
             <Col md={4}>
-              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">
-                Amount <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                type="number"
+              <RHFNumberInput
+                name="amount"
+                label="Amount"
+                required
                 step="0.01"
                 min="0"
-                value={form.amount}
-                onChange={(e) => change('amount', e.target.value)}
                 placeholder="0.00"
-                isInvalid={!!errors.amount}
               />
-              {errors.amount && <Form.Control.Feedback type="invalid">{errors.amount}</Form.Control.Feedback>}
             </Col>
             <Col md={4}>
-              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">
-                {issued ? 'Payee Name' : 'Drawer / Payer Name'}
-                {issued && <span className="text-danger"> *</span>}
-              </Form.Label>
-              <Form.Control
-                type="text"
-                value={issued ? form.payee_name : form.drawer_name}
-                onChange={(e) => change(issued ? 'payee_name' : 'drawer_name', e.target.value)}
+              <RHFTextInput
+                name={issued ? 'payee_name' : 'drawer_name'}
+                label={issued ? 'Payee Name' : 'Drawer / Payer Name'}
+                required={issued}
                 placeholder={issued ? 'Pay To...' : 'Received From...'}
-                isInvalid={!!(issued ? errors.payee_name : errors.drawer_name)}
               />
-              {(issued ? errors.payee_name : errors.drawer_name) && (
-                <Form.Control.Feedback type="invalid">
-                  {issued ? errors.payee_name : errors.drawer_name}
-                </Form.Control.Feedback>
-              )}
             </Col>
           </Row>
         </div>
@@ -438,41 +468,33 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         <div className="mb-2">
           <div className="d-flex align-items-center gap-2 mb-3">
             <IconifyIcon icon="solar:calendar-broken" className="text-primary fs-18" />
-            <span className="fw-semibold text-body fs-12 text-uppercase" style={{ letterSpacing: '0.5px' }}>
-              Dates & Clearing Timeline
+            <span
+              className="fw-semibold text-body fs-12 text-uppercase"
+              style={{ letterSpacing: '0.5px' }}
+            >
+              Dates &amp; Clearing Timeline
             </span>
           </div>
           <Row className="g-4">
             <Col md={4}>
-              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">
-                Cheque Date <span className="text-danger">*</span>
-              </Form.Label>
-              <UniversalDatePicker
-                type="date"
-                value={form.cheque_date}
-                onChange={(v) => change('cheque_date', v)}
-                placeholder="dd/mm/yyyy"
-                isInvalid={!!errors.cheque_date}
-              />
-              {errors.cheque_date && <div className="text-danger small mt-1">{errors.cheque_date}</div>}
-            </Col>
-            <Col md={4}>
-              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">
-                {issued ? 'Issued Date' : 'Received Date'}
-              </Form.Label>
-              <UniversalDatePicker
-                type="date"
-                value={form.received_or_issued_date}
-                onChange={(v) => change('received_or_issued_date', v)}
+              <RHFDatePicker
+                name="cheque_date"
+                label="Cheque Date"
+                required
                 placeholder="dd/mm/yyyy"
               />
             </Col>
             <Col md={4}>
-              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">Clearing Date</Form.Label>
-              <UniversalDatePicker
-                type="date"
-                value={form.clearing_date}
-                onChange={(v) => change('clearing_date', v)}
+              <RHFDatePicker
+                name="received_or_issued_date"
+                label={issued ? 'Issued Date' : 'Received Date'}
+                placeholder="dd/mm/yyyy"
+              />
+            </Col>
+            <Col md={4}>
+              <RHFDatePicker
+                name="clearing_date"
+                label="Clearing Date"
                 placeholder="dd/mm/yyyy"
               />
             </Col>
@@ -483,75 +505,70 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         <div className="mb-2">
           <div className="d-flex align-items-center gap-2 mb-3">
             <IconifyIcon icon="solar:layers-minimalistic-broken" className="text-primary fs-18" />
-            <span className="fw-semibold text-body fs-12 text-uppercase" style={{ letterSpacing: '0.5px' }}>
-              GL Accounts & Cost Allocation
+            <span
+              className="fw-semibold text-body fs-12 text-uppercase"
+              style={{ letterSpacing: '0.5px' }}
+            >
+              GL Accounts &amp; Cost Allocation
             </span>
           </div>
           <Row className="g-4 mb-4">
             <Col md={6}>
-              <UniversalSearchableDropdown
+              <RHFSearchableDropdown
+                name="account"
                 label="Account Head"
                 required
                 options={accountOpts}
-                value={form.account}
-                onChange={(e) => change('account', e.target.value)}
                 placeholder="Select GL Account..."
                 showIcon={false}
-                isInvalid={!!errors.account}
                 loading={loadingLookups}
               />
-              {errors.account && <div className="text-danger small mt-1">{errors.account}</div>}
             </Col>
             <Col md={6}>
-              <UniversalSearchableDropdown
+              <RHFSearchableDropdown
+                name="journal_type"
                 label="Journal"
                 required
                 options={journalOpts}
-                value={form.journal_type}
-                onChange={(e) => change('journal_type', e.target.value)}
                 placeholder="Select Journal..."
                 showIcon={false}
-                isInvalid={!!errors.journal_type}
                 loading={loadingLookups}
               />
-              {errors.journal_type && <div className="text-danger small mt-1">{errors.journal_type}</div>}
             </Col>
           </Row>
 
           <Row className="g-4">
             <Col md={4}>
-              <UniversalSearchableDropdown
+              <RHFSearchableDropdown
+                name="cost_center"
                 label="Cost Center"
+                required
                 options={costCenterOpts}
-                value={form.cost_center}
-                onChange={(e) => change('cost_center', e.target.value)}
-                placeholder="-- None --"
+                placeholder="Select Cost Center..."
                 showIcon={false}
                 loading={loadingLookups}
               />
             </Col>
             <Col md={4}>
-              <UniversalSearchableDropdown
+              <RHFSearchableDropdown
+                name="project"
                 label="Project"
+                required
                 options={projectOpts}
-                value={form.project}
-                onChange={(e) => change('project', e.target.value)}
                 placeholder="Select project..."
                 showIcon={false}
-                isInvalid={!!errors.project}
                 loading={loadingLookups}
               />
-              {errors.project && <div className="text-danger small mt-1">{errors.project}</div>}
             </Col>
             <Col md={4}>
-              <UniversalSearchableDropdown
+              <RHFSearchableDropdown
+                name="subsidiary_entity"
                 label="Subsidiary (subledger)"
                 options={subsidiaryOpts}
-                value={form.subsidiary_entity}
-                onChange={(e) => change('subsidiary_entity', e.target.value)}
                 placeholder="-- None --"
                 showIcon={false}
                 loading={loadingLookups}
+                isClearable
               />
             </Col>
           </Row>
@@ -561,34 +578,27 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         <div className="pt-2">
           <Row className="g-4 align-items-center">
             <Col md={7}>
-              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">Remarks</Form.Label>
-              <Form.Control
-                as="textarea"
+              <RHFTextarea
+                name="remarks"
+                label="Remarks"
                 rows={2}
-                value={form.remarks}
-                onChange={(e) => change('remarks', e.target.value)}
                 placeholder="Optional notes or cheque reference details…"
               />
             </Col>
             <Col md={5}>
-              <div className="pt-3 d-flex flex-column justify-content-center">
-                <Form.Check
-                  type="switch"
-                  id="cheque-pdc-switch"
-                  label={<span className="fw-semibold text-body fs-13">Post-dated cheque (PDC)</span>}
-                  checked={form.is_post_dated}
-                  onChange={(e) => change('is_post_dated', e.target.checked)}
+              <div className="pt-3">
+                <RHFSwitch
+                  name="is_post_dated"
+                  label="Post-dated cheque (PDC)"
+                  description="Hold in PDC register until clearance"
                 />
-                <span className="text-muted fs-11 ms-4 ps-1 mt-0.5">
-                  Hold in PDC register until clearance
-                </span>
               </div>
             </Col>
           </Row>
         </div>
       </div>
-    </AppModal>
-  )
-}
+    </CrudModal>
+  );
+};
 
-export default ChequeModal
+export default ChequeModal;

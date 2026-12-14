@@ -1,6 +1,7 @@
 import {
   FEATURE_KEYS,
   defineModuleConfig,
+  defineTabConfig,
   HEADER_ACTIONS,
   LIST_ACTIONS,
   DETAILS_ACTIONS,
@@ -31,6 +32,22 @@ export const ITEM_SUB_CATEGORY_CONFIG = defineModuleConfig(FEATURE_KEYS.ITEM_SUB
   emptyText: 'No Item Subcategories Found.',
   guideId: 'item-sub-category',
   detailGuideId: 'item-sub-category/detail',
+});
+
+export const ITEM_SUBCATEGORY_ITEMS_TAB = defineTabConfig(FEATURE_KEYS.ITEM, {
+  key: 'items',
+  label: 'Associated Items',
+  icon: 'solar:box-broken',
+  modelName: 'Item',
+  recordLabel: (row) => (row?.sku ? `${row.name} (${row.sku})` : row?.name || `Item #${row?.id ?? ''}`),
+  parentKey: 'sub_category_id',
+  requiresParentEdit: false,
+  bulkUpload: false,
+  headerActions: [],
+  listActions: [LIST_ACTIONS.VIEW],
+  searchable: true,
+  searchPlaceholder: 'Search items by name or SKU…',
+  emptyText: 'No Items Found.',
 });
 
 export default ITEM_SUB_CATEGORY_CONFIG;

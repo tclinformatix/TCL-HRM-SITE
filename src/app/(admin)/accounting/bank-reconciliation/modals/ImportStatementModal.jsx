@@ -10,7 +10,9 @@ import {
   RHFNumberInput,
   RHFSearchableDropdown,
   getDropdownConfig,
+  handleFormError,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { SOURCE_FORMATS, reconciliationApi } from '../utils/reconciliationApi';
@@ -20,12 +22,10 @@ export const importStatementSchema = z.object({
   statement_date: z.string().min(1, 'Statement date is required'),
   period_start: z.string().optional().default(''),
   period_end: z.string().optional().default(''),
-  opening_balance: z.string().optional().default(''),
-  closing_balance: z.string().optional().default(''),
+  opening_balance: z.union([z.string(), z.number()]).optional().default(''),
+  closing_balance: z.union([z.string(), z.number()]).optional().default(''),
   source_format: z.string().default('CSV'),
 });
-
-const todayIso = () => new Date().toISOString().slice(0, 10);
 
 const ImportStatementModal = ({
   show,
@@ -42,7 +42,7 @@ const ImportStatementModal = ({
     resolver: zodResolver(importStatementSchema),
     defaultValues: {
       bank_account: defaultBankAccount || '',
-      statement_date: todayIso(),
+      statement_date: todayDhaka(),
       period_start: '',
       period_end: '',
       opening_balance: '',
@@ -57,7 +57,7 @@ const ImportStatementModal = ({
     if (!show) return;
     reset({
       bank_account: defaultBankAccount ? String(defaultBankAccount) : '',
-      statement_date: todayIso(),
+      statement_date: todayDhaka(),
       period_start: '',
       period_end: '',
       opening_balance: '',
@@ -95,7 +95,7 @@ const ImportStatementModal = ({
       showToast('Statement imported', 'success');
       onSaved?.();
     } catch (err) {
-      showToast(err?.message || 'Failed to import statement', 'danger');
+      handleFormError(err, form, { fallbackMessage: 'Failed to import statement' });
     } finally {
       setSubmitting(false);
     }

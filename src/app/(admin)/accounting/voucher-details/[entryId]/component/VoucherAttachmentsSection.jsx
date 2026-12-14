@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Col, Form, Modal, ProgressBar, Spinner } from 'react-bootstrap';
+import { Badge, Col, Form, ProgressBar, Spinner } from 'react-bootstrap';
 import {
   ActionConfirmModal,
   AppButton,
+  AppModal,
   DetailsCard,
   IconifyIcon,
 } from '@/core';
@@ -367,21 +368,33 @@ const VoucherAttachmentsSection = ({ entryId, voucherStatus, can = {}, showAlert
       )}
 
       {/* ── Preview ───────────────────────────────────────────── */}
-      <Modal show={!!preview} onHide={() => setPreview(null)} size="xl" centered>
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-15 text-truncate">{preview?.name}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="p-0 bg-light text-center" style={{ height: '78vh' }}>
-          {preview?.kind === 'image' && (
-            // A local blob: URL of an authenticated download — next/image cannot optimise it.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview.url} alt={preview.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
-          )}
-          {preview?.kind === 'pdf' && (
-            <iframe src={preview.url} title={preview.name} style={{ width: '100%', height: '100%', border: 0 }} />
-          )}
-        </Modal.Body>
-      </Modal>
+      <AppModal
+        show={!!preview}
+        onHide={() => setPreview(null)}
+        title={preview?.name || 'Document Preview'}
+        size="xl"
+        showSubmit={false}
+        cancelLabel="Close"
+        bodyClassName="p-0 bg-light text-center"
+        bodyStyle={{ height: '78vh' }}
+      >
+        {preview?.kind === 'image' && (
+          // A local blob: URL of an authenticated download — next/image cannot optimise it.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={preview.url}
+            alt={preview.name}
+            style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+          />
+        )}
+        {preview?.kind === 'pdf' && (
+          <iframe
+            src={preview.url}
+            title={preview.name}
+            style={{ width: '100%', height: '100%', border: 0 }}
+          />
+        )}
+      </AppModal>
     </DetailsCard>
   )
 }

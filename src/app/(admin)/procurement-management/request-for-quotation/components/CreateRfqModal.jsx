@@ -8,16 +8,20 @@ import {
   CrudModal,
   IconifyIcon,
   RHFCheckbox,
+  RHFCompanyField,
   RHFDatePicker,
   RHFDropdown,
   RHFTextInput,
   RHFTextarea,
+  UniversalMultiSelectDropdown,
+  UniversalSearchableDropdown,
+  handleFormError,
+  readEventValue,
   showToast,
+  todayDhaka,
+  useCompanySolver,
   zodResolver,
 } from '@/core';
-import { todayDhaka } from '@/utils/dhakaDate';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { fetchAllRfqSuppliers, rfqApi } from '../utils/rfqApi';
 import {
   buildPlainSupplierItems,
@@ -39,6 +43,7 @@ export function CreateRfqModal({
   onHide = () => {},
   company,
   companyId: propCompanyId = '',
+  companies: propCompanies,
   onSubmit,
   onSuccess = () => {},
   prefilledRequisitionId = null,
@@ -47,18 +52,34 @@ export function CreateRfqModal({
   submitting: propSubmitting = false,
   guideId,
 }) {
-  const companyId = company || propCompanyId || '';
+  const fixedCompanyId = company || propCompanyId || '';
   const [localSubmitting, setLocalSubmitting] = useState(false);
   const submitting = Boolean(propSubmitting || localSubmitting);
   const [onlyCapable, setOnlyCapable] = useState(false);
 
   const internalForm = useForm({
     resolver: zodResolver(CREATE_RFQ_SCHEMA),
-    defaultValues: CREATE_RFQ_DEFAULTS,
+    defaultValues: { ...CREATE_RFQ_DEFAULTS, company: fixedCompanyId },
   });
   const form = externalForm || internalForm;
   const { reset, watch, setValue, formState: { errors } } = form;
 
+  const {
+    companies,
+    loading: companiesLoading,
+    companyId: solvedCompanyId,
+  } = useCompanySolver({
+    utilsApi: () => rfqApi.getUtils({ static: 'true' }),
+    companies: propCompanies,
+    companyId: fixedCompanyId,
+    setValue,
+    name: 'company',
+    autoSelectSingle: true,
+    enabled: show,
+  });
+
+  const watchedCompany = watch('company') || '';
+  const companyId = watchedCompany || fixedCompanyId || solvedCompanyId || '';
   const creationMode = watch('creation_mode') || '';
   const raisedForPoId = watch('raised_for_po_id') || '';
   const poId = watch('po_id') || '';
@@ -67,21 +88,25 @@ export function CreateRfqModal({
   useEffect(() => {
     if (!show) return;
     setOnlyCapable(false);
+    const initialCompany = fixedCompanyId || form.getValues('company') || '';
     if (prefilledRequisitionId) {
       reset({
         ...CREATE_RFQ_DEFAULTS,
+        company: initialCompany,
         creation_mode: 'requisition',
         raised_for_po_id: String(prefilledRequisitionId),
       });
     } else if (prefilledPoId) {
       reset({
         ...CREATE_RFQ_DEFAULTS,
+        company: initialCompany,
         creation_mode: 'po',
         po_id: String(prefilledPoId),
       });
     } else {
-      reset({ ...CREATE_RFQ_DEFAULTS });
+      reset({ ...CREATE_RFQ_DEFAULTS, company: initialCompany });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, prefilledRequisitionId, prefilledPoId, reset]);
 
   const { data: suppliers = [] } = useQuery({
@@ -138,38 +163,22 @@ export function CreateRfqModal({
       setOnlyCapable(false);
       reset({
         ...CREATE_RFQ_DEFAULTS,
+        company: companyId,
         creation_mode: mode,
       });
     },
-    [reset]
+    [reset, companyId]
   );
 
-  const toggleSupplier = useCallback(
-    (supplierId) => {
-      const sId = String(supplierId);
-      const next = selectedSupplierIds.includes(sId)
-        ? selectedSupplierIds.filter((id) => id !== sId)
-        : [...selectedSupplierIds, sId];
-      setValue('selected_supplier_ids', next, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
+  const handleSuppliersChange = useCallback(
+    (nextIds) => {
+      setValue(
+        'selected_supplier_ids',
+        (Array.isArray(nextIds) ? nextIds : []).map(String),
+        { shouldDirty: true, shouldValidate: true }
+      );
     },
-    [selectedSupplierIds, setValue]
-  );
-
-  const handleSelectAllSuppliers = useCallback(
-    (ids, select) => {
-      const strIds = ids.map(String);
-      const next = select
-        ? Array.from(new Set([...selectedSupplierIds, ...strIds]))
-        : selectedSupplierIds.filter((id) => !strIds.includes(id));
-      setValue('selected_supplier_ids', next, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    },
-    [selectedSupplierIds, setValue]
+    [setValue]
   );
 
   const handleFormSubmit = useCallback(
@@ -180,7 +189,7 @@ export function CreateRfqModal({
       }
       const { mode, body } = toCreateRfqPayload(values);
       if (typeof onSubmit === 'function') {
-        return onSubmit({ __mode: mode, payload: body }, form);
+        return onSubmit({ __mode: mode, payload: body, __companyId: companyId }, form);
       }
 
       setLocalSubmitting(true);
@@ -194,7 +203,7 @@ export function CreateRfqModal({
         onHide();
         return res;
       } catch (err) {
-        showToast(err.message || 'Failed to raise RFQ.', 'danger');
+        handleFormError(err, form, 'Failed to raise RFQ.');
         throw err;
       } finally {
         setLocalSubmitting(false);
@@ -219,26 +228,47 @@ export function CreateRfqModal({
       submitLabel="Raise RFQ"
       guideId={guideId}
     >
-      {!prefilledRequisitionId && !prefilledPoId && (
+      {(!fixedCompanyId || (!prefilledRequisitionId && !prefilledPoId)) && (
         <div className="bg-light-subtle p-3 rounded border mb-3">
           <Row className="g-3">
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                options={MODE_OPTIONS}
-                value={creationMode}
-                onChange={(e) => handleModeChange(e.target.value)}
-                label="RFQ Creation Mode"
-                placeholder="Select RFQ Creation Mode..."
-                showIcon={false}
-                required
-                disabled={submitting}
-              />
-              {errors?.creation_mode && (
-                <div className="text-danger small mt-1">
-                  {errors.creation_mode.message}
-                </div>
-              )}
-            </Col>
+            {!fixedCompanyId && (
+              <Col md={12}>
+                <RHFCompanyField
+                  name="company"
+                  label="Company"
+                  companies={companies}
+                  loading={companiesLoading}
+                  required
+                  disabled={submitting}
+                  onCompanyChange={() => {
+                    setOnlyCapable(false);
+                    setValue('raised_for_po_id', '');
+                    setValue('po_id', '');
+                    setValue('terms_and_conditions_id', '');
+                    setValue('selected_supplier_ids', []);
+                  }}
+                />
+              </Col>
+            )}
+            {!prefilledRequisitionId && !prefilledPoId && (
+              <Col md={12}>
+                <UniversalSearchableDropdown
+                  options={MODE_OPTIONS}
+                  value={creationMode}
+                  onChange={(e) => handleModeChange(readEventValue(e))}
+                  label="RFQ Creation Mode"
+                  placeholder="Select RFQ Creation Mode..."
+                  showIcon={false}
+                  required
+                  disabled={submitting || !companyId}
+                />
+                {errors?.creation_mode && (
+                  <div className="text-danger small mt-1">
+                    {errors.creation_mode.message}
+                  </div>
+                )}
+              </Col>
+            )}
           </Row>
         </div>
       )}
@@ -343,12 +373,12 @@ export function CreateRfqModal({
               </div>
             )}
 
-            <SearchableCheckboxList
+            <UniversalMultiSelectDropdown
               items={supplierItems}
               selectedIds={selectedSupplierIds}
-              onToggle={toggleSupplier}
-              onSelectAll={handleSelectAllSuppliers}
-              placeholder="Search suppliers by name, or by what they deliver…"
+              onChange={handleSuppliersChange}
+              placeholder="Select suppliers..."
+              searchPlaceholder="Search suppliers by name, or by what they deliver…"
               disabled={submitting}
               label="Selected Suppliers"
               required
@@ -357,17 +387,8 @@ export function CreateRfqModal({
                   ? 'No vendor is tagged with these items. Turn off the filter, or tag capabilities in Vendor Management.'
                   : 'No suppliers available'
               }
-              labelText={`Selected: ${selectedSupplierIds.length} supplier${
-                selectedSupplierIds.length !== 1 ? 's' : ''
-              }`}
-              showIdBadge={false}
-              gridMinWidth={matchedSuppliers ? '340px' : '260px'}
+              error={errors?.selected_supplier_ids?.message || ''}
             />
-            {errors?.selected_supplier_ids && (
-              <div className="text-danger small mt-1">
-                {errors.selected_supplier_ids.message}
-              </div>
-            )}
           </Col>
 
           <Col md={6}>

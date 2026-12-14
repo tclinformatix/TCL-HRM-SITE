@@ -11,7 +11,9 @@ import {
   RHFSearchableDropdown,
   RHFTextInput,
   RHFTextarea,
+  handleFormError,
   showToast,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { chequeApi } from '../utils/chequeApi';
@@ -22,8 +24,6 @@ export const depositSlipSchema = z.object({
   deposit_date: z.string().min(1, 'Required'),
   remarks: z.string().optional().default(''),
 });
-
-const todayIso = () => new Date().toISOString().slice(0, 10);
 
 const DepositSlipModal = ({
   show,
@@ -41,7 +41,7 @@ const DepositSlipModal = ({
     defaultValues: {
       bank_account: defaultBankAccount ? String(defaultBankAccount) : '',
       slip_number: '',
-      deposit_date: todayIso(),
+      deposit_date: todayDhaka(),
       remarks: '',
     },
   });
@@ -53,7 +53,7 @@ const DepositSlipModal = ({
     reset({
       bank_account: defaultBankAccount ? String(defaultBankAccount) : '',
       slip_number: '',
-      deposit_date: todayIso(),
+      deposit_date: todayDhaka(),
       remarks: '',
     });
   }, [show, defaultBankAccount, reset]);
@@ -78,7 +78,7 @@ const DepositSlipModal = ({
       }
       onSaved?.();
     } catch (e) {
-      showToast(e?.message || 'An error occurred', 'danger');
+      handleFormError(e, form, { fallbackMessage: 'Failed to create deposit slip' });
     } finally {
       setSubmitting(false);
     }

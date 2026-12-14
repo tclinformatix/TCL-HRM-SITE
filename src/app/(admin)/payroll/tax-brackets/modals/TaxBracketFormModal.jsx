@@ -5,14 +5,15 @@ import { Row, Col } from 'react-bootstrap';
 import { useForm, Controller } from 'react-hook-form';
 import {
   CrudModal,
+  GlobalDropdown,
   RHFTextInput,
   RHFNumberInput,
   RHFDatePicker,
   RHFSwitch,
   RHFDropdown,
+  readEventValue,
   zodResolver,
 } from '@/core';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import { taxBracketSchema, toTaxBracketPayload } from '../schemas/taxBracketSchema';
 
 const DEFAULT_GENDER_OPTIONS = [
@@ -92,10 +93,15 @@ export default function TaxBracketFormModal({
               name="company"
               control={control}
               render={({ field }) => (
-                <CompanyFilter
+                <GlobalDropdown
+                  type="company"
                   options={companies}
                   value={field.value}
-                  onChange={(e) => field.onChange(e.target.value)}
+                  onChange={(val) => field.onChange(readEventValue(val))}
+                  label="Company"
+                  placeholder="Select Company"
+                  required
+                  isClearable={false}
                   disabled={isEdit || Boolean(companyId)}
                   valueKey="id"
                   labelKey={(c) => c.name || c.company_name}
