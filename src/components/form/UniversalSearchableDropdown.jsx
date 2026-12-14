@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useMemo, useEffect, useCallback, useRef, useId } from 'react'
 import { Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { createPortal } from 'react-dom'
@@ -52,10 +52,18 @@ const UniversalSearchableDropdown = ({
   totalCount = null,
   menuWidth = null,
   minMenuWidth = null,
+  ariaLabel = null,
+  'aria-label': ariaLabelProp = null,
+  ariaLabelledBy = null,
+  'aria-labelledby': ariaLabelledByProp = null,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
   const menuRef = useRef(null)
+  const loadMoreBtnRef = useRef(null)
+  const optionRefs = useRef([])
+  const listboxId = useId()
+  const labelId = useId()
 
   const formattedPlaceholder = useMemo(() => {
     if (typeof placeholder !== 'string') return placeholder
@@ -71,6 +79,7 @@ const UniversalSearchableDropdown = ({
   const [menuStyle, setMenuStyle] = useState({})
   const [openUpward, setOpenUpward] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(-1)
   const [searchTerm, setSearchTerm] = useState('')
   const [showAssigned, setShowAssigned] = useState('all')
   const [theme, setTheme] = useState('light')
@@ -609,9 +618,170 @@ const UniversalSearchableDropdown = ({
 
   const isOptionSelected = (opt) => {
     if (isMulti) {
-      return selected?.some((sel) => sel.value === opt.value)
+      return Boolean(selected?.some((sel) => sel.value === opt.value))
     }
-    return selected && selected.value?.toString() === opt.value?.toString()
+    return Boolean(selected && selected.value?.toString() === opt.value?.toString())
+  }
+
+  const isOptionsLoading = Boolean(fetchOptions ? localLoading : loading)
+  const areOptionsVisible = isOpen && !isOptionsLoading && filteredOptions.length > 0
+  const hasLoadMoreAction = areOptionsVisible && Boolean(fetchOptions ? localHasMore : hasMore)
+  const activeOptionId =
+    areOptionsVisible && activeIndex >= 0 && filteredOptions[activeIndex]
+      ? `${listboxId}-opt-${activeIndex}`
+      : undefined
+  const resolvedAriaLabelledBy =
+    ariaLabelledByProp ||
+    ariaLabelledBy ||
+    (!ariaLabelProp && !ariaLabel && typeof label === 'string' && label ? labelId : undefined)
+  const resolvedAriaLabel = ariaLabelProp || ariaLabel || undefined
+  const resolvedSearchAriaLabel =
+    resolvedAriaLabel || (!resolvedAriaLabelledBy ? formattedPlaceholder || 'Search options' : undefined)
+
+  useEffect(() => {
+    if (!areOptionsVisible) {
+      setActiveIndex(-1)
+      return
+    }
+    setActiveIndex((prev) => {
+      if (prev >= 0 && prev < filteredOptions.length) return prev
+      const selIdx = filteredOptions.findIndex((opt) =>
+        isMulti
+          ? selected?.some((sel) => sel.value === opt.value)
+          : selected && selected.value?.toString() === opt.value?.toString()
+      )
+      return selIdx >= 0 ? selIdx : 0
+    })
+  }, [areOptionsVisible, filteredOptions, isMulti, selected])
+
+  useEffect(() => {
+    if (!areOptionsVisible || activeIndex < 0) return
+    const activeEl = optionRefs.current[activeIndex]
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      activeEl.scrollIntoView({ block: 'nearest' })
+    }
+  }, [areOptionsVisible, activeIndex])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleDocumentFocusIn = (e) => {
+      const target = e?.target
+      if (!target) return
+      const insideTrigger = dropdownRef.current?.contains(target)
+      const insideMenu = menuRef.current?.contains(target)
+      if (!insideTrigger && !insideMenu) {
+        setIsOpen(false)
+        setActiveIndex(-1)
+      }
+    }
+    document.addEventListener('focusin', handleDocumentFocusIn)
+    return () => document.removeEventListener('focusin', handleDocumentFocusIn)
+  }, [isOpen])
+
+  const closeMenuAndFocusTrigger = useCallback(() => {
+    setIsOpen(false)
+    setActiveIndex(-1)
+    controlRef.current?.focus()
+  }, [])
+
+  const openMenuWithIndex = useCallback(
+    (preferredIndex = null) => {
+      updateMenuPosition()
+      setIsOpen(true)
+      if (isOptionsLoading || filteredOptions.length === 0) {
+        setActiveIndex(-1)
+        return
+      }
+      if (typeof preferredIndex === 'number') {
+        setActiveIndex(Math.max(0, Math.min(filteredOptions.length - 1, preferredIndex)))
+        return
+      }
+      const selIdx = filteredOptions.findIndex((opt) =>
+        isMulti
+          ? selected?.some((sel) => sel.value === opt.value)
+          : selected && selected.value?.toString() === opt.value?.toString()
+      )
+      setActiveIndex(selIdx >= 0 ? selIdx : 0)
+    },
+    [updateMenuPosition, isOptionsLoading, filteredOptions, isMulti, selected]
+  )
+
+  const handleComboboxKeyDown = (e, { fromSearchInput = false } = {}) => {
+    if (disabled) return
+
+    if (fromSearchInput) {
+      e.stopPropagation()
+    }
+
+    if (!isOpen) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        openMenuWithIndex()
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        openMenuWithIndex(filteredOptions.length - 1)
+      }
+      return
+    }
+
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      closeMenuAndFocusTrigger()
+      return
+    }
+
+    if (e.key === 'Tab') {
+      if (!fromSearchInput && !e.shiftKey && hasLoadMoreAction && loadMoreBtnRef.current) {
+        e.preventDefault()
+        loadMoreBtnRef.current.focus()
+        return
+      }
+      if (!hasLoadMoreAction || e.shiftKey) {
+        setIsOpen(false)
+        setActiveIndex(-1)
+      }
+      return
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      if (!areOptionsVisible) return
+      setActiveIndex((prev) => (prev < 0 || prev >= filteredOptions.length - 1 ? 0 : prev + 1))
+      return
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!areOptionsVisible) return
+      setActiveIndex((prev) => (prev <= 0 ? filteredOptions.length - 1 : prev - 1))
+      return
+    }
+
+    if (!fromSearchInput && e.key === 'Home') {
+      e.preventDefault()
+      if (areOptionsVisible) setActiveIndex(0)
+      return
+    }
+
+    if (!fromSearchInput && e.key === 'End') {
+      e.preventDefault()
+      if (areOptionsVisible) setActiveIndex(filteredOptions.length - 1)
+      return
+    }
+
+    if (e.key === 'Enter' || (!fromSearchInput && e.key === ' ')) {
+      e.preventDefault()
+      if (!areOptionsVisible) return
+      const targetIdx = activeIndex >= 0 ? activeIndex : 0
+      const targetOption = filteredOptions[targetIdx]
+      if (targetOption) {
+        handleSelect(targetOption)
+        if (!isMulti) {
+          controlRef.current?.focus()
+        }
+      }
+    }
   }
 
   // ── Menu Content Component ────────────────────────────────────────────
@@ -636,6 +806,13 @@ const UniversalSearchableDropdown = ({
         />
         <input
           type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={isOpen}
+          aria-controls={listboxId}
+          aria-activedescendant={activeOptionId}
+          aria-labelledby={resolvedAriaLabelledBy}
+          aria-label={resolvedSearchAriaLabel}
           className="form-control form-control-sm"
           placeholder="Search..."
           value={searchTerm}
@@ -648,7 +825,7 @@ const UniversalSearchableDropdown = ({
               onSearchChange(val)
             }
           }}
-          onKeyDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => handleComboboxKeyDown(e, { fromSearchInput: true })}
           autoFocus
           style={{
             paddingLeft: '32px',
@@ -709,15 +886,21 @@ const UniversalSearchableDropdown = ({
     </div>
   )
 
+  optionRefs.current.length = filteredOptions.length
+
   const optionsSection = (
-    <div style={{
-      flex: 1,
-      overflowY: 'auto',
-      minHeight: 0,
-      padding: '4px'
-    }}>
-      {(fetchOptions ? localLoading : loading) ? (
+    <div
+      style={{
+        flex: 1,
+        overflowY: 'auto',
+        minHeight: 0,
+        padding: '4px'
+      }}>
+      {isOptionsLoading ? (
         <div
+          id={listboxId}
+          role="listbox"
+          aria-multiselectable={isMulti || undefined}
           style={{
             padding: '12px',
             textAlign: 'center',
@@ -728,6 +911,9 @@ const UniversalSearchableDropdown = ({
         </div>
       ) : filteredOptions.length === 0 ? (
         <div
+          id={listboxId}
+          role="listbox"
+          aria-multiselectable={isMulti || undefined}
           style={{
             padding: '12px',
             textAlign: 'center',
@@ -737,81 +923,102 @@ const UniversalSearchableDropdown = ({
         </div>
       ) : (
         <>
-          {filteredOptions.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: textAlign === 'center' ? 'center' : 'flex-start',
-                width: '100%',
-                padding: size === 'sm' ? '6px 12px' : compact ? '8px 12px' : '8px 16px',
-                margin: '2px 0',
-                border: 'none',
-                backgroundColor: isOptionSelected(opt)
-                  ? (isDarkTheme ? 'rgba(96, 75, 235, 0.25)' : 'rgba(96, 75, 235, 0.12)')
-                  : 'transparent',
-                color: isOptionSelected(opt)
-                  ? (isDarkTheme ? '#b8aeff' : 'var(--bs-primary, #604beb)')
-                  : (isDarkTheme ? '#dee2e6' : 'inherit'),
-                cursor: 'pointer',
-                fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
-                borderRadius: '6px',
-                fontWeight: isOptionSelected(opt) ? '600' : '500',
-              }}
-              onMouseEnter={(e) => {
-                if (!isOptionSelected(opt)) {
-                  e.currentTarget.style.backgroundColor = isDarkTheme ? 'rgba(96, 75, 235, 0.15)' : 'rgba(96, 75, 235, 0.08)'
-                  e.currentTarget.style.color = isDarkTheme ? '#b8aeff' : 'var(--bs-primary, #604beb)'
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isOptionSelected(opt)) {
-                  e.currentTarget.style.backgroundColor = 'transparent'
-                  e.currentTarget.style.color = isDarkTheme ? '#dee2e6' : 'inherit'
-                }
-              }}
-              onClick={() => handleSelect(opt)}>
-              {showIcon && (
-                <div className="me-2">
-                  <div
-                    className="avatar-xs rounded-circle d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary"
-                    style={{ width: 24, height: 24 }}
-                  >
-                    <IconifyIcon icon={icon} className="fs-12" />
+          <div
+            id={listboxId}
+            role="listbox"
+            aria-multiselectable={isMulti || undefined}
+          >
+            {filteredOptions.map((opt, idx) => {
+              const optionSelected = isOptionSelected(opt)
+              const optionActive = idx === activeIndex
+              return (
+                <button
+                  key={opt.value}
+                  ref={(el) => {
+                    optionRefs.current[idx] = el
+                  }}
+                  id={`${listboxId}-opt-${idx}`}
+                  type="button"
+                  role="option"
+                  aria-selected={optionSelected}
+                  tabIndex={-1}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: textAlign === 'center' ? 'center' : 'flex-start',
+                    width: '100%',
+                    padding: size === 'sm' ? '6px 12px' : compact ? '8px 12px' : '8px 16px',
+                    margin: '2px 0',
+                    border: 'none',
+                    backgroundColor: optionSelected
+                      ? (isDarkTheme ? 'rgba(96, 75, 235, 0.25)' : 'rgba(96, 75, 235, 0.12)')
+                      : optionActive
+                      ? (isDarkTheme ? 'rgba(96, 75, 235, 0.15)' : 'rgba(96, 75, 235, 0.08)')
+                      : 'transparent',
+                    color: optionSelected || optionActive
+                      ? (isDarkTheme ? '#b8aeff' : 'var(--bs-primary, #604beb)')
+                      : (isDarkTheme ? '#dee2e6' : 'inherit'),
+                    cursor: 'pointer',
+                    fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
+                    borderRadius: '6px',
+                    fontWeight: optionSelected ? '600' : '500',
+                  }}
+                  onMouseEnter={() => {
+                    setActiveIndex(idx)
+                  }}
+                  onClick={() => handleSelect(opt)}>
+                  {showIcon && (
+                    <div className="me-2">
+                      <div
+                        className="avatar-xs rounded-circle d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary"
+                        style={{ width: 24, height: 24 }}
+                      >
+                        <IconifyIcon icon={icon} className="fs-12" />
+                      </div>
+                    </div>
+                  )}
+                  <div className={textAlign === 'center' ? '' : 'flex-grow-1 text-start d-flex align-items-center gap-2'} style={{ fontWeight: 'inherit' }}>
+                    {opt.variant && (
+                      <span
+                        className={`bg-${opt.variant} rounded-circle`}
+                        style={{
+                          width: '8px',
+                          height: '8px',
+                          display: 'inline-block',
+                          flexShrink: 0,
+                        }}
+                      />
+                    )}
+                    <span>{getDisplayText(opt, false)}</span>
                   </div>
-                </div>
-              )}
-              <div className={textAlign === 'center' ? '' : 'flex-grow-1 text-start d-flex align-items-center gap-2'} style={{ fontWeight: 'inherit' }}>
-                {opt.variant && (
-                  <span
-                    className={`bg-${opt.variant} rounded-circle`}
-                    style={{
-                      width: '8px',
-                      height: '8px',
-                      display: 'inline-block',
-                      flexShrink: 0,
-                    }}
-                  />
-                )}
-                <span>{getDisplayText(opt, false)}</span>
-              </div>
-              {isOptionSelected(opt) && textAlign !== 'center' && (
-                <IconifyIcon
-                  icon="solar:check-bold"
-                  className={`ms-2 fs-14 ${isDarkTheme ? '' : 'text-primary'}`}
-                  style={{ color: isDarkTheme ? '#b8aeff' : 'inherit' }}
-                />
-              )}
-            </button>
-          ))}
-          {(fetchOptions ? localHasMore : hasMore) && (
+                  {optionSelected && textAlign !== 'center' && (
+                    <IconifyIcon
+                      icon="solar:check-bold"
+                      className={`ms-2 fs-14 ${isDarkTheme ? '' : 'text-primary'}`}
+                      style={{ color: isDarkTheme ? '#b8aeff' : 'inherit' }}
+                    />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          {hasLoadMoreAction && (
             <div className="p-2 text-center" key="load-more-container">
               <button
+                ref={loadMoreBtnRef}
                 type="button"
                 className="w-100 py-2 d-flex align-items-center justify-content-center border-0"
                 disabled={fetchOptions ? localLoadingMore : loadingMore}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    closeMenuAndFocusTrigger()
+                  } else if (!searchable && e.key === 'Tab' && e.shiftKey) {
+                    e.preventDefault()
+                    controlRef.current?.focus()
+                  }
+                }}
                 onClick={(e) => {
                   e.stopPropagation()
                   if (fetchOptions) {
@@ -894,7 +1101,7 @@ const UniversalSearchableDropdown = ({
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
-          <Form.Label>
+          <Form.Label id={labelId}>
             {label} {required && <span className="text-danger">*</span>}
           </Form.Label>
         ) : (
@@ -904,6 +1111,15 @@ const UniversalSearchableDropdown = ({
       {/* Control */}
       <div
         ref={controlRef}
+        role="combobox"
+        tabIndex={disabled ? -1 : 0}
+        aria-controls={listboxId}
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
+        aria-disabled={disabled || undefined}
+        aria-activedescendant={!searchable ? activeOptionId : undefined}
+        aria-labelledby={resolvedAriaLabelledBy}
+        aria-label={resolvedAriaLabel}
         className={`form-control w-100 d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
         style={{
           minWidth: 0,
@@ -921,10 +1137,15 @@ const UniversalSearchableDropdown = ({
           transition: 'border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out',
           ...style
         }}
+        onKeyDown={(e) => handleComboboxKeyDown(e)}
         onClick={() => {
           if (disabled) return
-          updateMenuPosition()
-          setIsOpen((o) => !o)
+          if (isOpen) {
+            setIsOpen(false)
+            setActiveIndex(-1)
+          } else {
+            openMenuWithIndex()
+          }
         }}>
         <div
           className={`d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center gap-1 flex-grow-1`}

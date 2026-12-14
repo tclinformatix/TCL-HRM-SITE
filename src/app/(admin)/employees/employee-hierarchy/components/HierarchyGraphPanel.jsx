@@ -121,6 +121,7 @@ const HierarchyGraphPanel = ({
                   showIcon={false}
                   isClearable={false}
                   placeholder="Graph direction"
+                  aria-label="Graph direction"
                 />
               </div>
             </Col>
@@ -135,6 +136,7 @@ const HierarchyGraphPanel = ({
                   showIcon={false}
                   isClearable={false}
                   placeholder="All"
+                  aria-label="Levels"
                 />
               </div>
             </Col>

@@ -299,8 +299,15 @@ npx playwright test tests/employees-suite.spec.js tests/employee-hierarchy.spec.
 
 ## 4. Day 4 Audit, TDD Fixes, CodeRabbit & E2E Sign-Off Log
 
-- **Status:** 📋 Plan Ready (execute Stages 2–6 and record results here)
-- **Unit Tests:** _Pending run_
-- **CodeRabbit CLI:** _Pending run_
-- **Playwright E2E (`employees-suite.spec.js`, `employee-hierarchy.spec.js`):** _Pending run_
-- **Next-Day Handoff:** Day 5 — Attendance (`attendance/` settings, workshifts, records, manual attendance, regularization, overtime, holidays, reports).
+- **Unit Tests (`employees/` + `day04EmployeeFixes` + `universalSearchableDropdown` + `useCurrentEmployee` + guards):** ✅ **339/339 passed** (14 test files)
+- **TypeScript (`tsc --noEmit`) & ESLint (modified files):** ✅ **0 errors, 0 warnings** (module-wide `next lint --dir "src/app/(admin)/employees"` has 0 errors and 1 pre-existing `@next/next/no-img-element` warning in `EmployeePhotoModal.jsx:71` for dynamic media preview)
+- **CodeRabbit CLI Review & TDD Fixes:**
+  - **Baseline Review (`--committed --base-commit 9663067101835c0c405be3b781c76ab74b1a3eb3 --dir "src/app/(admin)/employees"`, 31 files reviewed):** 1 confirmed `minor` finding + 10 unverified findings triaged (2 confirmed real bugs/regressions, 8 verified & refuted against codebase).
+  - **Day 4 Fixes (verified via Red → Green TDD in `src/__tests__/day04EmployeeFixes.test.jsx` — 9/9 passed):**
+    - `PersonalInfoStep.jsx`: Compute `maxBirthDate` from `todayDhaka()` on render (no stale midnight memoization, preserving Feb 29 → Feb 28 clamp) and connect all 4 dropdowns (`Gender`, `Religion`, `Marital Status`, `Blood Group`) to their visible `<label>` via `aria-labelledby`.
+    - `BasicInfoTab.jsx`: Scope `activeCompanyId` to draft `basicForm.employee_company` only while `isEditingBasic` is true and reset `prevCompanyRef.current = null` on Cancel so switching companies and cancelling never corrupts saved department/designation/location lookups.
+    - `ReportingTab.jsx`, `HierarchyGraphPanel.jsx` & `UniversalSearchableDropdown.jsx`: Restored explicit accessible names (`Reporting graph direction`, `Graph direction`, `Levels`) and full WAI-ARIA 1.2 combobox/listbox support (`role="combobox"`, `aria-controls`, `aria-expanded`, `aria-labelledby`/`aria-label`, `role="listbox"`, `role="option"`, `aria-selected`, `aria-multiselectable`, Load More outside listbox with keyboard Tab route, loading guard blocking stale keyboard selection, active-descendant on focused search input in searchable mode, and `scrollIntoView` on active option changes).
+- **Playwright E2E (`Desktop-1920x1080` with fresh auth setup):**
+  - `tests/employees-suite.spec.js`: ✅ **12/12 passed** (Employee List + 9-tab Profile Dossier, 11-step Add Employee Zod wizard, `/employee-allowances` redirect, Salary Structures, Benefits, Deductions, Working Location Transfer Management & Self-Service Requests, Employee Hierarchy, Employee Reports hub, dark mode, Desktop/Tablet/Mobile responsive, plus Strict Hygiene Gate: 0 uncaught page errors, 0 React DOM warnings, 0 5xx API failures).
+  - `tests/employee-hierarchy.spec.js`: ✅ **22/22 passed** (modernized spec to shared browser context for refresh-cookie sync, single-company auto-select, and `@/core` `UniversalSearchableDropdown` / `employee_id=` selectors — covering Org Chart, Focus/Direction/Clear, Vertical/Horizontal layout, Reporting Lines table/search/actions/View Graph modal, Analytics & Integrity paging, Profile routing, Duplicate/Self-manager validation, and Employee Detail Reporting tab).
+- **Ship Status:** ✅ **Day 4 Complete & Ready to Ship** (Next: Day 5 — `Attendance`)
