@@ -80,8 +80,8 @@ const BasicInfoTab = ({
     const [personalUtils, setPersonalUtils] = useState(null);
     const [loadingPersonalUtils, setLoadingPersonalUtils] = useState(false);
 
-    // Company ID from employee details API (fallback to basicForm when editing)
-    const activeCompanyId = basicForm.employee_company || employee?.employee_company?.id?.toString() || employee?.employee_company?.toString() || '';
+    // Company ID from employee details API (use draft company only while actively editing)
+    const activeCompanyId = (isEditingBasic ? basicForm.employee_company : '') || employee?.employee_company?.id?.toString() || employee?.employee_company?.toString() || '';
 
     const companySource = useDropdownSource('company', {
         utilsApi: employeeApi.getUtils,
@@ -436,7 +436,10 @@ const BasicInfoTab = ({
                     accentColor="#1e3a8a"
                     isEditing={isEditingBasic}
                     onEdit={handleStartEditBasic}
-                    onCancel={() => setIsEditingBasic(false)}
+                    onCancel={() => {
+                        prevCompanyRef.current = null;
+                        setIsEditingBasic(false);
+                    }}
                     onSave={handleSaveBasic}
                     submitting={submittingBasic}
                     canUpdate={can.update}

@@ -98,6 +98,7 @@ const ReportingTab = ({ employee }) => {
                                 showIcon={false}
                                 size="sm"
                                 placeholder="Reporting graph direction"
+                                aria-label="Reporting graph direction"
                             />
                         </div>
 

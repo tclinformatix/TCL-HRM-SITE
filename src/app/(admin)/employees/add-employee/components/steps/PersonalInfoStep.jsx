@@ -48,7 +48,7 @@ const PersonalInfoStep = ({
     () => parseDropdownOptions(personalUtils, { responseKey: 'blood_group_choice' }),
     [personalUtils]
   );
-  const maxBirthDate = useMemo(() => getMaxBirthDate(), []);
+  const maxBirthDate = getMaxBirthDate();
 
   if (isActive && dropdownLoading && genderOptions.length === 0) {
     return (
@@ -72,7 +72,7 @@ const PersonalInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_gender')}>
         <div className="mb-2">
-          <label htmlFor="employee_gender" className="form-label fw-semibold text-body fs-13">Gender *</label>
+          <label id="employee_gender-label" htmlFor="employee_gender" className="form-label fw-semibold text-body fs-13">Gender *</label>
           <Controller
             name="employee_gender"
             control={control}
@@ -85,6 +85,7 @@ const PersonalInfoStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Gender"
                 name="employee_gender"
+                aria-labelledby="employee_gender-label"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
               />
@@ -130,7 +131,7 @@ const PersonalInfoStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_religion')}>
         <div className="mb-2">
-          <label htmlFor="employee_religion" className="form-label fw-semibold text-body fs-13">Religion</label>
+          <label id="employee_religion-label" htmlFor="employee_religion" className="form-label fw-semibold text-body fs-13">Religion</label>
           <Controller
             name="employee_religion"
             control={control}
@@ -143,6 +144,7 @@ const PersonalInfoStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Religion"
                 name="employee_religion"
+                aria-labelledby="employee_religion-label"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={true}
               />
@@ -152,7 +154,7 @@ const PersonalInfoStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_marital_status')}>
         <div className="mb-2">
-          <label htmlFor="employee_marital_status" className="form-label fw-semibold text-body fs-13">Marital Status *</label>
+          <label id="employee_marital_status-label" htmlFor="employee_marital_status" className="form-label fw-semibold text-body fs-13">Marital Status *</label>
           <Controller
             name="employee_marital_status"
             control={control}
@@ -165,6 +167,7 @@ const PersonalInfoStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Marital Status"
                 name="employee_marital_status"
+                aria-labelledby="employee_marital_status-label"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
               />
@@ -185,7 +188,7 @@ const PersonalInfoStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_blood_group')}>
         <div className="mb-2">
-          <label htmlFor="employee_blood_group" className="form-label fw-semibold text-body fs-13">Blood Group</label>
+          <label id="employee_blood_group-label" htmlFor="employee_blood_group" className="form-label fw-semibold text-body fs-13">Blood Group</label>
           <Controller
             name="employee_blood_group"
             control={control}
@@ -198,6 +201,7 @@ const PersonalInfoStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Blood Group"
                 name="employee_blood_group"
+                aria-labelledby="employee_blood_group-label"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={true}
               />
