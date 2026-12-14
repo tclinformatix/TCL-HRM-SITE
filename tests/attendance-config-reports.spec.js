@@ -84,7 +84,7 @@ test.describe.serial('Attendance — config & reports modules (thorough)', () =>
     })
     page = await context.newPage()
 
-    await page.goto('/dashboards/analytics', { waitUntil: 'domcontentloaded' })
+    await page.goto('/settings', { waitUntil: 'domcontentloaded' })
     await expect
       .poll(
         async () => {

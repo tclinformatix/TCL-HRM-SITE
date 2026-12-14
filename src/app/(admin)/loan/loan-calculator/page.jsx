@@ -45,6 +45,8 @@ function CalculatorTabPanels({
   canCalculate,
   canApply,
   onApply,
+  getTabId,
+  getPanelId,
 }) {
   const [visitedTabs, setVisitedTabs] = useState(() => new Set([activeTab]));
 
@@ -58,12 +60,19 @@ function CalculatorTabPanels({
   }, [activeTab]);
 
   const isMounted = (key) => activeTab === key || visitedTabs.has(key);
+  const panelProps = (key) => ({
+    role: 'tabpanel',
+    id: getPanelId?.(key),
+    'aria-labelledby': getTabId?.(key),
+    hidden: activeTab !== key,
+    className: activeTab === key ? '' : 'd-none',
+  });
 
   return (
     <>
       {isMounted('installment') && (
         <div
-          className={activeTab === 'installment' ? '' : 'd-none'}
+          {...panelProps('installment')}
           {...guideAnchor('loan-calculator.installment')}
         >
           <InstallmentTab canCalculate={canCalculate} />
@@ -71,7 +80,7 @@ function CalculatorTabPanels({
       )}
       {isMounted('schedule') && (
         <div
-          className={activeTab === 'schedule' ? '' : 'd-none'}
+          {...panelProps('schedule')}
           {...guideAnchor('loan-calculator.schedule')}
         >
           <ScheduleTab canCalculate={canCalculate} />
@@ -79,7 +88,7 @@ function CalculatorTabPanels({
       )}
       {isMounted('eligibility') && (
         <div
-          className={activeTab === 'eligibility' ? '' : 'd-none'}
+          {...panelProps('eligibility')}
           {...guideAnchor('loan-calculator.eligibility')}
         >
           <EligibilityTab
@@ -92,7 +101,7 @@ function CalculatorTabPanels({
       )}
       {isMounted('settlement') && (
         <div
-          className={activeTab === 'settlement' ? '' : 'd-none'}
+          {...panelProps('settlement')}
           {...guideAnchor('loan-calculator.settlement')}
         >
           <SettlementTab companyId={companyId} canCalculate={canCalculate} />
@@ -175,13 +184,15 @@ export default function LoanCalculatorPage() {
         ) : null
       }
     >
-      {({ activeTab, companyId, can, canByFeature }) => (
+      {({ activeTab, companyId, can, canByFeature, getTabId, getPanelId }) => (
         <CalculatorTabPanels
           activeTab={activeTab}
           companyId={companyId}
           canCalculate={Boolean(can?.calculate)}
           canApply={Boolean(canByFeature?.[FEATURE_KEYS.LOAN_MANAGEMENT]?.create)}
           onApply={openApplyModal}
+          getTabId={getTabId}
+          getPanelId={getPanelId}
         />
       )}
     </CrudWorkspaceHub>

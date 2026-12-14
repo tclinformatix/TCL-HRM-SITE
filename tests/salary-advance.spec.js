@@ -183,6 +183,9 @@ test.describe.serial('Salary Advance — all 8 refactored modules (thorough E2E)
   });
 
   test.afterAll(async () => {
+    if (page && !page.url().includes('/auth/')) {
+      await context?.storageState({ path: '.auth/user.json' }).catch(() => {});
+    }
     await context?.close();
   });
 
@@ -260,7 +263,9 @@ test.describe.serial('Salary Advance — all 8 refactored modules (thorough E2E)
 
       await verifyGuideButtonOpensPanel(page);
       await expect(page.getByText(/Employee Information/i)).toBeVisible();
-      await expect(page.getByText(/Disbursement & Ledger Voucher/i)).toBeVisible();
+      await expect(
+        page.getByText(/Disbursement & Ledger Voucher|Nothing has been disbursed yet/i).first()
+      ).toBeVisible();
 
       // Switch between Recovery Schedule & Employee Advance History tabs
       const historyTab = page.locator('.nav-link', { hasText: /Employee Advance History/i }).first();

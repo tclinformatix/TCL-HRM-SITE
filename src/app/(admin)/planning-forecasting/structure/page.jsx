@@ -1,14 +1,16 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { CrudWorkspaceHub } from '@/core';
 import { planningCommonApi } from '../_shared/planningApi';
 import { STRUCTURE_HUB_CONFIG } from './config/module.config';
-import HierarchyTab from './_features/hierarchy/HierarchyTab';
-import GoalsTab from './_features/goals/GoalsTab';
-import BusinessUnitsTab from './_features/business-units/BusinessUnitsTab';
-import CategoriesTab from './_features/categories/CategoriesTab';
-import TemplatesTab from './_features/templates/TemplatesTab';
+
+const HierarchyTab = dynamic(() => import('./_features/hierarchy/HierarchyTab'), { ssr: false });
+const GoalsTab = dynamic(() => import('./_features/goals/GoalsTab'), { ssr: false });
+const BusinessUnitsTab = dynamic(() => import('./_features/business-units/BusinessUnitsTab'), { ssr: false });
+const CategoriesTab = dynamic(() => import('./_features/categories/CategoriesTab'), { ssr: false });
+const TemplatesTab = dynamic(() => import('./_features/templates/TemplatesTab'), { ssr: false });
 
 const STRUCTURE_COMPANY_SCOPE = {
   utilsApi: planningCommonApi.getUtils,

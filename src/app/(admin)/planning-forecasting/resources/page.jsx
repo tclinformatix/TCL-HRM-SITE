@@ -1,14 +1,16 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { CrudWorkspaceHub, FEATURE_KEYS, PERMISSIONS } from '@/core';
 import { planningCommonApi } from '../_shared/planningApi';
 import { RESOURCE_POOL_CONFIG } from './config/module.config';
-import ResourcesTab from './components/ResourcesTab';
-import TeamsTab from './components/TeamsTab';
-import SkillsTab from './components/SkillsTab';
-import AllocationTab from './components/AllocationTab';
-import OptimiserTab from './components/OptimiserTab';
+
+const ResourcesTab = dynamic(() => import('./components/ResourcesTab'), { ssr: false });
+const TeamsTab = dynamic(() => import('./components/TeamsTab'), { ssr: false });
+const SkillsTab = dynamic(() => import('./components/SkillsTab'), { ssr: false });
+const AllocationTab = dynamic(() => import('./components/AllocationTab'), { ssr: false });
+const OptimiserTab = dynamic(() => import('./components/OptimiserTab'), { ssr: false });
 
 const RESOURCE_COMPANY_SCOPE = {
   utilsApi: planningCommonApi.getUtils,

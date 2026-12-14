@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from 'react';
 import { Row, Col, Card, Alert } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -34,6 +34,9 @@ export default function CreateLoanModal({
   initialValues = null,
   guideId,
 }) {
+  const fieldIdPrefix = useId();
+  const loanAmountCeilingErrorId = `${fieldIdPrefix}-loan-amount-ceiling-error`;
+  const installmentsCeilingErrorId = `${fieldIdPrefix}-installments-ceiling-error`;
   const [selectedCompany, setSelectedCompany] = useState('');
   const [selectedLoanTypeInfo, setSelectedLoanTypeInfo] = useState(null);
 
@@ -309,9 +312,14 @@ export default function CreateLoanModal({
             placeholder="Enter requested amount..."
             required
             currency="৳"
+            isInvalid={Boolean(errors.loan_amount || ceilingErrors.loan_amount)}
+            aria-invalid={Boolean(errors.loan_amount || ceilingErrors.loan_amount) || undefined}
+            aria-describedby={ceilingErrors.loan_amount ? loanAmountCeilingErrorId : undefined}
           />
           {ceilingErrors.loan_amount && (
-            <div className="text-danger fs-12 mt-1">{ceilingErrors.loan_amount}</div>
+            <div id={loanAmountCeilingErrorId} role="alert" className="text-danger fs-12 mt-1">
+              {ceilingErrors.loan_amount}
+            </div>
           )}
         </Col>
 
@@ -333,9 +341,18 @@ export default function CreateLoanModal({
             min={1}
             max={360}
             required
+            isInvalid={Boolean(errors.total_installments || ceilingErrors.total_installments)}
+            aria-invalid={
+              Boolean(errors.total_installments || ceilingErrors.total_installments) || undefined
+            }
+            aria-describedby={
+              ceilingErrors.total_installments ? installmentsCeilingErrorId : undefined
+            }
           />
           {ceilingErrors.total_installments && (
-            <div className="text-danger fs-12 mt-1">{ceilingErrors.total_installments}</div>
+            <div id={installmentsCeilingErrorId} role="alert" className="text-danger fs-12 mt-1">
+              {ceilingErrors.total_installments}
+            </div>
           )}
         </Col>
 

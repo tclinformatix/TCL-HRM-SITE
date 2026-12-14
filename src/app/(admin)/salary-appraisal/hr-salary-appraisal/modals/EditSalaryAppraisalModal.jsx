@@ -410,17 +410,25 @@ export default function EditSalaryAppraisalModal({
             disabled={!selectedLocation}
             disabledPlaceholder="Select Location first..."
             initialOption={
-              record?.final_department_details
-                ? {
-                    value: String(record.final_department_details.id),
-                    label: record.final_department_details.name,
-                  }
-                : record?.current_department_details
+              String(selectedLocation) !==
+              String(
+                record?.final_working_location_details?.id ??
+                  record?.final_working_location ??
+                  record?.current_working_location_details?.id ??
+                  ''
+              )
+                ? undefined
+                : record?.final_department_details
                   ? {
-                      value: String(record.current_department_details.id),
-                      label: record.current_department_details.name,
+                      value: String(record.final_department_details.id),
+                      label: record.final_department_details.name,
                     }
-                  : undefined
+                  : record?.current_department_details
+                    ? {
+                        value: String(record.current_department_details.id),
+                        label: record.current_department_details.name,
+                      }
+                    : undefined
             }
             label="Final Department"
             placeholder="Select Department..."

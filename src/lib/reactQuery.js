@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { registerCacheClearer } from '@/utils/sessionCache';
 
 export const queryClientConfig = {
   defaultOptions: {
@@ -15,6 +16,10 @@ export const queryClientConfig = {
 };
 
 let clientInstance = null;
+
+registerCacheClearer(() => {
+  clientInstance?.clear();
+});
 
 export function getQueryClient() {
   if (typeof window === 'undefined') {

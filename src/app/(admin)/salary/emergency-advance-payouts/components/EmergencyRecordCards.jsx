@@ -32,25 +32,29 @@ const EmergencyRecordCards = ({ data = [], loading = false, onOpen, onNextStep =
     return (
         <div className="d-flex flex-column gap-2">
             {data.map((row) => (
-                <button
-                    type="button"
+                <div
                     key={row.id}
-                    onClick={() => onOpen?.(row)}
-                    className="text-start border rounded-3 p-3 bg-body w-100 shadow-sm"
+                    className="border rounded-3 p-3 bg-body w-100 shadow-sm"
                     style={{ borderLeft: `3px solid var(--bs-${STATUS_VARIANT[row.status] || 'secondary'})` }}
                 >
-                    <div className="d-flex justify-content-between align-items-start gap-2">
-                        <div className="min-w-0">
-                            <div className="fw-semibold text-body-emphasis text-truncate">{row.employee_name}</div>
-                            <div className="fs-12 text-muted font-monospace">{row.employee_id} · #{row.id}</div>
+                    <button
+                        type="button"
+                        onClick={() => onOpen?.(row)}
+                        className="text-start bg-transparent border-0 p-0 w-100"
+                    >
+                        <div className="d-flex justify-content-between align-items-start gap-2">
+                            <div className="min-w-0">
+                                <div className="fw-semibold text-body-emphasis text-truncate">{row.employee_name}</div>
+                                <div className="fs-12 text-muted font-monospace">{row.employee_id} · #{row.id}</div>
+                            </div>
+                            <span className="fw-bold text-primary font-monospace text-nowrap">{formatCurrency(row.amount)}</span>
                         </div>
-                        <span className="fw-bold text-primary font-monospace text-nowrap">{formatCurrency(row.amount)}</span>
-                    </div>
-                    <div className="d-flex flex-wrap align-items-center gap-2 mt-2 fs-12">
-                        <StatusBadge value={row.status} status_display={row.status_display} variant={STATUS_VARIANT[row.status]} />
-                        <span className="text-muted">{row.pay_period_name}</span>
-                        <span className="text-muted">· {formatDate(row.created_at, '—')}</span>
-                    </div>
+                        <div className="d-flex flex-wrap align-items-center gap-2 mt-2 fs-12">
+                            <StatusBadge value={row.status} status_display={row.status_display} variant={STATUS_VARIANT[row.status]} />
+                            <span className="text-muted">{row.pay_period_name}</span>
+                            <span className="text-muted">· {formatDate(row.created_at, '—')}</span>
+                        </div>
+                    </button>
                     {row.next_action?.key !== 'NONE' && (
                         <div className="mt-2">
                             <NextActionChip
@@ -61,7 +65,7 @@ const EmergencyRecordCards = ({ data = [], loading = false, onOpen, onNextStep =
                             />
                         </div>
                     )}
-                </button>
+                </div>
             ))}
         </div>
     );

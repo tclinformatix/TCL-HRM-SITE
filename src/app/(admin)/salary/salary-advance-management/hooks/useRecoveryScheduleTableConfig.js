@@ -66,9 +66,12 @@ export const buildRecoveryScheduleColumns = ({ companyId = null } = {}) => [
     label: 'Status',
     align: 'start',
     width: 170,
+    getValue: (_, val) => (val && STATUS_META[val] ? val : 'future'),
+    labelMap: Object.fromEntries(
+      Object.entries(STATUS_META).map(([k, meta]) => [k, meta.label])
+    ),
     variant: (val) => (STATUS_META[val] || STATUS_META.future).variant,
     icon: (val) => (STATUS_META[val] || STATUS_META.future).icon,
-    getValue: (_, val) => (STATUS_META[val] || STATUS_META.future).label,
   }),
   defineColumn({
     key: 'voucher',

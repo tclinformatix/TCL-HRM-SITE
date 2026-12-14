@@ -67,9 +67,12 @@ export const buildRepaymentScheduleColumns = ({ companyId = null } = {}) => [
     label: 'Status',
     align: 'start',
     width: 170,
+    getValue: (_, val) => (val && LOAN_STATUS_META[val] ? val : 'future'),
+    labelMap: Object.fromEntries(
+      Object.entries(LOAN_STATUS_META).map(([k, meta]) => [k, meta.label])
+    ),
     variant: (val) => (LOAN_STATUS_META[val] || LOAN_STATUS_META.future).variant,
     icon: (val) => (LOAN_STATUS_META[val] || LOAN_STATUS_META.future).icon,
-    getValue: (_, val) => (LOAN_STATUS_META[val] || LOAN_STATUS_META.future).label,
   }),
   defineColumn({
     key: 'voucher',

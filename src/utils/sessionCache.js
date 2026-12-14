@@ -51,6 +51,7 @@ export const USER_SESSION_KEYS = [
   'sec_refresh_token_time',
   'activeMenuItems',
   'nav_history_stack',
+  'menu_permissions_cache',
 ]
 
 /** sessionStorage key prefixes owned by per-user page state (e.g. payroll preselects). */

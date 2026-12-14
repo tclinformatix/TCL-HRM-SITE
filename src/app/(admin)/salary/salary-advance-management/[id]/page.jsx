@@ -12,6 +12,7 @@ import {
   guideAnchor,
   openPdfPreview,
   showToast,
+  useFeaturePermissions,
   useModal,
 } from '@/core';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -39,6 +40,10 @@ export default function SalaryAdvanceDetailsPage() {
   const queryClient = useQueryClient();
   const requestId = params?.id;
   const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
+  const { can: pageCan } = useFeaturePermissions(
+    SALARY_ADVANCE_MANAGEMENT_CONFIG,
+    SALARY_ADVANCE_MANAGEMENT_CONFIG.detailsPermissions
+  );
 
   const {
     data: disbursements,
@@ -48,7 +53,7 @@ export default function SalaryAdvanceDetailsPage() {
   } = useQuery({
     queryKey: [SALARY_ADVANCE_MANAGEMENT_CONFIG.queryKey, 'disbursements', requestId],
     queryFn: () => salaryAdvanceApi.getDisbursements(requestId),
-    enabled: Boolean(requestId),
+    enabled: Boolean(requestId && pageCan?.view),
   });
 
   const markAsPaidModal = useModal();
@@ -260,7 +265,7 @@ export default function SalaryAdvanceDetailsPage() {
           <Col md={12}>
             <DisbursementVouchersCard
               data={disbursements}
-              companyId={companyId || record?.company_id || record?.company}
+              companyId={record?.company_id || record?.company || companyId}
               loading={disbursementsLoading}
               title="Disbursement & Ledger Voucher"
               onVoid={(disbursementId, payload) =>

@@ -80,6 +80,18 @@ function applyNestedErrors(node, pathPrefix, setError, state) {
  * @param {Function} setError - React Hook Form setError function
  * @returns {boolean} True if any field-specific errors were applied, false otherwise
  */
+function parseJsonMessage(message) {
+  if (typeof message !== 'string') return null;
+  const trimmed = message.trim();
+  if (!trimmed.startsWith('{')) return null;
+  try {
+    const parsed = JSON.parse(trimmed);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function applyServerErrors(error, setError) {
   if (!error || typeof setError !== 'function') return false;
 
@@ -87,7 +99,7 @@ export function applyServerErrors(error, setError) {
     error.data ||
     error.response?.data ||
     error.errors ||
-    (typeof error.message === 'object' ? error.message : null) ||
+    (typeof error.message === 'object' ? error.message : parseJsonMessage(error.message)) ||
     error;
 
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {

@@ -1,21 +1,23 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import BulkUploadModal from '@/components/bulk/BulkUploadModal';
-import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { FEATURES_REGISTRY } from '@/config/featuresRegistry';
-import { HEADER_ACTIONS } from '../../constants';
+import { HEADER_ACTIONS } from '../../constants/actions';
 import { ModuleActionModals } from '../../hooks/useRecordActions';
 import CrudSubTable from '../table/CrudSubTable';
-import CrudFormModal from '../form/CrudFormModal';
-import CrudDetailModal from '../details/CrudDetailModal';
 import { useCrudTab } from '../../hooks/useCrudTab';
+
+const BulkUploadModal = dynamic(() => import('@/components/bulk/BulkUploadModal'), { ssr: false });
+const BulkJobHistoryModal = dynamic(() => import('@/components/bulk/BulkJobHistoryModal'), { ssr: false });
+const CrudFormModal = dynamic(() => import('../form/CrudFormModal'), { ssr: false });
+const CrudDetailModal = dynamic(() => import('../details/CrudDetailModal'), { ssr: false });
 
 /**
  * Universal Tab Sub-Module Engine: CrudTabTable
@@ -341,7 +343,7 @@ export default function CrudTabTable({
             reload={crudTab.refetch}
             {...(createModalProps || {})}
           />
-        ) : resolvedFormConfig ? (
+        ) : resolvedFormConfig && crudTab.createModal.open ? (
           <CrudFormModal
             show={crudTab.createModal.open}
             onHide={crudTab.createModal.hide}
@@ -375,7 +377,7 @@ export default function CrudTabTable({
             reload={crudTab.refetch}
             {...(editModalProps || {})}
           />
-        ) : resolvedFormConfig ? (
+        ) : resolvedFormConfig && crudTab.editModal.open ? (
           <CrudFormModal
             show={crudTab.editModal.open}
             onHide={() => {
@@ -400,7 +402,7 @@ export default function CrudTabTable({
       )}
 
       {/* 2b. Quick-View Detail Modal (when detailConfig is provided) */}
-      {resolvedDetailConfig && (
+      {resolvedDetailConfig && crudTab.viewModal.open && (
         <CrudDetailModal
           show={crudTab.viewModal.open}
           onHide={() => {
@@ -432,7 +434,8 @@ export default function CrudTabTable({
       )}
 
       {/* 3. Global Bulk Upload Modal (Excel, CSV, JSON) */}
-      {resolvedBulkApi && (
+      {resolvedBulkApi &&
+        crudTab.bulkUploadModal.open && (
         crudTab.canBulkUpload ||
         crudTab.tabCan?.bulkUploadExcel ||
         crudTab.tabCan?.bulkUploadCsv ||
@@ -461,7 +464,7 @@ export default function CrudTabTable({
       )}
 
       {/* 4. Global Bulk Upload Job History Modal */}
-      {resolvedBulkApi && (
+      {resolvedBulkApi && crudTab.bulkHistoryModal.open && (
         <BulkJobHistoryModal
           show={crudTab.bulkHistoryModal.open}
           onHide={crudTab.bulkHistoryModal.hide}

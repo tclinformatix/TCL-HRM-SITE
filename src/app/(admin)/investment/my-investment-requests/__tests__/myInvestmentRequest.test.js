@@ -3,7 +3,7 @@ import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { http } from '@/utils/httpClient';
-import { DETAILS_ACTIONS } from '@/core';
+import { DETAILS_ACTIONS, todayDhaka } from '@/core';
 
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
 import {
@@ -201,11 +201,8 @@ describe('My Investment Requests Module (Core Architecture)', () => {
   });
 
   // 5. Generalized Zod Schema Validation Tests
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const localTodayStr = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-    now.getDate()
-  ).padStart(2, '0')}`;
+  const localTodayStr = todayDhaka();
+  const currentYear = Number(localTodayStr.slice(0, 4));
   const validPayload = {
     fiscal_year: String(currentYear),
     investment_type: 'LIFE_INSURANCE',
@@ -265,7 +262,7 @@ describe('My Investment Requests Module (Core Architecture)', () => {
     it('accepts Jan 1 for its fiscal year and rejects tomorrow across local/UTC boundaries', () => {
       vi.useFakeTimers();
       try {
-        vi.setSystemTime(new Date(2026, 10, 29, 19, 0, 0));
+        vi.setSystemTime(new Date('2026-11-29T13:00:00Z'));
 
         const janFirst = myInvestmentRequestSchema.safeParse({
           ...validPayload,

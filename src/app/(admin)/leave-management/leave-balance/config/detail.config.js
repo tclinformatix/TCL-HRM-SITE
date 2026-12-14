@@ -106,7 +106,13 @@ export const leaveBalanceDetailConfig = {
         {
           label: 'Carry Forward',
           key: 'leave_policy.max_carry_forward_percentage',
-          render: (val) => (val !== undefined && val !== null ? `${val}% of unused days` : '—'),
+          value: (record) => {
+            const pct = record?.leave_policy?.max_carry_forward_percentage;
+            if (pct !== undefined && pct !== null) return `${pct}% of unused days`;
+            const days = record?.leave_policy?.max_carry_forward_days;
+            if (days !== undefined && days !== null) return `${days} days`;
+            return '—';
+          },
           col: 3,
         },
       ],

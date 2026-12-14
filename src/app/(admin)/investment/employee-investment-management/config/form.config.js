@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { zRequiredId, zOptionalId, zRequiredNumber } from '@/core';
+import { zRequiredId, zOptionalId, zRequiredNumber, todayDhaka } from '@/core';
 
 const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -32,17 +32,7 @@ const validateInvestmentDates = (data, ctx) => {
         message: 'Enter a valid investment date.',
       });
     } else {
-      const now = new Date();
-      const todayEnd = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate(),
-        23,
-        59,
-        59,
-        999
-      );
-      if (invDate > todayEnd) {
+      if (data.investment_date.trim() > todayDhaka()) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['investment_date'],

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -57,12 +57,22 @@ export default function EditMyResignationRequestModal({
     },
   });
 
-  const { watch, setValue, reset } = form;
+  const { watch, setValue, getValues, reset } = form;
   const watchedReason = watch('resignation_reason');
   const watchedNoticeType = watch('notice_period_type');
   const watchedIsLieu = watch('is_payment_in_lieu');
   const watchedStartDate = watch('notice_period_start_date');
   const watchedDays = watch('notice_period_days');
+
+  const handleNoticePolicyResolved = useCallback(
+    (opt) => {
+      const nextIsLieu = isLieuOption(opt, getValues('notice_period_type'));
+      if (Boolean(getValues('is_payment_in_lieu')) !== nextIsLieu) {
+        setValue('is_payment_in_lieu', nextIsLieu);
+      }
+    },
+    [getValues, setValue]
+  );
 
   const initializedKeyRef = useRef(null);
   const recordId = record?.id;
@@ -214,9 +224,7 @@ export default function EditMyResignationRequestModal({
               }
               setValue('is_payment_in_lieu', isLieuOption(opt, val));
             }}
-            onOptionResolved={(opt) => {
-              setValue('is_payment_in_lieu', isLieuOption(opt, watchedNoticeType));
-            }}
+            onOptionResolved={handleNoticePolicyResolved}
           />
         </Col>
 

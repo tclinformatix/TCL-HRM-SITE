@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Col, Form, Row } from 'react-bootstrap';
+import { Alert, Button, Col, Form, Row } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
   CrudModal,
@@ -71,7 +71,13 @@ export default function EditEmergencyAdvancePayoutModal({
     defaultValues,
   });
 
-  const { reset, setError, setValue, control } = form;
+  const {
+    reset,
+    setError,
+    setValue,
+    control,
+    formState: { errors },
+  } = form;
   const periodId = useWatch({ control, name: 'pay_period' }) || '';
   const amount = useWatch({ control, name: 'amount' }) ?? '';
   const reason = useWatch({ control, name: 'reason' }) || '';
@@ -114,6 +120,7 @@ export default function EditEmergencyAdvancePayoutModal({
     if (!show || !companyId || !employeeId) return undefined;
     let alive = true;
     setPeriods(withCurrent([]));
+    setPeriodsNext(null);
     emergencyAdvancePayoutApi
       .getUtils({ company_id: companyId, employee_id: employeeId, pay_period: 'true', scope: 'create' })
       .then((res) => {
@@ -121,7 +128,11 @@ export default function EditEmergencyAdvancePayoutModal({
         setPeriods(withCurrent((res?.payperiods?.results || []).map(toPeriodOption)));
         setPeriodsNext(res?.payperiods?.next || null);
       })
-      .catch(() => alive && setPeriods(withCurrent([])));
+      .catch(() => {
+        if (!alive) return;
+        setPeriods(withCurrent([]));
+        setPeriodsNext(null);
+      });
     return () => {
       alive = false;
     };
@@ -278,9 +289,15 @@ export default function EditEmergencyAdvancePayoutModal({
             nextUrl={periodsNext}
             value={periodId}
             onChange={handlePeriodChange}
+            isInvalid={Boolean(errors.pay_period)}
             placeholder="Select the salary this is against"
             showIcon={false}
           />
+          {errors.pay_period?.message && (
+            <Form.Control.Feedback type="invalid" className="d-block">
+              {errors.pay_period.message}
+            </Form.Control.Feedback>
+          )}
           {state && (
             <div className="d-flex align-items-center flex-wrap gap-2 mt-2 fs-12">
               <StatusBadge
@@ -315,8 +332,22 @@ export default function EditEmergencyAdvancePayoutModal({
         )}
         {stateError && (
           <Col xs={12}>
-            <Alert variant="danger" className="mb-0 fs-13">
-              {stateError}
+            <Alert
+              variant="danger"
+              className="mb-0 fs-13 d-flex align-items-center justify-content-between gap-2 flex-wrap"
+            >
+              <span>{stateError}</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline-danger"
+                onClick={() => setStateNonce((n) => n + 1)}
+                disabled={stateLoading}
+                className="d-inline-flex align-items-center gap-1"
+              >
+                <IconifyIcon icon="solar:refresh-broken" />
+                Retry
+              </Button>
             </Alert>
           </Col>
         )}
@@ -357,7 +388,11 @@ export default function EditEmergencyAdvancePayoutModal({
               recoveryPeriodName={state.recovery_period?.period_name}
               excessRecoveryPeriodName={state.excess_recovery_period?.period_name}
               error={
-                amount !== '' && problem && problem !== OVER_CAP_PROBLEM ? problem : belowPaidOut
+                (amount !== '' && problem && problem !== OVER_CAP_PROBLEM
+                  ? problem
+                  : belowPaidOut) ||
+                errors.amount?.message ||
+                null
               }
               details={details}
               applied={state.suggested_from === 'ADVANCE' ? state.adopt_advance : null}

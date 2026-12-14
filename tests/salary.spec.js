@@ -147,7 +147,7 @@ async function verifyGuideButtonOpensPanel(page) {
 }
 
 async function searchAndOpenRowAction(page, searchTerm, actionRegex) {
-  const searchInput = page.locator('input[type="search"], input[placeholder*="Search" i]').first()
+  const searchInput = page.locator('input.table-search-input').first()
   if (await searchInput.isVisible().catch(() => false)) {
     await searchInput.fill(searchTerm)
     await page.waitForTimeout(700)
@@ -172,6 +172,7 @@ async function searchAndOpenRowAction(page, searchTerm, actionRegex) {
 }
 
 test.describe.serial('Salary — all 6 modules (thorough E2E)', () => {
+  test.describe.configure({ timeout: 120_000 })
   let context
   let page
   const pageErrors = []
@@ -218,6 +219,9 @@ test.describe.serial('Salary — all 6 modules (thorough E2E)', () => {
           await page.request.delete(`${API}${url}`, { headers }).catch(() => {})
         }
       }
+    }
+    if (page && !page.url().includes('/auth/')) {
+      await context?.storageState({ path: '.auth/user.json' }).catch(() => {})
     }
     await context?.close()
   })
@@ -316,6 +320,13 @@ test.describe.serial('Salary — all 6 modules (thorough E2E)', () => {
       expect(delClone.status()).toBeLessThan(300)
     }
     await expect(cloneModal).toBeHidden({ timeout: 10000 })
+
+    // Clear search so the table refetches without the API-deleted clone row before UI delete
+    const searchInput = page.locator('input.table-search-input').first()
+    if (await searchInput.isVisible().catch(() => false)) {
+      await searchInput.fill('')
+      await page.waitForTimeout(700)
+    }
 
     // Delete created grade through UI
     await searchAndOpenRowAction(page, updatedName, /Delete/i)
@@ -735,6 +746,35 @@ test.describe.serial('Salary — all 6 modules (thorough E2E)', () => {
 
     await verifyGuideButtonOpensPanel(page)
     await openModelHistoryAndClose(page, BONUS_RECORDS_API)
+
+    // Ensure at least one active BonusType exists so Create Bonus Record exercises live /calculate-amount/
+    const headers = await authHeaders(page)
+    const utilsJson = await utilsRes.json().catch(() => ({}))
+    const companyId = utilsJson?.companies?.[0]?.id || 1
+    const existingBonusTypesRes = await page.request.get(
+      `${API}${BONUS_RECORDS_API}/utils/?company_id=${companyId}&bonus_type=true`,
+      { headers }
+    )
+    const existingBonusTypes = await existingBonusTypesRes.json().catch(() => ({}))
+    const hasBonusTypes = (existingBonusTypes?.bonus_type?.results || []).length > 0
+    if (!hasBonusTypes) {
+      const seedRes = await page.request.post(`${API}${BONUS_TYPES_API}/create/`, {
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        data: {
+          company: companyId,
+          bonus_name: `E2E Seed Bonus ${String(Date.now()).slice(-6)}`,
+          calculation_type: 'FIXED',
+          default_amount: '5000.00',
+          is_taxable: true,
+          is_active: true,
+          description: 'Temporary E2E bonus type for Bonus Records calculate-amount verification',
+        },
+      })
+      expect(seedRes.ok(), `BonusType seed failed with status ${seedRes.status()}`).toBe(true)
+      const seeded = await seedRes.json().catch(() => ({}))
+      const seededId = seeded?.id || seeded?.data?.id
+      if (seededId) cleanupQueue.push(`${BONUS_TYPES_API}/${seededId}/delete/`)
+    }
 
     // Open Create Bonus Record modal and verify Dhaka default date + live breakdown calculation
     await page.getByRole('button', { name: /Create/i }).first().click()

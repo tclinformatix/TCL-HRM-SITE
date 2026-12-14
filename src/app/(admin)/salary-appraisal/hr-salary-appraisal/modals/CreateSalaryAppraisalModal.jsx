@@ -546,7 +546,12 @@ export default function CreateSalaryAppraisalModal({
             utilsApi={hrSalaryAppraisalApi.getUtils}
             companyId={watchedCompany}
             dependencies={{ locationId: selectedLocation }}
-            initialOption={initialDepartment || undefined}
+            initialOption={
+              initialDepartment &&
+              String(selectedLocation) === String(initialLocation?.value ?? '')
+                ? initialDepartment
+                : undefined
+            }
             disabled={!watchedCompany || !selectedLocation}
             disabledPlaceholder={
               !watchedCompany ? 'Select Company first...' : 'Select Location first...'

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import ModuleGuard from '@/components/guards/ModuleGuard';
@@ -17,8 +18,15 @@ import {
 import { MY_LEAVE_REQUESTS_CONFIG } from './config/module.config';
 import { myLeaveRequestApi } from './utils/myLeaveRequestApi';
 import { useMyLeaveRequestTableConfig } from './hooks/useMyLeaveRequestTableConfig';
-import CreateLeaveRequestModal from './modals/CreateLeaveRequestModal';
-import LeaveBalanceTab from './components/LeaveBalanceTab';
+
+const CreateLeaveRequestModal = dynamic(
+  () => import('./modals/CreateLeaveRequestModal'),
+  { ssr: false }
+);
+const LeaveBalanceTab = dynamic(
+  () => import('./components/LeaveBalanceTab'),
+  { ssr: false }
+);
 
 /**
  * My Leave Requests List Page

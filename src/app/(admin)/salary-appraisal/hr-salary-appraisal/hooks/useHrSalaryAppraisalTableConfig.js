@@ -52,9 +52,9 @@ export const useHrSalaryAppraisalTableConfig = () => {
         key: 'appraisal_type',
         label: 'Salary',
         variant: (value, row) =>
-          salaryDirectionMeta(value || row?.appraisal_type, row?.appraisal_type_display).color,
+          salaryDirectionMeta(row?.appraisal_type || value, row?.appraisal_type_display).color,
         icon: (value, row) => {
-          const type = String(value || row?.appraisal_type || '').toLowerCase();
+          const type = String(row?.appraisal_type || value || '').toLowerCase();
           return type === 'increment'
             ? 'solar:arrow-up-linear'
             : type === 'decrement'

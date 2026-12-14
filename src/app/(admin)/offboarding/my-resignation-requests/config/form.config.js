@@ -20,6 +20,8 @@ const preprocessOptionalAmount = (val) => {
   return NaN;
 };
 
+const MAX_RESIGNATION_LETTER_BYTES = 10 * 1024 * 1024;
+
 const normalizeRequiredId = (val) => {
   if (typeof val === 'number') {
     return Number.isFinite(val) ? String(val) : '';
@@ -87,6 +89,19 @@ export const myResignationRequestSchema = z
           message: 'Valid payment amount is required for payment in lieu.',
         });
       }
+    }
+
+    // 3. Enforce 10MB file size limit advertised by the upload control
+    if (
+      typeof File !== 'undefined' &&
+      data.resignation_letter instanceof File &&
+      data.resignation_letter.size > MAX_RESIGNATION_LETTER_BYTES
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['resignation_letter'],
+        message: 'Resignation letter file size must be less than 10MB.',
+      });
     }
   });
 

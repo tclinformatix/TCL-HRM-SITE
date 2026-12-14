@@ -79,7 +79,7 @@ export default function EditLeavePolicyModal({
       company: data.company || '',
       leave_type: data.leave_type || '',
       leave_days_per_year: isEarned ? 0 : data.leave_days_per_year ?? 0,
-      max_carry_forward_percentage: isSpecial ? 0 : data.max_carry_forward_percentage ?? 0,
+      max_carry_forward_percentage: isSpecial ? 0 : (data.max_carry_forward_percentage ?? 0),
       is_paid: Boolean(data.is_paid),
       is_active: data.is_active !== undefined ? Boolean(data.is_active) : true,
       include_holidays: Boolean(data.include_holidays),
@@ -115,7 +115,10 @@ export default function EditLeavePolicyModal({
     let cancelled = false;
     const recordId = record.id || record.pk;
 
-    if (record.is_department_lead_first_signatory !== undefined) {
+    if (
+      record.is_department_lead_first_signatory !== undefined &&
+      record.max_carry_forward_percentage !== undefined
+    ) {
       setLoadingDetail(false);
       populateData(record);
       return undefined;

@@ -163,7 +163,7 @@ test.describe.serial('Attendance — core modules (thorough)', () => {
     })
     page = await context.newPage()
 
-    await page.goto('/dashboards/analytics', { waitUntil: 'domcontentloaded' })
+    await page.goto('/settings', { waitUntil: 'domcontentloaded' })
     await expect
       .poll(
         async () => {
@@ -238,7 +238,7 @@ test.describe.serial('Attendance — core modules (thorough)', () => {
     }
 
     // Search filter + clear (clearing back to '' may hit React Query cache cleanly)
-    const searchInput = page.getByPlaceholder(/Search/i).first()
+    const searchInput = page.locator('input.table-search-input').first()
     if (await searchInput.isVisible().catch(() => false)) {
       const searchFetch = page.waitForResponse(
         (res) => res.url().includes(`${apiPath}/list-attendance-records/`) && res.status() === 200

@@ -50,7 +50,7 @@ test.describe.serial('Leave management — leave balance (thorough)', () => {
     await verifyGuideButtonOpensPanel(page, /Leave Balance/i)
     await verifyDarkModeOnPage(page, 'leave-balance list')
 
-    const searchInput = page.getByPlaceholder(/Search/i).first()
+    const searchInput = page.locator('input.table-search-input').first()
     if (await searchInput.isVisible().catch(() => false)) {
       const searchFetch = page.waitForResponse(
         (res) => res.url().includes(`${API_PATH}/fetch/`) && res.status() === 200

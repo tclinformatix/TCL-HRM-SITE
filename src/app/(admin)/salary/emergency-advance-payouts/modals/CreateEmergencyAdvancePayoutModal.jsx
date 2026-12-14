@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, ButtonGroup, Col, Form, Row } from 'react-bootstrap';
+import { Alert, Button, ButtonGroup, Col, Form, Row } from 'react-bootstrap';
 import {
     AppButton,
     AppModal,
@@ -89,9 +89,11 @@ const CreateEmergencyAdvancePayoutModal = ({
     useEffect(() => {
         if (!show || !companyId) {
             setEmployees([]);
+            setEmployeesNext(null);
             return undefined;
         }
         let alive = true;
+        setEmployeesNext(null);
         emergencyAdvancePayoutApi
             .getUtils({ company_id: companyId, employee: 'true' })
             .then((res) => {
@@ -99,7 +101,11 @@ const CreateEmergencyAdvancePayoutModal = ({
                 setEmployees((res?.employees?.results || []).map(toEmployeeOption));
                 setEmployeesNext(res?.employees?.next || null);
             })
-            .catch(() => alive && setEmployees([]));
+            .catch(() => {
+                if (!alive) return;
+                setEmployees([]);
+                setEmployeesNext(null);
+            });
         return () => {
             alive = false;
         };
@@ -126,6 +132,7 @@ const CreateEmergencyAdvancePayoutModal = ({
     useEffect(() => {
         setContext(null);
         setPeriods([]);
+        setPeriodsNext(null);
         setPeriodId('');
         setState(null);
         if (!show || !companyId || !employeeId) return undefined;
@@ -143,7 +150,11 @@ const CreateEmergencyAdvancePayoutModal = ({
                 setPeriods((res?.payperiods?.results || []).map(toPeriodOption));
                 setPeriodsNext(res?.payperiods?.next || null);
             })
-            .catch(() => alive && setPeriods([]));
+            .catch(() => {
+                if (!alive) return;
+                setPeriods([]);
+                setPeriodsNext(null);
+            });
         return () => {
             alive = false;
         };
@@ -376,7 +387,25 @@ const CreateEmergencyAdvancePayoutModal = ({
                                 <Col xs={12}><div className="text-muted fs-13">Reading payroll…</div></Col>
                             )}
                             {stateError && (
-                                <Col xs={12}><Alert variant="danger" className="mb-0 fs-13">{stateError}</Alert></Col>
+                                <Col xs={12}>
+                                    <Alert
+                                        variant="danger"
+                                        className="mb-0 fs-13 d-flex align-items-center justify-content-between gap-2 flex-wrap"
+                                    >
+                                        <span>{stateError}</span>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline-danger"
+                                            onClick={() => setStateNonce((n) => n + 1)}
+                                            disabled={stateLoading}
+                                            className="d-inline-flex align-items-center gap-1"
+                                        >
+                                            <IconifyIcon icon="solar:refresh-broken" />
+                                            Retry
+                                        </Button>
+                                    </Alert>
+                                </Col>
                             )}
 
                             {blocked && (

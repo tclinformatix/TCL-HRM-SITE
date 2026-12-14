@@ -11,7 +11,7 @@ import { guideAnchor } from '@/guidance/anchor';
 import CrudFormModal from '../form/CrudFormModal';
 import zodResolver from '../../utils/zodResolver';
 import { handleFormError } from '../../utils/handleFormError';
-import { useModal } from '../../hooks';
+import { useModal } from '../../hooks/useModalView';
 import RHFLineItemsGrid from './RHFLineItemsGrid';
 import DocumentTotalsCard from './DocumentTotalsCard';
 
