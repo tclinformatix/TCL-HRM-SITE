@@ -115,6 +115,9 @@ export default function CrudListPage({
     crud?.can ? undefined : listActions
   );
   const can = crud?.can || contextCan;
+  const resolvedPermissionsLoading = crud?.can
+    ? Boolean(crud?.permissionsLoading)
+    : permissionsLoading;
 
   const baseActions = propActions || config.listActions || ['view', 'edit', 'history', 'delete'];
   const actions = useMemo(() => {
@@ -511,8 +514,8 @@ export default function CrudListPage({
     <ModuleGuard
       config={config}
       can={can}
-      loading={permissionsLoading || crud.companyLoading}
-      apiError={crud.apiError}
+      loading={resolvedPermissionsLoading || crud?.companyLoading}
+      apiError={crud?.apiError}
     >
       <div className={isViewportLocked ? 'crud-page-viewport' : ''}>
         {/* 1. Page Title Heading at Top (pass title={false} when embedded inside a tab hub) */}

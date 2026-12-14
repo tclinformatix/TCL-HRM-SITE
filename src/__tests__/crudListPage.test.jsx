@@ -447,6 +447,28 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
     });
     container.remove();
   });
+
+  it('shows loading instead of Access Denied while crud.permissionsLoading is true', () => {
+    const html = renderWithProviders(
+      <CrudListPage
+        config={{
+          title: 'Loan Management',
+          featureName: 'loan-management',
+          queryKey: 'loans',
+        }}
+        crud={{
+          ...mockCrud,
+          can: { view: false },
+          permissionsLoading: true,
+          companyLoading: false,
+        }}
+        columns={[]}
+      />
+    );
+
+    expect(html).not.toContain('Access Denied');
+    expect(html).toContain('page-skeleton-animate');
+  });
 });
 
 
