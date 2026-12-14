@@ -152,7 +152,7 @@ Nexora replaces fragmented spreadsheets and disconnected HR/Finance/Site/Warehou
 |---:|---|---|:---:|:---:|:---:|:---:|
 | 1 | Platform Shell, Auth, `@/core`, Settings, Profile, Notifications, AI, Guidance | `day-01-platform-core.md` | ✅ 204/204 (5,460 full) | ✅ 0 crit/maj · 1 minor fixed | ⚠️ 4/4 public pass; 6 need fresh `E2E_USERNAME`/`E2E_PASSWORD` | ✅ Ready to Ship (pending signed-in E2E creds) |
 | 2 | `Permissions` + `ERP Signatory` | `day-02-permissions-signatory.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
-| 3 | `Business & Company` + `Core HR` | `day-03-business-company-core-hr.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
+| 3 | `Business & Company` + `Core HR` | `day-03-business-company-core-hr.md` | ✅ 370/370 (14 files) | ✅ 0 crit/maj · 2 minor fixed | ✅ `business-company` 10/10 · `core-hr` pass (5xx only on Day 20 `/api/dashboard/*`) | ✅ Shipped / Ready |
 | 4 | `Employees` | `day-04-employees.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 5 | `Attendance` | `day-05-attendance.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 6 | `Leave Management` + `Mess Fooding` | `day-06-leave-mess-fooding.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |

@@ -94,7 +94,7 @@ export default function DepartmentEmployeesCard({
         </div>
 
         <div className="d-flex align-items-center gap-2 flex-wrap">
-          {employees.length > 3 && (
+          {(employees.length > 3 || Boolean(searchTerm)) && (
             <div className="position-relative" style={{ minWidth: '220px' }}>
               <IconifyIcon
                 icon="solar:magnifer-broken"

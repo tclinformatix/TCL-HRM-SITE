@@ -230,8 +230,8 @@ Before hiring a single employee, posting a single journal voucher, or raising a 
 ### Suite C — Automated Verification Commands (PowerShell)
 
 ```powershell
-# 1. Day 3 Frontend Unit Tests (all 9 Business & Company modules + Core HR + useCompanySolver + Architecture Guard)
-npx vitest run src/app/(admin)/business-company/ src/app/(admin)/core-hr/ src/__tests__/useCompanySolver.test.jsx src/__tests__/erpArchitectureGuard.test.js src/__tests__/menuRegistryConsistency.test.js
+# 1. Day 3 Frontend Unit Tests (all 9 Business & Company modules + Core HR + useCompanySolver + SlideActionDrawer + Architecture Guard)
+npx vitest run "src/app/(admin)/business-company/" "src/app/(admin)/core-hr/" src/__tests__/useCompanySolver.test.jsx src/__tests__/slideActionDrawer.test.jsx src/__tests__/erpArchitectureGuard.test.js src/__tests__/menuRegistryConsistency.test.js
 
 # 2. TypeScript & Targeted ESLint
 npx tsc --noEmit
@@ -246,11 +246,17 @@ npx playwright test tests/business-company.spec.js tests/core-hr-and-dashboards.
 
 ---
 
-## 4. Day 3 Audit, TDD Fixes, CodeRabbit & E2E Sign-Off Log *(To Be Filled During Execution)*
+## 4. Day 3 Audit, TDD Fixes, CodeRabbit & E2E Sign-Off Log
 
-- **Baseline Unit Tests (`business-company/` + `core-hr/` + `useCompanySolver` + guards):** ⬜ Pending execution
-- **Code Review & TDD Fixes (P0/P1/P2):** ⬜ Pending review
-- **TypeScript (`tsc --noEmit`) & ESLint:** ⬜ Pending execution
-- **CodeRabbit CLI Review:** ⬜ Pending execution
-- **Playwright E2E (`business-company.spec.js` + `core-hr-and-dashboards.spec.js`):** ⬜ Pending execution
-- **Ship Status:** 📋 Plan Ready (Next: execute Stages 3–6, then hand off to Day 4 — `Employees`)
+- **Baseline Unit Tests (`business-company/` + `core-hr/` + `useCompanySolver` + `slideActionDrawer` + guards):** ✅ **370/370 passed** (14 test files)
+- **Day 3 UI & UX Fixes:**
+  - `SlideActionDrawer.jsx`: Removed `document.mousedown` auto-close listener so closing modals never collapses the **More Actions** drawer; drawer toggles strictly via manual **More Actions / Close** button (verified via TDD in `slideActionDrawer.test.jsx` — 6/6 passed).
+  - `BulkCreateDepartmentModal.jsx`: Replaced fixed `<Row>/<Col md={5}/md={7}>` header with responsive flex bar + `ms-auto` so **Add Another Row** / **Reset Rows** stay right-aligned when single-company `GlobalDropdown` is hidden.
+  - `DepartmentEmployeesCard.jsx`: Upgraded Assigned Employees card header (icon badge + pill count + pill actions), table polish (initials avatars, profile links, pill ID badges, icons, distinct `bg-light-subtle` `<thead>` vs `bg-body-tertiary` `CardHeader`, removed arbitrary `|| '—'` / `|| 'Active'` fallbacks), and kept search box visible whenever `searchTerm` is non-empty.
+- **TypeScript (`tsc --noEmit`) & ESLint:** ✅ **0 errors, 0 warnings**
+- **CodeRabbit CLI Review (`--base-commit 9819510be`, 9 files reviewed):** ✅ **0 critical, 0 major, 2 minor fixed** (`DepartmentEmployeesCard.jsx` search-input hide edge case + quoting PowerShell `(admin)` paths in `day-03-business-company-core-hr.md`); 2 unverified findings checked and refuted (`defineModuleConfig(key, overrides)` positional signature confirmed at `src/config/featuresRegistry.js:3673`, and `react: ^18.3.1` natively exports `act`).
+- **Playwright E2E (`Desktop-1920x1080` with refreshed `.auth/user.json`):**
+  - `tests/business-company.spec.js`: ✅ **10/10 passed** (all 9 `Business & Company` modules — list, guide, create modal validation, details, dark mode, Desktop/Tablet/Mobile responsive — plus Strict Hygiene Gate: 0 page errors, 0 React warnings, 0 4xx/5xx API failures).
+  - `tests/core-hr-and-dashboards.spec.js`: ✅ **All Day 3 assertions passed** (Test 1 `Core HR Generate Documents`, Test 3 `Company Group [id] details`, Test 4 dark mode & responsive; 0 page errors, 0 React warnings, 0 5xx on `/api/core_hr/*` or `/api/business_company/*`). Test 5 Strict Hygiene Gate failed solely on **Day 20 Dashboards** backend endpoints (`/api/dashboard/me/*`, `/api/dashboard/approvals/summary/`, `/api/dashboard/hr/leave/summary/` returning `500`, including a frontend query serialization bug `date_range=[object Object]` on `/api/dashboard/me/requests/` — logged for Day 20).
+  - *Note on multi-spec runs:* Running both specs in one invocation reuses `.auth/user.json` across two browser contexts while backend refresh-cookie rotation invalidates the first token; run serial specs with separate `auth.setup.js` sessions or a shared context.
+- **Ship Status:** ✅ **Day 3 Complete & Ready to Ship** (Next: Day 4 — `Employees`)
