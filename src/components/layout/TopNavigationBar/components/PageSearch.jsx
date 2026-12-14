@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { Modal, Spinner } from 'react-bootstrap';
+import { Spinner } from 'react-bootstrap';
 import { IconifyIcon, http } from '@/core';
 import { useMenuPermissionContext } from '@/context/MenuPermissionContext';
 import { usePageTransition } from '@/context/PageTransitionContext';
@@ -64,8 +64,11 @@ const PageSearch = () => {
   const [recentSearches, setRecentSearches] = useState([]);
   const [pageVisitCounts, setPageVisitCounts] = useState({});
   const [protectedPermissionsMap, setProtectedPermissionsMap] = useState(DEFAULT_PROTECTED_PERMISSIONS);
+  const wrapperRef = useRef(null);
   const inputRef = useRef(null);
-  const resultsContainerRef = useRef(null);
+  const mobileInputRef = useRef(null);
+  const desktopResultsRef = useRef(null);
+  const mobileResultsRef = useRef(null);
 
   // Retrieve user's accessible menu items & permissions
   const menuContext = useMenuPermissionContext();
@@ -95,7 +98,7 @@ const PageSearch = () => {
     };
   }, []);
 
-  // Auto-close modal once target page has loaded (pathname changed)
+  // Auto-close dropdown once target page has loaded (pathname changed)
   useEffect(() => {
     if (navigatingItem) {
       setIsOpen(false);
@@ -103,8 +106,10 @@ const PageSearch = () => {
       setDebouncedQuery('');
       setIsSearching(false);
       setNavigatingItem(null);
+      inputRef.current?.blur();
+      mobileInputRef.current?.blur();
     }
-  }, [pathname]);
+  }, [pathname, navigatingItem]);
 
   // Detect OS for shortcut display (Mac: ⌘K, Windows/Linux: Ctrl+K) & load persisted history
   useEffect(() => {
@@ -186,13 +191,53 @@ const PageSearch = () => {
     const handleGlobalKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setIsOpen((prev) => !prev);
+        const isDesktopVisible = inputRef.current && inputRef.current.offsetParent !== null;
+
+        setIsOpen((prev) => {
+          const next = !prev;
+          if (next) {
+            requestAnimationFrame(() => {
+              const targetInput = isDesktopVisible ? inputRef.current : mobileInputRef.current;
+              targetInput?.focus();
+              targetInput?.select?.();
+            });
+          } else {
+            inputRef.current?.blur();
+            mobileInputRef.current?.blur();
+          }
+          return next;
+        });
       }
     };
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
+
+  // Close anchored dropdown when clicking outside the search wrapper
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleClickOutside = (e) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOpen]);
+
+  // Focus mobile dropdown input when opened on < xl viewports
+  useEffect(() => {
+    if (!isOpen) return;
+    const isDesktopVisible = inputRef.current && inputRef.current.offsetParent !== null;
+    if (!isDesktopVisible) {
+      requestAnimationFrame(() => {
+        mobileInputRef.current?.focus();
+      });
+    }
+  }, [isOpen]);
 
   // Permission check for any searchable item
   const canViewItem = useCallback((item) => {
@@ -429,6 +474,8 @@ const PageSearch = () => {
       setDebouncedQuery('');
       setIsSearching(false);
       setNavigatingItem(null);
+      inputRef.current?.blur();
+      mobileInputRef.current?.blur();
       router.push(page.url);
     }, 120);
   }, [recentSearches, router, startTransition, recordPageVisit]);
@@ -456,30 +503,42 @@ const PageSearch = () => {
   const activeNavigableList = debouncedQuery.trim() ? searchResults : idleNavigableItems;
 
   const handleKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setIsOpen(false);
+      inputRef.current?.blur();
+      mobileInputRef.current?.blur();
+      return;
+    }
+
     const total = activeNavigableList.length;
     if (total === 0) return;
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      if (!isOpen) setIsOpen(true);
       setSelectedIndex((prev) => (prev + 1) % total);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
+      if (!isOpen) setIsOpen(true);
       setSelectedIndex((prev) => (prev - 1 + total) % total);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (activeNavigableList[selectedIndex]) {
         handleSelectPage(activeNavigableList[selectedIndex]);
       }
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      setIsOpen(false);
     }
   };
 
-  // Scroll active item into view
+  // Scroll active item into view in whichever dropdown is currently visible
   useEffect(() => {
-    if (resultsContainerRef.current) {
-      const activeEl = resultsContainerRef.current.querySelector(
+    const activeContainer =
+      desktopResultsRef.current && desktopResultsRef.current.offsetParent !== null
+        ? desktopResultsRef.current
+        : mobileResultsRef.current;
+
+    if (activeContainer) {
+      const activeEl = activeContainer.querySelector(
         '.page-search-item.is-selected, .quick-jump-card.is-selected'
       );
       if (activeEl) {
@@ -488,86 +547,17 @@ const PageSearch = () => {
     }
   }, [selectedIndex]);
 
-  return (
+  const handleClearQuery = (targetInputRef) => {
+    setQuery('');
+    setDebouncedQuery('');
+    setIsSearching(false);
+    setNavigatingItem(null);
+    targetInputRef?.current?.focus();
+  };
+
+  const renderDropdownContent = (containerRef) => (
     <>
-      {/* Topbar Trigger Button (Desktop >= xl; leaves extra space for sub-menu pills on lg laptops) */}
-      <div className="topbar-search-wrapper d-none d-xl-block">
-        <button
-          type="button"
-          className="topbar-search-btn"
-          onClick={() => setIsOpen(true)}
-          title={`Quick Page Finder (${isMac ? '⌘K' : 'Ctrl+K'})`}
-        >
-          <span className="search-btn-icon">
-            <IconifyIcon icon="ri:search-line" />
-          </span>
-          <span className="search-btn-text">Search pages, tabs, modules...</span>
-          <span className="search-btn-shortcut">
-            <kbd>{isMac ? '⌘' : 'Ctrl'}</kbd>
-            <kbd>K</kbd>
-          </span>
-        </button>
-      </div>
-
-      {/* Topbar Trigger Icon Button (Mobile & Tablet/Small Laptop < xl) */}
-      <div className="topbar-item d-flex d-xl-none">
-        <button
-          type="button"
-          className="topbar-button"
-          onClick={() => setIsOpen(true)}
-          title="Search pages"
-        >
-          <IconifyIcon icon="ri:search-line" className="fs-22" />
-        </button>
-      </div>
-
-      {/* Spotlight Command Palette Modal */}
-      <Modal
-        show={isOpen}
-        onHide={() => setIsOpen(false)}
-        centered
-        dialogClassName="page-search-modal-dialog"
-        contentClassName="page-search-modal-content"
-        onEntered={() => inputRef.current?.focus()}
-      >
-        <div className="page-search-header d-flex flex-row align-items-center">
-          {isSearchActive || Boolean(navigatingItem) || menuContext?.loading ? (
-            <Spinner animation="border" size="sm" variant="primary" className="search-input-spinner me-1" />
-          ) : (
-            <IconifyIcon icon="ri:search-line" className="search-input-icon text-muted fs-20" />
-          )}
-          <input
-            ref={inputRef}
-            type="text"
-            className="page-search-input"
-            placeholder="Type a page, tab, or module name..."
-            value={query}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-          />
-          {query ? (
-            <button
-              type="button"
-              className="search-clear-btn"
-              onClick={() => {
-                setQuery('');
-                setDebouncedQuery('');
-                setIsSearching(false);
-                setNavigatingItem(null);
-                inputRef.current?.focus();
-              }}
-              title="Clear search"
-            >
-              <IconifyIcon icon="ri:close-circle-fill" />
-            </button>
-          ) : (
-            <kbd className="search-modal-esc-hint" onClick={() => setIsOpen(false)}>
-              ESC
-            </kbd>
-          )}
-        </div>
-
-        <div className="page-search-body overflow-x-hidden" ref={resultsContainerRef}>
+      <div className="page-search-body overflow-x-hidden" ref={containerRef}>
           {isSearchActive ? (
             <div className="page-search-loading text-center py-5">
               <div className="search-spinner-wrap mb-3">
@@ -768,25 +758,159 @@ const PageSearch = () => {
           )}
         </div>
 
-        {/* Footer Shortcut Navigation Bar */}
-        <div className="page-search-footer d-flex flex-row align-items-center justify-content-between">
-          <div className="shortcut-hints">
-            <span className="hint-item">
-              <kbd>↑</kbd> <kbd>↓</kbd> <span className="text-muted">to navigate</span>
-            </span>
-            <span className="hint-item">
-              <kbd>↵</kbd> <span className="text-muted">to select</span>
-            </span>
-            <span className="hint-item">
-              <kbd>esc</kbd> <span className="text-muted">to close</span>
-            </span>
-          </div>
-          <div className="search-count text-muted fs-12">
-            {query.trim() ? `${searchResults.length} ${searchResults.length === 1 ? 'result' : 'results'}` : null}
-          </div>
+      {/* Footer Shortcut Navigation Bar */}
+      <div className="page-search-footer d-flex flex-row align-items-center justify-content-between">
+        <div className="shortcut-hints">
+          <span className="hint-item">
+            <kbd>↑</kbd> <kbd>↓</kbd> <span className="text-muted">to navigate</span>
+          </span>
+          <span className="hint-item">
+            <kbd>↵</kbd> <span className="text-muted">to select</span>
+          </span>
+          <span className="hint-item">
+            <kbd>esc</kbd> <span className="text-muted">to close</span>
+          </span>
         </div>
-      </Modal>
+        <div className="search-count text-muted fs-12">
+          {query.trim() ? `${searchResults.length} ${searchResults.length === 1 ? 'result' : 'results'}` : null}
+        </div>
+      </div>
     </>
+  );
+
+  return (
+    <div ref={wrapperRef} className="page-search-root">
+      {/* Desktop (>= xl): Inline Topbar Search Input + Anchored Dropdown */}
+      <div className="topbar-search-wrapper d-none d-xl-block">
+        <div
+          className={`topbar-search-box ${isOpen ? 'is-open' : ''}`}
+          onClick={() => {
+            setIsOpen(true);
+            inputRef.current?.focus();
+          }}
+        >
+          <span className="search-btn-icon">
+            {isSearchActive || Boolean(navigatingItem) || menuContext?.loading ? (
+              <Spinner animation="border" size="sm" variant="primary" className="search-input-spinner" />
+            ) : (
+              <IconifyIcon icon="ri:search-line" />
+            )}
+          </span>
+          <input
+            ref={inputRef}
+            type="text"
+            className="topbar-search-input"
+            placeholder="Search pages, tabs, modules..."
+            value={query}
+            onFocus={() => setIsOpen(true)}
+            onChange={(e) => {
+              if (!isOpen) setIsOpen(true);
+              handleInputChange(e);
+            }}
+            onKeyDown={handleKeyDown}
+            role="combobox"
+            aria-expanded={isOpen}
+            aria-controls="page-search-results-listbox"
+            aria-autocomplete="list"
+            title={`Quick Page Finder (${isMac ? '⌘K' : 'Ctrl+K'})`}
+          />
+          {query ? (
+            <button
+              type="button"
+              className="search-clear-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleClearQuery(inputRef);
+              }}
+              title="Clear search"
+            >
+              <IconifyIcon icon="ri:close-circle-fill" />
+            </button>
+          ) : isOpen ? (
+            <kbd
+              className="search-modal-esc-hint"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen(false);
+                inputRef.current?.blur();
+              }}
+            >
+              ESC
+            </kbd>
+          ) : (
+            <span className="search-btn-shortcut">
+              <kbd>{isMac ? '⌘' : 'Ctrl'}</kbd>
+              <kbd>K</kbd>
+            </span>
+          )}
+        </div>
+
+        {isOpen && (
+          <div
+            id="page-search-results-listbox"
+            role="listbox"
+            className="page-search-dropdown"
+          >
+            {renderDropdownContent(desktopResultsRef)}
+          </div>
+        )}
+      </div>
+
+      {/* Mobile & Tablet (< xl): Icon Trigger + Topbar-Anchored Dropdown */}
+      <div className="topbar-item d-flex d-xl-none">
+        <button
+          type="button"
+          className={`topbar-button ${isOpen ? 'active' : ''}`}
+          onClick={() => setIsOpen((prev) => !prev)}
+          title="Search pages"
+          aria-expanded={isOpen}
+        >
+          <IconifyIcon icon="ri:search-line" className="fs-22" />
+        </button>
+
+        {isOpen && (
+          <div className="page-search-mobile-dropdown d-xl-none" role="listbox">
+            <div className="page-search-header d-flex flex-row align-items-center">
+              {isSearchActive || Boolean(navigatingItem) || menuContext?.loading ? (
+                <Spinner animation="border" size="sm" variant="primary" className="search-input-spinner me-1" />
+              ) : (
+                <IconifyIcon icon="ri:search-line" className="search-input-icon text-muted fs-20" />
+              )}
+              <input
+                ref={mobileInputRef}
+                type="text"
+                className="page-search-input"
+                placeholder="Search pages, tabs, modules..."
+                value={query}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+              />
+              {query ? (
+                <button
+                  type="button"
+                  className="search-clear-btn"
+                  onClick={() => handleClearQuery(mobileInputRef)}
+                  title="Clear search"
+                >
+                  <IconifyIcon icon="ri:close-circle-fill" />
+                </button>
+              ) : (
+                <kbd
+                  className="search-modal-esc-hint"
+                  onClick={() => {
+                    setIsOpen(false);
+                    mobileInputRef.current?.blur();
+                  }}
+                >
+                  ESC
+                </kbd>
+              )}
+            </div>
+            {renderDropdownContent(mobileResultsRef)}
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
 
