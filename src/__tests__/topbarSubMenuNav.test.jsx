@@ -1,5 +1,7 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 import {
@@ -9,6 +11,7 @@ import {
 import { computeVisibleSubMenus } from '@/hooks/useSubMenuOverflow';
 
 let mockPathname = '/dashboards/analytics';
+const mockPush = vi.fn();
 let mockMenuContext = {
   filteredMenuItems: MENU_ITEMS,
   loading: false,
@@ -19,7 +22,7 @@ let mockLayoutContext = {
 
 vi.mock('next/navigation', () => ({
   usePathname: () => mockPathname,
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
 
 vi.mock('@/context/MenuPermissionContext', () => ({
@@ -350,6 +353,133 @@ describe('Navbar Pilled Sub-Menu — Pure Helpers', () => {
       // No vertical sub-menu expansion or dropdown chevrons on desktop
       expect(html).not.toContain('sub-navbar-nav');
       expect(html).not.toContain('menu-arrow');
+    });
+  });
+
+  describe('TopbarSubMenuOverflow Interactive Popover (DOM)', () => {
+    let container;
+    let root;
+
+    beforeEach(() => {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+      mockPush.mockReset();
+      mockPathname = '/sales-management/quotations';
+      container = document.createElement('div');
+      document.body.appendChild(container);
+      root = createRoot(container);
+    });
+
+    afterEach(() => {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+      globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    });
+
+    const largeOverflowItems = Array.from({ length: 10 }, (_, idx) => ({
+      key: `sales-${idx + 1}`,
+      label: idx === 7 ? 'Credit Notes' : `Sales Menu ${idx + 1}`,
+      url: `/sales-management/item-${idx + 1}`,
+    }));
+
+    it('opens portal popover on click, displays quick filter for >7 items, filters items, navigates via keyboard Enter, and closes on Escape', () => {
+      act(() => {
+        root.render(
+          <TopbarSubMenuOverflow
+            items={largeOverflowItems}
+            activeKey="sales-1"
+            moduleLabel="Sales Management"
+            variant="more"
+          />
+        );
+      });
+
+      const trigger = container.querySelector('.topbar-submenu-more-btn');
+      expect(trigger).not.toBeNull();
+      expect(trigger.textContent).toContain('+10');
+      expect(document.body.querySelector('.topbar-submenu-popover')).toBeNull();
+
+      // Open popover
+      act(() => {
+        trigger.click();
+      });
+
+      const popover = document.body.querySelector('.topbar-submenu-popover');
+      expect(popover).not.toBeNull();
+      expect(popover.querySelectorAll('.topbar-submenu-popover-item').length).toBe(10);
+
+      // Quick filter should appear when > 7 overflow items
+      const filterInput = popover.querySelector('.topbar-submenu-filter-input');
+      expect(filterInput).not.toBeNull();
+
+      // Filter down to "Credit Notes"
+      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        'value'
+      ).set;
+      act(() => {
+        nativeInputValueSetter.call(filterInput, 'credit');
+        filterInput.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+
+      const filteredRows = popover.querySelectorAll('.topbar-submenu-popover-item');
+      expect(filteredRows.length).toBe(1);
+      expect(filteredRows[0].textContent).toContain('Credit Notes');
+
+      // Press Enter to navigate to highlighted item
+      act(() => {
+        popover.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      });
+
+      expect(mockPush).toHaveBeenCalledWith('/sales-management/item-8');
+      expect(document.body.querySelector('.topbar-submenu-popover')).toBeNull();
+
+      // Reopen and close with Escape
+      act(() => {
+        trigger.click();
+      });
+      const reopened = document.body.querySelector('.topbar-submenu-popover');
+      expect(reopened).not.toBeNull();
+
+      act(() => {
+        reopened.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
+      expect(document.body.querySelector('.topbar-submenu-popover')).toBeNull();
+    });
+
+    it('renders mobile active-pill dropdown switcher and closes on outside mousedown', () => {
+      const mobileItems = [
+        { key: 'a', label: 'Employee Workspace', url: '/dashboards/analytics' },
+        { key: 'b', label: 'HR Analytics', url: '/dashboards/hr-analytics' },
+      ];
+
+      act(() => {
+        root.render(
+          <TopbarSubMenuOverflow
+            items={mobileItems}
+            activeKey="a"
+            activeLabel="Employee Workspace"
+            moduleLabel="Dashboards"
+            variant="mobile"
+          />
+        );
+      });
+
+      const mobileBtn = container.querySelector('.topbar-submenu-mobile-trigger');
+      expect(mobileBtn).not.toBeNull();
+      expect(mobileBtn.textContent).toContain('Employee Workspace');
+
+      act(() => {
+        mobileBtn.click();
+      });
+      expect(document.body.querySelector('.topbar-submenu-popover')).not.toBeNull();
+
+      // Outside click closes popover
+      act(() => {
+        document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      });
+      expect(document.body.querySelector('.topbar-submenu-popover')).toBeNull();
     });
   });
 });
