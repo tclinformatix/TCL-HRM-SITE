@@ -3,11 +3,10 @@ import { roleApi } from '../../utils/permissionApi'
 
 const ROLE_LOOKUP = { include_inactive: true }
 
-export const ROLE_MODULE_CONFIG = defineModuleConfig({
+export const ROLE_MODULE_CONFIG = defineModuleConfig('role-management', {
   subName: 'Access Control',
   title: 'Role Management',
   subtitle: 'A role bundles permissions. Give it to people instead of granting access one by one.',
-  featureName: 'role-management',
   queryKey: 'role-management',
   basePath: '/permissions/role-management',
   modelName: 'Role',
@@ -17,10 +16,9 @@ export const ROLE_MODULE_CONFIG = defineModuleConfig({
   actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
 })
 
-export const ROLE_DETAIL_CONFIG = defineModuleConfig({
+export const ROLE_DETAIL_CONFIG = defineModuleConfig('role-permissions', {
   subName: 'Access Control',
   title: 'Role Detail',
-  featureName: 'role-permissions',
   queryKey: 'role-detail',
   basePath: '/permissions/role-management',
   detailsFallbackUrl: '/permissions/role-management',

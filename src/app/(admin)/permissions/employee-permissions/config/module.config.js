@@ -1,11 +1,10 @@
 import { defineModuleConfig } from '@/core'
 import { directoryApi, userPermissionApi } from '../../utils/permissionApi'
 
-export const EMPLOYEE_PERMISSIONS_CONFIG = defineModuleConfig({
+export const EMPLOYEE_PERMISSIONS_CONFIG = defineModuleConfig('employee-permissions', {
   subName: 'Access Control',
   title: 'Employee Permissions',
   subtitle: 'Who can do what: the roles each person holds, plus any access granted or denied to them directly.',
-  featureName: 'employee-permissions',
   queryKey: 'employee-permissions',
   basePath: '/permissions/employee-permissions',
   detailsFallbackUrl: '/permissions/employee-permissions',

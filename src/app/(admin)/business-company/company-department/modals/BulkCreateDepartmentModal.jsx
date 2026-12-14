@@ -227,8 +227,8 @@ const BulkCreateDepartmentModal = ({
         >
             <div className="d-flex flex-column gap-3">
                 {/* Header Controls */}
-                <Row className="align-items-center g-2 bg-body-tertiary p-2 rounded border">
-                    <Col md={5} {...subAnchor(guideId, 'field.company')}>
+                <div className="d-flex flex-wrap align-items-end justify-content-between gap-2 bg-body-tertiary p-2 rounded border">
+                    <div className="flex-grow-1" style={{ minWidth: '240px', maxWidth: '420px' }} {...subAnchor(guideId, 'field.company')}>
                         <GlobalDropdown
                             type="company"
                             options={companies}
@@ -243,8 +243,8 @@ const BulkCreateDepartmentModal = ({
                         {errors.company && (
                             <small className="text-danger d-block mt-1">{errors.company}</small>
                         )}
-                    </Col>
-                    <Col md={7} className="d-flex justify-content-end align-items-center gap-2 pt-3">
+                    </div>
+                    <div className="d-flex align-items-center justify-content-end gap-2 ms-auto">
                         <Button
                             variant="outline-primary"
                             size="sm"
@@ -265,8 +265,8 @@ const BulkCreateDepartmentModal = ({
                             <IconifyIcon icon="solar:restart-broken" className="fs-16" />
                             Reset Rows
                         </Button>
-                    </Col>
-                </Row>
+                    </div>
+                </div>
 
                 {/* Rows Form List */}
                 <div className="d-flex flex-column gap-3" style={{ maxHeight: '60vh', overflowY: 'auto' }}>

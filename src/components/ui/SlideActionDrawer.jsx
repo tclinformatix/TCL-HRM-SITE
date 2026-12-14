@@ -98,23 +98,6 @@ const SlideActionDrawer = ({
     }
   }
 
-  // Close when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target) &&
-        !e.target.closest('.dropdown-menu')
-      ) {
-        setIsOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [])
-
   const effectiveCount = domCount !== null ? domCount : actionCount
 
   // If no secondary actions are available, don't render an empty drawer

@@ -25,10 +25,9 @@ import RoleAccessSummary from '../components/RoleAccessSummary'
 import usePermissionMatrix from '../hooks/usePermissionMatrix'
 
 const FEATURE_NAME = 'default-permissions'
-const MODULE_CONFIG = defineModuleConfig({
+const MODULE_CONFIG = defineModuleConfig(FEATURE_NAME, {
   subName: 'Access Control',
   title: 'Default Permissions',
-  featureName: FEATURE_NAME,
   actions: ['view', 'update'],
 })
 const PAGE_SIZE = 25
