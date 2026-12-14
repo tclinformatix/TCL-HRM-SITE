@@ -241,4 +241,32 @@ describe('CrudTabs Component Suite', () => {
     expect(html).toContain('flex-nowrap');
     expect(html).toContain('text-nowrap');
   });
+
+  it('renders React.memo and React.forwardRef exotic component types cleanly', () => {
+    const MemoTab = React.memo(function MemoTabInner({ record }) {
+      return <div id="memo-tab">Memo {record?.title}</div>;
+    });
+    const ForwardRefTab = React.forwardRef(function ForwardRefTabInner({ record }, ref) {
+      return (
+        <div ref={ref} id="forward-tab">
+          Forward {record?.title}
+        </div>
+      );
+    });
+    const exoticTabs = [
+      { key: 'memo', label: 'Memo Tab', component: MemoTab },
+      { key: 'forward', label: 'Forward Tab', component: ForwardRefTab },
+    ];
+
+    const htmlMemo = renderToStaticMarkup(
+      <CrudTabs tabs={exoticTabs} defaultTab="memo" record={{ title: 'Alpha' }} />
+    );
+    expect(htmlMemo).toContain('Memo Alpha');
+
+    mockSearchParams.set('tab', 'forward');
+    const htmlForward = renderToStaticMarkup(
+      <CrudTabs tabs={exoticTabs} defaultTab="memo" record={{ title: 'Beta' }} />
+    );
+    expect(htmlForward).toContain('Forward Beta');
+  });
 });

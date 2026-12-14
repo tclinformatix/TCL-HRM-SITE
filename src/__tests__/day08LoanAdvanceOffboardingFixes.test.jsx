@@ -325,6 +325,28 @@ describe('Day 8 — Loan, Salary Advance & Offboarding TDD Regression Fixes', ()
         })
       );
     });
+
+    it('rejects with an explicit error instead of silently truncating when pagination loops on a repeated next URL', async () => {
+      vi.spyOn(http, 'get').mockImplementation(async (url, opts) => {
+        if (url === '/api/service_payroll/loan/utils/') {
+          return { companies: [{ id: 7 }] };
+        }
+        if (url === '/api/service_payroll/loan/fetch/') {
+          const { status } = opts?.params || {};
+          if (status === 'ACTIVE') {
+            return {
+              count: 999,
+              next: '/api/service_payroll/loan/fetch/?company_id=7&status=ACTIVE&page=2&page_size=200',
+              results: [{ id: 1, remaining_balance: '1000.00', employee_name: 'Alice' }],
+            };
+          }
+          return { count: 0, next: null, results: [] };
+        }
+        return {};
+      });
+
+      await expect(loanRepaymentApi.getApprovedLoans()).rejects.toThrow(/pagination/i);
+    });
   });
 
   describe('3. CrudWorkspaceHub exposes ARIA tablist/tab/tabpanel semantics', () => {
@@ -358,6 +380,21 @@ describe('Day 8 — Loan, Salary Advance & Offboarding TDD Regression Fixes', ()
       expect(panel).not.toBeNull();
       expect(panel.id).toBe(panelId);
       expect(panel.getAttribute('aria-labelledby')).toBe(tabs[0].id);
+
+      // Roving tabIndex + Left/Right arrow keyboard focus navigation
+      expect(tabs[0].tabIndex).toBe(0);
+      expect(tabs[1].tabIndex).toBe(-1);
+
+      tabs[0].focus();
+      await act(async () => {
+        tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      });
+      expect(document.activeElement).toBe(tabs[1]);
+
+      await act(async () => {
+        tabs[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      });
+      expect(document.activeElement).toBe(tabs[0]);
     });
   });
 

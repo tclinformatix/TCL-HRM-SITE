@@ -83,14 +83,29 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: [
       '@/core',
-      '@/components',
-      '@/utils',
-      '@/helpers',
       '@iconify/react',
       'react-bootstrap',
       '@tanstack/react-query',
     ],
+    outputFileTracingIncludes: {
+      '/api/guidance/[...key]': ['./src/guidance/content/**/*.guide.js'],
+    },
   },
+
+  // Only attach the webpack hook when not running under Turbopack so
+  // `next dev --turbo` starts cleanly without config warnings.
+  ...(!process.env.TURBOPACK
+    ? {
+        webpack(config, { dev }) {
+          // Keep webpack dev compilation in memory instead of writing/gzipping
+          // multi-gigabyte `.pack.gz` disk caches during long dev sessions.
+          if (dev) {
+            config.cache = { type: 'memory' };
+          }
+          return config;
+        },
+      }
+    : {}),
 
   eslint: {
     ignoreDuringBuilds: true,

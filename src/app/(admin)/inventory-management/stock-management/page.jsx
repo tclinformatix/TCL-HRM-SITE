@@ -1,11 +1,13 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { CrudWorkspaceHub, FEATURE_KEYS } from '@/core';
 import { STOCK_MANAGEMENT_CONFIG } from './config/module.config';
-import StockBalanceTab from './components/StockBalanceTab';
-import StockLedgerTab from './components/StockLedgerTab';
-import StockAnalyticsTab from './components/StockAnalyticsTab';
+
+const StockBalanceTab = dynamic(() => import('./components/StockBalanceTab'), { ssr: false });
+const StockLedgerTab = dynamic(() => import('./components/StockLedgerTab'), { ssr: false });
+const StockAnalyticsTab = dynamic(() => import('./components/StockAnalyticsTab'), { ssr: false });
 
 const STOCK_HUB_TABS = [
   {

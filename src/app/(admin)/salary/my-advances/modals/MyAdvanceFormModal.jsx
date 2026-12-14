@@ -167,9 +167,18 @@ export default function MyAdvanceFormModal({
 
   const handlePeriodResolved = useCallback((option) => {
     if (!option) return;
-    setSelectedPeriodInfo((prev) =>
-      prev && String(prev.value) === String(option.value) ? prev : option
-    );
+    setSelectedPeriodInfo((prev) => {
+      if (
+        prev &&
+        String(prev.value) === String(option.value) &&
+        prev.label === option.label &&
+        prev.approved_payroll_run_id === option.approved_payroll_run_id &&
+        prev.raw?.approved_payroll_run_id === option.raw?.approved_payroll_run_id
+      ) {
+        return prev;
+      }
+      return option;
+    });
   }, []);
 
   const isSubmitDisabled =

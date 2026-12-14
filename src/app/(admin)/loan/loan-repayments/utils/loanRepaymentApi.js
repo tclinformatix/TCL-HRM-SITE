@@ -4,12 +4,12 @@ import { LOAN_REPAYMENTS_CONFIG } from '../config/module.config';
 const BASE = LOAN_REPAYMENTS_CONFIG.apiBasePath;
 const LOAN_BASE = '/api/service_payroll/loan';
 const RECOVERABLE_STATUSES = ['DISBURSED', 'ACTIVE'];
-const MAX_ELIGIBLE_LOAN_PAGES = 50;
 
 const fetchAllRecoverablePages = async (companyId, status) => {
   const items = [];
+  const visitedNext = new Set();
   let page = 1;
-  while (page <= MAX_ELIGIBLE_LOAN_PAGES) {
+  while (true) {
     const res = await http.get(`${LOAN_BASE}/fetch/`, {
       params: {
         company_id: companyId,
@@ -27,6 +27,10 @@ const fetchAllRecoverablePages = async (companyId, status) => {
     if (Array.isArray(res) || !res?.next || pageItems.length === 0) {
       break;
     }
+    if (visitedNext.has(res.next)) {
+      throw new Error('Pagination cycle detected while loading eligible loans.');
+    }
+    visitedNext.add(res.next);
     page += 1;
   }
   return items;

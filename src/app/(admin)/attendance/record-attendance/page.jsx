@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { Spinner } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -22,15 +23,25 @@ import { useAttendanceRecordTableConfig } from './hooks/useAttendanceRecordTable
 import { useAttendanceRecordWorkflows } from './hooks/useAttendanceRecordWorkflows';
 
 import IngestHealthBanner from './components/IngestHealthBanner';
-import AttendanceAnalyticsSection from './components/analytics/AttendanceAnalyticsSection';
-import SyncModal from './modals/SyncModal';
-import LockModal from './modals/LockModal';
-import ReportSelectionModal from './modals/ReportSelectionModal';
-import EmployeeReportModal from './modals/EmployeeReportModal';
-import CompanyReportSelectionModal from './modals/CompanyReportSelectionModal';
-import CompanyExportModal from './modals/CompanyExportModal';
-import CustomRangeExportModal from './modals/CustomRangeExportModal';
-import NotesModal from './modals/NotesModal';
+
+const AttendanceAnalyticsSection = dynamic(
+  () => import('./components/analytics/AttendanceAnalyticsSection'),
+  { ssr: false }
+);
+const SyncModal = dynamic(() => import('./modals/SyncModal'), { ssr: false });
+const LockModal = dynamic(() => import('./modals/LockModal'), { ssr: false });
+const ReportSelectionModal = dynamic(() => import('./modals/ReportSelectionModal'), { ssr: false });
+const EmployeeReportModal = dynamic(() => import('./modals/EmployeeReportModal'), { ssr: false });
+const CompanyReportSelectionModal = dynamic(
+  () => import('./modals/CompanyReportSelectionModal'),
+  { ssr: false }
+);
+const CompanyExportModal = dynamic(() => import('./modals/CompanyExportModal'), { ssr: false });
+const CustomRangeExportModal = dynamic(
+  () => import('./modals/CustomRangeExportModal'),
+  { ssr: false }
+);
+const NotesModal = dynamic(() => import('./modals/NotesModal'), { ssr: false });
 
 /**
  * Attendance Records Page (Archetype A — Daily Records, Analytics, BioTime Sync, Lock & Reports).
@@ -309,106 +320,122 @@ export default function AttendanceRecordPage() {
           selectCompanyText: 'Select a company to load records.',
         }}
       >
-        <ReportSelectionModal
-          show={wf.modals.reportSelectionModal.open}
-          onHide={wf.modals.reportSelectionModal.hide}
-          selectedEmployeeForReport={wf.selectedEmployeeForReport}
-          employeeData={crud.records}
-          selectedDate={selectedDate}
-          onSelectReportType={wf.handlers.handleReportTypeSelection}
-        />
+        {wf.modals.reportSelectionModal.open && (
+          <ReportSelectionModal
+            show={wf.modals.reportSelectionModal.open}
+            onHide={wf.modals.reportSelectionModal.hide}
+            selectedEmployeeForReport={wf.selectedEmployeeForReport}
+            employeeData={crud.records}
+            selectedDate={selectedDate}
+            onSelectReportType={wf.handlers.handleReportTypeSelection}
+          />
+        )}
 
-        <EmployeeReportModal
-          show={wf.modals.employeeReportModal.open}
-          onHide={wf.handlers.handleCloseEmployeeReport}
-          reportData={wf.reportData}
-          loading={wf.reportLoading}
-          submitting={wf.exportLoading}
-          onNotesView={wf.handlers.handleOpenNotesFromModal}
-          onExportReport={wf.handlers.handleExportEmployeeReport}
-          uiPermissions={wf.uiPermissions}
-          onRefresh={wf.handlers.handleRefreshEmployeeReport}
-          canEditAttendance={Boolean(manualAttendanceCan.update || manualAttendanceCan.create)}
-          manualAttendanceCan={manualAttendanceCan}
-          companyId={company}
-          onAttendanceSaved={handleAttendanceSavedFromReport}
-        />
+        {wf.modals.employeeReportModal.open && (
+          <EmployeeReportModal
+            show={wf.modals.employeeReportModal.open}
+            onHide={wf.handlers.handleCloseEmployeeReport}
+            reportData={wf.reportData}
+            loading={wf.reportLoading}
+            submitting={wf.exportLoading}
+            onNotesView={wf.handlers.handleOpenNotesFromModal}
+            onExportReport={wf.handlers.handleExportEmployeeReport}
+            uiPermissions={wf.uiPermissions}
+            onRefresh={wf.handlers.handleRefreshEmployeeReport}
+            canEditAttendance={Boolean(manualAttendanceCan.update || manualAttendanceCan.create)}
+            manualAttendanceCan={manualAttendanceCan}
+            companyId={company}
+            onAttendanceSaved={handleAttendanceSavedFromReport}
+          />
+        )}
 
-        <SyncModal
-          show={wf.modals.syncModal.open}
-          onHide={wf.modals.syncModal.hide}
-          onSubmit={wf.handlers.handleSyncSubmit}
-          companyName={activeCompanyName}
-          selectedCompany={company}
-          submitting={wf.syncLoading}
-        />
+        {wf.modals.syncModal.open && (
+          <SyncModal
+            show={wf.modals.syncModal.open}
+            onHide={wf.modals.syncModal.hide}
+            onSubmit={wf.handlers.handleSyncSubmit}
+            companyName={activeCompanyName}
+            selectedCompany={company}
+            submitting={wf.syncLoading}
+          />
+        )}
 
-        <CompanyReportSelectionModal
-          show={wf.modals.companySelectionModal.open}
-          onHide={wf.modals.companySelectionModal.hide}
-          selectedCompany={company}
-          companies={companies}
-          selectedDate={selectedDate}
-          onSelectReportType={wf.handlers.handleCompanyReportTypeSelection}
-        />
+        {wf.modals.companySelectionModal.open && (
+          <CompanyReportSelectionModal
+            show={wf.modals.companySelectionModal.open}
+            onHide={wf.modals.companySelectionModal.hide}
+            selectedCompany={company}
+            companies={companies}
+            selectedDate={selectedDate}
+            onSelectReportType={wf.handlers.handleCompanyReportTypeSelection}
+          />
+        )}
 
-        <CompanyExportModal
-          show={wf.modals.companyExportModal.open}
-          onHide={() => {
-            wf.modals.companyExportModal.hide();
-            wf.modals.companySelectionModal.show();
-          }}
-          reportMode={wf.exportReportType}
-          companies={companies}
-          selectedCompany={company}
-          selectedDate={wf.effectiveCompanyReportDate}
-          uiPermissions={wf.uiPermissions}
-          onSubmit={wf.handlers.handleExportCompanyReport}
-          submitting={wf.exportLoading}
-          selectedLocation={selectedLocation}
-          selectedDepartment={selectedDepartment}
-          selectedStatus={selectedStatus}
-        />
-
-        <CustomRangeExportModal
-          show={wf.modals.customRangeModal.open}
-          onHide={() => {
-            wf.modals.customRangeModal.hide();
-            if (wf.customRangeType === 'company') {
+        {wf.modals.companyExportModal.open && (
+          <CompanyExportModal
+            show={wf.modals.companyExportModal.open}
+            onHide={() => {
+              wf.modals.companyExportModal.hide();
               wf.modals.companySelectionModal.show();
-            } else {
-              wf.modals.reportSelectionModal.show();
-            }
-          }}
-          customRangeType={wf.customRangeType}
-          selectedEmployeeForReport={wf.selectedEmployeeForReport}
-          employeeData={crud.records}
-          companies={companies}
-          selectedCompany={company}
-          uiPermissions={wf.uiPermissions}
-          onSubmit={wf.handlers.handleExportCustomRange}
-          submitting={wf.exportLoading}
-          selectedLocation={selectedLocation}
-          selectedDepartment={selectedDepartment}
-          selectedStatus={selectedStatus}
-        />
+            }}
+            reportMode={wf.exportReportType}
+            companies={companies}
+            selectedCompany={company}
+            selectedDate={wf.effectiveCompanyReportDate}
+            uiPermissions={wf.uiPermissions}
+            onSubmit={wf.handlers.handleExportCompanyReport}
+            submitting={wf.exportLoading}
+            selectedLocation={selectedLocation}
+            selectedDepartment={selectedDepartment}
+            selectedStatus={selectedStatus}
+          />
+        )}
 
-        <NotesModal
-          show={wf.modals.notesModal.open}
-          onHide={wf.handlers.handleCloseNotesModal}
-          selectedNotesObj={wf.selectedNotesObj}
-        />
+        {wf.modals.customRangeModal.open && (
+          <CustomRangeExportModal
+            show={wf.modals.customRangeModal.open}
+            onHide={() => {
+              wf.modals.customRangeModal.hide();
+              if (wf.customRangeType === 'company') {
+                wf.modals.companySelectionModal.show();
+              } else {
+                wf.modals.reportSelectionModal.show();
+              }
+            }}
+            customRangeType={wf.customRangeType}
+            selectedEmployeeForReport={wf.selectedEmployeeForReport}
+            employeeData={crud.records}
+            companies={companies}
+            selectedCompany={company}
+            uiPermissions={wf.uiPermissions}
+            onSubmit={wf.handlers.handleExportCustomRange}
+            submitting={wf.exportLoading}
+            selectedLocation={selectedLocation}
+            selectedDepartment={selectedDepartment}
+            selectedStatus={selectedStatus}
+          />
+        )}
 
-        <LockModal
-          show={wf.modals.lockModal.open}
-          onHide={wf.modals.lockModal.hide}
-          onSubmit={wf.handlers.handleLockUnlockSubmit}
-          lockAction={wf.lockAction}
-          companyName={activeCompanyName}
-          preselectedStartDate={selectedDate}
-          preselectedEndDate={selectedDate}
-          submitting={wf.syncLoading}
-        />
+        {wf.modals.notesModal.open && (
+          <NotesModal
+            show={wf.modals.notesModal.open}
+            onHide={wf.handlers.handleCloseNotesModal}
+            selectedNotesObj={wf.selectedNotesObj}
+          />
+        )}
+
+        {wf.modals.lockModal.open && (
+          <LockModal
+            show={wf.modals.lockModal.open}
+            onHide={wf.modals.lockModal.hide}
+            onSubmit={wf.handlers.handleLockUnlockSubmit}
+            lockAction={wf.lockAction}
+            companyName={activeCompanyName}
+            preselectedStartDate={selectedDate}
+            preselectedEndDate={selectedDate}
+            submitting={wf.syncLoading}
+          />
+        )}
       </CrudListPage>
     </div>
   );

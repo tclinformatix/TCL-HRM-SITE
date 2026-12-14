@@ -604,7 +604,11 @@ export default function CrudWorkspaceHub({
       return ActiveComponent;
     }
 
-    if (typeof ActiveComponent === 'function') {
+    const isComponentType =
+      typeof ActiveComponent === 'function' ||
+      (typeof ActiveComponent === 'object' && ActiveComponent !== null && Boolean(ActiveComponent.$$typeof));
+
+    if (isComponentType) {
       const extraProps =
         typeof activeLeafConfig.props === 'function'
           ? activeLeafConfig.props(workspaceCtx)
@@ -650,7 +654,7 @@ export default function CrudWorkspaceHub({
         className="border-bottom-0 custom-card-tabs flex-grow-1 flex-nowrap min-w-0"
         data-testid="workspace-primary-tabs"
       >
-        {permittedTabs.map((tab) => {
+        {permittedTabs.map((tab, tabIdx) => {
           const isActive = tab.key === activeTab;
           const badgeVal = resolveBadge(tab);
 
@@ -662,10 +666,31 @@ export default function CrudWorkspaceHub({
                 id={getTabId(tab.key)}
                 aria-selected={isActive}
                 aria-controls={getPanelId(tab.key)}
+                tabIndex={isActive ? 0 : -1}
                 {...(tab.guideAnchor ? guideAnchor(tab.guideAnchor) : {})}
                 onClick={(e) => {
                   e.preventDefault();
                   setActiveTab(tab.key);
+                }}
+                onKeyDown={(e) => {
+                  if (permittedTabs.length <= 1) return;
+                  let nextIdx = null;
+                  if (e.key === 'ArrowRight') {
+                    nextIdx = (tabIdx + 1) % permittedTabs.length;
+                  } else if (e.key === 'ArrowLeft') {
+                    nextIdx = (tabIdx - 1 + permittedTabs.length) % permittedTabs.length;
+                  } else if (e.key === 'Home') {
+                    nextIdx = 0;
+                  } else if (e.key === 'End') {
+                    nextIdx = permittedTabs.length - 1;
+                  }
+                  if (nextIdx !== null) {
+                    e.preventDefault();
+                    const tabButtons = e.currentTarget
+                      .closest('[role="tablist"]')
+                      ?.querySelectorAll('[role="tab"]');
+                    tabButtons?.[nextIdx]?.focus();
+                  }
                 }}
                 className={`nav-link custom-tab-link d-inline-flex align-items-center gap-2 px-3 py-2 fs-13 fw-semibold border-0 text-nowrap ${
                   isActive

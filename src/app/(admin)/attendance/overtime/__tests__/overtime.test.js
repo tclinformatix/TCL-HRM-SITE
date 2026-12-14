@@ -4,8 +4,9 @@ import { FEATURE_KEYS } from '@/config/featuresRegistry';
 
 import { OVERTIME_HUB_CONFIG, OVERTIME_TABS } from '../config/module.config';
 import OvertimeManagementPage from '../page';
-import OvertimeTypeTab from '../../overtime-type/OvertimeTypeTab';
-import OvertimeRecordTab from '../../overtime-record/OvertimeRecordTab';
+
+const isComponentLike = (c) =>
+  typeof c === 'function' || (typeof c === 'object' && c !== null);
 
 describe('Overtime Management Hub Contracts (Archetype B)', () => {
   testModuleConfig(OVERTIME_HUB_CONFIG);
@@ -26,16 +27,16 @@ describe('Overtime Management Hub Contracts (Archetype B)', () => {
       guideAnchor: 'overtime.tab.type',
       feature: FEATURE_KEYS.OVERTIME_TYPE,
       permission: 'view',
-      component: OvertimeTypeTab,
     });
+    expect(isComponentLike(typeTab.component)).toBe(true);
     expect(recordTab).toMatchObject({
       key: 'overtime-record',
       label: 'Overtime Record',
       guideAnchor: 'overtime.tab.record',
       feature: FEATURE_KEYS.OVERTIME_RECORD,
       permission: 'view',
-      component: OvertimeRecordTab,
     });
+    expect(isComponentLike(recordTab.component)).toBe(true);
   });
 
   it('exports OvertimeManagementPage React component', () => {

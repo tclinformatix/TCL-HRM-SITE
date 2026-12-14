@@ -615,10 +615,12 @@ test.describe.serial('Offboarding — all 5 modules (thorough E2E)', () => {
     }
 
     if (seededTermPolicyId) {
-      await page.request
+      const delRes = await page.request
         .delete(`${API}${TERMINATION_POLICY_PATH}/${seededTermPolicyId}/delete/`, { headers })
-        .catch(() => {})
-      if (createdTerminationPolicyId === seededTermPolicyId) createdTerminationPolicyId = null
+        .catch(() => null)
+      if (delRes?.ok() && createdTerminationPolicyId === seededTermPolicyId) {
+        createdTerminationPolicyId = null
+      }
     }
 
     // Open first existing termination row detail page if present

@@ -63,7 +63,10 @@ export default function EmergencyAdvancePayoutsPage() {
     }
     showToast('Recorded — waiting to be resolved. Nothing has been paid yet.', 'success');
     if (record?.id) {
-      const targetCompany = record?.company_id || record?.company || company;
+      const recCompanyId =
+        record?.company_id ??
+        (record?.company && typeof record.company === 'object' ? record.company.id : record?.company);
+      const targetCompany = recCompanyId || company;
       router.push(
         `${EMERGENCY_ADVANCE_PAYOUT_CONFIG.basePath}/${record.id}${targetCompany ? `?company_id=${targetCompany}` : ''}`
       );

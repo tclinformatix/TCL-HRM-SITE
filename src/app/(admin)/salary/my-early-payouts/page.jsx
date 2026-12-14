@@ -75,7 +75,9 @@ export default function MyEarlyPayoutsPage() {
       queryClient.invalidateQueries({ queryKey: [MY_EARLY_PAYOUTS_CONFIG.queryKey] });
       const createdId = res?.id || res?.data?.id || res?.result?.id || res?.pk;
       if (createdId) {
-        const targetCompany = res?.company_id || res?.company || payload?.company_id || company;
+        const resCompanyId =
+          res?.company_id ?? (res?.company && typeof res.company === 'object' ? res.company.id : res?.company);
+        const targetCompany = resCompanyId || payload?.company_id || company;
         try {
           NProgress?.start?.();
         } catch {}

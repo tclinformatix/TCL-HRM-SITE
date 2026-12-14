@@ -125,8 +125,10 @@ describe('Phase 6.4 — Planning Structure, Resources & Construction Hubs (Arch 
         ])
       );
 
+      const isComponentLike = (c) =>
+        typeof c === 'function' || (typeof c === 'object' && c !== null && Boolean(c.$$typeof));
       for (const leaf of leaves) {
-        expect(typeof leaf.component).toBe('function');
+        expect(isComponentLike(leaf.component)).toBe(true);
       }
     });
   });

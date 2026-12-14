@@ -1,33 +1,34 @@
+import dynamic from 'next/dynamic';
 import { FEATURE_KEYS } from '@/core';
 
-import AllocationTab from '../../../resources/components/AllocationTab';
-import AiInsightsTab from '../../../_features/ai/AiInsightsTab';
+const AllocationTab = dynamic(() => import('../../../resources/components/AllocationTab'), { ssr: false });
+const AiInsightsTab = dynamic(() => import('../../../_features/ai/AiInsightsTab'), { ssr: false });
 
 // Primary tab components
-import OverviewTab from '../_features/overview/OverviewTab';
-import ScopeTab from '../_features/scope/ScopeTab';
-import ScheduleTab from '../_features/schedules/ScheduleTab';
-import BudgetTab from '../_features/budget/BudgetTab';
-import ForecastTab from '../_features/forecast/ForecastTab';
-import ConstructionTab from '../_features/construction/ConstructionTab';
+const OverviewTab = dynamic(() => import('../_features/overview/OverviewTab'), { ssr: false });
+const ScopeTab = dynamic(() => import('../_features/scope/ScopeTab'), { ssr: false });
+const ScheduleTab = dynamic(() => import('../_features/schedules/ScheduleTab'), { ssr: false });
+const BudgetTab = dynamic(() => import('../_features/budget/BudgetTab'), { ssr: false });
+const ForecastTab = dynamic(() => import('../_features/forecast/ForecastTab'), { ssr: false });
+const ConstructionTab = dynamic(() => import('../_features/construction/ConstructionTab'), { ssr: false });
 
 // Risk 2-level sub-tabs (directly hosted by CrudWorkspaceHub)
-import RiskRegisterTab from '../_features/risk/components/tabs/RegisterTab';
-import RiskMatrixTab from '../_features/risk/components/tabs/MatrixTab';
-import RiskIssuesTab from '../_features/risk/components/tabs/IssuesTab';
-import RiskLogsTab from '../_features/risk/components/tabs/LogsTab';
-import RiskLessonsTab from '../_features/risk/components/tabs/LessonsTab';
+const RiskRegisterTab = dynamic(() => import('../_features/risk/components/tabs/RegisterTab'), { ssr: false });
+const RiskMatrixTab = dynamic(() => import('../_features/risk/components/tabs/MatrixTab'), { ssr: false });
+const RiskIssuesTab = dynamic(() => import('../_features/risk/components/tabs/IssuesTab'), { ssr: false });
+const RiskLogsTab = dynamic(() => import('../_features/risk/components/tabs/LogsTab'), { ssr: false });
+const RiskLessonsTab = dynamic(() => import('../_features/risk/components/tabs/LessonsTab'), { ssr: false });
 
 // Stakeholder 2-level sub-tabs (directly hosted by CrudWorkspaceHub)
-import StakeholderRegisterTab from '../_features/stakeholder/components/tabs/register/RegisterTab';
-import StakeholderMeetingsTab from '../_features/stakeholder/components/tabs/meetings/MeetingsTab';
-import StakeholderDecisionsTab from '../_features/stakeholder/components/tabs/decisions/DecisionsTab';
-import StakeholderEscalationsTab from '../_features/stakeholder/components/tabs/escalations/EscalationsTab';
+const StakeholderRegisterTab = dynamic(() => import('../_features/stakeholder/components/tabs/register/RegisterTab'), { ssr: false });
+const StakeholderMeetingsTab = dynamic(() => import('../_features/stakeholder/components/tabs/meetings/MeetingsTab'), { ssr: false });
+const StakeholderDecisionsTab = dynamic(() => import('../_features/stakeholder/components/tabs/decisions/DecisionsTab'), { ssr: false });
+const StakeholderEscalationsTab = dynamic(() => import('../_features/stakeholder/components/tabs/escalations/EscalationsTab'), { ssr: false });
 
 // Quality 2-level sub-tabs (directly hosted by CrudWorkspaceHub)
-import QualityDefectsTab from '../_features/quality/components/tabs/DefectsTab';
-import QualityNcrsTab from '../_features/quality/components/tabs/NcrsTab';
-import QualityKpisTab from '../_features/quality/components/tabs/KpisTab';
+const QualityDefectsTab = dynamic(() => import('../_features/quality/components/tabs/DefectsTab'), { ssr: false });
+const QualityNcrsTab = dynamic(() => import('../_features/quality/components/tabs/NcrsTab'), { ssr: false });
+const QualityKpisTab = dynamic(() => import('../_features/quality/components/tabs/KpisTab'), { ssr: false });
 
 export const PROJECT_WORKSPACE_FEATURES = {
   [FEATURE_KEYS.PLANNING_PROGRAM]: [

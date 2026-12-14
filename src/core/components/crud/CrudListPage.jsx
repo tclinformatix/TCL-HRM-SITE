@@ -16,19 +16,20 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { FEATURES_REGISTRY } from '@/config/featuresRegistry';
-import { useModal, useFeaturePermissions, ModuleActionModals } from '../../hooks';
-import { showToast } from '../../utils';
+import { useModal } from '../../hooks/useModalView';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import { ModuleActionModals } from '../../hooks/useRecordActions';
+import { showToast } from '../../utils/toast';
 import { handleFormError } from '../../utils/handleFormError';
-import KpiStrip from '../ui/KpiStrip';
-import AnalyticsDrawerStrip from '../ui/AnalyticsDrawerStrip';
-import CrudTreeTable from '../tree/CrudTreeTable';
-import CrudGroupedTable from '../tree/CrudGroupedTable';
-
 const BulkUploadModal = dynamic(() => import('@/components/bulk/BulkUploadModal'), { ssr: false });
 const BulkJobHistoryModal = dynamic(() => import('@/components/bulk/BulkJobHistoryModal'), { ssr: false });
 const BulkSubmitModal = dynamic(() => import('@/components/bulk/BulkSubmitModal'), { ssr: false });
 const CrudFormModal = dynamic(() => import('../form/CrudFormModal'), { ssr: false });
 const CrudDetailModal = dynamic(() => import('../details/CrudDetailModal'), { ssr: false });
+const KpiStrip = dynamic(() => import('../ui/KpiStrip'), { ssr: false });
+const AnalyticsDrawerStrip = dynamic(() => import('../ui/AnalyticsDrawerStrip'), { ssr: false });
+const CrudTreeTable = dynamic(() => import('../tree/CrudTreeTable'), { ssr: false });
+const CrudGroupedTable = dynamic(() => import('../tree/CrudGroupedTable'), { ssr: false });
 
 /**
  * Universal CrudListPage Component

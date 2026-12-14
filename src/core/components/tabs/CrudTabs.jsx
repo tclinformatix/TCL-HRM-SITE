@@ -220,7 +220,11 @@ export default function CrudTabs({
       return ActiveComponent;
     }
 
-    if (typeof ActiveComponent === 'function') {
+    const isComponentType =
+      typeof ActiveComponent === 'function' ||
+      (typeof ActiveComponent === 'object' && ActiveComponent !== null && Boolean(ActiveComponent.$$typeof));
+
+    if (isComponentType) {
       return (
         <ActiveComponent
           isTab

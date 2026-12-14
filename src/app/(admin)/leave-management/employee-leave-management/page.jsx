@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import {
   useCrudList,
   CrudListPage,
@@ -15,10 +16,17 @@ import { guideAnchor } from '@/guidance/anchor';
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from './config/module.config';
 import { leaveManagementApi } from './utils/leaveManagementApi';
 import { useLeaveManagementTableConfig } from './hooks/useLeaveManagementTableConfig';
-import CreateLeaveModal from './modals/CreateLeaveModal';
-import ExportLeaveSummaryModal from './modals/ExportLeaveSummaryModal';
-import BulkActionModal from '@/components/modals/BulkActionModal';
 import { buildLeaveBulkActionConfig } from './config/bulkAction.config';
+
+const CreateLeaveModal = dynamic(() => import('./modals/CreateLeaveModal'), { ssr: false });
+const ExportLeaveSummaryModal = dynamic(
+  () => import('./modals/ExportLeaveSummaryModal'),
+  { ssr: false }
+);
+const BulkActionModal = dynamic(
+  () => import('@/components/modals/BulkActionModal'),
+  { ssr: false }
+);
 
 export default function LeaveManagementPage() {
   const crud = useCrudList(EMPLOYEE_LEAVE_MANAGEMENT_CONFIG, leaveManagementApi, {
@@ -150,25 +158,29 @@ export default function LeaveManagementPage() {
           ) : null,
       }}
     >
-      <ExportLeaveSummaryModal
-        show={exportSummaryModal.open}
-        onHide={exportSummaryModal.hide}
-        companies={crud.companies}
-        selectedCompany={crud.company}
-      />
+      {exportSummaryModal.open && (
+        <ExportLeaveSummaryModal
+          show={exportSummaryModal.open}
+          onHide={exportSummaryModal.hide}
+          companies={crud.companies}
+          selectedCompany={crud.company}
+        />
+      )}
 
-      <BulkActionModal
-        show={bulkActionModal.open}
-        onHide={bulkActionModal.hide}
-        action={bulkActionType}
-        selectedRows={selection.validRows}
-        guideId="employee-leave-management.bulk"
-        {...buildLeaveBulkActionConfig({ action: bulkActionType, rows: selection.validRows })}
-        onSuccess={() => {
-          selection.clear();
-          crud.refetch();
-        }}
-      />
+      {bulkActionModal.open && (
+        <BulkActionModal
+          show={bulkActionModal.open}
+          onHide={bulkActionModal.hide}
+          action={bulkActionType}
+          selectedRows={selection.validRows}
+          guideId="employee-leave-management.bulk"
+          {...buildLeaveBulkActionConfig({ action: bulkActionType, rows: selection.validRows })}
+          onSuccess={() => {
+            selection.clear();
+            crud.refetch();
+          }}
+        />
+      )}
     </CrudListPage>
   );
 }

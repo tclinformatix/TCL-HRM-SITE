@@ -8,7 +8,8 @@ import { perfMonitor } from '@/utils/perfMonitor';
 import useUrlFilter from './useUrlFilter';
 import { useRecordActions } from './useRecordActions';
 import { getDropdownConfig } from '../config/dropdownRegistry';
-import { showToast, normalizeCompanies, normalizePaginatedResponse } from '../utils';
+import { showToast } from '../utils/toast';
+import { normalizeCompanies, normalizePaginatedResponse } from '../utils/normalizeErpData';
 
 const perfNow = () =>
   typeof performance !== 'undefined' && typeof performance.now === 'function'

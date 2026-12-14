@@ -619,7 +619,10 @@ export default function CrudConfigPage({
                 }
                 const TabComponent = activeTabConfig?.component;
                 if (React.isValidElement(TabComponent)) return TabComponent;
-                if (typeof TabComponent === 'function') {
+                const isComponentType =
+                  typeof TabComponent === 'function' ||
+                  (typeof TabComponent === 'object' && TabComponent !== null && Boolean(TabComponent.$$typeof));
+                if (isComponentType) {
                   return <TabComponent {...slotContext} />;
                 }
                 return null;

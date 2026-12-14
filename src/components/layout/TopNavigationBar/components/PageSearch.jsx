@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Spinner } from 'react-bootstrap';
-import { IconifyIcon, http } from '@/core';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { http } from '@/utils/httpClient';
 import { useMenuPermissionContext } from '@/context/MenuPermissionContext';
 import { usePageTransition } from '@/context/PageTransitionContext';
 import { MENU_ITEMS } from '@/assets/data/menu-items';

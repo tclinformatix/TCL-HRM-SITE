@@ -1,6 +1,14 @@
+import dynamic from 'next/dynamic';
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
-import CompanyHolidayTab from '../../company-holiday/CompanyHolidayTab';
-import EmployeeSpecificHolidayTab from '../../employee-specific-holiday/EmployeeSpecificHolidayTab';
+
+const CompanyHolidayTab = dynamic(
+  () => import('../../company-holiday/CompanyHolidayTab'),
+  { ssr: false }
+);
+const EmployeeSpecificHolidayTab = dynamic(
+  () => import('../../employee-specific-holiday/EmployeeSpecificHolidayTab'),
+  { ssr: false }
+);
 
 /**
  * Module Configuration: Holiday Management Hub (Archetype B)

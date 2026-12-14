@@ -1,6 +1,14 @@
+import dynamic from 'next/dynamic';
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
-import OvertimeTypeTab from '../../overtime-type/OvertimeTypeTab';
-import OvertimeRecordTab from '../../overtime-record/OvertimeRecordTab';
+
+const OvertimeTypeTab = dynamic(
+  () => import('../../overtime-type/OvertimeTypeTab'),
+  { ssr: false }
+);
+const OvertimeRecordTab = dynamic(
+  () => import('../../overtime-record/OvertimeRecordTab'),
+  { ssr: false }
+);
 
 /**
  * Module Configuration: Overtime Management Hub (Archetype B)

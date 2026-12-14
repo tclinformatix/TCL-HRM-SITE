@@ -9,7 +9,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
 import { guideAnchor } from '@/guidance/anchor';
 import { showToast } from '../../utils/toast';
-import { useModal } from '../../hooks';
+import { useModal } from '../../hooks/useModalView';
 import { normalizeDocumentAttachments } from './documentHelpers';
 
 function getFileIconMeta(att) {

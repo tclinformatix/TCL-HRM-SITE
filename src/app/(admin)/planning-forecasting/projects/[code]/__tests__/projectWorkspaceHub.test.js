@@ -124,14 +124,16 @@ describe('Phase 6.5 — Planning Project Workspace Hub & Nested Routes', () => {
         'kpis',
       ]);
 
-      // Every leaf tab must provide a stable component function reference
+      // Every leaf tab must provide a stable React component reference (function or dynamic exotic)
+      const isComponentLike = (c) =>
+        typeof c === 'function' || (typeof c === 'object' && c !== null && Boolean(c.$$typeof));
       for (const tab of PROJECT_WORKSPACE_TABS) {
         if (Array.isArray(tab.subTabs)) {
           for (const sub of tab.subTabs) {
-            expect(typeof sub.component, `${tab.key}.${sub.key} component`).toBe('function');
+            expect(isComponentLike(sub.component), `${tab.key}.${sub.key} component`).toBe(true);
           }
         } else {
-          expect(typeof tab.component, `${tab.key} component`).toBe('function');
+          expect(isComponentLike(tab.component), `${tab.key} component`).toBe(true);
         }
       }
     });

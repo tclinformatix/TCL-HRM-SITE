@@ -1,25 +1,26 @@
+import dynamic from 'next/dynamic';
 import { FEATURE_KEYS } from '@/core';
 
-import ContractsTab from '../_features/contracts/ContractsTab';
-import MeasurementsTab from '../_features/measurements/MeasurementsTab';
-import VariationOrdersTab from '../_features/vo/VariationOrdersTab';
+const ContractsTab = dynamic(() => import('../_features/contracts/ContractsTab'), { ssr: false });
+const MeasurementsTab = dynamic(() => import('../_features/measurements/MeasurementsTab'), { ssr: false });
+const VariationOrdersTab = dynamic(() => import('../_features/vo/VariationOrdersTab'), { ssr: false });
 
-import IpcTab from '../_features/billing/ipc/IpcTab';
-import RaTab from '../_features/billing/ra/RaTab';
-import RevRecTab from '../_features/billing/revrec/RevRecTab';
+const IpcTab = dynamic(() => import('../_features/billing/ipc/IpcTab'), { ssr: false });
+const RaTab = dynamic(() => import('../_features/billing/ra/RaTab'), { ssr: false });
+const RevRecTab = dynamic(() => import('../_features/billing/revrec/RevRecTab'), { ssr: false });
 
-import PackagesTab from '../_features/subcontracts/packages/PackagesTab';
-import WorkOrdersTab from '../_features/subcontracts/work_orders/WorkOrdersTab';
-import MaterialTab from '../_features/subcontracts/material/MaterialTab';
+const PackagesTab = dynamic(() => import('../_features/subcontracts/packages/PackagesTab'), { ssr: false });
+const WorkOrdersTab = dynamic(() => import('../_features/subcontracts/work_orders/WorkOrdersTab'), { ssr: false });
+const MaterialTab = dynamic(() => import('../_features/subcontracts/material/MaterialTab'), { ssr: false });
 
-import DprTab from '../_features/site/dpr/DprTab';
-import EquipmentTab from '../_features/site/equipment/EquipmentTab';
-import ReconciliationTab from '../_features/site/reconciliation/ReconciliationTab';
-import NormsTab from '../_features/site/norms/NormsTab';
+const DprTab = dynamic(() => import('../_features/site/dpr/DprTab'), { ssr: false });
+const EquipmentTab = dynamic(() => import('../_features/site/equipment/EquipmentTab'), { ssr: false });
+const ReconciliationTab = dynamic(() => import('../_features/site/reconciliation/ReconciliationTab'), { ssr: false });
+const NormsTab = dynamic(() => import('../_features/site/norms/NormsTab'), { ssr: false });
 
-import LedgerTab from '../_features/wip/ledger/LedgerTab';
-import ReliefTab from '../_features/wip/relief/ReliefTab';
-import ReportTab from '../_features/wip/report/ReportTab';
+const LedgerTab = dynamic(() => import('../_features/wip/ledger/LedgerTab'), { ssr: false });
+const ReliefTab = dynamic(() => import('../_features/wip/relief/ReliefTab'), { ssr: false });
+const ReportTab = dynamic(() => import('../_features/wip/report/ReportTab'), { ssr: false });
 
 export const CONSTRUCTION_FEATURES = {
   [FEATURE_KEYS.CONSTRUCTION_CONTRACT]: [

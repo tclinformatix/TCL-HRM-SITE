@@ -1,11 +1,13 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { CrudWorkspaceHub, FEATURE_KEYS } from '@/core';
 import { GL_RECONCILIATION_CONFIG } from './config/module.config';
-import PreviewTab from './components/PreviewTab';
-import ReconciliationListTab from './components/ReconciliationListTab';
-import ControlAccountsTab from './components/ControlAccountsTab';
+
+const PreviewTab = dynamic(() => import('./components/PreviewTab'), { ssr: false });
+const ReconciliationListTab = dynamic(() => import('./components/ReconciliationListTab'), { ssr: false });
+const ControlAccountsTab = dynamic(() => import('./components/ControlAccountsTab'), { ssr: false });
 
 const GL_RECON_FEATURES = {
   [FEATURE_KEYS.INVENTORY_GL_RECONCILIATION]: ['view', 'create', 'update', 'approve', 'export'],
