@@ -8,6 +8,11 @@
  */
 import { expect } from '@playwright/test'
 
+// Against a deployed site (E2E_BASE_URL) the API host must be given too; the
+// localhost default only fits a local dev server.
+if (process.env.E2E_BASE_URL && !process.env.NEXT_PUBLIC_BACKEND_API_URL) {
+  throw new Error('E2E_BASE_URL is set: set NEXT_PUBLIC_BACKEND_API_URL to its HRM API as well.')
+}
 export const API = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://127.0.0.1:8000'
 
 export const accessToken = async (page) => {

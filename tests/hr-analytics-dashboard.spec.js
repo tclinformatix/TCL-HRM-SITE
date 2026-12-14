@@ -11,7 +11,8 @@
  * leave in a shared environment cannot be undone by an `afterEach`.
  */
 
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./helpers/session');
+const { API, authHeaders } = require('./helpers/auth');
 
 const HR = '/dashboards/hr-analytics';
 const WORKSPACE = '/dashboards/analytics';
@@ -20,7 +21,8 @@ const WORKSPACE = '/dashboards/analytics';
 async function openHR(page) {
   await page.goto(HR);
   await page.waitForLoadState('networkidle');
-  await expect(page.getByText('HR Analytics').first()).toBeVisible();
+  // The first load after a deploy builds the manifest cold; allow for it.
+  await expect(page.getByText('HR Analytics').first()).toBeVisible({ timeout: 45_000 });
 }
 
 test.describe('HR Analytics — the page loads and says who is looking', () => {
@@ -38,14 +40,16 @@ test.describe('HR Analytics — the page loads and says who is looking', () => {
   test('draws the three KPI groups', async ({ page }) => {
     await expect(page.getByText('The workforce', { exact: false }).first()).toBeVisible();
     await expect(page.getByText('Attendance in the period', { exact: false }).first()).toBeVisible();
-    await expect(page.getByText('Today', { exact: true }).first()).toBeVisible();
+    // "Today" is also an <option> of the hidden period picker; take the visible one.
+    await expect(page.getByText('Today', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test('renders every band that the grant allows', async ({ page }) => {
     await expect(page.getByText('Attendance over the period')).toBeVisible();
     await expect(page.getByText('The weekly pattern')).toBeVisible();
     await expect(page.getByText('People to talk to')).toBeVisible();
-    await expect(page.getByText('Not in today')).toBeVisible();
+    // The band title and the KPI tile that opens it.
+    await expect(page.getByText('Not in today').first()).toBeVisible();
     await expect(page.getByText('Records needing attention')).toBeVisible();
   });
 
@@ -109,13 +113,16 @@ test.describe('Every KPI tile goes somewhere', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('In and out')).toBeVisible();
-    // A junction, not a dead end.
-    await expect(dialog.getByRole('link', { name: /Employee list/ })).toBeVisible();
+    // A junction, not a dead end (a link or a button that navigates).
+    const onward = dialog.getByRole('link', { name: /Employee list/ }).or(dialog.getByRole('button', { name: /Employee list/ }));
+    await expect(onward.first()).toBeVisible();
   });
 
   test('the attendance drill-down explains the arithmetic behind the rate',
     async ({ page }) => {
-      await page.getByText('Attendance', { exact: true }).first().click();
+      // The KPI tile, not the sidebar's "Attendance" menu: the tile's name goes on
+      // to its value and "owed".
+      await page.getByRole('button', { name: /^Attendance .*owed/ }).first().click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       await expect(dialog.getByText('How the days went')).toBeVisible();
@@ -161,6 +168,10 @@ test.describe('Not in today', () => {
       if (await approve.count() === 0) {
         test.skip(true, 'Nothing is waiting on this user to decide.');
       }
+      // Hover first, as a person does: the tooltip mounts on hover, and a click
+      // in the same instant as that render is lost.
+      await approve.first().hover();
+      await expect(page.getByRole('tooltip', { name: /Approve/ })).toBeVisible();
       await approve.first().click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
@@ -176,7 +187,10 @@ test.describe('Records needing attention', () => {
 
   test('groups the checks by how badly they bite', async ({ page }) => {
     const panel = page.locator('.card').filter({ hasText: 'Records needing attention' });
-    await expect(panel.getByText(/checks clean/)).toBeVisible();
+    const clean = panel.getByText('Every check is clean');
+    await expect(panel.getByText(/checks clean/).or(clean).first()).toBeVisible();
+    // Clean data (the seeded demo company) draws the empty state instead.
+    test.skip(await clean.isVisible(), 'Every check is clean: there are no groups to draw.');
     // At least one severity heading is drawn; which ones depends on the data.
     await expect(
       panel.getByText(/Stops payroll or attendance|Makes the numbers wrong|Incomplete records/)
@@ -187,12 +201,34 @@ test.describe('Records needing attention', () => {
   test('says the counts overlap rather than leaving a reader to add them up',
     async ({ page }) => {
       const panel = page.locator('.card').filter({ hasText: 'Records needing attention' });
-      await expect(panel.getByText(/one employee can appear in several rows/)).toBeVisible();
+      const clean = panel.getByText('Every check is clean');
+      const note = panel.getByText(/one employee can appear in several rows/);
+      await expect(note.or(clean).first()).toBeVisible();
+      test.skip(await clean.isVisible(), 'Every check is clean: there are no counts to overlap.');
+      await expect(note).toBeVisible();
     });
 });
 
+/**
+ * Pay periods belong to one company, so with two in view the strip has nothing
+ * to show until one is chosen. Scope the page to the demo company (MTX) through
+ * the URL, as a shared link would.
+ */
+async function openHRForOneCompany(page) {
+  await openHR(page);
+  const utils = await (await page.request.get(
+    `${API}/api/service_payroll/payroll/disbursement/utils/?static=true`,
+    { headers: await authHeaders(page) })).json();
+  const companies = utils?.companies || [];
+  const company = companies.find((c) => c.short_name === 'MTX') || companies[0];
+  test.skip(!company, 'This user sees no company with payroll.');
+  await page.goto(`${HR}?company=${company.id}`);
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByText('HR Analytics').first()).toBeVisible();
+}
+
 test.describe('What the workforce costs', () => {
-  test.beforeEach(async ({ page }) => openHR(page));
+  test.beforeEach(async ({ page }) => openHRForOneCompany(page));
 
   test('lets HR choose the pay period', async ({ page }) => {
     const strip = page.locator('.card').filter({ hasText: 'What the workforce costs' });

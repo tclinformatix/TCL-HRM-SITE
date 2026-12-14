@@ -8,7 +8,7 @@
  * Read-only unless `E2E_ALLOW_WRITES=1`: the write test raises a *draft* advice, checks it
  * attaches and detaches, then deletes it. Nothing is ever disbursed.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/session'
 
 import { API, authHeaders } from './helpers/auth'
 

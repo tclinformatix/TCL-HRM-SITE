@@ -10,7 +10,7 @@
  * window is walked up to its Amounts step to check the part-payment guard, then closed.
  * Tests that need an approved run with somebody left to pay skip when the company has none.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/session'
 
 import { API, authHeaders } from './helpers/auth'
 

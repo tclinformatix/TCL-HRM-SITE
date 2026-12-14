@@ -10,7 +10,7 @@
  * does not leave rows behind in a shared environment.
  */
 
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./helpers/session');
 
 const PAGE = '/employees/employee-hierarchy';
 const TEST_LEVEL = '9'; // Well clear of the levels real data uses.
@@ -208,8 +208,12 @@ test.describe('Employee Hierarchy — routes to the employee profile', () => {
 
   test('the Edit row action still opens the edit modal', async ({ page }) => {
     await openTab(page, 'Reporting Lines');
-    await page.locator('table tbody tr button[title="Actions"]').first().click();
-    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    // The table refreshes once after it first paints and can drop an open menu,
+    // so open the menu and choose Edit together, retrying as one step.
+    await expect(async () => {
+      await page.locator('table tbody tr button[title="Actions"]').first().click();
+      await page.getByRole('button', { name: 'Edit', exact: true }).click({ timeout: 5000 });
+    }).toPass({ timeout: 30000 });
 
     await expect(page.getByText('Edit Reporting Line')).toBeVisible();
   });
@@ -219,8 +223,6 @@ test.describe('Employee Hierarchy — validation', () => {
   test.beforeEach(async ({ page }) => selectFirstCompany(page));
 
   test('rejects a duplicate hierarchy level with a readable message', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add Reporting Line' }).click();
-
     // Pick the employee from the first existing row, so level 1 is guaranteed taken.
     await openTab(page, 'Reporting Lines');
     const employeeCell = await page.locator('table tbody tr td:nth-child(2)').first().innerText();
