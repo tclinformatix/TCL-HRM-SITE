@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import NProgress from 'nprogress';
 import {
   CrudListPage,
-  applyServerErrors,
+  handleFormError,
   showToast,
   useCrudList,
   useModal,
@@ -40,7 +40,7 @@ export default function EmployeeEarlyPayoutsPage() {
   // request form pre-filled (not submitted), then clear URL params so reload doesn't reopen it.
   const prefillHandledRef = useRef(false);
   useEffect(() => {
-    if (prefillHandledRef.current || crud.companyLoading) return;
+    if (prefillHandledRef.current || crud.companyLoading || crud.permissionsLoading) return;
     const payrollRunId = searchParams.get('early_payout_run');
     if (!payrollRunId) return;
     prefillHandledRef.current = true;
@@ -64,7 +64,7 @@ export default function EmployeeEarlyPayoutsPage() {
       'early_payout_reason',
       'early_payout_remarks',
     ]);
-  }, [crud.companyLoading, searchParams, can?.create, can?.view, createModal, patchUrl]);
+  }, [crud.companyLoading, crud.permissionsLoading, searchParams, can?.create, can?.view, createModal, patchUrl]);
 
   const hideCreateModal = () => {
     createModal.hide();
@@ -80,20 +80,21 @@ export default function EmployeeEarlyPayoutsPage() {
       queryClient.invalidateQueries({ queryKey: [EMPLOYEE_EARLY_PAYOUTS_CONFIG.queryKey] });
       const createdId = res?.id || res?.data?.id || res?.result?.id || res?.pk;
       if (createdId) {
+        const targetCompany = res?.company_id || res?.company || payload?.company_id || company;
         try {
           NProgress?.start?.();
         } catch {}
         router.push(
-          `${EMPLOYEE_EARLY_PAYOUTS_CONFIG.basePath}/${createdId}${company ? `?company_id=${company}` : ''}`
+          `${EMPLOYEE_EARLY_PAYOUTS_CONFIG.basePath}/${createdId}${targetCompany ? `?company_id=${targetCompany}` : ''}`
         );
       } else {
         crud.refetch();
       }
     } catch (err) {
-      const mapped = modalForm?.setError ? applyServerErrors(err, modalForm.setError) : false;
-      if (!mapped) {
-        showToast(err?.message || 'Failed to create early payout request.', 'danger');
-      }
+      const mapFieldError = modalForm?.setError
+        ? (field, errObj) => modalForm.setError(field === 'company_id' ? 'company' : field, errObj)
+        : null;
+      handleFormError(err, mapFieldError, 'Failed to create early payout request.');
     } finally {
       setSubmittingCreate(false);
     }

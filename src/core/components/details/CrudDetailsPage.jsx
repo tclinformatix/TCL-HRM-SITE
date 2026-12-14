@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { Col, Row } from 'react-bootstrap';
 import { useQueryClient } from '@tanstack/react-query';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
@@ -10,9 +11,10 @@ import { useCrudDetails } from '../../hooks/useCrudDetails';
 import { ModuleActionModals } from '../../hooks/useRecordActions';
 import { showToast, applyServerErrors } from '../../utils';
 import { guideAnchor } from '@/guidance/anchor';
-import CrudFormModal from '../form/CrudFormModal';
 import KpiTile from '@/components/ui/KpiTile';
 import CrudTabs from '../tabs/CrudTabs';
+
+const CrudFormModal = dynamic(() => import('../form/CrudFormModal'), { ssr: false });
 
 /**
  * Universal CrudDetailsPage Component
@@ -429,7 +431,7 @@ export default function CrudDetailsPage({
           onSuccess={reload}
           guideId={dConfig?.editGuideId || (resolvedGuideId ? `${resolvedGuideId}.edit` : undefined)}
         />
-      ) : (formConfig || config?.formConfig) ? (
+      ) : (formConfig || config?.formConfig) && editModal.open ? (
         <CrudFormModal
           show={editModal.open}
           onHide={editModal.hide}

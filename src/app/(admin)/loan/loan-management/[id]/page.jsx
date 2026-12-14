@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import {
   CrudDetailsPage,
+  useFeaturePermissions,
   useModal,
   AppButton,
   showToast,
@@ -36,6 +37,10 @@ export default function LoanDetailsPage() {
   const searchParams = useSearchParams();
   const requestId = params?.id;
   const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
+  const { can: pageCan } = useFeaturePermissions(
+    LOAN_MANAGEMENT_CONFIG,
+    LOAN_MANAGEMENT_CONFIG.detailsPermissions
+  );
 
   // Disbursements Query for Ledger / Accounting card
   const {
@@ -46,7 +51,7 @@ export default function LoanDetailsPage() {
   } = useQuery({
     queryKey: [LOAN_MANAGEMENT_CONFIG.queryKey, 'disbursements', requestId],
     queryFn: () => loanApi.getDisbursements(requestId),
-    enabled: Boolean(requestId),
+    enabled: Boolean(requestId && pageCan?.view),
   });
 
   const disburseModal = useModal();
@@ -159,7 +164,7 @@ export default function LoanDetailsPage() {
           <Col md={12}>
             <DisbursementVouchersCard
               data={disbursements}
-              companyId={companyId || record?.company_id || record?.company}
+              companyId={record?.company_id || record?.company || companyId}
               loading={disbursementsLoading}
               title="Disbursement & Ledger Voucher"
               onVoid={(disbursementId, payload) =>
@@ -178,7 +183,7 @@ export default function LoanDetailsPage() {
           onConfirm={(payload) => handleDisburse(payload, reload)}
           submitting={disbursing}
           title="Disburse Loan"
-          companyId={companyId || record?.company_id || record?.company}
+          companyId={record?.company_id || record?.company || companyId}
           sources={loanPaymentSources}
           subject={{
             outstanding: disbursements?.outstanding_to_disburse ?? record?.loan_amount,

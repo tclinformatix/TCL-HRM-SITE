@@ -4,6 +4,33 @@ import { LOAN_REPAYMENTS_CONFIG } from '../config/module.config';
 const BASE = LOAN_REPAYMENTS_CONFIG.apiBasePath;
 const LOAN_BASE = '/api/service_payroll/loan';
 const RECOVERABLE_STATUSES = ['DISBURSED', 'ACTIVE'];
+const MAX_ELIGIBLE_LOAN_PAGES = 50;
+
+const fetchAllRecoverablePages = async (companyId, status) => {
+  const items = [];
+  let page = 1;
+  while (page <= MAX_ELIGIBLE_LOAN_PAGES) {
+    const res = await http.get(`${LOAN_BASE}/fetch/`, {
+      params: {
+        company_id: companyId,
+        status,
+        page,
+        page_size: 200,
+      },
+    });
+    const pageItems = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.results)
+        ? res.results
+        : [];
+    items.push(...pageItems);
+    if (Array.isArray(res) || !res?.next || pageItems.length === 0) {
+      break;
+    }
+    page += 1;
+  }
+  return items;
+};
 
 const normalizeEligibleLoan = (loan = {}) => ({
   ...loan,
@@ -35,28 +62,14 @@ export const loanRepaymentApi = {
     if (companies.length === 0) return [];
 
     const requests = companies.flatMap((company) =>
-      RECOVERABLE_STATUSES.map((status) =>
-        http.get(`${LOAN_BASE}/fetch/`, {
-          params: {
-            company_id: company.id,
-            status,
-            page: 1,
-            page_size: 200,
-          },
-        })
-      )
+      RECOVERABLE_STATUSES.map((status) => fetchAllRecoverablePages(company.id, status))
     );
 
-    const responses = await Promise.all(requests);
+    const pageLists = await Promise.all(requests);
     const seen = new Set();
     const loans = [];
 
-    responses.forEach((res) => {
-      const items = Array.isArray(res)
-        ? res
-        : Array.isArray(res?.results)
-          ? res.results
-          : [];
+    pageLists.forEach((items) => {
       items.forEach((item) => {
         if (!item || item.id == null || seen.has(item.id)) return;
         seen.add(item.id);

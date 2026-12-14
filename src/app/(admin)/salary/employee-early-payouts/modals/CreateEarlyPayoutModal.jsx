@@ -77,7 +77,8 @@ export default function CreateEarlyPayoutModal({
         wantedId &&
         params.employee === 'true' &&
         !params.employee_search &&
-        !params.employee_page &&
+        (!params.employee_page || Number(params.employee_page) === 1) &&
+        (!params.employees_page || Number(params.employees_page) === 1) &&
         Array.isArray(res?.employee?.results) &&
         !res.employee.results.some((item) => String(item.employee__employee_id) === wantedId)
       ) {

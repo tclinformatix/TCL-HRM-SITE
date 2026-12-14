@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Row, Col } from 'react-bootstrap';
@@ -12,21 +13,22 @@ import CrudHeaderActions from './CrudHeaderActions';
 import CrudFilterPanel from './CrudFilterPanel';
 import CrudRedirectOverlay from './CrudRedirectOverlay';
 import SmartTableSection from '@/components/table/SmartTableSection';
-import BulkUploadModal from '@/components/bulk/BulkUploadModal';
-import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
-import BulkSubmitModal from '@/components/bulk/BulkSubmitModal';
 import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { FEATURES_REGISTRY } from '@/config/featuresRegistry';
 import { useModal, useFeaturePermissions, ModuleActionModals } from '../../hooks';
 import { showToast } from '../../utils';
 import { handleFormError } from '../../utils/handleFormError';
-import CrudFormModal from '../form/CrudFormModal';
-import CrudDetailModal from '../details/CrudDetailModal';
 import KpiStrip from '../ui/KpiStrip';
 import AnalyticsDrawerStrip from '../ui/AnalyticsDrawerStrip';
 import CrudTreeTable from '../tree/CrudTreeTable';
 import CrudGroupedTable from '../tree/CrudGroupedTable';
+
+const BulkUploadModal = dynamic(() => import('@/components/bulk/BulkUploadModal'), { ssr: false });
+const BulkJobHistoryModal = dynamic(() => import('@/components/bulk/BulkJobHistoryModal'), { ssr: false });
+const BulkSubmitModal = dynamic(() => import('@/components/bulk/BulkSubmitModal'), { ssr: false });
+const CrudFormModal = dynamic(() => import('../form/CrudFormModal'), { ssr: false });
+const CrudDetailModal = dynamic(() => import('../details/CrudDetailModal'), { ssr: false });
 
 /**
  * Universal CrudListPage Component
@@ -695,7 +697,7 @@ export default function CrudListPage({
             guideId={config?.formGuideId || (resolvedGuideId ? `${resolvedGuideId}.create` : undefined)}
             {...(createModalProps || {})}
           />
-        ) : (formConfig || config?.formConfig) ? (
+        ) : (formConfig || config?.formConfig) && createModal.open ? (
           <CrudFormModal
             show={createModal.open}
             onHide={createModal.hide}
@@ -724,7 +726,7 @@ export default function CrudListPage({
           guideId={config?.formGuideId || (resolvedGuideId ? `${resolvedGuideId}.edit` : undefined)}
           {...(editModalProps || {})}
         />
-      ) : resolvedFormConfig ? (
+      ) : resolvedFormConfig && editModal.open ? (
         <CrudFormModal
           show={editModal.open}
           onHide={() => {
@@ -749,7 +751,7 @@ export default function CrudListPage({
 
 
       {/* Quick-View Detail Modal (Arch B: declarative detailConfig) */}
-      {hasQuickViewModal && (
+      {hasQuickViewModal && viewModal.open && (
         <CrudDetailModal
           show={viewModal.open}
           onHide={() => {
@@ -779,7 +781,7 @@ export default function CrudListPage({
       )}
 
       {/* Global Bulk Submit Modal (Draft Documents) */}
-      {canBulkSubmitAction && (
+      {canBulkSubmitAction && bulkSubmitModal.open && (
         <BulkSubmitModal
           show={bulkSubmitModal.open}
           onHide={bulkSubmitModal.hide}
@@ -800,7 +802,7 @@ export default function CrudListPage({
       <ModuleActionModals recordActions={crud.recordActions} />
 
       {/* Global Enterprise Bulk Upload Modal (Excel, CSV, JSON) */}
-      {resolvedBulkApi && canBulkUpload && (
+      {resolvedBulkApi && canBulkUpload && bulkUploadModal.open && (
         <BulkUploadModal
           show={bulkUploadModal.open}
           onHide={bulkUploadModal.hide}
@@ -819,7 +821,7 @@ export default function CrudListPage({
       )}
 
       {/* Global Bulk Upload Job History Modal */}
-      {resolvedBulkApi && (
+      {resolvedBulkApi && bulkHistoryModal.open && (
         <BulkJobHistoryModal
           show={bulkHistoryModal.open}
           onHide={bulkHistoryModal.hide}

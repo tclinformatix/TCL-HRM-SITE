@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
@@ -33,6 +33,7 @@ export default function MyAdvanceFormModal({
   onHide,
   onSubmit,
   record = null,
+  loadingRecord = false,
   companyId = '',
   submitting = false,
   formErrors = {},
@@ -84,6 +85,8 @@ export default function MyAdvanceFormModal({
 
   const legacyInstallments = isEdit && Number(record?.recovery_installments || 1) > 1;
 
+  const isHydrating = isEdit && (loadingRecord || !record);
+
   // Live headroom check against basic salary and projected net pay for the selected period
   const headroomState = useAdvanceHeadroom({
     fetcher: ({ period, exclude }) =>
@@ -95,7 +98,7 @@ export default function MyAdvanceFormModal({
       period: watchedPeriod,
       ...(isEdit ? { exclude: record?.id } : {}),
     },
-    enabled: Boolean(show && watchedPeriod),
+    enabled: Boolean(show && !isHydrating && watchedPeriod),
   });
 
   const headroom = headroomState.data?.headroom;
@@ -162,7 +165,15 @@ export default function MyAdvanceFormModal({
     }
   };
 
+  const handlePeriodResolved = useCallback((option) => {
+    if (!option) return;
+    setSelectedPeriodInfo((prev) =>
+      prev && String(prev.value) === String(option.value) ? prev : option
+    );
+  }, []);
+
   const isSubmitDisabled =
+    isHydrating ||
     submitting ||
     Boolean(approvedPayrollRunId) ||
     periodBlocked ||
@@ -183,6 +194,12 @@ export default function MyAdvanceFormModal({
       submitDisabled={isSubmitDisabled}
       guideId={guideId}
     >
+      {isHydrating ? (
+        <div className="text-center py-5 text-muted">
+          <div className="spinner-border spinner-border-sm me-2" role="status" />
+          Loading advance details…
+        </div>
+      ) : (
       <AdvanceFormLayout
         aside={
           <AdvanceLimitAside
@@ -227,9 +244,7 @@ export default function MyAdvanceFormModal({
               placeholder="Select Pay Period..."
               required
               onValueChange={(_, option) => setSelectedPeriodInfo(option || null)}
-              onOptionResolved={(option) => {
-                if (option) setSelectedPeriodInfo(option);
-              }}
+              onOptionResolved={handlePeriodResolved}
             />
           </Col>
 
@@ -285,6 +300,7 @@ export default function MyAdvanceFormModal({
           </Col>
         </Row>
       </AdvanceFormLayout>
+      )}
     </CrudModal>
   );
 }

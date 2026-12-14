@@ -17,8 +17,10 @@ import { NavigationHistoryProvider } from '@/context/NavigationHistoryContext';
 import { PageTransitionProvider } from '@/context/PageTransitionContext';
 import GlobalScrollReset from '@/components/utils/GlobalScrollReset';
 import DynamicTitleLoader from '@/components/utils/DynamicTitleLoader';
+import PagePerfMonitor from '@/components/utils/PagePerfMonitor';
 import WebPushPrompt from '@/components/notifications/WebPushPrompt';
 import { showToast } from '@/utils/toast';
+import { perfMonitor } from '@/utils/perfMonitor';
 
 
 const AppProvidersWrapper = ({ children }) => {
@@ -58,14 +60,38 @@ const AppProvidersWrapper = ({ children }) => {
       };
 
       window.fetch = async (input, init) => {
-        const response = await originalFetch(input, init);
+        const reqUrl = typeof input === 'string' ? input : input?.url;
+        const reqMethod = init?.method || (typeof input === 'object' && input?.method) || 'GET';
+        const reqStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        let response;
+        try {
+          response = await originalFetch(input, init);
+        } catch (err) {
+          const reqDuration = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - reqStart;
+          perfMonitor.recordApiCall({
+            url: reqUrl,
+            method: reqMethod,
+            status: 0,
+            durationMs: reqDuration,
+            ok: false,
+          });
+          throw err;
+        }
+        const reqDuration = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - reqStart;
+        perfMonitor.recordApiCall({
+          url: reqUrl,
+          method: reqMethod,
+          status: response.status,
+          durationMs: reqDuration,
+          ok: response.ok,
+        });
 
         if (response.ok) {
-          const method = init?.method || (typeof input === 'object' && input?.method) || 'GET';
+          const method = reqMethod;
           const normalizedMethod = String(method).toUpperCase();
 
           if (normalizedMethod !== 'GET') {
-            const url = typeof input === 'string' ? input : input?.url;
+            const url = reqUrl;
 
             if (!shouldExclude(url)) {
               let successMsg = '';
@@ -163,26 +189,30 @@ const AppProvidersWrapper = ({ children }) => {
     };
 
     const formatSearchPlaceholder = (input) => {
-      let placeholder = input.getAttribute('placeholder') || input.placeholder;
-      if (!placeholder) return;
+      if (!input || (input.tagName !== 'INPUT' && input.tagName !== 'TEXTAREA')) return;
 
-      const lower = placeholder.toLowerCase();
-      
-      const isSearch = (
+      const currentPlaceholder = input.getAttribute('placeholder') || input.placeholder;
+      if (!currentPlaceholder) return;
+      if (input.dataset.formattedPlaceholder === currentPlaceholder) return;
+
+      const lower = currentPlaceholder.toLowerCase();
+      const inputGroup = input.closest('.input-group');
+
+      let isSearch = (
         lower.startsWith('search') ||
-        input.closest('.search-bar') ||
-        (input.closest('.input-group') && (
-          input.closest('.input-group').innerHTML.includes('magnifer') || 
-          input.closest('.input-group').innerHTML.includes('magnifier')
-        )) ||
-        (input.closest('.card-header') && !lower.includes('date') && !lower.startsWith('enter') && !lower.startsWith('select'))
+        Boolean(input.closest('.search-bar')) ||
+        (Boolean(input.closest('.card-header')) && !lower.includes('date') && !lower.startsWith('enter') && !lower.startsWith('select'))
       );
 
-      let newPlaceholder = placeholder;
+      if (!isSearch && inputGroup) {
+        const groupHtml = inputGroup.innerHTML;
+        isSearch = groupHtml.includes('magnifer') || groupHtml.includes('magnifier');
+      }
+
+      let newPlaceholder = currentPlaceholder;
 
       if (isSearch) {
         // Ensure consistent compact sizing (size="sm") for all search boxes globally
-        const inputGroup = input.closest('.input-group');
         if (inputGroup) {
           if (!inputGroup.classList.contains('input-group-sm')) {
             inputGroup.classList.add('input-group-sm');
@@ -196,9 +226,9 @@ const AppProvidersWrapper = ({ children }) => {
 
         if (!lower.startsWith('search by') && lower !== 'search' && lower !== 'search...' && lower !== 'search…') {
           if (lower.startsWith('search ')) {
-            newPlaceholder = 'Search by ' + placeholder.slice(7);
+            newPlaceholder = 'Search by ' + currentPlaceholder.slice(7);
           } else {
-            newPlaceholder = 'Search by ' + placeholder;
+            newPlaceholder = 'Search by ' + currentPlaceholder;
           }
         }
       }
@@ -208,16 +238,42 @@ const AppProvidersWrapper = ({ children }) => {
       if (input.placeholder !== capitalized) {
         input.placeholder = capitalized;
       }
+      input.dataset.formattedPlaceholder = input.placeholder;
     };
 
-    const formatAll = () => {
-      document.querySelectorAll('input, textarea').forEach(formatSearchPlaceholder);
+    document.querySelectorAll('input, textarea').forEach(formatSearchPlaceholder);
+
+    const pendingNodes = new Set();
+    let rafId = null;
+
+    const flushPending = () => {
+      rafId = null;
+      pendingNodes.forEach((node) => {
+        if (!node.isConnected) return;
+        if (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') {
+          formatSearchPlaceholder(node);
+        } else if (node.querySelectorAll) {
+          node.querySelectorAll('input, textarea').forEach(formatSearchPlaceholder);
+        }
+      });
+      pendingNodes.clear();
     };
 
-    formatAll();
-
-    const observer = new MutationObserver(() => {
-      formatAll();
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (mutation.type === 'attributes') {
+          pendingNodes.add(mutation.target);
+        } else if (mutation.type === 'childList') {
+          for (const node of mutation.addedNodes) {
+            if (node.nodeType === 1) {
+              pendingNodes.add(node);
+            }
+          }
+        }
+      }
+      if (pendingNodes.size > 0 && rafId === null) {
+        rafId = window.requestAnimationFrame(flushPending);
+      }
     });
 
     observer.observe(document.body, {
@@ -243,6 +299,10 @@ const AppProvidersWrapper = ({ children }) => {
     document.addEventListener('mouseover', handleMouseOver);
     return () => {
       observer.disconnect();
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      pendingNodes.clear();
       document.removeEventListener('mouseover', handleMouseOver);
     };
   }, []);
@@ -273,6 +333,7 @@ const AppProvidersWrapper = ({ children }) => {
                   <PageTransitionProvider>
                     <GlobalScrollReset />
                     <DynamicTitleLoader />
+                    <PagePerfMonitor />
                     <WebPushPrompt />
                     {children}
                   </PageTransitionProvider>

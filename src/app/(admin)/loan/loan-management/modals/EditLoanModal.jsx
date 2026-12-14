@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useId } from 'react';
 import { Row, Col, Card } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -38,6 +38,9 @@ export default function EditLoanModal({
   const activeCompany =
     record?.company_id || record?.company || companyId || preselectedCompany || '';
 
+  const fieldIdPrefix = useId();
+  const loanAmountCeilingErrorId = `${fieldIdPrefix}-loan-amount-ceiling-error`;
+  const installmentsCeilingErrorId = `${fieldIdPrefix}-installments-ceiling-error`;
   const [selectedLoanTypeInfo, setSelectedLoanTypeInfo] = useState(null);
 
   const defaultValues = useMemo(
@@ -259,9 +262,14 @@ export default function EditLoanModal({
             currency="৳"
             placeholder="0.00"
             required
+            isInvalid={Boolean(errors.loan_amount || ceilingErrors.loan_amount)}
+            aria-invalid={Boolean(errors.loan_amount || ceilingErrors.loan_amount) || undefined}
+            aria-describedby={ceilingErrors.loan_amount ? loanAmountCeilingErrorId : undefined}
           />
           {ceilingErrors.loan_amount && (
-            <div className="text-danger fs-12 mt-1">{ceilingErrors.loan_amount}</div>
+            <div id={loanAmountCeilingErrorId} role="alert" className="text-danger fs-12 mt-1">
+              {ceilingErrors.loan_amount}
+            </div>
           )}
         </Col>
 
@@ -283,6 +291,13 @@ export default function EditLoanModal({
             min={1}
             max={360}
             required
+            isInvalid={Boolean(errors.total_installments || ceilingErrors.total_installments)}
+            aria-invalid={
+              Boolean(errors.total_installments || ceilingErrors.total_installments) || undefined
+            }
+            aria-describedby={
+              ceilingErrors.total_installments ? installmentsCeilingErrorId : undefined
+            }
             helperText={
               !ceilingErrors.total_installments && estimatedInstallment
                 ? `Estimated Installment: ${formatCurrency(estimatedInstallment)} / month`
@@ -290,7 +305,9 @@ export default function EditLoanModal({
             }
           />
           {ceilingErrors.total_installments && (
-            <div className="text-danger fs-12 mt-1">{ceilingErrors.total_installments}</div>
+            <div id={installmentsCeilingErrorId} role="alert" className="text-danger fs-12 mt-1">
+              {ceilingErrors.total_installments}
+            </div>
           )}
         </Col>
 

@@ -4,6 +4,7 @@ import React, {
   startTransition,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useState,
 } from 'react';
@@ -95,6 +96,9 @@ export default function CrudWorkspaceHub({
   const router = useRouter();
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
+  const tabsIdPrefix = useId();
+  const getTabId = useCallback((key) => `${tabsIdPrefix}-tab-${key}`, [tabsIdPrefix]);
+  const getPanelId = useCallback((key) => `${tabsIdPrefix}-panel-${key}`, [tabsIdPrefix]);
 
   const resolvedTitle = title !== undefined ? title : config?.title || '';
   const resolvedSubName = subName !== undefined ? subName : config?.subName || '';
@@ -455,6 +459,8 @@ export default function CrudWorkspaceHub({
       setActiveTab,
       setActiveSubTab,
       navigateTab,
+      getTabId,
+      getPanelId,
 
       // Multi-feature RBAC
       can: activeCan,
@@ -490,6 +496,8 @@ export default function CrudWorkspaceHub({
       setActiveTab,
       setActiveSubTab,
       navigateTab,
+      getTabId,
+      getPanelId,
       activeCan,
       parentCan,
       canByFeature,
@@ -638,6 +646,7 @@ export default function CrudWorkspaceHub({
     >
       <Nav
         variant="tabs"
+        role="tablist"
         className="border-bottom-0 custom-card-tabs flex-grow-1 flex-nowrap min-w-0"
         data-testid="workspace-primary-tabs"
       >
@@ -646,16 +655,19 @@ export default function CrudWorkspaceHub({
           const badgeVal = resolveBadge(tab);
 
           return (
-            <Nav.Item key={tab.key} className="flex-shrink-0">
-              <Nav.Link
-                eventKey={tab.key}
-                active={isActive}
+            <Nav.Item key={tab.key} className="flex-shrink-0" role="presentation">
+              <button
+                type="button"
+                role="tab"
+                id={getTabId(tab.key)}
+                aria-selected={isActive}
+                aria-controls={getPanelId(tab.key)}
                 {...(tab.guideAnchor ? guideAnchor(tab.guideAnchor) : {})}
                 onClick={(e) => {
                   e.preventDefault();
                   setActiveTab(tab.key);
                 }}
-                className={`custom-tab-link d-inline-flex align-items-center gap-2 px-3 py-2 fs-13 fw-semibold border-0 text-nowrap ${
+                className={`nav-link custom-tab-link d-inline-flex align-items-center gap-2 px-3 py-2 fs-13 fw-semibold border-0 text-nowrap ${
                   isActive
                     ? 'active text-primary border-bottom border-primary border-2'
                     : 'text-muted'
@@ -683,7 +695,7 @@ export default function CrudWorkspaceHub({
                     </AppBadge>
                   )
                 )}
-              </Nav.Link>
+              </button>
             </Nav.Item>
           );
         })}
@@ -778,12 +790,22 @@ export default function CrudWorkspaceHub({
       </div>
     ) : null;
 
-  const hubBody = (
-    <>
-      {subTabBar}
-      {renderLeafBody()}
-    </>
-  );
+  const hubBody =
+    permittedTabs.length > 0 && typeof children !== 'function' && activeTab ? (
+      <div
+        role="tabpanel"
+        id={getPanelId(activeTab)}
+        aria-labelledby={getTabId(activeTab)}
+      >
+        {subTabBar}
+        {renderLeafBody()}
+      </div>
+    ) : (
+      <>
+        {subTabBar}
+        {renderLeafBody()}
+      </>
+    );
 
   return (
     <WorkspaceProvider value={workspaceCtx}>

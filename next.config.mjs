@@ -81,7 +81,15 @@ const nextConfig = {
 
   // Optional: Add other useful configurations
   experimental: {
-    optimizePackageImports: ['@/components', '@/utils', '@/helpers'],
+    optimizePackageImports: [
+      '@/core',
+      '@/components',
+      '@/utils',
+      '@/helpers',
+      '@iconify/react',
+      'react-bootstrap',
+      '@tanstack/react-query',
+    ],
   },
 
   eslint: {

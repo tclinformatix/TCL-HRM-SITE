@@ -157,6 +157,9 @@ test.describe.serial('Offboarding — all 5 modules (thorough E2E)', () => {
         }
       }
     }
+    if (page && !page.url().includes('/auth/')) {
+      await context?.storageState({ path: '.auth/user.json' }).catch(() => {})
+    }
     await context?.close()
   })
 
@@ -176,7 +179,7 @@ test.describe.serial('Offboarding — all 5 modules (thorough E2E)', () => {
     expect(utilsRes.status()).toBe(200)
 
     // Search
-    const searchInput = page.getByPlaceholder(/Search by notice period name|Search/i).first()
+    const searchInput = page.locator('input.table-search-input').first()
     if (await searchInput.isVisible().catch(() => false)) {
       const searchFetch = page.waitForResponse(
         (res) => res.url().includes(`${RESIGNATION_POLICY_PATH}/fetch/`) && res.status() === 200
@@ -406,7 +409,7 @@ test.describe.serial('Offboarding — all 5 modules (thorough E2E)', () => {
     expect(utilsRes.status()).toBe(200)
 
     // Search check
-    const searchInput = page.getByPlaceholder(/Search by employee name or ID|Search/i).first()
+    const searchInput = page.locator('input.table-search-input').first()
     if (await searchInput.isVisible().catch(() => false)) {
       const searchFetch = page.waitForResponse(
         (res) => res.url().includes(`${RESIGNATION_MGMT_PATH}/fetch/`) && res.status() === 200
@@ -549,6 +552,38 @@ test.describe.serial('Offboarding — all 5 modules (thorough E2E)', () => {
 
     await openModelHistoryAndClose(page, TERMINATION_MGMT_PATH)
 
+    // Ensure at least one Termination Policy exists so Create Termination modal can exercise policy selection & days validation
+    let seededTermPolicyId = null
+    const utilsJson = await utilsRes.json().catch(() => ({}))
+    const companyId = utilsJson?.companies?.[0]?.id || 1
+    const headers = await authHeaders(page)
+    const policiesRes = await page.request.get(
+      `${API}${TERMINATION_MGMT_PATH}/utils/?company_id=${companyId}&notice_period_type=true`,
+      { headers }
+    )
+    const policiesJson = await policiesRes.json().catch(() => ({}))
+    const existingPolicies =
+      policiesJson?.notice_period_types?.results ||
+      policiesJson?.notice_period_types ||
+      policiesJson?.notice_period_type?.results ||
+      policiesJson?.termination_policies?.results ||
+      []
+    if (!Array.isArray(existingPolicies) || existingPolicies.length === 0) {
+      const seedRes = await page.request.post(`${API}${TERMINATION_POLICY_PATH}/create/`, {
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        data: {
+          company: companyId,
+          notice_period_name: `E2E Seed Term ${String(Date.now()).slice(-6)}`,
+          notice_period_days: 30,
+          description: 'Temporary E2E termination policy for Create Termination modal verification',
+        },
+      })
+      expect(seedRes.ok(), `Termination policy seed failed with ${seedRes.status()}`).toBe(true)
+      const seeded = await seedRes.json().catch(() => ({}))
+      seededTermPolicyId = seeded?.id || seeded?.data?.id || null
+      if (seededTermPolicyId) createdTerminationPolicyId = seededTermPolicyId
+    }
+
     // Open Create Termination modal & verify policy dropdown, days validation, LWD display
     const createBtn = page.getByRole('button', { name: /Create/i }).first()
     if (await createBtn.isVisible().catch(() => false)) {
@@ -577,6 +612,13 @@ test.describe.serial('Offboarding — all 5 modules (thorough E2E)', () => {
 
       await modal.getByRole('button', { name: /Cancel/i }).click()
       await expect(modal).toBeHidden()
+    }
+
+    if (seededTermPolicyId) {
+      await page.request
+        .delete(`${API}${TERMINATION_POLICY_PATH}/${seededTermPolicyId}/delete/`, { headers })
+        .catch(() => {})
+      if (createdTerminationPolicyId === seededTermPolicyId) createdTerminationPolicyId = null
     }
 
     // Open first existing termination row detail page if present

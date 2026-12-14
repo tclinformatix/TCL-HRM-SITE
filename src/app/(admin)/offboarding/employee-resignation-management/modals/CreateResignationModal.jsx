@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -55,13 +55,23 @@ export default function CreateResignationModal({
     defaultValues: getDefaultValues(),
   });
 
-  const { watch, setValue, reset } = form;
+  const { watch, setValue, getValues, reset } = form;
   const watchedCompany = watch('company');
   const watchedReason = watch('resignation_reason');
   const watchedNoticeType = watch('notice_period_type');
   const watchedIsLieu = watch('is_payment_in_lieu');
   const watchedStartDate = watch('notice_period_start_date');
   const watchedDays = watch('notice_period_days');
+
+  const handleNoticePolicyResolved = useCallback(
+    (opt) => {
+      const nextIsLieu = isLieuOption(opt, getValues('notice_period_type'));
+      if (Boolean(getValues('is_payment_in_lieu')) !== nextIsLieu) {
+        setValue('is_payment_in_lieu', nextIsLieu);
+      }
+    },
+    [getValues, setValue]
+  );
 
   // Reset form with a fresh current Dhaka date whenever modal opens
   useEffect(() => {
@@ -177,9 +187,7 @@ export default function CreateResignationModal({
               }
               setValue('is_payment_in_lieu', isLieuOption(opt, val));
             }}
-            onOptionResolved={(opt) => {
-              setValue('is_payment_in_lieu', isLieuOption(opt, watchedNoticeType));
-            }}
+            onOptionResolved={handleNoticePolicyResolved}
           />
         </Col>
 

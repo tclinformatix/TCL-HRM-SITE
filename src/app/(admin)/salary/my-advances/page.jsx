@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import {
   KpiTile,
   ModuleGuard,
   applyServerErrors,
+  extractErrorMessage,
   formatCurrency,
   formatDate,
   guideAnchor,
@@ -56,6 +57,8 @@ export default function MyAdvancesPage() {
   const [formErrors, setFormErrors] = useState({});
   const [busyId, setBusyId] = useState(null);
   const [editRecord, setEditRecord] = useState(null);
+  const [editLoading, setEditLoading] = useState(false);
+  const editSessionRef = useRef(0);
   const [selectedAdvanceId, setSelectedAdvanceId] = useState(null);
   const [activeTab, setActiveTab] = useTabState('tab', 'active');
 
@@ -100,34 +103,51 @@ export default function MyAdvancesPage() {
       if (!mapped && err?.data && typeof err.data === 'object') {
         setFormErrors(err.data);
       }
-      showToast(err?.message || 'Failed to create the advance request.', 'danger');
+      showToast(extractErrorMessage(err, 'Failed to create the advance request.'), 'danger');
     } finally {
       setSubmitting(false);
     }
   };
 
+  const closeEditModal = () => {
+    editSessionRef.current += 1;
+    editModal.hide();
+    setEditRecord(null);
+    setEditLoading(false);
+  };
+
   const handleEditOpen = async (row) => {
+    const sessionId = ++editSessionRef.current;
     setFormErrors({});
-    setEditRecord(row);
+    setEditRecord(null);
+    setEditLoading(true);
     editModal.show();
     try {
       const full = await myAdvanceApi.getById(row.id);
-      if (full) setEditRecord(full);
-    } catch {
-      // keep fallback row data if detail fetch is rejected
+      if (sessionId !== editSessionRef.current) return;
+      if (!full) {
+        throw new Error('Could not load advance details.');
+      }
+      setEditRecord(full);
+      setEditLoading(false);
+    } catch (err) {
+      if (sessionId !== editSessionRef.current) return;
+      setEditLoading(false);
+      editModal.hide();
+      setEditRecord(null);
+      showToast(extractErrorMessage(err, 'Failed to load advance details. Please try again.'), 'danger');
     }
   };
 
   const handleUpdate = async (formData, modalForm) => {
     const targetId = editRecord?.id;
-    if (!targetId) return;
+    if (!targetId || editLoading) return;
     setSubmitting(true);
     setFormErrors({});
     try {
       await myAdvanceApi.update(targetId, formData);
       showToast('Advance request updated.', 'success');
-      editModal.hide();
-      setEditRecord(null);
+      closeEditModal();
       queryClient.invalidateQueries({ queryKey: [MY_ADVANCES_CONFIG.queryKey] });
       await loadPortfolio();
     } catch (err) {
@@ -135,7 +155,7 @@ export default function MyAdvancesPage() {
       if (!mapped && err?.data && typeof err.data === 'object') {
         setFormErrors(err.data);
       }
-      showToast(err?.message || 'Failed to update the advance request.', 'danger');
+      showToast(extractErrorMessage(err, 'Failed to update the advance request.'), 'danger');
     } finally {
       setSubmitting(false);
     }
@@ -366,12 +386,10 @@ export default function MyAdvancesPage() {
 
       <EditMyAdvanceModal
         show={editModal.open}
-        onHide={() => {
-          editModal.hide();
-          setEditRecord(null);
-        }}
+        onHide={closeEditModal}
         onSubmit={handleUpdate}
         record={editRecord}
+        loadingRecord={editLoading}
         companyId={resolvedCompanyId}
         submitting={submitting}
         formErrors={formErrors}

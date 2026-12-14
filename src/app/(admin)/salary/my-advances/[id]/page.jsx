@@ -11,6 +11,7 @@ import {
   IconifyIcon,
   KpiTile,
   applyServerErrors,
+  extractErrorMessage,
   formatCurrency,
   guideAnchor,
   showToast,
@@ -94,7 +95,7 @@ export default function MyAdvanceDetailsPage() {
       if (!mapped && err?.data && typeof err.data === 'object') {
         setFormErrors(err.data);
       }
-      showToast(err?.message || 'Failed to update the advance request.', 'danger');
+      showToast(extractErrorMessage(err, 'Failed to update the advance request.'), 'danger');
     } finally {
       setSubmitting(false);
     }

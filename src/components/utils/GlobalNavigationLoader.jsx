@@ -3,6 +3,7 @@
 import { useEffect, Suspense } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import NProgress from 'nprogress';
+import { perfMonitor } from '@/utils/perfMonitor';
 
 function NavigationEvents() {
   const pathname = usePathname();
@@ -27,6 +28,7 @@ export default function GlobalNavigationLoader() {
       const url = args[2];
       // Only start progress bar if navigating to a different URL
       if (url && url !== window.location.href && url !== window.location.pathname + window.location.search) {
+        perfMonitor.markNavigationStart(url, 'pushState');
         NProgress.start();
       }
       return originalPushState.apply(this, args);
@@ -35,6 +37,7 @@ export default function GlobalNavigationLoader() {
     window.history.replaceState = function (...args) {
       const url = args[2];
       if (url && url !== window.location.href && url !== window.location.pathname + window.location.search) {
+        perfMonitor.markNavigationStart(url, 'replaceState');
         NProgress.start();
       }
       return originalReplaceState.apply(this, args);

@@ -1,76 +1,129 @@
 'use client';
 
-import { useMemo, useCallback, useEffect, useState } from 'react';
+import { useMemo, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
+import { perfMonitor } from '@/utils/perfMonitor';
 import useUrlFilter from './useUrlFilter';
 import { useRecordActions } from './useRecordActions';
 import { getDropdownConfig } from '../config/dropdownRegistry';
 import { showToast, normalizeCompanies, normalizePaginatedResponse } from '../utils';
 
+const perfNow = () =>
+  typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+
 /**
  * Internal list-scoped company bootstrapper (inlined from retired legacy `useCompanyFilter`).
- * Reads `company` / `company_id` from URL, falls back to first company, and clears
- * dependent query params when the user explicitly switches companies.
+ * Caches company options via TanStack Query and immediately uses `?company=` / `?company_id=`
+ * from the URL so the list query runs in parallel instead of waiting sequentially on `getUtils`.
  */
-function useListCompanyContext(fetchFn, { urlKey = 'company' } = {}) {
+function useListCompanyContext(fetchFn, { urlKey = 'company', enabled = true, cacheKey = 'default' } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [companies, setCompanies] = useState([]);
-  const [companyId, setCompanyId] = useState('');
-  const [loading, setLoading] = useState(true);
+  const shouldFetchCompanies = Boolean(enabled);
+  const urlCompanyId = shouldFetchCompanies
+    ? (searchParams?.get?.(urlKey) || searchParams?.get?.('company_id') || '')
+    : '';
 
-  useEffect(() => {
-    let cancelled = false;
+  const [selectedCompanyId, setSelectedCompanyId] = useState(urlCompanyId);
+  const prevUrlCompanyRef = useRef(urlCompanyId);
+  const lastSyncedUrlRef = useRef('');
 
-    (async () => {
-      setLoading(true);
+  const {
+    data: companies = [],
+    isLoading: companiesQueryLoading,
+    isFetched: companiesFetched,
+  } = useQuery({
+    queryKey: ['crud-companies', cacheKey],
+    queryFn: async () => {
       try {
         const list = await fetchFn();
-        if (cancelled) return;
-
-        const normalised = Array.isArray(list) ? list : [];
-        setCompanies(normalised);
-
-        const urlId = searchParams?.get?.(urlKey) || searchParams?.get?.('company_id');
-        const urlIsValid = urlId && normalised.some((c) => String(c.id) === String(urlId));
-        const resolved = urlIsValid
-          ? String(urlId)
-          : normalised.length > 0
-          ? String(normalised[0].id)
-          : '';
-
-        if (resolved) {
-          setCompanyId(resolved);
-          if (!urlIsValid) {
-            const params = new URLSearchParams(searchParams?.toString?.() || '');
-            params.set(urlKey, resolved);
-            router.replace(`${pathname}?${params.toString()}`);
-          }
-        }
+        return Array.isArray(list) ? list : [];
       } catch (err) {
-        if (!cancelled) {
-          console.error('[useCrudList] Failed to resolve company list:', err);
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
+        console.error('[useCrudList] Failed to resolve company list:', err);
+        return [];
       }
-    })();
+    },
+    enabled: shouldFetchCompanies,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 0,
+  });
 
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => {
+    if (urlCompanyId !== prevUrlCompanyRef.current) {
+      prevUrlCompanyRef.current = urlCompanyId;
+      if (urlCompanyId) {
+        setSelectedCompanyId(urlCompanyId);
+      }
+    }
+  }, [urlCompanyId]);
+
+  const fallbackCompanyId =
+    companies.length > 0 && companies[0]?.id != null ? String(companies[0].id) : '';
+  const activeCandidate = selectedCompanyId || urlCompanyId;
+  const isCandidateKnownInvalid =
+    companiesFetched &&
+    !companiesQueryLoading &&
+    companies.length > 0 &&
+    Boolean(activeCandidate) &&
+    !companies.some((c) => String(c.id) === String(activeCandidate));
+
+  const companyId = shouldFetchCompanies
+    ? (isCandidateKnownInvalid ? fallbackCompanyId : (activeCandidate || fallbackCompanyId))
+    : '';
+
+  // Only block while fetching companies if no companyId is available from URL or cache yet
+  const loading = shouldFetchCompanies && !companyId && companiesQueryLoading;
+
+  useEffect(() => {
+    if (!shouldFetchCompanies || !companiesFetched || companiesQueryLoading) return;
+    if (companies.length === 0) return;
+
+    const currentUrl = searchParams?.get?.(urlKey) || searchParams?.get?.('company_id') || '';
+    const currentSelected = selectedCompanyId || currentUrl;
+    const isSelectedValid =
+      Boolean(currentSelected) && companies.some((c) => String(c.id) === String(currentSelected));
+    const resolved = isSelectedValid ? String(currentSelected) : fallbackCompanyId;
+
+    if (!resolved) return;
+
+    if (resolved !== selectedCompanyId) {
+      setSelectedCompanyId(resolved);
+    }
+
+    const isUrlValid =
+      Boolean(currentUrl) && companies.some((c) => String(c.id) === String(currentUrl));
+    if (!isUrlValid && lastSyncedUrlRef.current !== resolved) {
+      lastSyncedUrlRef.current = resolved;
+      const params = new URLSearchParams(searchParams?.toString?.() || '');
+      params.set(urlKey, resolved);
+      router.replace(`${pathname}?${params.toString()}`);
+    }
+  }, [
+    shouldFetchCompanies,
+    companiesFetched,
+    companiesQueryLoading,
+    companies,
+    fallbackCompanyId,
+    selectedCompanyId,
+    searchParams,
+    urlKey,
+    pathname,
+    router,
+  ]);
 
   const handleCompanyChange = useCallback(
     (id) => {
       const raw = id && typeof id === 'object' ? (id.target?.value ?? id.value ?? id.id ?? '') : id;
       const resolved = raw ? String(raw) : '';
-      setCompanyId(resolved);
+      lastSyncedUrlRef.current = resolved;
+      setSelectedCompanyId(resolved);
 
       const params = new URLSearchParams();
       if (resolved) params.set(urlKey, resolved);
@@ -99,9 +152,19 @@ function useListCompanyContext(fetchFn, { urlKey = 'company' } = {}) {
  * @param {object} [options.recordActions] - Optional custom recordActions override
  */
 export function useCrudList(config, api, options = {}) {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
   const queryClient = useQueryClient();
+
+  const perfRef = useRef({
+    mountTime: perfNow(),
+    permissionsMs: null,
+    companyUtilsMs: null,
+    companyCached: true,
+    listApiMs: null,
+    reported: false,
+  });
 
   const defaultPageSize = options.defaultPageSize || config?.defaultPageSize || 20;
   const companyParamKey = options.companyParamKey || config?.companyParamKey || 'company_id';
@@ -128,20 +191,28 @@ export function useCrudList(config, api, options = {}) {
   );
   const can = options.can || contextCan;
 
-  // 1. Automatic Company Filter Context
+  // 1. Automatic Company Filter Context (cached in React Query; parallel with list query when URL has ?company=)
+  const companyCacheKey = config?.apiBasePath || config?.queryKey || 'default';
+  const canFetchCompanyUtils = requireCompany && typeof api?.getUtils === 'function';
   const {
     companies,
     companyId: company,
     loading: companyLoading,
     handleCompanyChange,
-  } = useListCompanyContext(async () => {
-    if (!requireCompany) return [];
-    if (typeof api?.getUtils === 'function') {
+  } = useListCompanyContext(
+    async () => {
+      if (!canFetchCompanyUtils) return [];
+      const start = perfNow();
+      perfRef.current.companyCached = false;
       const res = await api.getUtils({ static: 'true' }).catch(() => null);
+      perfRef.current.companyUtilsMs = perfNow() - start;
       return normalizeCompanies(res);
+    },
+    {
+      enabled: canFetchCompanyUtils,
+      cacheKey: companyCacheKey,
     }
-    return [];
-  });
+  );
 
   // 2. Standard URL State (Pagination & Search)
   const pageNo = parseInt(searchParams.get('page') || '1', 10);
@@ -176,7 +247,8 @@ export function useCrudList(config, api, options = {}) {
     refetch,
   } = useQuery({
     queryKey: [config.queryKey, 'list', company, pageNo, pageSize, searchText, filterValues],
-    queryFn: () => {
+    queryFn: async () => {
+      const start = perfNow();
       const fetchParams = {
         ...(requireCompany && company ? { [companyParamKey]: company } : {}),
         page: pageNo,
@@ -184,12 +256,40 @@ export function useCrudList(config, api, options = {}) {
         search: searchText,
         ...filterValues,
       };
-      return api.get(fetchParams);
+      try {
+        return await api.get(fetchParams);
+      } finally {
+        if (perfRef.current.listApiMs === null) {
+          perfRef.current.listApiMs = perfNow() - start;
+        }
+      }
     },
     enabled: requireCompany ? (Boolean(company) && !companyLoading) : !companyLoading,
     placeholderData: keepPreviousData,
     staleTime: 30 * 1000,
   });
+
+  // Record CRUD lifecycle phase metrics once initial data settles
+  useEffect(() => {
+    const p = perfRef.current;
+    if (!permissionsLoading && p.permissionsMs === null) {
+      p.permissionsMs = perfNow() - p.mountTime;
+    }
+    if (!companyLoading && p.companyUtilsMs === null) {
+      p.companyUtilsMs = perfNow() - p.mountTime;
+    }
+    const listSettled = !tableLoading && (!requireCompany || Boolean(company) || !companyLoading);
+    if (!p.reported && !permissionsLoading && !companyLoading && listSettled) {
+      p.reported = true;
+      perfMonitor.recordCrudReady(pathname, {
+        permissionsMs: p.permissionsMs,
+        companyUtilsMs: p.companyUtilsMs,
+        listApiMs: p.listApiMs ?? 0,
+        totalReadyMs: perfNow() - p.mountTime,
+        companyCached: p.companyCached,
+      });
+    }
+  }, [permissionsLoading, companyLoading, tableLoading, requireCompany, company, pathname]);
 
   const normalizedPage = normalizePaginatedResponse(listData, { page: pageNo, pageSize });
   const records = normalizedPage.results;

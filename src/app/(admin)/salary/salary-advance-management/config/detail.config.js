@@ -7,6 +7,16 @@ import EmployeeAdvanceHistoryTab from '../components/EmployeeAdvanceHistoryTab';
 
 export const SALARY_ADVANCE_DETAILS_ACTIONS = SALARY_ADVANCE_MANAGEMENT_CONFIG.detailsActions;
 
+const getRemainingBalance = (r) => {
+  const total = parseFloat(r?.advance_amount) || 0;
+  const recovered = parseFloat(r?.total_recovered) || 0;
+  if (r?.remaining_balance !== undefined && r?.remaining_balance !== null && r?.remaining_balance !== '') {
+    const parsed = parseFloat(r.remaining_balance);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return total - recovered;
+};
+
 /**
  * Universal Details Page Configuration for Salary Advance Management.
  */
@@ -39,7 +49,7 @@ export const SALARY_ADVANCE_DETAIL_CONFIG = {
       icon: 'solar:money-bag-broken',
       value: (r) => formatCurrency(r?.advance_amount),
       sub: (r) =>
-        r?.disbursed_total !== undefined
+        r?.disbursed_total !== undefined && r?.disbursed_total !== null
           ? `Disbursed: ${formatCurrency(r.disbursed_total)}`
           : `Approved: ${r?.approved_at ? String(r.approved_at).split('T')[0] : '—'}`,
       variant: 'primary',
@@ -57,28 +67,14 @@ export const SALARY_ADVANCE_DETAIL_CONFIG = {
     {
       label: 'Outstanding Balance',
       icon: 'solar:hand-money-broken',
-      value: (r) => {
-        const total = parseFloat(r?.advance_amount) || 0;
-        const recovered = parseFloat(r?.total_recovered) || 0;
-        const remaining =
-          r?.remaining_balance !== undefined ? parseFloat(r.remaining_balance) : total - recovered;
-        return formatCurrency(remaining);
-      },
+      value: (r) => formatCurrency(getRemainingBalance(r)),
       sub: (r) => {
         if (r?.status === 'CONVERTED') return 'Settled via salary conversion';
-        const total = parseFloat(r?.advance_amount) || 0;
-        const recovered = parseFloat(r?.total_recovered) || 0;
-        const remaining =
-          r?.remaining_balance !== undefined ? parseFloat(r.remaining_balance) : total - recovered;
-        return remaining <= 0 ? 'Fully settled' : 'Remaining to recover';
+        return getRemainingBalance(r) <= 0 ? 'Fully settled' : 'Remaining to recover';
       },
       variant: (r) => {
         if (r?.status === 'CONVERTED') return 'success';
-        const total = parseFloat(r?.advance_amount) || 0;
-        const recovered = parseFloat(r?.total_recovered) || 0;
-        const remaining =
-          r?.remaining_balance !== undefined ? parseFloat(r.remaining_balance) : total - recovered;
-        return remaining > 0 ? 'warning' : 'success';
+        return getRemainingBalance(r) > 0 ? 'warning' : 'success';
       },
     },
     {

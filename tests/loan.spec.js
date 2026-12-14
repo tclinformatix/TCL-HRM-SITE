@@ -203,6 +203,9 @@ test.describe.serial('Loan — all 7 modules (thorough E2E)', () => {
           .catch(() => {})
       }
     }
+    if (page && !page.url().includes('/auth/')) {
+      await context?.storageState({ path: '.auth/user.json' }).catch(() => {})
+    }
     await context?.close()
   })
 
