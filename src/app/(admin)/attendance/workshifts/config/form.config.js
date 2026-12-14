@@ -1,10 +1,35 @@
 import { z } from 'zod';
-import { zRequiredId, zRequiredNumber } from '@/core';
+import { zRequiredId, toOptionalNumber } from '@/core';
 
 const requiredSelection = (label) =>
   zRequiredId(`${label} is required.`).refine((val) => Number(val) > 0, {
     message: `${label} is required.`,
   });
+
+const optionalShiftNumber = ({
+  defaultValue,
+  invalidMessage,
+  min = 0,
+  minMessage,
+  max,
+  maxMessage,
+}) => {
+  let schema = z.number({ error: invalidMessage });
+  if (min !== undefined) {
+    schema = schema.min(min, minMessage || `Must be at least ${min}.`);
+  }
+  if (max !== undefined) {
+    schema = schema.max(max, maxMessage || `Must be at most ${max}.`);
+  }
+  return z
+    .preprocess((val) => {
+      if (val === null || val === '') return 0;
+      if (typeof val === 'string' && val.trim() === '') return 0;
+      if (val === undefined) return undefined;
+      return toOptionalNumber(val);
+    }, schema)
+    .default(defaultValue);
+};
 
 const TIME_PATTERN = /^\d{2}:\d{2}(:\d{2})?$/;
 
@@ -37,23 +62,26 @@ export const workShiftSchema = z.object({
     .string()
     .min(1, 'End time is required.')
     .regex(TIME_PATTERN, 'End time must be in HH:mm or HH:mm:ss format.'),
-  break_duration_minutes: zRequiredNumber({
+  break_duration_minutes: optionalShiftNumber({
+    defaultValue: 60,
     invalidMessage: 'Break duration must be a number.',
     min: 0,
     minMessage: 'Break duration cannot be negative.',
-  }).default(60),
-  grace_period_minutes: zRequiredNumber({
+  }),
+  grace_period_minutes: optionalShiftNumber({
+    defaultValue: 15,
     invalidMessage: 'Grace period must be a number.',
     min: 0,
     minMessage: 'Grace period cannot be negative.',
     max: 120,
     maxMessage: 'Grace period cannot exceed 120 minutes.',
-  }).default(15),
-  repeat_late_schedule: zRequiredNumber({
+  }),
+  repeat_late_schedule: optionalShiftNumber({
+    defaultValue: 0,
     invalidMessage: 'Repeat late schedule must be a number.',
     min: 0,
     minMessage: 'Repeat late schedule cannot be negative.',
-  }).default(0),
+  }),
   flexible_hours: z.boolean().default(false),
   is_night_shift: z.boolean().default(false),
 });

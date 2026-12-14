@@ -64,7 +64,6 @@ const CompanyExportModal = ({
   onHide,
   reportMode,
   exportReportType = 'daily',
-  monthlyExportSubtype,
   companies = [],
   selectedCompany = '',
   selectedDate = '',
@@ -77,7 +76,7 @@ const CompanyExportModal = ({
   departments = [],
   selectedStatus = '',
 }) => {
-  const resolvedMode = reportMode || monthlyExportSubtype || exportReportType || 'daily'
+  const resolvedMode = reportMode || exportReportType || 'daily'
   const modeConfig = REPORT_MODE_CONFIG[resolvedMode] || REPORT_MODE_CONFIG.daily
 
   const canExportPdf = Boolean(uiPermissions?.canExport)

@@ -6,6 +6,10 @@ import {
 } from '@/core';
 import { CALCULATION_TYPE_META } from '../config/form.config';
 
+const CALCULATION_TYPE_LABELS = Object.fromEntries(
+  Object.entries(CALCULATION_TYPE_META).map(([key, meta]) => [key, meta.label])
+);
+
 /**
  * Table Column Configuration for Overtime Type.
  * Adheres to the Actions Inheritance Protocol (returns `{ columns }` only).
@@ -35,8 +39,8 @@ export function useOvertimeTypeTableConfig() {
         label: 'Calculation Type',
         align: 'start',
         width: 150,
+        labelMap: CALCULATION_TYPE_LABELS,
         variant: (value) => (CALCULATION_TYPE_META[value] || { variant: 'secondary' }).variant,
-        getValue: (_, value) => (CALCULATION_TYPE_META[value] || { label: value || '—' }).label,
       }),
       defineColumn({
         key: 'rate_multiplier',
