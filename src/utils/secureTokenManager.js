@@ -16,6 +16,7 @@
  */
 import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { fetchWithTimeout } from '@/utils/fetchWithTimeout'
+import { applyActiveHistoryQueryParams } from '@/utils/historyQueryScope'
 import { clearAllUserCaches } from '@/utils/sessionCache'
 import { toast } from 'react-hot-toast'
 
@@ -508,7 +509,8 @@ export const authenticatedFetch = async (url, options = {}) => {
     Authorization: `Bearer ${token}`,
   }
 
-  const response = await fetch(url, { ...options, headers, _skipInterceptorRetry: true })
+  const resolvedUrl = applyActiveHistoryQueryParams(url, options.method)
+  const response = await fetch(resolvedUrl, { ...options, headers, _skipInterceptorRetry: true })
 
   if (response.status === 401) {
     const refreshed = await refreshAccessToken()
@@ -561,14 +563,19 @@ const isAuthBypassUrl = (urlStr) => {
  */
 if (isBrowser && originalFetch) {
   window.fetch = async function (input, init = {}) {
-    const url = typeof input === 'string' ? input : input?.url || String(input || '')
+    const rawUrl = typeof input === 'string' ? input : input?.url || String(input || '')
+    const method = init?.method || (typeof input !== 'string' ? input?.method : undefined) || 'GET'
+    const url = applyActiveHistoryQueryParams(rawUrl, method)
+    const nextInput = url !== rawUrl
+      ? (typeof input === 'string' ? url : new Request(url, input))
+      : input
 
     if (!isTrustedApiUrl(url) || isAuthBypassUrl(url)) {
-      return originalFetch(input, init)
+      return originalFetch(nextInput, init)
     }
 
     const { _isRetry, _skipInterceptorRetry, ...options } = init || {}
-    const headers = new Headers(options.headers || (typeof input !== 'string' ? input?.headers : undefined) || {})
+    const headers = new Headers(options.headers || (typeof nextInput !== 'string' ? nextInput?.headers : undefined) || {})
 
     const currentAuth = headers.get('Authorization')
     let isAuthInvalidOrMissing =
@@ -589,7 +596,7 @@ if (isBrowser && originalFetch) {
 
     options.headers = headers
 
-    const response = await originalFetch(input, options)
+    const response = await originalFetch(nextInput, options)
 
     // Retry once on 401 with a refreshed token (unless caller already handles 401 retry)
     if (response.status === 401 && !_isRetry && !_skipInterceptorRetry) {
@@ -599,7 +606,7 @@ if (isBrowser && originalFetch) {
         if (newToken) {
           headers.set('Authorization', `Bearer ${newToken}`)
           options.headers = headers
-          return originalFetch(input, options)
+          return originalFetch(nextInput, options)
         }
       }
     }

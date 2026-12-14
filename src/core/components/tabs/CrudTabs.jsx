@@ -5,7 +5,6 @@ import { Card, CardBody, Nav } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import AppBadge from '@/components/ui/AppBadge';
-import { usePermissionStore } from '@/context/PermissionsStore';
 import { guideAnchor } from '@/guidance/anchor';
 import { useTabNavigation } from '../../hooks/useTabNavigation';
 
@@ -49,7 +48,13 @@ export default function CrudTabs({
   onTabChange,
   children,
 }) {
-  const { activeTab, setActiveTab, permittedTabs, activeTabConfig } = useTabNavigation({
+  const {
+    activeTab,
+    setActiveTab,
+    permittedTabs,
+    activeTabConfig,
+    permissionStore: resolvedPermissionStore,
+  } = useTabNavigation({
     tabKey,
     tabs,
     can,
@@ -59,8 +64,6 @@ export default function CrudTabs({
     onTabChange,
   });
 
-  const permissionStore = usePermissionStore();
-
   // If no tabs are accessible to this user, render nothing or empty state
   if (!permittedTabs || permittedTabs.length === 0) {
     return null;
@@ -69,8 +72,8 @@ export default function CrudTabs({
   // Resolve scoped permission map for active tab (uses separate feature if declared, else inherits parent can)
   const activeFeatureKey = activeTabConfig?.feature || activeTabConfig?.config?.featureName;
   const activeTabCan =
-    activeFeatureKey && permissionStore
-      ? permissionStore.getModuleCan(activeFeatureKey)
+    activeFeatureKey && resolvedPermissionStore
+      ? resolvedPermissionStore.getModuleCan(activeFeatureKey)
       : can;
 
   // Evaluate dynamic tab badge

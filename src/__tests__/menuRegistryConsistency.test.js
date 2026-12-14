@@ -127,4 +127,13 @@ describe('Menu & Features Registry Single-Source-of-Truth Guard', () => {
     expect(body.features.settings).toBeUndefined();
     expect(body.features.employees.children.filter((c) => c.key === 'employee')).toHaveLength(1);
   });
+
+  it('uses valid Iconify prefix:name identifiers across all MENU_ITEMS icons', () => {
+    const invalidIcons = nonTitleNodes
+      .filter(({ node }) => Boolean(node.icon))
+      .filter(({ node }) => !/^[a-z0-9-]+:[a-z0-9-]+$/.test(node.icon))
+      .map(({ node }) => ({ key: node.key, icon: node.icon }));
+
+    expect(invalidIcons).toEqual([]);
+  });
 });

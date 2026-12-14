@@ -38,7 +38,7 @@ const reportOnlyCsp = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   `img-src 'self' data: blob: https://*.r2.cloudflarestorage.com https://maps.googleapis.com https://maps.gstatic.com ${backendOrigins.join(' ')}`,
-  `connect-src 'self' ${backendOrigins.join(' ')} ${socketOrigins.join(' ')} https://maps.googleapis.com https://cdn.jsdelivr.net https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com`,
+  `connect-src 'self' ${backendOrigins.join(' ')} ${socketOrigins.join(' ')} https://maps.googleapis.com https://cdn.jsdelivr.net https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://api.iconify.design https://api.simplesvg.com https://api.unisvg.com`,
   `frame-src 'self' blob: ${backendOrigins.join(' ')}`,
   "worker-src 'self' blob:",
   "object-src 'none'",

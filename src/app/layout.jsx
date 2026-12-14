@@ -49,7 +49,8 @@ const splashScreenStyles = `
 }
 
 #splash-screen.remove {
-  animation: fadeout 0.7s forwards;
+  animation: fadeout 0.12s forwards;
+  pointer-events: none;
   z-index: 0;
 }
 

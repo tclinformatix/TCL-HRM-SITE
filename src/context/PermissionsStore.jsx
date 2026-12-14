@@ -67,6 +67,7 @@ export function PermissionsProvider({ children }) {
       canAccess,
       getModuleCan,
       isLoading: isBulkLoading,
+      isUnmountedFallback: false,
     };
   }, [hasPermission, isBulkLoading]);
 
@@ -83,10 +84,11 @@ export function PermissionsProvider({ children }) {
 export function usePermissionStore() {
   const context = useContext(PermissionsContext);
   if (!context) {
-    // Return fallback graceful checker if context is not yet wrapped
+    // Fail-closed fallback when PermissionsProvider is not mounted.
+    // Callers needing independent tab-level RBAC resolve scoped permissions via useBulkPagePermissions.
     return {
-      can: () => true,
-      canAccess: () => true,
+      can: () => false,
+      canAccess: () => false,
       getModuleCan: (featureKey) => {
         const feature = FEATURES_REGISTRY[featureKey];
         const rawActions = feature?.actions || ['view', 'create', 'update', 'delete', 'export'];
@@ -97,34 +99,35 @@ export function usePermissionStore() {
           'bulk-upload-json',
         ]));
         const res = {
-          view: true,
-          create: true,
-          update: true,
-          delete: true,
-          bulkUploadExcel: true,
-          bulkUploadCsv: true,
-          bulkUploadJson: true,
-          bulk_upload_excel: true,
-          bulk_upload_csv: true,
-          bulk_upload_json: true,
-          'bulk-upload-excel': true,
-          'bulk-upload-csv': true,
-          'bulk-upload-json': true,
-          bulkUpload: true,
-          bulk_upload: true,
-          'bulk-upload': true,
-          export: true,
-          auditView: true,
-          auditViewModel: true,
+          view: false,
+          create: false,
+          update: false,
+          delete: false,
+          bulkUploadExcel: false,
+          bulkUploadCsv: false,
+          bulkUploadJson: false,
+          bulk_upload_excel: false,
+          bulk_upload_csv: false,
+          bulk_upload_json: false,
+          'bulk-upload-excel': false,
+          'bulk-upload-csv': false,
+          'bulk-upload-json': false,
+          bulkUpload: false,
+          bulk_upload: false,
+          'bulk-upload': false,
+          export: false,
+          auditView: false,
+          auditViewModel: false,
         };
         actions.forEach((a) => {
-          res[a] = true;
-          res[a.replace(/-([a-z])/g, (_, l) => l.toUpperCase())] = true;
-          res[a.replace(/-/g, '_')] = true;
+          res[a] = false;
+          res[a.replace(/-([a-z])/g, (_, l) => l.toUpperCase())] = false;
+          res[a.replace(/-/g, '_')] = false;
         });
         return res;
       },
       isLoading: false,
+      isUnmountedFallback: true,
     };
   }
   return context;

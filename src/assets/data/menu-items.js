@@ -187,7 +187,7 @@ export const MENU_ITEMS = buildMenuTree([
   menuSection('ERP', 'ERP'),
 
   // ─── Accounting ─────────────────────────────────────────────────────────────
-  menuGroup('accounting', 'Accounting', 'ri-wallet-2-line', [
+  menuGroup('accounting', 'Accounting', 'ri:wallet-2-line', [
     menuItem(FEATURE_KEYS.ACCOUNTING_CONFIGURATION),
     menuItem(FEATURE_KEYS.PAYROLL_ACCOUNTING),
     menuItem(FEATURE_KEYS.CHART_OF_ACCOUNTS),
@@ -212,7 +212,7 @@ export const MENU_ITEMS = buildMenuTree([
   ]),
 
   // ─── Project Management ─────────────────────────────────────────────────────
-  menuGroup('project-management', 'Project Management', 'ri-projector-2-line', [
+  menuGroup('project-management', 'Project Management', 'ri:projector-2-line', [
     menuItem(FEATURE_KEYS.WORK_TYPE),
     menuItem(FEATURE_KEYS.WORK_BREAKDOWN),
     menuItem(FEATURE_KEYS.PROJECT_TYPES),
@@ -228,7 +228,7 @@ export const MENU_ITEMS = buildMenuTree([
   ]),
 
   // ─── Planning & Forecasting ─────────────────────────────────────────────────
-  menuGroup('planning-forecasting', 'Planning & Forecasting', 'ri-bar-chart-box-line', [
+  menuGroup('planning-forecasting', 'Planning & Forecasting', 'ri:bar-chart-box-line', [
     menuItem(FEATURE_KEYS.PF_DASHBOARD),
     menuItem(FEATURE_KEYS.PLANNING_PROGRAM),
     menuItem(FEATURE_KEYS.PLANNING_PORTFOLIO),
@@ -392,7 +392,7 @@ export const MENU_ITEMS = buildMenuTree([
   ]),
 
   // ─── ERP Signatory ──────────────────────────────────────────────────────────
-  menuGroup('erp-signatory', 'ERP Signatory', 'ri-pen-nib-line', [
+  menuGroup('erp-signatory', 'ERP Signatory', 'ri:pen-nib-line', [
     menuItem(FEATURE_KEYS.ERP_SIGNATORY_ENGINE),
   ]),
 

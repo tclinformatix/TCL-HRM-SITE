@@ -8,13 +8,48 @@ import { http } from '@/utils/httpClient';
 import { useMenuPermissionContext } from '@/context/MenuPermissionContext';
 import { usePageTransition } from '@/context/PageTransitionContext';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
-import {
-  DEFAULT_PROTECTED_PERMISSIONS,
-  buildSearchablePages,
-  canViewSearchItem,
-  scoreSearchResults,
-} from '@/assets/data/searchIndex';
 import { authManager } from '@/utils/secureTokenManager';
+import { registerCacheClearer } from '@/utils/sessionCache';
+
+let cachedSearchIndexMod = null;
+let searchIndexLoadPromise = null;
+const loadSearchIndexModule = () => {
+  if (cachedSearchIndexMod) return Promise.resolve(cachedSearchIndexMod);
+  if (!searchIndexLoadPromise) {
+    searchIndexLoadPromise = import('@/assets/data/searchIndex').then((mod) => {
+      cachedSearchIndexMod = mod;
+      return mod;
+    });
+  }
+  return searchIndexLoadPromise;
+};
+
+let cachedViewPermissions = null;
+let viewPermissionsPromise = null;
+registerCacheClearer(() => {
+  cachedViewPermissions = null;
+  viewPermissionsPromise = null;
+});
+
+const fetchCachedViewPermissions = () => {
+  if (cachedViewPermissions) return Promise.resolve(cachedViewPermissions);
+  if (!viewPermissionsPromise) {
+    viewPermissionsPromise = http
+      .get('/api/system_manager/common-properties/view-permissions/')
+      .then((data) => {
+        if (data && typeof data === 'object') {
+          cachedViewPermissions = data;
+          return data;
+        }
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => {
+        viewPermissionsPromise = null;
+      });
+  }
+  return viewPermissionsPromise;
+};
 
 const DEFAULT_POPULAR_KEYS = [
   'analytics',
@@ -64,7 +99,10 @@ const PageSearch = () => {
   const [isMac, setIsMac] = useState(false);
   const [recentSearches, setRecentSearches] = useState([]);
   const [pageVisitCounts, setPageVisitCounts] = useState({});
-  const [protectedPermissionsMap, setProtectedPermissionsMap] = useState(DEFAULT_PROTECTED_PERMISSIONS);
+  const [searchIndexMod, setSearchIndexMod] = useState(() => cachedSearchIndexMod);
+  const [protectedPermissionsMap, setProtectedPermissionsMap] = useState(
+    () => cachedSearchIndexMod?.DEFAULT_PROTECTED_PERMISSIONS || {}
+  );
   const wrapperRef = useRef(null);
   const inputRef = useRef(null);
   const mobileInputRef = useRef(null);
@@ -78,26 +116,58 @@ const PageSearch = () => {
     : MENU_ITEMS;
   const menuPermissions = menuContext?.menuPermissions || {};
 
-  // Merge live protected view-permissions map from HRM backend (uses @/core http with silent token refresh)
+  // Defer searchIndex loading + view-permissions fetch until Search opens or the browser is idle
   useEffect(() => {
     let active = true;
 
-    const fetchProtectedPermissions = async () => {
-      try {
-        const data = await http.get('/api/system_manager/common-properties/view-permissions/');
+    const hydrateSearch = () => {
+      loadSearchIndexModule()
+        .then((mod) => {
+          if (!active) return;
+          setSearchIndexMod(mod);
+          if (mod?.DEFAULT_PROTECTED_PERMISSIONS) {
+            setProtectedPermissionsMap((prev) => ({
+              ...mod.DEFAULT_PROTECTED_PERMISSIONS,
+              ...prev,
+            }));
+          }
+        })
+        .catch(() => {});
+
+      fetchCachedViewPermissions().then((data) => {
         if (active && data && typeof data === 'object') {
           setProtectedPermissionsMap((prev) => ({ ...prev, ...data }));
         }
-      } catch {
-        // Auto-derived DEFAULT_PROTECTED_PERMISSIONS remains active as fallback
-      }
+      });
     };
 
-    fetchProtectedPermissions();
+    if (isOpen) {
+      hydrateSearch();
+      return () => {
+        active = false;
+      };
+    }
+
+    if (cachedSearchIndexMod) {
+      return () => {
+        active = false;
+      };
+    }
+
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(hydrateSearch, { timeout: 2000 });
+      return () => {
+        active = false;
+        window.cancelIdleCallback(idleId);
+      };
+    }
+
+    const timerId = setTimeout(hydrateSearch, 1500);
     return () => {
       active = false;
+      clearTimeout(timerId);
     };
-  }, []);
+  }, [isOpen]);
 
   // Auto-close dropdown once target page has loaded (pathname changed)
   useEffect(() => {
@@ -242,21 +312,22 @@ const PageSearch = () => {
 
   // Permission check for any searchable item
   const canViewItem = useCallback((item) => {
+    if (!searchIndexMod?.canViewSearchItem) return false;
     const isSuperUser = typeof authManager?.isSuperUser === 'function' && authManager.isSuperUser();
-    return canViewSearchItem(item, { isSuperUser, menuPermissions, protectedPermissionsMap });
-  }, [menuPermissions, protectedPermissionsMap]);
+    return searchIndexMod.canViewSearchItem(item, { isSuperUser, menuPermissions, protectedPermissionsMap });
+  }, [searchIndexMod, menuPermissions, protectedPermissionsMap]);
 
   // Index all accessible pages, hidden sub-tabs, and deep-link tabs enriched with FEATURES_REGISTRY.keywords
-  const searchablePages = useMemo(
-    () => buildSearchablePages({ menuSource, canView: canViewItem }),
-    [menuSource, canViewItem]
-  );
+  const searchablePages = useMemo(() => {
+    if (!searchIndexMod?.buildSearchablePages) return [];
+    return searchIndexMod.buildSearchablePages({ menuSource, canView: canViewItem });
+  }, [searchIndexMod, menuSource, canViewItem]);
 
   // Compute search results with relevance scoring
-  const searchResults = useMemo(
-    () => scoreSearchResults(searchablePages, debouncedQuery, 20),
-    [searchablePages, debouncedQuery]
-  );
+  const searchResults = useMemo(() => {
+    if (!searchIndexMod?.scoreSearchResults || !searchablePages.length) return [];
+    return searchIndexMod.scoreSearchResults(searchablePages, debouncedQuery, 20);
+  }, [searchIndexMod, searchablePages, debouncedQuery]);
 
   // Group search results by Module for clean section headers
   const groupedResults = useMemo(() => {

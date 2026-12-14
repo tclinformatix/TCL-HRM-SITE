@@ -1,3 +1,5 @@
+'use client';
+
 // components/LogoBox.jsx
 import React, { useState } from 'react';
 import logoDark from '@/assets/images/logo-dark.png';
