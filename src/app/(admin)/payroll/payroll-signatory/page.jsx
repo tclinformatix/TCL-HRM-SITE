@@ -35,7 +35,7 @@ export default function PayrollSignatoryPage() {
   const signatoryListApi = useMemo(
     () => ({
       get: async ({ page = 1, page_size = 10, search = '', company: selectedCompany = '' } = {}) => {
-        const layers = await queryClient.ensureQueryData({
+        const layers = await queryClient.fetchQuery({
           queryKey: ['payroll-signatory', 'layers'],
           queryFn: payrollSignatoryApi.getAll,
           staleTime: 30 * 1000,

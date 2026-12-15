@@ -32,12 +32,27 @@ const findPayableRun = async (page) => {
 test.describe('Payroll Disbursement', () => {
   test('the menu offers Payroll Disbursement under Payroll', async ({ page }) => {
     await page.goto('/payroll/payroll-disbursement')
-    // On narrow screens the sidebar sits behind the hamburger; its groups start collapsed.
-    const group = page.getByRole('button', { name: 'Payroll', exact: true })
     await expect(page.getByText('Ready to Pay')).toBeVisible()
-    if (!(await group.isVisible())) await page.locator('button.button-toggle-menu').click()
+    // Sub-menus render in the Payroll topbar sub-navigation on desktop; on narrow screens
+    // or collapsed sidebar layouts, open the Payroll menu item first.
+    const subNavLink = page
+      .getByRole('navigation', { name: 'Payroll sub-navigation' })
+      .getByRole('link', { name: 'Payroll Disbursement' })
+      .first()
+    if (await subNavLink.isVisible().catch(() => false)) {
+      await expect(subNavLink).toBeVisible()
+      await expect(subNavLink).toHaveAttribute('href', '/payroll/payroll-disbursement')
+      return
+    }
+    const group = page
+      .getByRole('menuitem', { name: 'Payroll', exact: true })
+      .or(page.getByRole('button', { name: 'Payroll', exact: true }))
+      .first()
+    if (!(await group.isVisible().catch(() => false))) {
+      await page.locator('button.button-toggle-menu').click()
+    }
     const link = page.getByRole('menuitem', { name: 'Payroll Disbursement' }).first()
-    if (!(await link.isVisible())) await group.click()
+    if (!(await link.isVisible().catch(() => false))) await group.click()
     await expect(link).toBeVisible()
   })
 

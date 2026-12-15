@@ -34,7 +34,8 @@ export default function PayrollApprovalPage() {
   const singleApprovalId = searchParams.get('id');
   const singleViewMode = Boolean(singleApprovalId);
 
-  const [singleNotFound, setSingleNotFound] = useState(false);
+  const [singleNotFoundId, setSingleNotFoundId] = useState(null);
+  const singleNotFound = singleViewMode && singleNotFoundId === singleApprovalId;
   const [hasOverrideAuthority, setHasOverrideAuthority] = useState(false);
   const [activeApproval, setActiveApproval] = useState(null);
   const [actionType, setActionType] = useState('approve');
@@ -52,24 +53,29 @@ export default function PayrollApprovalPage() {
       get: async ({ page = 1, page_size = 10, search = '', status = '' } = {}) => {
         if (singleViewMode) {
           try {
-            const item = await queryClient.ensureQueryData({
+            const item = await queryClient.fetchQuery({
               queryKey: ['payroll-approval', 'single', singleApprovalId],
               queryFn: () => payrollApprovalApi.getById(singleApprovalId),
               staleTime: 30 * 1000,
             });
-            setSingleNotFound(!item);
+            setSingleNotFoundId(!item ? singleApprovalId : null);
             const list = item ? [item] : [];
             setHasOverrideAuthority(list.some((row) => row.can_override));
             return { results: list, count: list.length, total_pages: 1, current_page: 1 };
-          } catch {
-            setSingleNotFound(true);
-            setHasOverrideAuthority(false);
-            return { results: [], count: 0, total_pages: 1, current_page: 1 };
+          } catch (err) {
+            const statusCode = err?.status ?? err?.response?.status;
+            if (statusCode === 404 || statusCode === 403) {
+              setSingleNotFoundId(singleApprovalId);
+              setHasOverrideAuthority(false);
+              return { results: [], count: 0, total_pages: 1, current_page: 1 };
+            }
+            setSingleNotFoundId(null);
+            throw err;
           }
         }
 
-        setSingleNotFound(false);
-        const allApprovals = await queryClient.ensureQueryData({
+        setSingleNotFoundId(null);
+        const allApprovals = await queryClient.fetchQuery({
           queryKey: ['payroll-approval', 'list'],
           queryFn: payrollApprovalApi.getAll,
           staleTime: 30 * 1000,

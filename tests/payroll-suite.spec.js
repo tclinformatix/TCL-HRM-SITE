@@ -180,6 +180,9 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
   });
 
   test.afterAll(async () => {
+    if (page && !page.url().includes('/auth/')) {
+      await context?.storageState({ path: '.auth/user.json' }).catch(() => {});
+    }
     await context?.close();
   });
 

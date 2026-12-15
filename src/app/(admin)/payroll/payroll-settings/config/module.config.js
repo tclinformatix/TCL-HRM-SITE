@@ -35,7 +35,7 @@ export const ATTENDANCE_PAY_RULES_CONFIG = defineModuleConfig(FEATURE_KEYS.PAYRO
   defaultPageSize: 20,
   headerActions: [CREATE, MODEL_HISTORY],
   listActions: [EDIT, DELETE, HISTORY],
-  filterKeys: ['status', 'is_active'],
+  filterKeys: ['attendance_pay_rule_status', 'is_active'],
   defaultCollapsedFilters: false,
   guideId: 'payroll-settings-attendance-rules',
   recordLabel: (row) =>

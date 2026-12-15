@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Card, CardBody, Col, Form, Row } from 'react-bootstrap'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -42,12 +42,14 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
   const queryClient = useQueryClient()
   const [form, setForm] = useState({})
   const [saving, setSaving] = useState(false)
+  const [isDirty, setIsDirty] = useState(false)
+  const lastHydratedCompanyRef = useRef(null)
 
   const queryKey = ['payroll-disbursement-settings', companyId]
 
   const {
     data: loadedData,
-    isFetching: loading,
+    isLoading: loading,
     error: loadError,
   } = useQuery({
     queryKey,
@@ -63,6 +65,7 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
       }
     },
     enabled: Boolean(companyId),
+    refetchOnWindowFocus: false,
     retry: false,
   })
 
@@ -77,6 +80,9 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
 
   useEffect(() => {
     if (!loadedData?.settings) return
+    const companyChanged = lastHydratedCompanyRef.current !== companyId
+    if (!companyChanged && isDirty) return
+    lastHydratedCompanyRef.current = companyId
     setForm(
       FIELDS.reduce(
         (accumulator, key) => ({
@@ -86,9 +92,13 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
         {}
       )
     )
-  }, [loadedData?.settings])
+    setIsDirty(false)
+  }, [loadedData?.settings, companyId, isDirty])
 
-  const set = (patch) => setForm((current) => ({ ...current, ...patch }))
+  const set = (patch) => {
+    setIsDirty(true)
+    setForm((current) => ({ ...current, ...patch }))
+  }
 
   const dirty = settings && FIELDS.some(
     (key) => String(settings[key] ?? '') !== String(form[key] ?? ''))
@@ -111,6 +121,7 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
         ...(prev || {}),
         settings: saved,
       }))
+      setIsDirty(false)
       showToast('Disbursement defaults saved.', 'success')
     } catch (err) {
       showToast(err.message || 'Failed to save the defaults.', 'danger')

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardBody, Spinner } from 'react-bootstrap';
 import { payrollRunApi } from '../utils/payrollRunApi';
@@ -85,18 +85,40 @@ const PayrollRunSummaryTab = ({ runId, pendingSaveRef, fallbackUrl, onBack }) =>
         refetch,
     } = useQuery({
         queryKey: ['payroll-run-summary', runId],
-        queryFn: async () => {
-            const pendingSave = pendingSaveRef?.current;
-            if (pendingSave) {
-                pendingSaveRef.current = null;
-                // A failed save has already said so in a toast; show what is saved.
-                await Promise.resolve(pendingSave).catch(() => null);
+        queryFn: async ({ signal }) => {
+            // Drain any save started before or during a summary fetch so pre-save
+            // totals can never overwrite or satisfy a post-save Summary visit.
+            // Checking `signal?.aborted` ensures a cancelled invocation never
+            // consumes a newer pending save meant for the live fetch.
+            while (true) {
+                if (signal?.aborted) {
+                    throw new DOMException('Summary fetch aborted', 'AbortError');
+                }
+                const pendingSave = pendingSaveRef?.current;
+                if (pendingSave) {
+                    pendingSaveRef.current = null;
+                    // A failed save has already said so in a toast; show what is saved.
+                    await Promise.resolve(pendingSave).catch(() => null);
+                }
+                if (signal?.aborted) {
+                    throw new DOMException('Summary fetch aborted', 'AbortError');
+                }
+                const data = await payrollRunApi.getRunSummary(runId);
+                if (signal?.aborted) {
+                    throw new DOMException('Summary fetch aborted', 'AbortError');
+                }
+                if (!pendingSaveRef?.current) return data;
             }
-            return payrollRunApi.getRunSummary(runId);
         },
         enabled: Boolean(runId),
         refetchOnMount: 'always',
     });
+
+    useEffect(() => {
+        if (runId && pendingSaveRef?.current) {
+            refetch({ cancelRefetch: true });
+        }
+    }, [runId, pendingSaveRef, refetch]);
 
     const loading = isLoading && !summary;
     const error = queryError?.message || (queryError ? 'Failed to load the payroll summary.' : null);

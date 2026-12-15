@@ -16,6 +16,14 @@ export const DROPDOWN_REGISTRY = {
     filterPlaceholder: 'All Statuses',
     queryParamKey: 'status',
   },
+  attendance_pay_rule_status: {
+    isStatic: true,
+    responseKey: 'status_choices',
+    label: 'Attendance Status',
+    placeholder: 'All Attendance Statuses',
+    filterPlaceholder: 'All Attendance Statuses',
+    queryParamKey: 'status',
+  },
   industry_type: {
     isStatic: true,
     responseKey: 'industry_type',

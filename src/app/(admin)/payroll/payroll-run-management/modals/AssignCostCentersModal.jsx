@@ -163,6 +163,14 @@ const AssignCostCentersModal = ({
             setSelections({});
             setBulkCostCenter('');
             const unassignedRes = await refetchUnassigned();
+            if (unassignedRes?.isError) {
+                showToast(
+                    `${saved} employee(s) assigned, but the remaining count could not be refreshed.`,
+                    'warning',
+                );
+                if (onAssigned) onAssigned();
+                return;
+            }
             const remaining = unassignedRes?.data?.count || 0;
             showToast(
                 remaining > 0
@@ -206,6 +214,14 @@ const AssignCostCentersModal = ({
             );
             await refetchAssignments();
             const unassignedRes = await refetchUnassigned();
+            if (unassignedRes?.isError) {
+                showToast(
+                    'Assignment removed, but the remaining unassigned count could not be refreshed.',
+                    'warning',
+                );
+                if (onAssigned) onAssigned();
+                return;
+            }
             const remaining = unassignedRes?.data?.count || 0;
             if (onAssigned) onAssigned(remaining);
         } catch (err) {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Badge, Col, Form, Row, Spinner } from 'react-bootstrap'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import bankAdviceApi from '@/utils/bankAdviceApi'
 import { bankAdvicePaymentSources } from '@/utils/paymentSourceApi'
 import {
@@ -50,6 +50,7 @@ const GenerateBankAdviceModal = ({
   /** Offer "Issue now", so the letter can be paid against straight away. */
   offerIssue = false,
 }) => {
+  const queryClient = useQueryClient()
   const companyId = payrollRun?.company
 
   const [form, setForm] = useState({
@@ -322,6 +323,7 @@ const GenerateBankAdviceModal = ({
           showToast(err.message || 'The advice was raised but could not be issued.', 'warning')
         }
       }
+      queryClient.invalidateQueries({ queryKey: ['bank-advice-eligible', payrollRun.id] })
       showToast(`Advice ${advice.reference_no} raised${advice.status === 'ISSUED' ? ' and issued' : ''}.`, 'success')
       ;(advice.warnings || []).forEach((warning) => showToast(warning, 'warning'))
       onGenerated?.(advice)

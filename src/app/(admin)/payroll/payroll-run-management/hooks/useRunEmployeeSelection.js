@@ -193,7 +193,13 @@ const useRunEmployeeSelection = ({ companyId, payPeriodId, selectedLocations, lo
     // Create Run submits. Narrowing it by the search box dropped everyone not matching the
     // search from the run, and hid hand-excluded employees from the excluded table.
     const canVerify = Boolean(companyId && selectedLocations.length > 0 && payPeriodId);
-    const { data: verificationQueryData = null, isFetching: verifyLoading } = useQuery({
+    const lastVerifyErrorAtRef = useRef(0);
+    const {
+        data: verificationQueryData = null,
+        isFetching: verifyLoading,
+        error: verifyError,
+        errorUpdatedAt: verifyErrorAt,
+    } = useQuery({
         queryKey: ['payroll-run-verify', companyId, selectedLocations, payPeriodId],
         queryFn: () =>
             payrollRunApi.verify({
@@ -205,6 +211,11 @@ const useRunEmployeeSelection = ({ companyId, payPeriodId, selectedLocations, lo
         staleTime: 30 * 1000,
         refetchOnWindowFocus: false,
     });
+    useEffect(() => {
+        if (!verifyError || !verifyErrorAt || lastVerifyErrorAtRef.current === verifyErrorAt) return;
+        lastVerifyErrorAtRef.current = verifyErrorAt;
+        showToast(verifyError?.message || 'Failed to verify eligible employees.', 'danger');
+    }, [verifyError, verifyErrorAt]);
     const verificationResult = canVerify ? verificationQueryData : null;
 
     // Computed total list of included employees
