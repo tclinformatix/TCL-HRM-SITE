@@ -19,7 +19,6 @@ import {
   PageTitle,
   RecordHistoryModal,
   SmartTableSection,
-  StatusBadge,
   UniversalSearchableDropdown,
   flattenVisibleTree,
   groupRootsBy,
@@ -35,8 +34,8 @@ import {
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { accountApi } from './utils/accountApi';
 import { CHART_OF_ACCOUNTS_CONFIG } from './config/module.config';
-import { ACCOUNT_TYPE_COLORS } from './config/form.config';
 import { ACCOUNT_DETAIL_CONFIG } from './config/detail.config';
+import { useChartOfAccountsTableConfig } from './hooks/useChartOfAccountsTableConfig';
 import AccountModal from './modals/AccountModal';
 import { readDropdownVal } from '../_shared/accountingApiUtils';
 
@@ -457,169 +456,24 @@ const ChartOfAccountsPage = () => {
   const activeFilterCount =
     (searchTerm ? 1 : 0) + (filterAccountType ? 1 : 0) + (showInactive ? 1 : 0);
 
-  // Shared tree & flat column definitions
-  const treeColumns = useMemo(
-    () => [
-      {
-        key: 'name',
-        label: 'Account Name',
-        width: '35%',
-        render: (val, row) => (
-          <div className="d-flex align-items-center gap-2 flex-wrap">
-            <span className="fw-semibold text-primary">{val}</span>
-            {!row.is_active && (
-              <StatusBadge value="inactive" status_display="Inactive" variant="danger" />
-            )}
-          </div>
-        ),
-      },
-      {
-        key: 'code',
-        label: 'Code',
-        width: '12%',
-        isCode: true,
-      },
-      {
-        key: 'account_type',
-        label: 'Type',
-        width: '12%',
-        render: (val) => (
-          <StatusBadge
-            value={val}
-            variant={ACCOUNT_TYPE_COLORS[val] || 'secondary'}
-            status_display={val || 'N/A'}
-          />
-        ),
-      },
-      {
-        key: 'normal_balance',
-        label: 'Balance',
-        width: '10%',
-        render: (val) => (
-          <StatusBadge
-            value={val}
-            variant={val === 'DEBIT' ? 'info' : 'warning'}
-            status_display={val === 'DEBIT' ? 'DR' : 'CR'}
-          />
-        ),
-      },
-      {
-        key: 'description',
-        label: 'Description',
-        width: '18%',
-        render: (val) =>
-          val ? (
-            <span className="text-muted small">
-              {val.length > 50 ? `${val.slice(0, 50)}...` : val}
-            </span>
-          ) : (
-            <span className="text-muted">—</span>
-          ),
-      },
-    ],
-    []
+  const handleAddChildAccount = useCallback(
+    (acc) => openCreateOrEdit('create', null, acc),
+    [openCreateOrEdit]
   );
 
-  const flatColumns = useMemo(
-    () => [
-      { key: 'code', label: 'Code', isCode: true },
-      {
-        key: 'name',
-        label: 'Account Name',
-        render: (val, row) => (
-          <div>
-            <div className="fw-semibold text-primary">{val}</div>
-            {row.description && (
-              <small className="text-muted">
-                {row.description.length > 50 ? `${row.description.slice(0, 50)}...` : row.description}
-              </small>
-            )}
-          </div>
-        ),
-      },
-      {
-        key: 'account_type',
-        label: 'Type',
-        render: (val) => (
-          <StatusBadge
-            value={val}
-            variant={ACCOUNT_TYPE_COLORS[val] || 'secondary'}
-            status_display={val || 'N/A'}
-          />
-        ),
-      },
-      {
-        key: 'normal_balance',
-        label: 'Balance',
-        render: (val) => (
-          <StatusBadge
-            value={val}
-            variant={val === 'DEBIT' ? 'info' : 'warning'}
-            status_display={val === 'DEBIT' ? 'DR' : 'CR'}
-          />
-        ),
-      },
-      {
-        key: 'parent_name',
-        label: 'Parent',
-        render: (val) => (val ? <small className="text-muted">{val}</small> : <span className="text-muted">—</span>),
-      },
-      {
-        key: 'is_active',
-        label: 'Status',
-        render: (val) => (
-          <StatusBadge
-            value={val ? 'active' : 'inactive'}
-            status_display={val ? 'Active' : 'Inactive'}
-            variant={val ? 'success' : 'danger'}
-          />
-        ),
-      },
-    ],
-    []
+  const handleEditAccount = useCallback(
+    (acc) => openCreateOrEdit('edit', acc),
+    [openCreateOrEdit]
   );
 
-  const rowActions = useMemo(
-    () => [
-      {
-        key: 'add_child',
-        label: 'Add Child Account',
-        title: 'Add Child Account',
-        icon: 'solar:add-folder-bold',
-        variant: 'soft-success',
-        visible: () => uiPermissions.canCreate,
-        onClick: (acc) => openCreateOrEdit('create', null, acc),
-      },
-      {
-        key: 'view',
-        label: 'View Details',
-        title: 'View Details',
-        onClick: openViewModal,
-      },
-      {
-        key: 'edit',
-        label: 'Edit Account',
-        title: 'Edit Account',
-        visible: () => uiPermissions.canUpdate,
-        onClick: (acc) => openCreateOrEdit('edit', acc),
-      },
-      {
-        key: 'history',
-        label: 'Record Audit History',
-        title: 'View Edit History',
-        visible: () => uiPermissions.canAuditView,
-        onClick: openRecordHistory,
-      },
-      {
-        key: 'delete',
-        label: 'Delete Account',
-        title: 'Delete Account',
-        visible: (acc) => uiPermissions.canDelete && !acc?.has_children,
-        onClick: openDeleteModal,
-      },
-    ],
-    [uiPermissions, openCreateOrEdit, openViewModal, openRecordHistory, openDeleteModal]
-  );
+  const { treeColumns, flatColumns, rowActions } = useChartOfAccountsTableConfig({
+    uiPermissions,
+    onAddChild: handleAddChildAccount,
+    onView: openViewModal,
+    onEdit: handleEditAccount,
+    onHistory: openRecordHistory,
+    onDelete: openDeleteModal,
+  });
 
   const viewModeToggle = !isMultipleCOA ? (
     <ButtonGroup size="sm" aria-label="View mode toggle" className="flex-shrink-0">

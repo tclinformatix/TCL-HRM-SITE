@@ -1,29 +1,19 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Badge } from 'react-bootstrap';
 import {
   AppButton,
   HistoryViewModal,
   IconifyIcon,
   ModelHistoryButton,
   SmartTableSection,
-  StatusBadge,
   handleFormError,
   useModal,
 } from '@/core';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
+import { useSubsidiaryEntityTableConfig } from '../../hooks/useSubsidiaryEntityTableConfig';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
 import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
 import { toArray } from '../../shared/normalize';
-
-const TYPE_BADGE = {
-    SUPPLIER: 'primary',
-    CUSTOMER: 'success',
-    EMPLOYEE: 'info',
-    PROJECT: 'warning',
-    EQUIPMENT: 'secondary',
-    FIXED_ASSET: 'dark',
-};
 
 const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [loading, setLoading] = useState(true);
@@ -80,8 +70,6 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
     useEffect(() => {
         if (uiPermissions.canView && companyId) fetchData();
     }, [uiPermissions.canView, companyId, fetchData]);
-
-    const typeLabel = (val) => entityTypes.find((t) => t.value === val)?.label || val;
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -149,46 +137,17 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
         auditViewModel: uiPermissions.canAuditViewModel,
     };
 
-    const columns = [
-        {
-            key: 'entity_type',
-            label: 'Type',
-            render: (_, r) => {
-                const bg = TYPE_BADGE[r.entity_type] || 'secondary';
-                return (
-                    <Badge className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}>
-                        {r.entity_type_display || typeLabel(r.entity_type)}
-                    </Badge>
-                );
-            },
-        },
-        { key: 'code', label: 'Code', render: (_, r) => <span className="font-monospace text-secondary">{r.code}</span> },
-        { key: 'display_name', label: 'Name', render: (_, r) => <span className="fw-semibold text-dark">{r.display_name}</span> },
-        {
-            key: 'is_active',
-            label: 'Status',
-            render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
-        },
-    ];
+    const handleRequestDelete = useCallback((r) => {
+        setToDelete(r);
+        setDeleteError('');
+        setShowDelete(true);
+    }, []);
 
-    const actions = [
-        {
-            key: 'edit',
-            label: 'Edit',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-primary',
-            onClick: openEdit,
-        },
-        {
-            key: 'delete',
-            label: 'Deactivate',
-            title: 'Deactivate',
-            icon: 'solar:trash-bin-trash-broken',
-            variant: 'soft-danger',
-            visibleWhen: (r) => !!r.is_active,
-            onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
-        },
-    ];
+    const { columns, actions } = useSubsidiaryEntityTableConfig({
+        entityTypes,
+        onEdit: openEdit,
+        onDelete: handleRequestDelete,
+    });
 
     return (
         <>

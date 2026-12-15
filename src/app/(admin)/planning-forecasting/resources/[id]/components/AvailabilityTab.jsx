@@ -6,13 +6,12 @@ import {
   AppButton,
   CrudTabTable,
   UniversalDatePicker,
-  formatCeil3Decimals,
-  formatDateText,
   shiftDate,
   showToast,
   todayDhaka,
 } from '@/core'
 import { resourceApi } from '../../utils/resourceApi'
+import { useResourceAvailabilityTableConfig } from '../../hooks/useResourceAvailabilityTableConfig'
 import { RESOURCE_AVAILABILITY_TAB } from '../config/module.config'
 
 export function normalizeAvailabilityRows(raw) {
@@ -72,41 +71,7 @@ export default function AvailabilityTab({ record, can = {} }) {
     },
   })
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'date',
-        label: 'Date',
-        align: 'center',
-        render: (v) => (
-          <span className="font-monospace small text-dark">{v ? formatDateText(v) : '—'}</span>
-        ),
-      },
-      {
-        key: 'hours',
-        label: 'Available Hours',
-        align: 'end',
-        render: (_, row) => {
-          const val = row.hours != null ? row.hours : row.available_hours
-          return (
-            <span className="font-monospace text-dark">
-              {val != null ? formatCeil3Decimals(val) : '—'}
-            </span>
-          )
-        },
-      },
-      {
-        key: 'reason',
-        label: 'Reason',
-        render: (_, row) => (
-          <span className="text-muted small">
-            {reasonChoice[row.reason] || row.reason || row.note || '—'}
-          </span>
-        ),
-      },
-    ],
-    [reasonChoice]
-  )
+  const { columns } = useResourceAvailabilityTableConfig({ reasonChoice })
 
   const tabApi = useMemo(
     () => ({

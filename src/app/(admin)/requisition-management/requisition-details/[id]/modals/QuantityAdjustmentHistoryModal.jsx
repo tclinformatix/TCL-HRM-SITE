@@ -3,11 +3,8 @@
 import { useMemo } from 'react';
 import { Alert } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { AppModal, TableView, formatNumber } from '@/core';
-import { fmtDate } from '../../../requisition-list/utils/helper';
-
-const qty = (v) =>
-  v == null ? '—' : formatNumber(v, { maximumFractionDigits: 3 });
+import { AppModal, TableView } from '@/core';
+import { useQuantityAdjustmentHistoryTableConfig } from '../hooks/useQuantityAdjustmentHistoryTableConfig';
 
 /** Every quantity change signatories made on this requisition, oldest first. */
 const QuantityAdjustmentHistoryModal = ({ show, onHide, fetchData }) => {
@@ -20,69 +17,7 @@ const QuantityAdjustmentHistoryModal = ({ show, onHide, fetchData }) => {
 
   const rows = useMemo(() => (Array.isArray(data) ? data : []), [data]);
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'line_no',
-        label: '#',
-        width: 50,
-        render: (val) => <span className="font-monospace text-muted">{val}</span>,
-      },
-      {
-        key: 'item_name',
-        label: 'Item',
-        render: (val) => <span className="fw-medium">{val || '—'}</span>,
-      },
-      {
-        key: 'requested_quantity',
-        label: 'Requested',
-        align: 'end',
-        render: (val, r) => (
-          <span className="font-monospace">
-            {qty(val)} <span className="text-muted fs-11">{r.unit_symbol}</span>
-          </span>
-        ),
-      },
-      {
-        key: 'new_quantity',
-        label: 'From → To',
-        align: 'end',
-        render: (_, r) => (
-          <span className="font-monospace text-nowrap">
-            {qty(r.previous_quantity)} → <b>{qty(r.new_quantity)}</b>
-          </span>
-        ),
-      },
-      {
-        key: 'reason',
-        label: 'Reason',
-        render: (val) => (
-          <span style={{ whiteSpace: 'normal', minWidth: 220 }} className="d-inline-block">
-            {val}
-          </span>
-        ),
-      },
-      {
-        key: 'adjusted_by_name',
-        label: 'Adjusted By',
-        render: (_, r) => (
-          <div>
-            {r.adjusted_by_name || '—'}
-            {r.adjusted_by_id && <small className="text-muted"> ({r.adjusted_by_id})</small>}
-            <small className="d-block text-muted font-monospace">{fmtDate(r.adjusted_at)}</small>
-          </div>
-        ),
-      },
-      {
-        key: 'submission_round',
-        label: 'Round',
-        align: 'center',
-        width: 70,
-        render: (val) => <span className="font-monospace">{val}</span>,
-      },
-    ],
-    []
-  );
+  const { columns } = useQuantityAdjustmentHistoryTableConfig();
 
   return (
     <AppModal

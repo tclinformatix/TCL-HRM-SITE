@@ -6,18 +6,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Card } from 'react-bootstrap';
 import {
   SmartTableSection,
-  AppBadge,
   AppButton,
   IconifyIcon,
-  TableLink,
   UniversalSearchableDropdown,
-  makeDateColumn,
-  makeQuantityColumn,
-  makeStatusColumn,
 } from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from '../config/module.config';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
+import { useLeaveHistoryTableConfig } from '../hooks/useLeaveHistoryTableConfig';
 
 const getCurrentYear = () => new Date().getFullYear();
 
@@ -88,45 +84,7 @@ const LeaveHistorySection = ({ leaveId, companyId }) => {
     [data, activePage]
   );
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'leave_type',
-        label: 'Leave Type',
-        render: (val, row) => (
-          <TableLink href={leaveHref(row.id)}>
-            <AppBadge variant="primary" size="md">
-              {val || '—'}
-            </AppBadge>
-          </TableLink>
-        ),
-      },
-      makeDateColumn({
-        key: 'leave_start_date',
-        label: 'Start Date',
-        tone: 'emphasis',
-      }),
-      makeDateColumn({
-        key: 'leave_end_date',
-        label: 'End Date',
-        tone: 'emphasis',
-      }),
-      makeQuantityColumn({
-        key: 'leave_days',
-        label: 'Days',
-        align: 'center',
-        decimals: 0,
-        maxDecimals: 2,
-        asBadge: true,
-        badgeVariant: 'secondary',
-        badgeSize: 'md',
-        unit: (n) => (n === 1 ? 'Day' : 'Days'),
-        getValue: (_, val) => val ?? 0,
-      }),
-      makeStatusColumn(),
-    ],
-    [leaveHref]
-  );
+  const { columns } = useLeaveHistoryTableConfig({ leaveHref });
 
   const yearControl = (
     <div className="d-flex align-items-center gap-2" {...guideAnchor('employee-leave-management/detail.history.year')}>

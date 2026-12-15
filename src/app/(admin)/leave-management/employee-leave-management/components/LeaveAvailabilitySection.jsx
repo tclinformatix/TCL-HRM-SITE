@@ -3,16 +3,11 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Card } from 'react-bootstrap';
-import {
-  SmartTableSection,
-  AppButton,
-  IconifyIcon,
-  makeBadgeColumn,
-  makeQuantityColumn,
-} from '@/core';
+import { SmartTableSection, AppButton, IconifyIcon } from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from '../config/module.config';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
+import { useLeaveAvailabilityTableConfig } from '../hooks/useLeaveAvailabilityTableConfig';
 
 const days = (value) => `${value ?? 0} ${value === 1 ? 'Day' : 'Days'}`;
 
@@ -43,65 +38,7 @@ const LeaveAvailabilitySection = ({ leaveId, refreshKey }) => {
     [data]
   );
 
-  const columns = useMemo(
-    () => [
-      makeBadgeColumn({
-        key: 'leave_type',
-        label: 'Leave Type',
-        align: 'start',
-        variant: 'primary',
-        size: 'md',
-        getValue: (_, val) => val || '—',
-      }),
-      makeQuantityColumn({
-        key: 'total_days',
-        label: 'Total',
-        align: 'center',
-        decimals: 0,
-        maxDecimals: 2,
-        asBadge: true,
-        badgeVariant: 'secondary',
-        badgeSize: 'md',
-        unit: (n) => (n === 1 ? 'Day' : 'Days'),
-        getValue: (_, val) => val ?? 0,
-      }),
-      makeQuantityColumn({
-        key: 'availed_days',
-        label: 'Availed Days',
-        align: 'center',
-        decimals: 0,
-        maxDecimals: 2,
-        weight: 'semibold',
-        tone: 'danger',
-        unit: (n) => (n === 1 ? 'Day' : 'Days'),
-        getValue: (_, val) => val ?? 0,
-      }),
-      makeQuantityColumn({
-        key: 'pending_days',
-        label: 'Pending Days',
-        align: 'center',
-        decimals: 0,
-        maxDecimals: 2,
-        weight: 'semibold',
-        tone: 'warning',
-        unit: (n) => (n === 1 ? 'Day' : 'Days'),
-        getValue: (_, val) => val ?? 0,
-      }),
-      makeQuantityColumn({
-        key: 'available_days',
-        label: 'Available Days',
-        align: 'center',
-        decimals: 0,
-        maxDecimals: 2,
-        asBadge: true,
-        badgeVariant: 'success',
-        badgeSize: 'md',
-        unit: (n) => (n === 1 ? 'Day' : 'Days'),
-        getValue: (_, val) => val ?? 0,
-      }),
-    ],
-    []
-  );
+  const { columns } = useLeaveAvailabilityTableConfig();
 
   // Totals row: the serial, leave type and policy total columns share the label cell,
   // since policy totals of different leave types do not add up to anything meaningful.

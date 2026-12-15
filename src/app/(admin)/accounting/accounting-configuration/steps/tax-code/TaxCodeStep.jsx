@@ -1,26 +1,19 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Badge } from 'react-bootstrap';
 import {
   AppButton,
   HistoryViewModal,
   IconifyIcon,
   ModelHistoryButton,
   SmartTableSection,
-  StatusBadge,
   handleFormError,
   useModal,
 } from '@/core';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
+import { useTaxCodeTableConfig } from '../../hooks/useTaxCodeTableConfig';
 import TaxCodeModal from './TaxCodeModal';
 import { taxCodeApi } from '../../utils/taxCodeApi';
 import { toArray } from '../../shared/normalize';
-
-const TYPE_BADGE = {
-    VAT_INPUT: 'success',
-    WITHHOLDING_AIT: 'warning',
-    OTHER: 'secondary',
-};
 
 const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [loading, setLoading] = useState(true);
@@ -134,52 +127,16 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         auditViewModel: uiPermissions.canAuditViewModel,
     };
 
-    const columns = [
-        { key: 'code', label: 'Code', render: (_, r) => <span className="font-monospace text-primary fw-semibold">{r.code}</span> },
-        { key: 'name', label: 'Name', render: (_, r) => <span className="fw-semibold text-dark">{r.name}</span> },
-        {
-            key: 'tax_type',
-            label: 'Type',
-            render: (_, r) => {
-                const bg = TYPE_BADGE[r.tax_type] || 'secondary';
-                return (
-                    <Badge className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}>
-                        {r.tax_type_display || r.tax_type}
-                    </Badge>
-                );
-            },
-        },
-        { key: 'rate', label: 'Rate', render: (_, r) => <span className="font-monospace">{r.rate}%</span> },
-        {
-            key: 'gl_account',
-            label: 'GL Account',
-            render: (_, r) => r.gl_account_code ? (
-                <span><span className="font-monospace text-secondary">{r.gl_account_code}</span> — {r.gl_account_name || ''}</span>
-            ) : (r.gl_account_name || '—'),
-        },
-        {
-            key: 'is_active',
-            label: 'Status',
-            render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
-        },
-    ];
+    const handleRequestDelete = useCallback((r) => {
+        setToDelete(r);
+        setDeleteError('');
+        setShowDelete(true);
+    }, []);
 
-    const actions = [
-        {
-            key: 'edit',
-            label: 'Edit',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-primary',
-            onClick: openEdit,
-        },
-        {
-            key: 'delete',
-            label: 'Delete',
-            icon: 'solar:trash-bin-trash-broken',
-            variant: 'soft-danger',
-            onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
-        },
-    ];
+    const { columns, actions } = useTaxCodeTableConfig({
+        onEdit: openEdit,
+        onDelete: handleRequestDelete,
+    });
 
     return (
         <>

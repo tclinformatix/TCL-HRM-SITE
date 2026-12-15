@@ -158,7 +158,7 @@ Nexora replaces fragmented spreadsheets and disconnected HR/Finance/Site/Warehou
 | 6 | `Leave Management` + `Mess Fooding` | `day-06-leave-mess-fooding.md` | ✅ 397/397 (14 files) | ✅ 57 files reviewed · 3 TDD fixes + 1 major catch verified (0 remaining) | ✅ 8 Leave specs (22/22) · `mess-fooding` (7/7) = 30/30 | ✅ Shipped / Ready |
 | 7 | `Salary` + `Promotion & Appraisal` + `Investment Management` | `day-07-salary-appraisal-investment.md` | ✅ 573/573 (16 files) | ✅ 135 files reviewed · 3 TDD fixes + 1 minor catch verified (0 remaining) | ✅ `salary` 7/7 · `salary-appraisal` 6/6 · `investment` 3/3 (+setup 1/1 = 17/17) | ✅ Shipped / Ready |
 | 8 | `Loan` + `Salary Advance` + `Employee Offboarding` | `day-08-loan-advance-offboarding.md` | ✅ 714/714 (26 files) | ✅ 169 files reviewed · 12 TDD fix groups (19 tests) verified (0 remaining) | ✅ `loan` 8/8 · `offboarding` 6/6 · `salary-advance` 8/8 (+setup 1/1 = 23/23) | ✅ Shipped / Ready |
-| 9 | `Payroll` (+ Payroll Accounting Bridge) | `day-09-payroll-tax-bridge.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
+| 9 | `Payroll` (+ Payroll Accounting Bridge) | `day-09-payroll-tax-bridge.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
 | 10 | `Accounting` Part 1 (Config, Payroll Bridge, COA, Vouchers) | `day-10-accounting-core-gl.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 11 | `Accounting` Part 2 (Payments, Receipts, Bank, Recon, Cheques, Reports) | `day-11-accounting-treasury-reports.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 12 | `Vendor Management` + `Inventory` Masters & Warehouses | `day-12-vendors-inventory-masters.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |

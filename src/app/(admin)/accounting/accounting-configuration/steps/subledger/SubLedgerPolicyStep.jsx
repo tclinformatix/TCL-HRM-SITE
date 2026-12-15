@@ -1,19 +1,18 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Badge } from 'react-bootstrap';
 import {
   AppButton,
   HistoryViewModal,
   IconifyIcon,
   ModelHistoryButton,
   SmartTableSection,
-  StatusBadge,
   handleFormError,
   useModal,
 } from '@/core';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
+import { accountLabel, useSubLedgerPolicyTableConfig } from '../../hooks/useSubLedgerPolicyTableConfig';
 import SubLedgerPolicyModal from './SubLedgerPolicyModal';
-import { subLedgerApi, SUBLEDGER_ENTITY_FLAGS } from '../../utils/subLedgerApi';
+import { subLedgerApi } from '../../utils/subLedgerApi';
 import { toArray } from '../../shared/normalize';
 
 const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
@@ -61,11 +60,6 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
     useEffect(() => {
         if (uiPermissions.canView && companyId) fetchData();
     }, [uiPermissions.canView, companyId, fetchData]);
-
-    const accountLabel = (row) => {
-        if (row.account_code || row.account_name) return `${row.account_code || ''}${row.account_code ? ' — ' : ''}${row.account_name || ''}`;
-        return `Account #${row.account}`;
-    };
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -131,62 +125,16 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
         auditViewModel: uiPermissions.canAuditViewModel,
     };
 
-    const columns = [
-        { key: 'account', label: 'Control Account', render: (_, r) => <span className="fw-semibold text-dark">{accountLabel(r)}</span> },
-        {
-            key: 'strictness',
-            label: 'Strictness',
-            render: (_, r) => {
-                const bg = r.strictness === 'REQUIRED' ? 'danger' : 'info';
-                return (
-                    <Badge className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}>
-                        {r.strictness}
-                    </Badge>
-                );
-            },
-        },
-        {
-            key: 'allowed',
-            label: 'Allowed Tags',
-            render: (_, r) => {
-                const allowed = SUBLEDGER_ENTITY_FLAGS.filter((f) => r[f.key]);
-                if (!allowed.length) return <span className="text-muted">—</span>;
-                return (
-                    <div className="d-flex gap-1 flex-wrap">
-                        {allowed.map((f) => (
-                            <Badge key={f.key} bg="light" className="text-dark border border-light-subtle rounded-pill px-2 fs-11 fw-normal">
-                                {f.label}
-                            </Badge>
-                        ))}
-                    </div>
-                );
-            },
-        },
-        {
-            key: 'is_active',
-            label: 'Status',
-            render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
-        },
-    ];
+    const handleRequestDelete = useCallback((r) => {
+        setToDelete(r);
+        setDeleteError('');
+        setShowDelete(true);
+    }, []);
 
-    const actions = [
-        {
-            key: 'edit',
-            label: 'Edit',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-primary',
-            onClick: openEdit,
-        },
-        {
-            key: 'delete',
-            label: 'Deactivate',
-            title: 'Deactivate',
-            icon: 'solar:trash-bin-trash-broken',
-            variant: 'soft-danger',
-            visibleWhen: (r) => !!r.is_active,
-            onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
-        },
-    ];
+    const { columns, actions } = useSubLedgerPolicyTableConfig({
+        onEdit: openEdit,
+        onDelete: handleRequestDelete,
+    });
 
     return (
         <>

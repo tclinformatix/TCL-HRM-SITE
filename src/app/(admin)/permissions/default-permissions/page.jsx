@@ -23,6 +23,7 @@ import BulkOperationsLog from '../components/BulkOperationsLog'
 import PermissionMatrix from '../components/PermissionMatrix'
 import RoleAccessSummary from '../components/RoleAccessSummary'
 import usePermissionMatrix from '../hooks/usePermissionMatrix'
+import { useDefaultPermissionsTableConfig } from './hooks/useDefaultPermissionsTableConfig'
 
 const FEATURE_NAME = 'default-permissions'
 const MODULE_CONFIG = defineModuleConfig(FEATURE_NAME, {
@@ -124,24 +125,7 @@ const DefaultPermissionsPage = () => {
     [missingPage, filteredMissing.length],
   )
 
-  const missingColumns = useMemo(
-    () => [
-      {
-        key: 'name',
-        label: 'Employee',
-        width: '40%',
-        render: (value, record) => (
-          <div className="overflow-hidden">
-            <div className="fw-semibold text-dark fs-13 text-truncate">{value}</div>
-            <div className="text-muted fs-11">{record.employee_id}</div>
-          </div>
-        ),
-      },
-      { key: 'department', label: 'Department', width: '30%' },
-      { key: 'company', label: 'Company', width: '30%' },
-    ],
-    [],
-  )
+  const { columns: missingColumns } = useDefaultPermissionsTableConfig()
 
   const stats = useMemo(
     () => [

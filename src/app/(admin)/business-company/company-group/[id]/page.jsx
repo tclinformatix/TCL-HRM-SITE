@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useCallback } from 'react';
 import { Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { DetailsCard, DetailsField } from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
 import { safeHref } from '@/utils/safeNavigation';
 import {
-  AppButton,
   DetailsPageHeader,
   IconifyIcon,
   ModuleActionModals,
@@ -23,6 +22,7 @@ import {
 
 import { COMPANY_GROUP_CONFIG } from '../config/module.config';
 import { companyGroupApi, getCountryName } from '../utils/companyGroupApi';
+import { useAffiliatedCompanyTableConfig } from '../hooks/useAffiliatedCompanyTableConfig';
 import EditCompanyGroupModal from '../modals/EditCompanyGroupModal';
 
 export default function CompanyGroupDetailsPage() {
@@ -43,52 +43,17 @@ export default function CompanyGroupDetailsPage() {
     api: companyGroupApi,
   });
 
-  // Affiliated Companies Sub-Table Configuration
-  const companyColumns = useMemo(
-    () => [
-      {
-        key: 'name',
-        label: 'Company Name',
-        headerClassName: 'text-start',
-        className: 'text-start',
-        render: (value, row) => (
-          <button
-            type="button"
-            className="btn btn-link p-0 text-start text-decoration-none d-inline-flex align-items-center gap-2 group"
-            onClick={() => row?.id && router.push(`/business-company/company/${row.id}`)}
-          >
-            <span
-              className="avatar-xs rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center text-primary flex-shrink-0"
-              style={{ width: 28, height: 28 }}
-            >
-              <IconifyIcon icon="solar:buildings-2-broken" className="fs-15" />
-            </span>
-            <span className="fw-semibold text-body-emphasis fs-13 text-primary-hover">
-              {value || row?.name || '—'}
-            </span>
-          </button>
-        ),
-      },
-      {
-        key: 'actions',
-        label: 'Action',
-        headerClassName: 'text-end',
-        className: 'text-end',
-        render: (_, row) => (
-          <AppButton
-            variant="soft-primary"
-            size="sm"
-            className="d-inline-flex align-items-center gap-1"
-            onClick={() => row?.id && router.push(`/business-company/company/${row.id}`)}
-          >
-            <span>View Company</span>
-            <IconifyIcon icon="solar:arrow-right-linear" className="fs-13" />
-          </AppButton>
-        ),
-      },
-    ],
+  const handleViewAffiliatedCompany = useCallback(
+    (row) => {
+      if (row?.id) router.push(`/business-company/company/${row.id}`);
+    },
     [router]
   );
+
+  // Affiliated Companies Sub-Table Configuration
+  const { columns: companyColumns } = useAffiliatedCompanyTableConfig({
+    onViewCompany: handleViewAffiliatedCompany,
+  });
 
   const countryName = getCountryName(details?.headquarters_country);
   const headquartersDisplay =

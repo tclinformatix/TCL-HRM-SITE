@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import {
   ActionConfirmModal,
   AppButton as Button,
@@ -16,9 +16,9 @@ import BulkUploadModal from '@/components/ui/BulkUploadModal';
 import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi';
 import { fmt } from '../../../voucher-management/utils/helper';
 import { triggerBlobDownload } from '../../../_shared/accountingApiUtils';
+import { useJournalLinesTableConfig } from '../hooks/useJournalLinesTableConfig';
 import EntryInfoSection from './EntryInfoSection';
 import VoucherAttachmentsSection from './VoucherAttachmentsSection';
-import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow';
 
 const EMPTY_LINE = {
   account: '',
@@ -324,213 +324,28 @@ const JournalDetailsTab = ({
     }
   };
 
-  const lineColumns = useMemo(
-    () => [
-      {
-        key: 'account_name',
-        label: 'Account',
-        width: 220,
-        render: (_, line) => {
-          if (!isEditingLine(line)) {
-            return (
-              <div>
-                <div className="fw-medium">{line.account_name}</div>
-                <code className="text-primary small">Code: {line.account_code}</code>
-              </div>
-            );
-          }
-          const data = lineFormData(line);
-          return (
-            <VoucherLineDropdown
-              compId={effectiveCompanyId}
-              coaEntityId={entry?.coa_entity_id ?? null}
-              type="account"
-              value={data?.account || ''}
-              onChange={(event) => updateLineFormData(line, 'account', event.target.value || '')}
-              placeholder="-- Account"
-              name={`account-${line.id}`}
-              required
-              initialLabel={line.__isNew ? '' : line.account_name}
-            />
-          );
-        },
-      },
-      {
-        key: 'cost_center_name',
-        label: 'Cost Center',
-        width: 190,
-        render: (_, line) => {
-          if (!isEditingLine(line)) {
-            return <span className="text-muted small">{line.cost_center_name || '—'}</span>;
-          }
-          const data = lineFormData(line);
-          return (
-            <VoucherLineDropdown
-              compId={effectiveCompanyId}
-              coaEntityId={entry?.coa_entity_id ?? null}
-              type="cost_center"
-              value={data?.cost_center || ''}
-              onChange={(event) => updateLineFormData(line, 'cost_center', event.target.value || '')}
-              placeholder="-- Cost Center"
-              name={`cost-center-${line.id}`}
-              required
-              initialLabel={line.__isNew ? '' : line.cost_center_name}
-            />
-          );
-        },
-      },
-      {
-        key: 'subsidiary_name',
-        label: 'Subsidiary / Party',
-        width: 190,
-        render: (_, line) => {
-          if (!isEditingLine(line)) {
-            return line.subsidiary_name ? (
-              <div>
-                <div className="fw-medium small">{line.subsidiary_name}</div>
-                {line.subsidiary_code && (
-                  <code className="text-info small">{line.subsidiary_code}</code>
-                )}
-              </div>
-            ) : (
-              <span className="text-muted small">—</span>
-            );
-          }
-          const data = lineFormData(line);
-          return (
-            <SubsidiaryDropdown
-              compId={effectiveCompanyId}
-              value={data?.subsidiary_entity || ''}
-              onChange={(event) =>
-                updateLineFormData(line, 'subsidiary_entity', event.target.value || '')
-              }
-              initialLabel={line.__isNew ? '' : line.subsidiary_name}
-            />
-          );
-        },
-      },
-      {
-        key: 'description',
-        label: 'Description',
-        whiteSpace: 'normal',
-        render: (_, line) => {
-          if (!isEditingLine(line)) {
-            return <span className="text-muted small">{line.description || '—'}</span>;
-          }
-          const data = lineFormData(line);
-          return (
-            <Form.Control
-              size="sm"
-              value={data?.description || ''}
-              onChange={(event) => updateLineFormData(line, 'description', event.target.value)}
-              onKeyDown={(event) => handleLineKeyDown(event, line)}
-              placeholder="Description"
-            />
-          );
-        },
-      },
-      ...['debit', 'credit'].map((field) => ({
-        key: field,
-        label: field === 'debit' ? 'Debit' : 'Credit',
-        align: 'end',
-        width: 120,
-        render: (_, line) => {
-          if (!isEditingLine(line)) {
-            return (
-              <span className={`${field === 'debit' ? 'text-success' : 'text-danger'} fw-medium font-monospace`}>
-                {fmt(line[field])}
-              </span>
-            );
-          }
-          const data = lineFormData(line);
-          return (
-            <Form.Control
-              size="sm"
-              type="number"
-              min="0"
-              step="0.01"
-              value={data?.[field] || '0'}
-              onChange={(event) => updateLineFormData(line, field, event.target.value || '0')}
-              onKeyDown={(event) => handleLineKeyDown(event, line)}
-              onWheel={(event) => event.currentTarget.blur()}
-              className="text-end font-monospace"
-            />
-          );
-        },
-      })),
-    ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [effectiveCompanyId, editingData, editingLineId, entry?.coa_entity_id, newLine]
-  );
-
-  const lineActions = useMemo(() => {
-    if (!canShowLineActions) return [];
-    return [
-      {
-        key: 'edit',
-        visible: canRenderEditLines,
-        visibleWhen: (line) => !line.__isNew && editingLineId !== line.id,
-        disabled: !isDraft || editingLineId !== null,
-        onClick: startEdit,
-      },
-      {
-        key: 'delete',
-        visible: canRenderDeleteLines,
-        visibleWhen: (line) => !line.__isNew && editingLineId !== line.id,
-        disabled: !isDraft || editingLineId !== null,
-        loading: (line) => lineOp.deleting === line.id,
-        onClick: (line) => {
-          setLineToDelete(line);
-        },
-      },
-      {
-        key: 'save',
-        label: 'Save Changes',
-        title: 'Save Changes',
-        icon: 'solar:check-circle-broken',
-        variant: 'soft-primary',
-        visibleWhen: (line) => !line.__isNew && editingLineId === line.id,
-        disabled: (line) => {
-          const data = lineFormData(line);
-          return !data?.account || !data?.cost_center;
-        },
-        loading: (line) => lineOp.saving === line.id,
-        onClick: handleSaveLine,
-      },
-      {
-        key: 'cancel',
-        label: 'Cancel',
-        title: 'Cancel Editing',
-        icon: 'solar:close-circle-broken',
-        variant: 'soft-secondary',
-        visibleWhen: (line) => !line.__isNew && editingLineId === line.id,
-        onClick: cancelEdit,
-      },
-      {
-        key: 'add',
-        label: 'Add Line',
-        title: 'Add Line',
-        icon: 'material-symbols:add-2',
-        variant: 'soft-success',
-        visibleWhen: (line) => line.__isNew,
-        disabled: !newLine.account || !newLine.cost_center,
-        loading: loading.adding,
-        onClick: handleAddLine,
-      },
-    ];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    canRenderDeleteLines,
-    canRenderEditLines,
-    canShowLineActions,
-    editingData,
-    editingLineId,
+  const { lineColumns, lineActions } = useJournalLinesTableConfig({
+    effectiveCompanyId,
+    coaEntityId: entry?.coa_entity_id ?? null,
     isDraft,
-    lineOp.deleting,
-    lineOp.saving,
-    loading.adding,
+    editingLineId,
+    editingData,
     newLine,
-  ]);
+    lineOp,
+    adding: loading.adding,
+    canRenderEditLines,
+    canRenderDeleteLines,
+    canShowLineActions,
+    isEditingLine,
+    lineFormData,
+    updateLineFormData,
+    handleLineKeyDown,
+    onStartEdit: startEdit,
+    onRequestDelete: setLineToDelete,
+    onSaveLine: handleSaveLine,
+    onCancelEdit: cancelEdit,
+    onAddLine: handleAddLine,
+  });
 
   const lineFooterCells = useMemo(
     () => [

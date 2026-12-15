@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Alert } from 'react-bootstrap';
 import { IconifyIcon, SmartTableSection, handleFormError } from '@/core';
+import { useAssetGLConfigTableConfig } from '../../hooks/useAssetGLConfigTableConfig';
 import AssetGLConfigModal from './AssetGLConfigModal';
 import { assetGLConfigApi } from '../../utils/moduleGLApi';
 import { toArray } from '../../shared/normalize';
@@ -69,14 +70,7 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
         auditViewModel: uiPermissions.canAuditViewModel,
     };
 
-    const columns = [
-        { key: 'category_name', label: 'Asset Category', render: (_, r) => <span className="fw-medium">{r.category_name || r.category}</span> },
-        { key: 'asset_account_name', label: 'Asset Account', render: (_, r) => r.asset_account_name || '—' },
-    ];
-
-    const actions = [
-        { key: 'edit', title: 'Edit GL accounts', onClick: openEdit },
-    ];
+    const { columns, actions } = useAssetGLConfigTableConfig({ onEdit: openEdit });
 
     return (
         <div className="p-3">
