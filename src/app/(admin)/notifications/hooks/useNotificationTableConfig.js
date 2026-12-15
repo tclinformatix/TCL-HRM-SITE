@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { defineColumn } from '@/core'
 import { getAbsoluteUrl } from '@/utils/url'
 
 export const getItemDate = (row) => {
@@ -74,7 +75,7 @@ export const useNotificationTableConfig = ({
 } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'status',
         label: 'Status',
         width: 95,
@@ -89,8 +90,8 @@ export const useNotificationTableConfig = ({
               Read
             </span>
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'title',
         label: 'Notification',
         width: 540,
@@ -141,8 +142,8 @@ export const useNotificationTableConfig = ({
             </div>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'created_at',
         label: 'Date & Time',
         width: 170,
@@ -183,7 +184,7 @@ export const useNotificationTableConfig = ({
             </div>
           )
         },
-      },
+      }),
     ],
     [onRowActionClick],
   )

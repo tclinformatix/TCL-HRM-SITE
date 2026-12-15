@@ -100,13 +100,11 @@ export function useWriteOffTableConfig({
       LIST_ACTIONS.HISTORY,
       {
         key: 'cancel',
-        label: 'Cancel',
         visible: (row) => row.status === 'DRAFT' && Boolean(can?.cancel),
         onClick: (row) => onConfirmAction?.({ row, path: 'cancel' }),
       },
       {
         key: 'reverse',
-        label: 'Reverse',
         visible: (row) => row.status === 'POSTED' && Boolean(can?.reverse),
         onClick: (row) => onReverseAction?.(row),
       },

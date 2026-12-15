@@ -15,7 +15,7 @@ export const accountLabel = (row) => {
   return `Account #${row.account}`;
 };
 
-export const useSubLedgerPolicyTableConfig = ({ onEdit, onDelete } = {}) => {
+export const useSubLedgerPolicyTableConfig = () => {
   const columns = useMemo(
     () => [
       makeAccountColumn({
@@ -66,24 +66,15 @@ export const useSubLedgerPolicyTableConfig = ({ onEdit, onDelete } = {}) => {
 
   const actions = useMemo(
     () => [
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-primary',
-        onClick: onEdit,
-      },
+      'edit',
       {
         key: 'delete',
         label: 'Deactivate',
         title: 'Deactivate',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
         visibleWhen: (r) => !!r.is_active,
-        onClick: onDelete,
       },
     ],
-    [onEdit, onDelete]
+    []
   );
 
   return { columns, actions };

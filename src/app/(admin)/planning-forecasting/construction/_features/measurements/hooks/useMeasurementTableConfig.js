@@ -1,17 +1,22 @@
 import { useMemo } from 'react'
 import StatusBadge from '@/components/planning/StatusBadge'
-import { formatAmount, formatMoney } from '@/core'
+import {
+  defineColumn,
+  formatAmount,
+  makeCurrencyColumn,
+  makeTextColumn,
+} from '@/core'
 
-export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerify, onView, loadingViewId, can, staticUtils }) => {
+export const useMeasurementTableConfig = ({ onVerify, loadingViewId, can, staticUtils }) => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'measurement_no',
       label: 'WM No',
       underlineOnHover: true,
       whiteSpace: 'normal',
       render: (v) => <span className="fw-medium font-monospace fs-13">{v || '—'}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'boq_code',
       label: 'BOQ Line',
       whiteSpace: 'normal',
@@ -22,57 +27,53 @@ export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerif
         const taskStr = taskCode || taskName ? ` (${taskCode}${taskName})` : ''
         return `${lineCode}${taskStr}`
       },
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'location_ref',
       label: 'Location Ref',
-      render: (v) => v || '—',
-    },
-    {
+    }),
+    defineColumn({
       key: 'period_from',
       label: 'Period',
       render: (v, r) => (r.period_from ? `${r.period_from} to ${r.period_to}` : '—'),
-    },
-    {
+    }),
+    defineColumn({
       key: 'current_qty',
       label: 'Current Qty',
       align: 'end',
       render: (v) => (v != null ? formatAmount(v) : '—'),
-    },
-    {
+    }),
+    defineColumn({
       key: 'cumulative_qty',
       label: 'Cumulative',
       align: 'end',
       render: (v) => (v != null ? formatAmount(v) : '—'),
-    },
-    {
+    }),
+    makeCurrencyColumn({
       key: 'rate_snapshot',
       label: 'Rate',
-      align: 'end',
-      render: (v) => (v != null ? formatMoney(v) : '—'),
-    },
-    {
+      symbol: '',
+      allowNegative: true,
+      weight: 'normal',
+    }),
+    makeCurrencyColumn({
       key: 'measured_value',
       label: 'Value',
-      align: 'end',
-      render: (v) => (v != null ? formatMoney(v) : '—'),
-    },
-    {
+      symbol: '',
+      allowNegative: true,
+      weight: 'normal',
+    }),
+    defineColumn({
       key: 'status',
       label: 'Status',
       align: 'center',
       render: (v, r) => <StatusBadge value={v} status_display={staticUtils.status[v] || r.status_display} />,
-    },
+    }),
   ], [staticUtils])
 
   const actions = useMemo(() => [
     {
       key: 'view',
-      label: 'View',
-      icon: 'solar:eye-broken',
-      variant: 'soft-info',
-      title: 'View Details',
-      onClick: onView,
       loading: (row) => row.id === loadingViewId,
     },
     {
@@ -88,18 +89,13 @@ export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerif
     {
       key: 'edit',
       visibleWhen: (row) => row.status === 'draft',
-      onClick: onEdit,
     },
     {
       key: 'delete',
       visibleWhen: (row) => row.status === 'draft',
-      onClick: onDelete,
     },
-    {
-      key: 'history',
-      onClick: onHistory,
-    },
-  ], [onEdit, onDelete, onHistory, onVerify, onView, loadingViewId, can])
+    'history',
+  ], [onVerify, loadingViewId, can])
 
   return {
     columns,

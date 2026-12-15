@@ -1,30 +1,35 @@
 import { useMemo } from 'react'
-import { formatAmount, formatMoney } from '@/core'
+import {
+  defineColumn,
+  formatAmount,
+  makeCurrencyColumn,
+  makeTextColumn,
+} from '@/core'
 
 export const useIpcMeasurementsTableConfig = () => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'measurement_no',
       label: 'WM No',
       render: (v) => <span className="font-monospace fs-13">{v || '—'}</span>,
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'boq_code',
       label: 'BOQ Line',
-      render: (v) => v || '—',
-    },
-    {
+    }),
+    defineColumn({
       key: 'billed_qty',
       label: 'Billed Qty',
       align: 'end',
       render: (v) => (v != null ? formatAmount(v) : '—'),
-    },
-    {
+    }),
+    makeCurrencyColumn({
       key: 'billed_value',
       label: 'Billed Value',
-      align: 'end',
-      render: (v) => (v != null ? formatMoney(v) : '—'),
-    },
+      symbol: '',
+      allowNegative: true,
+      weight: 'normal',
+    }),
   ], [])
 
   return {

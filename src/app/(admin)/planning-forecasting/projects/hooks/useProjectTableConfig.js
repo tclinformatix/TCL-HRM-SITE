@@ -1,11 +1,18 @@
 import { useMemo } from 'react'
-import { AppBadge, formatCeil3Decimals, formatDateText } from '@/core'
+import {
+  AppBadge,
+  defineColumn,
+  formatCeil3Decimals,
+  makeDateColumn,
+  makeQuantityColumn,
+  makeTextColumn,
+} from '@/core'
 import EntityLink from '@/components/planning/EntityLink'
 
 export const useProjectTableConfig = ({ onView } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'project_name',
         label: 'Project',
         underlineOnHover: true,
@@ -22,8 +29,8 @@ export const useProjectTableConfig = ({ onView } = {}) => {
             <small className="text-muted font-monospace">{row.project_code}</small>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_type_name',
         label: 'Type',
         align: 'center',
@@ -33,20 +40,18 @@ export const useProjectTableConfig = ({ onView } = {}) => {
             {value || '—'}
           </AppBadge>
         ),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'manager_name',
         label: 'Manager',
         width: 180,
-        render: (value) => <span className="text-dark fs-13">{value || '—'}</span>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'location_name',
         label: 'Location',
         width: 150,
-        render: (value) => <span className="text-dark fs-13">{value || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_value',
         label: 'Value',
         align: 'end',
@@ -56,23 +61,22 @@ export const useProjectTableConfig = ({ onView } = {}) => {
             {value !== null && value !== undefined ? formatCeil3Decimals(value) : '—'}
           </span>
         ),
-      },
-      {
+      }),
+      makeQuantityColumn({
         key: 'works_count',
         label: 'Works',
         align: 'center',
         width: 80,
-        render: (value) => <span className="font-monospace fs-13 text-dark">{value ?? 0}</span>,
-      },
-      {
+        decimals: 0,
+        nullDisplay: '0',
+        weight: 'normal',
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Created At',
         align: 'center',
         width: 130,
-        render: (value) => (
-          <span className="fs-13 text-muted">{value ? formatDateText(value) : '—'}</span>
-        ),
-      },
+      }),
     ],
     []
   )

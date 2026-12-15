@@ -478,17 +478,12 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     {
       key: 'save',
       label: 'Save Line Item',
-      icon: 'solar:diskette-broken',
-      variant: 'soft-success',
       visibleWhen: (row) => editingLineItemId === row.id,
       onClick: () => {}, // Handled by form onSubmit
       disabled: submitting,
     },
     {
       key: 'cancel',
-      label: 'Cancel',
-      icon: 'solar:close-circle-broken',
-      variant: 'soft-danger',
       visibleWhen: (row) => editingLineItemId === row.id,
       onClick: () => {
         if (editingLineItemId === 'new') {
@@ -501,8 +496,6 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     {
       key: 'edit',
       label: 'Edit Line Item',
-      icon: 'solar:pen-2-broken',
-      variant: 'soft-warning',
       // The backend only accepts line edits on DRAFT POs; offering the button elsewhere
       // just leads to an error toast.
       visibleWhen: (row) => editingLineItemId !== row.id && lineItemCan.update && linesEditable && row.id !== 'new',
@@ -512,15 +505,12 @@ export const usePurchaseOrderLineItemsTableConfig = ({
       key: 'delete',
       label: creationMode === 'direct' ? 'Delete Line Item' : 'Deselect Line Item',
       icon: creationMode === 'direct' ? 'solar:trash-bin-minimalistic-broken' : 'solar:close-circle-broken',
-      variant: 'soft-danger',
       visibleWhen: (row) => editingLineItemId !== row.id && lineItemCan.delete && linesEditable && row.id !== 'new',
       onClick: (row) => handleStartDeleteLineItem(row),
     },
     {
       key: 'history',
       label: 'View Line Item History',
-      icon: 'solar:history-broken',
-      variant: 'soft-secondary',
       visibleWhen: (row) => editingLineItemId !== row.id && lineItemCan.auditView && row.id !== 'new',
       onClick: (row) => handleViewLineItemHistory(row.id),
     }

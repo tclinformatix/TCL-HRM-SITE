@@ -133,10 +133,7 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
         setShowDelete(true);
     }, []);
 
-    const { columns, actions } = useSubLedgerPolicyTableConfig({
-        onEdit: openEdit,
-        onDelete: handleRequestDelete,
-    });
+    const { columns, actions } = useSubLedgerPolicyTableConfig();
 
     return (
         <>
@@ -156,6 +153,8 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
                 data={filtered}
                 columns={columns}
                 actions={actions}
+                onEdit={openEdit}
+                onDelete={handleRequestDelete}
                 can={can}
                 tableLoading={loading}
                 searchText={search}

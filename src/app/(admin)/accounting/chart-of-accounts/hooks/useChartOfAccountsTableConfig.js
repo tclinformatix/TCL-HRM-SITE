@@ -142,8 +142,6 @@ export const useChartOfAccountsTableConfig = ({
       },
       {
         key: 'view',
-        label: 'View Details',
-        title: 'View Details',
         onClick: onView,
       },
       {
@@ -155,7 +153,6 @@ export const useChartOfAccountsTableConfig = ({
       },
       {
         key: 'history',
-        label: 'Record Audit History',
         title: 'View Edit History',
         visible: () => uiPermissions.canAuditView,
         onClick: onHistory,

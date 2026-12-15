@@ -184,9 +184,6 @@ export const useEmployeeIdSettingsTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         visible: can.view !== false,
         onClick: (row) => onView?.(row),
       },
@@ -216,9 +213,6 @@ export const useEmployeeIdSettingsTableConfig = ({
       },
       {
         key: 'history',
-        label: 'Record Audit History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
         visible: can.auditView !== false || can.auditViewModel !== false,
         onClick: (row) => onHistory?.(row),
       },

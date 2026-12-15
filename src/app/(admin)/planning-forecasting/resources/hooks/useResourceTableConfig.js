@@ -1,11 +1,15 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { formatCeil3Decimals } from '@/core'
+import {
+  defineColumn,
+  formatCeil3Decimals,
+  makeTextColumn,
+} from '@/core'
 
 export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Resource',
         underlineOnHover: true,
@@ -17,8 +21,8 @@ export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistor
             {r.code && <small className="text-muted font-monospace">{r.code}</small>}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'resource_type',
         label: 'Type',
         align: 'center',
@@ -27,13 +31,12 @@ export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistor
             {v || '—'}
           </Badge>
         ),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'employee_name',
         label: 'Employee',
-        render: (v) => <span className="text-dark fs-13">{v || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'capacity_per_day',
         label: 'Cap/day',
         align: 'end',
@@ -42,12 +45,12 @@ export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistor
             {v !== null && v !== undefined ? formatCeil3Decimals(v) : '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
-      },
+      }),
     ],
     []
   )

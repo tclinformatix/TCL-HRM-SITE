@@ -1,5 +1,11 @@
 import { useMemo } from 'react'
-import { formatAmount, formatMoney, formatDate } from '@/core'
+import {
+  defineColumn,
+  formatAmount,
+  formatMoney,
+  makeDateColumn,
+  makeQuantityColumn,
+} from '@/core'
 
 const n = (v) => Number(v) || 0
 
@@ -12,7 +18,7 @@ export const useMaterialsTableConfig = ({
   can,
 }) => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'item_ref',
       label: 'Item / Issue Ref',
       underlineOnHover: true,
@@ -25,8 +31,8 @@ export const useMaterialsTableConfig = ({
           )}
         </div>
       ),
-    },
-    {
+    }),
+    defineColumn({
       key: 'package',
       label: 'Package',
       whiteSpace: 'normal',
@@ -35,8 +41,8 @@ export const useMaterialsTableConfig = ({
         if (!pkg) return '—'
         return `${pkg.title || ''} (${pkg.package_no || ''})`
       },
-    },
-    {
+    }),
+    defineColumn({
       key: 'subcontractor',
       label: 'Subcontractor',
       whiteSpace: 'normal',
@@ -48,36 +54,36 @@ export const useMaterialsTableConfig = ({
         if (name && code) return `${name} (${code})`
         return name || code || '—'
       },
-    },
-    {
+    }),
+    makeQuantityColumn({
       key: 'issued_qty',
       label: 'Issued Qty',
-      align: 'end',
-      render: (v) => (v != null ? n(v).toFixed(3) : '—'),
-    },
-    {
+      decimals: 3,
+      weight: 'normal',
+    }),
+    defineColumn({
       key: 'issue_value',
       label: 'Issue Value',
       align: 'end',
       render: (v) => <span className="font-monospace">{formatMoney(n(v))}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'recovered_value',
       label: 'Recovered',
       align: 'end',
       render: (v) => <span className="font-monospace text-success">{formatAmount(n(v))}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'outstanding_recovery',
       label: 'Outstanding',
       align: 'end',
       render: (v) => <span className="font-monospace text-warning fw-semibold">{formatMoney(n(v))}</span>,
-    },
-    {
+    }),
+    makeDateColumn({
       key: 'issue_date',
       label: 'Date',
-      render: (v) => (v ? formatDate(v) : '—'),
-    },
+      tone: 'default',
+    }),
   ], [optionMaps])
 
   const actions = useMemo(() => [

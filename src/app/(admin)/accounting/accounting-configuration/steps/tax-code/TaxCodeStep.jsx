@@ -135,10 +135,7 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         setShowDelete(true);
     }, []);
 
-    const { columns, actions } = useTaxCodeTableConfig({
-        onEdit: openEdit,
-        onDelete: handleRequestDelete,
-    });
+    const { columns, actions } = useTaxCodeTableConfig();
 
     return (
         <>
@@ -158,6 +155,8 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 data={filtered}
                 columns={columns}
                 actions={actions}
+                onEdit={openEdit}
+                onDelete={handleRequestDelete}
                 can={can}
                 tableLoading={loading}
                 searchText={search}

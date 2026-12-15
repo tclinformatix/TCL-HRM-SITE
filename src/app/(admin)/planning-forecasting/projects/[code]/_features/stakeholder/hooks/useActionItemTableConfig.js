@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatDate } from '@/core'
+import { defineColumn, makeDateColumn } from '@/core'
 
 export const useActionItemTableConfig = ({
   can,
@@ -13,13 +13,13 @@ export const useActionItemTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'description',
         label: 'Description',
         whiteSpace: 'normal',
         render: (val) => <span className="fw-medium text-dark text-wrap text-break">{val || '—'}</span>
-      },
-      {
+      }),
+      defineColumn({
         key: 'owner',
         label: 'Owner',
         render: (val) => {
@@ -27,17 +27,17 @@ export const useActionItemTableConfig = ({
           const emp = stakeholderUtils.employee.find((e) => String(e.employee_id) === String(val))
           return emp ? `${emp.employee_full_name} (${emp.employee_id})` : val
         }
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'due_date',
         label: 'Due Date',
-        render: (val) => (val ? formatDate(val) : '—')
-      },
-      {
+        tone: 'default',
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
-      },
-      {
+      }),
+      defineColumn({
         key: 'linked_item',
         label: 'Linked Asset',
         render: (_, row) => {
@@ -49,7 +49,7 @@ export const useActionItemTableConfig = ({
 
           return '—'
         }
-      }
+      })
     ],
     [stakeholderUtils, risks, issues]
   )

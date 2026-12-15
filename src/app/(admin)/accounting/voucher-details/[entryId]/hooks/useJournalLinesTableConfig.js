@@ -207,9 +207,7 @@ export const useJournalLinesTableConfig = ({
       },
       {
         key: 'cancel',
-        label: 'Cancel',
         title: 'Cancel Editing',
-        icon: 'solar:close-circle-broken',
         variant: 'soft-secondary',
         visibleWhen: (line) => !line.__isNew && editingLineId === line.id,
         onClick: onCancelEdit,

@@ -1,5 +1,10 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import {
+  defineColumn,
+  makeBooleanColumn,
+  makeQuantityColumn,
+  makeTextColumn,
+} from '@/core'
 
 export const useNormsTableConfig = ({
   onEdit,
@@ -9,7 +14,7 @@ export const useNormsTableConfig = ({
   optionMaps,
 }) => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'boq_code',
       label: 'BOQ / WBS',
       underlineOnHover: true,
@@ -19,34 +24,31 @@ export const useNormsTableConfig = ({
         if (r.work_breakdown) return `WBS: ${r.work_breakdown}`
         return '—'
       },
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'crew_definition',
       label: 'Crew Definition',
       whiteSpace: 'normal',
-      render: (v) => v || '—',
-    },
-    {
+    }),
+    makeQuantityColumn({
       key: 'expected_output_per_day',
       label: 'Expected Output / Day',
-      align: 'end',
-      render: (v) => (v != null ? Number(v).toFixed(3) : '0.000'),
-    },
-    {
+      decimals: 3,
+      nullDisplay: '0.000',
+      weight: 'normal',
+    }),
+    defineColumn({
       key: 'unit',
       label: 'Unit',
       render: (v) => optionMaps.uom?.[v] || v || '—',
-    },
-    {
+    }),
+    makeBooleanColumn({
       key: 'is_active',
       label: 'Status',
-      align: 'center',
-      render: (v) => (
-        <Badge bg={v ? 'success' : 'secondary'}>
-          {v ? 'Active' : 'Inactive'}
-        </Badge>
-      ),
-    },
+      trueLabel: 'Active',
+      falseLabel: 'Inactive',
+      pill: false,
+    }),
   ], [optionMaps])
 
   const actions = useMemo(() => [

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 
-import { AppBadge, IconifyIcon, formatDate } from '@/core'
+import { AppBadge, IconifyIcon, defineColumn, makeDateColumn, makeStatusColumn } from '@/core'
 import ClampedText from '@/components/ui/ClampedText'
 import CountBadge from '@/components/ui/CountBadge'
 
@@ -19,7 +19,7 @@ const ROLE_CELL_MAX_WIDTH = 'clamp(130px, calc(100vw - 260px), 380px)'
 export default function useRoleTableConfig({ onView, onEdit, onDelete, onHistory, onMembers, can }) {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Role',
         width: '30%',
@@ -54,16 +54,16 @@ export default function useRoleTableConfig({ onView, onEdit, onDelete, onHistory
             </div>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'permissions_count',
         label: 'Permissions',
         align: 'center',
         width: '11%',
         render: (value) =>
           value ? <CountBadge count={value} variant="primary" /> : <span className="text-muted fs-12">None</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'users_count',
         label: 'Members',
         align: 'center',
@@ -74,8 +74,8 @@ export default function useRoleTableConfig({ onView, onEdit, onDelete, onHistory
           ) : (
             <span className="text-muted fs-12">None</span>
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'is_system_role',
         label: 'Type',
         align: 'center',
@@ -88,14 +88,20 @@ export default function useRoleTableConfig({ onView, onEdit, onDelete, onHistory
           ) : (
             <span className="text-muted fs-12">Custom</span>
           ),
-      },
-      { key: 'is_active', label: 'Status', align: 'center', width: '11%' },
-      {
+      }),
+      makeStatusColumn({
+        key: 'is_active',
+        label: 'Status',
+        align: 'center',
+        width: '11%',
+        displayKey: null,
+        getValue: (r) => (r?.is_active ? 'active' : 'inactive'),
+      }),
+      makeDateColumn({
         key: 'updated_at',
         label: 'Updated',
         width: '11%',
-        render: (value) => <span className="text-muted fs-12">{formatDate(value, '—')}</span>,
-      },
+      }),
     ],
     [onMembers],
   )

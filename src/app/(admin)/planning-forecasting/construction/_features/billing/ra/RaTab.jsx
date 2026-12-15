@@ -108,9 +108,6 @@ const RaTab = () => {
 
   const { columns, actions } = useRaTableConfig({
     onPay: handlePay,
-    onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
-    onView: handleView,
     loadingViewId,
     can,
     optionMaps,
@@ -146,6 +143,9 @@ const RaTab = () => {
           data={rows}
           columns={columns}
           actions={actions}
+          onView={handleView}
+          onDelete={recordActions.deleteConfirmModal.show}
+          onHistory={recordActions.recordHistoryModal.show}
           can={can}
           pagination={pagination}
           tableLoading={loading}

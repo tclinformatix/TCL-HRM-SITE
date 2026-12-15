@@ -138,9 +138,6 @@ export const useVendorTypeTableConfig = ({ can, recordActions, onOpenAttributes 
       'history',
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
         visible: () => Boolean(can?.delete),
         disabled: (record) => Boolean(record?.is_system),
         title: (record) => (record?.is_system ? 'System types cannot be deleted' : 'Delete'),

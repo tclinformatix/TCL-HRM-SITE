@@ -1,18 +1,20 @@
 import { useMemo } from 'react';
-import { formatCeil3Decimals, formatDateText } from '@/core';
+import {
+  defineColumn,
+  formatCeil3Decimals,
+  makeDateColumn,
+} from '@/core';
 
 export const useResourceAvailabilityTableConfig = ({ reasonChoice = {} } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeDateColumn({
         key: 'date',
         label: 'Date',
         align: 'center',
-        render: (v) => (
-          <span className="font-monospace small text-dark">{v ? formatDateText(v) : '—'}</span>
-        ),
-      },
-      {
+        tone: 'emphasis',
+      }),
+      defineColumn({
         key: 'hours',
         label: 'Available Hours',
         align: 'end',
@@ -24,8 +26,8 @@ export const useResourceAvailabilityTableConfig = ({ reasonChoice = {} } = {}) =
             </span>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'reason',
         label: 'Reason',
         render: (_, row) => (
@@ -33,7 +35,7 @@ export const useResourceAvailabilityTableConfig = ({ reasonChoice = {} } = {}) =
             {reasonChoice[row.reason] || row.reason || row.note || '—'}
           </span>
         ),
-      },
+      }),
     ],
     [reasonChoice]
   );

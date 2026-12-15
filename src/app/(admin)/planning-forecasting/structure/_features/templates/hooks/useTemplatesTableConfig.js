@@ -1,17 +1,22 @@
 import { useMemo } from 'react'
-import { formatDate } from '@/core'
+import {
+  defineColumn,
+  makeDateColumn,
+  makeQuantityColumn,
+  makeTextColumn,
+} from '@/core'
 
 export const useTemplatesTableConfig = ({ onView, onViewDetails, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(() => [
-    {
+    makeTextColumn({
       key: 'name',
       label: 'Template',
+      weight: 'medium',
       whiteSpace: 'normal',
       width: 260,
       underlineOnHover: true,
-      render: (v) => <span className="fw-medium">{v || '—'}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'template_type',
       label: 'Type',
       // The API's own label, not a title-cased slug: `text-capitalize` on 'wbs'
@@ -19,24 +24,24 @@ export const useTemplatesTableConfig = ({ onView, onViewDetails, onEdit, onDelet
       render: (v, row) =>
         row?.template_type_display ? <span>{row.template_type_display}</span>
           : v ? <span className="text-capitalize">{v}</span> : '—',
-    },
-    {
+    }),
+    makeQuantityColumn({
       key: 'item_count',
       label: 'Items',
-      align: 'end',
-      render: (v) => (v != null ? String(v) : '—'),
-    },
-    {
+      decimals: 0,
+      weight: 'normal',
+    }),
+    makeDateColumn({
       key: 'created_at',
       label: 'Created At',
       align: 'center',
-      render: (v) => (v ? formatDate(v) : '—'),
-    },
-    {
+      tone: 'default',
+    }),
+    defineColumn({
       key: 'is_active',
       label: 'Status',
       align: 'center',
-    },
+    }),
   ], [])
 
   const actions = useMemo(() => [

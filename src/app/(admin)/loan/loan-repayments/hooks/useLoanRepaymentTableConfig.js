@@ -68,9 +68,6 @@ export function useLoanRepaymentTableConfig({ payPeriodMap, can = {}, onView } =
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-primary',
         visible: Boolean(can?.view),
         onClick: (row) => onView?.(row),
       },

@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn, makeTextColumn } from '@/core'
 
 const QUAD_LABEL = {
   manage_closely: 'Manage Closely',
@@ -13,27 +14,24 @@ const QUAD_LABEL = {
 export const useStakeholderTableConfig = ({ can, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'display_name',
         label: 'Name',
+        weight: 'medium',
+        fallbackKeys: ['external_name', 'employee_name'],
         underlineOnHover: true,
-        render: (val, row) => (
-          <span className="fw-medium text-dark">
-            {val || row.external_name || row.employee_name || '—'}
-          </span>
-        )
-      },
-      {
+      }),
+      defineColumn({
         key: 'role',
         label: 'Role',
         render: (val) => <span className="text-capitalize">{(val || '').replace(/_/g, ' ')}</span>
-      },
-      {
+      }),
+      defineColumn({
         key: 'stakeholder_kind',
         label: 'Kind',
         render: (val) => <span className="text-capitalize">{val || '—'}</span>
-      },
-      {
+      }),
+      defineColumn({
         key: 'influence',
         label: 'Influence/Interest',
         render: (_, row) => (
@@ -41,8 +39,8 @@ export const useStakeholderTableConfig = ({ can, onEdit, onDelete, onHistory }) 
             {row.influence || 'low'} / {row.interest || 'low'}
           </span>
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'quadrant',
         label: 'Quadrant',
         render: (val) => (
@@ -50,8 +48,8 @@ export const useStakeholderTableConfig = ({ can, onEdit, onDelete, onHistory }) 
             {QUAD_LABEL[val] || val || '—'}
           </Badge>
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'sentiment',
         label: 'Sentiment',
         render: (val) => (
@@ -62,7 +60,7 @@ export const useStakeholderTableConfig = ({ can, onEdit, onDelete, onHistory }) 
             {val || '—'}
           </Badge>
         )
-      }
+      })
     ],
     []
   )

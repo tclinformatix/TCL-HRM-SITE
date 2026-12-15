@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn } from '@/core'
 
 export const useEscalationTableConfig = ({
   can,
@@ -18,7 +19,7 @@ export const useEscalationTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'escalation_ref',
         label: 'Ref',
         underlineOnHover: true,
@@ -27,8 +28,8 @@ export const useEscalationTableConfig = ({
             {val || `ESC-${row.id?.substring(0, 4) || '—'}`}
           </span>
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'level',
         label: 'Level / Target',
         render: (_, row) => {
@@ -51,8 +52,8 @@ export const useEscalationTableConfig = ({
             </div>
           )
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'reason',
         label: 'Reason',
         render: (val, row) => (
@@ -60,8 +61,8 @@ export const useEscalationTableConfig = ({
             {val || '—'}
           </div>
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'severity',
         label: 'Severity',
         render: (val) => {
@@ -77,8 +78,8 @@ export const useEscalationTableConfig = ({
             </Badge>
           )
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'raised_by',
         label: 'Raised By',
         render: (val, row) => {
@@ -87,8 +88,8 @@ export const useEscalationTableConfig = ({
           const emp = employeeOptions.find((e) => String(e.value) === String(val))
           return emp ? emp.label : val
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'escalated_to',
         label: 'Escalated To',
         render: (val, row) => {
@@ -97,8 +98,8 @@ export const useEscalationTableConfig = ({
           const emp = employeeOptions.find((e) => String(e.value) === String(val))
           return emp ? emp.label : val
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'linked_info',
         label: 'Linked Info',
         render: (_, row) => {
@@ -120,11 +121,11 @@ export const useEscalationTableConfig = ({
             </div>
           )
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
-      }
+      })
     ],
     [employeeOptions, meetingOptions, portfolioOptions, programOptions, onView]
   )

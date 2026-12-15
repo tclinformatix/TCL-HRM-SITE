@@ -147,8 +147,6 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
     const { columns, actions } = useSubsidiaryEntityTableConfig({
         entityTypes,
-        onEdit: openEdit,
-        onDelete: handleRequestDelete,
     });
 
     return (
@@ -169,6 +167,8 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
                 data={filtered}
                 columns={columns}
                 actions={actions}
+                onEdit={openEdit}
+                onDelete={handleRequestDelete}
                 can={can}
                 tableLoading={loading}
                 searchText={search}

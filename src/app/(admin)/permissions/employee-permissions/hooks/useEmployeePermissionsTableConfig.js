@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { AppBadge, IconifyIcon } from '@/core'
+import { AppBadge, IconifyIcon, defineColumn } from '@/core'
 
 /**
  * Column and row-action definitions for the employee permissions list.
@@ -17,7 +17,7 @@ export default function useEmployeePermissionsTableConfig({
 }) {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'checkbox',
         label: (
           <button
@@ -49,8 +49,8 @@ export default function useEmployeePermissionsTableConfig({
             />
           </button>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'name',
         label: 'Employee',
         width: '26%',
@@ -64,10 +64,10 @@ export default function useEmployeePermissionsTableConfig({
             </div>
           </div>
         ),
-      },
-      { key: 'company', label: 'Company', width: '16%' },
-      { key: 'location', label: 'Location', width: '16%' },
-      {
+      }),
+      defineColumn({ key: 'company', label: 'Company', width: '16%' }),
+      defineColumn({ key: 'location', label: 'Location', width: '16%' }),
+      defineColumn({
         key: 'roles',
         label: 'Access summary',
         width: '26%',
@@ -97,7 +97,7 @@ export default function useEmployeePermissionsTableConfig({
             )}
           </div>
         ),
-      },
+      }),
     ],
     [allPagedSelected, onToggleAll, onToggleRow, selectedIds, paged],
   )

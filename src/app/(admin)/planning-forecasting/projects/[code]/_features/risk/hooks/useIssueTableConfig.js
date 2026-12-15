@@ -2,22 +2,23 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn, makeTextColumn } from '@/core'
 
 export const useIssueTableConfig = ({ can, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'risk_ref',
         label: 'Ref',
         underlineOnHover: true,
         render: (val, row) => <span className="font-monospace small text-dark">{val || row.issue_ref || '—'}</span>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'title',
         label: 'Title',
-        render: (val) => <span className="fw-medium text-dark">{val || '—'}</span>,
-      },
-      {
+        weight: 'medium',
+      }),
+      defineColumn({
         key: 'severity',
         label: 'Severity',
         render: (val, row) => {
@@ -37,21 +38,21 @@ export const useIssueTableConfig = ({ can, onEdit, onDelete, onHistory }) => {
             </Badge>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'priority',
         label: 'Priority',
         render: (val) => <span className="text-capitalize">{val || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
-      },
-      {
+      }),
+      defineColumn({
         key: 'due_date',
         label: 'Due',
         render: (val, row) => <span className="small">{val || row.next_review_date || '—'}</span>,
-      },
+      }),
     ],
     []
   )

@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import {
- formatMoney, formatDate,
+  defineColumn,
+  formatMoney,
+  makeDateColumn,
   StatusBadge,
 } from '@/core'
 
@@ -17,43 +19,43 @@ export const useWorkOrdersTableConfig = ({
   can,
 }) => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'wo_no',
       label: 'WO No',
       underlineOnHover: true,
       whiteSpace: 'normal',
       render: (v) => <span className="fw-semibold font-monospace fs-13 text-primary">{v || '—'}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'issued_to_type',
       label: 'Issued To',
       render: (v) => {
         const val = optionMaps.issued_to_type?.[v] || v || ''
         return <span className="text-capitalize">{val.replace(/_/g, ' ')}</span>
       },
-    },
-    {
+    }),
+    defineColumn({
       key: 'value',
       label: 'Value',
       align: 'end',
       render: (v) => <span className="font-monospace fw-semibold">{formatMoney(n(v))}</span>,
-    },
-    {
+    }),
+    makeDateColumn({
       key: 'start_date',
       label: 'Start Date',
-      render: (v) => (v ? formatDate(v) : '—'),
-    },
-    {
+      tone: 'default',
+    }),
+    makeDateColumn({
       key: 'due_date',
       label: 'Due Date',
-      render: (v) => (v ? formatDate(v) : '—'),
-    },
-    {
+      tone: 'default',
+    }),
+    defineColumn({
       key: 'status',
       label: 'Status',
       align: 'center',
       render: (v, r) => <StatusBadge value={v} status_display={optionMaps.status?.[v] || r.status_display} />,
-    },
+    }),
   ], [optionMaps])
 
   const actions = useMemo(() => [

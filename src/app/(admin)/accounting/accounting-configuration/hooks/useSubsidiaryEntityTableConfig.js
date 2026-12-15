@@ -15,7 +15,7 @@ const TYPE_BADGE = {
   FIXED_ASSET: 'dark',
 };
 
-export const useSubsidiaryEntityTableConfig = ({ entityTypes = [], onEdit, onDelete } = {}) => {
+export const useSubsidiaryEntityTableConfig = ({ entityTypes = [] } = {}) => {
   const labelMap = useMemo(
     () => Object.fromEntries(entityTypes.map((t) => [t.value, t.label])),
     [entityTypes]
@@ -59,24 +59,15 @@ export const useSubsidiaryEntityTableConfig = ({ entityTypes = [], onEdit, onDel
 
   const actions = useMemo(
     () => [
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-primary',
-        onClick: onEdit,
-      },
+      'edit',
       {
         key: 'delete',
         label: 'Deactivate',
         title: 'Deactivate',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
         visibleWhen: (r) => !!r.is_active,
-        onClick: onDelete,
       },
     ],
-    [onEdit, onDelete]
+    []
   );
 
   return { columns, actions };

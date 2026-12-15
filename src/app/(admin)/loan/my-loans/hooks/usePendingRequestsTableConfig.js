@@ -92,14 +92,12 @@ export const usePendingRequestsTableConfig = ({
       {
         key: 'view',
         label: 'View',
-        icon: 'solar:eye-broken',
         variant: 'soft-secondary',
         disabled: (row) => busyId === row.id,
         onClick: (row) => onView?.(row),
       },
       {
         key: 'edit',
-        label: 'Edit',
         icon: 'solar:pen-broken',
         variant: 'soft-secondary',
         visible: (row) => canUpdate && !!row.can_edit,
@@ -108,7 +106,6 @@ export const usePendingRequestsTableConfig = ({
       },
       {
         key: 'submit',
-        label: 'Submit',
         icon: 'solar:plain-broken',
         variant: 'soft-primary',
         visible: (row) => canSubmit && !!row.can_submit,
@@ -117,9 +114,6 @@ export const usePendingRequestsTableConfig = ({
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
         visible: (row) => canDelete && !!row.can_delete,
         disabled: (row) => busyId === row.id,
         onClick: (row) => onDelete?.(row),

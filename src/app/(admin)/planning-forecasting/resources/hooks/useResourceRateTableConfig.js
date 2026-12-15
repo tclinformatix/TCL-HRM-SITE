@@ -1,10 +1,15 @@
 import { useMemo } from 'react'
-import { formatCeil3Decimals, formatDateText } from '@/core'
+import {
+  defineColumn,
+  formatCeil3Decimals,
+  formatDateText,
+  makeTextColumn,
+} from '@/core'
 
 export const useResourceRateTableConfig = ({ onEdit, onDelete, onHistory } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'rate_type',
         label: 'Type',
         underlineOnHover: true,
@@ -13,8 +18,8 @@ export const useResourceRateTableConfig = ({ onEdit, onDelete, onHistory } = {})
             {(v || '').replace(/_/g, ' ') || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'hourly_rate',
         label: 'Hourly',
         align: 'end',
@@ -23,8 +28,8 @@ export const useResourceRateTableConfig = ({ onEdit, onDelete, onHistory } = {})
             {v != null ? formatCeil3Decimals(v) : '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'daily_rate',
         label: 'Daily',
         align: 'end',
@@ -33,18 +38,17 @@ export const useResourceRateTableConfig = ({ onEdit, onDelete, onHistory } = {})
             {v != null ? formatCeil3Decimals(v) : '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'cost_basis',
         label: 'Basis',
         render: (v) => <span className="text-capitalize text-dark fs-13">{v || '—'}</span>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'currency',
         label: 'Currency',
-        render: (v) => <span className="text-dark fs-13">{v || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'effective',
         label: 'Effective',
         align: 'center',
@@ -54,7 +58,7 @@ export const useResourceRateTableConfig = ({ onEdit, onDelete, onHistory } = {})
             {r.effective_to ? ` → ${formatDateText(r.effective_to)}` : ''}
           </span>
         ),
-      },
+      }),
     ],
     []
   )

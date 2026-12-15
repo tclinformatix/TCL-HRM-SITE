@@ -186,11 +186,7 @@ const MeasurementsTab = () => {
   };
 
   const { columns, actions } = useMeasurementTableConfig({
-    onEdit: handleEdit,
-    onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
     onVerify: setVerifyingRecord,
-    onView: handleView,
     loadingViewId,
     can,
     staticUtils,
@@ -227,6 +223,10 @@ const MeasurementsTab = () => {
         data={rows}
         columns={columns}
         actions={actions}
+        onView={handleView}
+        onEdit={handleEdit}
+        onDelete={recordActions.deleteConfirmModal.show}
+        onHistory={recordActions.recordHistoryModal.show}
         can={can}
         pagination={pagination}
         tableLoading={loading}

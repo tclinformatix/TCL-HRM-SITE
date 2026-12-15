@@ -1,38 +1,41 @@
 import { useMemo } from 'react'
-import { formatDate } from '@/core'
+import {
+  defineColumn,
+  makeDateColumn,
+  makeTextColumn,
+} from '@/core'
 
 export const useGoalsTableConfig = ({ onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(() => [
-    {
+    makeTextColumn({
       key: 'title',
       label: 'Goal',
+      weight: 'medium',
       whiteSpace: 'normal',
       width: 240,
       underlineOnHover: true,
-      render: (v) => <span className="fw-medium">{v || '—'}</span>,
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'target_metric',
       label: 'Metric',
-      render: (v) => v || '—',
-    },
-    {
+    }),
+    defineColumn({
       key: 'target_value',
       label: 'Target',
       align: 'end',
       render: (v, r) => (v != null ? `${v}${r.unit ? ` ${r.unit}` : ''}` : '—'),
-    },
-    {
+    }),
+    makeDateColumn({
       key: 'target_date',
       label: 'Target Date',
       align: 'center',
-      render: (v) => (v ? formatDate(v) : '—'),
-    },
-    {
+      tone: 'default',
+    }),
+    defineColumn({
       key: 'status',
       label: 'Status',
       align: 'center',
-    },
+    }),
   ], [])
 
   const actions = useMemo(() => [

@@ -1,25 +1,27 @@
 import { useMemo } from 'react'
-import { AppBadge, formatDateText } from '@/core'
+import {
+  AppBadge,
+  defineColumn,
+  formatDateText,
+  makeTextColumn,
+} from '@/core'
 
 export const useResourceSkillTableConfig = ({ onEdit, onDelete, onHistory } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'skill_name',
         label: 'Skill',
+        weight: 'medium',
+        fallbackKeys: ['name'],
         underlineOnHover: true,
-        render: (_, r) => (
-          <span className="fw-medium text-dark fs-13">{r.skill_name || r.name || '—'}</span>
-        ),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'skill_category',
         label: 'Category',
-        render: (_, r) => (
-          <span className="text-dark fs-13">{r.skill_category || r.category || '—'}</span>
-        ),
-      },
-      {
+        fallbackKeys: ['category'],
+      }),
+      defineColumn({
         key: 'proficiency',
         label: 'Proficiency',
         align: 'center',
@@ -33,8 +35,8 @@ export const useResourceSkillTableConfig = ({ onEdit, onDelete, onHistory } = {}
             )}
           </>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'certified',
         label: 'Certified',
         align: 'center',
@@ -46,7 +48,7 @@ export const useResourceSkillTableConfig = ({ onEdit, onDelete, onHistory } = {}
           ) : (
             <span className="text-muted">—</span>
           ),
-      },
+      }),
     ],
     []
   )

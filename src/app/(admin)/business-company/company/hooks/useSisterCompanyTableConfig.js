@@ -1,14 +1,13 @@
 import React, { useMemo } from 'react';
-import { AppButton, IconifyIcon } from '@/core';
+import { AppButton, IconifyIcon, defineColumn } from '@/core';
 
 export const useSisterCompanyTableConfig = ({ onViewCompany } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Sister Company Name',
-        headerClassName: 'text-start',
-        className: 'text-start',
+        align: 'start',
         render: (value, row) => (
           <div
             className="d-flex align-items-center gap-2 cursor-pointer group"
@@ -27,12 +26,11 @@ export const useSisterCompanyTableConfig = ({ onViewCompany } = {}) => {
             </span>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'actions',
         label: 'Action',
-        headerClassName: 'text-end',
-        className: 'text-end',
+        align: 'end',
         render: (_, row) => (
           <AppButton
             variant="soft-primary"
@@ -44,7 +42,7 @@ export const useSisterCompanyTableConfig = ({ onViewCompany } = {}) => {
             <IconifyIcon icon="solar:arrow-right-linear" className="fs-13" />
           </AppButton>
         ),
-      },
+      }),
     ],
     [onViewCompany]
   );

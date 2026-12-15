@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
+import { defineColumn } from '@/core'
 
 export const useStrategicAlignmentTableConfig = ({ can, onHistory, onUnalign }) => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'strategic_goal_title',
       label: 'Strategic Goal',
       whiteSpace: 'normal',
@@ -12,8 +13,8 @@ export const useStrategicAlignmentTableConfig = ({ can, onHistory, onUnalign }) 
           {record.notes && <div className="text-muted fs-11 mt-1 font-normal text-wrap">{record.notes}</div>}
         </div>
       )
-    },
-    {
+    }),
+    defineColumn({
       key: 'contribution_weight',
       label: 'Contribution Weight',
       align: 'center',
@@ -21,7 +22,7 @@ export const useStrategicAlignmentTableConfig = ({ can, onHistory, onUnalign }) 
       render: (val) => (
         <span className="font-monospace text-dark fw-medium fs-13">{val ?? '—'}</span>
       )
-    }
+    })
   ], [])
 
   const actions = useMemo(() => [

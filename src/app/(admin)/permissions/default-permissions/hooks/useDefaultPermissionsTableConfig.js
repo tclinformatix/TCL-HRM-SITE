@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
+import { defineColumn } from '@/core';
 
 export const useDefaultPermissionsTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Employee',
         width: '40%',
@@ -13,9 +14,9 @@ export const useDefaultPermissionsTableConfig = () => {
             <div className="text-muted fs-11">{record.employee_id}</div>
           </div>
         ),
-      },
-      { key: 'department', label: 'Department', width: '30%' },
-      { key: 'company', label: 'Company', width: '30%' },
+      }),
+      defineColumn({ key: 'department', label: 'Department', width: '30%' }),
+      defineColumn({ key: 'company', label: 'Company', width: '30%' }),
     ],
     []
   );

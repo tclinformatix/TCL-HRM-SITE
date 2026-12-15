@@ -179,8 +179,6 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
 
     const { columns, actions } = useCostCenterTableConfig({
         ambiguousLocations,
-        onEdit: openEdit,
-        onDelete: handleRequestDelete,
     });
 
     return (
@@ -204,6 +202,8 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 data={paginatedItems}
                 columns={columns}
                 actions={actions}
+                onEdit={openEdit}
+                onDelete={handleRequestDelete}
                 can={can}
                 tableLoading={loading}
                 searchText={search}

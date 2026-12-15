@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import { formatDate } from '@/core'
+import { defineColumn, makeDateColumn } from '@/core'
 
 export const useDecisionTableConfig = ({
   can,
@@ -14,7 +14,7 @@ export const useDecisionTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'decision_ref',
         label: 'Ref',
         underlineOnHover: true,
@@ -23,8 +23,8 @@ export const useDecisionTableConfig = ({
             {val || '—'}
           </span>
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'title',
         label: 'Title',
         underlineOnHover: true,
@@ -33,13 +33,13 @@ export const useDecisionTableConfig = ({
             {val || '—'}
           </span>
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'decision_type',
         label: 'Type',
         render: (val) => <span className="text-capitalize">{(val || '').replace(/_/g, ' ')}</span>
-      },
-      {
+      }),
+      defineColumn({
         key: 'decided_by',
         label: 'Decided By',
         render: (val) => {
@@ -47,16 +47,16 @@ export const useDecisionTableConfig = ({
           const emp = employeeOptions.find((e) => String(e.value) === String(val))
           return emp ? emp.label : val
         }
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'decision_date',
         label: 'Date',
-        render: (val) => (val ? formatDate(val) : '—')
-      },
-      {
+        tone: 'default',
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
-      }
+      })
     ],
     [employeeOptions, onView]
   )

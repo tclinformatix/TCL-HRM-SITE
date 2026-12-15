@@ -1,30 +1,31 @@
 import { useMemo } from 'react'
+import { defineColumn, makeTextColumn } from '@/core'
 
 export const useCategoriesTableConfig = ({ onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(() => [
-    {
+    makeTextColumn({
       key: 'name',
       label: 'Category',
+      weight: 'medium',
       whiteSpace: 'normal',
       width: 260,
       underlineOnHover: true,
-      render: (v) => <span className="fw-medium">{v || '—'}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'code',
       label: 'Code',
       render: (v) => (v ? <span className="font-monospace">{v}</span> : '—'),
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'parent_name',
       label: 'Parent Category',
-      render: (v, r) => v || r.parent_category_name || '—',
-    },
-    {
+      fallbackKeys: ['parent_category_name'],
+    }),
+    defineColumn({
       key: 'is_active',
       label: 'Status',
       align: 'center',
-    },
+    }),
   ], [])
 
   const actions = useMemo(() => [

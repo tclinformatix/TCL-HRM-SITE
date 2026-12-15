@@ -1,14 +1,13 @@
 import React, { useMemo } from 'react';
-import { AppButton, IconifyIcon } from '@/core';
+import { AppButton, IconifyIcon, defineColumn } from '@/core';
 
 export const useAffiliatedCompanyTableConfig = ({ onViewCompany } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Company Name',
-        headerClassName: 'text-start',
-        className: 'text-start',
+        align: 'start',
         render: (value, row) => (
           <button
             type="button"
@@ -26,12 +25,11 @@ export const useAffiliatedCompanyTableConfig = ({ onViewCompany } = {}) => {
             </span>
           </button>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'actions',
         label: 'Action',
-        headerClassName: 'text-end',
-        className: 'text-end',
+        align: 'end',
         render: (_, row) => (
           <AppButton
             variant="soft-primary"
@@ -43,7 +41,7 @@ export const useAffiliatedCompanyTableConfig = ({ onViewCompany } = {}) => {
             <IconifyIcon icon="solar:arrow-right-linear" className="fs-13" />
           </AppButton>
         ),
-      },
+      }),
     ],
     [onViewCompany]
   );

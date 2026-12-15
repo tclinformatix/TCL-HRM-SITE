@@ -77,13 +77,11 @@ export const usePayrollRecordTableConfig = ({
       {
         key: 'view',
         label: 'View Records',
-        icon: 'solar:eye-broken',
         visibleWhen: (row) => row?.status !== 'DRAFT',
         onClick: onViewRecords,
       },
       {
         key: 'export',
-        label: 'Export',
         icon: 'solar:download-broken',
         visibleWhen: (row) => Boolean(canExport && row?.status !== 'DRAFT'),
         onClick: onExport,

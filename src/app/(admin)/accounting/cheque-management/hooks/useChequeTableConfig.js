@@ -122,8 +122,6 @@ export const useChequeTableConfig = ({
       },
       {
         key: 'cancel',
-        label: 'Cancel',
-        icon: 'solar:close-circle-broken',
         variant: 'soft-secondary',
         visibleWhen: (r) => (canCancel ?? canUpdate) && ((r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')),
         onClick: (r) => handleAction(r, { key: 'cancel', label: 'Cancel', needs: 'reason' }),

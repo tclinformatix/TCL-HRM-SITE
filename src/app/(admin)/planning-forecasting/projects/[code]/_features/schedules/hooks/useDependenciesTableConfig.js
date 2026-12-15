@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn } from '@/core'
 
 export const useDependenciesTableConfig = ({
   isLocked,
@@ -9,12 +10,12 @@ export const useDependenciesTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'predecessor_name',
         label: 'Predecessor',
         underlineOnHover: true,
-      },
-      {
+      }),
+      defineColumn({
         key: 'dependency_type',
         label: 'Type',
         render: (val) => (
@@ -22,16 +23,16 @@ export const useDependenciesTableConfig = ({
             {val}
           </Badge>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'successor_name',
         label: 'Successor',
-      },
-      {
+      }),
+      defineColumn({
         key: 'lag_days',
         label: 'Lag',
         render: (val) => <span>{val || 0}d</span>,
-      },
+      }),
     ],
     []
   )

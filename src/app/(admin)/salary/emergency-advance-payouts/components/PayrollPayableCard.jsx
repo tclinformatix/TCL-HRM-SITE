@@ -1,5 +1,6 @@
-import { IconifyIcon, formatCurrency } from '@/core'
 'use client';
+
+import { IconifyIcon, formatCurrency } from '@/core'
 
 
 const Row = ({ label, value, strong = false, muted = false }) => (

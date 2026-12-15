@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import { AppButton } from '@/core';
+import { AppButton, defineColumn, makeTextColumn } from '@/core';
 
 const OPERATION_VARIANT = {
   GRANT_ALL: 'success',
@@ -18,7 +18,7 @@ export const formatOperationWhen = (value) =>
 export const useBulkOperationsLogTableConfig = ({ canUndo = false, onOpenUndo } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'created_at',
         label: 'When',
         width: '15%',
@@ -28,8 +28,8 @@ export const useBulkOperationsLogTableConfig = ({ canUndo = false, onOpenUndo } 
             <div className="text-muted fs-11">#{record.id}</div>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'operation_label',
         label: 'Operation',
         width: '17%',
@@ -44,8 +44,8 @@ export const useBulkOperationsLogTableConfig = ({ canUndo = false, onOpenUndo } 
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'summary',
         label: 'Applied to',
         width: '26%',
@@ -67,14 +67,15 @@ export const useBulkOperationsLogTableConfig = ({ canUndo = false, onOpenUndo } 
             </div>
           );
         },
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'performed_by',
         label: 'By',
+        size: '12',
         width: '14%',
-        render: (value) => <span className="fs-12">{value || 'System'}</span>,
-      },
-      {
+        emptyText: 'System',
+      }),
+      defineColumn({
         key: 'reason',
         label: 'Reason',
         width: '16%',
@@ -87,8 +88,8 @@ export const useBulkOperationsLogTableConfig = ({ canUndo = false, onOpenUndo } 
             {value || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'can_undo',
         label: 'Status',
         width: '12%',
@@ -122,7 +123,7 @@ export const useBulkOperationsLogTableConfig = ({ canUndo = false, onOpenUndo } 
             </AppButton>
           );
         },
-      },
+      }),
     ],
     [canUndo, onOpenUndo]
   );

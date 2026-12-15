@@ -11,8 +11,6 @@ import {
 
 export const useCostCenterTableConfig = ({
   ambiguousLocations = new Set(),
-  onEdit,
-  onDelete,
 } = {}) => {
   const columns = useMemo(
     () => [
@@ -73,25 +71,7 @@ export const useCostCenterTableConfig = ({
     [ambiguousLocations]
   );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-primary',
-        onClick: onEdit,
-      },
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        onClick: onDelete,
-      },
-    ],
-    [onEdit, onDelete]
-  );
+  const actions = useMemo(() => ['edit', 'delete'], []);
 
   return { columns, actions };
 };

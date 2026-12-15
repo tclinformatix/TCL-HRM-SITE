@@ -14,7 +14,7 @@ const TYPE_BADGE = {
   OTHER: 'secondary',
 };
 
-export const useTaxCodeTableConfig = ({ onEdit, onDelete } = {}) => {
+export const useTaxCodeTableConfig = () => {
   const columns = useMemo(
     () => [
       makeCodeColumn({
@@ -60,25 +60,7 @@ export const useTaxCodeTableConfig = ({ onEdit, onDelete } = {}) => {
     []
   );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-primary',
-        onClick: onEdit,
-      },
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        onClick: onDelete,
-      },
-    ],
-    [onEdit, onDelete]
-  );
+  const actions = useMemo(() => ['edit', 'delete'], []);
 
   return { columns, actions };
 };

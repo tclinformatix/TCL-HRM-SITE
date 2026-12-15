@@ -1,5 +1,6 @@
-import { IconifyIcon, formatDate } from '@/core'
 'use client';
+
+import { IconifyIcon, formatDate } from '@/core'
 
 
 const STEP_ICON = {

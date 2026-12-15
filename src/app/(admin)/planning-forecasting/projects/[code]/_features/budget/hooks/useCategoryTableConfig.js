@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import { defineColumn, makeTextColumn } from '@/core'
 
 export const useCategoryTableConfig = ({
   can = {},
@@ -10,27 +10,27 @@ export const useCategoryTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'name',
         label: 'Name',
-        underlineOnHover:true,
-        render: (val) => <span className="fw-medium text-dark">{val}</span>,
-      },
-      {
+        weight: 'medium',
+        underlineOnHover: true,
+      }),
+      defineColumn({
         key: 'code',
         label: 'Code',
         render: (val) => (val ? <span className="font-monospace small">{val}</span> : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'cost_nature',
         label: 'Cost Nature',
         render: (val) => <span className="text-uppercase small">{val}</span>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'parent_name',
         label: 'Parent',
-      },
-      {
+      }),
+      defineColumn({
         key: 'default_gl_account',
         label: 'Default GL Account',
         render: (val, row) => {
@@ -38,12 +38,12 @@ export const useCategoryTableConfig = ({
           if (!val) return '—'
           return accountOptions.find((o) => o.value === String(val))?.label || val || '—'
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
-      },
+      }),
     ],
     [accountOptions]
   )

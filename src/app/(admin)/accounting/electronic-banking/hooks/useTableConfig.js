@@ -99,9 +99,6 @@ export const useTableConfig = ({
       },
       {
         key: 'acknowledge',
-        label: 'Acknowledge',
-        icon: 'solar:check-read-broken',
-        variant: 'soft-info',
         visible: canUpdate,
         visibleWhen: (r) => r.status === 'TRANSMITTED',
         disabled: busy,
@@ -133,9 +130,6 @@ export const useTableConfig = ({
       },
       {
         key: 'reject',
-        label: 'Reject',
-        icon: 'solar:close-circle-broken',
-        variant: 'soft-danger',
         visible: canReject ?? canUpdate,
         visibleWhen: (r) => ['GENERATED', 'TRANSMITTED', 'ACKED'].includes(r.status),
         disabled: busy,

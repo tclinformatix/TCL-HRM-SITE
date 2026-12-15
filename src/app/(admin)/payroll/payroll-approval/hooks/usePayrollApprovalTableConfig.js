@@ -86,9 +86,6 @@ export function usePayrollApprovalTableConfig({
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: (row) => onViewDetails?.(row),
       },
       {
@@ -101,9 +98,6 @@ export function usePayrollApprovalTableConfig({
       },
       {
         key: 'approve',
-        label: 'Approve',
-        icon: 'solar:check-circle-broken',
-        variant: 'soft-success',
         permission: 'approve',
         visible: (row) => Boolean(can.approve) && row?.status === 'Pending',
         onClick: (row) => onApprove?.(row),
@@ -120,10 +114,6 @@ export function usePayrollApprovalTableConfig({
       },
       {
         key: 'reject',
-        label: 'Reject',
-        icon: 'solar:close-circle-broken',
-        variant: 'soft-danger',
-        category: 'danger',
         permission: 'reject',
         visible: (row) => Boolean(can.reject) && row?.status === 'Pending',
         onClick: (row) => onReject?.(row),

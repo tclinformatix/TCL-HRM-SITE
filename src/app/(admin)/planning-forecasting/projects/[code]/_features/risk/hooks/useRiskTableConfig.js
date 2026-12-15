@@ -2,24 +2,25 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn, makeTextColumn } from '@/core'
 
 const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? 'success' : 'secondary')
 
 export const useRiskTableConfig = ({ can, onView, onAssess, onResponses, onEdit, onClose, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'risk_ref',
         label: 'Ref',
         underlineOnHover: true,
         render: (val) => <span className="font-monospace small text-dark">{val || '—'}</span>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'title',
         label: 'Title',
-        render: (val) => <span className="fw-medium text-dark">{val || '—'}</span>,
-      },
-      {
+        weight: 'medium',
+      }),
+      defineColumn({
         key: 'risk_type',
         label: 'Type',
         render: (val) => (
@@ -27,8 +28,8 @@ export const useRiskTableConfig = ({ can, onView, onAssess, onResponses, onEdit,
             {val || '—'}
           </Badge>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'probability_level',
         label: 'P×I',
         render: (_, row) => (
@@ -36,8 +37,8 @@ export const useRiskTableConfig = ({ can, onView, onAssess, onResponses, onEdit,
             {row.probability_level}×{row.impact_level}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'inherent_score',
         label: 'Score',
         align: 'center',
@@ -45,16 +46,16 @@ export const useRiskTableConfig = ({ can, onView, onAssess, onResponses, onEdit,
           const score = val != null ? Number(val) : (row.probability_level * row.impact_level)
           return <Badge bg={scoreVariant(score)}>{score}</Badge>
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'response_strategy',
         label: 'Strategy',
         render: (val) => <span className="text-capitalize">{val || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
-      },
+      }),
     ],
     []
   )

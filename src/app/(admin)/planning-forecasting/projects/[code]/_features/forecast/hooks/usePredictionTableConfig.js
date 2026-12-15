@@ -2,30 +2,35 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { formatDate } from '@/core'
+import {
+  defineColumn,
+  makeDateColumn,
+  makeTextColumn,
+} from '@/core'
 
 export const usePredictionTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'milestone_name',
         label: 'Milestone',
+        weight: 'medium',
+        fallbackKeys: ['milestone'],
         underlineOnHover: true,
-        render: (val, row) => <span className="fw-medium text-dark">{val || row.milestone || '—'}</span>,
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'target_date',
         label: 'Target',
         align: 'center',
-        render: (val) => <span className="small">{val ? formatDate(val) : '—'}</span>,
-      },
-      {
+        tone: 'default',
+      }),
+      makeDateColumn({
         key: 'predicted_date',
         label: 'Predicted',
         align: 'center',
-        render: (val) => <span className="small">{val ? formatDate(val) : '—'}</span>,
-      },
-      {
+        tone: 'default',
+      }),
+      defineColumn({
         key: 'slip_days',
         label: 'Slip (d)',
         align: 'center',
@@ -40,8 +45,8 @@ export const usePredictionTableConfig = () => {
           const days = Number(val) || 0
           return <span className={days > 0 ? 'text-danger fw-semibold' : 'text-success'}>{days}</span>
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'risk_level',
         label: 'Risk',
         align: 'center',
@@ -53,7 +58,7 @@ export const usePredictionTableConfig = () => {
             </Badge>
           )
         },
-      },
+      }),
     ],
     []
   )

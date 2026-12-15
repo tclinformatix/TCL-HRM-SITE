@@ -309,18 +309,12 @@ export const useSupplierQuotationDetailTableConfig = ({
   const actions = useMemo(() => [
     {
       key: 'save',
-      label: 'Save',
-      icon: 'solar:diskette-broken',
-      variant: 'soft-success',
       visibleWhen: (record) => editingLineId === record.id,
       onClick: (record) => handleSaveLine(record.id),
       disabled: submitting,
     },
     {
       key: 'cancel',
-      label: 'Cancel',
-      icon: 'solar:close-circle-broken',
-      variant: 'soft-danger',
       visibleWhen: (record) => editingLineId === record.id,
       onClick: handleCancelEditLine,
       disabled: submitting,
@@ -328,24 +322,18 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'edit',
       label: 'Edit Line',
-      icon: 'solar:pen-2-broken',
-      variant: 'soft-warning',
       visibleWhen: (record) => editingLineId !== record.id && canEdit,
       onClick: (record) => handleStartEditLine(record),
     },
     {
       key: 'delete',
       label: 'Delete Line',
-      icon: 'solar:trash-bin-minimalistic-broken',
-      variant: 'soft-danger',
       visibleWhen: (record) => editingLineId !== record.id && canDelete,
       onClick: (record) => handleDeleteLine(record.id),
     },
     {
       key: 'history',
       label: 'Line Item History',
-      icon: 'solar:history-broken',
-      variant: 'soft-secondary',
       visibleWhen: (record) => editingLineId !== record.id && can?.auditView,
       onClick: (record) => {
         setHistoryLineItemId(record.id)

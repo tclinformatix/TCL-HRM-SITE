@@ -1,26 +1,27 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn } from '@/core'
 
 export const useOptimiserTableConfig = ({ can, onAccept, onDismiss }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'task_name',
         label: 'Task',
         render: (v, r) => {
           const name = r.task_name || (typeof r.task === 'object' ? r.task?.name || r.task?.title || r.task?.schedule__title : r.task)
           return <span className="text-dark fs-13">{name || '—'}</span>
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'skill_name',
         label: 'Required Skill',
         render: (v, r) => {
           const name = r.skill_name || (typeof r.required_skill === 'object' ? r.required_skill?.name : r.required_skill)
           return <span className="text-dark fs-13">{name || '—'}</span>
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'recommended_resource_name',
         label: 'Recommended',
         render: (v, r) => (
@@ -33,8 +34,8 @@ export const useOptimiserTableConfig = ({ can, onAccept, onDismiss }) => {
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'score',
         label: 'Score',
         align: 'center',
@@ -43,12 +44,12 @@ export const useOptimiserTableConfig = ({ can, onAccept, onDismiss }) => {
             {v ?? '—'}
           </Badge>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
-      },
+      }),
     ],
     []
   )
