@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
-import { useModal } from '@/hooks/useModalView'
+import { useModal } from '@/core'
 import { Spinner, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'

@@ -1,5 +1,4 @@
-import { createCrudApi } from '@/core';
-import { http, normalizeParams } from '@/utils/httpClient';
+import { createCrudApi, http, normalizeParams } from '@/core';
 import { PAY_PERIOD_CONFIG } from '../config/module.config';
 
 const ROOT = PAY_PERIOD_CONFIG.apiBasePath;

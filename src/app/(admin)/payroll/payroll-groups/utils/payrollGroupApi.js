@@ -1,8 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { createCrudApi } from '@/core';
+import { createCrudApi, http } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import { http } from '@/utils/httpClient';
 import { PAYROLL_GROUP_CONFIG } from '../config/module.config';
 import { toPayload } from '../schemas/payrollGroupSchema';
 

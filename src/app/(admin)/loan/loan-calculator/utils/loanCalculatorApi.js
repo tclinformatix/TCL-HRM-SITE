@@ -1,4 +1,4 @@
-import { http, normalizeParams } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/core';
 import { LOAN_CALCULATOR_CONFIG } from '../config/module.config';
 
 const BASE = LOAN_CALCULATOR_CONFIG.apiBasePath;

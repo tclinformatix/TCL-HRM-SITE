@@ -6,22 +6,22 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 
 import {
-  ModuleGuard,
-  AppButton,
-  IconifyIcon,
   ActionConfirmModal,
+  AppButton,
+  CardTabs,
+  IconifyIcon,
   KpiTile,
+  ModuleGuard,
+  PageTitle,
+  applyServerErrors,
+  formatCurrency,
+  guideAnchor,
+  showToast,
+  useActionConfirm,
   useFeaturePermissions,
   useModal,
-  showToast,
-  formatCurrency,
-  applyServerErrors,
-  guideAnchor,
+  useTabState,
 } from '@/core';
-import CardTabs from '@/components/ui/CardTabs';
-import PageTitle from '@/components/ui/PageTitle';
-import useActionConfirm from '@/hooks/useActionConfirm';
-import useTabState from '@/hooks/useTabState';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 // Module Config & API

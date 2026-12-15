@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Badge, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
 import {
   AppButton,
+  GlobalDropdown,
   IconifyIcon,
   ReportExplorerFrame,
   downloadBlob,
@@ -266,17 +267,16 @@ const ReportsView = ({ companyId }) => {
       filters={
         <Row className="g-2">
           <Col md={4}>
-            <Form.Select
+            <GlobalDropdown
+              options={REPORT_CATEGORIES.filter((c) => c.value !== '')}
+              value={category || null}
+              onChange={(val) => setCategory(val ?? '')}
+              placeholder="All Categories"
+              showLabel={false}
+              isClearable
+              searchable={false}
               size="sm"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {REPORT_CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </Form.Select>
+            />
           </Col>
           <Col md={5}>
             <Form.Control
@@ -374,18 +374,19 @@ const ReportsView = ({ companyId }) => {
                                 {required && <span className="text-danger"> *</span>}
                               </Form.Label>
                               {Array.isArray(spec?.choices) ? (
-                                <Form.Select
+                                <GlobalDropdown
+                                  options={spec.choices.map((c) =>
+                                    typeof c === 'object' && c !== null
+                                      ? { value: c.value ?? '', label: String(c.label ?? c.value ?? '') }
+                                      : { value: c, label: String(c) }
+                                  )}
+                                  value={params[name] ?? null}
+                                  onChange={(val) => setParam(name, val ?? '')}
+                                  placeholder="Select…"
+                                  showLabel={false}
+                                  isClearable
                                   size="sm"
-                                  value={params[name] ?? ''}
-                                  onChange={(e) => setParam(name, e.target.value)}
-                                >
-                                  <option value="">Select…</option>
-                                  {spec.choices.map((c) => (
-                                    <option key={c.value ?? c} value={c.value ?? c}>
-                                      {c.label ?? c}
-                                    </option>
-                                  ))}
-                                </Form.Select>
+                                />
                               ) : (
                                 <Form.Control
                                   size="sm"

@@ -15,7 +15,7 @@ import { formatCurrency } from '@/utils/numberFormatter'
  * released it, when, and the note they left, so the history answers "why was this person
  * paid late?" without opening the audit log.
  *
- * Pass `list` (a `useServerList`) to page and search it on the server; `holds` is then
+ * Pass `list` (a `useServerQueryList`) to page and search it on the server; `holds` is then
  * the current page. Without it the table shows `holds` as given.
  */
 const HoldsTable = ({

@@ -1,21 +1,21 @@
 'use client';
 
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
-import { Col, Row } from 'react-bootstrap';
+import { Alert, Col, Row } from 'react-bootstrap';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
 import { EMPTY_PAGINATION } from '@/utils/pagination';
 import {
+  CrudWorkbenchPage,
   SmartTableSection,
   showToast,
   applyServerErrors,
   useModal,
-  useFeaturePermissions,
   useRecordActions,
   ModuleActionModals,
   useUrlFilter,
+  useWorkbenchScope,
+  guideAnchor,
 } from '@/core';
 
 // Feature Configurations & Hooks
@@ -23,7 +23,6 @@ import { SIGNATORY_LAYERS_CONFIG } from './config/module.config';
 import { signatoryLayerApi } from './utils/signatoryLayerApi';
 import { useCompanyTableConfig } from './hooks/useCompanyTableConfig';
 import { useLocationTableConfig } from './hooks/useLocationTableConfig';
-import { guideAnchor } from '@/guidance/anchor';
 
 // Feature Components & Modals
 import SignatoryBreadcrumbNav from './components/SignatoryBreadcrumbNav';
@@ -60,23 +59,14 @@ const extractPagination = (data, pageNum = 1) => {
  * Stage 2: Location Drill-down
  * Stage 3: Leave Policies Approval Workflows & Layers Matrix
  */
-export default function SignatoryLayersPage() {
+function SignatoryLayersWorkbench() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
   const queryClient = useQueryClient();
 
-  // 1. Unified RBAC Permissions (List scope)
-  const listActions = SIGNATORY_LAYERS_CONFIG.listPermissions || SIGNATORY_LAYERS_CONFIG.actions;
-  const scopedConfig = useMemo(
-    () => ({
-      ...SIGNATORY_LAYERS_CONFIG,
-      scopedPermissions: listActions,
-      actions: listActions,
-    }),
-    [listActions]
-  );
-  const { loading: permissionsLoading, can } = useFeaturePermissions(scopedConfig, listActions);
+  // 1. Unified RBAC Permissions (List scope) via Workbench Scope
+  const { can } = useWorkbenchScope();
 
   // 2. Drill-down state from URL
   const tabParam = searchParams.get('tab') || '';
@@ -562,13 +552,12 @@ export default function SignatoryLayersPage() {
   );
 
   return (
-    <ModuleGuard
-      config={SIGNATORY_LAYERS_CONFIG}
-      can={can}
-      loading={permissionsLoading}
-      apiError={apiError}
-    >
-      <PageTitle title="Signatory Layers" />
+    <>
+      {apiError && (
+        <Alert variant="danger" className="mb-3">
+          {apiError?.message || 'Failed to load signatory layers.'}
+        </Alert>
+      )}
 
       {/* 3-Step Stepper & Progressive Breadcrumb */}
       <SignatoryBreadcrumbNav
@@ -724,6 +713,26 @@ export default function SignatoryLayersPage() {
 
       {/* Standard Record Actions Modals */}
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleGuard>
+    </>
+  );
+}
+
+const SIGNATORY_LIST_ACTIONS =
+  SIGNATORY_LAYERS_CONFIG.listPermissions || SIGNATORY_LAYERS_CONFIG.actions;
+
+const SIGNATORY_FEATURES = {
+  [SIGNATORY_LAYERS_CONFIG.featureName]: SIGNATORY_LIST_ACTIONS,
+};
+
+export default function SignatoryLayersPage() {
+  return (
+    <CrudWorkbenchPage
+      config={SIGNATORY_LAYERS_CONFIG}
+      features={SIGNATORY_FEATURES}
+      companyScope={false}
+      filterContainer={false}
+    >
+      <SignatoryLayersWorkbench />
+    </CrudWorkbenchPage>
   );
 }

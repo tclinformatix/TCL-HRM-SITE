@@ -7,10 +7,10 @@ import {
   CardTabs,
   UniversalSearchableDropdown,
   showToast,
+  useActionConfirm,
   useWorkspaceScope,
 } from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import useActionConfirm from '@/hooks/useActionConfirm'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { useRouter, useSearchParams } from 'next/navigation'

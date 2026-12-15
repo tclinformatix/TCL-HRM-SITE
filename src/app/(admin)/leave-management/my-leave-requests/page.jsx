@@ -4,12 +4,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
 import {
   useCrudList,
   CrudListPage,
   CrudTabs,
+  ModuleGuard,
+  PageTitle,
   useModal,
   useUrlFilter,
   showToast,

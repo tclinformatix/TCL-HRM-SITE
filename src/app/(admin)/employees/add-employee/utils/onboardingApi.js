@@ -1,4 +1,4 @@
-import { http, normalizeParams } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/core';
 import { ADD_EMPLOYEE_CONFIG } from '../config/module.config';
 
 const ROOT = ADD_EMPLOYEE_CONFIG.apiBasePath;

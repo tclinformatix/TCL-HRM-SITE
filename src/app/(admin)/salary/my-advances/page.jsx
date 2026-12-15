@@ -7,22 +7,22 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   AppButton,
+  CardTabs,
   IconifyIcon,
   KpiTile,
   ModuleGuard,
+  PageTitle,
   applyServerErrors,
   extractErrorMessage,
   formatCurrency,
   formatDate,
   guideAnchor,
   showToast,
+  useActionConfirm,
   useFeaturePermissions,
   useModal,
+  useTabState,
 } from '@/core';
-import CardTabs from '@/components/ui/CardTabs';
-import PageTitle from '@/components/ui/PageTitle';
-import useActionConfirm from '@/hooks/useActionConfirm';
-import useTabState from '@/hooks/useTabState';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 import { MY_ADVANCES_CONFIG } from './config/module.config';

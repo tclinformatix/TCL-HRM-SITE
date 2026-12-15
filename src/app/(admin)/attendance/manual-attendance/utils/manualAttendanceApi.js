@@ -1,5 +1,4 @@
-import { http, normalizeParams } from '@/utils/httpClient';
-import { createBulkApi } from '@/core';
+import { createBulkApi, http, normalizeParams } from '@/core';
 import BaseURL from '@/components/utils/BaseURL';
 import { todayDhaka } from '@/utils/dhakaDate';
 import { parseTimeHHmm } from '../config/form.config';

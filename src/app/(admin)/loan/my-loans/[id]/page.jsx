@@ -6,26 +6,26 @@ import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 
 import {
-  DetailsHeader,
-  DetailsGrid,
-  KpiTile,
-  AppButton,
-  IconifyIcon,
   ActionConfirmModal,
-  useFeaturePermissions,
-  useModal,
-  showToast,
+  AppButton,
+  CardTabs,
+  DetailsGrid,
+  DetailsHeader,
+  IconifyIcon,
+  KpiTile,
+  PageTitle,
+  applyServerErrors,
   formatCurrency,
   formatDate,
-  applyServerErrors,
   guideAnchor,
+  showToast,
+  useActionConfirm,
+  useFeaturePermissions,
+  useModal,
+  useTabState,
 } from '@/core';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import CardTabs from '@/components/ui/CardTabs';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
-import useActionConfirm from '@/hooks/useActionConfirm';
-import useTabState from '@/hooks/useTabState';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 // Module Config & API

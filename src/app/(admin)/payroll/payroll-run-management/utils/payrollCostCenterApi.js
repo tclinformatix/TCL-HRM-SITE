@@ -1,5 +1,5 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL';
-import { http } from '@/utils/httpClient';
+import { http } from '@/core';
 
 const BASE = `${ERP_BASE_URL}/api/accounting`;
 

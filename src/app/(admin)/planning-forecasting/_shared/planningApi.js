@@ -1,5 +1,5 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { erpHttp, normalizeParams } from '@/utils/httpClient'
+import { erpHttp, normalizeParams } from '@/core'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
 /**

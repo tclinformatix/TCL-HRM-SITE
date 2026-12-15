@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Form, Table } from 'react-bootstrap'
+import { Alert, Badge, Table } from 'react-bootstrap'
 import {
-  AppButton,
-  IconifyIcon,
   ActionConfirmModal,
+  AppButton,
+  GlobalDropdown,
+  IconifyIcon,
   showToast,
 } from '@/core'
 import { payrollComponentMapApi, hrmComponentCatalogueApi } from '../utils/payrollMapApi'
@@ -201,15 +202,17 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
           </span>
         </div>
         <div className="d-flex align-items-center gap-2">
-          <Form.Select
-            size="sm"
-            style={{ width: 'auto' }}
-            value={kind}
-            onChange={(event) => setKind(event.target.value)}>
-            {KINDS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </Form.Select>
+          <div style={{ minWidth: '150px' }}>
+            <GlobalDropdown
+              options={KINDS}
+              value={kind}
+              onChange={(val) => val && setKind(val)}
+              showLabel={false}
+              isClearable={false}
+              searchable={false}
+              size="sm"
+            />
+          </div>
           {canUpdate && (
             <AppButton
               variant="primary"
@@ -307,23 +310,19 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
                         </small>
                       </td>
                       <td>
-                        <Form.Select
-                          size="sm"
-                          value={value}
+                        <GlobalDropdown
+                          options={accountOptions}
+                          value={value || null}
                           disabled={!canUpdate}
-                          onChange={(event) =>
-                            setDraft({ ...draft, [row.ref]: event.target.value })}>
-                          <option value="">
-                            {fallbackAccount
-                              ? `Default — ${fallbackAccount.label}`
-                              : 'Default account'}
-                          </option>
-                          {accountOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </Form.Select>
+                          onChange={(val) =>
+                            setDraft({ ...draft, [row.ref]: val ?? '' })}
+                          placeholder={fallbackAccount
+                            ? `Default — ${fallbackAccount.label}`
+                            : 'Default account'}
+                          showLabel={false}
+                          isClearable
+                          size="sm"
+                        />
                       </td>
                       <td>
                         {changed ? (

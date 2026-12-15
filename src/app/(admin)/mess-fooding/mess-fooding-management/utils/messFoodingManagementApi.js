@@ -1,8 +1,7 @@
-import { createCrudApi } from '@/core';
+import { createCrudApi, http, serializeParams } from '@/core';
 import BaseURL from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { downloadBlobResponse } from '@/utils/downloadBlob';
-import { http, serializeParams } from '@/utils/httpClient';
 import { MESS_FOODING_MANAGEMENT_CONFIG } from '../config/module.config';
 
 const BASE = MESS_FOODING_MANAGEMENT_CONFIG.apiBasePath;

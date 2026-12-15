@@ -10,18 +10,18 @@ import {
   DetailsHeader,
   IconifyIcon,
   KpiTile,
+  PageTitle,
   applyServerErrors,
   extractErrorMessage,
   formatCurrency,
   guideAnchor,
   showToast,
+  useActionConfirm,
   useFeaturePermissions,
   useModal,
 } from '@/core';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
-import PageTitle from '@/components/ui/PageTitle';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
-import useActionConfirm from '@/hooks/useActionConfirm';
 import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
 
 import { MY_ADVANCES_CONFIG } from '../config/module.config';

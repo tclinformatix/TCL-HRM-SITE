@@ -9,6 +9,7 @@ export { useSubTableState, default as defaultUseSubTableState } from './useSubTa
 export { useTabNavigation, checkTabPermission, default as defaultUseTabNavigation } from './useTabNavigation';
 export { useCrudTab, default as defaultUseCrudTab } from './useCrudTab';
 export { useWorkspaceList, default as defaultUseWorkspaceList } from './useWorkspaceList';
+export { useServerQueryList, default as defaultUseServerQueryList } from './useServerQueryList';
 export { useFeaturePermissions } from '@/context/PermissionsStore';
 export { default as useActionConfirm } from '@/hooks/useActionConfirm';
 

@@ -1,12 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Col, Row } from 'react-bootstrap';
+import { Alert, Col, Row } from 'react-bootstrap';
 import { useQueryClient } from '@tanstack/react-query';
-import PageTitle from '@/components/ui/PageTitle';
 import {
   useCrudList,
-  ModuleGuard,
+  CrudWorkbenchPage,
   CrudFilterPanel,
   CrudHeaderActions,
   CrudRedirectOverlay,
@@ -27,12 +26,12 @@ import CreateCompanyRelationshipModal from './modals/CreateCompanyRelationshipMo
 import EditCompanyRelationshipModal from './modals/EditCompanyRelationshipModal';
 
 /**
- * Company Relationship Management List Page
+ * Company Relationship Management Workbench
  *
  * Powered by @/core useCrudList & core primitives with dual-mode
  * Table + Interactive Corporate Hierarchy Visualizer toggle.
  */
-export default function CompanyRelationshipManagementPage() {
+function CompanyRelationshipWorkbench() {
   const queryClient = useQueryClient();
   const crud = useCrudList(COMPANY_RELATIONSHIP_CONFIG, companyRelationshipApi);
   const { columns } = useCompanyRelationshipTableConfig();
@@ -110,14 +109,13 @@ export default function CompanyRelationshipManagementPage() {
   );
 
   return (
-    <ModuleGuard
-      config={COMPANY_RELATIONSHIP_CONFIG}
-      can={crud.can}
-      loading={crud.permissionsLoading || crud.companyLoading}
-      apiError={crud.apiError}
-    >
+    <>
       <div className="crud-page-viewport">
-        <PageTitle title={COMPANY_RELATIONSHIP_CONFIG.title} />
+        {crud.apiError && (
+          <Alert variant="danger" className="mb-3">
+            {crud.apiError?.message || 'Failed to load company relationships.'}
+          </Alert>
+        )}
 
         <div className="crud-mobile-sticky-controls">
           <CrudFilterPanel
@@ -200,6 +198,18 @@ export default function CompanyRelationshipManagementPage() {
 
       <ModuleActionModals recordActions={crud.recordActions} />
       <CrudRedirectOverlay show={false} modelName={COMPANY_RELATIONSHIP_CONFIG.modelName} />
-    </ModuleGuard>
+    </>
+  );
+}
+
+export default function CompanyRelationshipManagementPage() {
+  return (
+    <CrudWorkbenchPage
+      config={COMPANY_RELATIONSHIP_CONFIG}
+      companyScope={false}
+      filterContainer={false}
+    >
+      <CompanyRelationshipWorkbench />
+    </CrudWorkbenchPage>
   );
 }

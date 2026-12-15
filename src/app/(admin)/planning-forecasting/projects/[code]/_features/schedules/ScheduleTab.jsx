@@ -10,11 +10,11 @@ import {
   HistoryViewModal,
   RecordHistoryModal,
   showToast,
+  useActionConfirm,
+  useModal,
   useWorkspaceScope,
 } from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import { useModal } from '@/hooks/useModalView'
-import useActionConfirm from '@/hooks/useActionConfirm'
 import formatDate from '@/utils/formatDate'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'

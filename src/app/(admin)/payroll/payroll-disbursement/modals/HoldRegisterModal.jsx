@@ -2,8 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ButtonGroup } from 'react-bootstrap';
-import { AppButton, AppModal, showToast, useModal } from '@/core';
-import useServerList from '@/hooks/useServerList';
+import { AppButton, AppModal, showToast, useModal, useServerQueryList } from '@/core';
 import HoldsTable from '../components/HoldsTable';
 import ReleaseHoldModal from './ReleaseHoldModal';
 import { payrollDisbursementApi } from '../utils/payrollDisbursementApi';
@@ -22,12 +21,16 @@ export default function HoldRegisterModal({
   const [selectedIds, setSelectedIds] = useState([]);
   const releaseModal = useModal();
 
-  const list = useServerList(payrollDisbursementApi.holds, {
-    params: { company_id: companyId, status },
-    pageSize: 10,
-    enabled: Boolean(show && companyId),
-    onError: (err) => showToast(err?.message || 'Could not load the hold register.', 'danger'),
-  });
+  const list = useServerQueryList(
+    ['payroll-disbursement', 'hold-register', companyId],
+    payrollDisbursementApi.holds,
+    {
+      params: { company_id: companyId, status },
+      pageSize: 10,
+      enabled: Boolean(show && companyId),
+      onError: (err) => showToast(err?.message || 'Could not load the hold register.', 'danger'),
+    }
+  );
   const holds = list.rows;
   const load = list.reload;
 

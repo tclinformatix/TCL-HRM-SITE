@@ -1,5 +1,5 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { http, serializeParams, normalizeParams as baseNormalizeParams } from '@/utils/httpClient';
+import { http, serializeParams, normalizeParams as baseNormalizeParams } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
 import downloadBlobResponse from '@/utils/downloadBlob';

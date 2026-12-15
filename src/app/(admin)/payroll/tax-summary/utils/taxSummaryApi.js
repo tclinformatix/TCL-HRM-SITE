@@ -1,6 +1,6 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
-import { http, normalizeParams } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/core';
 import { TAX_SUMMARY_CONFIG } from '../config/module.config';
 
 const ROOT = TAX_SUMMARY_CONFIG.apiBasePath;

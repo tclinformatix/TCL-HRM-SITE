@@ -1,5 +1,4 @@
-import { createCrudApi } from '@/core';
-import { http, normalizeParams } from '@/utils/httpClient';
+import { createCrudApi, http, normalizeParams } from '@/core';
 import { MANUAL_TAX_CONFIG } from '../config/module.config';
 
 const ROOT = MANUAL_TAX_CONFIG.apiBasePath;

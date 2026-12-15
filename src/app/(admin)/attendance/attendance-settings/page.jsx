@@ -1,18 +1,17 @@
 'use client';
 
 import React, { useMemo, useCallback } from 'react';
-import { Alert, Card, CardBody } from 'react-bootstrap';
+import { Alert, Card, CardBody, Spinner } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AppButton,
-  ModuleGuard,
+  CrudWorkbenchPage,
   IconifyIcon,
-  PageTitle,
-  useFeaturePermissions,
   useModal,
   useRecordActions,
   ModuleActionModals,
   useCompanySolver,
+  useWorkbenchScope,
 } from '@/core';
 
 import { ATTENDANCE_SETTINGS_CONFIG } from './config/module.config';
@@ -23,13 +22,11 @@ import EmptyAttendanceSettings from './components/EmptyAttendanceSettings';
 import CreateAttendanceSettingsModal from './modals/CreateAttendanceSettingsModal';
 import EditAttendanceSettingsModal from './modals/EditAttendanceSettingsModal';
 
-export default function AttendanceSettingsPage() {
+function AttendanceSettingsWorkbench() {
   const queryClient = useQueryClient();
 
-  // 1. Declarative RBAC Permissions via Unified Store
-  const { loading: permissionsLoading, can } = useFeaturePermissions(
-    ATTENDANCE_SETTINGS_CONFIG
-  );
+  // 1. Declarative RBAC Permissions via Workbench Scope
+  const { can } = useWorkbenchScope();
 
   // 2. Modals Control
   const createModal = useModal();
@@ -122,17 +119,25 @@ export default function AttendanceSettingsPage() {
 
   const hasCompany = Boolean(utilsReady && companyId);
 
+  if (can?.view && utilsLoading) {
+    return (
+      <Card className="border-0 shadow-sm">
+        <CardBody className="text-center py-5">
+          <Spinner animation="border" variant="primary" />
+          <div className="text-muted small mt-2">Loading attendance settings...</div>
+        </CardBody>
+      </Card>
+    );
+  }
+
   return (
-    <ModuleGuard
-      config={ATTENDANCE_SETTINGS_CONFIG}
-      can={can}
-      loading={permissionsLoading || (can?.view && utilsLoading)}
-      apiError={apiError}
-    >
-      <PageTitle
-        title={ATTENDANCE_SETTINGS_CONFIG.title}
-        guideKey={ATTENDANCE_SETTINGS_CONFIG.guideId}
-      />
+    <>
+      {apiError && !utilsIsError && (
+        <Alert variant="danger" className="mb-3">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+          {apiError?.message || 'Failed to load attendance settings.'}
+        </Alert>
+      )}
 
       {utilsIsError ? (
         <Card className="border-0 shadow-sm">
@@ -240,6 +245,18 @@ export default function AttendanceSettingsPage() {
           <ModuleActionModals recordActions={recordActions} />
         </>
       )}
-    </ModuleGuard>
+    </>
+  );
+}
+
+export default function AttendanceSettingsPage() {
+  return (
+    <CrudWorkbenchPage
+      config={ATTENDANCE_SETTINGS_CONFIG}
+      companyScope={false}
+      filterContainer={false}
+    >
+      <AttendanceSettingsWorkbench />
+    </CrudWorkbenchPage>
   );
 }

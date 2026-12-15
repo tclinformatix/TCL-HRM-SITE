@@ -4,96 +4,47 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, Card, CardBody, Spinner } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AppBadge,
   AppButton,
-  GlobalDropdown,
-  ModuleGuard,
-  CrudTabs,
+  CrudWorkspaceHub,
   IconifyIcon,
-  PageTitle,
-  useFeaturePermissions,
-  useCompanySolver,
   subAnchor,
+  useWorkspaceScope,
 } from '@/core';
-import FilterContainer from '@/components/ui/FilterContainer';
-import useOpt from '@/hooks/useOpt';
 import applicationTemplateApi from '@/utils/applicationTemplateApi';
 import GeneralSettingsCard from './GeneralSettingsCard';
 import TemplateListTab from './TemplateListTab';
 import TemplateEditor from './TemplateEditor';
 
-/**
- * ModuleSettingsPage — the whole settings page for one borrowing module.
- *
- * Loan, Salary Advance, and Early Payout settings differ only in a module
- * string: the same document rules, the same template model, the same editor.
- * Powered by @/core primitives (ModuleGuard, useFeaturePermissions,
- * useCompanySolver, CrudTabs) and TanStack Query.
- */
-const ModuleSettingsPage = ({ moduleConfig, config, guideId: propGuideId }) => {
-  const { featureName, module, title, subName } = moduleConfig;
-  const queryClient = useQueryClient();
-  const guideId = propGuideId || config?.guideId;
-
-  const guardConfig = useMemo(
-    () =>
-      config || {
-        featureName,
-        title,
-        subName,
-        actions: ['view', 'create', 'update', 'delete'],
-      },
-    [config, featureName, title, subName]
-  );
-
-  const queryKeyPrefix = guardConfig.queryKey || featureName;
-
-  // 1. Declarative RBAC Permissions via Unified Store
-  const { loading: permissionsLoading, can } = useFeaturePermissions(guardConfig);
-
-  const [editing, setEditing] = useState(undefined); // undefined = list, null = new, object = edit
-  const editorSessionRef = useRef(0);
-
-  const openEditor = useCallback((target) => {
-    editorSessionRef.current += 1;
-    setEditing(target);
-  }, []);
-
-  const closeEditor = useCallback(() => {
-    editorSessionRef.current += 1;
-    setEditing(undefined);
-  }, []);
-
-  // 2. Single Static Companies Query (cached via TanStack Query)
-  const {
-    data: rawCompanies,
-    isLoading: companiesLoading,
-    error: companiesError,
-    refetch: refetchCompanies,
-  } = useQuery({
-    queryKey: [queryKeyPrefix, 'companies', module],
-    queryFn: () => applicationTemplateApi.getCompanies(module),
-    enabled: Boolean(can?.view),
-    staleTime: Infinity,
+function TemplateCountBadge({ queryKeyPrefix, module, companyId }) {
+  const { data: rawTemplates } = useQuery({
+    queryKey: [queryKeyPrefix, 'templates', module, companyId],
+    queryFn: () => applicationTemplateApi.list(module, companyId),
+    enabled: Boolean(companyId),
     refetchOnWindowFocus: false,
   });
-
-  const companiesList = useMemo(
-    () => (Array.isArray(rawCompanies) ? rawCompanies : []),
-    [rawCompanies]
+  const count = Array.isArray(rawTemplates) ? rawTemplates.length : 0;
+  if (!count) return null;
+  return (
+    <AppBadge variant="primary" size="sm" pill className="ms-1 font-monospace">
+      {count}
+    </AppBadge>
   );
+}
 
-  // 3. Unified Company Context (URL-synced, auto-selects first company)
-  const { companies, companyId, handleCompanyChange } = useCompanySolver({
-    companies: companiesList,
-    syncUrl: true,
-    autoSelectFirst: true,
-    enabled: !companiesLoading && !companiesError,
-    onCompanySelected: closeEditor,
-  });
+function ModuleSettingsContent({
+  moduleConfig,
+  queryKeyPrefix,
+  guideId,
+  editing,
+  openEditor,
+  closeEditor,
+  editorSessionRef,
+}) {
+  const queryClient = useQueryClient();
+  const { companyId, can, activeTab } = useWorkspaceScope();
+  const { module } = moduleConfig;
 
-  const companyOptions = useOpt(companies, 'id', 'name');
-
-  // 4. Per-Company Settings Query
   const {
     data: settings,
     isLoading: settingsLoading,
@@ -106,7 +57,6 @@ const ModuleSettingsPage = ({ moduleConfig, config, guideId: propGuideId }) => {
     refetchOnWindowFocus: false,
   });
 
-  // 5. Per-Company Templates Query
   const {
     data: rawTemplates,
     isLoading: loadingTemplates,
@@ -124,7 +74,6 @@ const ModuleSettingsPage = ({ moduleConfig, config, guideId: propGuideId }) => {
     [rawTemplates]
   );
 
-  // 6. Module Placeholder Catalogue Query (static per module)
   const {
     data: catalogue,
     isLoading: catalogueLoading,
@@ -137,13 +86,6 @@ const ModuleSettingsPage = ({ moduleConfig, config, guideId: propGuideId }) => {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
-
-  const apiError =
-    settingsError?.status === 404 || settingsError?.status === 500
-      ? settingsError
-      : templatesError?.status === 404 || templatesError?.status === 500
-        ? templatesError
-        : null;
 
   const handleSettingsSaved = useCallback(
     (saved) => {
@@ -169,6 +111,200 @@ const ModuleSettingsPage = ({ moduleConfig, config, guideId: propGuideId }) => {
     [queryClient, queryKeyPrefix, module, companyId]
   );
 
+  if (!companyId) {
+    return (
+      <Card>
+        <CardBody className="text-center py-5 text-muted">
+          Select a company to configure its {moduleConfig.noun.toLowerCase()} settings.
+        </CardBody>
+      </Card>
+    );
+  }
+
+  if (editing !== undefined) {
+    return (
+      <TemplateEditor
+        template={editing}
+        moduleConfig={moduleConfig}
+        companyId={companyId}
+        catalogue={catalogue}
+        canUpdate={editing ? can.update : can.create}
+        onCancel={closeEditor}
+        onSaved={async () => {
+          const savedSession = editorSessionRef.current;
+          const savedCompanyId = companyId;
+          await refresh(savedCompanyId);
+          if (editorSessionRef.current === savedSession) {
+            closeEditor();
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeTab === 'general') {
+    if (settingsLoading || (!settings && !settingsError)) {
+      return (
+        <Card>
+          <CardBody className="text-center py-5 text-muted">
+            <Spinner animation="border" size="sm" className="me-2" />
+            Loading settings…
+          </CardBody>
+        </Card>
+      );
+    }
+    if (settingsError && !settings) {
+      return (
+        <Alert
+          variant="danger"
+          className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+        >
+          <div className="d-flex align-items-center gap-2">
+            <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+            <span>{settingsError?.message || 'Failed to load settings.'}</span>
+          </div>
+          <AppButton
+            variant="outline-danger"
+            size="sm"
+            icon="solar:restart-broken"
+            onClick={() => refetchSettings()}
+          >
+            Retry
+          </AppButton>
+        </Alert>
+      );
+    }
+    return (
+      <div {...subAnchor(guideId, 'general')}>
+        <GeneralSettingsCard
+          moduleConfig={moduleConfig}
+          companyId={companyId}
+          settings={settings}
+          canUpdate={Boolean(can.update || can.create)}
+          onSaved={handleSettingsSaved}
+        />
+      </div>
+    );
+  }
+
+  if (catalogueLoading) {
+    return (
+      <div className="text-center py-5 text-muted">
+        <Spinner animation="border" size="sm" className="me-2" />
+        Loading the editor…
+      </div>
+    );
+  }
+
+  if (catalogueError || !catalogue) {
+    return (
+      <Alert
+        variant="danger"
+        className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+      >
+        <div className="d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+          <span>{catalogueError?.message || 'Failed to load the template catalogue.'}</span>
+        </div>
+        <AppButton
+          variant="outline-danger"
+          size="sm"
+          icon="solar:restart-broken"
+          onClick={() => refetchCatalogue()}
+        >
+          Retry
+        </AppButton>
+      </Alert>
+    );
+  }
+
+  if (templatesError) {
+    return (
+      <Alert
+        variant="danger"
+        className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+      >
+        <div className="d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+          <span>{templatesError?.message || 'Failed to load application templates.'}</span>
+        </div>
+        <AppButton
+          variant="outline-danger"
+          size="sm"
+          icon="solar:restart-broken"
+          onClick={() => refetchTemplates()}
+        >
+          Retry
+        </AppButton>
+      </Alert>
+    );
+  }
+
+  return (
+    <div {...subAnchor(guideId, 'templates')}>
+      <TemplateListTab
+        templates={templates}
+        loading={loadingTemplates}
+        moduleConfig={moduleConfig}
+        can={can}
+        enforceDefault={Boolean(settings?.enforce_default_template)}
+        onEdit={openEditor}
+        onCreate={() => openEditor(null)}
+        onRefresh={() => refresh(companyId)}
+      />
+      {templates.length > 0 && (
+        <div className="text-muted fs-12 mt-3 d-flex align-items-center gap-1">
+          <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
+          The Download Application button on a {moduleConfig.noun.toLowerCase()} uses the default
+          template
+          {settings?.enforce_default_template ? '' : ', unless the user picks another'}.
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * ModuleSettingsPage — Arch E Workspace Hub for borrowing module rules & application templates.
+ */
+const ModuleSettingsPage = ({ moduleConfig, config, guideId: propGuideId }) => {
+  const { featureName, module, title, subName } = moduleConfig;
+  const guideId = propGuideId || config?.guideId;
+
+  const guardConfig = useMemo(
+    () =>
+      config || {
+        featureName,
+        title,
+        subName,
+        actions: ['view', 'create', 'update', 'delete'],
+      },
+    [config, featureName, title, subName]
+  );
+
+  const queryKeyPrefix = guardConfig.queryKey || featureName;
+  const features = useMemo(
+    () => ({
+      [guardConfig.featureName]: guardConfig.actions || ['view', 'create', 'update', 'delete'],
+    }),
+    [guardConfig]
+  );
+
+  const [editing, setEditing] = useState(undefined);
+  const editorSessionRef = useRef(0);
+
+  const openEditor = useCallback((target) => {
+    editorSessionRef.current += 1;
+    setEditing(target);
+  }, []);
+
+  const closeEditor = useCallback(() => {
+    editorSessionRef.current += 1;
+    setEditing(undefined);
+  }, []);
+
+  const inEditor = editing !== undefined;
+
   const tabs = useMemo(
     () => [
       {
@@ -180,219 +316,60 @@ const ModuleSettingsPage = ({ moduleConfig, config, guideId: propGuideId }) => {
         key: 'templates',
         label: 'Application Templates',
         icon: 'solar:documents-broken',
-        badge: templates.length > 0 ? templates.length : null,
+        badge: ({ companyId }) => (
+          <TemplateCountBadge
+            queryKeyPrefix={queryKeyPrefix}
+            module={module}
+            companyId={companyId}
+          />
+        ),
       },
     ],
-    [templates.length]
+    [queryKeyPrefix, module]
   );
 
-  const inEditor = editing !== undefined;
+  const companyScope = useMemo(
+    () => ({
+      utilsApi: async () => {
+        const list = await applicationTemplateApi.getCompanies(module);
+        return { companies: Array.isArray(list) ? list : [] };
+      },
+      urlKey: 'company',
+      autoSelectFirst: true,
+      syncUrl: true,
+      showSelector: !inEditor,
+      onCompanySelected: closeEditor,
+    }),
+    [module, inEditor, closeEditor]
+  );
 
   return (
-    <ModuleGuard
+    <CrudWorkspaceHub
       config={guardConfig}
-      can={can}
-      loading={permissionsLoading || (can?.view && companiesLoading)}
-      apiError={apiError}
+      title={title}
+      subName={subName}
+      guideId={guideId}
+      features={features}
+      tabs={inEditor ? [] : tabs}
+      tabKey="tab"
+      defaultTab="general"
+      companyScope={companyScope}
+      cardWrapper={!inEditor}
+      cardClassName="border-0 shadow-sm mb-2"
+      bodyClassName={inEditor ? 'p-0' : 'p-3'}
     >
-      <PageTitle title={title} guideKey={guideId} />
-
-      {companiesError ? (
-        <Card>
-          <CardBody className="py-4">
-            <Alert variant="danger" className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0">
-              <div className="d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
-                <span>{companiesError?.message || 'Failed to load companies.'}</span>
-              </div>
-              <AppButton
-                variant="outline-danger"
-                size="sm"
-                icon="solar:restart-broken"
-                onClick={() => refetchCompanies()}
-              >
-                Retry
-              </AppButton>
-            </Alert>
-          </CardBody>
-        </Card>
-      ) : (
-        <>
-          {companies.length > 1 && (
-            <div {...subAnchor(guideId, 'company')}>
-              <FilterContainer>
-                <div className="w-100" style={{ maxWidth: '340px' }}>
-                  <GlobalDropdown
-                    type="company"
-                    options={companyOptions}
-                    value={companyId}
-                    onChange={handleCompanyChange}
-                    label="Company"
-                    placeholder="Select Company"
-                    required
-                    isClearable={false}
-                  />
-                </div>
-              </FilterContainer>
-            </div>
-          )}
-
-          {!companyId ? (
-            <Card>
-              <CardBody className="text-center py-5 text-muted">
-                Select a company to configure its {moduleConfig.noun.toLowerCase()} settings.
-              </CardBody>
-            </Card>
-          ) : inEditor ? (
-            <TemplateEditor
-              template={editing}
-              moduleConfig={moduleConfig}
-              companyId={companyId}
-              catalogue={catalogue}
-              canUpdate={editing ? can.update : can.create}
-              onCancel={closeEditor}
-              onSaved={async () => {
-                const savedSession = editorSessionRef.current;
-                const savedCompanyId = companyId;
-                await refresh(savedCompanyId);
-                if (editorSessionRef.current === savedSession) {
-                  closeEditor();
-                }
-              }}
-            />
-          ) : (
-            <CrudTabs
-              tabs={tabs}
-              tabKey="tab"
-              defaultTab="general"
-              can={can}
-              cardClassName="border-0 shadow-sm mb-2"
-            >
-              {({ activeTab }) => (
-                <>
-                  {activeTab === 'general' ? (
-                    settingsLoading || (!settings && !settingsError) ? (
-                      <Card>
-                        <CardBody className="text-center py-5 text-muted">
-                          <Spinner animation="border" size="sm" className="me-2" />
-                          Loading settings…
-                        </CardBody>
-                      </Card>
-                    ) : settingsError && !settings ? (
-                      <Alert
-                        variant="danger"
-                        className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
-                      >
-                        <div className="d-flex align-items-center gap-2">
-                          <IconifyIcon
-                            icon="solar:danger-triangle-broken"
-                            className="fs-18 flex-shrink-0"
-                          />
-                          <span>{settingsError?.message || 'Failed to load settings.'}</span>
-                        </div>
-                        <AppButton
-                          variant="outline-danger"
-                          size="sm"
-                          icon="solar:restart-broken"
-                          onClick={() => refetchSettings()}
-                        >
-                          Retry
-                        </AppButton>
-                      </Alert>
-                    ) : (
-                      <div {...subAnchor(guideId, 'general')}>
-                        <GeneralSettingsCard
-                          moduleConfig={moduleConfig}
-                          companyId={companyId}
-                          settings={settings}
-                          canUpdate={Boolean(can.update || can.create)}
-                          onSaved={handleSettingsSaved}
-                        />
-                      </div>
-                    )
-                  ) : catalogueLoading ? (
-                    <div className="text-center py-5 text-muted">
-                      <Spinner animation="border" size="sm" className="me-2" />
-                      Loading the editor…
-                    </div>
-                  ) : catalogueError || !catalogue ? (
-                    <Alert
-                      variant="danger"
-                      className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
-                    >
-                      <div className="d-flex align-items-center gap-2">
-                        <IconifyIcon
-                          icon="solar:danger-triangle-broken"
-                          className="fs-18 flex-shrink-0"
-                        />
-                        <span>
-                          {catalogueError?.message || 'Failed to load the template catalogue.'}
-                        </span>
-                      </div>
-                      <AppButton
-                        variant="outline-danger"
-                        size="sm"
-                        icon="solar:restart-broken"
-                        onClick={() => refetchCatalogue()}
-                      >
-                        Retry
-                      </AppButton>
-                    </Alert>
-                  ) : templatesError ? (
-                    <Alert
-                      variant="danger"
-                      className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
-                    >
-                      <div className="d-flex align-items-center gap-2">
-                        <IconifyIcon
-                          icon="solar:danger-triangle-broken"
-                          className="fs-18 flex-shrink-0"
-                        />
-                        <span>
-                          {templatesError?.message || 'Failed to load application templates.'}
-                        </span>
-                      </div>
-                      <AppButton
-                        variant="outline-danger"
-                        size="sm"
-                        icon="solar:restart-broken"
-                        onClick={() => refetchTemplates()}
-                      >
-                        Retry
-                      </AppButton>
-                    </Alert>
-                  ) : (
-                    <div {...subAnchor(guideId, 'templates')}>
-                      <TemplateListTab
-                        templates={templates}
-                        loading={loadingTemplates}
-                        moduleConfig={moduleConfig}
-                        can={can}
-                        enforceDefault={Boolean(settings?.enforce_default_template)}
-                        onEdit={openEditor}
-                        onCreate={() => openEditor(null)}
-                        onRefresh={() => refresh(companyId)}
-                      />
-                      {templates.length > 0 && (
-                        <div className="text-muted fs-12 mt-3 d-flex align-items-center gap-1">
-                          <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
-                          The Download Application button on a {moduleConfig.noun.toLowerCase()}{' '}
-                          uses the default template
-                          {settings?.enforce_default_template
-                            ? ''
-                            : ', unless the user picks another'}
-                          .
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-            </CrudTabs>
-          )}
-        </>
+      {() => (
+        <ModuleSettingsContent
+          moduleConfig={moduleConfig}
+          queryKeyPrefix={queryKeyPrefix}
+          guideId={guideId}
+          editing={editing}
+          openEditor={openEditor}
+          closeEditor={closeEditor}
+          editorSessionRef={editorSessionRef}
+        />
       )}
-    </ModuleGuard>
+    </CrudWorkspaceHub>
   );
 };
 

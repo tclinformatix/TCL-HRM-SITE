@@ -1,7 +1,6 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { createBulkApi, createCrudApi } from '@/core';
+import { createBulkApi, createCrudApi, http, normalizeParams, serializeParams } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
-import { http, normalizeParams, serializeParams } from '@/utils/httpClient';
 import { EMPLOYEE_DIRECTORY_CONFIG } from '../config/module.config';
 
 const ROOT = EMPLOYEE_DIRECTORY_CONFIG.apiBasePath;

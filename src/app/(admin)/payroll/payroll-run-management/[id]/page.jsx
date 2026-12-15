@@ -15,6 +15,7 @@ import {
   ModuleGuard,
   PageTitle,
   showToast,
+  useActionConfirm,
   useFeaturePermissions,
   useModal,
   useTabState,
@@ -24,7 +25,6 @@ import BankAdvicesCard from '@/components/accounting/BankAdvicesCard';
 import PayrollDocumentTrace from '@/components/accounting/PayrollDocumentTrace';
 import TableView from '@/components/table/TableView';
 import TableSearch from '@/components/table/TableSearch';
-import useActionConfirm from '@/hooks/useActionConfirm';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
 import PayrollCalculationSkipsBanner from '@/components/payroll/PayrollCalculationSkipsBanner';

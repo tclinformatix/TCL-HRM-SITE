@@ -13,6 +13,7 @@ export const SIGNATORY_LAYERS_CONFIG = defineModuleConfig(
   FEATURE_KEYS.LEAVE_SIGNATORY_LAYERS,
   {
     modelName: 'Signatory Layer',
+    title: 'Signatory Layers',
     recordLabel: (row) =>
       row?.signatory_layer
         ? `Layer ${row.signatory_layer} (${row?.company_leave_policy?.leave_type || 'Policy'})`

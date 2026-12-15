@@ -12,6 +12,7 @@ export const EMPLOYEE_HIERARCHY_CONFIG = defineModuleConfig(
   {
     modelName: 'Reporting Line',
     title: 'Employee Hierarchy',
+    subName: 'Employees',
     createLabel: 'Add Reporting Line',
     apiBasePath: '/api/employee/employee-hierarchy',
     basePath: '/employees/employee-hierarchy',

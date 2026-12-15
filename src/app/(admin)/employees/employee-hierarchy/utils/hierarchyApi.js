@@ -1,5 +1,4 @@
-import { createCrudApi } from '@/core';
-import { http, normalizeParams } from '@/utils/httpClient';
+import { createCrudApi, http, normalizeParams } from '@/core';
 import { EMPLOYEE_HIERARCHY_CONFIG } from '../config/module.config';
 
 const ROOT = EMPLOYEE_HIERARCHY_CONFIG.apiBasePath;

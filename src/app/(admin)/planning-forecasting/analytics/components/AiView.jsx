@@ -3,13 +3,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
-import { IconifyIcon, ReportExplorerFrame, formatDate, showToast } from '@/core';
+import { GlobalDropdown, IconifyIcon, ReportExplorerFrame, formatDate, showToast } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
 import { predictionApi, insightApi, AI_TARGETS } from '../../_features/ai/aiApi';
 import InsightInbox from '../../_features/ai/InsightInbox';
 
 const SEVERITIES = ['', 'critical', 'high', 'medium', 'low'];
 const STATUSES = ['', 'new', 'acknowledged', 'actioned', 'dismissed'];
+const STATUS_OPTIONS = STATUSES.filter(Boolean).map((s) => ({
+  value: s,
+  label: s[0].toUpperCase() + s.slice(1),
+}));
+const SEVERITY_OPTIONS = SEVERITIES.filter(Boolean).map((s) => ({
+  value: s,
+  label: s[0].toUpperCase() + s.slice(1),
+}));
 
 const AiView = () => {
   const [severity, setSeverity] = useState('');
@@ -71,46 +79,41 @@ const AiView = () => {
         <Row className="g-2">
           <Col md={3}>
             <Form.Label className="small mb-1">Insight Status</Form.Label>
-            <Form.Select
+            <GlobalDropdown
+              options={STATUS_OPTIONS}
+              value={status || null}
+              onChange={(val) => setStatus(val ?? '')}
+              placeholder="All statuses"
+              showLabel={false}
+              isClearable
+              searchable={false}
               size="sm"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s ? s[0].toUpperCase() + s.slice(1) : 'All statuses'}
-                </option>
-              ))}
-            </Form.Select>
+            />
           </Col>
           <Col md={3}>
             <Form.Label className="small mb-1">Severity</Form.Label>
-            <Form.Select
+            <GlobalDropdown
+              options={SEVERITY_OPTIONS}
+              value={severity || null}
+              onChange={(val) => setSeverity(val ?? '')}
+              placeholder="All severities"
+              showLabel={false}
+              isClearable
+              searchable={false}
               size="sm"
-              value={severity}
-              onChange={(e) => setSeverity(e.target.value)}
-            >
-              {SEVERITIES.map((s) => (
-                <option key={s} value={s}>
-                  {s ? s[0].toUpperCase() + s.slice(1) : 'All severities'}
-                </option>
-              ))}
-            </Form.Select>
+            />
           </Col>
           <Col md={4}>
             <Form.Label className="small mb-1">Accuracy Target</Form.Label>
-            <Form.Select
+            <GlobalDropdown
+              options={AI_TARGETS}
+              value={accTarget || null}
+              onChange={(val) => setAccTarget(val ?? '')}
+              placeholder="All targets"
+              showLabel={false}
+              isClearable
               size="sm"
-              value={accTarget}
-              onChange={(e) => setAccTarget(e.target.value)}
-            >
-              <option value="">All targets</option>
-              {AI_TARGETS.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </Form.Select>
+            />
           </Col>
         </Row>
       }

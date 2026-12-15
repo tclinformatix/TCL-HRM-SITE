@@ -1,17 +1,16 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap';
+import { Alert, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import PageTitle from '@/components/ui/PageTitle';
-import CardTabs from '@/components/ui/CardTabs';
 import {
   AppButton,
+  CardTabs,
   CrudFilterPanel,
   CrudHeaderActions,
+  CrudWorkbenchPage,
   ModuleActionModals,
-  ModuleGuard,
   SmartTableSection,
   applyServerErrors,
   guideAnchor,
@@ -70,7 +69,7 @@ const tryApplyStructuredErrors = (err, form) => {
  * - Reporting Lines CRUD table view
  * - Analytics & Integrity diagnostics view
  */
-export default function EmployeeHierarchyPage() {
+function EmployeeHierarchyWorkbench() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
@@ -371,14 +370,13 @@ export default function EmployeeHierarchyPage() {
   ) : null;
 
   return (
-    <ModuleGuard
-      config={EMPLOYEE_HIERARCHY_CONFIG}
-      can={crud.can}
-      loading={crud.permissionsLoading || crud.companyLoading}
-      apiError={crud.apiError}
-    >
+    <>
       <div className="crud-page-viewport">
-        <PageTitle title={EMPLOYEE_HIERARCHY_CONFIG.title} subName="Employees" />
+        {crud.apiError && (
+          <Alert variant="danger" className="mb-3">
+            {crud.apiError?.message || 'Failed to load employee hierarchy.'}
+          </Alert>
+        )}
 
         <div className="crud-mobile-sticky-controls">
           <CrudFilterPanel
@@ -554,6 +552,18 @@ export default function EmployeeHierarchyPage() {
       />
 
       <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
+    </>
+  );
+}
+
+export default function EmployeeHierarchyPage() {
+  return (
+    <CrudWorkbenchPage
+      config={EMPLOYEE_HIERARCHY_CONFIG}
+      companyScope={false}
+      filterContainer={false}
+    >
+      <EmployeeHierarchyWorkbench />
+    </CrudWorkbenchPage>
   );
 }

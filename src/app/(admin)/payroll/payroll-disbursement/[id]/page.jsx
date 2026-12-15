@@ -17,6 +17,7 @@ import {
   makeSelectionColumn,
   showToast,
   useModal,
+  useServerQueryList,
   useTabState,
   useUrlFilter,
 } from '@/core';
@@ -31,7 +32,6 @@ import PayrollGroupFilter, {
 } from '@/components/payroll/groups/PayrollGroupFilter.jsx';
 import { groupParam, parseGroupParam } from '@/components/payroll/groups/payrollGroupFilter';
 import useCrossPageSelection from '@/hooks/useCrossPageSelection';
-import useServerList from '@/hooks/useServerList';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import bankAdviceApi from '@/utils/bankAdviceApi';
 import { payrollPaymentSources } from '@/utils/paymentSourceApi';
@@ -218,32 +218,48 @@ export default function PayrollDisbursementRunPage() {
     []
   );
 
-  const payList = useServerList((q) => payrollDisbursementApi.records(runId, q), {
-    params: { state: payFilter, location_id: locationId, payroll_group_id: groupFilter },
-    enabled: activeTab === 'pay' && Boolean(runId && can.view),
-    onError: listError,
-  });
-  const paidList = useServerList((q) => payrollDisbursementApi.records(runId, q), {
-    params: {
-      state: 'paid',
-      location_id: paidFilter.locationId,
-      start_date: paidFilter.startDate,
-      end_date: paidFilter.endDate,
-      payroll_group_id: groupFilter,
-    },
-    enabled: activeTab === 'paid' && Boolean(runId && can.view),
-    onError: listError,
-  });
-  const paymentList = useServerList((q) => payrollDisbursementApi.payments(runId, q), {
-    enabled: activeTab === 'payments' && Boolean(runId && can.view),
-    onError: listError,
-  });
-  const holdList = useServerList(payrollDisbursementApi.holds, {
-    params: { run_id: runId },
-    pageSize: 10,
-    enabled: activeTab === 'held' && Boolean(runId && can.view),
-    onError: listError,
-  });
+  const payList = useServerQueryList(
+    ['payroll-disbursement', 'pay', runId],
+    (q) => payrollDisbursementApi.records(runId, q),
+    {
+      params: { state: payFilter, location_id: locationId, payroll_group_id: groupFilter },
+      enabled: activeTab === 'pay' && Boolean(runId && can.view),
+      onError: listError,
+    }
+  );
+  const paidList = useServerQueryList(
+    ['payroll-disbursement', 'paid', runId],
+    (q) => payrollDisbursementApi.records(runId, q),
+    {
+      params: {
+        state: 'paid',
+        location_id: paidFilter.locationId,
+        start_date: paidFilter.startDate,
+        end_date: paidFilter.endDate,
+        payroll_group_id: groupFilter,
+      },
+      enabled: activeTab === 'paid' && Boolean(runId && can.view),
+      onError: listError,
+    }
+  );
+  const paymentList = useServerQueryList(
+    ['payroll-disbursement', 'payments', runId],
+    (q) => payrollDisbursementApi.payments(runId, q),
+    {
+      enabled: activeTab === 'payments' && Boolean(runId && can.view),
+      onError: listError,
+    }
+  );
+  const holdList = useServerQueryList(
+    ['payroll-disbursement', 'holds', runId],
+    payrollDisbursementApi.holds,
+    {
+      params: { run_id: runId },
+      pageSize: 10,
+      enabled: activeTab === 'held' && Boolean(runId && can.view),
+      onError: listError,
+    }
+  );
 
   const [counts, setCounts] = useState({});
   useEffect(() => {

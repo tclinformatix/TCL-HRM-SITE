@@ -2,7 +2,7 @@ import BaseURL from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { downloadBlobResponse } from '@/utils/downloadBlob';
 import { handleApiError } from '@/utils/api';
-import { http, normalizeParams, serializeParams } from '@/utils/httpClient';
+import { http, normalizeParams, serializeParams } from '@/core';
 
 const ROOT = '/api/employee/employee';
 

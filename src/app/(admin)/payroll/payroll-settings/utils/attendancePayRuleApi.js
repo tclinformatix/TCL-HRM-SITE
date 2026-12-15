@@ -1,5 +1,4 @@
-import { createCrudApi } from '@/core';
-import { http } from '@/utils/httpClient';
+import { createCrudApi, http } from '@/core';
 import { ATTENDANCE_PAY_RULES_CONFIG } from '../config/module.config';
 
 const ROOT = ATTENDANCE_PAY_RULES_CONFIG.apiBasePath;

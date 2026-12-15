@@ -1,7 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
-import { http, normalizeParams } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/core';
 
 // Bulk update of one run's records through the bulk_operations engine.
 export const payrollRecordBulkApi = createBulkApi(

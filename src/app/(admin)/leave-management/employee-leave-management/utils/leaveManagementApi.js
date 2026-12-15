@@ -1,5 +1,4 @@
-import { createCrudApi } from '@/core';
-import { serializeParams } from '@/utils/httpClient';
+import { createCrudApi, serializeParams } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import BaseURL from '@/components/utils/BaseURL';
 import { getDownloadFilename, downloadBlobResponse } from '@/utils/downloadBlob';

@@ -10,8 +10,8 @@ import {
   StatusBadge,
   formatCurrency,
   showToast,
+  useServerQueryList,
 } from '@/core';
-import useServerList from '@/hooks/useServerList';
 import PaymentStatusBadge from '@/components/payroll/PaymentStatusBadge';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
 import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
@@ -29,12 +29,16 @@ export default function RunRecordsModal({
 }) {
   const [syncIssues, setSyncIssues] = useState({});
 
-  const recordList = useServerList(payrollRecordApi.records, {
-    params: { payroll_run_id: payrollRun?.id },
-    pageSize: 50,
-    enabled: Boolean(show && payrollRun?.id),
-    onError: (err) => showToast(err?.message || 'Failed to fetch payroll records.', 'danger'),
-  });
+  const recordList = useServerQueryList(
+    ['payroll-record-management', 'run-records', payrollRun?.id],
+    payrollRecordApi.records,
+    {
+      params: { payroll_run_id: payrollRun?.id },
+      pageSize: 50,
+      enabled: Boolean(show && payrollRun?.id),
+      onError: (err) => showToast(err?.message || 'Failed to fetch payroll records.', 'danger'),
+    }
+  );
 
   const records = recordList.rows;
   const totals = recordList.raw?.totals || {};

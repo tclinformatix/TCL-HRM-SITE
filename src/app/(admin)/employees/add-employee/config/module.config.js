@@ -8,6 +8,7 @@ export const ADD_EMPLOYEE_CONFIG = defineModuleConfig(
   {
     modelName: 'Employee',
     title: 'Add Employee',
+    subName: 'Employee Management',
     apiBasePath: '/api/employee/employee',
     basePath: '/employees/add-employee',
     hasDetailsPage: false,

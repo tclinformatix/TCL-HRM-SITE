@@ -1,5 +1,5 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { http } from '@/utils/httpClient';
+import { http } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 
 const extractArray = (data) => {

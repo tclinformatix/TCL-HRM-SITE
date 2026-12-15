@@ -16,10 +16,10 @@ import {
   TableView,
   defineModuleConfig,
   showToast,
+  useActionConfirm,
   useModal,
 } from '@/core';
 import StatusBadge from '@/components/planning/StatusBadge';
-import useActionConfirm from '@/hooks/useActionConfirm';
 import useOpt from '@/hooks/useOpt';
 import formatDate from '@/utils/formatDate';
 import { safeHref } from '@/utils/safeNavigation';

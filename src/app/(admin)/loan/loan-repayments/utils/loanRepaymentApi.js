@@ -1,4 +1,4 @@
-import { http } from '@/utils/httpClient';
+import { http } from '@/core';
 import { LOAN_REPAYMENTS_CONFIG } from '../config/module.config';
 
 const BASE = LOAN_REPAYMENTS_CONFIG.apiBasePath;
