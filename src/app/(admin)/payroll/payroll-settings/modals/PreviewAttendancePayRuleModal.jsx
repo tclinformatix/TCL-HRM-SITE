@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Row, Col, Form, Table, Spinner, Badge } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
 import InfoAlert from '@/components/ui/InfoAlert'
-import StatusBadge from '@/components/ui/StatusBadge'
 import { attendancePayRuleApi } from '../utils/attendancePayRuleApi'
-import { AppButton, UniversalSearchableDropdown, showToast } from '@/core'
+import {
+ AppButton, UniversalSearchableDropdown, showToast,
+  AppModal,
+  StatusBadge,
+} from '@/core'
 
 /**
  * A dry run of the rules against one real employee and one real pay period.

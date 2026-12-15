@@ -1,10 +1,12 @@
 'use client';
 
 import { Spinner } from 'react-bootstrap';
-import StatusBadge from '@/components/ui/StatusBadge';
 import NextActionChip from './NextActionChip';
 import { NEXT_ACTION_SHORTCUTS, STATUS_VARIANT } from '../utils/emergencyMeta';
-import { IconifyIcon, formatDate, formatCurrency } from '@/core';
+import {
+ IconifyIcon, formatDate, formatCurrency,
+  StatusBadge,
+} from '@/core';
 
 /**
  * The list on a phone: one tappable card per record — who, how much, where it stands and

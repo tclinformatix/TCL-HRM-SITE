@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Row, Col, Modal } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import Image from 'next/image';
+import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { DetailsCard } from '@/core';
 
@@ -438,30 +439,35 @@ export function BrandAssetsGalleryCard({
         </Row>
       </DetailsCard>
 
-      <Modal show={Boolean(previewImage)} onHide={() => setPreviewImage(null)} centered size="lg">
-        <Modal.Header closeButton className="border-0 pb-1">
-          <Modal.Title className="fs-15 fw-semibold d-flex align-items-center gap-2">
+      <AppModal
+        show={Boolean(previewImage)}
+        onHide={() => setPreviewImage(null)}
+        size="lg"
+        backdrop={true}
+        showFooter={false}
+        headerClassName="border-0 pb-1"
+        bodyClassName="p-3 text-center d-flex align-items-center justify-content-center bg-body-tertiary rounded-bottom"
+        bodyStyle={{ minHeight: '300px' }}
+        titleClassName="fs-15 fw-semibold d-flex align-items-center gap-2"
+        title={
+          <>
             <IconifyIcon icon="solar:gallery-wide-broken" className="text-primary fs-18" />
             <span>{previewImage?.title || 'Asset Preview'}</span>
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body
-          className="p-3 text-center d-flex align-items-center justify-content-center bg-body-tertiary rounded-bottom"
-          style={{ minHeight: '300px' }}
-        >
-          {previewImage?.url && (
-            <Image
-              src={previewImage.url}
-              alt={previewImage.title || 'Preview'}
-              width={800}
-              height={600}
-              className="img-fluid rounded object-fit-contain"
-              style={{ maxHeight: '70vh', width: 'auto' }}
-              unoptimized
-            />
-          )}
-        </Modal.Body>
-      </Modal>
+          </>
+        }
+      >
+        {previewImage?.url && (
+          <Image
+            src={previewImage.url}
+            alt={previewImage.title || 'Preview'}
+            width={800}
+            height={600}
+            className="img-fluid rounded object-fit-contain"
+            style={{ maxHeight: '70vh', width: 'auto' }}
+            unoptimized
+          />
+        )}
+      </AppModal>
     </>
   );
 }

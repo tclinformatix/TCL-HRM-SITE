@@ -1,5 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
-import { LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
+import { LIST_ACTIONS, DETAILS_ACTIONS, defineModuleConfig, FEATURE_KEYS } from '@/core';
 
 const { HISTORY: LIST_HISTORY } = LIST_ACTIONS;
 const { HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;

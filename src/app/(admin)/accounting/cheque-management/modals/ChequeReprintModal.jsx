@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
   CrudModal,
   IconifyIcon,
@@ -23,7 +24,6 @@ export const chequeReprintSchema = z.object({
 
 /** Reprint a previously-printed cheque. A reason is mandatory and audit-logged. */
 const ChequeReprintModal = ({ cheque, companyId, onHide, onReprinted, showAlert }) => {
-  const [templates, setTemplates] = useState([]);
   const [busy, setBusy] = useState(false);
 
   const form = useForm({
@@ -32,6 +32,25 @@ const ChequeReprintModal = ({ cheque, companyId, onHide, onReprinted, showAlert 
   });
 
   const { reset, setValue } = form;
+
+  const cid = cheque?.company_id || cheque?.company || companyId || '';
+
+  const { data: templates = [], error: templatesError } = useQuery({
+    queryKey: ['cheque-print-templates', cid],
+    queryFn: async () => {
+      const res = await chequePrintApi.templates.list({ company: cid });
+      return toArray(res?.data ?? res?.results ?? res);
+    },
+    enabled: Boolean(cheque && cid),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (templatesError) {
+      showToast(templatesError.message || 'Failed to load templates', 'danger');
+    }
+  }, [templatesError]);
 
   const baseOptions = useMemo(
     () =>
@@ -48,35 +67,17 @@ const ChequeReprintModal = ({ cheque, companyId, onHide, onReprinted, showAlert 
   );
 
   useEffect(() => {
-    if (!cheque) {
-      setTemplates([]);
-      return;
-    }
+    if (!cheque) return;
     reset({ template: '', reason: '' });
+  }, [cheque, reset]);
 
-    const cid = cheque.company_id || cheque.company || companyId;
-    if (!cid) return;
-
-    let active = true;
-    chequePrintApi.templates
-      .list({ company: cid })
-      .then((res) => {
-        if (!active) return;
-        const fetched = toArray(res?.data ?? res?.results ?? res);
-        setTemplates(fetched);
-        const def = fetched.find((t) => t.is_default) || fetched[0];
-        if (def?.id) setValue('template', String(def.id));
-      })
-      .catch((e) => {
-        if (!active) return;
-        setTemplates([]);
-        showToast(e.message || 'Failed to load templates', 'danger');
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [cheque, companyId, reset, setValue]);
+  useEffect(() => {
+    if (!cheque || templates.length === 0) return;
+    const def = templates.find((t) => t.is_default) || templates[0];
+    if (def?.id && !form.getValues('template')) {
+      setValue('template', String(def.id));
+    }
+  }, [cheque, templates, form, setValue]);
 
   const handleValidatedSubmit = async (values) => {
     try {

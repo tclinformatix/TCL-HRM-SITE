@@ -1,8 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { http, serializeParams, normalizeParams as baseNormalizeParams } from '@/core';
+import { http, serializeParams, normalizeParams as baseNormalizeParams, downloadBlob as downloadBlobResponse } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import downloadBlobResponse from '@/utils/downloadBlob';
 import {
   normalizeAttendanceDate,
   normalizeAttendanceRecord,

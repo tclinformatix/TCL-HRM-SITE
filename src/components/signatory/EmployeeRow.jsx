@@ -1,6 +1,6 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import { useModal } from '@/hooks/useModalView'
+import { useModal } from '@/core/hooks/useModalView'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/ui/StatusBadge'

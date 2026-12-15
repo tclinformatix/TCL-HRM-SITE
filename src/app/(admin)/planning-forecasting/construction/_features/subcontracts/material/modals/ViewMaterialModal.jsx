@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Col, Row, Spinner } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
- AppModal, showToast,
+  AppModal, showToast,
   formatDate,
   formatAmount,
   formatMoney,
@@ -12,75 +13,50 @@ import { DetailsCard, DetailsField } from '@/core';
 import { materialToScApi } from '../../../../utils/constructionApi';
 
 export default function ViewMaterialModal({ show, onHide, materialId }) {
-  const [detail, setDetail] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [apiError, setApiError] = useState(null);
-  const [extraDetails, setExtraDetails] = useState({
-    packageLabel: '',
-    workOrderLabel: '',
-    subcontractorLabel: '',
+  const {
+    data: detail = null,
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['pf-sc-material-detail', materialId],
+    queryFn: async () => {
+      const res = await materialToScApi.get(materialId);
+      return res?.data || res;
+    },
+    enabled: Boolean(show && materialId),
+    retry: false,
   });
 
-  const loadDetail = useCallback(async (showLoading = true) => {
-    if (!materialId) return;
-    if (showLoading === true) {
-      setLoading(true);
-    }
-    setApiError(null);
-    try {
-      const res = await materialToScApi.get(materialId);
-      const data = res?.data || res;
-      setDetail(data);
-
-      let pLabel = '—';
-      let woLabel = '—';
-      let scLabel = '—';
-
-      if (data.package) {
-        pLabel = `${data.package.title || ''} (${data.package.package_no || ''})`;
-      }
-
-      if (data.work_order) {
-        woLabel = data.work_order.wo_no || data.work_order.id || '—';
-      }
-
-      if (data.subcontractor) {
-        const name = data.subcontractor.supplier_name || data.subcontractor.name || '';
-        const code = data.subcontractor.vendor_code || '';
-        if (name && code) scLabel = `${name} (${code})`;
-        else scLabel = name || code || '—';
-      }
-
-      setExtraDetails({
-        packageLabel: pLabel,
-        workOrderLabel: woLabel,
-        subcontractorLabel: scLabel,
-      });
-    } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err);
-      } else {
-        showToast(err.message || 'Failed to load material issue details.', 'danger');
-      }
-    } finally {
-      if (showLoading === true) {
-        setLoading(false);
-      }
-    }
-  }, [materialId]);
+  const apiError = queryError && (queryError.status === 404 || queryError.status === 500) ? queryError : null;
 
   useEffect(() => {
-    if (show && materialId) {
-      loadDetail(true);
-    } else {
-      setDetail(null);
-      setExtraDetails({
-        packageLabel: '',
-        workOrderLabel: '',
-        subcontractorLabel: '',
-      });
+    if (queryError && queryError.status !== 404 && queryError.status !== 500) {
+      showToast(queryError.message || 'Failed to load material issue details.', 'danger');
     }
-  }, [show, materialId, loadDetail]);
+  }, [queryError]);
+
+  const extraDetails = useMemo(() => {
+    if (!detail) {
+      return { packageLabel: '', workOrderLabel: '', subcontractorLabel: '' };
+    }
+    const pLabel = detail.package
+      ? `${detail.package.title || ''} (${detail.package.package_no || ''})`
+      : '—';
+    const woLabel = detail.work_order
+      ? (detail.work_order.wo_no || detail.work_order.id || '—')
+      : '—';
+    let scLabel = '—';
+    if (detail.subcontractor) {
+      const name = detail.subcontractor.supplier_name || detail.subcontractor.name || '';
+      const code = detail.subcontractor.vendor_code || '';
+      scLabel = name && code ? `${name} (${code})` : (name || code || '—');
+    }
+    return {
+      packageLabel: pLabel,
+      workOrderLabel: woLabel,
+      subcontractorLabel: scLabel,
+    };
+  }, [detail]);
 
   const title = detail
     ? `Material Issue — ${detail.item_ref || detail.material_issue_ref || `#${detail.id}`}`

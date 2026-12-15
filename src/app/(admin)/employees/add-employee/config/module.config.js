@@ -1,4 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineModuleConfig, FEATURE_KEYS } from '@/core'
 
 /**
  * Module Configuration: Add Employee Onboarding Wizard

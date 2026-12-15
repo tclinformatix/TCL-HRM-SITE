@@ -1,5 +1,5 @@
 import dynamic from 'next/dynamic';
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineModuleConfig, FEATURE_KEYS } from '@/core';
 
 const CompanyHolidayTab = dynamic(
   () => import('../../company-holiday/CompanyHolidayTab'),

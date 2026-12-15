@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Row, Col, Alert, Collapse } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
+  AppButton,
   CrudModal,
   RHFCompanyField,
   RHFDropdown,
@@ -12,15 +13,16 @@ import {
   zodResolver,
   IconifyIcon,
   applyServerErrors,
+  todayDhaka,
+  inclusiveDayCount,
+  guideAnchor,
 } from '@/core';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
 import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
 import LeaveRequestPreview from '@/components/leave/LeaveRequestPreview';
 import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
-import { todayDhaka, inclusiveDayCount } from '@/utils/dhakaDate';
 import { myLeaveRequestApi } from '../utils/myLeaveRequestApi';
 import { myLeaveRequestSchema } from '../config/form.config';
-import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * Modern Create Leave Request Modal.
@@ -388,14 +390,15 @@ export default function CreateLeaveRequestModal({
                       <span className="text-danger ms-1">*</span>
                     )}
                   </label>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-soft-primary mb-0"
+                  <AppButton
+                    size="sm"
+                    variant="soft-primary"
+                    icon="solar:upload-track-2-broken"
+                    className="mb-0"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <IconifyIcon icon="solar:upload-track-2-broken" className="me-1" />
                     Attach Files
-                  </button>
+                  </AppButton>
                   <input
                     ref={fileInputRef}
                     type="file"

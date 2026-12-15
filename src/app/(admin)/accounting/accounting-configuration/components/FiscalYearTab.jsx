@@ -3,6 +3,7 @@ import {
     InputGroup, Form, Col, Row, Card, CardHeader, CardBody
 } from 'react-bootstrap';
 import {
+    ActionConfirmModal,
     AppButton as Button,
     HistoryViewModal,
     IconifyIcon,
@@ -16,7 +17,6 @@ import {
 } from '@/core';
 import { fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { useFiscalYearTableConfig } from '../hooks/useFiscalYearTableConfig';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
@@ -397,10 +397,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             />
 
             {/* Delete Confirmation Modal */}
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDeleteModal}
                 onHide={handleCloseDeleteModal}
                 onConfirm={handleConfirmDelete}
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 title="Delete Fiscal Year"
                 message="Are you sure you want to delete this fiscal year?"
                 itemName={fiscalYearToDelete ? `${formatDate(fiscalYearToDelete.start_date)} to ${formatDate(fiscalYearToDelete.end_date)}` : ''}

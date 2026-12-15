@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-import AppModal from '@/components/ui/AppModal';
-import { IconifyIcon } from '@/core';
+import { IconifyIcon, AppModal } from '@/core';
 
 export const OutstandingItemsModal = ({
     show,

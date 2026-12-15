@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
+  ActionConfirmModal,
   AppButton,
   HistoryViewModal,
   IconifyIcon,
@@ -8,7 +9,6 @@ import {
   handleFormError,
   useModal,
 } from '@/core';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
 import { accountLabel, useSubLedgerPolicyTableConfig } from '../../hooks/useSubLedgerPolicyTableConfig';
 import SubLedgerPolicyModal from './SubLedgerPolicyModal';
@@ -177,10 +177,14 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
                 error={modalError}
             />
 
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDelete}
                 onHide={() => { setShowDelete(false); setToDelete(null); setDeleteError(''); }}
                 onConfirm={confirmDelete}
+                actionName="Deactivate"
+                actionTimeName="Deactivating..."
+                variant="danger"
+                icon="solar:close-circle-broken"
                 title="Deactivate Policy"
                 message="Deactivate this sub-ledger policy? Existing postings are unaffected."
                 itemName={toDelete ? accountLabel(toDelete) : ''}

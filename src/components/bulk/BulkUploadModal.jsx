@@ -16,8 +16,10 @@
  * good rows or go fix it and start again.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
+import { Alert, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import AppModal from '@/components/ui/AppModal'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useBulkUploadJob, { STAGE } from '@/hooks/useBulkUploadJob'
 import { showToast } from '@/utils/toast'
@@ -312,17 +314,21 @@ const BulkUploadModal = ({
   })()
 
   return (
-    <Modal show={show} onHide={onHide} size="xl" centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
+    <AppModal
+      show={show}
+      onHide={onHide}
+      size="xl"
+      title={
+        <>
           {title}
           {activeSpec ? <span className="text-muted fw-normal"> · {activeSpec.label}</span> : null}
-        </Modal.Title>
-      </Modal.Header>
-
-      <Modal.Body>
-        {/* ── Choose: spec, format, template, file ───────────────────────── */}
-        {stage === STAGE.CHOOSE ? (
+        </>
+      }
+      footer={footer}
+      footerClassName="d-flex justify-content-end gap-2"
+    >
+      {/* ── Choose: spec, format, template, file ───────────────────────── */}
+      {stage === STAGE.CHOOSE ? (
           loadingOptions ? (
             <div className="text-center py-4">
               <Spinner animation="border" size="sm" />
@@ -333,15 +339,15 @@ const BulkUploadModal = ({
               {specs.length > 1 ? (
                 <div className="mb-3">
                   <Form.Label className="fs-13 fw-semibold">What are you uploading?</Form.Label>
-                  <Form.Select
-                    size="sm"
+                  <GlobalDropdown
+                    options={specs.map((entry) => ({ value: entry.key, label: entry.label }))}
                     value={specKey}
-                    onChange={(event) => setSpecKey(event.target.value)}
-                  >
-                    {specs.map((entry) => (
-                      <option key={entry.key} value={entry.key}>{entry.label}</option>
-                    ))}
-                  </Form.Select>
+                    onChange={(val) => val && setSpecKey(val)}
+                    showLabel={false}
+                    isClearable={false}
+                    searchable={false}
+                    size="sm"
+                  />
                   {activeSpec?.description ? (
                     <div className="text-muted fs-12 mt-1">{activeSpec.description}</div>
                   ) : null}
@@ -547,10 +553,7 @@ const BulkUploadModal = ({
             ) : null}
           </>
         ) : null}
-      </Modal.Body>
-
-      <Modal.Footer className="d-flex justify-content-end gap-2">{footer}</Modal.Footer>
-    </Modal>
+    </AppModal>
   )
 }
 

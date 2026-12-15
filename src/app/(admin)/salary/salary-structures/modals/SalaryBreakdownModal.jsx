@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Row, Col, Table, Form, InputGroup, Spinner, Alert } from 'react-bootstrap';
-import { AppModal, IconifyIcon, formatCurrency, showToast } from '@/core';
+import { useQuery } from '@tanstack/react-query';
+import { AppButton, AppModal, IconifyIcon, formatCurrency, showToast } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const SalaryBreakdownModal = ({
@@ -11,57 +12,35 @@ const SalaryBreakdownModal = ({
     structureId,
     initialStructure = null,
 }) => {
-    const [loading, setLoading] = useState(false);
-    const [breakdownData, setBreakdownData] = useState(null);
     const [customBaseSalary, setCustomBaseSalary] = useState('');
     const [customHourlyRate, setCustomHourlyRate] = useState('');
-    const requestIdRef = useRef(0);
-    const activeSessionRef = useRef('');
+    const [appliedParams, setAppliedParams] = useState({});
 
-    const sessionKey = show && structureId ? String(structureId) : '';
-    activeSessionRef.current = sessionKey;
+    const {
+        data: breakdownData = null,
+        isFetching: loading,
+        error: loadError,
+        refetch,
+    } = useQuery({
+        queryKey: ['salary-structure-breakdown', structureId, appliedParams],
+        queryFn: () => salaryStructureApi.getBreakdown(structureId, appliedParams),
+        enabled: Boolean(show && structureId),
+        retry: false,
+    });
 
-    const fetchBreakdown = useCallback(
-        async (customParams = {}) => {
-            if (!show || !structureId) return;
-            const requestSession = String(structureId);
-            const requestId = ++requestIdRef.current;
-            const isCurrent = () =>
-                requestIdRef.current === requestId && activeSessionRef.current === requestSession;
-
-            setLoading(true);
-            try {
-                const res = await salaryStructureApi.getBreakdown(structureId, customParams);
-                if (!isCurrent()) return;
-                setBreakdownData(res);
-            } catch (err) {
-                if (!isCurrent()) return;
-                setBreakdownData(null);
-                showToast(err.message || 'Failed to calculate salary breakdown.', 'danger');
-            } finally {
-                if (isCurrent()) {
-                    setLoading(false);
-                }
-            }
-        },
-        [show, structureId]
-    );
+    useEffect(() => {
+        if (loadError) {
+            showToast(loadError.message || 'Failed to calculate salary breakdown.', 'danger');
+        }
+    }, [loadError]);
 
     useEffect(() => {
         if (show && structureId) {
-            setBreakdownData(null);
             setCustomBaseSalary(initialStructure?.base_salary || '');
             setCustomHourlyRate(initialStructure?.hourly_rate || '');
-            fetchBreakdown();
-        } else {
-            requestIdRef.current += 1;
-            setBreakdownData(null);
-            setLoading(false);
+            setAppliedParams({});
         }
-        return () => {
-            requestIdRef.current += 1;
-        };
-    }, [show, structureId, initialStructure, fetchBreakdown]);
+    }, [show, structureId, initialStructure]);
 
     const handleApplySimulation = (e) => {
         if (e?.preventDefault) e.preventDefault();
@@ -72,13 +51,21 @@ const SalaryBreakdownModal = ({
         if (customHourlyRate && !isNaN(Number(customHourlyRate))) {
             params.hourly_rate = String(Number(customHourlyRate));
         }
-        fetchBreakdown(params);
+        if (JSON.stringify(params) === JSON.stringify(appliedParams)) {
+            refetch();
+        } else {
+            setAppliedParams(params);
+        }
     };
 
     const handleResetSimulation = () => {
         setCustomBaseSalary(initialStructure?.base_salary || '');
         setCustomHourlyRate(initialStructure?.hourly_rate || '');
-        fetchBreakdown();
+        if (Object.keys(appliedParams).length === 0) {
+            refetch();
+        } else {
+            setAppliedParams({});
+        }
     };
 
     const bData = breakdownData?.breakdown || {};
@@ -99,7 +86,7 @@ const SalaryBreakdownModal = ({
             submitLabel="Refresh Breakdown"
             submitIcon="solar:refresh-broken"
             submitVariant="outline-primary"
-            onSubmit={() => fetchBreakdown()}
+            onSubmit={() => refetch()}
             submitting={loading}
         >
             {/* Top Interactive Simulation Bar */}
@@ -162,25 +149,27 @@ const SalaryBreakdownModal = ({
                             Action
                         </Form.Label>
                         <div className="d-flex align-items-center gap-1" style={{ height: '31px' }}>
-                            <button
-                                type="button"
-                                className="btn btn-sm btn-primary flex-fill d-flex align-items-center justify-content-center gap-1 h-100"
+                            <AppButton
+                                variant="primary"
+                                size="sm"
+                                icon="solar:play-circle-broken"
+                                className="flex-fill h-100"
+                                style={{ height: 'auto' }}
                                 onClick={handleApplySimulation}
                                 disabled={loading}
                             >
-                                <IconifyIcon icon="solar:play-circle-broken" className="fs-14" />
                                 <span>Simulate</span>
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center h-100 px-2"
+                            </AppButton>
+                            <AppButton
+                                variant="outline-secondary"
+                                size="sm"
+                                icon="solar:restart-broken"
+                                className="h-100 px-2"
                                 onClick={handleResetSimulation}
                                 disabled={loading}
                                 title="Reset to structure standard"
-                                style={{ width: '31px' }}
-                            >
-                                <IconifyIcon icon="solar:restart-broken" className="fs-14" />
-                            </button>
+                                style={{ width: '31px', height: 'auto' }}
+                            />
                         </div>
                     </Col>
                 </Row>

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Badge, Col, Collapse, Row } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import { AppButton, AppModal, IconifyIcon, StatusBadge, showToast } from '@/core';
 import { chequeApi } from '../utils/chequeApi';
 import { chequePrintApi } from '../utils/chequePrintApi';
@@ -17,39 +18,33 @@ const Field = ({ label, children }) => (
 
 /** Read-only cheque detail with status-history timeline and links to its GL entries. */
 const ChequeDetailModal = ({ chequeId, onHide, canPrint = false, onPrint }) => {
-  const [cheque, setCheque] = useState(null);
-  const [printLogs, setPrintLogs] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [statusExpanded, setStatusExpanded] = useState(false);
   const [printExpanded, setPrintExpanded] = useState(false);
 
+  const { data: detailData, isFetching: loading, error: detailError } = useQuery({
+    queryKey: ['cheque-detail', chequeId],
+    queryFn: async () => {
+      const [data, logs] = await Promise.all([
+        chequeApi.cheques.get(chequeId),
+        chequePrintApi.cheque.printLog(chequeId).catch(() => ({ results: [] })),
+      ]);
+      return {
+        cheque: data?.data ?? data,
+        printLogs: toArray(logs?.results ?? logs?.data ?? logs),
+      };
+    },
+    enabled: Boolean(chequeId),
+    retry: false,
+  });
+
   useEffect(() => {
-    if (!chequeId) {
-      setCheque(null);
-      setPrintLogs([]);
-      return;
+    if (detailError) {
+      showToast(detailError.message || 'Failed to load cheque details', 'danger');
     }
-    let active = true;
-    (async () => {
-      try {
-        setLoading(true);
-        const [data, logs] = await Promise.all([
-          chequeApi.cheques.get(chequeId),
-          chequePrintApi.cheque.printLog(chequeId).catch(() => ({ results: [] })),
-        ]);
-        if (!active) return;
-        setCheque(data?.data ?? data);
-        setPrintLogs(toArray(logs?.results ?? logs?.data ?? logs));
-      } catch (e) {
-        if (active) showToast(e.message || 'Failed to load cheque details', 'danger');
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [chequeId]);
+  }, [detailError]);
+
+  const cheque = detailData?.cheque || null;
+  const printLogs = detailData?.printLogs || [];
 
   const showPrintBtn = Boolean(
     canPrint && onPrint && cheque?.direction === 'ISSUED' && cheque?.status !== 'CANCELLED'

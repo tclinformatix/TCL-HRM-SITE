@@ -5,8 +5,10 @@ import { Col } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import OnboardingProgressCard from './OnboardingProgressCard';
 import { isOptionalStepFilled } from '../utils/wizardHelpers';
-import { guideAnchor } from '@/guidance/anchor';
-import { IconifyIcon } from '@/core';
+import {
+ IconifyIcon,
+  guideAnchor,
+} from '@/core';
 
 // Literal strings so the guide anchor check can find them in the source.
 const STEP_ANCHORS = {

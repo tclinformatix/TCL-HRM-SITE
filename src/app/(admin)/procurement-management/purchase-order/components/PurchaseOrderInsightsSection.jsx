@@ -1,15 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, Spinner, Table } from 'react-bootstrap'
 import dynamic from 'next/dynamic'
+import { useQuery } from '@tanstack/react-query'
 
-import CardTabs from '@/components/ui/CardTabs'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import ItemPriceHistoryModal from './ItemPriceHistoryModal'
 import { PoStat, PoStatStrip } from './PoStat'
 import { CHART_COLORS, chartTheme, useThemeMode } from './poChartTheme'
-import { AppButton, IconifyIcon, formatAmount, showToast } from '@/core'
+import {
+  AppButton, IconifyIcon, formatAmount, showToast,
+  CardTabs,
+} from '@/core'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
@@ -30,28 +33,22 @@ const EmptyState = ({ icon, title, message }) => (
 const PurchaseOrderInsightsSection = ({ record, items = [] }) => {
   const isDark = useThemeMode()
   const [activeTab, setActiveTab] = useState('budget')
-  const [budget, setBudget] = useState(null)
-  const [loading, setLoading] = useState(true)
   const [priceItem, setPriceItem] = useState(null)
 
   const poId = record?.id
 
-  const fetchBudget = useCallback(async () => {
-    if (!poId) return
-    setLoading(true)
-    try {
-      setBudget(await purchaseOrderApi.getBudgetComparison(poId))
-    } catch (err) {
-      showToast(err.message || 'Failed to load budget comparison.', 'danger')
-      setBudget(null)
-    } finally {
-      setLoading(false)
-    }
-  }, [poId])
+  const { data: budget = null, isFetching: loading, error: loadError } = useQuery({
+    queryKey: ['po-budget-comparison', poId],
+    queryFn: () => purchaseOrderApi.getBudgetComparison(poId),
+    enabled: Boolean(poId),
+    retry: false,
+  })
 
   useEffect(() => {
-    fetchBudget()
-  }, [fetchBudget])
+    if (loadError) {
+      showToast(loadError.message || 'Failed to load budget comparison.', 'danger')
+    }
+  }, [loadError])
 
   const budgetedLines = useMemo(
     () => (budget?.lines || []).filter((l) => l.has_budget),

@@ -5,6 +5,7 @@ import { Alert, Col, Form, ProgressBar, Row, Table } from 'react-bootstrap'
 
 import PaymentMethodFields from '@/components/accounting/PaymentMethodFields'
 import { assignLeaves, leafSelectionError } from '@/components/payroll/chequeLeaves'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { todayDhaka } from '@/utils/dhakaDate'
@@ -439,8 +440,8 @@ const DisburseModal = ({
             <Col md={isBatch ? 6 : 4}>
               <Form.Group>
                 <Form.Label className="fs-13">Disbursement Date</Form.Label>
-                <Form.Control
-                  type="date"
+                <UniversalDatePicker
+                  name="disbursement_date"
                   value={date}
                   disabled={busy}
                   onChange={(e) => setDate(e.target.value)}

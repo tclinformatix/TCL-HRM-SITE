@@ -9,8 +9,8 @@ import {
   AppButton,
   IconifyIcon,
   UniversalSearchableDropdown,
+  guideAnchor,
 } from '@/core';
-import { guideAnchor } from '@/guidance/anchor';
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from '../config/module.config';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import { useLeaveHistoryTableConfig } from '../hooks/useLeaveHistoryTableConfig';

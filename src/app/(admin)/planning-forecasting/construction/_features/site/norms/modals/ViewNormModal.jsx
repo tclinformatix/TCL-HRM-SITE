@@ -1,30 +1,28 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Row, Col, Spinner, Table, Badge } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
 import { productivityNormApi } from '../../utils/siteApi'
-import { IconifyIcon, formatDate, showToast } from '@/core'
+import {
+  IconifyIcon, formatDate, showToast,
+  AppModal,
+} from '@/core'
 
 const ViewNormModal = ({ show, onHide, normId }) => {
-  const [details, setDetails] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const { data: details = null, isFetching: loading, error } = useQuery({
+    queryKey: ['pf-norm-detail', normId],
+    queryFn: async () => {
+      const res = await productivityNormApi.get(normId)
+      return res?.data || res
+    },
+    enabled: Boolean(show && normId),
+    retry: false,
+  })
 
   useEffect(() => {
-    if (show && normId) {
-      setLoading(true)
-      productivityNormApi.get(normId)
-        .then((res) => {
-          setDetails(res?.data || res)
-        })
-        .catch((err) => {
-          showToast(err.message || 'Failed to fetch productivity norm details.', 'danger')
-        })
-        .finally(() => {
-          setLoading(false)
-        })
-    } else {
-      setDetails(null)
+    if (error) {
+      showToast(error.message || 'Failed to fetch productivity norm details.', 'danger')
     }
-  }, [show, normId])
+  }, [error])
 
   return (
     <AppModal

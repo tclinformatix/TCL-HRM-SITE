@@ -1,8 +1,7 @@
-import { createCrudApi, serializeParams } from '@/core';
+import { createCrudApi, serializeParams, createBulkApi } from '@/core';
 import BaseURL from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { downloadBlobResponse } from '@/utils/downloadBlob';
-import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 
 const BASE = '/api/mess-fooding/mess-fooding-debited';
 

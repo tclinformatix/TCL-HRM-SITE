@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, CardHeader, ProgressBar, Spinner } from 'react-bootstrap'
 
 import InfoAlert from '@/components/ui/InfoAlert'
-import TableSearch from '@/components/table/TableSearch'
 
 import { matrixApi } from '../utils/permissionApi'
 import AccessSummaryView from './AccessSummaryView'
-import { AppButton, IconifyIcon } from '@/core'
+import {
+ AppButton, IconifyIcon,
+  TableSearch,
+} from '@/core'
 
 /**
  * What a role grants, at a glance.

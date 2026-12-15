@@ -1,7 +1,6 @@
 'use client';
 
-import formatTime from '@/utils/formatTime';
-import { IconifyIcon, formatDate } from '@/core';
+import { IconifyIcon, formatDate, formatTime } from '@/core';
 
 const EVENT_META = {
     CREATED: { icon: 'solar:document-add-broken', variant: 'primary' },

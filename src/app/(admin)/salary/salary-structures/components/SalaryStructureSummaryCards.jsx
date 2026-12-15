@@ -1,38 +1,28 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Row, Col, Card, CardBody, Spinner } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import { IconifyIcon, formatCurrency } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const SalaryStructureSummaryCards = ({ companyId, summaryData: preloadedSummaryData = null, loading: preloadedLoading = null }) => {
-    const [internalLoading, setInternalLoading] = useState(false);
-    const [internalSummaryData, setInternalSummaryData] = useState(null);
-    const [error, setError] = useState(null);
-
     const isControlled = preloadedSummaryData !== null || preloadedLoading !== null;
+
+    const {
+        data: internalSummaryData = null,
+        isFetching: internalLoading,
+        error,
+    } = useQuery({
+        queryKey: ['salary-structure-summary', companyId],
+        queryFn: () => salaryStructureApi.getSummary({ company_id: companyId, include_inactive: 'true' }),
+        enabled: Boolean(companyId && !isControlled),
+        staleTime: 60_000,
+        retry: false,
+    });
+
     const loading = isControlled ? Boolean(preloadedLoading) : internalLoading;
     const summaryData = isControlled ? preloadedSummaryData : internalSummaryData;
-
-    const loadSummary = useCallback(async () => {
-        if (!companyId || isControlled) return;
-        setInternalLoading(true);
-        setError(null);
-        try {
-            const res = await salaryStructureApi.getSummary({ company_id: companyId, include_inactive: 'true' });
-            setInternalSummaryData(res);
-        } catch (err) {
-            setError(err.message || 'Unable to load summary statistics.');
-        } finally {
-            setInternalLoading(false);
-        }
-    }, [companyId, isControlled]);
-
-    useEffect(() => {
-        if (!isControlled) {
-            loadSummary();
-        }
-    }, [loadSummary, isControlled]);
 
     const stats = summaryData?.statistics || {};
     const structures = summaryData?.structures || [];

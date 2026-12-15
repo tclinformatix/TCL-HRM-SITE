@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { todayDhaka } from '@/utils/dhakaDate';
+import { todayDhaka } from '@/core';
 
 const dhakaTimeFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Dhaka',

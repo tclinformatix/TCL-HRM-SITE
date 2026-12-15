@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Col, Row, Spinner, Table } from 'react-bootstrap'
 import dynamic from 'next/dynamic'
+import { useQuery } from '@tanstack/react-query'
 
 import { AppModal, IconifyIcon, formatAmount, showToast } from '@/core'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
@@ -21,33 +22,27 @@ const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
  */
 const ItemPriceHistoryModal = ({ show, onHide, item, currentPoId, currentUnitPrice }) => {
   const isDark = useThemeMode()
-  const [loading, setLoading] = useState(false)
-  const [data, setData] = useState(null)
 
   const itemId = item?.item
   const itemName = item?.item_name || item?.item_sku || 'Item'
 
-  const fetchHistory = useCallback(async () => {
-    if (!itemId) return
-    setLoading(true)
-    try {
-      const res = await purchaseOrderApi.getItemPriceHistory({
+  const { data = null, isFetching: loading, error: loadError } = useQuery({
+    queryKey: ['po-item-price-history', itemId, currentPoId],
+    queryFn: () =>
+      purchaseOrderApi.getItemPriceHistory({
         itemId,
         excludePoId: currentPoId,
         limit: 20,
-      })
-      setData(res)
-    } catch (err) {
-      showToast(err.message || 'Failed to load price history.', 'danger')
-      setData(null)
-    } finally {
-      setLoading(false)
-    }
-  }, [itemId, currentPoId])
+      }),
+    enabled: Boolean(show && itemId),
+    retry: false,
+  })
 
   useEffect(() => {
-    if (show) fetchHistory()
-  }, [show, fetchHistory])
+    if (loadError) {
+      showToast(loadError.message || 'Failed to load price history.', 'danger')
+    }
+  }, [loadError])
 
   const suppliers = data?.by_supplier || []
   const points = data?.points || []

@@ -1,4 +1,4 @@
-import { createReportApi } from '@/utils/reportApi'
+import { createReportApi } from '@/core'
 
 /**
  * salesReportApi — the sales reports hub's single import surface, on the shared

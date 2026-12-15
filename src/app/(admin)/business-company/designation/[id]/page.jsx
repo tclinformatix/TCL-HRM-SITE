@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import {
+  ActionConfirmModal,
   CrudDetailsPage,
   DetailsGrid,
   useModal,
@@ -10,7 +11,6 @@ import {
   showToast,
   guideAnchor,
 } from '@/core';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import BulkAssignEmployeesModal from '@/components/modals/BulkAssignEmployeesModal';
 
 import { COMPANY_DESIGNATION_CONFIG } from '../config/module.config';
@@ -137,10 +137,14 @@ export default function CompanyDesignationDetailsPage() {
             submitting={submitting}
           />
 
-          <DeleteConfirmModal
+          <ActionConfirmModal
             show={Boolean(employeeToRemove)}
             onHide={() => !submitting && setEmployeeToRemove(null)}
             onConfirm={() => handleRemoveEmployee(record, reload)}
+            actionName="Remove"
+            actionTimeName="Removing..."
+            variant="danger"
+            icon="solar:trash-bin-minimalistic-broken"
             title="Remove Employee"
             message={`Are you sure you want to remove this employee from the ${record?.title || ''} designation?`}
             itemName={

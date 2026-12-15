@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { Card, CardBody, Dropdown, Alert } from 'react-bootstrap';
-import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import {
  useFeaturePermissions,
   IconifyIcon,
   AppButton,
+  RichActionDropdown,
+  guideAnchor,
 } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -18,7 +19,6 @@ import EducationTab from './EducationTab';
 import ExperienceTab from './ExperienceTab';
 import NationalityTab from './NationalityTab';
 import BankInfoTab from './BankInfoTab';
-import { guideAnchor } from '@/guidance/anchor';
 
 // Literal strings so the guide anchor check can find them in the source.
 const TAB_ANCHORS = {

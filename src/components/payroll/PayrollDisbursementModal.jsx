@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap'
 
 import PaymentMethodFields from '@/components/accounting/PaymentMethodFields'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AppButton from '@/components/ui/AppButton'
 import AppModal from '@/components/ui/AppModal'
@@ -908,15 +910,16 @@ const PayrollDisbursementModal = ({
               />
             </Col>
             <Col md={5}>
-              <Form.Select
+              <GlobalDropdown
+                options={locations.map(([name, count]) => ({ value: name, label: `${name} (${count})` }))}
+                value={locationFilter || null}
+                onChange={(val) => setLocationFilter(val ?? '')}
+                placeholder="All locations"
+                showLabel={false}
+                isClearable
+                searchable={false}
                 size="sm"
-                value={locationFilter}
-                onChange={(e) => setLocationFilter(e.target.value)}>
-                <option value="">All locations</option>
-                {locations.map(([name, count]) => (
-                  <option key={name} value={name}>{name} ({count})</option>
-                ))}
-              </Form.Select>
+              />
             </Col>
           </Row>
 
@@ -1152,8 +1155,7 @@ const PayrollDisbursementModal = ({
           <Row className="g-3 mb-3">
             <Col md={6}>
               <Form.Label className="fs-13">Payment Date</Form.Label>
-              <Form.Control
-                type="date"
+              <UniversalDatePicker
                 value={paymentDate}
                 max={todayLocal()}
                 isInvalid={paymentDate > todayLocal()}
@@ -1343,20 +1345,21 @@ const PayrollDisbursementModal = ({
                           <div className="text-muted fs-11">{employee.location_name}</div>
                         </td>
                         <td>
-                          <Form.Select
-                            size="sm"
+                          <GlobalDropdown
+                            options={PAYMENT_METHODS}
                             value={override.method}
                             disabled={submitting}
-                            onChange={(e) => setOverride(employee.id, {
-                              method: e.target.value,
+                            onChange={(val) => val && setOverride(employee.id, {
+                              method: val,
                               erp_bank_account_id: '',
                               erp_cash_account_id: '',
                               account_label: '',
-                            })}>
-                            {PAYMENT_METHODS.map((m) => (
-                              <option key={m.value} value={m.value}>{m.label}</option>
-                            ))}
-                          </Form.Select>
+                            })}
+                            showLabel={false}
+                            isClearable={false}
+                            searchable={false}
+                            size="sm"
+                          />
                         </td>
                         <td>
                           {override.method === 'CHEQUE' ? (
@@ -1436,9 +1439,7 @@ const PayrollDisbursementModal = ({
                 </Col>
                 <Col md={6}>
                   <Form.Label>Cheque Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    style={{ height: 42 }}
+                  <UniversalDatePicker
                     value={exceptionCheque.cheque_date || paymentDate}
                     onChange={(e) => setExceptionCheque((current) => ({
                       ...current, cheque_date: e.target.value,

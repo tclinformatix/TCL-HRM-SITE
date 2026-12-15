@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { Badge, Card, CardBody, Col, Form, Row } from 'react-bootstrap'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AlertsPanel from '@/components/dashboard/AlertsPanel'
 import RankedBarChart from '@/components/dashboard/RankedBarChart'
@@ -51,7 +52,8 @@ const compact = (value) => (value === null || value === undefined ? '—' : fmtC
 const monthsBack = (count) => {
   const end = new Date()
   const start = new Date(end.getFullYear(), end.getMonth() - (count - 1), 1)
-  const iso = (date) => date.toISOString().slice(0, 10)
+  const iso = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
   return { date_from: iso(start), date_to: iso(end) }
 }
 
@@ -216,28 +218,38 @@ const WaitingOnSomebody = ({ widget, params }) => {
 
   const groups = [
     {
-      key: 'draft', label: 'Drafts never submitted', severity: 'warning',
+      key: 'draft',
+label: 'Drafts never submitted',
+severity: 'warning',
       count: pending.draft_count || 0,
       why: 'Written and left. Nobody is waiting on them because nobody has been asked.',
     },
     {
-      key: 'submitted', label: 'Submitted, awaiting approval', severity: 'warning',
+      key: 'submitted',
+label: 'Submitted, awaiting approval',
+severity: 'warning',
       count: pending.submitted_count || 0,
       why: 'With an approver now.',
     },
     {
-      key: 'pending_po', label: 'Approved, no purchase order', severity: 'danger',
+      key: 'pending_po',
+label: 'Approved, no purchase order',
+severity: 'danger',
       count: pending.pending_po_count || 0,
       why: 'Cleared to buy and not bought. The need is met on paper only.',
     },
     // Only a group where the question can be asked at all -- see the tile.
     ...(Number(pending.open_with_required_date || 0) > 0 ? [{
-      key: 'overdue', label: 'Past their required-by date', severity: 'danger',
+      key: 'overdue',
+label: 'Past their required-by date',
+severity: 'danger',
       count: pending.overdue_count || 0,
       why: 'Still in draft, submitted or approved, and already needed.',
     }] : []),
     ...(prioritySet ? [{
-      key: 'urgent', label: 'High or urgent, still open', severity: 'danger',
+      key: 'urgent',
+label: 'High or urgent, still open',
+severity: 'danger',
       count: pending.urgent_pending_count || 0,
       why: 'Marked high or urgent and not yet approved.',
     }] : []),
@@ -481,12 +493,17 @@ const RequisitionTab = ({ tab, filters }) => {
       <div className="d-flex align-items-center gap-3 mb-3 flex-wrap">
         <Form.Group className="d-flex align-items-center gap-2">
           <Form.Label className="mb-0 text-muted" style={{ fontSize: '0.74rem' }}>Period</Form.Label>
-          <Form.Select size="sm" style={{ width: 180 }} value={range}
-                       onChange={(event) => setRange(event.target.value)}>
-            {RANGES.map((row) => (
-              <option key={row.key} value={row.key}>{row.label}</option>
-            ))}
-          </Form.Select>
+          <div style={{ width: 180 }}>
+            <GlobalDropdown
+              options={RANGES.map((row) => ({ value: row.key, label: row.label }))}
+              value={range}
+              onChange={(val) => val && setRange(val)}
+              showLabel={false}
+              isClearable={false}
+              searchable={false}
+              size="sm"
+            />
+          </div>
         </Form.Group>
         {/* No Export menu on this tab. The requisition reports are
             row-per-requisition registers over 15,000 rows and take minutes to

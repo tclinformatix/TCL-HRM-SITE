@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Badge, Card, CardBody, Col, Form, Row, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Row, Table } from 'react-bootstrap'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import IconActionButton from '@/components/ui/buttons/IconActionButton'
 import StatTile from '@/components/dashboard/StatTile'
@@ -253,21 +254,21 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
               </span>
               {statements.periods.length > 0 ? (
                 <>
-                  <Form.Select
-                    size="sm"
-                    value={statements.chosen}
-                    aria-label="Pay period to download"
-                    onChange={(event) => statements.setChosen(event.target.value)}
-                    style={{ fontSize: '0.75rem', maxWidth: 240, minWidth: 0 }}>
-                    {statements.periods.map((row) => (
-                      <option key={row.pay_period_id} value={row.pay_period_id}>
-                        {row.period_name}
-                        {/* Short enough to survive the closed select's width;
-                            the period name is the part that must not truncate. */}
-                        {row.is_paid ? '' : ' · unpaid'}
-                      </option>
-                    ))}
-                  </Form.Select>
+                  <div style={{ minWidth: 170, maxWidth: 240 }}>
+                    <GlobalDropdown
+                      options={statements.periods.map((row) => ({
+                        value: String(row.pay_period_id),
+                        label: `${row.period_name}${row.is_paid ? '' : ' · unpaid'}`,
+                      }))}
+                      value={statements.chosen ? String(statements.chosen) : null}
+                      aria-label="Pay period to download"
+                      onChange={(val) => val && statements.setChosen(val)}
+                      showLabel={false}
+                      isClearable={false}
+                      searchable={false}
+                      size="sm"
+                    />
+                  </div>
                   <IconActionButton
                     icon="solar:file-text-broken"
                     variant="soft-success"

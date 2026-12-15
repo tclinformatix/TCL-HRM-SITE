@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert, Badge, Form, InputGroup, Spinner, Table } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppButton,
   AppModal,
@@ -28,8 +29,6 @@ export const costCenterTypeSchema = z.object({
  * cost-center form.
  */
 const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, showAlert }) => {
-  const [types, setTypes] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -51,18 +50,26 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
 
   const watchedName = watch('type_name') || '';
 
-  const load = useCallback(async () => {
-    if (!companyId) return;
-    try {
-      setLoading(true);
+  const {
+    data: types = [],
+    isFetching: loading,
+    error: queryError,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['cost-center-types', companyId],
+    queryFn: async () => {
       const res = await costCenterApi.types.getAll(companyId);
-      setTypes(toArray(res?.data ?? res?.results ?? res));
-    } catch (e) {
-      setError(e?.message || 'Failed to load cost center types');
-    } finally {
-      setLoading(false);
+      return toArray(res?.data ?? res?.results ?? res);
+    },
+    enabled: Boolean(show && companyId),
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (queryError) {
+      setError(queryError?.message || 'Failed to load cost center types');
     }
-  }, [companyId]);
+  }, [queryError]);
 
   useEffect(() => {
     if (!show) return;
@@ -70,8 +77,7 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
     setEditing(null);
     setError('');
     setSearchQuery('');
-    load();
-  }, [show, load, reset]);
+  }, [show, reset]);
 
   const filteredTypes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Badge, Col, Form, Row, Spinner } from 'react-bootstrap'
 import { useQuery } from '@tanstack/react-query'
-import AppModal from '@/components/ui/AppModal'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import bankAdviceApi from '@/utils/bankAdviceApi'
 import { bankAdvicePaymentSources } from '@/utils/paymentSourceApi'
-import { UniversalSearchableDropdown, IconifyIcon, formatCurrency, showToast } from '@/core'
+import {
+ UniversalSearchableDropdown, IconifyIcon, formatCurrency, showToast,
+  AppModal,
+  UniversalDatePicker,
+} from '@/core'
 
 /**
  * Raise a salary advice for part of a payroll run.

@@ -13,10 +13,10 @@ import {
   formatCurrency,
   IconifyIcon,
   zodResolver,
+  guideAnchor,
 } from '@/core';
 import { createHREncashmentSchema } from '../config/form.config';
 import { hrEncashmentApi } from '../utils/hrEncashmentApi';
-import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * Modern Create Employee Encashment Request Modal (HR View).

@@ -2,9 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Spinner, Card, CardHeader, CardBody, Badge, Collapse } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
 import ExportDropdown from '@/components/ui/ExportDropdown'
-import StatusBadge from '@/components/ui/StatusBadge'
 import DetailedAttendanceTable from '../components/DetailedAttendanceTable'
 import SafeChart from '../components/SafeChart'
 import { usePunchTimesTableConfig } from '../hooks/usePunchTimesTableConfig'
@@ -12,7 +10,11 @@ import { getEmployeeAttendanceChart } from '../utils/chartConfigs'
 import { safeHref, parseLocalDate } from '../config/form.config'
 // Worked time arrives as decimal hours; "0.40h" is not a duration anyone reads.
 import { fmtDuration } from '@/components/dashboard/dashboardHelpers'
-import { AppButton, IconifyIcon, TableView } from '@/core'
+import {
+ AppButton, IconifyIcon, TableView,
+  AppModal,
+  StatusBadge,
+} from '@/core'
 
 const EmployeeReportModal = ({
   show,

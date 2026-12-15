@@ -1,5 +1,4 @@
-import { createBulkApi } from '@/components/bulk/bulkUploadApi';
-import { createCrudApi } from '@/core';
+import { createCrudApi, createBulkApi } from '@/core';
 
 export const QC_BASE_PATH = '/api/inventory-management/quality-control/qc';
 export const QC_UTILS_URL = `${QC_BASE_PATH}/utils/`;

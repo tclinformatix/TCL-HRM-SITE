@@ -3,9 +3,11 @@
 import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal, RHFNumberInput, zodResolver } from '@/core';
+import {
+ CrudModal, RHFNumberInput, zodResolver,
+  guideAnchor,
+} from '@/core';
 import { editLeaveBalanceSchema } from '../config/form.config';
-import { guideAnchor } from '@/guidance/anchor';
 
 export default function EditLeaveBalanceModal({
   show,

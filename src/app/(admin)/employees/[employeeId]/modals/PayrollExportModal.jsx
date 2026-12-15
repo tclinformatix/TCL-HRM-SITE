@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Alert, Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import { IconifyIcon, UniversalSearchableDropdown } from '@/core';
+import {
+ IconifyIcon, UniversalSearchableDropdown,
+  AppModal,
+} from '@/core';
 
 const MONTH_OPTIONS = [
     { value: '1', label: 'January' },

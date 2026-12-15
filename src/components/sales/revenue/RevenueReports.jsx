@@ -9,6 +9,7 @@ import {
   showToast,
 } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { revenueO2cApi } from '@/app/(admin)/sales-management/_shared/salesO2cApi';
 import { useErpTableQuery } from '@/app/(admin)/sales-management/_shared/useErpTableQuery';
 import {
@@ -191,9 +192,8 @@ export const DeliveredNotInvoicedTab = ({ company, asOf, onAsOf }) => {
       <Row className="g-2 mb-3">
         <Col xs={6} md={3}>
           <Form.Label className="fs-12 mb-1">As of</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             size="sm"
-            type="date"
             value={asOf}
             onChange={(e) => onAsOf(e.target.value)}
           />
@@ -297,18 +297,16 @@ export const ProfitCentersTab = ({
       <Row className="g-2 align-items-end mb-3">
         <Col xs={6} md={2}>
           <Form.Label className="fs-12 mb-1">From</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             size="sm"
-            type="date"
             value={dateFrom}
             onChange={(e) => onFilters({ date_from: e.target.value })}
           />
         </Col>
         <Col xs={6} md={2}>
           <Form.Label className="fs-12 mb-1">To</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             size="sm"
-            type="date"
             value={dateTo}
             onChange={(e) => onFilters({ date_to: e.target.value })}
           />

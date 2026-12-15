@@ -1,4 +1,4 @@
-import { defineReportConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineReportConfig, FEATURE_KEYS } from '@/core'
 
 export const LOAN_REPORTS_CONFIG = defineReportConfig(FEATURE_KEYS.LOAN_REPORT, {
   apiBasePath: '/api/service_payroll/loan/reports',

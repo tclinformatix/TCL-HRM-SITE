@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Card, CardBody, Col, Dropdown, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { showToast } from '@/utils/toast'
 import { openPdfPreview } from '@/utils/openPdfPreview'
@@ -292,15 +293,15 @@ const TemplateEditorShell = ({
               <Row className="g-2 align-items-end">
                 <Col xs={6}>
                   <Form.Label className="fs-13 fw-semibold">Body size</Form.Label>
-                  <Form.Select
+                  <GlobalDropdown
+                    options={FONT_SIZES.map((size) => ({ value: String(size), label: `${size} pt` }))}
+                    value={String(meta.body_font_size)}
+                    onChange={(val) => val && setField('body_font_size', Number(val))}
+                    showLabel={false}
+                    isClearable={false}
+                    searchable={false}
                     size="sm"
-                    className="fs-13"
-                    value={meta.body_font_size}
-                    onChange={(event) => setField('body_font_size', Number(event.target.value))}>
-                    {FONT_SIZES.map((size) => (
-                      <option key={size} value={size}>{size} pt</option>
-                    ))}
-                  </Form.Select>
+                  />
                 </Col>
                 <Col xs={6}>
                   <Form.Label className="fs-13 fw-semibold">Accent</Form.Label>

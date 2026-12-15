@@ -14,7 +14,6 @@ import PublishButton from '@/components/ui/PublishButton'
 import CancelButton from '@/components/ui/CancelButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard'
 import { useLayoutContext } from '@/context/useLayoutContext'
 import { showToast } from '@/utils/toast'
@@ -1445,10 +1444,14 @@ export default function DetailsActionsRenderer({
 
       {/* Delete Confirmation Modal */}
       {deleteOpen && (
-        <DeleteConfirmModal
+        <ActionConfirmModal
           show={deleteOpen}
           onHide={() => setDeleteOpen(false)}
           onConfirm={handleConfirmDelete}
+          actionName="Delete"
+          actionTimeName="Deleting..."
+          variant="danger"
+          icon="solar:trash-bin-minimalistic-broken"
           title={resolvedDeleteTitle}
           message={resolvedDeleteMessage}
           itemName={resolvedDeleteItemName}

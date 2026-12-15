@@ -10,12 +10,15 @@ import {
   formatCurrency,
   IconifyIcon,
   UniversalSearchableDropdown,
+  BackButton,
+  AppModal,
+  TableSearch,
+  RichActionDropdown,
+  BulkUploadModal,
+  BulkJobHistoryModal,
 } from '@/core';
 import { payrollRecordBulkApi, payrollRunApi } from '../utils/payrollRunApi';
 import { dismissToast, showToast } from '@/core';
-import BackButton from '@/components/ui/BackButton';
-import AppModal from '@/components/ui/AppModal';
-import TableSearch from '@/components/table/TableSearch';
 import { fuzzyFilter } from '@/utils/fuzzySearch';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
 import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
@@ -25,7 +28,6 @@ import { buildDynamicKeys } from '../utils/recordDynamicKeys';
 import { BreakdownModal } from '../modals/BreakdownModal';
 import LineItemsModal from '../modals/LineItemsModal';
 import OutstandingItemsModal from '../modals/OutstandingItemsModal';
-import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import { preselectKey } from '../../payroll-disbursement/utils/payrollDisbursementApi';
 import AddEmployeesModal from '../modals/AddEmployeesModal';
@@ -33,8 +35,6 @@ import PayrollSummaryMetrics from './PayrollSummaryMetrics';
 import PayrollSummaryBreakdown from './PayrollSummaryBreakdown';
 import { buildSummaryBreakdown } from '../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
-import BulkUploadModal from '@/components/bulk/BulkUploadModal';
-import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import PayrollGroupFilter, { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter.jsx';
 import { filterRecordsByGroups } from '@/components/payroll/groups/payrollGroupFilter';
 import { MONEY_FIELDS, roundIfMoney, roundTaka } from '../utils/roundTaka';
@@ -3164,24 +3164,24 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                         control's position independent of its neighbours' widths. */}
                     <div className="d-flex align-items-center flex-wrap gap-2 ms-auto responsive-actions-container">
                         <div className="d-flex align-items-center gap-1 me-1">
-                            <button
-                                type="button"
-                                className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                            <AppButton
+                                variant="outline-secondary"
+                                size="sm"
+                                icon="solar:undo-left-round-broken"
+                                className="p-1.5"
                                 onClick={handleUndo}
                                 disabled={isReadOnly || historyIndex <= 0}
                                 title="Undo (Ctrl+Z)"
-                            >
-                                <IconifyIcon icon="solar:undo-left-round-broken" className="fs-16" />
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                            />
+                            <AppButton
+                                variant="outline-secondary"
+                                size="sm"
+                                icon="solar:undo-right-round-broken"
+                                className="p-1.5"
                                 onClick={handleRedo}
                                 disabled={isReadOnly || historyIndex >= history.length - 1}
                                 title="Redo (Ctrl+Y)"
-                            >
-                                <IconifyIcon icon="solar:undo-right-round-broken" className="fs-16" />
-                            </button>
+                            />
                         </div>
                         <TableSearch
                             placeholder="Search employee, ID..."

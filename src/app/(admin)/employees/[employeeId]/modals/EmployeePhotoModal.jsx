@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-import AppModal from '@/components/ui/AppModal';
-import { AppButton, IconifyIcon } from '@/core';
+import { AppButton, IconifyIcon, AppModal } from '@/core';
 
 const EmployeePhotoModal = ({
     show,

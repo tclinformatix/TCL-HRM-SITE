@@ -1,5 +1,5 @@
-import { UniversalSearchableDropdown, IconifyIcon } from '@/core'
 'use client'
+import { UniversalSearchableDropdown, IconifyIcon } from '@/core'
 
 
 /** The three ways to look at who is still owed. Keys are the server's record states. */
@@ -34,8 +34,7 @@ const RecordStateFilter = ({
             key={filter.key}
             type="button"
             aria-pressed={active}
-            className={`btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 ${
-              active ? `btn-${tone}` : `btn-soft-${tone === 'warning' ? 'warning' : 'secondary'}`}`}
+            className={`btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 ${active ? `btn-${tone}` : `btn-soft-${tone === 'warning' ? 'warning' : 'secondary'}`}`}
             onClick={() => onChange(filter.key)}
           >
             <IconifyIcon icon={filter.icon} />

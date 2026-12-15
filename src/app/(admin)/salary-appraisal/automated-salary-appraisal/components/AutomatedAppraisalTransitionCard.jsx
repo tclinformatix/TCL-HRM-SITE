@@ -3,8 +3,10 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Card, Col, Collapse, Table } from 'react-bootstrap';
-import { AppBadge, IconifyIcon, formatCurrency } from '@/core';
-import { guideAnchor as buildGuideAnchor } from '@/guidance/anchor';
+import {
+ AppBadge, IconifyIcon, formatCurrency,
+  guideAnchor as buildGuideAnchor,
+} from '@/core';
 
 /**
  * AutomatedAppraisalTransitionCard

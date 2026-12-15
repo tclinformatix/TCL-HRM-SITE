@@ -1,6 +1,6 @@
 import React from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
 import { messFoodingManagementApi } from '../utils/messFoodingManagementApi';
+import { StatusBadge } from '@/core';
 
 const ACTIONS = {
   submit: {

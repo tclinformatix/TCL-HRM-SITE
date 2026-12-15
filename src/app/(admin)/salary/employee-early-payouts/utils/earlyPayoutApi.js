@@ -1,7 +1,6 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { createCrudApi } from '@/core';
+import { createCrudApi, downloadBlob as downloadBlobResponse } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
-import downloadBlobResponse from '@/utils/downloadBlob';
 import { EMPLOYEE_EARLY_PAYOUTS_CONFIG } from '../config/module.config';
 
 const BASE = EMPLOYEE_EARLY_PAYOUTS_CONFIG.apiBasePath;

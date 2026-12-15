@@ -1,12 +1,19 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Alert, Col, Form, Row } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
+import React, { useEffect, useMemo } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Alert, Col, Row } from 'react-bootstrap';
 import AdvanceFormLayout from '@/components/payroll/advance/AdvanceFormLayout';
 import AdvanceHeadroomPanel from '@/components/payroll/advance/AdvanceHeadroomPanel';
 import AdvanceAmountField from '@/components/payroll/advance/AdvanceAmountField';
-import { IconifyIcon, formatCurrency } from '@/core';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFTextarea,
+  formatCurrency,
+  zodResolver,
+} from '@/core';
 
 /**
  * Raise the salary advance that resolves an emergency record.
@@ -17,37 +24,57 @@ import { IconifyIcon, formatCurrency } from '@/core';
  * payroll recovers the excess and carries forward what does not fit.
  */
 const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record, headroomEvaluation, error }) => {
-    const [amount, setAmount] = useState('');
-    const [remarks, setRemarks] = useState('');
-
     const confirmedOver = Boolean(record?.over_cap_acknowledged);
     // A record confirmed above the limit is paid as recorded; the limit is only shown.
     const max = !confirmedOver && headroomEvaluation?.headroom
         ? Number(headroomEvaluation.headroom.max_requestable) : null;
 
+    const schema = useMemo(
+        () =>
+            z.object({
+                amount: z.coerce
+                    .number({ invalid_type_error: 'Enter a valid amount.' })
+                    .positive('Amount must be greater than 0.')
+                    .refine((val) => max === null || val <= max, {
+                        message: max !== null ? `Amount cannot exceed ${formatCurrency(max)}.` : '',
+                    }),
+                remarks: z.string().optional().default(''),
+            }),
+        [max]
+    );
+
+    const form = useForm({
+        resolver: zodResolver(schema),
+        defaultValues: { amount: '', remarks: '' },
+    });
+
+    const { reset, watch, control } = form;
+    const amount = watch('amount');
+
     useEffect(() => {
         if (!show || !record) return;
         const wanted = Number(record.amount || 0);
-        setAmount(String(max !== null ? Math.min(wanted, max) : wanted));
-        setRemarks(record.remarks || '');
-    }, [show, record, max]);
+        reset({
+            amount: String(max !== null ? Math.min(wanted, max) : wanted),
+            remarks: record.remarks || '',
+        });
+    }, [show, record, max, reset]);
 
     const value = Number(amount || 0);
     const clamped = max !== null && Number(record?.amount || 0) > max;
     const valid = value > 0 && (max === null || value <= max);
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!valid) return;
-        onConfirm({ amount, remarks: remarks.trim() });
+    const handleSubmit = (values) => {
+        onConfirm({ amount: String(values.amount), remarks: (values.remarks || '').trim() });
     };
 
     return (
-        <AppModal
+        <CrudModal
             show={show}
             onHide={onHide}
             title="Raise Salary Advance"
             size="xl"
+            form={form}
             onSubmit={handleSubmit}
             submitLabel="Raise Approved Advance"
             submitIcon="solar:hand-money-broken"
@@ -78,12 +105,18 @@ const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record
                         </div>
                     </Col>
                     <Col xs={12}>
-                        <AdvanceAmountField
+                        <Controller
                             name="amount"
-                            value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
-                            maxRequestable={max}
-                            bindingConstraint={headroomEvaluation?.headroom?.binding_constraint}
+                            control={control}
+                            render={({ field }) => (
+                                <AdvanceAmountField
+                                    name="amount"
+                                    value={field.value ?? ''}
+                                    onChange={(e) => field.onChange(e.target.value)}
+                                    maxRequestable={max}
+                                    bindingConstraint={headroomEvaluation?.headroom?.binding_constraint}
+                                />
+                            )}
                         />
                         {clamped && (
                             <div className="fs-12 text-warning-emphasis mt-1 d-flex gap-1 align-items-start">
@@ -94,10 +127,7 @@ const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record
                         )}
                     </Col>
                     <Col xs={12}>
-                        <Form.Group>
-                            <Form.Label>Remarks (Optional)</Form.Label>
-                            <Form.Control as="textarea" rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} />
-                        </Form.Group>
+                        <RHFTextarea name="remarks" label="Remarks (Optional)" rows={2} />
                     </Col>
                     <Col xs={12}>
                         <div className="d-flex gap-2 align-items-start fs-12 text-muted">
@@ -116,7 +146,7 @@ const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record
                     )}
                 </Row>
             </AdvanceFormLayout>
-        </AppModal>
+        </CrudModal>
     );
 };
 

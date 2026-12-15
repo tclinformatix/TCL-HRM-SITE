@@ -1,6 +1,5 @@
-import { createCrudApi } from '@/core';
+import { createCrudApi, createBulkApi } from '@/core';
 import BaseURL from '@/components/utils/BaseURL';
-import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 import { COMPANY_DEPARTMENT_CONFIG } from '../config/module.config';
 
 export const departmentBulkApi = createBulkApi(COMPANY_DEPARTMENT_CONFIG.apiBasePath, BaseURL);

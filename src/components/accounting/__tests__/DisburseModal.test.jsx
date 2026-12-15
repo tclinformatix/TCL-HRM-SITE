@@ -135,7 +135,7 @@ describe('DisburseModal (unified single & bulk disbursement modal)', () => {
       expect(modalText).toContain('5,000.00')
 
       const amountInput = document.body.querySelector('input[type="number"]')
-      const dateInput = document.body.querySelector('input[type="date"]')
+      const dateInput = document.body.querySelector('input[name="disbursement_date"]')
       expect(amountInput.value).toBe('5000.00')
       expect(dateInput.value).toBe(todayDhaka())
 

@@ -10,8 +10,8 @@ import {
   AppButton,
   IconifyIcon,
   showToast,
+  guideAnchor,
 } from '@/core';
-import { guideAnchor } from '@/guidance/anchor';
 
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from '../config/module.config';
 import { leaveManagementDetailConfig } from '../config/detail.config';

@@ -2,11 +2,13 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Form, Table } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
 import { RowLabel } from '@/components/accounting/DisburseModal';
 import { advanceAmountError } from '../utils/bulkResolve';
 import { errorText } from '../utils/emergencyAdvancePayoutApi';
-import { IconifyIcon, formatCurrency } from '@/core';
+import {
+ IconifyIcon, formatCurrency,
+  AppModal,
+} from '@/core';
 
 const OUTCOME_ICON = {
     ok: { icon: 'solar:check-circle-bold', className: 'text-success' },

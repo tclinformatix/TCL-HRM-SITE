@@ -10,8 +10,8 @@ import {
   IconifyIcon,
   zodResolver,
   subAnchor,
+  todayDhaka,
 } from '@/core';
-import { todayDhaka } from '@/utils/dhakaDate';
 import { attendanceRecordApi } from '../utils/attendanceRecordApi';
 import { syncBioTimeSchema, buildSyncPayload } from '../config/form.config';
 

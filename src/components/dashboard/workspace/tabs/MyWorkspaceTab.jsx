@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Col, Row } from 'react-bootstrap'
 import useDashboardQuery, { revalidateDashboard } from '@/hooks/useDashboardQuery'
 import { useFeaturePermissions } from '@/core'
-import { useModal } from '@/hooks/useModalView'
+import { useModal } from '@/core/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import CreateLeaveRequestModal
   from '@/app/(admin)/leave-management/my-leave-requests/modals/CreateLeaveRequestModal'

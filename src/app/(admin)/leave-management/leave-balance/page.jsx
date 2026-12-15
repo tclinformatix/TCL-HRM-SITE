@@ -2,13 +2,15 @@
 
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCrudList, CrudListPage, useModal, AppButton, showToast, applyServerErrors } from '@/core';
+import {
+ useCrudList, CrudListPage, useModal, AppButton, showToast, applyServerErrors,
+  guideAnchor,
+} from '@/core';
 import { LEAVE_BALANCE_CONFIG } from './config/module.config';
 import { leaveBalanceApi } from './utils/leaveBalanceApi';
 import { useLeaveBalanceTableConfig } from './hooks/useLeaveBalanceTableConfig';
 import CreateLeaveBalanceModal from './modals/CreateLeaveBalanceModal';
 import BulkCarryForwardModal from './modals/BulkCarryForwardModal';
-import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * Leave Balance Listing Page Container (Archetype A)

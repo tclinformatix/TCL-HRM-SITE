@@ -3,8 +3,10 @@
 import { Row, Col, ProgressBar, Badge, Collapse, Card } from 'react-bootstrap'
 import { useState, useEffect } from 'react'
 import AnalyticsCard from '@/components/ui/AnalyticsCard'
-import SmoothCollapse from '@/components/ui/SmoothCollapse'
-import { AppButton, IconifyIcon } from '@/core'
+import {
+ AppButton, IconifyIcon,
+  SmoothCollapse,
+} from '@/core'
 
 /**
  * RaisedRequisitionStats

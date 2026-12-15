@@ -9,8 +9,8 @@ import {
   useModal,
   showToast,
   applyServerErrors,
+  guideAnchor,
 } from '@/core';
-import { guideAnchor } from '@/guidance/anchor';
 
 import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from '../config/module.config';
 import { detailConfig } from '../config/detail.config';

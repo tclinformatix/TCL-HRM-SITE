@@ -1,10 +1,12 @@
 'use client'
 
 import React from 'react'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { useWbsTableConfig } from '../hooks/useWbsTableConfig'
-import { AppButton, TableView } from '@/core'
+import {
+ AppButton, TableView,
+  ModelHistoryButton,
+} from '@/core'
 
 const WbsTab = ({
   isLocked,

@@ -5,6 +5,7 @@ import { Col, Form, Row } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ActionConfirmModal,
   AppModal,
   CrudDetailsPage,
   FEATURE_KEYS,
@@ -19,7 +20,6 @@ import {
   useFeaturePermissions,
   useModal,
 } from '@/core';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import useTimedState from '@/hooks/useTimedState';
 import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel';
 import RequisitionStockTransferPanel from '@/components/views/RequisitionStockTransferPanel';
@@ -618,8 +618,12 @@ export default function RequisitionDetailsPage() {
             error={modalError}
           />
 
-          <DeleteConfirmModal
+          <ActionConfirmModal
             show={deleteItemModal.open}
+            actionName="Remove"
+            actionTimeName="Removing..."
+            variant="danger"
+            icon="solar:trash-bin-minimalistic-broken"
             title="Remove Line Item"
             message="Are you sure you want to remove this line item from the requisition?"
             itemName={selectedItem?.item_name || '—'}

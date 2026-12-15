@@ -3,8 +3,10 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Card } from 'react-bootstrap';
-import { SmartTableSection, AppButton, IconifyIcon } from '@/core';
-import { guideAnchor } from '@/guidance/anchor';
+import {
+ SmartTableSection, AppButton, IconifyIcon,
+  guideAnchor,
+} from '@/core';
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from '../config/module.config';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import { useLeaveAvailabilityTableConfig } from '../hooks/useLeaveAvailabilityTableConfig';

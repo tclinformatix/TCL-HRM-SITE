@@ -12,11 +12,11 @@ import {
   RHFTextarea,
   IconifyIcon,
   zodResolver,
+  guideAnchor,
 } from '@/core';
 import { leavePolicyApi } from '../utils/leavePolicyApi';
 import { leavePolicySchema } from '../config/form.config';
 import ApprovalWorkflowConfig from '../components/ApprovalWorkflowConfig';
-import { guideAnchor } from '@/guidance/anchor';
 
 const INITIAL_FORM_VALUES = {
   company: '',

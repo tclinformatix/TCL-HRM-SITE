@@ -5,9 +5,9 @@ import { Badge, Collapse, Form } from 'react-bootstrap';
 import {
  AppModal, AppButton, IconifyIcon, ActionConfirmModal, showToast,
   formatDate,
+  subAnchor,
 } from '@/core';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
-import { subAnchor } from '@/guidance/anchor';
 
 const STATUS_MAP = {
     Pending: { bg: 'warning', text: 'white', icon: 'solar:clock-circle-broken' },

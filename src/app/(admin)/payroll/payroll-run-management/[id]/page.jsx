@@ -21,11 +21,11 @@ import {
   useTabState,
   TableView,
   formatCurrency,
+  TableSearch,
 } from '@/core';
 import PayrollVouchersCard from '@/components/accounting/PayrollVouchersCard';
 import BankAdvicesCard from '@/components/accounting/BankAdvicesCard';
 import PayrollDocumentTrace from '@/components/accounting/PayrollDocumentTrace';
-import TableSearch from '@/components/table/TableSearch';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
 import PayrollCalculationSkipsBanner from '@/components/payroll/PayrollCalculationSkipsBanner';

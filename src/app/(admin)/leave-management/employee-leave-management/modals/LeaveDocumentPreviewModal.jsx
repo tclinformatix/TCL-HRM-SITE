@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { Spinner } from 'react-bootstrap';
-import { AppModal, AppButton, IconifyIcon } from '@/core';
+import {
+ AppModal, AppButton, IconifyIcon,
+  guideAnchor,
+} from '@/core';
 import { saveBlob } from '@/utils/downloadBlob';
-import { guideAnchor } from '@/guidance/anchor';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 
 const INITIAL_STATE = { loading: false, error: '', blob: null, url: '', filename: '' };

@@ -4,14 +4,16 @@ import React, { useState, useMemo } from 'react';
 import { Row, Col, Card } from 'react-bootstrap';
 import { useParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { CrudDetailsPage, AppButton, AppModal, IconifyIcon, useModal, showToast } from '@/core';
+import {
+ CrudDetailsPage, AppButton, AppModal, IconifyIcon, useModal, showToast,
+  guideAnchor,
+} from '@/core';
 import { MY_LEAVE_REQUESTS_CONFIG } from '../config/module.config';
 import { myLeaveRequestDetailConfig } from '../config/detail.config';
 import { myLeaveRequestApi } from '../utils/myLeaveRequestApi';
 import EditLeaveRequestModal from '../modals/EditLeaveRequestModal';
 import LeaveSignatoryModal from '../../employee-leave-management/modals/LeaveSignatoryModal';
 import LeaveDocumentPreviewModal from '../../employee-leave-management/modals/LeaveDocumentPreviewModal';
-import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * My Leave Request Details Page

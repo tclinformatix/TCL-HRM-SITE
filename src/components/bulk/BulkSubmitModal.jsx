@@ -13,8 +13,9 @@
  * So the result view lists outcomes per document rather than a single verdict.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Modal, Spinner, Table } from 'react-bootstrap'
+import { Alert, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import AppModal from '@/components/ui/AppModal'
 import StatusBadge from '@/components/ui/StatusBadge'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import BulkJobStatusTimeline from './BulkJobStatusTimeline'
@@ -93,17 +94,45 @@ const BulkSubmitModal = ({
   }, [api, company, spec, ids])
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">{title}</Modal.Title>
-      </Modal.Header>
+    <AppModal
+      show={show}
+      onHide={onHide}
+      title={title}
+      size="lg"
+      footerClassName="d-flex justify-content-between align-items-center"
+      footer={
+        <>
+          <div>
+            {job ? <StatusBadge value={job.status} status_display={job.status_display} /> : null}
+          </div>
+          <div className="d-flex gap-2">
+            {!job ? (
+              <>
+                <AppButton variant="secondary" onClick={onHide}>Cancel</AppButton>
+                <AppButton
+                  variant="success"
+                  icon="solar:file-send-broken"
+                  onClick={start}
+                  loading={busy}
+                  disabled={!ids.length || !company}
+                >
+                  Submit {ids.length} {plural}
+                </AppButton>
+              </>
+            ) : (
+              <AppButton variant="primary" onClick={onHide} disabled={!finished}>
+                {finished ? 'Done' : 'Run in background'}
+              </AppButton>
+            )}
+          </div>
+        </>
+      }
+    >
+      {error ? <Alert variant="danger" className="fs-13">{error}</Alert> : null}
 
-      <Modal.Body>
-        {error ? <Alert variant="danger" className="fs-13">{error}</Alert> : null}
-
-        {!job ? (
-          <>
-            <div className="fs-14 mb-2">
+      {!job ? (
+        <>
+          <div className="fs-14 mb-2">
               Submit <strong>{ids.length}</strong> draft {plural} for approval.
             </div>
             <Alert variant="info" className="fs-12 py-2 mb-0">
@@ -162,34 +191,7 @@ const BulkSubmitModal = ({
             )}
           </>
         )}
-      </Modal.Body>
-
-      <Modal.Footer className="d-flex justify-content-between align-items-center">
-        <div>
-          {job ? <StatusBadge value={job.status} status_display={job.status_display} /> : null}
-        </div>
-        <div className="d-flex gap-2">
-          {!job ? (
-            <>
-              <AppButton variant="secondary" onClick={onHide}>Cancel</AppButton>
-              <AppButton
-                variant="success"
-                icon="solar:file-send-broken"
-                onClick={start}
-                loading={busy}
-                disabled={!ids.length || !company}
-              >
-                Submit {ids.length} {plural}
-              </AppButton>
-            </>
-          ) : (
-            <AppButton variant="primary" onClick={onHide} disabled={!finished}>
-              {finished ? 'Done' : 'Run in background'}
-            </AppButton>
-          )}
-        </div>
-      </Modal.Footer>
-    </Modal>
+    </AppModal>
   )
 }
 

@@ -545,14 +545,16 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                 );
                                             })}
                                             <td rowSpan={2} className="text-center align-middle">
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 fs-11 py-1 px-2 fw-semibold"
+                                                <AppButton
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    icon="solar:chart-square-broken"
+                                                    className="fs-11 py-1 px-2 fw-semibold"
+                                                    style={{ height: 'auto' }}
                                                     onClick={() => setSelectedChartItem(row.item.item_name)}
                                                 >
-                                                    <IconifyIcon icon="solar:chart-square-broken" className="fs-14" />
                                                     View
-                                                </button>
+                                                </AppButton>
                                             </td>
                                         </tr>
                                         {/* Cost Row */}

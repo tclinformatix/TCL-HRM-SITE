@@ -1,5 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
-import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
+import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS, defineModuleConfig, FEATURE_KEYS } from '@/core';
 
 /**
  * Module Configuration: Company Salary Appraisal Settings

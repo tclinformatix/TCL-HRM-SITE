@@ -15,8 +15,8 @@ import {
   sumMoney,
   useModal,
   formatMoney,
+  ModelHistoryButton,
 } from '@/core';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { subcontractPackageApi } from '../../utils/constructionApi';
 import PackageLineModal from '../../_features/subcontracts/packages/modals/PackageLineModal';
 import EditPackageModal from '../../_features/subcontracts/packages/modals/EditPackageModal';

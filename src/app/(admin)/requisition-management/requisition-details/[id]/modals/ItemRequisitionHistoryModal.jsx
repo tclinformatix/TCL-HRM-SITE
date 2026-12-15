@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Alert, Form, Spinner } from 'react-bootstrap';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   AppButton,
   AppModal,
@@ -97,16 +98,8 @@ const ItemRequisitionHistoryModal = ({ show, onHide, item_id, project_code }) =>
   const [filters, setFilters] = useState(makeInitialFilters);
   const [page, setPage] = useState(1);
 
-  const [data, setData] = useState([]);
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION);
-  const [tableLoading, setTableLoading] = useState(false);
-  const [fetchError, setFetchError] = useState('');
-
-  const [summary, setSummary] = useState(EMPTY_SUMMARY);
-  const [facets, setFacets] = useState(EMPTY_FACETS);
-  const [summaryLoading, setSummaryLoading] = useState(false);
-
   const [exporting, setExporting] = useState(''); // '' | 'pdf' | 'excel'
+  const [actionError, setFetchError] = useState('');
 
   const setFilter = (key, val) => {
     setFilters((f) => ({ ...f, [key]: val }));
@@ -132,73 +125,67 @@ const ItemRequisitionHistoryModal = ({ show, onHide, item_id, project_code }) =>
     if (!show) return;
     setFilters(makeInitialFilters());
     setPage(1);
-    setData([]);
-    setPagination(EMPTY_PAGINATION);
-    setSummary(EMPTY_SUMMARY);
     setFetchError('');
   }, [show, item_id, project_code]);
 
-  // ── Fetch table page ───────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!show) return;
-    let cancelled = false;
-    setTableLoading(true);
-    setFetchError('');
-    fetchByParams({ ...baseParams, page, page_size: PAGE_SIZE })
-      .then((result) => {
-        if (cancelled) return;
-        const pg = result.pagination || {};
-        setData(result.results || []);
-        setPagination({
+  const {
+    data: pageResult,
+    isFetching: tableLoading,
+    error: pageError,
+  } = useQuery({
+    queryKey: ['requisition-item-history', baseParams, page],
+    queryFn: () => fetchByParams({ ...baseParams, page, page_size: PAGE_SIZE }),
+    enabled: Boolean(show),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+
+  const data = pageResult?.results || [];
+  const pagination = useMemo(() => {
+    const pg = pageResult?.pagination || {};
+    return pageResult
+      ? {
           currentPage: pg.current_page ?? 1,
           totalPage: pg.total_pages ?? 1,
           previousPage: pg.previous_page ?? null,
           nextPage: pg.next_page ?? null,
           totalData: pg.total_count ?? 0,
-        });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setData([]);
-        let msg = err?.message || 'Failed to load requisitions.';
-        try {
-          const parsed = JSON.parse(msg);
-          if (Array.isArray(parsed)) msg = parsed.join(' ');
-        } catch {
-          /* keep */
         }
-        setFetchError(msg);
-      })
-      .finally(() => {
-        if (!cancelled) setTableLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [show, baseParams, page]);
+      : EMPTY_PAGINATION;
+  }, [pageResult]);
 
-  // ── Fetch summary + facets ─────────────────────────────────────────────────
-  useEffect(() => {
-    if (!show) return;
-    let cancelled = false;
-    setSummaryLoading(true);
-    detailsApi
-      .fetchItemHistorySummary(baseParams)
-      .then((res) => {
-        if (cancelled) return;
-        setSummary({ ...EMPTY_SUMMARY, ...(res.summary || {}) });
-        if (res.facets) setFacets({ ...EMPTY_FACETS, ...res.facets });
-      })
-      .catch(() => {
-        if (!cancelled) setSummary(EMPTY_SUMMARY);
-      })
-      .finally(() => {
-        if (!cancelled) setSummaryLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [show, baseParams]);
+  const derivedPageError = useMemo(() => {
+    if (!pageError) return '';
+    let msg = pageError?.message || 'Failed to load requisitions.';
+    try {
+      const parsed = JSON.parse(msg);
+      if (Array.isArray(parsed)) msg = parsed.join(' ');
+    } catch {
+      /* keep */
+    }
+    return msg;
+  }, [pageError]);
+
+  const fetchError = actionError || derivedPageError;
+
+  const {
+    data: summaryResult,
+    isFetching: summaryLoading,
+  } = useQuery({
+    queryKey: ['requisition-item-history-summary', baseParams],
+    queryFn: () => detailsApi.fetchItemHistorySummary(baseParams),
+    enabled: Boolean(show),
+    retry: false,
+  });
+
+  const summary = useMemo(
+    () => ({ ...EMPTY_SUMMARY, ...(summaryResult?.summary || {}) }),
+    [summaryResult]
+  );
+  const facets = useMemo(
+    () => ({ ...EMPTY_FACETS, ...(summaryResult?.facets || {}) }),
+    [summaryResult]
+  );
 
   const handleClearFilters = () => {
     setFilters(makeInitialFilters());

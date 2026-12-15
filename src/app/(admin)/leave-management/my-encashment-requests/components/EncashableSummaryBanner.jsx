@@ -3,9 +3,11 @@
 import React from 'react';
 import { Card, CardBody, Row, Col, Alert } from 'react-bootstrap';
 import Link from 'next/link';
-import { AppBadge, IconifyIcon, formatCurrency } from '@/core';
+import {
+ AppBadge, IconifyIcon, formatCurrency,
+  guideAnchor,
+} from '@/core';
 import { MY_ENCASHMENT_REQUESTS_CONFIG } from '../config/module.config';
-import { guideAnchor } from '@/guidance/anchor';
 
 const EncashableSummaryBanner = ({ encashable, loading = false }) => {
     const {

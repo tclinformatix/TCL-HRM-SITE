@@ -16,8 +16,8 @@ import {
   sumMoney,
   useModal,
   formatMoney,
+  ModelHistoryButton,
 } from '@/core';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { wipReliefApi } from '../../utils/wipApi';
 import {
   buildConstructionTraceVouchers,

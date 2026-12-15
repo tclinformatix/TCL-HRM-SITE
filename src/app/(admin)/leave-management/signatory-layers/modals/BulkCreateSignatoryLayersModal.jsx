@@ -12,10 +12,10 @@ import {
   AppBadge,
   IconifyIcon,
   zodResolver,
+  guideAnchor,
 } from '@/core';
 import { signatoryLayerApi } from '../utils/signatoryLayerApi';
 import { bulkCreateSignatoryLayersSchema } from '../config/form.config';
-import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * BulkCreateSignatoryLayersModal

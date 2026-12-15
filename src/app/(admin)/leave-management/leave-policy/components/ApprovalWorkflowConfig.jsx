@@ -2,9 +2,11 @@
 
 import React, { useState, useRef, useId } from 'react';
 import { Card, Collapse } from 'react-bootstrap';
-import { IconifyIcon } from '@/core';
+import {
+ IconifyIcon,
+  subAnchor,
+} from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import { subAnchor } from '@/guidance/anchor';
 
 const ApprovalWorkflowConfig = ({
     formData = {},

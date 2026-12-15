@@ -1,7 +1,7 @@
 'use client';
 
 import { Col, Row } from 'react-bootstrap';
-import KpiTile from '@/components/ui/KpiTile';
+import { KpiTile } from '@/core';
 
 const TILES = [
     {

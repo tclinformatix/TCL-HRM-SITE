@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { todayDhaka } from '@/utils/dhakaDate';
+import { todayDhaka } from '@/core';
 
 export const NO_TIME_STATUSES = ['absent', 'holiday', 'on_leave'];
 

@@ -10,8 +10,8 @@ import {
   IconifyIcon,
   zodResolver,
   subAnchor,
+  todayDhaka,
 } from '@/core';
-import { todayDhaka } from '@/utils/dhakaDate';
 import { lockAttendanceSchema, buildLockPayload } from '../config/form.config';
 
 /**

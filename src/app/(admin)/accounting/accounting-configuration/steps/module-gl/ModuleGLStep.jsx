@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Nav, Spinner } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import { IconifyIcon } from '@/core';
 import { voucherTypeApi } from '../../../voucher-type-management/utils/voucherTypeApi';
 import { toArray } from '../../shared/normalize';
@@ -15,25 +16,16 @@ const SUB_TABS = [
 
 const ModuleGLStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [active, setActive] = useState('procurement');
-    const [journals, setJournals] = useState([]);
-    const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        let alive = true;
-        if (!companyId) {
-            setJournals([]);
-            setLoading(false);
-            return () => { alive = false; };
-        }
-        (async () => {
-            setLoading(true);
+    const { data: journals = [], isFetching: loading } = useQuery({
+        queryKey: ['accounting-config-vouchers', companyId],
+        queryFn: async () => {
             const jrnls = await voucherTypeApi.get({ company_id: companyId }).catch(() => []);
-            if (!alive) return;
-            setJournals(toArray(jrnls?.results ?? jrnls));
-            setLoading(false);
-        })();
-        return () => { alive = false; };
-    }, [companyId]);
+            return toArray(jrnls?.results ?? jrnls);
+        },
+        enabled: Boolean(companyId),
+        staleTime: 60_000,
+    });
 
     const shared = { uiPermissions, showAlert, companyId, onChanged };
 

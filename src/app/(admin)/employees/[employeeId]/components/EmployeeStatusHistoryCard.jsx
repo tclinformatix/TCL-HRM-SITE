@@ -1,13 +1,15 @@
 'use client';
 
-import { guideAnchor } from '@/guidance/anchor';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Table } from 'react-bootstrap';
-import StatusBadge from '@/components/ui/StatusBadge';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import { IconifyIcon, AppButton } from '@/core';
+import {
+ IconifyIcon, AppButton,
+  guideAnchor,
+  StatusBadge,
+} from '@/core';
 
 const EmployeeStatusHistoryCard = ({ employeeId }) => {
     const { theme } = useLayoutContext();

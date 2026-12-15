@@ -9,10 +9,10 @@ import {
   RHFDropdown,
   RHFMultiSelectDropdown,
   zodResolver,
+  guideAnchor,
 } from '@/core';
 import { signatoryLayerApi } from '../utils/signatoryLayerApi';
 import { signatoryLayerSchema } from '../config/form.config';
-import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * CreateSignatoryLayerModal

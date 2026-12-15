@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { InputGroup, Form, Col, Row, Alert, Card, CardHeader, CardBody } from 'react-bootstrap'
 import {
+  ActionConfirmModal,
   AppButton as Button,
   HistoryViewModal,
   IconifyIcon,
@@ -13,7 +14,6 @@ import {
 } from '@/core'
 import { fxRateApi, currencyApi } from '../utils/accountingConfigApi'
 import FxRateModal from '../modals/FxRateModal'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { useFxRateTableConfig } from '../hooks/useFxRateTableConfig'
 import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
@@ -407,10 +407,14 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
       />
 
       {/* Delete Confirmation Modal */}
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={showDeleteModal}
         onHide={handleCloseDeleteModal}
         onConfirm={handleConfirmDelete}
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         title="Delete FX Rate"
         message="Are you sure you want to delete this FX rate?"
         itemName={fxRateToDelete ? `${fxRateToDelete.from_currency_code}/${fxRateToDelete.to_currency_code}` : ''}

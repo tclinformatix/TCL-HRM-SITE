@@ -1,5 +1,4 @@
-import { createBulkApi } from '@/components/bulk/bulkUploadApi';
-import { createCrudApi, erpHttp, normalizeParams } from '@/core';
+import { createCrudApi, erpHttp, normalizeParams, createBulkApi } from '@/core';
 
 export const ERP_COMPANY_UTILS_URL =
   '/api/accounting/accounting-utils/journal-entries/utils/';

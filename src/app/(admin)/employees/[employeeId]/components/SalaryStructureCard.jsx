@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Alert, Form, Spinner } from 'react-bootstrap';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import {
  DetailsCard, DetailsField,
@@ -12,6 +11,7 @@ import {
   UniversalSearchableDropdown,
   HistoryViewModal,
   RecordHistoryModal,
+  UniversalDatePicker,
 } from '@/core';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { useFeaturePermissions, todayDhaka } from '@/core';

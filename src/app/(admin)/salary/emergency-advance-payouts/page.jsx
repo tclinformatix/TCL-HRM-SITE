@@ -350,25 +350,25 @@ export default function EmergencyAdvancePayoutsPage() {
         />
         {pagination?.totalPage > 1 && (
           <div className="d-flex justify-content-between align-items-center mt-2 fs-13">
-            <button
-              type="button"
-              className="btn btn-sm btn-soft-secondary"
+            <AppButton
+              variant="soft-secondary"
+              size="sm"
               disabled={Number(pageNo) <= 1}
               onClick={() => crud.tableProps?.onPageChange?.(Number(pageNo) - 1)}
             >
               Previous
-            </button>
+            </AppButton>
             <span className="text-muted">
               Page {pageNo} of {pagination.totalPage}
             </span>
-            <button
-              type="button"
-              className="btn btn-sm btn-soft-primary"
+            <AppButton
+              variant="soft-primary"
+              size="sm"
               disabled={Number(pageNo) >= pagination.totalPage}
               onClick={() => crud.tableProps?.onPageChange?.(Number(pageNo) + 1)}
             >
               Next
-            </button>
+            </AppButton>
           </div>
         )}
       </div>

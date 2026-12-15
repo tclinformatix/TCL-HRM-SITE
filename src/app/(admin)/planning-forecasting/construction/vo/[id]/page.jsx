@@ -14,8 +14,8 @@ import {
   sumMoney,
   useModal,
   formatMoney,
+  ModelHistoryButton,
 } from '@/core';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { variationOrderApi } from '../../utils/constructionApi';
 import VoLineModal from '../../_features/vo/modals/VoLineModal';
 import { VO_DETAIL_MODULE_CONFIG } from './config/module.config';

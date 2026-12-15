@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { Card, CardBody, CardHeader, CardTitle, Form, Alert, Spinner } from 'react-bootstrap';
 import CardEditActions from '@/components/ui/CardEditActions';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import {
  useFeaturePermissions, todayDhaka,
@@ -13,6 +12,7 @@ import {
   UniversalSearchableDropdown,
   HistoryViewModal,
   RecordHistoryModal,
+  UniversalDatePicker,
 } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryButton from '@/components/ui/HistoryButton';

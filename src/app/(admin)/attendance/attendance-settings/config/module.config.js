@@ -1,4 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineModuleConfig, FEATURE_KEYS } from '@/core'
 
 export const ATTENDANCE_SETTINGS_CONFIG = defineModuleConfig(
   FEATURE_KEYS.ATTENDANCE_SETTINGS,

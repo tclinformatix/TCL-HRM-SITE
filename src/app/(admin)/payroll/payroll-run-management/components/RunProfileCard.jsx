@@ -1,8 +1,10 @@
 'use client'
 
 import { Card, CardBody } from 'react-bootstrap'
-import StatusBadge from '@/components/ui/StatusBadge'
-import { IconifyIcon, formatDate } from '@/core'
+import {
+ IconifyIcon, formatDate,
+  StatusBadge,
+} from '@/core'
 
 /**
  * Everything about the run that is not money, in one card: what it is, who prepared it,

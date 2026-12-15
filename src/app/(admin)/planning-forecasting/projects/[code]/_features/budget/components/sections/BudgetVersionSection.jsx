@@ -5,9 +5,11 @@ import { Badge, Card, CardBody } from 'react-bootstrap'
 import Link from 'next/link'
 import StatusBadge from '@/components/planning/StatusBadge'
 import { versionApi } from '../../utils/budgetApi'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import SubmitButton from '@/components/ui/SubmitButton'
-import { IconifyIcon, AppButton, UniversalSearchableDropdown, formatMoney } from '@/core'
+import {
+ IconifyIcon, AppButton, UniversalSearchableDropdown, formatMoney,
+  ModelHistoryButton,
+} from '@/core'
 
 
 export default function BudgetVersionSection({

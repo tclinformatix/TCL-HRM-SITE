@@ -18,10 +18,11 @@ import {
   useLastWorkingDay,
   zodResolver,
   subAnchor,
+  todayDhaka,
 } from '@/core';
 import { terminationApi } from '../utils/terminationApi';
 import { terminationSchema } from '../config/form.config';
-import { exitDateFor, todayDhaka } from '@/utils/dhakaDate';
+import { exitDateFor } from '@/utils/dhakaDate';
 
 const MUTUAL_TYPES = ['mutual_agreement', 'early_retirement', 'voluntary_redundancy'];
 

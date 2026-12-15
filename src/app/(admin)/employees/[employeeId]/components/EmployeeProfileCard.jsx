@@ -1,18 +1,18 @@
 'use client';
 
-import { guideAnchor } from '@/guidance/anchor';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Spinner } from 'react-bootstrap';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import StatusBadge from '@/components/ui/StatusBadge';
 import { updateEmployee } from '@/helpers/employeeData';
 import {
  useFeaturePermissions,
   IconifyIcon,
   showToast,
   formatCurrency,
+  guideAnchor,
+  StatusBadge,
 } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import EmployeePhotoModal from '../modals/EmployeePhotoModal';

@@ -1,20 +1,21 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import { useQuery } from '@tanstack/react-query'
 import AlignGoalModal from './AlignGoalModal'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { planningProfileApi } from '../utils/planningProfileApi'
 import useStrategicAlignmentTableConfig from '../../../hooks/overview/useStrategicAlignmentTableConfig'
 import {
- useFeaturePermissions,
+  useFeaturePermissions,
   AppButton,
   IconifyIcon,
   TableView,
   RecordHistoryModal,
   HistoryViewModal,
   showToast,
+  ModelHistoryButton,
 } from '@/core'
 
 export default function StrategicAlignmentCard({
@@ -30,27 +31,24 @@ export default function StrategicAlignmentCard({
 
   const { loading: permissionsLoading, can } = useFeaturePermissions('planning-portfolio')
 
-  // Aligned goals state & fetch loader
-  const [alignedGoals, setAlignedGoals] = useState([])
-  const [goalsLoading, setGoalsLoading] = useState(false)
-
-  const loadAlignedGoals = useCallback(async () => {
-    if (!projectCode) return
-    setGoalsLoading(true)
-    try {
-      const data = await planningProfileApi.getAlignedGoals(projectCode)
-      setAlignedGoals(data?.data || data || [])
-    } catch (err) {
-      // Fallback to profile's alignments if getAlignedGoals fails
-      setAlignedGoals(profile?.alignments || profile?.strategic_alignments || [])
-    } finally {
-      setGoalsLoading(false)
-    }
-  }, [projectCode, profile])
-
-  useEffect(() => {
-    loadAlignedGoals()
-  }, [loadAlignedGoals])
+  const {
+    data: alignedGoals = [],
+    isFetching: goalsLoading,
+    refetch: loadAlignedGoals,
+  } = useQuery({
+    queryKey: ['pf-aligned-goals', projectCode],
+    queryFn: async () => {
+      try {
+        const data = await planningProfileApi.getAlignedGoals(projectCode)
+        return data?.data || data || []
+      } catch {
+        // Fallback to profile's alignments if getAlignedGoals fails
+        return profile?.alignments || profile?.strategic_alignments || []
+      }
+    },
+    enabled: Boolean(projectCode),
+    retry: false,
+  })
 
   const handleUnalign = useCallback(
     async (alignment) => {

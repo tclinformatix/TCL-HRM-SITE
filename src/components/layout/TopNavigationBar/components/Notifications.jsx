@@ -6,17 +6,11 @@ import Link from 'next/link';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { Spinner } from 'react-bootstrap';
 import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { authenticatedFetch, isTrustedApiUrl } from '@/utils/secureTokenManager';
+import { getDownloadFilename, saveBlob } from '@/utils/downloadBlob';
 import { showToast } from '@/utils/toast';
 import { useAppNotifications } from '@/context/AppNotificationContext';
 import { getAbsoluteUrl } from '@/utils/url';
-
-const getToken = () => {
-    if (typeof window !== 'undefined') {
-        return secureTokenManager.getToken('access_token');
-    }
-    return null;
-};
 
 // Notification type icons and colors — refined palette
 const getNotificationStyle = (type, title = '') => {
@@ -53,28 +47,15 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const handleDownloadLink = async (url) => {
     try {
       const fullUrl = url.startsWith('http') ? url : `${BaseURL}${url.startsWith('/') ? '' : '/'}${url}`;
-      const response = await fetch(fullUrl, {
-        headers: { 'Authorization': `Bearer ${getToken()}` },
-      });
+      if (!isTrustedApiUrl(fullUrl)) {
+        throw new Error('Untrusted download URL');
+      }
+      const response = await authenticatedFetch(fullUrl);
 
       if (response.ok) {
         const blob = await response.blob();
-        const objectUrl = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = objectUrl;
-
-        const contentDisposition = response.headers.get('content-disposition');
-        let filename = 'report.xlsx';
-        if (contentDisposition) {
-          const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-          if (match && match[1]) filename = match[1].replace(/['"]/g, '');
-        }
-
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(objectUrl);
-        document.body.removeChild(a);
+        const filename = getDownloadFilename(response, 'report.xlsx');
+        saveBlob(blob, filename);
       } else {
         const data = await response.json().catch(() => ({}));
         showToast(data.detail || 'File not found or already downloaded.', 'error');

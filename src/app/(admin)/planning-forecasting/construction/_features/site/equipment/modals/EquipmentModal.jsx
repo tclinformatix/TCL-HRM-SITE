@@ -1,75 +1,97 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
 import {
-  AppModal,
-  GlobalDropdown,
-  UniversalDatePicker,
-  readEventValue,
+  CrudModal,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFNumberInput,
+  RHFTextarea,
+  ceilTo3Decimals,
+  handleFormError,
   showToast,
   todayDhaka,
   useWorkspaceScope,
-  ceilTo3Decimals,
+  zodResolver,
 } from '@/core';
 import { equipmentLogApi } from '../../utils/siteApi';
+
+const optionalStr = z.union([z.string(), z.number()]).optional().default('');
+
+const equipmentSchema = z.object({
+  project: z.coerce.string().min(1, 'Project is required.'),
+  resource: optionalStr,
+  log_date: z.string().min(1, 'Date is required.'),
+  location_ref: optionalStr,
+  operator_ref: optionalStr,
+  working_hours: optionalStr,
+  idle_hours: optionalStr,
+  breakdown_hours: optionalStr,
+  fuel_qty: optionalStr,
+  fuel_cost: optionalStr,
+  hire_cost: optionalStr,
+  remarks: z.string().optional().default(''),
+});
+
+const numStr = (val) => (val != null ? Number(val).toString() : '');
+const idStr = (val) => (val != null && val !== '' ? String(val) : '');
+
+const buildDefaults = (record, isEdit) =>
+  isEdit && record
+    ? {
+        project: idStr(record.project_code || record.project),
+        resource: idStr(record.resource),
+        log_date: record.log_date || '',
+        working_hours: numStr(record.working_hours),
+        idle_hours: numStr(record.idle_hours),
+        breakdown_hours: numStr(record.breakdown_hours),
+        fuel_qty: numStr(record.fuel_qty),
+        fuel_cost: numStr(record.fuel_cost),
+        hire_cost: numStr(record.hire_cost),
+        operator_ref: idStr(record.operator_ref),
+        location_ref: idStr(record.location_ref),
+        remarks: record.remarks || '',
+      }
+    : {
+        log_date: todayDhaka(),
+        working_hours: '',
+        idle_hours: '',
+        breakdown_hours: '',
+        fuel_qty: '',
+        fuel_cost: '',
+        hire_cost: '',
+        project: '',
+        resource: '',
+        operator_ref: '',
+        location_ref: '',
+        remarks: '',
+      };
 
 const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSaved }) => {
   const { companyId: scopeCompanyId } = useWorkspaceScope();
   const companyId = propCompanyId || scopeCompanyId || '';
-  const [form, setForm] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   const isEdit = !!record;
   const modalCompanyId = show ? (companyId || record?.company || '') : '';
 
+  const form = useForm({
+    resolver: zodResolver(equipmentSchema),
+    defaultValues: buildDefaults(null, false),
+  });
+
+  const { reset } = form;
+
   useEffect(() => {
     if (show) {
-      if (isEdit) {
-        setForm({
-          project: record.project_code || record.project || '',
-          resource: record.resource || '',
-          log_date: record.log_date || '',
-          working_hours: record.working_hours != null ? Number(record.working_hours).toString() : '',
-          idle_hours: record.idle_hours != null ? Number(record.idle_hours).toString() : '',
-          breakdown_hours: record.breakdown_hours != null ? Number(record.breakdown_hours).toString() : '',
-          fuel_qty: record.fuel_qty != null ? Number(record.fuel_qty).toString() : '',
-          fuel_cost: record.fuel_cost != null ? Number(record.fuel_cost).toString() : '',
-          hire_cost: record.hire_cost != null ? Number(record.hire_cost).toString() : '',
-          operator_ref: record.operator_ref || '',
-          location_ref: record.location_ref || '',
-          remarks: record.remarks || '',
-        });
-      } else {
-        setForm({
-          log_date: todayDhaka(),
-          working_hours: '',
-          idle_hours: '',
-          breakdown_hours: '',
-          fuel_qty: '',
-          fuel_cost: '',
-          hire_cost: '',
-          project: '',
-          resource: '',
-          operator_ref: '',
-          location_ref: '',
-          remarks: '',
-        });
-      }
+      reset(buildDefaults(record, isEdit));
     }
-  }, [show, record, isEdit]);
+  }, [show, record, isEdit, reset]);
 
-  const set = (k, v) => setForm((f) => ({
-    ...f,
-    [k]: v,
-  }));
-
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!form.project) {
-      showToast('Project is required.', 'warning');
-      return;
-    }
+  const submit = async (values) => {
     setSubmitting(true);
     try {
       const formatDecimal = (val) => {
@@ -79,18 +101,18 @@ const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSave
 
       const payload = {
         company: companyId || record?.company,
-        project: form.project,
-        resource: form.resource || null,
-        log_date: form.log_date,
-        working_hours: formatDecimal(form.working_hours),
-        idle_hours: formatDecimal(form.idle_hours),
-        breakdown_hours: formatDecimal(form.breakdown_hours),
-        fuel_qty: formatDecimal(form.fuel_qty),
-        fuel_cost: formatDecimal(form.fuel_cost),
-        hire_cost: formatDecimal(form.hire_cost),
-        operator_ref: form.operator_ref || null,
-        location_ref: form.location_ref || null,
-        remarks: form.remarks || '',
+        project: values.project,
+        resource: values.resource || null,
+        log_date: values.log_date,
+        working_hours: formatDecimal(values.working_hours),
+        idle_hours: formatDecimal(values.idle_hours),
+        breakdown_hours: formatDecimal(values.breakdown_hours),
+        fuel_qty: formatDecimal(values.fuel_qty),
+        fuel_cost: formatDecimal(values.fuel_cost),
+        hire_cost: formatDecimal(values.hire_cost),
+        operator_ref: values.operator_ref || null,
+        location_ref: values.location_ref || null,
+        remarks: values.remarks || '',
       };
 
       if (isEdit) {
@@ -104,17 +126,20 @@ const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSave
       onSaved();
       onHide();
     } catch (err) {
-      showToast(err.message || `Failed to ${isEdit ? 'update' : 'create'} equipment log.`, 'danger');
+      handleFormError(err, form, {
+        fallbackMessage: `Failed to ${isEdit ? 'update' : 'create'} equipment log.`,
+      });
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       size="lg"
+      form={form}
       title={isEdit ? 'Edit Equipment Log' : 'New Equipment Log'}
       onSubmit={submit}
       submitLabel={isEdit ? 'Save Changes' : 'Create'}
@@ -122,7 +147,7 @@ const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSave
     >
       <Row className="g-3">
         <Col md={6}>
-          <GlobalDropdown
+          <RHFDropdown
             name="project"
             type="construction_equip_project"
             label="Project"
@@ -133,16 +158,13 @@ const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSave
             responseKey="projects"
             valueKey="project_code"
             labelKey={(item) => `${item.project_name} (${item.project_code})`}
-            value={form.project || ''}
-            onChange={(val) => set('project', readEventValue(val))}
             placeholder="Search and select project..."
-            showIcon={false}
             disabled={isEdit}
             required
           />
         </Col>
         <Col md={6}>
-          <GlobalDropdown
+          <RHFDropdown
             name="resource"
             type="construction_equip_resource"
             label="Resource (Equipment)"
@@ -152,23 +174,14 @@ const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSave
             apiKey="resource"
             valueKey="id"
             labelKey={(item) => `${item.name} (${item.code})`}
-            value={form.resource || ''}
-            onChange={(val) => set('resource', readEventValue(val))}
             placeholder="Search and select resource..."
-            showIcon={false}
           />
         </Col>
         <Col md={4}>
-          <Form.Label>Date <span className="text-danger">*</span></Form.Label>
-          <UniversalDatePicker
-            type="date"
-            value={form.log_date || ''}
-            onChange={(e) => set('log_date', e.target.value)}
-            required
-          />
+          <RHFDatePicker name="log_date" label="Date" required />
         </Col>
         <Col md={4}>
-          <GlobalDropdown
+          <RHFDropdown
             name="location_ref"
             type="construction_equip_location"
             label="Location"
@@ -178,14 +191,11 @@ const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSave
             apiKey="location"
             valueKey="id"
             labelKey="location_name"
-            value={form.location_ref || ''}
-            onChange={(val) => set('location_ref', readEventValue(val))}
             placeholder="Search and select location..."
-            showIcon={false}
           />
         </Col>
         <Col md={4}>
-          <GlobalDropdown
+          <RHFDropdown
             name="operator_ref"
             type="construction_equip_employee"
             label="Operator (Employee)"
@@ -196,90 +206,32 @@ const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSave
             responseKey="employees"
             valueKey="employee_id"
             labelKey={(item) => `${item.employee_full_name} (${item.employee_id})`}
-            value={form.operator_ref || ''}
-            onChange={(val) => set('operator_ref', readEventValue(val))}
             placeholder="Search and select operator..."
-            showIcon={false}
           />
         </Col>
         <Col md={4}>
-          <Form.Label>Working Hours</Form.Label>
-          <Form.Control
-            type="number"
-            step="0.001"
-            min="0"
-            value={form.working_hours || ''}
-            onChange={(e) => set('working_hours', e.target.value)}
-            placeholder="0.000"
-          />
+          <RHFNumberInput name="working_hours" label="Working Hours" step="0.001" min={0} placeholder="0.000" />
         </Col>
         <Col md={4}>
-          <Form.Label>Idle Hours</Form.Label>
-          <Form.Control
-            type="number"
-            step="0.001"
-            min="0"
-            value={form.idle_hours || ''}
-            onChange={(e) => set('idle_hours', e.target.value)}
-            placeholder="0.000"
-          />
+          <RHFNumberInput name="idle_hours" label="Idle Hours" step="0.001" min={0} placeholder="0.000" />
         </Col>
         <Col md={4}>
-          <Form.Label>Breakdown Hours</Form.Label>
-          <Form.Control
-            type="number"
-            step="0.001"
-            min="0"
-            value={form.breakdown_hours || ''}
-            onChange={(e) => set('breakdown_hours', e.target.value)}
-            placeholder="0.000"
-          />
+          <RHFNumberInput name="breakdown_hours" label="Breakdown Hours" step="0.001" min={0} placeholder="0.000" />
         </Col>
         <Col md={4}>
-          <Form.Label>Fuel Qty</Form.Label>
-          <Form.Control
-            type="number"
-            step="0.001"
-            min="0"
-            value={form.fuel_qty || ''}
-            onChange={(e) => set('fuel_qty', e.target.value)}
-            placeholder="0.000"
-          />
+          <RHFNumberInput name="fuel_qty" label="Fuel Qty" step="0.001" min={0} placeholder="0.000" />
         </Col>
         <Col md={4}>
-          <Form.Label>Fuel Cost</Form.Label>
-          <Form.Control
-            type="number"
-            step="0.001"
-            min="0"
-            value={form.fuel_cost || ''}
-            onChange={(e) => set('fuel_cost', e.target.value)}
-            placeholder="0.000"
-          />
+          <RHFNumberInput name="fuel_cost" label="Fuel Cost" step="0.001" min={0} placeholder="0.000" />
         </Col>
         <Col md={4}>
-          <Form.Label>Hire Cost</Form.Label>
-          <Form.Control
-            type="number"
-            step="0.001"
-            min="0"
-            value={form.hire_cost || ''}
-            onChange={(e) => set('hire_cost', e.target.value)}
-            placeholder="0.000"
-          />
+          <RHFNumberInput name="hire_cost" label="Hire Cost" step="0.001" min={0} placeholder="0.000" />
         </Col>
         <Col md={12}>
-          <Form.Label>Remarks</Form.Label>
-          <Form.Control
-            as="textarea"
-            rows={2}
-            value={form.remarks || ''}
-            onChange={(e) => set('remarks', e.target.value)}
-            placeholder="Enter remarks..."
-          />
+          <RHFTextarea name="remarks" label="Remarks" rows={2} placeholder="Enter remarks..." />
         </Col>
       </Row>
-    </AppModal>
+    </CrudModal>
   );
 };
 

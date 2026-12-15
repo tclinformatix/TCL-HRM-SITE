@@ -1,4 +1,4 @@
-import { defineReportConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineReportConfig, FEATURE_KEYS } from '@/core'
 
 export const LEAVE_REPORTS_CONFIG = defineReportConfig(FEATURE_KEYS.LEAVE_REPORTS, {
   apiBasePath: '/api/service_leave_management/reports',

@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Badge, Card, CardBody, Col, Form, Row } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Row } from 'react-bootstrap'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RankedBarChart from '@/components/dashboard/RankedBarChart'
 import StatusDonut from '@/components/dashboard/StatusDonut'
@@ -209,12 +210,17 @@ const Composition = ({ widgets, queryParams, filters, widget }) => {
             {data && <Badge bg="primary-subtle" text="primary-emphasis">{data.total}</Badge>}
           </div>
           <div className="d-flex align-items-center gap-2">
-            <Form.Select size="sm" style={{ width: 155, fontSize: '0.76rem' }} value={by}
-                         onChange={(event) => setBy(event.target.value)}>
-              {DIMENSIONS.map((entry) => (
-                <option key={entry.key} value={entry.key}>{entry.label}</option>
-              ))}
-            </Form.Select>
+            <div style={{ width: 155 }}>
+              <GlobalDropdown
+                options={DIMENSIONS.map((entry) => ({ value: entry.key, label: entry.label }))}
+                value={by}
+                onChange={(val) => val && setBy(val)}
+                showLabel={false}
+                isClearable={false}
+                searchable={false}
+                size="sm"
+              />
+            </div>
             <WidgetExports widget={widget} filters={filters} />
           </div>
         </div>

@@ -14,8 +14,8 @@ import {
   zodResolver,
   formatDate,
   guideAnchor,
+  todayDhaka,
 } from '@/core';
-import { todayDhaka } from '@/utils/dhakaDate';
 import { myRegularizationRequestApi } from '../utils/myRegularizationRequestApi';
 import {
   createRegularizationRequestSchema,

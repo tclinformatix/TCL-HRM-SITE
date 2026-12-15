@@ -4,6 +4,7 @@ import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react'
 import { Row, Col, Alert } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
+  AppButton,
   CrudModal,
   RHFTextInput,
   RHFSearchableDropdown,
@@ -285,15 +286,16 @@ export default function EditSalaryStructureModal({
                 <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
                 <span>{utilsError}</span>
               </div>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-danger flex-shrink-0 d-inline-flex align-items-center gap-1"
+              <AppButton
+                variant="outline-danger"
+                size="sm"
+                icon="solar:refresh-broken"
+                className="flex-shrink-0"
                 onClick={() => loadCompanyUtils(companyId, sessionKey)}
                 disabled={utilsLoading}
               >
-                <IconifyIcon icon="solar:refresh-broken" className="fs-14" />
                 Retry
-              </button>
+              </AppButton>
             </Alert>
           </Col>
         )}

@@ -5,13 +5,13 @@ import { Card, Table, Spinner, Collapse } from 'react-bootstrap';
 import {
  AppButton, AppBadge, IconifyIcon, PaginationBar,
   GlobalDropdown,
+  TableSearch,
+  ModelHistoryButton,
+  guideAnchor,
 } from '@/core';
 import { RowActionsDropdown } from '@/components/table/TableView';
-import TableSearch from '@/components/table/TableSearch';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { signatoryLayerApi } from '../utils/signatoryLayerApi';
 import { useSignatoryLayerColumns } from '../hooks/useSignatoryLayerColumns';
-import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * PolicyLayersAccordion

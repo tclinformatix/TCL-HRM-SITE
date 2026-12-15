@@ -52,10 +52,9 @@ const HowTotalsWork = ({ record }) => (
       </Popover>
     }
   >
-    <button type="button" className="btn btn-sm btn-soft-info d-inline-flex align-items-center" style={{ cursor: 'help' }}>
-      <IconifyIcon icon="solar:calculator-minimalistic-broken" className="me-1" />
+    <AppButton size="sm" variant="soft-info" icon="solar:calculator-minimalistic-broken" style={{ cursor: 'help' }}>
       How totals work
-    </button>
+    </AppButton>
   </OverlayTrigger>
 )
 

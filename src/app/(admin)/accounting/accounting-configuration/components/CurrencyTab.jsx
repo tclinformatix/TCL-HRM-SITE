@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { HistoryViewModal, RecordHistoryModal, handleFormError } from '@/core';
+import { ActionConfirmModal, HistoryViewModal, RecordHistoryModal, handleFormError } from '@/core';
 import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { useCurrencyTableConfig } from '../hooks/useCurrencyTableConfig';
 import CurrencyTableSection from './CurrencyTableSection';
 
@@ -247,10 +246,14 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             />
 
             {/* Delete Confirmation Modal */}
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDeleteModal}
                 onHide={handleCloseDeleteModal}
                 onConfirm={handleConfirmDelete}
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 title="Delete Currency"
                 message="Are you sure you want to delete this currency?"
                 itemName={currencyToDelete ? `${currencyToDelete.code} - ${currencyToDelete.name}` : ''}

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Col, Row, Table } from 'react-bootstrap';
 import {
   AppButton,
@@ -54,7 +54,7 @@ export default function QuotationDetailPage() {
     PERMISSIONS.CREATE,
   ]);
 
-  const [warehouses, setWarehouses] = useState([]);
+  const [warehouseCompany, setWarehouseCompany] = useState(company);
   const convertModal = useModal();
 
   const goTo = useCallback(
@@ -75,20 +75,21 @@ export default function QuotationDetailPage() {
     [queryClient]
   );
 
-  const loadWarehouses = useCallback(async (docCompany) => {
-    if (!docCompany) return;
-    try {
-      const r = await salesOrderCrudApi.getLookups(docCompany);
-      setWarehouses(r?.data?.warehouses || []);
-    } catch {
-      setWarehouses([]);
-    }
-  }, []);
+  const targetWarehouseCompany = warehouseCompany || company;
 
-  useEffect(() => {
-    if (!convertModal.open) return;
-    if (company) loadWarehouses(company);
-  }, [convertModal.open, company, loadWarehouses]);
+  const { data: warehouses = [] } = useQuery({
+    queryKey: ['sales-order-warehouses', targetWarehouseCompany],
+    queryFn: async () => {
+      try {
+        const r = await salesOrderCrudApi.getLookups(targetWarehouseCompany);
+        return r?.data?.warehouses || [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: Boolean(convertModal.open && targetWarehouseCompany),
+    staleTime: 5 * 60 * 1000,
+  });
 
   const customHandlers = useMemo(
     () => ({
@@ -171,7 +172,7 @@ export default function QuotationDetailPage() {
             size="sm"
             icon="solar:cart-check-broken"
             onClick={() => {
-              loadWarehouses(company || doc.company);
+              setWarehouseCompany(company || doc.company);
               convertModal.show();
             }}
           >

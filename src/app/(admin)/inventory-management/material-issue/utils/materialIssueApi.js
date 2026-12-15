@@ -1,5 +1,4 @@
-import { createBulkApi } from '@/components/bulk/bulkUploadApi';
-import { createCrudApi, erpHttp } from '@/core';
+import { createCrudApi, erpHttp, createBulkApi } from '@/core';
 
 export const MATERIAL_ISSUE_BASE_PATH = '/api/inventory-management/issue/material-issue';
 export const MATERIAL_ISSUE_UTILS_URL = `${MATERIAL_ISSUE_BASE_PATH}/utils/`;

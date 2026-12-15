@@ -12,7 +12,7 @@
  * Replaces the vendor accounting panel while the purchase is employee-settled.
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Alert, Badge, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
 import { AppButton as Button, IconifyIcon, VoucherLink, formatAmount } from '@/core'
 
@@ -68,25 +68,20 @@ const PurchaseOrderEmployeeSettlementPanel = ({
   onReceiveGoods,
   refreshToken,
 }) => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const load = useCallback(async () => {
-    if (!poId) return
-    setLoading(true)
-    setError('')
-    try {
+  const {
+    data = null,
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['po-employee-settlement', poId, refreshToken],
+    queryFn: async () => {
       const response = await purchaseOrderApi.getEmployeeSettlement(poId)
-      setData(response?.data ?? response)
-    } catch (loadError) {
-      setError(loadError.message || 'Failed to load the settlement.')
-    } finally {
-      setLoading(false)
-    }
-  }, [poId])
-
-  useEffect(() => { load() }, [load, refreshToken])
+      return response?.data ?? response
+    },
+    enabled: Boolean(poId),
+    retry: false,
+  })
+  const error = queryError?.message || ''
 
   const employeeName = data?.settlement_employee?.employee_full_name
   const balance = data?.employee_balance

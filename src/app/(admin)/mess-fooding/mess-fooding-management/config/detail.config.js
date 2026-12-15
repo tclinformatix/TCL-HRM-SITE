@@ -1,5 +1,4 @@
-import { formatCurrency, formatDateText } from '@/core';
-import { FEATURE_KEYS } from '@/config/featuresRegistry';
+import { formatCurrency, formatDateText, FEATURE_KEYS } from '@/core';
 import { MESS_FOODING_MANAGEMENT_CONFIG } from './module.config';
 import CollectionRecordsTab from '../tabs/collection-records/CollectionRecordsTab';
 import DisbursementsTab from '../tabs/disbursements/DisbursementsTab';

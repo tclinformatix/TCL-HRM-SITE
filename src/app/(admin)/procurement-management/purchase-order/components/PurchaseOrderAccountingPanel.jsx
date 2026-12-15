@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
 import { Card, CardBody, CardHeader, Table, Badge, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import { useQuery } from '@tanstack/react-query'
 import { IconifyIcon, VoucherLink, formatAmount } from '@/core'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 
@@ -13,25 +13,16 @@ const fmt = (v) => formatAmount(Number(v || 0))
  * payment progress. Read-only; every voucher opens in a new tab.
  */
 const PurchaseOrderAccountingPanel = ({ poId, companyId }) => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const load = useCallback(async () => {
-    if (!poId) return
-    setLoading(true)
-    setError('')
-    try {
+  const { data = null, isFetching: loading, error: queryError } = useQuery({
+    queryKey: ['po-accounting-summary', poId],
+    queryFn: async () => {
       const res = await purchaseOrderApi.getAccountingSummary(poId)
-      setData(res?.data ?? res)
-    } catch (e) {
-      setError(e.message || 'Failed to load accounting summary')
-    } finally {
-      setLoading(false)
-    }
-  }, [poId])
-
-  useEffect(() => { load() }, [load])
+      return res?.data ?? res
+    },
+    enabled: Boolean(poId),
+    retry: false,
+  })
+  const error = queryError?.message || ''
 
   return (
     <Card className="border">

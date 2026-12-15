@@ -1,7 +1,9 @@
 import React from 'react';
 import { Alert } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import { IconifyIcon } from '@/core';
+import {
+ IconifyIcon,
+  AppModal,
+} from '@/core';
 
 const DeleteConfirmationModal = ({
     show,

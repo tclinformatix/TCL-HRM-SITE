@@ -10,8 +10,8 @@ import {
   showToast,
   HistoryViewModal,
   RecordHistoryModal,
+  UniversalDatePicker,
 } from '@/core';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';

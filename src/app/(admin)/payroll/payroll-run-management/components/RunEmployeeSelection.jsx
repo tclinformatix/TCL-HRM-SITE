@@ -421,23 +421,18 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                                     }
                                 </span>
                                 {sel.hasMore && (
-                                    <button
-                                        type="button"
-                                        className="btn btn-sm btn-outline-primary mt-3 px-3 py-1 fs-12 fw-semibold rounded-pill shadow-sm"
-                                        disabled={sel.loadMoreLoading}
+                                    <AppButton
+                                        variant="outline-primary"
+                                        size="sm"
+                                        pill
+                                        loading={sel.loadMoreLoading}
+                                        className="mt-3 py-1 fs-12 fw-semibold shadow-sm"
                                         onClick={() => {
                                             sel.loadMoreExcluded();
                                         }}
                                     >
-                                        {sel.loadMoreLoading ? (
-                                            <>
-                                                <Spinner animation="border" size="sm" className="me-2" />
-                                                Loading...
-                                            </>
-                                        ) : (
-                                            'Load More Employees'
-                                        )}
-                                    </button>
+                                        {sel.loadMoreLoading ? 'Loading...' : 'Load More Employees'}
+                                    </AppButton>
                                 )}
                             </div>
                         )}

@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import AppModal from '@/components/ui/AppModal';
 import { useBreakdownTableConfig } from '../hooks/useBreakdownTableConfig';
 import { Collapse } from 'react-bootstrap';
-import { TableView, IconifyIcon, formatCurrency } from '@/core';
+import {
+ TableView, IconifyIcon, formatCurrency,
+  AppModal,
+} from '@/core';
 
 // Detail table inside the breakdown modal utilizing TableView and useBreakdownTableConfig
 const BreakdownDetailTable = ({ employees, isDeduction, componentTotal }) => {

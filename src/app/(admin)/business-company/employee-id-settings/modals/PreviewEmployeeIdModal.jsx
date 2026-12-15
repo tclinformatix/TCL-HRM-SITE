@@ -1,21 +1,25 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
+import { useQuery } from '@tanstack/react-query';
 import CopyButton from '@/components/ui/CopyButton';
-import StatusBadge from '@/components/ui/StatusBadge';
 import { employeeIdSettingsApi, extractUtilsDropdownOptions } from '../utils/employeeIdSettingsApi';
-import { UniversalSearchableDropdown, IconifyIcon, AppButton, showToast } from '@/core';
+import {
+  UniversalSearchableDropdown,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  AppModal,
+  StatusBadge,
+} from '@/core';
 
 const PreviewEmployeeIdModal = ({
     show,
     onHide,
     setting = null,
 }) => {
-    const [locations, setLocations] = useState([]);
-    const [departments, setDepartments] = useState([]);
-    const [loadingUtils, setLoadingUtils] = useState(false);
+    const companyId = setting?.company || setting?.company_id || null;
 
     const [locationId, setLocationId] = useState('');
     const [departmentId, setDepartmentId] = useState('');
@@ -23,38 +27,35 @@ const PreviewEmployeeIdModal = ({
     const [previewResult, setPreviewResult] = useState(null);
     const [previewLoading, setPreviewLoading] = useState(false);
 
-    const loadCompanyDropdowns = useCallback(async (companyId) => {
-        if (!companyId) return;
-        setLoadingUtils(true);
-        try {
-            const res = await employeeIdSettingsApi.getUtils({
+    const { data: utilsRes, isFetching: loadingUtils } = useQuery({
+        queryKey: ['employee-id-settings-utils', companyId],
+        queryFn: () =>
+            employeeIdSettingsApi.getUtils({
                 company_id: companyId,
                 location: 'true',
                 department: 'true',
-            });
-            const { locations: locList, departments: deptList } = extractUtilsDropdownOptions(res);
-            setLocations(locList);
-            setDepartments(deptList);
+            }),
+        enabled: Boolean(show && companyId),
+        staleTime: 5 * 60 * 1000,
+    });
 
-            if (locList.length > 0) {
-                setLocationId(locList[0].value);
-            }
-        } catch (err) {
-            console.error('Failed to load locations/departments for preview:', err);
-        } finally {
-            setLoadingUtils(false);
-        }
-    }, []);
+    const { locations, departments } = useMemo(
+        () => extractUtilsDropdownOptions(utilsRes || {}),
+        [utilsRes]
+    );
 
     useEffect(() => {
-        if (show && setting) {
-            const companyId = setting.company || setting.company_id;
-            setLocationId('');
-            setDepartmentId('');
-            setPreviewResult(null);
-            loadCompanyDropdowns(companyId);
+        if (!show) return;
+        setLocationId('');
+        setDepartmentId('');
+        setPreviewResult(null);
+    }, [show, companyId]);
+
+    useEffect(() => {
+        if (show && locations.length > 0) {
+            setLocationId((prev) => prev || locations[0].value);
         }
-    }, [show, setting, loadCompanyDropdowns]);
+    }, [show, locations]);
 
     const handleRunPreview = async () => {
         if (!locationId) {

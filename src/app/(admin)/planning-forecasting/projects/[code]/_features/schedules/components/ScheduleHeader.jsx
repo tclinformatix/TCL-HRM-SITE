@@ -3,8 +3,10 @@
 import { Card, CardBody, Spinner } from 'react-bootstrap'
 import InfoAlert from '@/components/ui/InfoAlert'
 import StatusBadge from '@/components/planning/StatusBadge'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import { IconifyIcon, AppButton, UniversalSearchableDropdown, formatDate } from '@/core'
+import {
+ IconifyIcon, AppButton, UniversalSearchableDropdown, formatDate,
+  ModelHistoryButton,
+} from '@/core'
 
 /**
  * Progress against the calendar, not progress on its own.

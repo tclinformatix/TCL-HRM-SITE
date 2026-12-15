@@ -29,8 +29,8 @@ import {
   HistoryViewModal,
   formatDateText,
   formatNumber,
+  ModelHistoryButton,
 } from '@/core';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { useBulkJobFocus } from '@/hooks/useBulkJobFocus';
 import {
   budgetLineApi,

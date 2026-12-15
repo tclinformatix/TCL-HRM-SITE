@@ -1,51 +1,39 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Col, Row, Spinner } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
- AppModal, showToast,
+  AppModal, showToast,
   formatDate,
   formatMoney,
+  StatusBadge,
 } from '@/core';
 import { DetailsCard, DetailsField } from '@/core';
-import StatusBadge from '@/components/ui/StatusBadge';
 import { workOrderApi } from '../../../../utils/constructionApi';
 
 export default function ViewWorkOrderModal({ show, onHide, workOrderId }) {
-  const [detail, setDetail] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [apiError, setApiError] = useState(null);
-
-  const loadDetail = useCallback(async (showLoading = true) => {
-    if (!workOrderId) return;
-    if (showLoading === true) {
-      setLoading(true);
-    }
-    setApiError(null);
-    try {
+  const {
+    data: detail = null,
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['pf-sc-work-order-detail', workOrderId],
+    queryFn: async () => {
       const res = await workOrderApi.get(workOrderId);
-      const data = res?.data || res;
-      setDetail(data);
-    } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err);
-      } else {
-        showToast(err.message || 'Failed to load work order details.', 'danger');
-      }
-    } finally {
-      if (showLoading === true) {
-        setLoading(false);
-      }
-    }
-  }, [workOrderId]);
+      return res?.data || res;
+    },
+    enabled: Boolean(show && workOrderId),
+    retry: false,
+  });
+
+  const apiError = queryError && (queryError.status === 404 || queryError.status === 500) ? queryError : null;
 
   useEffect(() => {
-    if (show && workOrderId) {
-      loadDetail(true);
-    } else {
-      setDetail(null);
+    if (queryError && queryError.status !== 404 && queryError.status !== 500) {
+      showToast(queryError.message || 'Failed to load work order details.', 'danger');
     }
-  }, [show, workOrderId, loadDetail]);
+  }, [queryError]);
 
   const title = detail
     ? `Work Order — ${detail.wo_no || `#${detail.id}`}`

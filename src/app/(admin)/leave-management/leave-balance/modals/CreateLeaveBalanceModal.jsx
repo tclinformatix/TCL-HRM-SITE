@@ -9,10 +9,10 @@ import {
   RHFDropdown,
   RHFNumberInput,
   zodResolver,
+  guideAnchor,
 } from '@/core';
 import { leaveBalanceApi } from '../utils/leaveBalanceApi';
 import { leaveBalanceSchema } from '../config/form.config';
-import { guideAnchor } from '@/guidance/anchor';
 
 const getCurrentYear = () => new Date().getFullYear();
 

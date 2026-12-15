@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { todayDhaka } from '@/utils/dhakaDate';
+import { todayDhaka } from '@/core';
 
 /**
  * Normalizes URL date params from either DD-MM-YYYY or YYYY-MM-DD into YYYY-MM-DD.

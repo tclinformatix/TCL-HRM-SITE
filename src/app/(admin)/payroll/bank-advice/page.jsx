@@ -8,8 +8,8 @@ import {
   IconifyIcon,
   showToast,
   useCrudList,
+  openPdfPreview,
 } from '@/core';
-import { openPdfPreview } from '@/utils/openPdfPreview';
 import bankAdviceApi, { bankAdviceTemplateApi } from '@/utils/bankAdviceApi';
 import { BANK_ADVICE_CONFIG } from './config/module.config';
 import { useBankAdviceTableConfig } from './hooks/useBankAdviceTableConfig';

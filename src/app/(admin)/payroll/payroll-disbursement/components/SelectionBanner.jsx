@@ -1,5 +1,5 @@
-import { AppButton, IconifyIcon, formatCurrency } from '@/core'
 'use client'
+import { AppButton, IconifyIcon, formatCurrency } from '@/core'
 
 
 /**

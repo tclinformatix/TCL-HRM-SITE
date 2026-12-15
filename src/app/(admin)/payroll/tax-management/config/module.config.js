@@ -1,4 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineModuleConfig, FEATURE_KEYS } from '@/core'
 
 export const TAX_MANAGEMENT_CONFIG = defineModuleConfig(FEATURE_KEYS.TAX_MANAGEMENT, {
   modelName: 'Tax Management',

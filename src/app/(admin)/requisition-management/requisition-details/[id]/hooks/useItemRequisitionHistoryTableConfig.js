@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
-import StatusBadge from '@/components/ui/StatusBadge'
-import { formatAmount } from '@/core'
+import {
+ formatAmount,
+  StatusBadge,
+} from '@/core'
 
 const getHistoryStatusVariant = (value) => {
   const status = String(value ?? '').toLowerCase()

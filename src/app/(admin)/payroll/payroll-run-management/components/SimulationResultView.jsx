@@ -2,9 +2,11 @@
 
 import React, { Fragment, useMemo, useState } from 'react';
 import { Alert, Col, Form, Row } from 'react-bootstrap';
-import KpiTile from '@/components/ui/KpiTile';
 import { carriedToNextPeriod } from '../utils/deductionOrder';
-import { AppButton, UniversalSearchableDropdown, IconifyIcon, formatCurrency } from '@/core';
+import {
+ AppButton, UniversalSearchableDropdown, IconifyIcon, formatCurrency,
+  KpiTile,
+} from '@/core';
 
 const num = (value) => parseFloat(value) || 0;
 

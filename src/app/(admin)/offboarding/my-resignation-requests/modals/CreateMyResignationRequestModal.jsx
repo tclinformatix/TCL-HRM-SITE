@@ -16,11 +16,12 @@ import {
   useLastWorkingDay,
   zodResolver,
   subAnchor,
+  todayDhaka,
 } from '@/core';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
 import { myResignationRequestSchema } from '../config/form.config';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
-import { exitDateFor, todayDhaka } from '@/utils/dhakaDate';
+import { exitDateFor } from '@/utils/dhakaDate';
 
 const isLieuOption = (opt, val) =>
   String(opt?.raw?.notice_period_name || opt?.label || val || '')

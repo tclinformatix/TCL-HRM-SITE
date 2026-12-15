@@ -8,7 +8,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 // Mock useUrlFilter
-vi.mock('@/hooks/useUrlFilter', () => ({
+vi.mock('@/core/hooks/useUrlFilter', () => ({
   default: () => vi.fn(),
 }));
 

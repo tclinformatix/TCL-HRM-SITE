@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Card, CardBody, Col, Form, Row } from 'react-bootstrap'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AppButton,
   IconifyIcon,
@@ -38,34 +39,54 @@ const FIELDS = [
 ]
 
 const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
-  const [settings, setSettings] = useState(null)
+  const queryClient = useQueryClient()
   const [form, setForm] = useState({})
-  const [templates, setTemplates] = useState([])
-  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  const load = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
+  const queryKey = ['payroll-disbursement-settings', companyId]
+
+  const {
+    data: loadedData,
+    isFetching: loading,
+    error: loadError,
+  } = useQuery({
+    queryKey,
+    queryFn: async () => {
       const [data, templateList] = await Promise.all([
         payrollDisbursementSettingsApi.get(companyId),
         // A missing layout list is not a reason to block the rest of the form.
         bankAdviceTemplateApi.list(companyId).catch(() => []),
       ])
-      setSettings(data)
-      setTemplates(Array.isArray(templateList) ? templateList : [])
-      setForm(FIELDS.reduce((accumulator, key) => ({
-        ...accumulator, [key]: data?.[key] ?? '',
-      }), {}))
-    } catch (err) {
-      showToast(err.message || 'Failed to load the disbursement defaults.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId])
+      return {
+        settings: data,
+        templates: Array.isArray(templateList) ? templateList : [],
+      }
+    },
+    enabled: Boolean(companyId),
+    retry: false,
+  })
 
-  useEffect(() => { load() }, [load])
+  const settings = loadedData?.settings ?? null
+  const templates = loadedData?.templates ?? []
+
+  useEffect(() => {
+    if (loadError) {
+      showToast(loadError.message || 'Failed to load the disbursement defaults.', 'danger')
+    }
+  }, [loadError])
+
+  useEffect(() => {
+    if (!loadedData?.settings) return
+    setForm(
+      FIELDS.reduce(
+        (accumulator, key) => ({
+          ...accumulator,
+          [key]: loadedData.settings?.[key] ?? '',
+        }),
+        {}
+      )
+    )
+  }, [loadedData?.settings])
 
   const set = (patch) => setForm((current) => ({ ...current, ...patch }))
 
@@ -86,7 +107,10 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
         // A blank select posts '' where the FK wants null.
         default_advice_template: form.default_advice_template || null,
       })
-      setSettings(saved)
+      queryClient.setQueryData(queryKey, (prev) => ({
+        ...(prev || {}),
+        settings: saved,
+      }))
       showToast('Disbursement defaults saved.', 'success')
     } catch (err) {
       showToast(err.message || 'Failed to save the defaults.', 'danger')

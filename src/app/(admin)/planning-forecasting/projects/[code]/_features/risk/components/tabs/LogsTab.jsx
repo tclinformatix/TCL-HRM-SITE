@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import {
  useActionConfirm, useModal,
   AppButton,
@@ -11,6 +10,7 @@ import {
   HistoryViewModal,
   ActionConfirmModal,
   showToast,
+  ModelHistoryButton,
 } from '@/core'
 import { assumptionApi, constraintApi } from '../../utils/riskApi'
 import ScopedLogModal from '../modals/ScopedLogModal'

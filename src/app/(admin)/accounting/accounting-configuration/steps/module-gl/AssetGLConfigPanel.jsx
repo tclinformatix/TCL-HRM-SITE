@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Alert } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import { IconifyIcon, SmartTableSection, handleFormError } from '@/core';
 import { useAssetGLConfigTableConfig } from '../../hooks/useAssetGLConfigTableConfig';
 import AssetGLConfigModal from './AssetGLConfigModal';
@@ -7,8 +8,6 @@ import { assetGLConfigApi } from '../../utils/moduleGLApi';
 import { toArray } from '../../shared/normalize';
 
 const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) => {
-    const [loading, setLoading] = useState(true);
-    const [items, setItems] = useState([]);
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -16,20 +15,19 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
     const [selected, setSelected] = useState(null);
     const [modalError, setModalError] = useState('');
 
-    const load = useCallback(async () => {
-        if (!companyId) return;
-        try {
-            setLoading(true);
-            const res = await assetGLConfigApi.getConfigs(companyId);
-            setItems(toArray(res));
-        } catch (e) {
-            showAlert(`Failed to load asset GL configs: ${e.message}`, 'danger');
-        } finally {
-            setLoading(false);
-        }
-    }, [companyId, showAlert]);
+    const { data: items = [], isFetching: loading, error: loadError, refetch: load } = useQuery({
+        queryKey: ['accounting-config-asset-gl', companyId],
+        queryFn: async () => toArray(await assetGLConfigApi.getConfigs(companyId)),
+        enabled: Boolean(companyId),
+        staleTime: 60_000,
+        retry: false,
+    });
 
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => {
+        if (loadError) {
+            showAlert(`Failed to load asset GL configs: ${loadError.message}`, 'danger');
+        }
+    }, [loadError, showAlert]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();

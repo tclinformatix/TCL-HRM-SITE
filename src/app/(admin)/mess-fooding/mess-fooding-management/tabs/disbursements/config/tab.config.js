@@ -1,5 +1,4 @@
-import { defineTabConfig } from '@/core';
-import { FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineTabConfig, FEATURE_KEYS } from '@/core';
 import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
 
 export const DISBURSEMENTS_TAB_CONFIG = defineTabConfig({

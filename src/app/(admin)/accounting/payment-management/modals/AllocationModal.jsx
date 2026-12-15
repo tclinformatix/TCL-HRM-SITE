@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { Form, Spinner, Alert, Badge, Table } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppButton as Button,
   AppModal,
@@ -27,28 +28,39 @@ const AllocationModal = ({
   onHide,
   onApply,
 }) => {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [payables, setPayables] = useState([]);
   const [supplierId, setSupplierId] = useState(lockedSupplier || '');
   const [amounts, setAmounts] = useState({});
+  const [validationError, setError] = useState('');
+
+  const {
+    data: payables = [],
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['payment-open-payables', companyId, lockedSupplier || 'all'],
+    queryFn: async () => {
+      const res = await paymentApi.payables.open({
+        company: companyId,
+        supplier: lockedSupplier,
+      });
+      return toArray(res?.results ?? res);
+    },
+    enabled: Boolean(show && companyId),
+    retry: false,
+  });
+
+  const error = validationError || queryError?.message || '';
 
   useEffect(() => {
     if (!show || !companyId) return;
     setError('');
-    setLoading(true);
     setSupplierId(lockedSupplier || '');
     const seed = {};
     initialAllocations.forEach((a) => {
       seed[a.vendor_bill] = String(a.allocated_amount);
     });
     setAmounts(seed);
-    paymentApi.payables
-      .open({ company: companyId, supplier: lockedSupplier })
-      .then((res) => setPayables(toArray(res?.results ?? res)))
-      .catch((e) => setError(e.message || 'Failed to load open vendor bills'))
-      .finally(() => setLoading(false));
-  }, [show, companyId, lockedSupplier]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, companyId, lockedSupplier, initialAllocations]);
 
   const suppliers = useMemo(() => {
     const map = new Map();

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
+  ActionConfirmModal,
   AppButton,
   HistoryViewModal,
   IconifyIcon,
@@ -8,7 +9,6 @@ import {
   handleFormError,
   useModal,
 } from '@/core';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
 import { useTaxCodeTableConfig } from '../../hooks/useTaxCodeTableConfig';
 import TaxCodeModal from './TaxCodeModal';
@@ -179,10 +179,14 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 error={modalError}
             />
 
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDelete}
                 onHide={() => { setShowDelete(false); setToDelete(null); setDeleteError(''); }}
                 onConfirm={confirmDelete}
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 title="Delete Tax Code"
                 message="Are you sure you want to delete this tax code? If it is in use, deactivate it instead."
                 itemName={toDelete ? `${toDelete.code} - ${toDelete.name}` : ''}

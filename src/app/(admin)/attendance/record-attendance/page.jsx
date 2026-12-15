@@ -13,8 +13,8 @@ import {
   IconifyIcon,
   guideAnchor,
   useFeaturePermissions,
+  todayDhaka,
 } from '@/core';
-import { todayDhaka } from '@/utils/dhakaDate';
 
 import { RECORD_ATTENDANCE_CONFIG } from './config/module.config';
 import { clampAttendanceDate } from './config/form.config';

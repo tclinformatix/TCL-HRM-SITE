@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Form, Table } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import { AppButton, AppModal, IconifyIcon, showToast } from '@/core';
 import { chequeApi } from '../utils/chequeApi';
 import { STATUS_COLORS, fmt, toArray } from '../utils/helper';
@@ -18,12 +19,26 @@ const DepositSlipChequesModal = ({
   onSaved,
   showAlert,
 }) => {
-  const [candidates, setCandidates] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState({});
   const [busy, setBusy] = useState(false);
 
   const selectAllRef = useRef(null);
+
+  const { data: candidates = [], isFetching: loading, error: loadError } = useQuery({
+    queryKey: ['cheque-deposit-slip-utils', companyId],
+    queryFn: async () => {
+      const res = await chequeApi.lookups.depositSlipUtils(companyId);
+      return toArray(res?.cheques);
+    },
+    enabled: Boolean(slip && companyId),
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (loadError) {
+      showToast(loadError.message || 'Failed to load candidate cheques', 'danger');
+    }
+  }, [loadError]);
 
   useEffect(() => {
     if (selectAllRef.current) {
@@ -35,33 +50,11 @@ const DepositSlipChequesModal = ({
 
   useEffect(() => {
     if (!slip) {
-      setCandidates([]);
       setSelected({});
       return;
     }
-    let active = true;
-    (async () => {
-      try {
-        setLoading(true);
-        const res = await chequeApi.lookups.depositSlipUtils(companyId);
-        if (!active) return;
-        const list = toArray(res?.cheques);
-        setCandidates(list);
-        if (autoSelectChequeId) {
-          setSelected({ [autoSelectChequeId]: true });
-        } else {
-          setSelected({});
-        }
-      } catch (e) {
-        if (active) showToast(e.message || 'Failed to load candidate cheques', 'danger');
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [slip, companyId, autoSelectChequeId]);
+    setSelected(autoSelectChequeId ? { [autoSelectChequeId]: true } : {});
+  }, [slip, autoSelectChequeId]);
 
   const chosen = useMemo(() => Object.keys(selected).filter((k) => selected[k]), [selected]);
 

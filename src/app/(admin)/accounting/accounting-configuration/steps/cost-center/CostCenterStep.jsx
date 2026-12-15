@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
+  ActionConfirmModal,
   AppButton,
   HistoryViewModal,
   IconifyIcon,
@@ -8,7 +9,6 @@ import {
   handleFormError,
   useModal,
 } from '@/core';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
 import { useCostCenterTableConfig } from '../../hooks/useCostCenterTableConfig';
 import CostCenterModal from './CostCenterModal';
@@ -229,10 +229,14 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 showAlert={showAlert}
             />
 
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDelete}
                 onHide={() => { setShowDelete(false); setToDelete(null); setDeleteError(''); }}
                 onConfirm={confirmDelete}
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 title="Delete Cost Center"
                 message="Are you sure you want to delete this cost center? If it is referenced by transactions, deactivate it instead."
                 itemName={toDelete ? toDelete.cost_center_name : ''}

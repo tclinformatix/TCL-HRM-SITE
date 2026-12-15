@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Dropdown, Form, InputGroup } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
 
 /**
  * BlockForm — the editing form for one block, driven by the block's type.
@@ -198,15 +199,19 @@ const BlockForm = ({ block, onChange, placeholders, requestFields, salaryFields 
           {check('show_address', 'Show company address')}
           <Form.Group>
             <Form.Label className="fs-13 fw-semibold">Alignment</Form.Label>
-            <Form.Select
-              size="sm"
-              className="fs-13"
+            <GlobalDropdown
+              options={[
+                { value: 'left', label: 'Left' },
+                { value: 'center', label: 'Center' },
+                { value: 'right', label: 'Right' },
+              ]}
               value={block.align || 'center'}
-              onChange={(event) => set('align', event.target.value)}>
-              <option value="left">Left</option>
-              <option value="center">Center</option>
-              <option value="right">Right</option>
-            </Form.Select>
+              onChange={(val) => val && set('align', val)}
+              showLabel={false}
+              isClearable={false}
+              searchable={false}
+              size="sm"
+            />
           </Form.Group>
         </>
       )

@@ -1,8 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
+import { useQuery } from '@tanstack/react-query'
 import {
+  ActionConfirmModal,
   AppButton,
   ModelHistoryButton,
   SmartTableSection,
@@ -16,7 +18,6 @@ import {
 import { useTeamTableConfig } from '../hooks/useTeamTableConfig'
 import { teamApi } from '../utils/resourceApi'
 import useOpt from '@/hooks/useOpt'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import TeamDetailsModal from './modals/TeamDetailsModal'
 import AddMemberModal from './modals/AddMemberModal'
 import TeamModal from './modals/TeamModal'
@@ -30,8 +31,6 @@ const TeamsTab = () => {
 
   const [removingMember, setRemovingMember] = useState(false)
   const [memberToRemove, setMemberToRemove] = useState(null)
-
-  const [utilsData, setUtilsData] = useState(null)
 
   const {
     rows: teams,
@@ -55,14 +54,16 @@ const TeamsTab = () => {
     errorMessage: 'Failed to fetch teams.',
   })
 
-  // Load utils data
-  useEffect(() => {
-    if (companyId) {
-      teamApi.utils(companyId)
-        .then((d) => setUtilsData(d?.data || d))
-        .catch(() => {})
-    }
-  }, [companyId])
+  const { data: utilsData = null } = useQuery({
+    queryKey: ['pf-teams-utils', companyId],
+    queryFn: async () => {
+      const d = await teamApi.utils(companyId)
+      return d?.data || d
+    },
+    enabled: Boolean(companyId),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
 
   const employeeOptions = useOpt(utilsData?.employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
   const departmentOptions = useOpt(utilsData?.department, 'employee_department_id', 'employee_department_name')
@@ -239,10 +240,14 @@ const TeamsTab = () => {
         departmentOptions={departmentOptions}
       />
 
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={Boolean(memberToRemove)}
         onHide={() => setMemberToRemove(null)}
         onConfirm={confirmRemoveMember}
+        actionName="Remove"
+        actionTimeName="Removing..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         title="Remove Member"
         message="Are you sure you want to remove this member from the team?"
         itemName={memberToRemove?.resource_name}

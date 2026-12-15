@@ -13,10 +13,12 @@
 import { useMemo, useState } from 'react'
 import { Card, Col, Form, Row } from 'react-bootstrap'
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
-import { AppButton as Button, UniversalSearchableDropdown, IconifyIcon, formatAmount, showToast } from '@/core'
+import {
+ AppButton as Button, UniversalSearchableDropdown, IconifyIcon, formatAmount, showToast,
+  UniversalDatePicker,
+} from '@/core'
 
 let refCounter = 0
 export const newShopBill = () => ({

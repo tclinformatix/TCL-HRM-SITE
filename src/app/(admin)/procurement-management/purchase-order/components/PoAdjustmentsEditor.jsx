@@ -8,7 +8,7 @@ import {
   grandTotalFrom,
   isInItemCost,
 } from '../utils/poCalculations'
-import { IconifyIcon, formatAmount } from '@/core'
+import { AppButton, IconifyIcon, formatAmount } from '@/core'
 
 /**
  * PO-level adjustments: any number of named charges or deductions, each applied once to the
@@ -217,16 +217,15 @@ const PoAdjustmentsEditor = ({ rows, onChange, linesTotal = null, currency = '',
                       disabled={disabled}
                       isDeduct={isDeduct}
                     />
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-soft-danger"
+                    <AppButton
+                      size="sm"
+                      variant="soft-danger"
+                      icon="solar:trash-bin-minimalistic-broken"
                       onClick={() => remove(row.key)}
                       disabled={disabled}
                       aria-label={`Remove adjustment ${idx + 1}`}
                       title="Remove"
-                    >
-                      <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                    </button>
+                    />
                   </div>
                   {(problems.name || problems.amount) && (row.name !== '' || row.amount !== '') && (
                     <div className="text-danger mt-1" style={{ fontSize: '0.68rem' }}>

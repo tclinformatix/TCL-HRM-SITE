@@ -1,5 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
-import { LIST_ACTIONS, DETAILS_ACTIONS, HEADER_ACTIONS } from '@/core';
+import { LIST_ACTIONS, DETAILS_ACTIONS, HEADER_ACTIONS, defineModuleConfig, FEATURE_KEYS } from '@/core';
 
 const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
 const { VIEW, DELETE: LIST_DELETE, HISTORY: LIST_HISTORY } = LIST_ACTIONS;

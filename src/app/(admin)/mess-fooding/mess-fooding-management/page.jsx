@@ -10,11 +10,11 @@ import {
   AppButton,
   formatCurrency,
   useFeaturePermissions,
+  guideAnchor,
 } from '@/core';
 import { MESS_FOODING_MANAGEMENT_CONFIG } from './config/module.config';
 import { messFoodingManagementApi } from './utils/messFoodingManagementApi';
 import { useMessFoodingManagementTableConfig } from './hooks/useMessFoodingManagementTableConfig';
-import { guideAnchor } from '@/guidance/anchor';
 import CreateMessFoodingHeaderModal from './modals/CreateMessFoodingHeaderModal';
 import BulkActionModal from '@/components/modals/BulkActionModal';
 import ExportDropdown from '@/components/ui/ExportDropdown';

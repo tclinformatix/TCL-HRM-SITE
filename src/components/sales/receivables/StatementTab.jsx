@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Col, Form, Row, Table } from 'react-bootstrap';
 import { showToast } from '@/core';
 import LoadingComponent from '@/components/ui/LoadingComponent';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import PdfButton from '@/components/sales/PdfButton';
 import { receivablesO2cApi } from '@/app/(admin)/sales-management/_shared/salesO2cApi';
 import {
@@ -66,18 +67,16 @@ const StatementTab = ({
       <Row className="g-2 align-items-end mb-3">
         <Col xs={6} md={3}>
           <Form.Label className="fs-12 mb-1">From</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             size="sm"
-            type="date"
             value={dateFrom}
             onChange={(e) => onDates({ date_from: e.target.value })}
           />
         </Col>
         <Col xs={6} md={3}>
           <Form.Label className="fs-12 mb-1">To</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             size="sm"
-            type="date"
             value={dateTo}
             onChange={(e) => onDates({ date_to: e.target.value })}
           />

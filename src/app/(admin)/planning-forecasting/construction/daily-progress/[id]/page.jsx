@@ -12,8 +12,8 @@ import {
   showToast,
   useModal,
   formatDate,
+  ModelHistoryButton,
 } from '@/core';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { dprApi } from '../../_features/site/utils/siteApi';
 import DprModal from '../../_features/site/dpr/modals/DprModal';
 import DprLineModal from '../../_features/site/dpr/modals/DprLineModal';

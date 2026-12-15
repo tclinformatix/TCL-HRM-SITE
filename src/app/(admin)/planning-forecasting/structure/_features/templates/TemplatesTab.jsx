@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
+  ActionConfirmModal,
   AppButton,
   ModelHistoryButton,
   SmartTableSection,
@@ -13,7 +15,6 @@ import {
   ModuleActionModals,
   useRecordActions,
 } from '@/core';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { templateApi } from '../../utils/structureApi';
 import TemplateModal from './components/TemplateModal';
 import TemplateDetailModal from './components/TemplateDetailModal';
@@ -49,8 +50,6 @@ export default function TemplatesTab() {
   });
 
   const [selected, setSelected] = useState(null);
-  const [detail, setDetail] = useState(null);
-  const [detailLoading, setDetailLoading] = useState(false);
 
   const editModal = useModal();
   const detailModal = useModal();
@@ -69,32 +68,31 @@ export default function TemplatesTab() {
     modelHistoryApiFn: templateApi.modelHistory,
     onDeleteSuccess: () => {
       setSelected(null);
-      setDetail(null);
       load();
     },
     recordLabel: (r) => r.name || `#${r.id}`,
   });
 
-  const fetchDetails = useCallback(async () => {
-    if (!selected?.id) return;
-    setDetailLoading(true);
-    try {
+  const {
+    data: detail = null,
+    isFetching: detailLoading,
+    error: detailError,
+    refetch: fetchDetails,
+  } = useQuery({
+    queryKey: ['pf-template-detail', selected?.id],
+    queryFn: async () => {
       const d = await templateApi.get(selected.id);
-      setDetail(d?.data || d);
-    } catch (err) {
-      showToast(err.message || 'Failed to load template details.', 'danger');
-    } finally {
-      setDetailLoading(false);
-    }
-  }, [selected?.id]);
+      return d?.data || d;
+    },
+    enabled: Boolean(selected?.id),
+    retry: false,
+  });
 
   useEffect(() => {
-    if (selected?.id) {
-      fetchDetails();
-    } else {
-      setDetail(null);
+    if (detailError) {
+      showToast(detailError.message || 'Failed to load template details.', 'danger');
     }
-  }, [selected?.id, fetchDetails]);
+  }, [detailError]);
 
   const items = useMemo(() => detail?.items || detail?.template_items || [], [detail]);
 
@@ -235,10 +233,14 @@ export default function TemplatesTab() {
         onSuccess={fetchDetails}
       />
 
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={deleteItemModal.open}
         onHide={deleteItemModal.hide}
         onConfirm={confirmDeleteItem}
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         title="Delete Template Item"
         message="Are you sure you want to remove this item from the template?"
         itemName={itemToDelete?.name}

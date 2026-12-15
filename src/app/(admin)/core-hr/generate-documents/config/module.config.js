@@ -1,4 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineModuleConfig, FEATURE_KEYS } from '@/core'
 
 export const GENERATE_DOCUMENTS_CONFIG = defineModuleConfig(FEATURE_KEYS.GENERATE_DOCUMENTS, {
   title: 'Document Templates',

@@ -11,10 +11,10 @@ import {
   formatCurrency,
   IconifyIcon,
   zodResolver,
+  guideAnchor,
 } from '@/core';
 import { encashmentRequestSchema } from '../config/form.config';
 import { employeeEncashmentApi } from '../utils/employeeEncashmentApi';
-import { guideAnchor } from '@/guidance/anchor';
 
 export default function CreateEncashmentRequestModal({
   show,

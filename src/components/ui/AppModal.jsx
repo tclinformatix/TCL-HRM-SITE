@@ -31,6 +31,7 @@ const AppModal = ({
   showSubmit = true,
   showCancel = true,
   children,
+  footer = null,
   extraFooterContent,
   extraRight = null,
   className = '',
@@ -122,28 +123,32 @@ const AppModal = ({
     </Modal.Body>
   )
 
-  const modalFooter = showFooter && (
-    <ModalFooter
-      onCancel={onHide}
-      onSubmit={onSubmit ? undefined : handleFormSubmit}
-      submitLabel={submitLabel}
-      cancelLabel={cancelLabel}
-      submitting={submitting}
-      submitDisabled={submitDisabled || loading}
-      submitVariant={submitVariant}
-      cancelVariant={cancelVariant}
-      submitIcon={submitIcon}
-      cancelIcon={cancelIcon}
-      showSubmit={showSubmit && !loading}
-      showCancel={showCancel}
-      extraRight={extraRight}
-      submitType="submit"
-      guideId={guideId}
-      className={footerClassName}
-    >
-      {extraFooterContent}
-    </ModalFooter>
-  )
+  const modalFooter =
+    showFooter &&
+    (footer ? (
+      <Modal.Footer className={footerClassName}>{footer}</Modal.Footer>
+    ) : (
+      <ModalFooter
+        onCancel={onHide}
+        onSubmit={onSubmit ? undefined : handleFormSubmit}
+        submitLabel={submitLabel}
+        cancelLabel={cancelLabel}
+        submitting={submitting}
+        submitDisabled={submitDisabled || loading}
+        submitVariant={submitVariant}
+        cancelVariant={cancelVariant}
+        submitIcon={submitIcon}
+        cancelIcon={cancelIcon}
+        showSubmit={showSubmit && !loading}
+        showCancel={showCancel}
+        extraRight={extraRight}
+        submitType="submit"
+        guideId={guideId}
+        className={footerClassName}
+      >
+        {extraFooterContent}
+      </ModalFooter>
+    ))
 
   return (
     <Modal

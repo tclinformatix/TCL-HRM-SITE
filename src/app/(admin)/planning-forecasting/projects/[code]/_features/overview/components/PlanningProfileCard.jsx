@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { Card, CardBody, Table } from 'react-bootstrap'
 import RagChip from '@/components/planning/RagChip'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import EditProfileModal from './EditProfileModal'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { planningProfileApi } from '../utils/planningProfileApi'
@@ -14,6 +13,7 @@ import {
   formatDate,
   RecordHistoryModal,
   HistoryViewModal,
+  ModelHistoryButton,
 } from '@/core'
 
 export default function PlanningProfileCard({

@@ -1,4 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineModuleConfig, FEATURE_KEYS } from '@/core'
 
 export const FINANCE_ANALYTICS_CONFIG = defineModuleConfig(FEATURE_KEYS.FINANCE_ANALYTICS, {
   title: 'Finance & Accounting',

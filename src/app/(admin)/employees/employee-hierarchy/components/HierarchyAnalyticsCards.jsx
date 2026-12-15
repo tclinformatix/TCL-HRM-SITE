@@ -1,8 +1,10 @@
 'use client'
 
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Spinner, Table } from 'react-bootstrap'
-import KpiTile from '@/components/ui/KpiTile'
-import { IconifyIcon } from '@/core'
+import {
+ IconifyIcon,
+  KpiTile,
+} from '@/core'
 
 /**
  * Headline reporting metrics for the selected company.

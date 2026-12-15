@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Col, Row, Spinner } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppModal,
   IconifyIcon,
@@ -18,11 +19,38 @@ import { toArray } from '../utils/helper';
  * scaled cheque outline, then prints the real overlay PDF.
  */
 const ChequePrintModal = ({ cheque, companyId, onHide, onPrinted, showAlert }) => {
-  const [templates, setTemplates] = useState([]);
   const [templateId, setTemplateId] = useState('');
-  const [preview, setPreview] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [printing, setPrinting] = useState(false);
+
+  const cid = cheque?.company_id || cheque?.company || companyId || '';
+
+  const { data: templates = [], error: templatesError } = useQuery({
+    queryKey: ['cheque-print-templates', cid],
+    queryFn: async () => {
+      const res = await chequePrintApi.templates.list({ company: cid });
+      return toArray(res?.data ?? res?.results ?? res);
+    },
+    enabled: Boolean(cheque && cid),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (templatesError) {
+      showToast(templatesError.message || 'Failed to load templates', 'danger');
+    }
+  }, [templatesError]);
+
+  useEffect(() => {
+    if (!cheque) {
+      setTemplateId('');
+      return;
+    }
+    if (templates.length > 0) {
+      const def = templates.find((t) => t.is_default) || templates[0];
+      setTemplateId((prev) => prev || (def?.id ? String(def.id) : ''));
+    }
+  }, [cheque, templates]);
 
   const baseOptions = useMemo(
     () =>
@@ -38,58 +66,18 @@ const ChequePrintModal = ({ cheque, companyId, onHide, onPrinted, showAlert }) =
     [baseOptions]
   );
 
+  const { data: preview = null, isFetching: loading, error: previewError } = useQuery({
+    queryKey: ['cheque-print-preview', cheque?.id, templateId || ''],
+    queryFn: () => chequePrintApi.cheque.preview(cheque.id, templateId || undefined),
+    enabled: Boolean(cheque?.id),
+    retry: false,
+  });
+
   useEffect(() => {
-    if (!cheque) {
-      setPreview(null);
-      setTemplates([]);
-      return;
+    if (previewError) {
+      showToast(previewError.message || 'Failed to load preview', 'danger');
     }
-
-    const cid = cheque.company_id || cheque.company || companyId;
-    if (!cid) return;
-
-    let active = true;
-    chequePrintApi.templates
-      .list({ company: cid })
-      .then((res) => {
-        if (!active) return;
-        const fetched = toArray(res?.data ?? res?.results ?? res);
-        setTemplates(fetched);
-        const def = fetched.find((t) => t.is_default) || fetched[0];
-        setTemplateId(def?.id ? String(def.id) : '');
-      })
-      .catch((e) => {
-        if (!active) return;
-        setTemplates([]);
-        showToast(e.message || 'Failed to load templates', 'danger');
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [cheque, companyId]);
-
-  useEffect(() => {
-    if (!cheque) return;
-    let active = true;
-    (async () => {
-      try {
-        setLoading(true);
-        const data = await chequePrintApi.cheque.preview(cheque.id, templateId || undefined);
-        if (active) setPreview(data);
-      } catch (e) {
-        if (active) {
-          showToast(e.message || 'Failed to load preview', 'danger');
-          setPreview(null);
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [cheque, templateId]);
+  }, [previewError]);
 
   const doPrint = async () => {
     try {

@@ -1,4 +1,4 @@
-import { defineReportConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineReportConfig, FEATURE_KEYS } from '@/core'
 
 export const SALARY_ADVANCE_REPORTS_CONFIG = defineReportConfig(
   FEATURE_KEYS.SALARY_ADVANCE_REPORTS,

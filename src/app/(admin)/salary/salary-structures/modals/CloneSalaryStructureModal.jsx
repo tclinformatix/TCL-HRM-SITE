@@ -2,11 +2,25 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Row, Col, Form } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Row, Col } from 'react-bootstrap';
 import { useQueryClient } from '@tanstack/react-query';
-import { AppModal, IconifyIcon, formatCurrency, showToast } from '@/core';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFTextInput,
+  formatCurrency,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 import { SALARY_STRUCTURE_CONFIG } from '../config/module.config';
+
+export const cloneSalaryStructureSchema = z.object({
+  structure_name: z.string().trim().min(1, 'New structure name is required'),
+});
 
 /**
  * Self-Contained Modal for Cloning Salary Structures.
@@ -28,29 +42,38 @@ export default function CloneSalaryStructureModal({
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const [cloneName, setCloneName] = useState('');
   const [internalSubmitting, setInternalSubmitting] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(cloneSalaryStructureSchema),
+    defaultValues: { structure_name: '' },
+  });
+
+  const { reset, watch } = form;
+  const cloneName = watch('structure_name') || '';
 
   useEffect(() => {
     if (show && record) {
-      setCloneName(record.structure_name ? `${record.structure_name} (Copy)` : '');
+      reset({
+        structure_name: record.structure_name ? `${record.structure_name} (Copy)` : '',
+      });
     }
-  }, [show, record]);
+  }, [show, record, reset]);
 
-  const handleConfirm = async (e) => {
-    if (e?.preventDefault) e.preventDefault();
-    if (!record?.id || internalSubmitting || parentSubmitting || !cloneName.trim()) return;
+  const handleConfirm = async (values) => {
+    const trimmedName = values.structure_name.trim();
+    if (!record?.id || internalSubmitting || parentSubmitting || !trimmedName) return;
 
     if (typeof parentOnConfirm === 'function') {
-      return parentOnConfirm(record, { structure_name: cloneName.trim() });
+      return parentOnConfirm(record, { structure_name: trimmedName });
     }
 
     setInternalSubmitting(true);
     try {
-      const res = await salaryStructureApi.clone(record.id, { structure_name: cloneName.trim() });
+      const res = await salaryStructureApi.clone(record.id, { structure_name: trimmedName });
       queryClient.invalidateQueries({ queryKey: [SALARY_STRUCTURE_CONFIG.queryKey] });
       showToast(
-        res?.detail || res?.message || `Salary structure "${cloneName.trim()}" cloned successfully.`,
+        res?.detail || res?.message || `Salary structure "${trimmedName}" cloned successfully.`,
         'success'
       );
       onHide();
@@ -63,12 +86,9 @@ export default function CloneSalaryStructureModal({
         }
       }
     } catch (err) {
-      const errorMsg =
-        err?.response?.data?.detail ||
-        err?.response?.data?.message ||
-        err?.message ||
-        'Failed to clone salary structure.';
-      showToast(errorMsg, 'danger');
+      handleFormError(err, form, {
+        fallbackMessage: 'Failed to clone salary structure.',
+      });
     } finally {
       setInternalSubmitting(false);
     }
@@ -79,11 +99,12 @@ export default function CloneSalaryStructureModal({
   const rateOrSalary = isHourly ? record?.hourly_rate : record?.base_salary;
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       title="Clone Salary Structure"
       size="md"
+      form={form}
       onSubmit={handleConfirm}
       submitLabel="Clone Structure"
       submitIcon="solar:copy-broken"
@@ -108,18 +129,14 @@ export default function CloneSalaryStructureModal({
         </p>
       </div>
 
-      <Form.Group className="mb-3">
-        <Form.Label className="fs-12 fw-medium text-body-emphasis">
-          New Structure Name <span className="text-danger">*</span>
-        </Form.Label>
-        <Form.Control
-          type="text"
-          value={cloneName}
-          onChange={(e) => setCloneName(e.target.value)}
-          placeholder="Enter cloned structure name"
-          autoFocus
-        />
-      </Form.Group>
+      <RHFTextInput
+        name="structure_name"
+        label="New Structure Name"
+        placeholder="Enter cloned structure name"
+        required
+        className="mb-3"
+        autoFocus
+      />
 
       {record && (
         <div className="bg-body-tertiary p-3 rounded border">
@@ -178,6 +195,6 @@ export default function CloneSalaryStructureModal({
           </Row>
         </div>
       )}
-    </AppModal>
+    </CrudModal>
   );
 }

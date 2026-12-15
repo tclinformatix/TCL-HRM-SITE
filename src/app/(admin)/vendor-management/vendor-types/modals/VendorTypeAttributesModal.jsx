@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import { FormProvider, useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppButton,
   AppModal,
@@ -33,8 +34,6 @@ const VendorTypeAttributesModal = ({
   onChanged,
   guideId = 'vendor-types.attributes',
 }) => {
-  const [vendorType, setVendorType] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const form = useForm({
@@ -45,24 +44,28 @@ const VendorTypeAttributesModal = ({
   const dataType = form.watch('data_type');
   const isSelectLike = ['SELECT', 'MULTISELECT'].includes(dataType);
 
-  const loadDetail = useCallback(async () => {
-    if (!vendorTypeId || !companyId) return;
-    setLoading(true);
-    try {
-      const detail = await vendorTypeApi.getById(vendorTypeId, { company_id: companyId });
-      setVendorType(detail);
-    } catch (err) {
-      showToast(err.message || 'Failed to load vendor type attributes', 'danger');
-    } finally {
-      setLoading(false);
+  const {
+    data: vendorType = null,
+    isFetching: loading,
+    error: loadError,
+    refetch: refetchDetail,
+  } = useQuery({
+    queryKey: ['vendor-type-detail', companyId, vendorTypeId],
+    queryFn: () => vendorTypeApi.getById(vendorTypeId, { company_id: companyId }),
+    enabled: Boolean(show && vendorTypeId && companyId),
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (loadError) {
+      showToast(loadError.message || 'Failed to load vendor type attributes', 'danger');
     }
-  }, [vendorTypeId, companyId]);
+  }, [loadError]);
 
   useEffect(() => {
     if (!show) return;
     form.reset(VENDOR_TYPE_ATTRIBUTE_DEFAULTS);
-    loadDetail();
-  }, [show, loadDetail, form]);
+  }, [show, vendorTypeId, form]);
 
   const handleAddAttribute = async (values) => {
     if (!vendorType?.id) return;
@@ -75,7 +78,7 @@ const VendorTypeAttributesModal = ({
       );
       showToast('Attribute saved', 'success');
       form.reset(VENDOR_TYPE_ATTRIBUTE_DEFAULTS);
-      await loadDetail();
+      await refetchDetail();
       onChanged?.();
     } catch (err) {
       showToast(err.message || 'Failed to save attribute', 'danger');
@@ -90,13 +93,13 @@ const VendorTypeAttributesModal = ({
       try {
         await vendorTypeApi.deleteAttribute(vendorType.id, companyId, attribute.id);
         showToast('Attribute deleted', 'success');
-        await loadDetail();
+        await refetchDetail();
         onChanged?.();
       } catch (err) {
         showToast(err.message || 'Failed to delete attribute', 'danger');
       }
     },
-    [vendorType?.id, companyId, loadDetail, onChanged]
+    [vendorType?.id, companyId, refetchDetail, onChanged]
   );
 
   const { columns } = useVendorTypeAttributeTableConfig();

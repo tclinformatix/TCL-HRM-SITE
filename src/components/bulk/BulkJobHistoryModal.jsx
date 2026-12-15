@@ -20,8 +20,9 @@
  *   import on; see `BulkJobRowsPanel`.
  */
 import React, { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { Modal, Spinner, Table } from 'react-bootstrap'
+import { Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import AppModal from '@/components/ui/AppModal'
 import StatusBadge from '@/components/ui/StatusBadge'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import PaginationBar from '@/components/table/PaginationBar'
@@ -182,18 +183,23 @@ const BulkJobHistoryModal = ({
   }, [api, load, onCompleted])
 
   return (
-    <Modal show={show} onHide={onHide} size="xl" centered>
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">{title}</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        {missingFocus ? (
-          <div className="alert alert-warning py-2 px-3 fs-13 mb-2">
-            That import is not on this page of the history — it may belong to a
-            different company or have been started some time ago.
-          </div>
-        ) : null}
-        <div className="table-responsive">
+    <AppModal
+      show={show}
+      onHide={onHide}
+      title={title}
+      size="xl"
+      backdrop={true}
+      showSubmit={false}
+      cancelLabel="Close"
+      cancelVariant="secondary"
+    >
+      {missingFocus ? (
+        <div className="alert alert-warning py-2 px-3 fs-13 mb-2">
+          That import is not on this page of the history — it may belong to a
+          different company or have been started some time ago.
+        </div>
+      ) : null}
+      <div className="table-responsive">
           <Table size="sm" bordered hover className="mb-0">
             <thead className="bg-light">
               <tr>
@@ -367,11 +373,7 @@ const BulkJobHistoryModal = ({
             />
           </div>
         ) : null}
-      </Modal.Body>
-      <Modal.Footer>
-        <AppButton variant="secondary" onClick={onHide}>Close</AppButton>
-      </Modal.Footer>
-    </Modal>
+    </AppModal>
   )
 }
 

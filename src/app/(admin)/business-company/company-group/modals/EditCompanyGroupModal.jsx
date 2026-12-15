@@ -14,8 +14,8 @@ import {
   showToast,
   applyServerErrors,
   zodResolver,
+  guideAnchor,
 } from '@/core';
-import { guideAnchor } from '@/guidance/anchor';
 import {
   companyGroupApi,
   getCountryOptions,

@@ -1,6 +1,5 @@
-import { createBulkApi, http, normalizeParams } from '@/core';
+import { createBulkApi, http, normalizeParams, todayDhaka } from '@/core';
 import BaseURL from '@/components/utils/BaseURL';
-import { todayDhaka } from '@/utils/dhakaDate';
 import { parseTimeHHmm } from '../config/form.config';
 
 const BASE_PATH = '/api/service_attendance/manual-attendance';

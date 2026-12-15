@@ -3,7 +3,7 @@
 import React, { useState, useRef } from 'react'
 import { Card, CardBody, CardHeader, Badge, Collapse } from 'react-bootstrap'
 import { usePathname } from 'next/navigation'
-import useUrlFilter from '@/hooks/useUrlFilter'
+import useUrlFilter from '@/core/hooks/useUrlFilter'
 import TableView from '@/components/table/TableView'
 import TableSearch from '@/components/table/TableSearch'
 import { guideAnchor, subAnchor } from '@/guidance/anchor'

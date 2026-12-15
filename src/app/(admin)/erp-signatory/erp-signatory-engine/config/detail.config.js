@@ -1,6 +1,5 @@
 import React from 'react';
-import { DETAILS_ACTIONS } from '@/core';
-import AppBadge from '@/components/ui/AppBadge';
+import { DETAILS_ACTIONS, AppBadge } from '@/core';
 import { formatTimeLimitDisplay } from '../utils/signatoryEngineApi';
 
 const RULE_FLAGS = [

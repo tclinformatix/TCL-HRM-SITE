@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-import { guideAnchor } from '@/guidance/anchor';
-import { AppButton, IconifyIcon } from '@/core';
+import { AppButton, IconifyIcon, guideAnchor } from '@/core';
 
 const OnboardingFooter = ({
   currentStepIndex,

@@ -1,7 +1,6 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { createCrudApi } from '@/core';
+import { createCrudApi, downloadBlob as downloadBlobResponse } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
-import downloadBlobResponse from '@/utils/downloadBlob';
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 
 const BASE = SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath;

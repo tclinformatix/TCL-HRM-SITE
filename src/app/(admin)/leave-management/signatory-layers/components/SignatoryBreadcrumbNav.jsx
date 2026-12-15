@@ -5,8 +5,8 @@ import { Card, CardBody } from 'react-bootstrap';
 import {
  AppButton, AppBadge,
   IconifyIcon,
+  guideAnchor,
 } from '@/core';
-import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * SignatoryBreadcrumbNav

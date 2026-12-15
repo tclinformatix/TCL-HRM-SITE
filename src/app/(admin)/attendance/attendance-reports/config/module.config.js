@@ -1,4 +1,4 @@
-import { defineReportConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineReportConfig, FEATURE_KEYS } from '@/core'
 
 export const ATTENDANCE_REPORTS_CONFIG = defineReportConfig(
   FEATURE_KEYS.ATTENDANCE_REPORTS,

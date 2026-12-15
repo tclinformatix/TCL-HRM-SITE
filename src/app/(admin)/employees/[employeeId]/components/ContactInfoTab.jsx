@@ -2,13 +2,12 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Row, Col, Form, Card, CardBody, Badge, Spinner, Collapse } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
 import {
+  ActionConfirmModal,
  useFeaturePermissions,
   IconifyIcon,
   AppButton,
@@ -16,6 +15,7 @@ import {
   showToast,
   HistoryViewModal,
   RecordHistoryModal,
+  AppModal,
 } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -910,7 +910,11 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
             </AppModal>
 
             {/* Emergency Contact Delete Confirmation Modal */}
-            <DeleteConfirmModal
+            <ActionConfirmModal
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 show={showDeleteEmergencyModal}
                 onHide={() => !deletingEmergency && setShowDeleteEmergencyModal(false)}
                 onConfirm={handleConfirmDeleteEmergency}

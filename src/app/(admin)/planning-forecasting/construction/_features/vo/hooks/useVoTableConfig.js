@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
-import StatusBadge from '@/components/ui/StatusBadge'
-import { formatMoney } from '@/core'
+import {
+ formatMoney,
+  StatusBadge,
+} from '@/core'
 
 const n = (v) => Number(v) || 0
 

@@ -1,4 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineModuleConfig, FEATURE_KEYS } from '@/core'
 
 export const PAYROLL_ANALYTICS_CONFIG = defineModuleConfig(FEATURE_KEYS.PAYROLL_ANALYTICS, {
   title: 'Payroll Analytics',

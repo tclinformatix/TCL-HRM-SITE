@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Row, Col, Table, Form, InputGroup, Spinner, Alert } from 'react-bootstrap';
-import { AppModal, UniversalMultiSelectDropdown, formatCurrency, showToast, IconifyIcon } from '@/core';
+import { AppButton, AppModal, UniversalMultiSelectDropdown, formatCurrency, showToast, IconifyIcon } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const EMPTY_STRUCTURES = [];
@@ -208,16 +208,17 @@ const CompareSalaryStructuresModal = ({
                         <Form.Label className="fs-11 fw-medium text-muted mb-1 d-block opacity-0" style={{ minHeight: '17px' }}>
                             Action
                         </Form.Label>
-                        <button
-                            type="button"
-                            className="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-1"
+                        <AppButton
+                            variant="primary"
+                            size={undefined}
+                            className="w-100"
+                            icon="solar:scale-bold"
                             onClick={handleApplyCompare}
                             disabled={loading || selectedIds.length < 2}
                             style={{ height: '42px', borderRadius: '8px' }}
                         >
-                            <IconifyIcon icon="solar:scale-bold" className="fs-16" />
                             <span>Compare</span>
-                        </button>
+                        </AppButton>
                     </Col>
                 </Row>
             </div>

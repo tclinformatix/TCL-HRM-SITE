@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Accordion, Alert, Col, Form, Row } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
   CrudModal,
   IconifyIcon,
@@ -117,29 +118,30 @@ const AccountingConfigModal = ({
   const coaType = watch('coa_type');
 
   const [modalError, setModalError] = useState('');
-  const [currencies, setCurrencies] = useState([]);
-  const [entityTypes, setEntityTypes] = useState([]);
 
-  useEffect(() => {
-    if (!show || !companyId) return;
-    let active = true;
-    (async () => {
+  const { data: lookupData } = useQuery({
+    queryKey: ['accounting-config-modal-lookups', companyId],
+    queryFn: async () => {
       try {
         const [currenciesData, utilsData] = await Promise.all([
           currencyApi.getAll(companyId, 100, 1),
           accountingUtilityApi.getUtils(companyId),
         ]);
-        if (!active) return;
-        setCurrencies(currenciesData?.results || []);
-        setEntityTypes(utilsData?.entity_types || []);
+        return {
+          currencies: currenciesData?.results || [],
+          entityTypes: utilsData?.entity_types || [],
+        };
       } catch {
         // Non-blocking lookup failure
+        return { currencies: [], entityTypes: [] };
       }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [show, companyId]);
+    },
+    enabled: Boolean(show && companyId),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const currencies = useMemo(() => lookupData?.currencies || [], [lookupData?.currencies]);
+  const entityTypes = useMemo(() => lookupData?.entityTypes || [], [lookupData?.entityTypes]);
 
   useEffect(() => {
     if (!show) return;

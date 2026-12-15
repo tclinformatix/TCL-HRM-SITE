@@ -1,4 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineModuleConfig, FEATURE_KEYS } from '@/core'
 
 export const ANALYTICS_WORKSPACE_CONFIG = defineModuleConfig(FEATURE_KEYS.ANALYTICS, {
   title: 'Employee Workspace',

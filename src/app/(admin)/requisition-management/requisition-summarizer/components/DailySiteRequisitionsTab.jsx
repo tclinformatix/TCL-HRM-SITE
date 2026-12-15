@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Card, Row, Col, InputGroup, Form } from 'react-bootstrap'
 import { useSearchParams, useRouter } from 'next/navigation'
 import {
+  ActionConfirmModal,
  useUrlFilter,
   AppButton,
   IconifyIcon,
@@ -9,10 +10,9 @@ import {
   HistoryViewModal,
   makeSelectionColumn,
   UniversalSearchableDropdown,
+  useRowSelection,
 } from '@/core'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { revalidateDashboard } from '@/hooks/useDashboardQuery'
-import useRowSelection from '@/hooks/useRowSelection'
 import DailySiteReportTable, { buildTotalsFooter } from './DailySiteReportTable'
 import BorderedTable from './BorderedTable'
 import CreateLineItemModal from '../modals/CreateLineItemModal'
@@ -660,8 +660,12 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         />
       )}
 
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={showBulkDelete}
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         onHide={() => {
           if (bulkDeleting) return
           setShowBulkDelete(false)
@@ -698,8 +702,12 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       />
 
       {/* DELETE MODAL */}
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={showDeleteModal}
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         onHide={() => {
           setShowDeleteModal(false)
           setDeletingItem(null)

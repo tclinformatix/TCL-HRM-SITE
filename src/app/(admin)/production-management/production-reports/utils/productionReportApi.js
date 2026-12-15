@@ -1,4 +1,4 @@
-import { createReportApi } from '@/utils/reportApi'
+import { createReportApi } from '@/core'
 
 /** productionReportApi — the production reports hub's single import surface, on the shared factory. */
 export const REPORTS_BASE_PATH = '/api/production/reports'

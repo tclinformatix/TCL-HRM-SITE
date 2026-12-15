@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react'
 import {
+  ActionConfirmModal,
   AppButton,
   ModelHistoryButton,
   SmartTableSection,
@@ -11,7 +12,6 @@ import {
 } from '@/core'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { budgetCategoryApi } from '../../utils/budgetApi'
 import BudgetCategoryModal from '../modals/BudgetCategoryModal'
 import useCategoryTableConfig from '../../hooks/useCategoryTableConfig'
@@ -180,10 +180,14 @@ export default function CategoriesView({ projectCode, can, openHistory }) {
         onSuccess={loadCategories}
       />
 
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={deleteModal.open}
         onHide={deleteModal.hide}
         onConfirm={handleConfirmDelete}
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         title="Delete Budget Category"
         message="Are you sure you want to delete this budget category?"
         itemName={selected?.name}

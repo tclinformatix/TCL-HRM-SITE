@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import TemplateEditorShell from '@/components/document-templates/TemplateEditorShell'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
 import { bankAdviceTemplateApi, NUMBER_FORMATS } from '@/utils/bankAdviceApi'
 import BankAdviceBlockForm, { blockIcon, blockLabel } from './BankAdviceBlockForm'
 import BankAdvicePreview from './BankAdvicePreview'
@@ -45,15 +46,15 @@ const BankAdviceTemplateEditor = ({
     <Row className="g-2 mt-1">
       <Col xs={12}>
         <Form.Label className="fs-13 fw-semibold">Number format</Form.Label>
-        <Form.Select
-          size="sm"
-          className="fs-13"
+        <GlobalDropdown
+          options={NUMBER_FORMATS}
           value={meta.number_format}
-          onChange={(event) => setField('number_format', event.target.value)}>
-          {NUMBER_FORMATS.map((entry) => (
-            <option key={entry.value} value={entry.value}>{entry.label}</option>
-          ))}
-        </Form.Select>
+          onChange={(val) => val && setField('number_format', val)}
+          showLabel={false}
+          isClearable={false}
+          searchable={false}
+          size="sm"
+        />
         <Form.Text className="fs-12">
           How every figure on the letter is grouped. The bank checks the shape it has
           been receiving, so this is worth getting right once.

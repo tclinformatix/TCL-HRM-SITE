@@ -12,7 +12,7 @@ import {
   useFeaturePermissions,
 } from '@/core'
 import { subAnchor } from '@/guidance/anchor'
-import useUrlFilter from '@/hooks/useUrlFilter'
+import useUrlFilter from '@/core/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import ReportCatalogue from '@/components/reports/ReportCatalogue'
 import ReportFilterPanel from '@/components/reports/ReportFilterPanel'

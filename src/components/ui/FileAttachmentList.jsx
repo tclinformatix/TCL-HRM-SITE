@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Modal, Button } from 'react-bootstrap';
+import { Button } from 'react-bootstrap';
+import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 export const isImageFile = (file) => {
@@ -93,25 +94,48 @@ export const FilePreviewModal = ({
     if (!file) return null;
 
     return (
-        <Modal
+        <AppModal
             show={show}
             onHide={onHide}
-            centered
             size="lg"
             className="file-preview-modal"
-            backdrop="static"
-        >
-            <Modal.Header closeButton className="border-0 pb-1">
-                <Modal.Title className="fs-15 fw-semibold text-truncate pe-3 d-flex align-items-center gap-2">
+            headerClassName="border-0 pb-1"
+            bodyClassName="pt-2 pb-3 text-center bg-light rounded-bottom"
+            footerClassName="border-0 pt-1 d-flex justify-content-between"
+            titleClassName="fs-15 fw-semibold text-truncate pe-3 d-flex align-items-center gap-2"
+            title={
+                <>
                     <IconifyIcon
                         icon={isImage ? 'solar:gallery-bold' : isPdf ? 'solar:file-text-bold' : 'solar:document-text-bold'}
                         className={isImage ? 'text-primary fs-18' : isPdf ? 'text-danger fs-18' : 'text-primary fs-18'}
                     />
                     <span className="text-truncate">{fileName}</span>
                     {fileSizeStr && <span className="text-muted fs-12 fw-normal">({fileSizeStr})</span>}
-                </Modal.Title>
-            </Modal.Header>
-            <Modal.Body className="pt-2 pb-3 text-center bg-light rounded-bottom">
+                </>
+            }
+            footer={
+                <>
+                    {previewUrl ? (
+                        <Button
+                            variant="outline-primary"
+                            size="sm"
+                            onClick={() => window.open(previewUrl, '_blank', 'noopener,noreferrer')}
+                            className="d-flex align-items-center gap-1"
+                        >
+                            <IconifyIcon icon="solar:square-top-down-broken" className="fs-15" />
+                            Open in New Tab
+                        </Button>
+                    ) : <div />}
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={onHide}
+                    >
+                        Close
+                    </Button>
+                </>
+            }
+        >
                 {isImage && previewUrl ? (
                     <div
                         className="d-flex justify-content-center align-items-center bg-dark rounded p-2 overflow-auto"
@@ -154,28 +178,7 @@ export const FilePreviewModal = ({
                         )}
                     </div>
                 )}
-            </Modal.Body>
-            <Modal.Footer className="border-0 pt-1 d-flex justify-content-between">
-                {previewUrl ? (
-                    <Button
-                        variant="outline-primary"
-                        size="sm"
-                        onClick={() => window.open(previewUrl, '_blank', 'noopener,noreferrer')}
-                        className="d-flex align-items-center gap-1"
-                    >
-                        <IconifyIcon icon="solar:square-top-down-broken" className="fs-15" />
-                        Open in New Tab
-                    </Button>
-                ) : <div />}
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={onHide}
-                >
-                    Close
-                </Button>
-            </Modal.Footer>
-        </Modal>
+        </AppModal>
     );
 };
 

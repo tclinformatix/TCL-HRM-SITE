@@ -1,9 +1,9 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import AppModal from '@/components/ui/AppModal'
 import OrgChart from '@/components/orgchart/OrgChart'
 import { useHierarchyGraph } from '../hooks/useHierarchyGraph'
+import { AppModal } from '@/core'
 
 /**
  * The focused ego graph for one employee, opened from a table row action.

@@ -1,9 +1,11 @@
 'use client'
 
 import { Card, CardBody } from 'react-bootstrap'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { budgetApi } from '../../utils/budgetApi'
-import { IconifyIcon, AppButton } from '@/core'
+import {
+ IconifyIcon, AppButton,
+  ModelHistoryButton,
+} from '@/core'
 
 export default function BudgetHeader({ budget, can, onEdit, onDelete, openHistory }) {
   if (!budget) return null

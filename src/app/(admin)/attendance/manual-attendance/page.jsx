@@ -10,8 +10,8 @@ import {
   CrudListPage,
   showToast,
   applyServerErrors,
+  todayDhaka,
 } from '@/core';
-import { todayDhaka } from '@/utils/dhakaDate';
 
 import { MANUAL_ATTENDANCE_CONFIG } from './config/module.config';
 import {

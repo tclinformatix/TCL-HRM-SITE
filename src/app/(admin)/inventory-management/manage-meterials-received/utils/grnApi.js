@@ -1,5 +1,4 @@
-import { createBulkApi } from '@/components/bulk/bulkUploadApi';
-import { createCrudApi, erpHttp } from '@/core';
+import { createCrudApi, erpHttp, createBulkApi } from '@/core';
 
 export const GRN_BASE_PATH = '/api/inventory-management/receiving/grn';
 export const GRN_UTILS_URL = `${GRN_BASE_PATH}/utils/`;

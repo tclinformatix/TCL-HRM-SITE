@@ -9,10 +9,10 @@ import {
   RHFDropdown,
   IconifyIcon,
   zodResolver,
+  guideAnchor,
 } from '@/core';
 import { leaveBalanceApi } from '../utils/leaveBalanceApi';
 import { bulkCarryForwardSchema } from '../config/form.config';
-import { guideAnchor } from '@/guidance/anchor';
 
 const getCurrentYear = () => new Date().getFullYear();
 

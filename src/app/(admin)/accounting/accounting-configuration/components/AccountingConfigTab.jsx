@@ -3,6 +3,7 @@ import {
     Spinner, Col, Row, Badge, Card, CardHeader, CardBody, Alert
 } from 'react-bootstrap';
 import {
+    ActionConfirmModal,
     AppButton as Button,
     HistoryViewModal,
     IconifyIcon,
@@ -11,7 +12,6 @@ import {
 } from '@/core';
 import { accountingConfigApi } from '../utils/accountingConfigApi';
 import AccountingConfigModal from '../modals/AccountingConfigModal';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 
 const AccountingConfigTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
@@ -448,10 +448,14 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId, onChanged })
             />
 
             {/* Delete Confirmation Modal */}
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDeleteModal}
                 onHide={handleCloseDeleteModal}
                 onConfirm={handleConfirmDelete}
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 title="Delete Accounting Configuration"
                 message="Are you sure you want to delete this accounting configuration? This action will remove all accounting settings for this company."
                 itemName={config.company_name}

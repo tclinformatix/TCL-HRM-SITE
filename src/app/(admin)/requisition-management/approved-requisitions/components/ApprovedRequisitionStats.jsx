@@ -2,14 +2,16 @@
 
 import { Row, Col, Card } from 'react-bootstrap'
 import { useState, useEffect } from 'react'
-import SmoothCollapse from '@/components/ui/SmoothCollapse'
 
 import TotalRequisitionsCard from '@/app/(admin)/requisition-management/components/TotalRequisitionsCard'
 import TotalValueCard from '@/app/(admin)/requisition-management/components/TotalValueCard'
 import POFulfillmentCard from '@/app/(admin)/requisition-management/components/POFulfillmentCard'
 import OverdueDeliveriesCard from '@/app/(admin)/requisition-management/components/OverdueDeliveriesCard'
 import PriorityDistributionCard from '@/app/(admin)/requisition-management/components/PriorityDistributionCard'
-import { AppButton, IconifyIcon } from '@/core'
+import {
+ AppButton, IconifyIcon,
+  SmoothCollapse,
+} from '@/core'
 
 /**
  * ApprovedRequisitionStats

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
+  ActionConfirmModal,
   AppButton,
   HistoryViewModal,
   IconifyIcon,
@@ -8,7 +9,6 @@ import {
   handleFormError,
   useModal,
 } from '@/core';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
 import { useSubsidiaryEntityTableConfig } from '../../hooks/useSubsidiaryEntityTableConfig';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
@@ -191,10 +191,14 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
                 error={modalError}
             />
 
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDelete}
                 onHide={() => { setShowDelete(false); setToDelete(null); setDeleteError(''); }}
                 onConfirm={confirmDelete}
+                actionName="Deactivate"
+                actionTimeName="Deactivating..."
+                variant="danger"
+                icon="solar:close-circle-broken"
                 title="Deactivate Entity"
                 message="Deactivate this subsidiary entity? It can no longer be used to tag new postings."
                 itemName={toDelete ? `${toDelete.code} - ${toDelete.display_name}` : ''}

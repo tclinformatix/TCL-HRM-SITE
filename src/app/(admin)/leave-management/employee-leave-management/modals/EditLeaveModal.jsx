@@ -5,6 +5,7 @@ import { Row, Col, Form, Card, Alert } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import {
+  AppButton,
   CrudModal,
   RHFDatePicker,
   RHFTextarea,
@@ -12,6 +13,7 @@ import {
   IconifyIcon,
   showToast,
   zodResolver,
+  inclusiveDayCount,
 } from '@/core';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
 import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
@@ -20,7 +22,6 @@ import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import { editLeaveRequestSchema } from '../config/form.config';
 import LeaveDocumentPreviewModal from './LeaveDocumentPreviewModal';
-import { inclusiveDayCount } from '@/utils/dhakaDate';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
@@ -388,22 +389,24 @@ export default function EditLeaveModal({
                       </span>
                     </div>
                     <div className="d-flex align-items-center gap-1 flex-shrink-0">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-soft-primary px-2 py-0.5"
+                      <AppButton
+                        size="sm"
+                        variant="soft-primary"
+                        icon="solar:eye-broken"
+                        className="px-2 py-0.5"
+                        style={{ height: 'auto' }}
                         onClick={() => setPreviewSavedDoc(doc)}
                         title="Preview document"
-                      >
-                        <IconifyIcon icon="solar:eye-broken" className="fs-14" />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-soft-danger px-2 py-0.5"
+                      />
+                      <AppButton
+                        size="sm"
+                        variant="soft-danger"
+                        icon="solar:trash-bin-trash-broken"
+                        className="px-2 py-0.5"
+                        style={{ height: 'auto' }}
                         onClick={() => handleRemoveExistingDoc(doc, idx)}
                         title="Remove document"
-                      >
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-14" />
-                      </button>
+                      />
                     </div>
                   </div>
                 ))}

@@ -1,9 +1,11 @@
 'use client';
 
 import { Col, Row, Spinner } from 'react-bootstrap';
-import StatusBadge from '@/components/ui/StatusBadge';
 import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
-import { IconifyIcon, formatDate, formatCurrency } from '@/core';
+import {
+ IconifyIcon, formatDate, formatCurrency,
+  StatusBadge,
+} from '@/core';
 
 const Line = ({ label, children }) => (
     <div className="d-flex justify-content-between gap-2 py-1 border-bottom border-secondary-subtle fs-13">

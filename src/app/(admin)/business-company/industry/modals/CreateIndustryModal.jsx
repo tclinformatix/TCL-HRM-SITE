@@ -10,8 +10,8 @@ import {
   RHFTextInput,
   RHFTextarea,
   zodResolver,
+  guideAnchor,
 } from '@/core';
-import { guideAnchor } from '@/guidance/anchor';
 import { industryApi } from '../utils/industryApi';
 import { industrySchema } from '../config/form.config';
 

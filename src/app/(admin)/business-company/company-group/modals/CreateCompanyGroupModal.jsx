@@ -11,8 +11,8 @@ import {
   RHFDatePicker,
   RHFTextarea,
   zodResolver,
+  guideAnchor,
 } from '@/core';
-import { guideAnchor } from '@/guidance/anchor';
 import {
   companyGroupApi,
   getCountryOptions,

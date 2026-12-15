@@ -2,10 +2,12 @@
 
 import React, { useEffect, useState, useMemo } from 'react'
 import { Alert } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
 import { useLayoutContext } from '@/context/useLayoutContext'
 import { attendanceRecordApi } from '../utils/attendanceRecordApi'
-import { IconifyIcon } from '@/core'
+import {
+ IconifyIcon,
+  AppModal,
+} from '@/core'
 
 /**
  * Last-resort parser for the punch block when it only exists as prose.
