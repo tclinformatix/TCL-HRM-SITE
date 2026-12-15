@@ -1,4 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineModuleConfig, FEATURE_KEYS } from '@/core';
 import { LIST_ACTIONS, HEADER_ACTIONS } from '@/core';
 
 const { CREATE } = HEADER_ACTIONS;
@@ -11,10 +11,12 @@ const { VIEW } = LIST_ACTIONS;
 export const LOAN_REPAYMENTS_CONFIG = defineModuleConfig(
   FEATURE_KEYS.LOAN_REPAYMENT,
   {
+    queryKey: 'loan-repayments',
     modelName: 'Loan Repayment',
     recordLabel: (row) => row?.employee_full_name || row?.employee_id || 'Loan Repayment',
     apiBasePath: '/api/service_payroll/loan-repayments',
     actions: ['view', 'create'],
+    listPermissions: ['view', 'create'],
     headerActions: [CREATE],
     listActions: [VIEW],
     isNavigation: false,
@@ -22,6 +24,9 @@ export const LOAN_REPAYMENTS_CONFIG = defineModuleConfig(
     requireCompany: false,
     bulkUpload: false,
     defaultPageSize: 10,
+    defaultCollapsedFilters: false,
+    createLabel: 'Record Full Repayment',
+    guideId: 'loan-repayments',
     search: {
       param: 'search',
       placeholder: 'Search by employee name, ID, or loan type...',

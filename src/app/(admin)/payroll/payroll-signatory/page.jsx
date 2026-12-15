@@ -1,17 +1,14 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Alert, Col } from 'react-bootstrap';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
-  AppButton,
-  ModuleGuard,
-  PageTitle,
-  SmartTableSection,
+  CrudListPage,
   UniversalSearchableDropdown,
   showToast,
-  useFeaturePermissions,
+  useCrudList,
   useModal,
 } from '@/core';
 import { PAYROLL_SIGNATORY_CONFIG } from './config/module.config';
@@ -20,39 +17,87 @@ import { usePayrollSignatoryTableConfig } from './hooks/usePayrollSignatoryTable
 import SignatoryLayerFormModal from './modals/SignatoryLayerFormModal';
 import ViewSignatoryLayerModal from './modals/ViewSignatoryLayerModal';
 
+function CreateSignatoryModal(props) {
+  return <SignatoryLayerFormModal {...props} mode="create" layer={null} />;
+}
+
+function EditSignatoryModal({ record, ...props }) {
+  return <SignatoryLayerFormModal {...props} mode="edit" layer={record} />;
+}
+
 export default function PayrollSignatoryPage() {
   const queryClient = useQueryClient();
-  const { loading: permissionsLoading, can } = useFeaturePermissions(PAYROLL_SIGNATORY_CONFIG);
-
-  const [selectedCompany, setSelectedCompany] = useState('');
-  const [searchText, setSearchText] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
   const [activeLayer, setActiveLayer] = useState(null);
-  const [formMode, setFormMode] = useState('create');
 
-  const formModal = useModal();
   const viewModal = useModal();
   const deleteModal = useModal();
 
-  const enabled = Boolean(can.view && !permissionsLoading);
+  const signatoryListApi = useMemo(
+    () => ({
+      get: async ({ page = 1, page_size = 10, search = '', company: selectedCompany = '' } = {}) => {
+        const layers = await queryClient.ensureQueryData({
+          queryKey: ['payroll-signatory', 'layers'],
+          queryFn: payrollSignatoryApi.getAll,
+          staleTime: 30 * 1000,
+        });
+        const q = String(search || '').trim().toLowerCase();
+        const filtered = (Array.isArray(layers) ? layers : [])
+          .filter((layer) => {
+            const matchesCompany =
+              !selectedCompany || String(layer.company) === String(selectedCompany);
+            const matchesSearch =
+              !q ||
+              layer.company_name?.toLowerCase().includes(q) ||
+              String(layer.signatory_layer ?? '').includes(q) ||
+              layer.signatory_details?.some(
+                (emp) =>
+                  emp.name?.toLowerCase().includes(q) ||
+                  String(emp.employee_id ?? '')
+                    .toLowerCase()
+                    .includes(q)
+              );
+            return matchesCompany && matchesSearch;
+          })
+          .sort((a, b) => {
+            const cmp = (a.company_name || '').localeCompare(b.company_name || '');
+            if (cmp !== 0) return cmp;
+            return (Number(a.signatory_layer) || 0) - (Number(b.signatory_layer) || 0);
+          });
 
-  const {
-    data: signatoryLayers = [],
-    isLoading: layersLoading,
-    error: layersError,
-    refetch: refetchLayers,
-  } = useQuery({
+        const totalRecords = filtered.length;
+        const totalPage = Math.max(1, Math.ceil(totalRecords / page_size));
+        const safePage = Math.min(page, totalPage);
+        const start = (safePage - 1) * page_size;
+        return {
+          results: filtered.slice(start, start + page_size),
+          count: totalRecords,
+          total_pages: totalPage,
+          current_page: safePage,
+        };
+      },
+      create: payrollSignatoryApi.create,
+      update: payrollSignatoryApi.update,
+      delete: payrollSignatoryApi.delete,
+    }),
+    [queryClient]
+  );
+
+  const crud = useCrudList(PAYROLL_SIGNATORY_CONFIG, signatoryListApi, {
+    extraFilterKeys: ['company'],
+  });
+  const { can, filterValues } = crud;
+
+  const { data: signatoryLayers = [] } = useQuery({
     queryKey: ['payroll-signatory', 'layers'],
     queryFn: payrollSignatoryApi.getAll,
-    enabled,
+    enabled: Boolean(can.view && !crud.permissionsLoading),
     staleTime: 30 * 1000,
   });
 
   const { data: companies = [], isLoading: companiesLoading } = useQuery({
     queryKey: ['payroll-signatory', 'companies'],
     queryFn: payrollSignatoryApi.getCompanies,
-    enabled,
+    enabled: Boolean(can.view && !crud.permissionsLoading),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -65,80 +110,14 @@ export default function PayrollSignatoryPage() {
     [companies]
   );
 
-  const filteredLayers = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
-    const filtered = signatoryLayers.filter((layer) => {
-      const matchesCompany =
-        !selectedCompany || String(layer.company) === String(selectedCompany);
-      const matchesSearch =
-        !q ||
-        layer.company_name?.toLowerCase().includes(q) ||
-        String(layer.signatory_layer ?? '').includes(q) ||
-        layer.signatory_details?.some(
-          (emp) =>
-            emp.name?.toLowerCase().includes(q) ||
-            String(emp.employee_id ?? '')
-              .toLowerCase()
-              .includes(q)
-        );
-      return matchesCompany && matchesSearch;
-    });
-
-    return [...filtered].sort((a, b) => {
-      const cmp = (a.company_name || '').localeCompare(b.company_name || '');
-      if (cmp !== 0) return cmp;
-      return (Number(a.signatory_layer) || 0) - (Number(b.signatory_layer) || 0);
-    });
-  }, [signatoryLayers, selectedCompany, searchText]);
-
-  const totalRecords = filteredLayers.length;
-  const totalPage = Math.max(1, Math.ceil(totalRecords / pageSize));
-  const safePage = Math.min(page, totalPage);
-  const pagedLayers = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
-    return filteredLayers.slice(start, start + pageSize);
-  }, [filteredLayers, safePage, pageSize]);
-
-  const pagination = useMemo(
-    () => ({
-      currentPage: safePage,
-      totalPage,
-      totalRecords,
-      pageSize,
-    }),
-    [safePage, totalPage, totalRecords, pageSize]
-  );
-
-  const invalidateLayers = () =>
-    queryClient.invalidateQueries({ queryKey: ['payroll-signatory'] });
-
-  const createMutation = useMutation({
-    mutationFn: (payload) => payrollSignatoryApi.create(payload),
-    onSuccess: async () => {
-      showToast('Signatory layer created successfully.', 'success');
-      formModal.hide();
-      setActiveLayer(null);
-      await invalidateLayers();
-    },
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: ({ id, payload }) => payrollSignatoryApi.update(id, payload),
-    onSuccess: async () => {
-      showToast('Signatory layer updated successfully.', 'success');
-      formModal.hide();
-      setActiveLayer(null);
-      await invalidateLayers();
-    },
-  });
-
   const deleteMutation = useMutation({
     mutationFn: (id) => payrollSignatoryApi.delete(id),
     onSuccess: async () => {
       showToast('Signatory layer deleted successfully.', 'success');
       deleteModal.hide();
       setActiveLayer(null);
-      await invalidateLayers();
+      await queryClient.invalidateQueries({ queryKey: ['payroll-signatory'] });
+      crud.refetch();
     },
     onError: (err) => {
       showToast(err?.message || 'Failed to delete signatory layer.', 'danger');
@@ -146,18 +125,6 @@ export default function PayrollSignatoryPage() {
   });
 
   const { columns } = usePayrollSignatoryTableConfig();
-
-  const handleOpenCreate = () => {
-    setFormMode('create');
-    setActiveLayer(null);
-    formModal.show();
-  };
-
-  const handleOpenEdit = (row) => {
-    setFormMode('edit');
-    setActiveLayer(row);
-    formModal.show();
-  };
 
   const handleOpenView = (row) => {
     setActiveLayer(row);
@@ -169,11 +136,35 @@ export default function PayrollSignatoryPage() {
     deleteModal.show();
   };
 
-  const handleFormSubmit = async (payload) => {
-    if (formMode === 'edit' && activeLayer?.id) {
-      await updateMutation.mutateAsync({ id: activeLayer.id, payload });
-    } else {
-      await createMutation.mutateAsync(payload);
+  const handleCreateSubmit = async (payload, { createModal, setSubmitting }) => {
+    setSubmitting(true);
+    try {
+      await payrollSignatoryApi.create(payload);
+      showToast('Signatory layer created successfully.', 'success');
+      createModal.hide();
+      await queryClient.invalidateQueries({ queryKey: ['payroll-signatory'] });
+      crud.refetch();
+    } catch (err) {
+      showToast(err?.message || 'Failed to create signatory layer.', 'danger');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEditSubmit = async (payload, { editModal, editingRecord, setSubmitting }) => {
+    const id = editingRecord?.id;
+    if (!id) return;
+    setSubmitting(true);
+    try {
+      await payrollSignatoryApi.update(id, payload);
+      showToast('Signatory layer updated successfully.', 'success');
+      editModal.hide();
+      await queryClient.invalidateQueries({ queryKey: ['payroll-signatory'] });
+      crud.refetch();
+    } catch (err) {
+      showToast(err?.message || 'Failed to update signatory layer.', 'danger');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -182,119 +173,53 @@ export default function PayrollSignatoryPage() {
     await deleteMutation.mutateAsync(activeLayer.id);
   };
 
-  const handleClearFilters = () => {
-    setSelectedCompany('');
-    setSearchText('');
-    setPage(1);
-  };
+  const selectedCompany = filterValues?.company || '';
 
   return (
-    <ModuleGuard
-      featureName={PAYROLL_SIGNATORY_CONFIG.featureName}
-      requiredAction="view"
-      apiError={layersError?.message || null}
-      initLoading={permissionsLoading}
-      title="Payroll Signatory"
-      subName="Payroll"
-      onRetry={refetchLayers}
+    <CrudListPage
+      config={PAYROLL_SIGNATORY_CONFIG}
+      crud={crud}
+      columns={columns}
+      tableTitle="Payroll Signatory Layers Management"
+      titleIcon="solar:user-speak-broken"
+      isNavigation={false}
+      onView={handleOpenView}
+      onRowClick={handleOpenView}
+      onDelete={handleOpenDelete}
+      CreateModal={CreateSignatoryModal}
+      EditModal={EditSignatoryModal}
+      createModalProps={{
+        companies,
+        allLayers: signatoryLayers,
+      }}
+      editModalProps={{
+        companies,
+        allLayers: signatoryLayers,
+      }}
+      onCreateSubmit={handleCreateSubmit}
+      onEditSubmit={handleEditSubmit}
+      canExport={false}
+      viewportLocked={false}
+      extraFilters={
+        <Col md={4}>
+          <UniversalSearchableDropdown
+            label="Company"
+            placeholder={companiesLoading ? 'Loading companies...' : 'All Companies'}
+            options={companyOptions}
+            value={selectedCompany}
+            onValueChange={(val) => crud.handleFilterChange('company', val || '')}
+            isClearable
+          />
+        </Col>
+      }
+      emptyText={
+        crud.searchText || selectedCompany
+          ? 'No signatory layers match your filter criteria.'
+          : 'No signatory layers configured yet.'
+      }
     >
-      <PageTitle
-        title="Payroll Signatory"
-        subName="Payroll"
-        actions={
-          can.create ? (
-            <AppButton
-              variant="primary"
-              size="sm"
-              icon="solar:add-circle-broken"
-              onClick={handleOpenCreate}
-            >
-              Add Signatory Layer
-            </AppButton>
-          ) : null
-        }
-      />
-
-      <Card className="mb-3">
-        <CardBody className="py-2">
-          <Row className="g-2 align-items-end">
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="Company"
-                placeholder={companiesLoading ? 'Loading companies...' : 'All Companies'}
-                options={companyOptions}
-                value={selectedCompany}
-                onValueChange={(val) => {
-                  setSelectedCompany(val || '');
-                  setPage(1);
-                }}
-                isClearable
-              />
-            </Col>
-            <Col md={2}>
-              <AppButton
-                variant="outline-secondary"
-                className="w-100"
-                icon="solar:refresh-broken"
-                onClick={handleClearFilters}
-                disabled={!selectedCompany && !searchText}
-              >
-                Clear
-              </AppButton>
-            </Col>
-          </Row>
-        </CardBody>
-      </Card>
-
-      <SmartTableSection
-        title="Payroll Signatory Layers Management"
-        titleIcon="solar:user-speak-broken"
-        data={pagedLayers}
-        columns={columns}
-        actions={PAYROLL_SIGNATORY_CONFIG.listActions}
-        can={can}
-        isNavigation={false}
-        onView={handleOpenView}
-        onEdit={handleOpenEdit}
-        onDelete={handleOpenDelete}
-        onRowClick={handleOpenView}
-        tableLoading={layersLoading}
-        pagination={pagination}
-        searchText={searchText}
-        onSearchChange={(val) => {
-          setSearchText(val);
-          setPage(1);
-        }}
-        searchPlaceholder={PAYROLL_SIGNATORY_CONFIG.search.placeholder}
-        pageSize={pageSize}
-        onPageChange={setPage}
-        onPageSizeChange={(size) => {
-          setPageSize(size);
-          setPage(1);
-        }}
-        emptyText={
-          searchText || selectedCompany
-            ? 'No signatory layers match your filter criteria.'
-            : 'No signatory layers configured yet.'
-        }
-      />
-
-      <SignatoryLayerFormModal
-        show={formModal.visible}
-        onHide={() => {
-          formModal.hide();
-          setActiveLayer(null);
-        }}
-        mode={formMode}
-        layer={activeLayer}
-        companies={companies}
-        allLayers={signatoryLayers}
-        onSubmit={handleFormSubmit}
-        submitting={createMutation.isPending || updateMutation.isPending}
-      />
-
       <ViewSignatoryLayerModal
-        show={viewModal.visible}
+        show={viewModal.open}
         onHide={() => {
           viewModal.hide();
           setActiveLayer(null);
@@ -303,7 +228,7 @@ export default function PayrollSignatoryPage() {
       />
 
       <ActionConfirmModal
-        show={deleteModal.visible}
+        show={deleteModal.open}
         onHide={() => {
           deleteModal.hide();
           setActiveLayer(null);
@@ -325,6 +250,6 @@ export default function PayrollSignatoryPage() {
           approvals.
         </Alert>
       </ActionConfirmModal>
-    </ModuleGuard>
+    </CrudListPage>
   );
 }

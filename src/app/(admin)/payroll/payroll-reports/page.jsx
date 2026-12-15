@@ -1,6 +1,7 @@
 'use client';
 
-import ReportHub from '@/components/reports/ReportHub';
+import React from 'react';
+import { ReportHubPage } from '@/core';
 import { PAYROLL_REPORTS_CONFIG } from './config/module.config';
 import { payrollReportApi } from './utils/payrollReportApi';
 
@@ -9,13 +10,9 @@ import { payrollReportApi } from './utils/payrollReportApi';
  */
 export default function PayrollReportsPage() {
   return (
-    <ReportHub
+    <ReportHubPage
+      config={PAYROLL_REPORTS_CONFIG}
       reportApi={payrollReportApi}
-      featureName={PAYROLL_REPORTS_CONFIG.featureKey}
-      title={PAYROLL_REPORTS_CONFIG.title}
-      subName={PAYROLL_REPORTS_CONFIG.subName}
-      companyNameKey={PAYROLL_REPORTS_CONFIG.companyNameKey}
-      catalogueBlurb={PAYROLL_REPORTS_CONFIG.catalogueBlurb}
     />
   );
 }

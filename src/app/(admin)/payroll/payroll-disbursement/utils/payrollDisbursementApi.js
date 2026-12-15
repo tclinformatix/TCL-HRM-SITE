@@ -1,4 +1,4 @@
-import { http, normalizeParams } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/core';
 import { PAYROLL_DISBURSEMENT_CONFIG } from '../config/module.config';
 
 const ROOT = PAYROLL_DISBURSEMENT_CONFIG.apiBasePath;

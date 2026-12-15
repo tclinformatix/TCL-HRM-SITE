@@ -4,14 +4,13 @@ import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react'
 import { Card, CardBody, Spinner, Dropdown, Form } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import { FEATURE_KEYS, useFeaturePermissions } from '@/core';
+import { FEATURE_KEYS, useFeaturePermissions, useModal } from '@/core';
 import { payrollRecordBulkApi, payrollRunApi } from '../utils/payrollRunApi';
 import { dismissToast, showToast } from '@/core';
 import AppButton from '@/components/ui/AppButton';
 import { formatCurrency } from '@/utils/numberFormatter';
 import BackButton from '@/components/ui/BackButton';
 import AppModal from '@/components/ui/AppModal';
-import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
 import { fuzzyFilter } from '@/utils/fuzzySearch';

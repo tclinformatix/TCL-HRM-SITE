@@ -1392,7 +1392,9 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       const hrmViolations = [];
       for (const modRel of hrmPhase1Modules) {
         const pageSrc = fs.readFileSync(path.join(ROOT, modRel, 'page.jsx'), 'utf8');
-        expect(pageSrc, `${modRel}/page.jsx must use ModuleGuard`).toMatch(/\bModuleGuard\b/);
+        expect(pageSrc, `${modRel}/page.jsx must use ModuleGuard or CrudListPage`).toMatch(
+          /\b(ModuleGuard|CrudListPage)\b/
+        );
 
         const modFiles = walkFiles(path.join(ROOT, modRel)).filter((f) =>
           /\.(js|jsx|ts|tsx)$/.test(f)

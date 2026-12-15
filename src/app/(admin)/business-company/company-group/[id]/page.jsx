@@ -1,47 +1,32 @@
 'use client';
 
 import React, { useCallback } from 'react';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import { DetailsCard, DetailsField } from '@/core';
-import { guideAnchor } from '@/guidance/anchor';
-import { safeHref } from '@/utils/safeNavigation';
 import {
-  DetailsPageHeader,
+  CrudDetailsPage,
   IconifyIcon,
-  ModuleActionModals,
-  ModuleGuard,
   SmartTableSection,
-  formatDateText,
-  useCrudDetails,
+  guideAnchor,
 } from '@/core';
+import { safeHref } from '@/utils/safeNavigation';
 import {
   BrandAssetsGalleryCard,
   GROUP_BRAND_ASSET_SPECS,
 } from '@/components/business-company/BrandAssets';
 
 import { COMPANY_GROUP_CONFIG } from '../config/module.config';
+import { COMPANY_GROUP_DETAIL_CONFIG } from '../config/detail.config';
 import { companyGroupApi, getCountryName } from '../utils/companyGroupApi';
 import { useAffiliatedCompanyTableConfig } from '../hooks/useAffiliatedCompanyTableConfig';
 import EditCompanyGroupModal from '../modals/EditCompanyGroupModal';
 
+function GroupEditModal({ onSubmit: _onSubmit, submitting: _submitting, ...props }) {
+  return <EditCompanyGroupModal {...props} />;
+}
+
 export default function CompanyGroupDetailsPage() {
   const router = useRouter();
-
-  const {
-    id,
-    record: details,
-    isLoading,
-    error,
-    can,
-    reload,
-    editModal,
-    recordActions,
-    title,
-  } = useCrudDetails({
-    config: COMPANY_GROUP_CONFIG,
-    api: companyGroupApi,
-  });
 
   const handleViewAffiliatedCompany = useCallback(
     (row) => {
@@ -55,59 +40,31 @@ export default function CompanyGroupDetailsPage() {
     onViewCompany: handleViewAffiliatedCompany,
   });
 
-  const countryName = getCountryName(details?.headquarters_country);
-  const headquartersDisplay =
-    [details?.headquarters_city, countryName !== '—' ? countryName : null]
-      .filter(Boolean)
-      .join(', ') || null;
+  const getHeadquartersDisplay = (record) => {
+    const countryName = getCountryName(record?.headquarters_country);
+    return (
+      [record?.headquarters_city, countryName !== '—' ? countryName : null]
+        .filter(Boolean)
+        .join(', ') || null
+    );
+  };
 
-  const formattedWebsite = details?.website
-    ? details.website.startsWith('http://') || details.website.startsWith('https://')
-      ? details.website
-      : `https://${details.website}`
-    : null;
+  const buildSections = (record) => {
+    const headquartersDisplay = getHeadquartersDisplay(record);
+    const formattedWebsite = record?.website
+      ? record.website.startsWith('http://') || record.website.startsWith('https://')
+        ? record.website
+        : `https://${record.website}`
+      : null;
 
-  return (
-    <ModuleGuard
-      config={COMPANY_GROUP_CONFIG}
-      can={can}
-      loading={isLoading}
-      apiError={error}
-    >
-      {!details ? (
-        <Card>
-          <CardBody className="text-center py-5 text-muted">
-            Company group not found.
-          </CardBody>
-        </Card>
-      ) : (
-        <>
-          <DetailsPageHeader
-        record={details}
-        title={title}
-        guideKey="company-group/detail"
-        guideId="company-group/detail.header"
-        subTitle={headquartersDisplay || 'Corporate Holding Group'}
-        can={can}
-        canUpdate={can.update}
-        canDelete={can.delete}
-        api={companyGroupApi}
-        modelName="Company Group"
-        setIsEditing={editModal.show}
-        fallbackUrl={COMPANY_GROUP_CONFIG.basePath}
-        showDelete={can.delete}
-        onDeleteSuccess={() => router.push(COMPANY_GROUP_CONFIG.basePath)}
-        historyFetchData={() => companyGroupApi.getHistory(id)}
-      />
-
-      <Row className="g-3">
-        {/* Overview Specifications Card */}
-        <Col xl={12} {...guideAnchor('company-group/detail.overview')}>
-          <DetailsCard title="Company Group Overview">
-            <DetailsField label="Group Name" value={details?.name} />
-
-            {headquartersDisplay && (
-              <DetailsField label="Headquarters">
+    const fields = [
+      { key: 'name', label: 'Group Name' },
+      ...(headquartersDisplay
+        ? [
+            {
+              key: 'headquarters',
+              label: 'Headquarters',
+              render: () => (
                 <span className="d-flex align-items-center gap-1">
                   <IconifyIcon
                     icon="solar:map-point-broken"
@@ -115,81 +72,89 @@ export default function CompanyGroupDetailsPage() {
                   />
                   <span>{headquartersDisplay}</span>
                 </span>
-              </DetailsField>
-            )}
-
-            {details?.founded_date && (
-              <DetailsField
-                label="Founded Date"
-                value={formatDateText(details.founded_date)}
-                fontMonospace
-              />
-            )}
-
-            {formattedWebsite && (
-              <DetailsField label="Website">
+              ),
+            },
+          ]
+        : []),
+      ...(record?.founded_date
+        ? [{ key: 'founded_date', label: 'Founded Date', type: 'date', fontMonospace: true }]
+        : []),
+      ...(formattedWebsite
+        ? [
+            {
+              key: 'website',
+              label: 'Website',
+              render: () => (
                 <a
                   href={safeHref(formattedWebsite)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary d-inline-flex align-items-center gap-1 text-decoration-none"
                 >
-                  <span>
-                    {details.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-                  </span>
+                  <span>{record.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
                   <IconifyIcon icon="solar:arrow-right-up-linear" className="fs-12" />
                 </a>
-              </DetailsField>
-            )}
+              ),
+            },
+          ]
+        : []),
+      ...(record?.description?.trim()
+        ? [
+            {
+              key: 'description',
+              label: 'Description',
+              xl: 12,
+              lg: 12,
+              md: 12,
+              sm: 12,
+              value: record.description.trim(),
+            },
+          ]
+        : []),
+    ];
 
-            {details?.description?.trim() && (
-              <DetailsField
-                label="Description"
-                xl={12}
-                lg={12}
-                md={12}
-                sm={12}
-                value={details.description.trim()}
-              />
-            )}
-          </DetailsCard>
-        </Col>
+    return [
+      {
+        key: 'overview',
+        title: 'Company Group Overview',
+        guideId: 'company-group/detail.overview',
+        fields,
+      },
+    ];
+  };
 
-        {/* Brand & Logo Assets Card */}
-        <Col xl={12} {...guideAnchor('company-group/detail.brand')}>
-          <BrandAssetsGalleryCard
-            record={details}
-            specs={GROUP_BRAND_ASSET_SPECS}
-            title="Brand & Logo Assets"
-          />
-        </Col>
+  return (
+    <CrudDetailsPage
+      config={COMPANY_GROUP_CONFIG}
+      detailConfig={COMPANY_GROUP_DETAIL_CONFIG}
+      api={companyGroupApi}
+      guideId="company-group/detail"
+      subtitle={(record) => getHeadquartersDisplay(record) || 'Corporate Holding Group'}
+      sections={buildSections}
+      EditModal={GroupEditModal}
+      afterSections={({ record }) => (
+        <Row className="g-3 mt-1">
+          <Col xl={12} {...guideAnchor('company-group/detail.brand')}>
+            <BrandAssetsGalleryCard
+              record={record}
+              specs={GROUP_BRAND_ASSET_SPECS}
+              title="Brand & Logo Assets"
+            />
+          </Col>
 
-        {/* Affiliated Companies Section */}
-        <Col xl={12} {...guideAnchor('company-group/detail.companies')}>
-          <SmartTableSection
-            title="Affiliated Companies"
-            titleIcon="solar:buildings-2-broken"
-            data={details?.companies || []}
-            columns={companyColumns}
-            showSerial={true}
-            emptyText="No affiliated companies associated with this company group."
-            hideSubHeader={false}
-          />
-        </Col>
-      </Row>
-
-      {/* Edit Modal */}
-      <EditCompanyGroupModal
-        show={editModal.open}
-        onHide={editModal.hide}
-        record={details}
-        onSuccess={reload}
-      />
-
-      {/* Global Action Modals (Delete Confirm / Record History / Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
-        </>
+          <Col xl={12} {...guideAnchor('company-group/detail.companies')}>
+            <SmartTableSection
+              title="Affiliated Companies"
+              titleIcon="solar:buildings-2-broken"
+              data={record?.companies || []}
+              columns={companyColumns}
+              showSerial={true}
+              emptyText="No affiliated companies associated with this company group."
+              hideSubHeader={false}
+            />
+          </Col>
+        </Row>
       )}
-    </ModuleGuard>
+    />
   );
 }

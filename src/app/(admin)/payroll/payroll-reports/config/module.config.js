@@ -1,6 +1,6 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { defineReportConfig, FEATURE_KEYS } from '@/core';
 
-export const PAYROLL_REPORTS_CONFIG = defineModuleConfig(FEATURE_KEYS.PAYROLL_REPORTS, {
+export const PAYROLL_REPORTS_CONFIG = defineReportConfig(FEATURE_KEYS.PAYROLL_REPORTS, {
   modelName: 'Payroll Report',
   title: 'Payroll Reports',
   subName: 'Payroll Management',

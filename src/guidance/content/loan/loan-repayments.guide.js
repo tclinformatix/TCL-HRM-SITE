@@ -20,7 +20,7 @@ export default defineGuide({
   ],
   actions: [
     {
-      anchor: 'loan-repayments.record',
+      anchor: 'loan-repayments.filters.create',
       label: 'Record Full Repayment',
       does: 'Opens the modal to select a disbursed or active loan and settle its full remaining balance.',
       permission: 'create',
@@ -53,7 +53,7 @@ export default defineGuide({
       title: 'Record a full loan repayment',
       steps: [
         {
-          anchor: 'loan-repayments.record',
+          anchor: 'loan-repayments.filters.create',
           title: 'Open the settlement modal',
           text: 'Click **Record Full Repayment**.',
           next: 'click',
@@ -76,7 +76,7 @@ export default defineGuide({
     {
       id: 'record',
       title: 'Record Full Loan Repayment',
-      open: ['loan-repayments.record'],
+      open: ['loan-repayments.filters.create'],
     },
   ],
   mask: ['loan-repayments.list'],

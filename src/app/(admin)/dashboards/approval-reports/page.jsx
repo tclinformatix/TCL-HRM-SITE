@@ -1,6 +1,7 @@
 'use client';
 
-import ReportHub from '@/components/reports/ReportHub';
+import React from 'react';
+import { ReportHubPage } from '@/core';
 import { APPROVAL_REPORTS_CONFIG } from './config/module.config';
 import { approvalReportApi } from './utils/approvalReportApi';
 
@@ -12,13 +13,9 @@ import { approvalReportApi } from './utils/approvalReportApi';
  */
 export default function ApprovalReportsPage() {
   return (
-    <ReportHub
+    <ReportHubPage
+      config={APPROVAL_REPORTS_CONFIG}
       reportApi={approvalReportApi}
-      featureName={APPROVAL_REPORTS_CONFIG.featureKey}
-      title={APPROVAL_REPORTS_CONFIG.title}
-      subName={APPROVAL_REPORTS_CONFIG.subName}
-      companyNameKey={APPROVAL_REPORTS_CONFIG.companyNameKey}
-      catalogueBlurb={APPROVAL_REPORTS_CONFIG.catalogueBlurb}
     />
   );
 }
