@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
-import { Card, Row, Col, Table, Form, Badge, Button } from 'react-bootstrap';
+import { Card, Row, Col, Table, Form, Badge } from 'react-bootstrap';
 import {
   AppButton,
   IconifyIcon,
@@ -190,26 +190,24 @@ const PoLineArrayEditor = ({
           </div>
           <div className="d-flex align-items-center gap-2">
             {watchedLines.length > 0 && (
-              <Button
-                type="button"
+              <AppButton
                 variant="outline-secondary"
                 size="sm"
+                icon="solar:copy-broken"
                 onClick={handleApplyDefaultsToLines}
                 title="Copy header default VAT/AIT percentages onto all rows below"
               >
-                <IconifyIcon icon="solar:copy-broken" className="me-1" />
                 Apply Default Rates
-              </Button>
+              </AppButton>
             )}
             {!isDirect && watchedLines.length > 0 && (
-              <Button
-                type="button"
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleToggleAll(!allChecked)}
               >
                 {allChecked ? 'Deselect All' : 'Select All'}
-              </Button>
+              </AppButton>
             )}
             {isDirect && (
               <AppButton variant="soft-primary" size="sm" onClick={handleAddLine}>
@@ -466,10 +464,10 @@ const PoLineArrayEditor = ({
                               {...register(`line_items.${index}.unit_price`)}
                             />
                             {row.item_id && (
-                              <Button
-                                type="button"
+                              <AppButton
                                 variant="outline-secondary"
                                 size="sm"
+                                icon="solar:graph-up-broken"
                                 title="View item price history across prior POs"
                                 onClick={() =>
                                   setPriceHistoryItem({
@@ -482,9 +480,7 @@ const PoLineArrayEditor = ({
                                     currentUnitPrice: row.unit_price,
                                   })
                                 }
-                              >
-                                <IconifyIcon icon="solar:graph-up-broken" />
-                              </Button>
+                              />
                             )}
                           </div>
                         </td>
@@ -566,16 +562,15 @@ const PoLineArrayEditor = ({
                         {isDirect && (
                           <td className="text-center">
                             {fields.length > 1 && (
-                              <Button
-                                type="button"
+                              <AppButton
                                 variant="soft-danger"
                                 size="sm"
+                                icon="solar:trash-bin-trash-broken"
                                 className="px-1 py-0"
+                                style={{ height: 'auto' }}
                                 title="Remove line item"
                                 onClick={() => remove(index)}
-                              >
-                                <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                              </Button>
+                              />
                             )}
                           </td>
                         )}

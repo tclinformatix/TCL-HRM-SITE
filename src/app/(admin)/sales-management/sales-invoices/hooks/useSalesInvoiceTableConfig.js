@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { StatusBadge, defineColumn, makeTextColumn } from '@/core';
+import { StatusBadge, defineColumn, formatAmount, makeTextColumn } from '@/core';
 import {
   INVOICE_SOURCES,
   INVOICE_STATUSES,
@@ -87,6 +87,111 @@ export function useSalesInvoiceTableConfig() {
           />
         ),
       }),
+    ],
+    []
+  );
+
+  return { columns };
+}
+
+const formatMarginPercent = (v) =>
+  v === null || v === undefined ? '—' : `${v}%`;
+
+export function useInvoiceMarginTableConfig() {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'line_no',
+        label: '#',
+        width: 48,
+        render: (val) => (
+          <span className="font-monospace text-muted">{val}</span>
+        ),
+      },
+      {
+        key: 'item_name',
+        label: 'Item',
+        render: (val) => <span className="fw-medium text-body">{val}</span>,
+      },
+      {
+        key: 'revenue',
+        label: 'Revenue',
+        align: 'end',
+        render: (val) => (
+          <span className="font-monospace">{formatAmount(val)}</span>
+        ),
+      },
+      {
+        key: 'cost',
+        label: 'Cost',
+        align: 'end',
+        render: (val, row) =>
+          row.cost_basis === 'none' ? (
+            <span className="text-muted fs-12">no goods cost</span>
+          ) : (
+            <span className="font-monospace">{formatAmount(val)}</span>
+          ),
+      },
+      {
+        key: 'margin',
+        label: 'Margin',
+        align: 'end',
+        render: (val) => (
+          <span className="font-monospace fw-semibold">
+            {formatAmount(val)}
+          </span>
+        ),
+      },
+      {
+        key: 'margin_percent',
+        label: '%',
+        align: 'end',
+        render: (val) => (
+          <span className="font-monospace">{formatMarginPercent(val)}</span>
+        ),
+      },
+    ],
+    []
+  );
+
+  return { columns };
+}
+
+export function useServicePeriodsTableConfig() {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'item_name',
+        name: 'item_name',
+        label: 'Item',
+        type: 'readonly',
+        minWidth: 200,
+      },
+      {
+        key: 'net_amount',
+        name: 'net_amount',
+        label: 'Net',
+        type: 'computed',
+        align: 'end',
+        isMoney: true,
+        minWidth: 110,
+        compute: (row) => Number(row.net_amount || 0),
+      },
+      {
+        key: 'service_start',
+        name: 'service_start',
+        label: 'Service From',
+        type: 'date',
+        minWidth: 165,
+      },
+      {
+        key: 'service_end',
+        name: 'service_end',
+        label: 'Service To',
+        type: 'date',
+        minWidth: 165,
+        min: (row) => row?.service_start || undefined,
+      },
     ],
     []
   );

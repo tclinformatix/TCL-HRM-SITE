@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, ButtonGroup, Col, Form, Row } from 'react-bootstrap';
+import { Alert, ButtonGroup, Col, Form, Row } from 'react-bootstrap';
 import {
     AppButton,
     AppModal,
@@ -393,17 +393,15 @@ const CreateEmergencyAdvancePayoutModal = ({
                                         className="mb-0 fs-13 d-flex align-items-center justify-content-between gap-2 flex-wrap"
                                     >
                                         <span>{stateError}</span>
-                                        <Button
-                                            type="button"
+                                        <AppButton
                                             size="sm"
                                             variant="outline-danger"
+                                            icon="solar:refresh-broken"
                                             onClick={() => setStateNonce((n) => n + 1)}
                                             disabled={stateLoading}
-                                            className="d-inline-flex align-items-center gap-1"
                                         >
-                                            <IconifyIcon icon="solar:refresh-broken" />
                                             Retry
-                                        </Button>
+                                        </AppButton>
                                     </Alert>
                                 </Col>
                             )}

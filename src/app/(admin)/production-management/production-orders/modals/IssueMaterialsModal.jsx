@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Col, Row } from 'react-bootstrap';
@@ -21,6 +21,7 @@ import {
   labelOf,
   outstandingQuantity,
 } from '@/components/production/productionHelpers';
+import { useIssueMaterialsLinesTableConfig } from '../hooks/useProductionOrderTableConfig';
 
 const qty = (v) => Number(v || 0).toFixed(3);
 
@@ -113,66 +114,7 @@ const IssueMaterialsModal = ({
     });
   }, [show, order, kind, isReturn, reset]);
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'item_name',
-        name: 'item_name',
-        label: 'Component',
-        minWidth: 200,
-        render: ({ row }) => (
-          <div>
-            <span className="fw-semibold">{row.item_name}</span>{' '}
-            <span className="text-muted fs-11">{row.item_sku}</span>
-            {row.issue_method === 'BACKFLUSH' && (
-              <div className="text-muted fs-11">
-                Backflushed on receipt — issue here only to get ahead of it.
-              </div>
-            )}
-          </div>
-        ),
-      },
-      {
-        key: 'required_quantity',
-        name: 'required_quantity',
-        label: 'Required',
-        type: 'computed',
-        align: 'end',
-        monospace: true,
-        minWidth: 105,
-        compute: (row) => `${qty(row.required_quantity)} ${row.uom_symbol}`,
-      },
-      {
-        key: 'issued_quantity',
-        name: 'issued_quantity',
-        label: 'Issued',
-        type: 'computed',
-        align: 'end',
-        monospace: true,
-        minWidth: 90,
-        compute: (row) => qty(row.issued_quantity),
-      },
-      {
-        key: 'available_qty',
-        name: 'available_qty',
-        label: isReturn ? 'Can Return' : 'Outstanding',
-        type: 'computed',
-        align: 'end',
-        monospace: true,
-        minWidth: 105,
-        compute: (row) => qty(row.available_qty),
-      },
-      {
-        key: 'quantity',
-        name: 'quantity',
-        label: 'Quantity',
-        type: 'quantity',
-        minWidth: 140,
-        step: '0.001',
-      },
-    ],
-    [isReturn]
-  );
+  const { columns } = useIssueMaterialsLinesTableConfig({ isReturn });
 
   const submitPayload = async (vals, post) => {
     const activeLines = (vals.lines || []).filter((r) => Number(r?.quantity) > 0);

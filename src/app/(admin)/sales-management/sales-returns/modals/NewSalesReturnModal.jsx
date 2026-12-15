@@ -17,8 +17,9 @@ import {
   todayDhaka,
   zodResolver,
 } from '@/core';
-import { RETURN_CONDITIONS, returnCap } from '@/components/sales/salesHelpers';
+import { returnCap } from '@/components/sales/salesHelpers';
 import { salesReturnCrudApi } from '../../_shared/salesO2cApi';
+import { useNewSalesReturnLinesTableConfig } from '../hooks/useSalesReturnTableConfig';
 
 const NEW_RETURN_SCHEMA = z
   .object({
@@ -139,69 +140,7 @@ const NewSalesReturnModal = ({
     (l) => Number(l.quantity) > Number(l.returnable)
   );
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'item_name',
-        name: 'item_name',
-        label: 'Item',
-        type: 'readonly',
-        minWidth: 180,
-      },
-      {
-        key: 'delivered',
-        name: 'delivered',
-        label: 'Delivered',
-        type: 'computed',
-        align: 'end',
-        monospace: true,
-        minWidth: 100,
-        compute: (row) => `${row.delivered} ${row.uom_symbol || ''}`.trim(),
-      },
-      {
-        key: 'returnable',
-        name: 'returnable',
-        label: 'Can Return',
-        type: 'readonly',
-        align: 'end',
-        monospace: true,
-        minWidth: 96,
-      },
-      ...(invoiceId
-        ? [
-            {
-              key: 'unit_price',
-              name: 'unit_price',
-              label: 'Price',
-              type: 'computed',
-              align: 'end',
-              isMoney: true,
-              minWidth: 100,
-              compute: (row) => Number(row.unit_price || 0),
-            },
-          ]
-        : []),
-      {
-        key: 'quantity',
-        name: 'quantity',
-        label: 'Return Qty',
-        type: 'quantity',
-        minWidth: 120,
-        maxField: 'returnable',
-        step: '0.001',
-      },
-      {
-        key: 'condition',
-        name: 'condition',
-        label: 'Condition',
-        type: 'select',
-        minWidth: 195,
-        isClearable: false,
-        options: RETURN_CONDITIONS,
-      },
-    ],
-    [invoiceId]
-  );
+  const { columns } = useNewSalesReturnLinesTableConfig({ invoiceId });
 
   const handleValidSubmit = async (vals) => {
     const selectedLines = (vals.lines || []).filter(

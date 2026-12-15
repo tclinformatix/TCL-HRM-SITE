@@ -12,6 +12,7 @@ import {
   readEventValue,
   zodResolver,
 } from '@/core';
+import { useSalesPickLinesTableConfig } from './useSalesLinesTableConfig';
 
 const PICK_LINES_SCHEMA = z
   .object({
@@ -119,37 +120,7 @@ const SalesPickLinesModal = ({
     [warehouses]
   );
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'name',
-        name: 'name',
-        label: 'Item',
-        type: 'readonly',
-        minWidth: 200,
-      },
-      {
-        key: 'left',
-        name: 'left',
-        label: 'Left',
-        type: 'computed',
-        align: 'end',
-        monospace: true,
-        minWidth: 110,
-        compute: (row) => `${row.left} ${row.uom || ''}`.trim(),
-      },
-      {
-        key: 'quantity',
-        name: 'quantity',
-        label: 'Quantity',
-        type: 'quantity',
-        minWidth: 140,
-        maxField: 'left',
-        step: '0.001',
-      },
-    ],
-    []
-  );
+  const { columns } = useSalesPickLinesTableConfig();
 
   const handleValidSubmit = async (vals) => {
     const picked = (vals.lines || []).filter(

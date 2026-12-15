@@ -4,12 +4,14 @@ import { useEffect, useMemo } from 'react';
 import { Col, Row, Spinner } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import {
-  AppModal, showToast,
+  AppModal,
+  showToast,
   formatDate,
   formatAmount,
   formatMoney,
+  DetailsCard,
+  DetailsField,
 } from '@/core';
-import { DetailsCard, DetailsField } from '@/core';
 import { materialToScApi } from '../../../../utils/constructionApi';
 
 export default function ViewMaterialModal({ show, onHide, materialId }) {

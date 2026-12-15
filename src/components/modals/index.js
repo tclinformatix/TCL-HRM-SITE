@@ -1,5 +1,4 @@
 export { default as ActionConfirmModal } from './ActionConfirmModal'
-export { default as DeleteConfirmModal } from './DeleteConfirmModal'
 export { default as DecisionModal } from './DecisionModal'
 export { default as ApproveModal } from './ApproveModal'
 export { default as RejectModal } from './RejectModal'

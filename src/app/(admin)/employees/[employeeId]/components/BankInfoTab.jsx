@@ -4,16 +4,16 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import {
- DetailsField,
+  DetailsField,
   IconifyIcon,
   AppButton,
   showToast,
   UniversalSearchableDropdown,
   HistoryViewModal,
   RecordHistoryModal,
+  useFeaturePermissions,
 } from '@/core';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryButton from '@/components/ui/HistoryButton';
 

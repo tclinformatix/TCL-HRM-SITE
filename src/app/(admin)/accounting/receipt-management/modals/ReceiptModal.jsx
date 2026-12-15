@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Alert, Badge, Col, Row } from 'react-bootstrap';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -149,20 +150,11 @@ const ReceiptModal = ({
 
   const companyId = watchedCompany || propCompanyId || solvedCompanyId || '';
 
-  const [bankAccountsList, setBankAccountsList] = useState(bankAccounts || []);
-  const [cheques, setCheques] = useState([]);
-  const [entities, setEntities] = useState([]);
   const [internalBusy, setInternalBusy] = useState(false);
   const [error, setError] = useState('');
 
   const busy = externalSubmitting || internalBusy;
   const isCheque = receiptMethod === 'CHEQUE';
-
-  useEffect(() => {
-    if (bankAccounts?.length) {
-      setBankAccountsList(bankAccounts);
-    }
-  }, [bankAccounts]);
 
   useEffect(() => {
     if (!show) return;
@@ -171,28 +163,29 @@ const ReceiptModal = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
 
-  useEffect(() => {
-    if (!show || !companyId) {
-      setCheques([]);
-      setEntities([]);
-      if (!bankAccounts?.length) setBankAccountsList([]);
-      return;
-    }
-    let active = true;
-    Promise.all([
-      receiptApi.lookups.cheques(companyId).catch(() => []),
-      receiptApi.lookups.subsidiaryEntities(companyId).catch(() => []),
-      receiptApi.lookups.bankAccounts(companyId).catch(() => []),
-    ]).then(([chq, ent, banks]) => {
-      if (!active) return;
-      setCheques(toArray(chq?.results ?? chq?.data ?? chq));
-      setEntities(toArray(ent?.results ?? ent?.data ?? ent));
-      if (banks) setBankAccountsList(toArray(banks?.results ?? banks?.data ?? banks));
-    });
-    return () => {
-      active = false;
-    };
-  }, [show, companyId, bankAccounts]);
+  const { data: lookupData } = useQuery({
+    queryKey: ['receipt-modal-lookups', companyId],
+    queryFn: async () => {
+      const [chq, ent, banks] = await Promise.all([
+        receiptApi.lookups.cheques(companyId).catch(() => []),
+        receiptApi.lookups.subsidiaryEntities(companyId).catch(() => []),
+        receiptApi.lookups.bankAccounts(companyId).catch(() => []),
+      ]);
+      return {
+        cheques: toArray(chq?.results ?? chq?.data ?? chq),
+        entities: toArray(ent?.results ?? ent?.data ?? ent),
+        bankAccounts: banks ? toArray(banks?.results ?? banks?.data ?? banks) : null,
+      };
+    },
+    enabled: Boolean(show && companyId),
+  });
+
+  const cheques = useMemo(() => lookupData?.cheques || [], [lookupData]);
+  const entities = useMemo(() => lookupData?.entities || [], [lookupData]);
+  const bankAccountsList = useMemo(
+    () => (lookupData?.bankAccounts ? lookupData.bankAccounts : (bankAccounts || [])),
+    [lookupData, bankAccounts]
+  );
 
   const allocationsList = useMemo(
     () => (Array.isArray(watchedAllocations) ? watchedAllocations : []),

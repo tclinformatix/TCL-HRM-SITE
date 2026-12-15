@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
+import { Alert, Spinner, Badge } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryFilterCard from './history/HistoryFilterCard'
 import HistoryTree from './history/HistoryTree'
@@ -564,22 +565,24 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       {!loading && !permissionLoading && !error && (
         <>
           <div className="d-flex justify-content-end align-items-center gap-1.5 mb-2.5">
-            <Button
+            <AppButton
               variant="outline-secondary"
               size="sm"
-              className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+              icon="solar:alt-arrow-down-bold"
+              className="fs-12 px-2.5 py-1"
+              style={{ height: 'auto' }}
               onClick={handleExpandAll}>
-              <IconifyIcon icon="solar:alt-arrow-down-bold" className="fs-12" />
               Expand All
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="outline-secondary"
               size="sm"
-              className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+              icon="solar:alt-arrow-up-bold"
+              className="fs-12 px-2.5 py-1"
+              style={{ height: 'auto' }}
               onClick={handleCollapseAll}>
-              <IconifyIcon icon="solar:alt-arrow-up-bold" className="fs-12" />
               Collapse All
-            </Button>
+            </AppButton>
           </div>
           <HistoryTree
             isLazy={isLazy}

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Button } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 export const isImageFile = (file) => {
@@ -116,23 +116,22 @@ export const FilePreviewModal = ({
             footer={
                 <>
                     {previewUrl ? (
-                        <Button
+                        <AppButton
                             variant="outline-primary"
                             size="sm"
+                            icon="solar:square-top-down-broken"
                             onClick={() => window.open(previewUrl, '_blank', 'noopener,noreferrer')}
-                            className="d-flex align-items-center gap-1"
                         >
-                            <IconifyIcon icon="solar:square-top-down-broken" className="fs-15" />
                             Open in New Tab
-                        </Button>
+                        </AppButton>
                     ) : <div />}
-                    <Button
+                    <AppButton
                         variant="secondary"
                         size="sm"
                         onClick={onHide}
                     >
                         Close
-                    </Button>
+                    </AppButton>
                 </>
             }
         >

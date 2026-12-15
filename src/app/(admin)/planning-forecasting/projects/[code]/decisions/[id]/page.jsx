@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import {
   CrudDetailsPage,
   DETAILS_ACTIONS,
@@ -26,24 +27,26 @@ export default function DecisionDetailPage() {
   const projectCode = decodeURIComponent(params.code || '');
   const id = params.id;
 
-  const [decisionUtils, setDecisionUtils] = useState(null);
-  const [meetingUtils, setMeetingUtils] = useState(null);
-  const [stakeholderUtils, setStakeholderUtils] = useState(null);
+  const { data: utilsBundle } = useQuery({
+    queryKey: ['planning-decision-detail-utils', projectCode],
+    queryFn: async () => {
+      const [decRes, meetRes, sthRes] = await Promise.all([
+        decisionApi.utils(projectCode),
+        meetingApi.utils(projectCode),
+        stakeholderApi.utils(projectCode),
+      ]);
+      return {
+        decisionUtils: decRes,
+        meetingUtils: meetRes,
+        stakeholderUtils: sthRes,
+      };
+    },
+    enabled: Boolean(projectCode),
+  });
 
-  useEffect(() => {
-    if (!projectCode) return;
-    Promise.all([
-      decisionApi.utils(projectCode),
-      meetingApi.utils(projectCode),
-      stakeholderApi.utils(projectCode),
-    ])
-      .then(([decRes, meetRes, sthRes]) => {
-        setDecisionUtils(decRes);
-        setMeetingUtils(meetRes);
-        setStakeholderUtils(sthRes);
-      })
-      .catch(() => {});
-  }, [projectCode]);
+  const decisionUtils = utilsBundle?.decisionUtils ?? null;
+  const meetingUtils = utilsBundle?.meetingUtils ?? null;
+  const stakeholderUtils = utilsBundle?.stakeholderUtils ?? null;
 
   const backUrl = `/planning-forecasting/projects/${encodeURIComponent(projectCode)}?tab=stakeholders&sub_tab=decisions`;
 

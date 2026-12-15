@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Card, Spinner } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AppButton,
   CrudDetailsPage,
@@ -38,15 +38,6 @@ function RiskResponsesSection({
   employeeOptions,
 }) {
   const router = useRouter();
-  const [responses, setResponses] = useState([]);
-  const [responsesLoading, setResponsesLoading] = useState(false);
-  const [responseUtils, setResponseUtils] = useState({
-    response_kinds: {},
-    effectiveness: {},
-    status: {},
-    companies: [],
-    employee: [],
-  });
   const [historyFetchData, setHistoryFetchData] = useState(null);
   const [historyModelName, setHistoryModelName] = useState('');
 
@@ -67,32 +58,39 @@ function RiskResponsesSection({
     [modelHistoryModal, recordHistoryModal]
   );
 
-  const loadResponses = useCallback(async () => {
-    if (!riskId) return;
-    setResponsesLoading(true);
-    try {
+  const {
+    data: responses = [],
+    isLoading: responsesLoading,
+    error: responsesError,
+    refetch: refetchResponses,
+  } = useQuery({
+    queryKey: ['risk-responses', riskId],
+    queryFn: async () => {
       const res = await riskResponseApi.list(riskId);
-      setResponses(res?.results || res || []);
-    } catch (err) {
-      showToast(err?.message || 'Failed to load risk responses.', 'danger');
-    } finally {
-      setResponsesLoading(false);
+      return res?.results || res || [];
+    },
+    enabled: Boolean(riskId),
+  });
+
+  useEffect(() => {
+    if (responsesError) {
+      showToast(responsesError?.message || 'Failed to load risk responses.', 'danger');
     }
-  }, [riskId]);
+  }, [responsesError]);
 
-  useEffect(() => {
-    loadResponses();
-  }, [loadResponses]);
-
-  useEffect(() => {
-    if (!projectCode) return;
-    riskResponseApi
-      .utils(projectCode)
-      .then((res) => {
-        if (res) setResponseUtils(res);
-      })
-      .catch(() => {});
-  }, [projectCode]);
+  const {
+    data: responseUtils = {
+      response_kinds: {},
+      effectiveness: {},
+      status: {},
+      companies: [],
+      employee: [],
+    },
+  } = useQuery({
+    queryKey: ['risk-response-utils', projectCode],
+    queryFn: () => riskResponseApi.utils(projectCode),
+    enabled: Boolean(projectCode),
+  });
 
   const getOwnerLabel = useCallback(
     (ownerId) => {
@@ -110,12 +108,12 @@ function RiskResponsesSection({
       try {
         await riskResponseApi.remove(r.id);
         showToast('Response removed.', 'success');
-        loadResponses();
+        refetchResponses();
       } catch (err) {
         showToast(err?.message || 'Failed to remove response.', 'danger');
       }
     },
-    [loadResponses]
+    [refetchResponses]
   );
 
   const handleViewResponse = useCallback(
@@ -203,7 +201,7 @@ function RiskResponsesSection({
         risk={risk}
         can={can}
         projectCode={projectCode}
-        onSuccess={loadResponses}
+        onSuccess={refetchResponses}
       />
 
       <HistoryViewModal

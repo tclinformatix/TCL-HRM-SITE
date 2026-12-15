@@ -31,6 +31,8 @@
 import { useMemo, useState } from 'react';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
 import ReferenceChips from './ReferenceChips';
 
@@ -201,27 +203,34 @@ const InteractionCard = ({ card, disabled, onRespond }) => {
                   have never seen. The options are the whole point of the
                   field, so they must be rendered as options. */}
               {field.type === 'select' && (
-                <select
-                  className="form-select"
-                  value={values[field.name] ?? ''}
+                <UniversalSearchableDropdown
+                  name={field.name}
+                  options={(field.options || []).map((option) => ({
+                    value: String(option.id),
+                    label: option.label,
+                  }))}
+                  value={values[field.name] !== undefined && values[field.name] !== null ? String(values[field.name]) : ''}
                   disabled={locked}
-                  onChange={(event) => setValue(field.name, event.target.value)}
-                >
-                  <option value="">
-                    {field.placeholder || 'Choose one…'}
-                  </option>
-                  {(field.options || []).map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  placeholder={field.placeholder || 'Choose one…'}
+                  showIcon={false}
+                  isClearable={!field.required}
+                  onChange={(e) => setValue(field.name, e.target.value)}
+                />
               )}
 
-              {field.type !== 'textarea' && field.type !== 'select' && (
+              {field.type === 'date' && (
+                <UniversalDatePicker
+                  name={field.name}
+                  value={values[field.name] ?? ''}
+                  disabled={locked}
+                  onChange={(e) => setValue(field.name, e.target.value)}
+                />
+              )}
+
+              {field.type !== 'textarea' && field.type !== 'select' && field.type !== 'date' && (
                 <input
                   className="form-control"
-                  type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+                  type={field.type === 'number' ? 'number' : 'text'}
                   value={values[field.name] ?? ''}
                   placeholder={field.placeholder || ''}
                   disabled={locked}

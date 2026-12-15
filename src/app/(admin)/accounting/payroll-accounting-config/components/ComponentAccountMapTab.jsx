@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Alert, Badge, Table } from 'react-bootstrap'
 import {
   ActionConfirmModal,
@@ -56,19 +57,20 @@ const KINDS = [
 
 const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, config, canUpdate }) => {
   const [kind, setKind] = useState('ALLOWANCE')
-  const [catalogue, setCatalogue] = useState([])
-  const [mappings, setMappings] = useState([])
   const [draft, setDraft] = useState({})
-  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false)
 
   const activeKind = KINDS.find((k) => k.value === kind)
 
-  const load = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['payroll-component-map', companyId, hrmCompanyId, kind],
+    queryFn: async () => {
       const [catalogueRows, mappingRows] = await Promise.all([
         // Without an HRM company id there is nothing to map *from*; the existing
         // mappings still render so nothing already configured disappears.
@@ -78,17 +80,22 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
       const list = Array.isArray(catalogueRows)
         ? catalogueRows
         : catalogueRows?.results || []
-      setCatalogue(list)
-      setMappings(Array.isArray(mappingRows) ? mappingRows : [])
-      setDraft({})
-    } catch (err) {
-      showToast(err.message || 'Failed to load component mappings.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId, hrmCompanyId, kind, activeKind])
+      return {
+        catalogue: list,
+        mappings: Array.isArray(mappingRows) ? mappingRows : [],
+      }
+    },
+    enabled: Boolean(companyId),
+  })
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (queryError) {
+      showToast(queryError.message || 'Failed to load component mappings.', 'danger')
+    }
+  }, [queryError])
+
+  const catalogue = useMemo(() => data?.catalogue || [], [data])
+  const mappings = useMemo(() => data?.mappings || [], [data])
 
   const mappingByRef = useMemo(() => {
     const map = {}
@@ -176,7 +183,8 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
         + `${toUpsert.length + toDeactivate.length === 1 ? '' : 's'} saved.`,
         'success',
       )
-      await load()
+      setDraft({})
+      await refetch()
     } catch (err) {
       showToast(err.message || 'Failed to save the component mappings.', 'danger')
     } finally {
@@ -206,7 +214,12 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
             <GlobalDropdown
               options={KINDS}
               value={kind}
-              onChange={(val) => val && setKind(val)}
+              onChange={(val) => {
+                if (val) {
+                  setKind(val)
+                  setDraft({})
+                }
+              }}
               showLabel={false}
               isClearable={false}
               searchable={false}

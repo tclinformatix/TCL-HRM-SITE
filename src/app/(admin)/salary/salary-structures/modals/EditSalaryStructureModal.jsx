@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Row, Col, Alert } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -33,20 +34,10 @@ export default function EditSalaryStructureModal({
   submitting = false,
   guideId,
 }) {
-  const [utilsLoading, setUtilsLoading] = useState(false);
-  const [utilsError, setUtilsError] = useState(null);
-  const [salaryGrades, setSalaryGrades] = useState([]);
-  const [allowanceTypes, setAllowanceTypes] = useState([]);
-  const [deductionTypes, setDeductionTypes] = useState([]);
-  const utilsRequestIdRef = useRef(0);
-  const activeSessionRef = useRef('');
-
   const companyId = useMemo(
     () => record?.company_details?.id || record?.company || record?.company_id,
     [record]
   );
-  const sessionKey = show && record ? `${record.id ?? ''}|${companyId ?? ''}` : '';
-  activeSessionRef.current = sessionKey;
 
   const defaultValues = useMemo(() => {
     if (!record) {
@@ -111,94 +102,56 @@ export default function EditSalaryStructureModal({
   const watchedSalaryGrade = useWatch({ control, name: 'salary_grade' });
 
   // Fetch cascading dropdown dependencies for this record's company
-  const loadCompanyUtils = useCallback(async (cId, expectedSessionKey) => {
-    const targetCompany = cId ? String(cId) : '';
-    setSalaryGrades([]);
-    setAllowanceTypes([]);
-    setDeductionTypes([]);
-    setUtilsError(null);
+  const targetCompany = companyId ? String(companyId) : '';
 
-    if (!targetCompany || !expectedSessionKey) {
-      utilsRequestIdRef.current += 1;
-      setUtilsLoading(false);
-      return;
-    }
-
-    const requestId = ++utilsRequestIdRef.current;
-    const isCurrent = () =>
-      utilsRequestIdRef.current === requestId &&
-      activeSessionRef.current === expectedSessionKey;
-
-    setUtilsLoading(true);
-    try {
+  const {
+    data: utilsData,
+    isLoading: utilsLoading,
+    error: utilsQueryError,
+    refetch: refetchUtils,
+  } = useQuery({
+    queryKey: ['salary-structure-utils', targetCompany],
+    queryFn: async () => {
       const [gradeRes, allowRes, deductRes] = await Promise.all([
         salaryStructureApi.getUtils({ company_id: targetCompany, salary_grade: 'true' }),
         salaryStructureApi.getUtils({ company_id: targetCompany, allowance_type: 'true' }),
         salaryStructureApi.getUtils({ company_id: targetCompany, deduction_type: 'true' }),
       ]);
-      if (!isCurrent()) return;
 
-      const grades =
-        gradeRes?.salary_grade?.results ||
-        gradeRes?.salary_grades?.results ||
-        (Array.isArray(gradeRes?.salary_grade) ? gradeRes.salary_grade : []);
+      return {
+        salaryGrades:
+          gradeRes?.salary_grade?.results ||
+          gradeRes?.salary_grades?.results ||
+          (Array.isArray(gradeRes?.salary_grade) ? gradeRes.salary_grade : []),
+        allowanceTypes:
+          allowRes?.allowance_type?.results ||
+          allowRes?.allowance_types?.results ||
+          (Array.isArray(allowRes?.allowance_type) ? allowRes.allowance_type : []),
+        deductionTypes:
+          deductRes?.deduction_type?.results ||
+          deductRes?.deduction_types?.results ||
+          deductRes?.allowance_type?.results ||
+          (Array.isArray(deductRes?.deduction_type) ? deductRes.deduction_type : []),
+      };
+    },
+    enabled: Boolean(show && record && targetCompany),
+  });
 
-      const allowances =
-        allowRes?.allowance_type?.results ||
-        allowRes?.allowance_types?.results ||
-        (Array.isArray(allowRes?.allowance_type) ? allowRes.allowance_type : []);
-
-      const deductions =
-        deductRes?.deduction_type?.results ||
-        deductRes?.deduction_types?.results ||
-        deductRes?.allowance_type?.results ||
-        (Array.isArray(deductRes?.deduction_type) ? deductRes.deduction_type : []);
-
-      setSalaryGrades(grades);
-      setAllowanceTypes(allowances);
-      setDeductionTypes(deductions);
-      setUtilsError(null);
-    } catch (err) {
-      if (!isCurrent()) return;
-      setSalaryGrades([]);
-      setAllowanceTypes([]);
-      setDeductionTypes([]);
-      setUtilsError(
-        err?.detail || err?.message || 'Failed to load salary grades and components for this company.'
-      );
-    } finally {
-      if (isCurrent()) {
-        setUtilsLoading(false);
-      }
-    }
-  }, []);
+  const salaryGrades = useMemo(() => utilsData?.salaryGrades || [], [utilsData]);
+  const allowanceTypes = useMemo(() => utilsData?.allowanceTypes || [], [utilsData]);
+  const deductionTypes = useMemo(() => utilsData?.deductionTypes || [], [utilsData]);
+  const utilsError = utilsQueryError
+    ? utilsQueryError?.detail ||
+      utilsQueryError?.message ||
+      'Failed to load salary grades and components for this company.'
+    : null;
 
   // Synchronize form state from incoming record
   useEffect(() => {
     if (show && record) {
       reset(defaultValues);
-      if (companyId) {
-        loadCompanyUtils(companyId, sessionKey);
-      } else {
-        utilsRequestIdRef.current += 1;
-        setSalaryGrades([]);
-        setAllowanceTypes([]);
-        setDeductionTypes([]);
-        setUtilsError(null);
-        setUtilsLoading(false);
-      }
-    } else {
-      utilsRequestIdRef.current += 1;
-      setSalaryGrades([]);
-      setAllowanceTypes([]);
-      setDeductionTypes([]);
-      setUtilsError(null);
-      setUtilsLoading(false);
     }
-    return () => {
-      utilsRequestIdRef.current += 1;
-    };
-  }, [show, record, companyId, sessionKey, defaultValues, reset, loadCompanyUtils]);
+  }, [show, record, defaultValues, reset]);
 
   // Salary grade options mapped for RHFSearchableDropdown
   const gradeOptions = useMemo(
@@ -291,7 +244,7 @@ export default function EditSalaryStructureModal({
                 size="sm"
                 icon="solar:refresh-broken"
                 className="flex-shrink-0"
-                onClick={() => loadCompanyUtils(companyId, sessionKey)}
+                onClick={() => refetchUtils()}
                 disabled={utilsLoading}
               >
                 Retry

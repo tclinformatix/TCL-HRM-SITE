@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { InputGroup, Form, Col, Row, Alert, Card, CardHeader, CardBody } from 'react-bootstrap'
 import {
   ActionConfirmModal,
@@ -20,10 +21,6 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
   // State Management
-  const [loading, setLoading] = useState(true)
-  const [fxRates, setFxRates] = useState([])
-  const [filteredFxRates, setFilteredFxRates] = useState([])
-  const [currencies, setCurrencies] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
   const [filterCurrency, setFilterCurrency] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -32,7 +29,6 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
   // Pagination State
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
 
   // Modal States
   const [showModal, setShowModal] = useState(false)
@@ -47,37 +43,37 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false)
 
-  // Fetch currencies for dropdown
-  const fetchCurrencies = useCallback(async () => {
-    if (!companyId) return
+  const { data: currenciesData } = useQuery({
+    queryKey: ['accounting-config-fx-currencies', companyId],
+    queryFn: () => currencyApi.getAll(companyId, 100, 1),
+    enabled: Boolean(uiPermissions.canView && companyId),
+  })
 
-    try {
-      const data = await currencyApi.getAll(companyId, 100, 1)
-      setCurrencies(data?.results || [])
-    } catch (error) {
-      console.error('Failed to fetch currencies:', error)
+  const {
+    data: fxRatesData,
+    isLoading: loading,
+    error: queryError,
+    refetch: refetchFxRates,
+  } = useQuery({
+    queryKey: ['accounting-config-fx-rates', companyId, page, pageSize],
+    queryFn: () => fxRateApi.getAll(companyId, pageSize, page),
+    enabled: Boolean(uiPermissions.canView && companyId),
+    placeholderData: keepPreviousData,
+  })
+
+  useEffect(() => {
+    if (queryError) {
+      showAlert(`Failed to load FX rates: ${queryError.message}`, 'danger')
     }
-  }, [companyId])
+  }, [queryError, showAlert])
 
-  // Fetch FX rates
-  const fetchFxRates = useCallback(async () => {
-    if (!companyId) return
-
-    try {
-      setLoading(true)
-      const data = await fxRateApi.getAll(companyId, pageSize, page)
-      setFxRates(data?.results || [])
-      setPagination({
-        currentPage: data?.current_page || 1,
-        totalPage: data?.total_pages || 1,
-        totalRecords: data?.count || 0
-      })
-    } catch (error) {
-      showAlert(`Failed to load FX rates: ${error.message}`, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId, pageSize, page, showAlert])
+  const currencies = useMemo(() => currenciesData?.results || [], [currenciesData])
+  const fxRates = useMemo(() => fxRatesData?.results || [], [fxRatesData])
+  const pagination = useMemo(() => ({
+    currentPage: fxRatesData?.current_page || 1,
+    totalPage: fxRatesData?.total_pages || 1,
+    totalRecords: fxRatesData?.count || 0,
+  }), [fxRatesData])
 
   const fetchHistory = async (historyId = null) => {
     return historyId ? await fxRateApi.getHistory(historyId) : await fxRateApi.getHistory()
@@ -87,15 +83,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     setPage(1)
   }, [companyId])
 
-  useEffect(() => {
-    if (uiPermissions.canView && companyId) {
-      fetchCurrencies()
-      fetchFxRates()
-    }
-  }, [uiPermissions.canView, companyId, fetchCurrencies, fetchFxRates])
-
-  // Filter FX rates
-  useEffect(() => {
+  const filteredFxRates = useMemo(() => {
     let filtered = fxRates
 
     // Filter by currency
@@ -115,7 +103,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
       )
     }
 
-    setFilteredFxRates(filtered)
+    return filtered
   }, [fxRates, searchTerm, filterCurrency])
 
   // Modal Handlers
@@ -178,7 +166,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         await fxRateApi.update(selectedFxRate.id, dataWithCompany)
         showAlert('FX rate updated successfully', 'success')
       }
-      await fetchFxRates()
+      await refetchFxRates()
       onChanged?.()
       handleCloseModal()
     } catch (error) {
@@ -212,7 +200,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
       setSubmitting(true)
       await fxRateApi.delete(fxRateToDelete.id)
       showAlert('FX rate deleted successfully', 'success')
-      await fetchFxRates()
+      await refetchFxRates()
       onChanged?.()
       handleCloseDeleteModal()
     } catch (error) {

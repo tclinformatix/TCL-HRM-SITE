@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import {
     InputGroup, Form, Col, Row, Card, CardHeader, CardBody
 } from 'react-bootstrap';
@@ -27,19 +28,14 @@ const STATUS_OPTIONS = [
 
 const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
-    const [loading, setLoading] = useState(true);
-    const [fiscalPeriods, setFiscalPeriods] = useState([]);
-    const [filteredFiscalPeriods, setFilteredFiscalPeriods] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState(''); // '', 'active', 'closed'
     const [submitting, setSubmitting] = useState(false);
-    const [utilityData, setUtilityData] = useState(null);
     const [modalError, setModalError] = useState('');
 
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -53,57 +49,49 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, onChanged }) => 
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
-    
-    // Fetch utility data
-    const fetchUtilityData = useCallback(async (cid) => {
-        try {
-            const data = await accountingUtilityApi.getUtils(cid);
-            setUtilityData(data);
-        } catch (error) {
-            console.error('Failed to fetch utility data:', error);
-        }
-    }, []);
 
-    // Fetch fiscal periods
-    const fetchFiscalPeriods = useCallback(async () => {
-        if (!companyId) return;
+    const { data: utilityData = null } = useQuery({
+        queryKey: ['accounting-config-utilities', companyId],
+        queryFn: () => accountingUtilityApi.getUtils(companyId),
+        enabled: Boolean(uiPermissions.canView && companyId),
+    });
 
-        try {
-            setLoading(true);
-            const data = await fiscalPeriodApi.getAll(companyId, pageSize, page);
-            const list = data?.results || [];
-            setFiscalPeriods(list);
-            setPagination({
-                currentPage: data?.current_page || 1,
-                totalPage: data?.total_pages || 1,
-                totalRecords: data?.count || 0
-            });
-        } catch (error) {
-            showAlert(`Failed to load fiscal periods: ${error.message}`, 'danger');
-        } finally {
-            setLoading(false);
+    const {
+        data: fiscalPeriodsData,
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchFiscalPeriods,
+    } = useQuery({
+        queryKey: ['accounting-config-fiscal-periods', companyId, page, pageSize],
+        queryFn: () => fiscalPeriodApi.getAll(companyId, pageSize, page),
+        enabled: Boolean(uiPermissions.canView && companyId),
+        placeholderData: keepPreviousData,
+    });
+
+    useEffect(() => {
+        if (queryError) {
+            showAlert(`Failed to load fiscal periods: ${queryError.message}`, 'danger');
         }
-    }, [companyId, pageSize, page, showAlert]);
+    }, [queryError, showAlert]);
+
+    const fiscalPeriods = useMemo(() => fiscalPeriodsData?.results || [], [fiscalPeriodsData]);
+    const pagination = useMemo(() => ({
+        currentPage: fiscalPeriodsData?.current_page || 1,
+        totalPage: fiscalPeriodsData?.total_pages || 1,
+        totalRecords: fiscalPeriodsData?.count || 0,
+    }), [fiscalPeriodsData]);
 
     const fetchHistory = async (fpid = null) => {
-        return (fpid) ? 
+        return (fpid) ?
             await fiscalPeriodApi.getHistory(fpid) :
             await fiscalPeriodApi.getHistory();
-    }
+    };
 
     useEffect(() => {
         setPage(1);
     }, [companyId]);
 
-    useEffect(() => {
-        if (uiPermissions.canView && companyId) {
-            fetchFiscalPeriods();
-            fetchUtilityData(companyId);
-        }
-    }, [uiPermissions.canView, companyId, fetchFiscalPeriods, fetchUtilityData]);
-
-    // Filter fiscal periods
-    useEffect(() => {
+    const filteredFiscalPeriods = useMemo(() => {
         let filtered = fiscalPeriods;
 
         // Filter by status
@@ -124,7 +112,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, onChanged }) => 
             );
         }
 
-        setFilteredFiscalPeriods(filtered);
+        return filtered;
     }, [fiscalPeriods, searchTerm, filterStatus]);
 
     // Modal Handlers
@@ -187,7 +175,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, onChanged }) => 
                 await fiscalPeriodApi.update(selectedFiscalPeriod.id, dataWithCompany);
                 showAlert('Fiscal period updated successfully', 'success');
             }
-            await fetchFiscalPeriods();
+            await refetchFiscalPeriods();
             onChanged?.();
             handleCloseModal();
         } catch (error) {
@@ -229,7 +217,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, onChanged }) => 
             setSubmitting(true);
             await fiscalPeriodApi.delete(fiscalPeriodToDelete.id);
             showAlert('Fiscal period deleted successfully', 'success');
-            await fetchFiscalPeriods();
+            await refetchFiscalPeriods();
             onChanged?.();
             handleCloseDeleteModal();
         } catch (error) {

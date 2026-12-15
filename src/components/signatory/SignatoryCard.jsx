@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
-import { Card, CardBody, CardHeader, Form, Button, Collapse } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Form, Collapse } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -270,19 +271,19 @@ const SignatoryCard = ({
           <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
           Signatory Approval
         </span>
-        <Button
+        <AppButton
           variant="soft-secondary"
           size="sm"
-          className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center text-nowrap"
+          icon="solar:history-broken"
+          className="rounded-pill px-2 py-0 border-0"
           style={{ fontSize: 10, height: 20 }}
           onClick={(e) => {
             e.stopPropagation()
             setHistoryModalOpen(true)
           }}
         >
-          <IconifyIcon icon="solar:history-broken" className="" style={{ marginRight: '2px', marginTop: '1px' }}/>
           History
-        </Button>
+        </AppButton>
       </div>
       <div className="d-flex align-items-center gap-2 flex-wrap ms-auto ms-sm-0">
         {totalLayers > 0 && (

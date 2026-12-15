@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Row, Col, Form, Card, CardBody, Badge, Spinner, Collapse } from 'react-bootstrap';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
@@ -56,9 +57,34 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
     // EMERGENCY CONTACT INFORMATION STATE
     // ==========================================
     const [isEmergencyOpen, setIsEmergencyOpen] = useState(false);
-    const [emergencyContacts, setEmergencyContacts] = useState([]);
-    const [loadingEmergencyContacts, setLoadingEmergencyContacts] = useState(false);
-    const [relationshipChoices, setRelationshipChoices] = useState([]);
+
+    const {
+        data: emergencyContacts = [],
+        isLoading: loadingEmergencyContacts,
+        refetch: refetchEmergencyContacts,
+    } = useQuery({
+        queryKey: ['employee-emergency-contacts', employee?.employee_id],
+        queryFn: async () => {
+            const contacts = await employeeDetailAPI.getEmergencyContactsList(employee.employee_id);
+            return Array.isArray(contacts) ? contacts : (contacts?.results || []);
+        },
+        enabled: Boolean(employee?.employee_id),
+    });
+
+    const { data: relationshipChoices = [] } = useQuery({
+        queryKey: ['employee-emergency-contact-utils'],
+        queryFn: async () => {
+            const data = await employeeDetailAPI.getEmergencyContactUtils();
+            if (data?.emergency_contact_relationship_choice) {
+                return Object.entries(data.emergency_contact_relationship_choice).map(([k, v]) => ({
+                    value: k,
+                    label: v,
+                }));
+            }
+            return [];
+        },
+        enabled: Boolean(employee?.employee_id),
+    });
 
     const [showEmergencyModal, setShowEmergencyModal] = useState(false);
     const [editingEmergencyContact, setEditingEmergencyContact] = useState(null);
@@ -77,45 +103,6 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
     const [showEmergencyRecordHistoryModal, setShowEmergencyRecordHistoryModal] = useState(false);
     const [showEmergencyModelHistoryModal, setShowEmergencyModelHistoryModal] = useState(false);
-
-    // Fetch Emergency Contacts
-    const fetchEmergencyContacts = useCallback(async () => {
-        if (!employee?.employee_id) return;
-        try {
-            setLoadingEmergencyContacts(true);
-            const contacts = await employeeDetailAPI.getEmergencyContactsList(employee.employee_id);
-            setEmergencyContacts(Array.isArray(contacts) ? contacts : (contacts?.results || []));
-        } catch (err) {
-            console.error('[ContactInfoTab] Failed to fetch emergency contacts:', err);
-            setEmergencyContacts([]);
-        } finally {
-            setLoadingEmergencyContacts(false);
-        }
-    }, [employee?.employee_id]);
-
-    // Fetch Utils (relationship choices from backend)
-    const fetchEmergencyUtils = useCallback(async () => {
-        try {
-            const data = await employeeDetailAPI.getEmergencyContactUtils();
-            if (data?.emergency_contact_relationship_choice) {
-                const options = Object.entries(data.emergency_contact_relationship_choice).map(([k, v]) => ({
-                    value: k,
-                    label: v
-                }));
-                setRelationshipChoices(options);
-            }
-        } catch (err) {
-            console.error('[ContactInfoTab] Failed to fetch emergency contact utils from backend:', err);
-            setRelationshipChoices([]);
-        }
-    }, []);
-
-    useEffect(() => {
-        if (employee?.employee_id) {
-            fetchEmergencyContacts();
-            fetchEmergencyUtils();
-        }
-    }, [employee?.employee_id, fetchEmergencyContacts, fetchEmergencyUtils]);
 
     if (!employee) return null;
 
@@ -287,7 +274,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
             }
 
             setShowEmergencyModal(false);
-            fetchEmergencyContacts();
+            refetchEmergencyContacts();
             if (onRefresh) {
                 onRefresh();
             }
@@ -313,7 +300,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
             showToast('Emergency contact deleted successfully', 'success');
             setShowDeleteEmergencyModal(false);
             setContactToDelete(null);
-            fetchEmergencyContacts();
+            refetchEmergencyContacts();
             if (onRefresh) {
                 onRefresh();
             }

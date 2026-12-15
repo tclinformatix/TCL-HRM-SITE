@@ -1,11 +1,27 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Row, Col, Form, Alert, Badge } from 'react-bootstrap';
-import { AppModal, IconifyIcon, UniversalDatePicker, showToast, todayDhaka } from '@/core';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Row, Col, Alert, Badge } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import {
+    CrudModal,
+    IconifyIcon,
+    RHFDatePicker,
+    RHFTextarea,
+    showToast,
+    todayDhaka,
+    zodResolver,
+} from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const EMPTY_EMPLOYEES = [];
+
+const removeEmployeesSchema = z.object({
+    effective_from: z.string().optional().default(''),
+    effective_to: z.string().optional().default(''),
+    remarks: z.string().max(300).optional().default(''),
+});
 
 const normalizeEmployees = (list) =>
     (list || []).map((emp) => {
@@ -26,12 +42,27 @@ const RemoveEmployeesModal = ({
     onSuccess,
 }) => {
     const [selectedEmployees, setSelectedEmployees] = useState([]);
-    const [effectiveFrom, setEffectiveFrom] = useState(() => todayDhaka());
-    const [effectiveTo, setEffectiveTo] = useState('');
-    const [remarks, setRemarks] = useState('');
-    const [submitting, setSubmitting] = useState(false);
     const wasOpenRef = useRef(false);
     const excludedIdsRef = useRef(new Set());
+
+    const defaultValues = useMemo(
+        () => ({
+            effective_from: todayDhaka(),
+            effective_to: '',
+            remarks: '',
+        }),
+        []
+    );
+
+    const form = useForm({
+        resolver: zodResolver(removeEmployeesSchema),
+        defaultValues,
+    });
+
+    const {
+        reset,
+        formState: { isSubmitting },
+    } = form;
 
     useEffect(() => {
         if (!show) {
@@ -46,36 +77,36 @@ const RemoveEmployeesModal = ({
             wasOpenRef.current = true;
             excludedIdsRef.current = new Set();
             setSelectedEmployees(normalized);
-            setEffectiveFrom(todayDhaka());
-            setEffectiveTo('');
-            setRemarks('');
+            reset({
+                effective_from: todayDhaka(),
+                effective_to: '',
+                remarks: '',
+            });
         } else {
             // Source list refreshed while open: preserve exclusions and date/remarks edits
             setSelectedEmployees(
                 normalized.filter((emp) => !excludedIdsRef.current.has(String(emp.employee_id)))
             );
         }
-    }, [show, employees]);
+    }, [show, employees, reset]);
 
     const handleRemoveEmployeeChip = (empId) => {
         excludedIdsRef.current.add(String(empId));
         setSelectedEmployees((prev) => prev.filter((e) => e.employee_id !== empId));
     };
 
-    const handleSubmit = async (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!structureId || selectedEmployees.length === 0 || submitting) return;
+    const handleFormSubmit = async (values) => {
+        if (!structureId || selectedEmployees.length === 0) return;
 
-        setSubmitting(true);
         try {
             const employeeIds = selectedEmployees.map((e) => e.employee_id);
             const payload = {
                 employees: employeeIds,
-                effective_from: effectiveFrom || null,
-                effective_to: effectiveTo || null,
+                effective_from: values.effective_from || null,
+                effective_to: values.effective_to || null,
                 custom_base_salary: null,
                 custom_hourly_rate: null,
-                remarks: remarks.trim(),
+                remarks: (values.remarks || '').trim(),
             };
 
             const res = await salaryStructureApi.removeEmployees(structureId, payload);
@@ -88,23 +119,22 @@ const RemoveEmployeesModal = ({
             onHide();
         } catch (err) {
             showToast(err.message || 'Failed to remove employees.', 'danger');
-        } finally {
-            setSubmitting(false);
         }
     };
 
     return (
-        <AppModal
+        <CrudModal
             show={show}
             onHide={onHide}
             title="Remove Employees from Salary Structure"
             size="md"
-            onSubmit={handleSubmit}
+            form={form}
+            onSubmit={handleFormSubmit}
             submitLabel={`Remove ${selectedEmployees.length} Employee${selectedEmployees.length !== 1 ? 's' : ''}`}
             submitIcon="solar:user-minus-broken"
             submitVariant="danger"
-            submitting={submitting}
-            submitDisabled={!structureId || selectedEmployees.length === 0 || submitting}
+            submitting={isSubmitting}
+            submitDisabled={!structureId || selectedEmployees.length === 0 || isSubmitting}
         >
             <div className="text-center mb-3">
                 <div
@@ -177,48 +207,31 @@ const RemoveEmployeesModal = ({
             {/* Form Fields: Effective Dates & Remarks */}
             <Row className="g-2 mb-3">
                 <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fs-12 fw-medium text-body-emphasis mb-1">
-                            Effective From
-                        </Form.Label>
-                        <UniversalDatePicker
-                            name="effective_from"
-                            size="sm"
-                            value={effectiveFrom}
-                            onChange={(e) => setEffectiveFrom(e.target.value)}
-                        />
-                    </Form.Group>
+                    <RHFDatePicker
+                        name="effective_from"
+                        label="Effective From"
+                        size="sm"
+                    />
                 </Col>
                 <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fs-12 fw-medium text-body-emphasis mb-1">
-                            Effective To <span className="text-muted fw-normal">(Optional)</span>
-                        </Form.Label>
-                        <UniversalDatePicker
-                            name="effective_to"
-                            size="sm"
-                            value={effectiveTo}
-                            onChange={(e) => setEffectiveTo(e.target.value)}
-                        />
-                    </Form.Group>
+                    <RHFDatePicker
+                        name="effective_to"
+                        label="Effective To (Optional)"
+                        size="sm"
+                    />
                 </Col>
             </Row>
 
-            <Form.Group className="mb-2">
-                <Form.Label className="fs-12 fw-medium text-body-emphasis mb-1">
-                    Remarks / Reason <span className="text-muted fw-normal">(Optional)</span>
-                </Form.Label>
-                <Form.Control
-                    as="textarea"
-                    rows={2}
-                    size="sm"
-                    placeholder="Enter reason for removal..."
-                    value={remarks}
-                    onChange={(e) => setRemarks(e.target.value)}
-                    maxLength={300}
-                />
-            </Form.Group>
-        </AppModal>
+            <RHFTextarea
+                name="remarks"
+                label="Remarks / Reason (Optional)"
+                className="mb-2"
+                rows={2}
+                size="sm"
+                placeholder="Enter reason for removal..."
+                maxLength={300}
+            />
+        </CrudModal>
     );
 };
 

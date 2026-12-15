@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
     Spinner, Col, Row, Badge, Card, CardHeader, CardBody, Alert
 } from 'react-bootstrap';
@@ -15,8 +16,6 @@ import AccountingConfigModal from '../modals/AccountingConfigModal';
 
 const AccountingConfigTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
-    const [loading, setLoading] = useState(true);
-    const [config, setConfig] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
     // Modal States
@@ -29,33 +28,32 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId, onChanged })
 
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
-    
-    // Fetch accounting configuration
-    const fetchConfig = useCallback(async () => {
-        if (!companyId) return;
 
-        try {
-            setLoading(true);
+    const {
+        data: config = null,
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchConfig,
+    } = useQuery({
+        queryKey: ['accounting-config-main', companyId],
+        queryFn: async () => {
             const data = await accountingConfigApi.getConfigs(companyId);
-            setConfig(data && data.length > 0 ? data[0] : null);
-        } catch (error) {
-            showAlert(`Failed to load accounting configuration: ${error.message}`, 'danger');
-        } finally {
-            setLoading(false);
-        }
-    }, [companyId, showAlert]);
-
-    const fetchHistory = async (historyId = null) => {
-        return (historyId) ? 
-            await accountingConfigApi.getHistory(historyId) :
-            await accountingConfigApi.getHistory();
-    }
+            return data && data.length > 0 ? data[0] : null;
+        },
+        enabled: Boolean(uiPermissions.canView && companyId),
+    });
 
     useEffect(() => {
-        if (uiPermissions.canView && companyId) {
-            fetchConfig();
+        if (queryError) {
+            showAlert(`Failed to load accounting configuration: ${queryError.message}`, 'danger');
         }
-    }, [uiPermissions.canView, companyId, fetchConfig]);
+    }, [queryError, showAlert]);
+
+    const fetchHistory = async (historyId = null) => {
+        return (historyId) ?
+            await accountingConfigApi.getHistory(historyId) :
+            await accountingConfigApi.getHistory();
+    };
 
     // Modal Handlers
     const handleShowModal = (mode) => {
@@ -106,7 +104,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId, onChanged })
                 await accountingConfigApi.updateConfig(config.pk, dataWithCompany);
                 showAlert('Accounting configuration updated successfully', 'success');
             }
-            await fetchConfig();
+            await refetchConfig();
             onChanged?.();
             handleCloseModal();
         } catch (error) {
@@ -135,7 +133,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId, onChanged })
             setDeleteError(''); // Clear any previous errors
             await accountingConfigApi.deleteConfig(config.pk);
             showAlert('Accounting configuration deleted successfully', 'success');
-            await fetchConfig();
+            await refetchConfig();
             onChanged?.();
             handleCloseDeleteModal();
         } catch (error) {

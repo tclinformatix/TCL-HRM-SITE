@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 
-import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
+import { Alert, Spinner, Badge } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryRecordCard from './history/HistoryRecordCard'
 import { usePagePermissions } from '@/hooks/usePermissions'
@@ -164,22 +165,24 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
 
             {records.length > 0 && (
               <div className="d-flex flex-wrap align-items-center gap-1.5 ms-sm-auto">
-                <Button
+                <AppButton
                   variant="outline-secondary"
                   size="sm"
-                  className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+                  icon="solar:alt-arrow-down-bold"
+                  className="fs-12 px-2.5 py-1"
+                  style={{ height: 'auto' }}
                   onClick={expandAll}>
-                  <IconifyIcon icon="solar:alt-arrow-down-bold" className="fs-12" />
                   Expand All
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                   variant="outline-secondary"
                   size="sm"
-                  className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+                  icon="solar:alt-arrow-up-bold"
+                  className="fs-12 px-2.5 py-1"
+                  style={{ height: 'auto' }}
                   onClick={collapseAll}>
-                  <IconifyIcon icon="solar:alt-arrow-up-bold" className="fs-12" />
                   Collapse All
-                </Button>
+                </AppButton>
               </div>
             )}
           </div>

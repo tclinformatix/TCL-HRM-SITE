@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { ActionConfirmModal, HistoryViewModal, RecordHistoryModal, handleFormError } from '@/core';
 import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
@@ -7,9 +8,6 @@ import CurrencyTableSection from './CurrencyTableSection';
 
 const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
-    const [loading, setLoading] = useState(true);
-    const [currencies, setCurrencies] = useState([]);
-    const [filteredCurrencies, setFilteredCurrencies] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [modalError, setModalError] = useState('');
@@ -17,7 +15,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -33,45 +30,42 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [showHistoryModal, setShowHistoryModal] = useState(false);
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
-    // Fetch currencies
-    const fetchCurrencies = useCallback(async () => {
-        if (!companyId) return;
+    const {
+        data: currenciesData,
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchCurrencies,
+    } = useQuery({
+        queryKey: ['accounting-config-currencies', companyId, page, pageSize],
+        queryFn: () => currencyApi.getAll(companyId, pageSize, page),
+        enabled: Boolean(uiPermissions.canView && companyId),
+        placeholderData: keepPreviousData,
+    });
 
-        try {
-            setLoading(true);
-            const data = await currencyApi.getAll(companyId, pageSize, page);
-            const list = data?.results || [];
-            setCurrencies(list);
-            setPagination({
-                currentPage: data?.current_page || 1,
-                totalPage: data?.total_pages || 1,
-                totalRecords: data?.count || 0
-            });
-        } catch (error) {
-            showAlert(`Failed to load currencies: ${error.message}`, 'danger');
-        } finally {
-            setLoading(false);
+    useEffect(() => {
+        if (queryError) {
+            showAlert(`Failed to load currencies: ${queryError.message}`, 'danger');
         }
-    }, [companyId, pageSize, page, showAlert]);
+    }, [queryError, showAlert]);
+
+    const currencies = useMemo(() => currenciesData?.results || [], [currenciesData]);
+    const pagination = useMemo(() => ({
+        currentPage: currenciesData?.current_page || 1,
+        totalPage: currenciesData?.total_pages || 1,
+        totalRecords: currenciesData?.count || 0,
+    }), [currenciesData]);
 
     const fetchHistory = async (currId = null) => {
-        return (currId) ? 
+        return (currId) ?
             await currencyApi.getHistory(currId) :
             await currencyApi.getHistory();
-    }
+    };
 
     useEffect(() => {
         setPage(1);
     }, [companyId]);
 
-    useEffect(() => {
-        if (uiPermissions.canView && companyId) {
-            fetchCurrencies();
-        }
-    }, [uiPermissions.canView, companyId, fetchCurrencies]);
-
-    // Filter currencies based on search
-    useEffect(() => {
+    const filteredCurrencies = useMemo(() => {
         let filtered = currencies;
 
         if (searchTerm.trim()) {
@@ -84,7 +78,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             );
         }
 
-        setFilteredCurrencies(filtered);
+        return filtered;
     }, [currencies, searchTerm]);
 
     // Modal Handlers
@@ -147,7 +141,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 await currencyApi.update(selectedCurrency.id, dataWithCompany);
                 showAlert('Currency updated successfully', 'success');
             }
-            await fetchCurrencies();
+            await refetchCurrencies();
             onChanged?.();
             handleCloseModal();
         } catch (error) {
@@ -183,7 +177,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             setDeleteError('');
             await currencyApi.delete(currencyToDelete.id);
             showAlert('Currency deleted successfully', 'success');
-            await fetchCurrencies();
+            await refetchCurrencies();
             onChanged?.();
             handleCloseDeleteModal();
         } catch (error) {

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, Col, Row, Badge, Spinner } from 'react-bootstrap';
 import Link from 'next/link';
 import { IconifyIcon, StatusBadge, formatDateText } from '@/core';
@@ -205,33 +206,20 @@ function NetworkSummaryColumn({ companyName, hierarchy, emptyTopLabel }) {
 }
 
 export function RelationshipHierarchyNetworkCard({ details }) {
-  const [fromHierarchy, setFromHierarchy] = useState(null);
-  const [toHierarchy, setToHierarchy] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const { data: hierarchyPair, isLoading: loading } = useQuery({
+    queryKey: ['relationship-hierarchy-network', details?.from_company, details?.to_company],
+    queryFn: async () => {
+      const [fromH, toH] = await Promise.all([
+        companyRelationshipApi.getHierarchy(details.from_company).catch(() => null),
+        companyRelationshipApi.getHierarchy(details.to_company).catch(() => null),
+      ]);
+      return { fromH, toH };
+    },
+    enabled: Boolean(details?.from_company && details?.to_company),
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-    if (!details?.from_company || !details?.to_company) return undefined;
-    setLoading(true);
-
-    Promise.all([
-      companyRelationshipApi.getHierarchy(details.from_company).catch(() => null),
-      companyRelationshipApi.getHierarchy(details.to_company).catch(() => null),
-    ])
-      .then(([fromH, toH]) => {
-        if (!cancelled) {
-          setFromHierarchy(fromH);
-          setToHierarchy(toH);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [details?.from_company, details?.to_company]);
+  const fromHierarchy = hierarchyPair?.fromH ?? null;
+  const toHierarchy = hierarchyPair?.toH ?? null;
 
   if (!details) return null;
 

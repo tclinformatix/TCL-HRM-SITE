@@ -5,14 +5,14 @@ import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import CardEditActions from '@/components/ui/CardEditActions';
 import {
- DetailsField,
+  DetailsField,
   IconifyIcon,
   AppButton,
   showToast,
   HistoryViewModal,
   RecordHistoryModal,
+  useFeaturePermissions,
 } from '@/core';
-import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryButton from '@/components/ui/HistoryButton';
 

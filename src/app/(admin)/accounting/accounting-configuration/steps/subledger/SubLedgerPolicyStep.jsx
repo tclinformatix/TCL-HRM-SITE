@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   AppButton,
@@ -16,15 +17,12 @@ import { subLedgerApi } from '../../utils/subLedgerApi';
 import { toArray } from '../../shared/normalize';
 
 const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
-    const [loading, setLoading] = useState(true);
-    const [items, setItems] = useState([]);
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
@@ -37,29 +35,33 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
 
     const historyModal = useModal();
 
-    const fetchData = useCallback(async () => {
-        if (!companyId) return;
-        try {
-            setLoading(true);
-            // fetch-policies returns a plain array (not server-paginated); toArray
-            // normalises a bare list, { data } or { results } alike.
-            const list = toArray(await subLedgerApi.getAll(companyId, pageSize, page));
-            setItems(list);
-            setPagination({ currentPage: 1, totalPage: 1, totalRecords: list.length });
-        } catch (e) {
-            showAlert(`Failed to load sub-ledger policies: ${e.message}`, 'danger');
-        } finally {
-            setLoading(false);
+    const {
+        data: items = [],
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchData,
+    } = useQuery({
+        queryKey: ['accounting-config-subledger-policies', companyId, page, pageSize],
+        queryFn: async () => toArray(await subLedgerApi.getAll(companyId, pageSize, page)),
+        enabled: Boolean(uiPermissions.canView && companyId),
+        placeholderData: keepPreviousData,
+    });
+
+    useEffect(() => {
+        if (queryError) {
+            showAlert(`Failed to load sub-ledger policies: ${queryError.message}`, 'danger');
         }
-    }, [companyId, pageSize, page, showAlert]);
+    }, [queryError, showAlert]);
+
+    const pagination = useMemo(() => ({
+        currentPage: 1,
+        totalPage: 1,
+        totalRecords: items.length,
+    }), [items]);
 
     useEffect(() => {
         setPage(1);
     }, [companyId]);
-
-    useEffect(() => {
-        if (uiPermissions.canView && companyId) fetchData();
-    }, [uiPermissions.canView, companyId, fetchData]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -88,7 +90,7 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
                 showAlert('Policy updated successfully', 'success');
             }
             setShowModal(false);
-            await fetchData();
+            await refetchData();
             onChanged?.();
         } catch (e) {
             const msg = handleFormError(e, form, {
@@ -107,7 +109,7 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
             await subLedgerApi.deactivate(toDelete.id, companyId);
             showAlert('Policy deactivated', 'success');
             setShowDelete(false); setToDelete(null);
-            await fetchData();
+            await refetchData();
             onChanged?.();
         } catch (e) {
             setDeleteError(e.message);

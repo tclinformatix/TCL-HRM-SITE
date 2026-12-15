@@ -1,11 +1,11 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Card, CardBody, Badge, Collapse, Table, Button } from 'react-bootstrap'
+import { Card, CardBody, Badge, Collapse, Table } from 'react-bootstrap'
 import Link from 'next/link'
 import { useChartTheme } from '../../warehouse-management/components/dashboard/dashboardHelpers'
 import { bucketMeta, bucketRowLink, fmtMoney, isMaterial } from './reconHelpers'
-import { IconifyIcon } from '@/core'
+import { AppButton, IconifyIcon } from '@/core'
 
 /**
  * VarianceWaterfall — walks the gross variance down to the residual, one named cause
@@ -58,9 +58,9 @@ const BucketRow = ({ bucket, running, onRoute, canRoute, isDark, companyId }) =>
         {running !== undefined && <td className="text-end font-monospace text-secondary fs-12">{fmtMoney(running)}</td>}
         <td className="text-end" onClick={(e) => e.stopPropagation()}>
           {canRoute && material && !isResidual && hasLines && (
-            <Button size="sm" variant="soft-primary" className="rounded-3 py-0 px-2 fs-11" onClick={() => onRoute(bucket)}>
+            <AppButton size="sm" variant="soft-primary" className="rounded-3 py-0 px-2 fs-11" style={{ height: 'auto' }} onClick={() => onRoute(bucket)}>
               Route
-            </Button>
+            </AppButton>
           )}
         </td>
       </tr>

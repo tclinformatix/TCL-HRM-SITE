@@ -1,12 +1,12 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Card, CardBody, Button, ProgressBar } from 'react-bootstrap'
+import { Card, CardBody, ProgressBar } from 'react-bootstrap'
 import Link from 'next/link'
 import RagChip from '@/components/planning/RagChip'
 import StatusBadge from '@/components/planning/StatusBadge'
 import { indexTone, fmtIndex, fmtMoney } from '@/components/planning/planningFormat'
-import { IconifyIcon } from '@/core'
+import { AppButton, IconifyIcon } from '@/core'
 
 
 const PortfolioCard = ({ portfolioItem, viewMode = 'grid', stretch = true }) => {
@@ -90,10 +90,10 @@ height: '40px'
               </div>
 
               <Link href={targetUrl} passHref>
-                <Button variant="outline-primary" size="sm" className="d-inline-flex align-items-center gap-1.5 py-1 px-3 rounded-2">
+                <AppButton variant="outline-primary" size="sm" className="gap-1.5 py-1 px-3 rounded-2" style={{ height: 'auto' }}>
                   <span className="fs-12 fw-semibold">View</span>
                   <IconifyIcon icon="solar:alt-arrow-right-linear" className="fs-13" />
-                </Button>
+                </AppButton>
               </Link>
             </div>
           </div>
@@ -310,14 +310,15 @@ letterSpacing: '0.04em'
             )}
           </span>
           <Link href={targetUrl} passHref>
-            <Button
+            <AppButton
               variant="link"
               size="sm"
-              className="p-0 text-primary fw-semibold d-inline-flex align-items-center gap-1 text-decoration-none fs-12"
+              className="p-0 text-primary fw-semibold text-decoration-none fs-12"
+              style={{ height: 'auto' }}
             >
               <span>Explore</span>
               <IconifyIcon icon="solar:arrow-right-linear" className="fs-13" />
-            </Button>
+            </AppButton>
           </Link>
         </div>
       </CardBody>

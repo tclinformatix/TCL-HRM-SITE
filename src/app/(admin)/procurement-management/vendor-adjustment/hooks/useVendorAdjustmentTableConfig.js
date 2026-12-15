@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
+import Link from 'next/link';
 import { Badge } from 'react-bootstrap';
 import {
   StatusBadge,
   defineColumn,
+  formatAmount as fmt,
   makeCodeColumn,
   makeCurrencyColumn,
   makeDateColumn,
@@ -60,6 +62,85 @@ export function useVendorAdjustmentTableConfig() {
       }),
     ],
     []
+  );
+
+  return { columns };
+}
+
+export function useVendorAdjustmentLinesTableConfig({ company } = {}) {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'sequence',
+        label: '#',
+        width: 55,
+        render: (val) => (
+          <span className="text-muted small font-monospace">{val ?? '—'}</span>
+        ),
+      },
+      {
+        key: 'advance_no',
+        label: 'Advance / credit',
+        render: (_, l) => (
+          <div>
+            <div className="fw-semibold">{l.advance_no}</div>
+            <Badge bg="light" text="dark">
+              {l.advance_kind === 'AP_CREDIT' ? 'AP credit' : 'Advance'}
+            </Badge>
+          </div>
+        ),
+      },
+      {
+        key: 'bill_no',
+        label: 'Bill',
+        render: (_, l) => (
+          <div>
+            <div className="fw-semibold">
+              {l.vendor_bill ? (
+                <Link
+                  href={`/procurement-management/vendor-bill/${l.vendor_bill}${
+                    company ? `?company_id=${company}` : ''
+                  }`}
+                  className="text-primary text-decoration-none font-monospace"
+                >
+                  {l.bill_no}
+                </Link>
+              ) : (
+                l.bill_no
+              )}
+            </div>
+            <div className="small text-muted">
+              Inv {l.supplier_invoice_no}
+              {l.po_no ? ` · PO ${l.po_no}` : ''}
+            </div>
+          </div>
+        ),
+      },
+      {
+        key: 'amount',
+        label: 'Used',
+        align: 'end',
+        width: 140,
+        render: (val) => <span className="font-monospace">{fmt(val)}</span>,
+      },
+      {
+        key: 'ait_released',
+        label: 'AIT released',
+        align: 'end',
+        width: 140,
+        render: (val) => <span className="font-monospace">{fmt(val)}</span>,
+      },
+      {
+        key: 'ap_settled',
+        label: 'AP settled',
+        align: 'end',
+        width: 140,
+        render: (val) => (
+          <span className="font-monospace fw-semibold">{fmt(val)}</span>
+        ),
+      },
+    ],
+    [company]
   );
 
   return { columns };

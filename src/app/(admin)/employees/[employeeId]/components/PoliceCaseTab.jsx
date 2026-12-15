@@ -6,14 +6,14 @@ import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
 import {
- DetailsField,
+  DetailsField,
   IconifyIcon,
   AppButton,
   showToast,
   HistoryViewModal,
   RecordHistoryModal,
+  useFeaturePermissions,
 } from '@/core';
-import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const PoliceCaseTab = ({ employee, onRefresh }) => {

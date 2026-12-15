@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, Row, Col, Badge, Spinner, Alert, ProgressBar } from 'react-bootstrap';
 import Link from 'next/link';
 import { companyRelationshipApi } from '../utils/companyRelationshipApi';
@@ -11,9 +12,6 @@ export default function CompanyRelationshipHierarchyTree({
     companies = [],
     onSelectCompany = () => {},
 }) {
-    const [hierarchyData, setHierarchyData] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
     const [activeCompanyId, setActiveCompanyId] = useState(companyId);
 
     // Sync activeCompanyId with incoming companyId prop
@@ -25,27 +23,18 @@ export default function CompanyRelationshipHierarchyTree({
         }
     }, [companyId, companies, activeCompanyId]);
 
-    const fetchHierarchy = useCallback(async (targetId) => {
-        if (!targetId || targetId === 'global') return;
-        setLoading(true);
-        setError(null);
-        try {
-            const data = await companyRelationshipApi.getHierarchy(targetId);
-            setHierarchyData(data);
-        } catch (err) {
-            console.error('Failed to load corporate hierarchy:', err);
-            setError(err.message || 'Failed to load corporate hierarchy tree.');
-            setHierarchyData(null);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+    const {
+        data: hierarchyData = null,
+        isFetching: loading,
+        error: queryError,
+        refetch,
+    } = useQuery({
+        queryKey: ['company-relationship-hierarchy', activeCompanyId],
+        queryFn: () => companyRelationshipApi.getHierarchy(activeCompanyId),
+        enabled: Boolean(activeCompanyId && activeCompanyId !== 'global'),
+    });
 
-    useEffect(() => {
-        if (activeCompanyId && activeCompanyId !== 'global') {
-            fetchHierarchy(activeCompanyId);
-        }
-    }, [activeCompanyId, fetchHierarchy]);
+    const error = queryError ? (queryError.message || 'Failed to load corporate hierarchy tree.') : null;
 
     const handleNodeClick = (nodeCompanyId) => {
         if (!nodeCompanyId) return;
@@ -89,7 +78,7 @@ export default function CompanyRelationshipHierarchyTree({
                             variant="outline-secondary"
                             size="sm"
                             icon="solar:refresh-linear"
-                            onClick={() => fetchHierarchy(activeCompanyId)}
+                            onClick={() => refetch()}
                             disabled={loading || !activeCompanyId}
                             title="Refresh Hierarchy"
                         />

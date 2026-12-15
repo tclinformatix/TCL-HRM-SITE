@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Form, Spinner } from 'react-bootstrap';
 import {
     AppButton,
@@ -25,40 +26,38 @@ import { payrollRunApi } from '../utils/payrollRunApi';
  * covers it, and not already carried by another run in the same period.
  */
 export const AddEmployeesModal = ({ show, onHide, payrollRunId, locations = [], onAdded }) => {
-    const [candidates, setCandidates] = useState([]);
     const [selected, setSelected] = useState([]);
     const [search, setSearch] = useState('');
     const [locationId, setLocationId] = useState('');
-    const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    const loadCandidates = useCallback(async () => {
-        if (!payrollRunId) return;
-        setLoading(true);
-        try {
+    const {
+        data: candidates = [],
+        isFetching: loading,
+        error: queryError,
+    } = useQuery({
+        queryKey: ['payroll-run-addable-employees', payrollRunId, locationId, search],
+        queryFn: async () => {
             const data = await payrollRunApi.addableEmployees(payrollRunId, {
                 location_ids: locationId ? [locationId] : [],
                 search,
             });
-            setCandidates(Array.isArray(data) ? data : []);
-        } catch (error) {
-            showToast(error.message || 'Failed to load employees', 'error');
-            setCandidates([]);
-        } finally {
-            setLoading(false);
-        }
-    }, [payrollRunId, locationId, search]);
+            return Array.isArray(data) ? data : [];
+        },
+        enabled: Boolean(show && payrollRunId),
+        gcTime: 0,
+    });
 
     useEffect(() => {
-        if (!show) return;
-        loadCandidates();
-    }, [show, loadCandidates]);
+        if (queryError) {
+            showToast(queryError.message || 'Failed to load employees', 'error');
+        }
+    }, [queryError]);
 
     useEffect(() => {
         if (show) return;
-        // Reset on close, so reopening never shows a stale list of people who may since
+        // Reset on close, so reopening never shows a stale selection of people who may since
         // have been added by someone else.
-        setCandidates([]);
         setSelected([]);
         setSearch('');
         setLocationId('');

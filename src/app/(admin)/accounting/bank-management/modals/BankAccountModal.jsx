@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert, Col, Row } from 'react-bootstrap';
@@ -92,32 +93,32 @@ const BankAccountModal = ({
   const selectedBranch = watch('branch');
 
   const [tagged, setTagged] = useState(null);
-  const [banks, setBanks] = useState([]);
-  const [branches, setBranches] = useState([]);
-  const [currencies, setCurrencies] = useState([]);
   const [creating, setCreating] = useState(false);
 
   // Load banks + currencies for the company when the modal opens.
+  const { data: utilsData, error: utilsError } = useQuery({
+    queryKey: ['bank-account-modal-utils', companyId],
+    queryFn: async () => {
+      const [utilsRes, curRes] = await Promise.all([
+        bankApi.getBankAccountUtils(companyId),
+        bankApi.getCompanyCurrencies(companyId),
+      ]);
+      return {
+        banks: toArray(utilsRes?.banks),
+        currencies: toArray(curRes?.company_currency),
+      };
+    },
+    enabled: Boolean(show && companyId),
+  });
+
   useEffect(() => {
-    if (!show || !companyId) return;
-    let active = true;
-    (async () => {
-      try {
-        const [utilsRes, curRes] = await Promise.all([
-          bankApi.getBankAccountUtils(companyId),
-          bankApi.getCompanyCurrencies(companyId),
-        ]);
-        if (!active) return;
-        setBanks(toArray(utilsRes?.banks));
-        setCurrencies(toArray(curRes?.company_currency));
-      } catch (err) {
-        if (active) showAlert?.(err.message || 'Failed to load form data', 'danger');
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [show, companyId, showAlert]);
+    if (utilsError) {
+      showAlert?.(utilsError.message || 'Failed to load form data', 'danger');
+    }
+  }, [utilsError, showAlert]);
+
+  const banks = useMemo(() => utilsData?.banks || [], [utilsData]);
+  const currencies = useMemo(() => utilsData?.currencies || [], [utilsData]);
 
   // Prefill on open.
   useEffect(() => {
@@ -156,22 +157,11 @@ const BankAccountModal = ({
     }
   }, [show, mode, account, reset]);
 
-  const loadBranches = useCallback(async (bankId) => {
-    if (!bankId) {
-      setBranches([]);
-      return;
-    }
-    try {
-      setBranches(toArray(await bankApi.branches.listByBank(bankId)));
-    } catch {
-      setBranches([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!show) return;
-    loadBranches(selectedBank);
-  }, [show, selectedBank, loadBranches]);
+  const { data: branches = [] } = useQuery({
+    queryKey: ['bank-account-modal-branches', selectedBank],
+    queryFn: async () => toArray(await bankApi.branches.listByBank(selectedBank)).catch?.(() => []) ?? [],
+    enabled: Boolean(show && selectedBank),
+  });
 
   const bankOptions = useMemo(
     () =>
@@ -200,11 +190,8 @@ const BankAccountModal = ({
     [currencies]
   );
 
-  const handleBankChange = (bankVal) => {
+  const handleBankChange = () => {
     setValue('branch', '');
-    if (!bankVal) {
-      setBranches([]);
-    }
   };
 
   const handleBranchChange = (branchId) => {

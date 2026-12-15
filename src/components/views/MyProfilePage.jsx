@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
-import { Card, CardBody, Row, Col, Spinner, Alert, Button } from 'react-bootstrap';
+import { Card, CardBody, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import Link from 'next/link';
 import { AppButton, AppModal, IconifyIcon, showToast } from '@/core';
 import { useProfileDetails } from '@/hooks/useProfileDetails';
@@ -336,9 +336,9 @@ const MyProfilePage = () => {
               <h6 className="fw-semibold mb-1">Failed to load profile</h6>
               <p className="mb-0 fs-13 text-muted">{error || 'An unexpected error occurred while fetching your profile.'}</p>
             </div>
-            <Button variant="outline-danger" size="sm" onClick={refetch}>
+            <AppButton variant="outline-danger" size="sm" onClick={refetch}>
               Retry
-            </Button>
+            </AppButton>
           </div>
         </Alert>
       </div>

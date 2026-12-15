@@ -1,5 +1,4 @@
-import { defineTabConfig, FEATURE_KEYS } from '@/core';
-import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
+import { defineTabConfig, FEATURE_KEYS, HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
 
 export const COLLECTION_RECORDS_TAB_CONFIG = defineTabConfig({
   key: 'collection-records',

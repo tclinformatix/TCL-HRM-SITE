@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Row, Col, Alert, Collapse } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -61,11 +62,7 @@ export default function CreateLeaveRequestModal({
 
   const [documents, setDocuments] = useState([]);
   const [previewDoc, setPreviewDoc] = useState(null);
-  const [policies, setPolicies] = useState([]);
-  const [policyLoadError, setPolicyLoadError] = useState('');
-  const [loadingPolicies, setLoadingPolicies] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
-  const policyRequestIdRef = useRef(0);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -93,47 +90,30 @@ export default function CreateLeaveRequestModal({
   }, [show, formErrors, setError]);
 
   // Fetch policy metadata (terms, allow_previous_date, allow_document_upload, is_document_mandatory)
-  const fetchPolicies = useCallback(async (companyId) => {
-    const requestId = ++policyRequestIdRef.current;
-    if (!companyId) {
-      setPolicies([]);
-      setPolicyLoadError('');
-      setLoadingPolicies(false);
-      return;
-    }
-    setLoadingPolicies(true);
-    setPolicyLoadError('');
-    try {
-      const res = await myLeaveRequestApi.getUtils({ leave: 'true', company_id: companyId });
-      if (policyRequestIdRef.current !== requestId) return;
+  const {
+    data: policies = [],
+    isLoading: loadingPolicies,
+    error: policyQueryError,
+  } = useQuery({
+    queryKey: ['my-leave-policies', watchedCompany],
+    queryFn: async () => {
+      const res = await myLeaveRequestApi.getUtils({ leave: 'true', company_id: watchedCompany });
       const policyResults = res?.leave?.results || res?.leave || [];
-      setPolicies(Array.isArray(policyResults) ? policyResults : []);
-    } catch (err) {
-      if (policyRequestIdRef.current !== requestId) return;
-      setPolicies([]);
-      setPolicyLoadError(err?.message || 'Could not load leave types.');
-    } finally {
-      if (policyRequestIdRef.current === requestId) {
-        setLoadingPolicies(false);
-      }
-    }
-  }, []);
+      return Array.isArray(policyResults) ? policyResults : [];
+    },
+    enabled: Boolean(show && watchedCompany),
+  });
+
+  const policyLoadError = policyQueryError
+    ? (policyQueryError?.message || 'Could not load leave types.')
+    : '';
 
   useEffect(() => {
     if (show && watchedCompany) {
-      fetchPolicies(watchedCompany);
       setValue('leave_policy', '');
       setDocuments([]);
-    } else {
-      policyRequestIdRef.current += 1;
-      setPolicies([]);
-      setPolicyLoadError('');
-      setLoadingPolicies(false);
     }
-    return () => {
-      policyRequestIdRef.current += 1;
-    };
-  }, [show, watchedCompany, fetchPolicies, setValue]);
+  }, [show, watchedCompany, setValue]);
 
   const {
     breakdown,

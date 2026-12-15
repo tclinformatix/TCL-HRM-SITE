@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Form, Spinner } from 'react-bootstrap';
-import { IconifyIcon, formatCurrency } from '@/core';
+import { Form, Spinner } from 'react-bootstrap';
+import { AppButton, IconifyIcon, formatCurrency } from '@/core';
 
 /**
  * RecoveryPreviewPanel — what this payroll run is going to recover, before it runs.
@@ -195,16 +195,17 @@ const EmployeeRow = ({ group, variant, labelOf, skippable, skipped, onToggleSkip
                 {formatCurrency(group.total + group.arrears)}
             </div>
             {skippable && (
-                <Button
+                <AppButton
                     size="sm"
                     variant={skipped ? 'danger' : 'outline-secondary'}
+                    icon={skipped ? 'solar:undo-left-broken' : 'solar:skip-next-broken'}
                     className="mt-1 py-0 px-2 fs-12"
+                    style={{ height: 'auto' }}
                     disabled={disabled}
                     onClick={() => onToggleSkip(group.employee_id)}
                     title={skipped ? 'Deduct this employee\'s loans again' : 'Skip this employee\'s loan deduction for this run'}>
-                    <IconifyIcon icon={skipped ? 'solar:undo-left-broken' : 'solar:skip-next-broken'} className="me-1" />
                     {skipped ? 'Skipped' : 'Skip'}
-                </Button>
+                </AppButton>
             )}
         </div>
     </div>
@@ -278,7 +279,7 @@ const RecoveryPreviewPanel = ({
                     <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
                     Couldn&apos;t load the recovery preview: {error}
                 </small>
-                {onRetry && <Button size="sm" variant="outline-danger" onClick={onRetry}>Retry</Button>}
+                {onRetry && <AppButton size="sm" variant="outline-danger" onClick={onRetry}>Retry</AppButton>}
             </div>
         );
     }
@@ -353,15 +354,16 @@ const RecoveryPreviewPanel = ({
                     <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 pb-2">
                         <div className="btn-group btn-group-sm" role="tablist">
                             {tabs.map((t) => (
-                                <Button
+                                <AppButton
                                     key={t.key}
+                                    size="sm"
                                     variant={activeTab === t.key ? 'primary' : 'outline-secondary'}
                                     onClick={() => setTab(t.key)}>
                                     {t.label}
                                     <span className={`badge ms-1 ${activeTab === t.key ? 'bg-body-tertiary text-primary' : 'bg-secondary-subtle text-secondary'}`}>
                                         {t.count}
                                     </span>
-                                </Button>
+                                </AppButton>
                             ))}
                         </div>
                         {activeTab !== 'excluded' && (

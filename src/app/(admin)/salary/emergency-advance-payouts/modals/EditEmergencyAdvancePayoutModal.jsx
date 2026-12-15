@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Col, Form, Row } from 'react-bootstrap';
+import { Alert, Col, Form, Row } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
+  AppButton,
   CrudModal,
   IconifyIcon,
   RHFTextarea,
@@ -337,17 +338,15 @@ export default function EditEmergencyAdvancePayoutModal({
               className="mb-0 fs-13 d-flex align-items-center justify-content-between gap-2 flex-wrap"
             >
               <span>{stateError}</span>
-              <Button
-                type="button"
+              <AppButton
                 size="sm"
                 variant="outline-danger"
+                icon="solar:refresh-broken"
                 onClick={() => setStateNonce((n) => n + 1)}
                 disabled={stateLoading}
-                className="d-inline-flex align-items-center gap-1"
               >
-                <IconifyIcon icon="solar:refresh-broken" />
                 Retry
-              </Button>
+              </AppButton>
             </Alert>
           </Col>
         )}

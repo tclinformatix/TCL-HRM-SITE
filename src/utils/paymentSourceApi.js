@@ -1,6 +1,4 @@
-import BaseURL from '@/components/utils/BaseURL'
-import { handleApiError } from '@/utils/api'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { http } from '@/utils/httpClient'
 
 /**
  * The four ERP lists a disbursement needs: bank accounts, cash floats, cheque books and
@@ -23,27 +21,7 @@ import { secureTokenManager } from '@/utils/secureTokenManager'
  * selected option rather than fetching again.
  */
 
-const API_BASE_URL = BaseURL
-
-const getHeaders = () => ({
-  Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-  'Content-Type': 'application/json',
-})
-
-const query = (params) => {
-  const search = new URLSearchParams()
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') search.append(key, value)
-  })
-  return search.toString()
-}
-
-const get = async (path, params) => {
-  const response = await fetch(`${API_BASE_URL}${path}?${query(params)}`, {
-    headers: getHeaders(),
-  })
-  return handleApiError(response)
-}
+const get = (path, params) => http.get(path, { params })
 
 /**
  * `next: null` on every one of these, and deliberately.

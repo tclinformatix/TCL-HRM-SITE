@@ -1,8 +1,9 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { Col, Form, Row, Table, Button } from 'react-bootstrap'
+import { Col, Form, Row, Table } from 'react-bootstrap'
 import {
+  AppButton,
   AppModal,
   GlobalDropdown,
   UniversalSearchableDropdown,
@@ -775,83 +776,67 @@ const CreateMessFoodingDebitedModal = ({
                   <td className="text-start align-middle ps-2" style={{ verticalAlign: 'middle' }}>
                     <div className="d-flex align-items-center justify-content-start gap-1">
                       {row.saved && !row.isEditing ? (
-                        <Button
-                          type="button"
+                        <AppButton
                           variant="soft-warning"
                           size="sm"
-                          className="d-inline-flex align-items-center justify-content-center p-0"
+                          icon="solar:pen-2-broken"
+                          className="p-0"
                           style={{ width: '30px', height: '30px' }}
                           onClick={() => handleEditRow(row.id)}
                           title="Edit Record"
                           aria-label="Edit Record"
-                        >
-                          <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                        </Button>
+                        />
                       ) : row.isEditing ? (
                         <>
-                          <Button
-                            type="button"
+                          <AppButton
                             variant="soft-warning"
                             size="sm"
-                            className="d-inline-flex align-items-center justify-content-center p-0"
+                            icon="solar:check-circle-broken"
+                            loading={isRowSaving}
+                            className="p-0"
                             style={{ width: '30px', height: '30px' }}
                             onClick={() => handleSaveRow(row.id)}
                             disabled={isRowSaving || submitting}
                             title="Update Record"
                             aria-label="Update Record"
-                          >
-                            {isRowSaving ? (
-                              <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-                            ) : (
-                              <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                            )}
-                          </Button>
-                          <Button
-                            type="button"
+                          />
+                          <AppButton
                             variant="soft-secondary"
                             size="sm"
-                            className="d-inline-flex align-items-center justify-content-center p-0"
+                            icon="solar:close-circle-broken"
+                            className="p-0"
                             style={{ width: '30px', height: '30px' }}
                             onClick={() => handleCancelEditRow(row.id)}
                             disabled={isRowSaving}
                             title="Cancel Edit"
                             aria-label="Cancel Edit"
-                          >
-                            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                          </Button>
+                          />
                         </>
                       ) : (
                         <>
-                          <Button
-                            type="button"
+                          <AppButton
                             variant="soft-success"
                             size="sm"
-                            className="d-inline-flex align-items-center justify-content-center p-0"
+                            icon="solar:check-circle-broken"
+                            loading={isRowSaving}
+                            className="p-0"
                             style={{ width: '30px', height: '30px' }}
                             onClick={() => handleSaveRow(row.id)}
                             disabled={isRowSaving || submitting || !effectiveHeaderSelected}
                             title="Save Record"
                             aria-label="Save Record"
-                          >
-                            {isRowSaving ? (
-                              <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-                            ) : (
-                              <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                            )}
-                          </Button>
-                          <Button
-                            type="button"
+                          />
+                          <AppButton
                             variant="soft-danger"
                             size="sm"
-                            className="d-inline-flex align-items-center justify-content-center p-0"
+                            icon="solar:close-circle-broken"
+                            className="p-0"
                             style={{ width: '30px', height: '30px' }}
                             onClick={() => handleRemoveRow(row.id)}
                             disabled={isRowSaving}
                             title="Remove Row"
                             aria-label="Remove Row"
-                          >
-                            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                          </Button>
+                          />
                         </>
                       )}
                     </div>
@@ -881,9 +866,9 @@ const CreateMessFoodingDebitedModal = ({
             </div>
           )}
 
-          <Button type="button" variant="outline-secondary" size="sm" onClick={onHide} disabled={submitting || savingRowId !== null}>
+          <AppButton variant="outline-secondary" size="sm" onClick={onHide} disabled={submitting || savingRowId !== null}>
             {savedCount > 0 ? 'Done' : 'Close'}
-          </Button>
+          </AppButton>
         </div>
       </div>
     </AppModal>

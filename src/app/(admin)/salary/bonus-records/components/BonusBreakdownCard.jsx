@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Card, CardBody, Spinner, Badge, Button } from 'react-bootstrap';
-import { IconifyIcon, formatCurrency } from '@/core';
+import { Card, CardBody, Spinner, Badge } from 'react-bootstrap';
+import { AppButton, IconifyIcon, formatCurrency } from '@/core';
 
 const formatNumber = (value) =>
     Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -117,9 +117,9 @@ export default function BonusBreakdownCard({ data, loading = false, enteredAmoun
                             Entered amount {formatCurrency(enteredAmount)} differs from the calculated amount.
                         </span>
                         {onUseAmount && (
-                            <Button size="sm" variant="link" className="p-0 fs-12" onClick={() => onUseAmount(String(calculated))}>
+                            <AppButton size="sm" variant="link" className="p-0 fs-12" style={{ height: 'auto' }} onClick={() => onUseAmount(String(calculated))}>
                                 Use calculated
-                            </Button>
+                            </AppButton>
                         )}
                     </div>
                 )}

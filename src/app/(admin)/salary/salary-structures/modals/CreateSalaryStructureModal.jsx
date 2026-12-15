@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Row, Col } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -33,13 +34,6 @@ export default function CreateSalaryStructureModal({
   submitting = false,
   guideId,
 }) {
-  const [utilsLoading, setUtilsLoading] = useState(false);
-  const [salaryGrades, setSalaryGrades] = useState([]);
-  const [allowanceTypes, setAllowanceTypes] = useState([]);
-  const [deductionTypes, setDeductionTypes] = useState([]);
-  const utilsRequestIdRef = useRef(0);
-  const activeCompanyRef = useRef('');
-
   const defaultValues = useMemo(
     () => ({
       company: '',
@@ -66,90 +60,58 @@ export default function CreateSalaryStructureModal({
   const watchedCompany = useWatch({ control, name: 'company' });
   const watchedSalaryType = useWatch({ control, name: 'salary_type' });
   const watchedSalaryGrade = useWatch({ control, name: 'salary_grade' });
-  activeCompanyRef.current = show && watchedCompany ? String(watchedCompany) : '';
 
   // Reset form when modal opens
   useEffect(() => {
     if (show) {
       reset(defaultValues);
-      setSalaryGrades([]);
-      setAllowanceTypes([]);
-      setDeductionTypes([]);
     }
   }, [show, reset, defaultValues]);
 
   // Load cascading dropdown options when company changes
-  const loadCompanyUtils = useCallback(async (cId) => {
-    const targetCompany = cId ? String(cId) : '';
-    setSalaryGrades([]);
-    setAllowanceTypes([]);
-    setDeductionTypes([]);
+  const targetCompany = watchedCompany ? String(watchedCompany) : '';
 
-    if (!targetCompany) {
-      utilsRequestIdRef.current += 1;
-      setUtilsLoading(false);
-      return;
-    }
-
-    const requestId = ++utilsRequestIdRef.current;
-    const isCurrent = () =>
-      utilsRequestIdRef.current === requestId && activeCompanyRef.current === targetCompany;
-
-    setUtilsLoading(true);
-    try {
+  const {
+    data: utilsData,
+    isLoading: utilsLoading,
+    error: utilsQueryError,
+  } = useQuery({
+    queryKey: ['salary-structure-utils', targetCompany],
+    queryFn: async () => {
       const [gradeRes, allowRes, deductRes] = await Promise.all([
         salaryStructureApi.getUtils({ company_id: targetCompany, salary_grade: 'true' }),
         salaryStructureApi.getUtils({ company_id: targetCompany, allowance_type: 'true' }),
         salaryStructureApi.getUtils({ company_id: targetCompany, deduction_type: 'true' }),
       ]);
-      if (!isCurrent()) return;
 
-      const grades =
-        gradeRes?.salary_grade?.results ||
-        gradeRes?.salary_grades?.results ||
-        (Array.isArray(gradeRes?.salary_grade) ? gradeRes.salary_grade : []);
-
-      const allowances =
-        allowRes?.allowance_type?.results ||
-        allowRes?.allowance_types?.results ||
-        (Array.isArray(allowRes?.allowance_type) ? allowRes.allowance_type : []);
-
-      const deductions =
-        deductRes?.deduction_type?.results ||
-        deductRes?.deduction_types?.results ||
-        deductRes?.allowance_type?.results ||
-        (Array.isArray(deductRes?.deduction_type) ? deductRes.deduction_type : []);
-
-      setSalaryGrades(grades);
-      setAllowanceTypes(allowances);
-      setDeductionTypes(deductions);
-    } catch {
-      if (!isCurrent()) return;
-      setSalaryGrades([]);
-      setAllowanceTypes([]);
-      setDeductionTypes([]);
-      showToast('Failed to load salary grades and components for the selected company.', 'warning');
-    } finally {
-      if (isCurrent()) {
-        setUtilsLoading(false);
-      }
-    }
-  }, []);
+      return {
+        salaryGrades:
+          gradeRes?.salary_grade?.results ||
+          gradeRes?.salary_grades?.results ||
+          (Array.isArray(gradeRes?.salary_grade) ? gradeRes.salary_grade : []),
+        allowanceTypes:
+          allowRes?.allowance_type?.results ||
+          allowRes?.allowance_types?.results ||
+          (Array.isArray(allowRes?.allowance_type) ? allowRes.allowance_type : []),
+        deductionTypes:
+          deductRes?.deduction_type?.results ||
+          deductRes?.deduction_types?.results ||
+          deductRes?.allowance_type?.results ||
+          (Array.isArray(deductRes?.deduction_type) ? deductRes.deduction_type : []),
+      };
+    },
+    enabled: Boolean(show && targetCompany),
+  });
 
   useEffect(() => {
-    if (show && watchedCompany) {
-      loadCompanyUtils(watchedCompany);
-    } else {
-      utilsRequestIdRef.current += 1;
-      setSalaryGrades([]);
-      setAllowanceTypes([]);
-      setDeductionTypes([]);
-      setUtilsLoading(false);
+    if (utilsQueryError) {
+      showToast('Failed to load salary grades and components for the selected company.', 'warning');
     }
-    return () => {
-      utilsRequestIdRef.current += 1;
-    };
-  }, [show, watchedCompany, loadCompanyUtils]);
+  }, [utilsQueryError]);
+
+  const salaryGrades = useMemo(() => utilsData?.salaryGrades || [], [utilsData]);
+  const allowanceTypes = useMemo(() => utilsData?.allowanceTypes || [], [utilsData]);
+  const deductionTypes = useMemo(() => utilsData?.deductionTypes || [], [utilsData]);
 
   // Grade options for RHFSearchableDropdown
   const gradeOptions = useMemo(
@@ -235,9 +197,6 @@ export default function CreateSalaryStructureModal({
             setValue('salary_grade', '');
             setValue('allowances', []);
             setValue('deductions', []);
-            setSalaryGrades([]);
-            setAllowanceTypes([]);
-            setDeductionTypes([]);
           }}
           col={6}
           required

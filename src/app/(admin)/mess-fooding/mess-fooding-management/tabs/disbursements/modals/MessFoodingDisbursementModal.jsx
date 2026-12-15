@@ -1,16 +1,20 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
+import React, { useEffect, useMemo } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import { useForm, useWatch } from 'react-hook-form'
+import { useQuery } from '@tanstack/react-query'
+import { z } from 'zod'
 import {
-  AppModal,
-  GlobalDropdown,
-  UniversalSearchableDropdown,
-  UniversalDatePicker,
-  showToast,
+  CrudModal,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFSearchableDropdown,
+  RHFTextInput,
   formatDateText,
+  showToast,
   todayDhaka,
-  readEventValue,
+  zodResolver,
 } from '@/core'
 import { messFoodingDisbursementApi } from '../../../utils/messFoodingDisbursementApi'
 
@@ -39,12 +43,21 @@ const isValidDisbursementAmount = (value) => {
   return Number.isFinite(num) && num >= 0
 }
 
-const INITIAL_FORM = {
-  company: '',
-  mess_fooding_header: '',
-  date: '',
-  amount: '',
-}
+const buildDisbursementSchema = (requiresHeaderSelection) =>
+  z.object({
+    company: requiresHeaderSelection
+      ? z.string().min(1, 'Company is required.')
+      : z.string().optional().default(''),
+    mess_fooding_header: requiresHeaderSelection
+      ? z.string().min(1, 'Mess Fooding Header is required.')
+      : z.string().optional().default(''),
+    date: z.string().min(1, 'Date is required.'),
+    amount: z
+      .union([z.number(), z.string()])
+      .refine((v) => isValidDisbursementAmount(v), {
+        message: 'Please enter a valid disbursement amount.',
+      }),
+  })
 
 const HeaderContextSummary = ({ company, location, period, windowText, status, showStatus }) => (
   <Col md={12}>
@@ -118,13 +131,43 @@ const MessFoodingDisbursementModal = ({
   const resolvedPayPeriodProp = payPeriod || activeHeaderRecord?.pay_period_information || null
   const isLockedToHeader = Boolean(activeHeaderRecord && resolvedCompany && resolvedHeaderId)
 
-  const [formData, setFormData] = useState(INITIAL_FORM)
-  const [validated, setValidated] = useState(false)
-  const [headers, setHeaders] = useState([])
-  const [headersLoading, setHeadersLoading] = useState(false)
+  const schema = useMemo(
+    () => buildDisbursementSchema(!isEdit && !isLockedToHeader),
+    [isEdit, isLockedToHeader],
+  )
+
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      company: '',
+      mess_fooding_header: '',
+      date: '',
+      amount: '',
+    },
+  })
+
+  const { reset, setValue, getValues, control } = form
+  const watchedCompany = useWatch({ control, name: 'company' })
+  const watchedHeader = useWatch({ control, name: 'mess_fooding_header' })
+  const activeCompany = watchedCompany || resolvedCompany
+
+  // Load Mess Fooding Headers only when opened standalone in create mode
+  const { data: headers = [], isLoading: headersLoading } = useQuery({
+    queryKey: ['mess-fooding-disbursement-headers', activeCompany],
+    queryFn: async () => {
+      const res = await messFoodingDisbursementApi.getUtils({
+        mess_fooding_header: 'true',
+        company_id: activeCompany,
+      })
+      return Array.isArray(res?.mess_fooding_header)
+        ? res.mess_fooding_header
+        : res?.mess_fooding_header?.results || []
+    },
+    enabled: Boolean(show && !isEdit && activeCompany && !isLockedToHeader),
+  })
 
   const activeHeaderObj = headers.find(
-    (h) => String(h.id || h.pk) === String(formData.mess_fooding_header || resolvedHeaderId),
+    (h) => String(h.id || h.pk) === String(watchedHeader || resolvedHeaderId),
   )
 
   const effectivePayPeriod =
@@ -143,7 +186,7 @@ const MessFoodingDisbursementModal = ({
   useEffect(() => {
     if (!show) return
     if (isEdit) {
-      setFormData({
+      reset({
         company: resolvedCompany,
         mess_fooding_header: resolvedHeaderId,
         date: record.date || '',
@@ -154,14 +197,13 @@ const MessFoodingDisbursementModal = ({
       })
     } else {
       const defaultDate = initialDate || getInitialDisbursementDate(resolvedPayPeriodProp)
-      setFormData({
+      reset({
         company: resolvedCompany,
         mess_fooding_header: resolvedHeaderId,
         date: defaultDate,
         amount: '',
       })
     }
-    setValidated(false)
   }, [
     show,
     isEdit,
@@ -171,6 +213,8 @@ const MessFoodingDisbursementModal = ({
     initialDate,
     resolvedPayPeriodProp?.start_date,
     resolvedPayPeriodProp?.end_date,
+    reset,
+    resolvedPayPeriodProp,
   ])
 
   // Align date inside period bounds when selecting a header in standalone create mode
@@ -180,68 +224,21 @@ const MessFoodingDisbursementModal = ({
     const periodEnd = effectivePayPeriod?.end_date
     if (!periodStart && !periodEnd) return
 
-    setFormData((prev) => {
-      const outOfBounds =
-        !prev.date ||
-        (periodStart && prev.date < periodStart) ||
-        (periodEnd && prev.date > periodEnd)
-      if (!outOfBounds) return prev
-      const boundedDate = getInitialDisbursementDate({
-        start_date: periodStart,
-        end_date: periodEnd,
-      })
-      return boundedDate === prev.date ? prev : { ...prev, date: boundedDate }
+    const currentDate = getValues('date')
+    const outOfBounds =
+      !currentDate ||
+      (periodStart && currentDate < periodStart) ||
+      (periodEnd && currentDate > periodEnd)
+    if (!outOfBounds) return
+
+    const boundedDate = getInitialDisbursementDate({
+      start_date: periodStart,
+      end_date: periodEnd,
     })
-  }, [show, isEdit, effectivePayPeriod?.start_date, effectivePayPeriod?.end_date])
-
-  // Load Mess Fooding Headers only when opened standalone in create mode
-  useEffect(() => {
-    let active = true
-    const activeCompany = formData.company || resolvedCompany
-
-    if (!show || isEdit || !activeCompany || isLockedToHeader) {
-      setHeaders([])
-      return undefined
+    if (boundedDate && boundedDate !== currentDate) {
+      setValue('date', boundedDate)
     }
-
-    const loadHeaders = async () => {
-      setHeadersLoading(true)
-      try {
-        const res = await messFoodingDisbursementApi.getUtils({
-          mess_fooding_header: 'true',
-          company_id: activeCompany,
-        })
-
-        if (active) {
-          const rawHeaders = Array.isArray(res?.mess_fooding_header)
-            ? res.mess_fooding_header
-            : res?.mess_fooding_header?.results || []
-          setHeaders(rawHeaders)
-        }
-      } catch {
-        if (active) {
-          setHeaders([])
-        }
-      } finally {
-        if (active) setHeadersLoading(false)
-      }
-    }
-
-    loadHeaders()
-    return () => {
-      active = false
-    }
-  }, [show, isEdit, formData.company, resolvedCompany, isLockedToHeader])
-
-  const handleChange = (field, value) => {
-    setFormData((prev) => {
-      const next = { ...prev, [field]: value }
-      if (field === 'company') {
-        next.mess_fooding_header = ''
-      }
-      return next
-    })
-  }
+  }, [show, isEdit, effectivePayPeriod?.start_date, effectivePayPeriod?.end_date, getValues, setValue])
 
   const headerOptions = headers.map((item) => {
     const loc = item.mess_fooding__location__name || item.mess_fooding_location || ''
@@ -255,20 +252,13 @@ const MessFoodingDisbursementModal = ({
     }
   })
 
-  const amountStr = String(formData.amount ?? '').trim()
-  const amountValid = isValidDisbursementAmount(formData.amount)
+  const handleFormSubmit = (values) => {
+    const activeHeader = values.mess_fooding_header || resolvedHeaderId
+    const amountStr = String(values.amount ?? '').trim()
 
-  const handleSubmit = (e) => {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault()
-    setValidated(true)
-
-    const activeCompany = formData.company || resolvedCompany
-    const activeHeader = formData.mess_fooding_header || resolvedHeaderId
-
-    if (!formData.date || !amountValid) return
     if (!isEdit && (!activeCompany || !activeHeader)) return
 
-    if (effectivePayPeriod?.start_date && formData.date < effectivePayPeriod.start_date) {
+    if (effectivePayPeriod?.start_date && values.date < effectivePayPeriod.start_date) {
       showToast(
         `Disbursement date cannot be before ${formatDateText(effectivePayPeriod.start_date)}.`,
         'warning',
@@ -276,7 +266,7 @@ const MessFoodingDisbursementModal = ({
       return
     }
 
-    if (effectivePayPeriod?.end_date && formData.date > effectivePayPeriod.end_date) {
+    if (effectivePayPeriod?.end_date && values.date > effectivePayPeriod.end_date) {
       showToast(
         `Disbursement date cannot be after ${formatDateText(effectivePayPeriod.end_date)}.`,
         'warning',
@@ -286,10 +276,10 @@ const MessFoodingDisbursementModal = ({
 
     onSubmit(
       isEdit
-        ? { date: formData.date, amount: amountStr }
+        ? { date: values.date, amount: amountStr }
         : {
             mess_fooding_header: Number(activeHeader),
-            date: formData.date,
+            date: values.date,
             amount: amountStr,
           },
     )
@@ -327,15 +317,16 @@ const MessFoodingDisbursementModal = ({
     '—'
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       title={isEdit ? 'Edit Mess Fooding Disbursement' : 'Add Mess Fooding Disbursement'}
       size="lg"
+      form={form}
       submitLabel={isEdit ? 'Update Disbursement' : 'Save Disbursement'}
       submitIcon="solar:check-circle-broken"
       submitting={submitting}
-      onSubmit={handleSubmit}
+      onSubmit={handleFormSubmit}
     >
       <div>
         <Row className="g-3">
@@ -351,79 +342,58 @@ const MessFoodingDisbursementModal = ({
           ) : (
             <>
               <Col md={12}>
-                <GlobalDropdown
+                <RHFDropdown
+                  name="company"
                   type="company"
                   label="Company"
                   required
                   isClearable={false}
                   options={companies}
-                  value={formData.company}
-                  onChange={(val) => handleChange('company', readEventValue(val))}
                   placeholder="Select Company"
                   disabled={Boolean(resolvedCompany)}
+                  onValueChange={() => setValue('mess_fooding_header', '')}
                 />
-                {validated && !formData.company && (
-                  <div className="text-danger fs-12 mt-1">Company is required.</div>
-                )}
               </Col>
 
               <Col md={12}>
-                <UniversalSearchableDropdown
-                  label="Mess Fooding Header"
+                <RHFSearchableDropdown
                   name="mess_fooding_header"
+                  label="Mess Fooding Header"
                   required
                   options={headerOptions}
-                  value={formData.mess_fooding_header}
-                  onChange={(e) => handleChange('mess_fooding_header', e.target.value)}
                   placeholder={headersLoading ? 'Loading headers...' : 'Select Mess Fooding Header'}
-                  disabled={Boolean(initialHeader) || headersLoading || !formData.company}
+                  disabled={Boolean(initialHeader) || headersLoading || !watchedCompany}
                   showIcon={false}
                   isClearable={!initialHeader}
                 />
-                {validated && !formData.mess_fooding_header && (
-                  <div className="text-danger fs-12 mt-1">Mess Fooding Header is required.</div>
-                )}
               </Col>
             </>
           )}
 
           <Col md={6}>
-            <UniversalDatePicker
+            <RHFDatePicker
+              name="date"
               label="Disbursement Date"
               required
-              value={formData.date}
               min={effectivePayPeriod?.start_date || ''}
               max={effectivePayPeriod?.end_date || ''}
-              onChange={(e) => handleChange('date', e.target.value)}
             />
-            {validated && !formData.date && (
-              <div className="text-danger fs-12 mt-1">Date is required.</div>
-            )}
           </Col>
 
           <Col md={6}>
-            <Form.Group controlId={isEdit ? 'editDisbursementAmount' : 'disbursementAmount'}>
-              <Form.Label className="fs-13 fw-semibold text-body-emphasis">
-                Amount (৳) <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0.00"
-                value={formData.amount}
-                onChange={(e) => handleChange('amount', e.target.value)}
-                isInvalid={validated && !amountValid}
-                required
-              />
-              <Form.Control.Feedback type="invalid">
-                Please enter a valid disbursement amount.
-              </Form.Control.Feedback>
-            </Form.Group>
+            <RHFTextInput
+              name="amount"
+              label="Amount (৳)"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="0.00"
+              required
+            />
           </Col>
         </Row>
       </div>
-    </AppModal>
+    </CrudModal>
   )
 }
 

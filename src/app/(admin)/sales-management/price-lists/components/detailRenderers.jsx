@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Card, CardBody, CardHeader, Table } from 'react-bootstrap';
 import { CrudDocumentLinesSection, IconifyIcon } from '@/core';
@@ -9,60 +9,10 @@ import {
   formatDate,
   formatMoney,
 } from '../utils/helper';
+import { usePriceListLinesTableConfig } from '../hooks/usePriceListTableConfig';
 
 export function PriceListLinesCard({ lines = [] }) {
-  const columns = useMemo(
-    () => [
-      {
-        key: 'item_name',
-        label: 'Item',
-        render: (_, line) => (
-          <div>
-            <div className="fw-medium text-dark">
-              {line.item_name || `Item #${line.item}`}
-            </div>
-            {line.item_sku && (
-              <div className="text-muted font-monospace fs-12">
-                {line.item_sku}
-              </div>
-            )}
-          </div>
-        ),
-      },
-      {
-        key: 'uom_symbol',
-        label: 'Unit',
-        render: (_, line) => line.uom_symbol || line.uom_name || '—',
-      },
-      {
-        key: 'min_quantity',
-        label: 'Min Qty',
-        align: 'end',
-        render: (val) => (
-          <span className="font-monospace">{val ?? '1'}</span>
-        ),
-      },
-      {
-        key: 'unit_price',
-        label: 'Unit Price',
-        align: 'end',
-        render: (val) => (
-          <span className="font-monospace fw-semibold">
-            {formatMoney(val)}
-          </span>
-        ),
-      },
-      {
-        key: 'discount_percent',
-        label: 'Discount %',
-        align: 'end',
-        render: (val) => (
-          <span className="font-monospace">{Number(val || 0)}%</span>
-        ),
-      },
-    ],
-    []
-  );
+  const { columns } = usePriceListLinesTableConfig();
 
   return (
     <CrudDocumentLinesSection

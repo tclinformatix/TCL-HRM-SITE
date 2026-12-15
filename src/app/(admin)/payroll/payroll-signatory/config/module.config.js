@@ -1,5 +1,4 @@
-import { defineModuleConfig, FEATURE_KEYS } from '@/core';
-import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
+import { defineModuleConfig, FEATURE_KEYS, HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
 
 const { CREATE } = HEADER_ACTIONS;
 const { VIEW, EDIT, DELETE } = LIST_ACTIONS;

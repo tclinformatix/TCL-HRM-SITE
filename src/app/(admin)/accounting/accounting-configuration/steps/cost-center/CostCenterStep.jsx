@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   AppButton,
@@ -17,9 +18,6 @@ import { costCenterApi } from '../../utils/costCenterApi';
 import { toArray } from '../../shared/normalize';
 
 const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
-    const [loading, setLoading] = useState(true);
-    const [items, setItems] = useState([]);
-    const [types, setTypes] = useState([]);
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -40,26 +38,36 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
 
     const historyModal = useModal();
 
-    const fetchData = useCallback(async () => {
-        if (!companyId) return;
-        try {
-            setLoading(true);
-            const [ccRes, typeRes] = await Promise.all([
-                costCenterApi.getAll(companyId),
-                costCenterApi.types.getAll(companyId).catch(() => ({ data: [] })),
-            ]);
-            setItems(toArray(ccRes?.data ?? ccRes?.results ?? ccRes));
-            setTypes(toArray(typeRes?.data ?? typeRes?.results ?? typeRes));
-        } catch (e) {
-            showAlert(`Failed to load cost centers: ${e.message}`, 'danger');
-        } finally {
-            setLoading(false);
-        }
-    }, [companyId, showAlert]);
+    const {
+        data: ccRes,
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchCostCenters,
+    } = useQuery({
+        queryKey: ['accounting-config-cost-centers', companyId],
+        queryFn: () => costCenterApi.getAll(companyId),
+        enabled: Boolean(uiPermissions.canView && companyId),
+    });
+
+    const { data: typeRes, refetch: refetchTypes } = useQuery({
+        queryKey: ['accounting-config-cost-center-types', companyId],
+        queryFn: () => costCenterApi.types.getAll(companyId).catch(() => ({ data: [] })),
+        enabled: Boolean(uiPermissions.canView && companyId),
+    });
+
+    const fetchData = useCallback(
+        () => Promise.all([refetchCostCenters(), refetchTypes()]),
+        [refetchCostCenters, refetchTypes]
+    );
 
     useEffect(() => {
-        if (uiPermissions.canView && companyId) fetchData();
-    }, [uiPermissions.canView, companyId, fetchData]);
+        if (queryError) {
+            showAlert(`Failed to load cost centers: ${queryError.message}`, 'danger');
+        }
+    }, [queryError, showAlert]);
+
+    const items = useMemo(() => toArray(ccRes?.data ?? ccRes?.results ?? ccRes), [ccRes]);
+    const types = useMemo(() => toArray(typeRes?.data ?? typeRes?.results ?? typeRes), [typeRes]);
 
     useEffect(() => {
         setPage(1);

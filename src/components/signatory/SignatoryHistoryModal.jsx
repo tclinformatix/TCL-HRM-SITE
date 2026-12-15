@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
-import { Badge, Button } from 'react-bootstrap'
+import { Badge } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LayerCard from './LayerCard'
 
@@ -55,26 +56,24 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
             {totalRounds > 0 ? `Round ${totalRounds - index} of ${totalRounds}` : '0 rounds found'}
           </div>
           <div className="d-flex gap-2 w-100 w-sm-auto justify-content-between justify-content-sm-end">
-            <Button
+            <AppButton
               variant="outline-primary"
               size="sm"
+              icon="solar:alt-arrow-left-broken"
               onClick={handleNext}
               disabled={totalRounds === 0 || index === totalRounds - 1}
-              className="d-flex align-items-center gap-1"
             >
-              <IconifyIcon icon="solar:alt-arrow-left-broken" />
               Previous Round
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="primary"
               size="sm"
               onClick={handlePrev}
               disabled={totalRounds === 0 || index === 0}
-              className="d-flex align-items-center gap-1"
             >
               Next Round
               <IconifyIcon icon="solar:alt-arrow-right-broken" />
-            </Button>
+            </AppButton>
           </div>
         </>
       }

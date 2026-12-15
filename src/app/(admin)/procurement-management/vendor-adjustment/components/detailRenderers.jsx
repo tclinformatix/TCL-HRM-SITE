@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import Link from 'next/link';
 import { Badge, Card, CardBody, CardHeader, Col, Row, Table } from 'react-bootstrap';
 import {
   AccountingTraceCard,
@@ -11,6 +10,7 @@ import {
   guideAnchor,
   sumMoney,
 } from '@/core';
+import { useVendorAdjustmentLinesTableConfig } from '../hooks/useVendorAdjustmentTableConfig';
 
 export function renderAdjustmentVoucher(adj) {
   if (!adj) return '—';
@@ -44,80 +44,7 @@ export function VendorAdjustmentLinesAndHistory({ record }) {
     return { usedTotal, aitReleased, apSettled };
   }, [lines]);
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'sequence',
-        label: '#',
-        width: 55,
-        render: (val) => (
-          <span className="text-muted small font-monospace">{val ?? '—'}</span>
-        ),
-      },
-      {
-        key: 'advance_no',
-        label: 'Advance / credit',
-        render: (_, l) => (
-          <div>
-            <div className="fw-semibold">{l.advance_no}</div>
-            <Badge bg="light" text="dark">
-              {l.advance_kind === 'AP_CREDIT' ? 'AP credit' : 'Advance'}
-            </Badge>
-          </div>
-        ),
-      },
-      {
-        key: 'bill_no',
-        label: 'Bill',
-        render: (_, l) => (
-          <div>
-            <div className="fw-semibold">
-              {l.vendor_bill ? (
-                <Link
-                  href={`/procurement-management/vendor-bill/${l.vendor_bill}${
-                    record?.company ? `?company_id=${record.company}` : ''
-                  }`}
-                  className="text-primary text-decoration-none font-monospace"
-                >
-                  {l.bill_no}
-                </Link>
-              ) : (
-                l.bill_no
-              )}
-            </div>
-            <div className="small text-muted">
-              Inv {l.supplier_invoice_no}
-              {l.po_no ? ` · PO ${l.po_no}` : ''}
-            </div>
-          </div>
-        ),
-      },
-      {
-        key: 'amount',
-        label: 'Used',
-        align: 'end',
-        width: 140,
-        render: (val) => <span className="font-monospace">{fmt(val)}</span>,
-      },
-      {
-        key: 'ait_released',
-        label: 'AIT released',
-        align: 'end',
-        width: 140,
-        render: (val) => <span className="font-monospace">{fmt(val)}</span>,
-      },
-      {
-        key: 'ap_settled',
-        label: 'AP settled',
-        align: 'end',
-        width: 140,
-        render: (val) => (
-          <span className="font-monospace fw-semibold">{fmt(val)}</span>
-        ),
-      },
-    ],
-    [record?.company]
-  );
+  const { columns } = useVendorAdjustmentLinesTableConfig({ company: record?.company });
 
   if (!record) return null;
   const history = record.status_history || [];

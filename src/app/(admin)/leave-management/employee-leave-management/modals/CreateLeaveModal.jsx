@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Row, Col, Form, Card, Alert, Collapse } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -60,11 +61,7 @@ export default function CreateLeaveModal({
 
   const [documents, setDocuments] = useState([]);
   const [previewDoc, setPreviewDoc] = useState(null);
-  const [eligiblePolicies, setEligiblePolicies] = useState([]);
-  const [policyLoadError, setPolicyLoadError] = useState('');
-  const [loadingPolicies, setLoadingPolicies] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
-  const policyRequestIdRef = useRef(0);
 
   // Reset form when modal opens or closes
   useEffect(() => {
@@ -78,8 +75,6 @@ export default function CreateLeaveModal({
         leave_reason: '',
       });
       setDocuments([]);
-      setEligiblePolicies([]);
-      setPolicyLoadError('');
       setShowTerms(false);
       setPreviewDoc(null);
     } else {
@@ -88,49 +83,26 @@ export default function CreateLeaveModal({
   }, [show, reset]);
 
   // Fetch eligible leave policies when employee changes
-  const fetchEligiblePolicies = useCallback(async (employeeId, companyId) => {
-    const requestId = ++policyRequestIdRef.current;
-    if (!employeeId) {
-      setEligiblePolicies([]);
-      setPolicyLoadError('');
-      setLoadingPolicies(false);
-      return;
-    }
-    setLoadingPolicies(true);
-    setPolicyLoadError('');
-    try {
+  const {
+    data: eligiblePolicies = [],
+    isLoading: loadingPolicies,
+    error: policyQueryError,
+  } = useQuery({
+    queryKey: ['eligible-leave-policies', watchedCompany, watchedEmployee],
+    queryFn: async () => {
       const res = await leaveManagementApi.getEligibleLeavePolicies({
-        company_id: companyId || undefined,
-        employee_id: employeeId,
+        company_id: watchedCompany || undefined,
+        employee_id: watchedEmployee,
       });
-      if (policyRequestIdRef.current !== requestId) return;
       const policyResults = res?.leave?.results || res?.leave || [];
-      setEligiblePolicies(Array.isArray(policyResults) ? policyResults : []);
-    } catch (err) {
-      if (policyRequestIdRef.current !== requestId) return;
-      console.error('Failed to load eligible leave policies:', err);
-      setEligiblePolicies([]);
-      setPolicyLoadError(err?.message || 'Failed to load eligible leave policies.');
-    } finally {
-      if (policyRequestIdRef.current === requestId) {
-        setLoadingPolicies(false);
-      }
-    }
-  }, []);
+      return Array.isArray(policyResults) ? policyResults : [];
+    },
+    enabled: Boolean(show && watchedEmployee),
+  });
 
-  useEffect(() => {
-    if (show && watchedEmployee) {
-      fetchEligiblePolicies(watchedEmployee, watchedCompany);
-    } else {
-      policyRequestIdRef.current += 1;
-      setEligiblePolicies([]);
-      setPolicyLoadError('');
-      setLoadingPolicies(false);
-    }
-    return () => {
-      policyRequestIdRef.current += 1;
-    };
-  }, [show, watchedEmployee, watchedCompany, fetchEligiblePolicies]);
+  const policyLoadError = policyQueryError
+    ? (policyQueryError?.message || 'Failed to load eligible leave policies.')
+    : '';
 
   // Balance breakdown & request preview
   const {

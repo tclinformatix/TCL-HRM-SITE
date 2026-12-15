@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Form, Row, Col, Badge } from 'react-bootstrap';
 import {
     AppModal,
@@ -24,8 +25,6 @@ export const ExportPayrollDataModal = ({
     const [systemGenerated, setSystemGenerated] = useState(false);
     const [includeZeroTaxEmployees, setIncludeZeroTaxEmployees] = useState(false);
     const [exportLocations, setExportLocations] = useState([]);
-    const [runEmployees, setRunEmployees] = useState([]);
-    const [loadingEmployees, setLoadingEmployees] = useState(false);
     // Designations unticked by the user. Tracking exclusions keeps every designation ticked
     // by default, including those of a location ticked later.
     const [excludedDesignations, setExcludedDesignations] = useState([]);
@@ -34,9 +33,7 @@ export const ExportPayrollDataModal = ({
     // The user's own ticks/unticks in the Employees list ({ id: bool }), applied over the
     // designation and group filters. Cleared whenever those filters change.
     const [employeeOverrides, setEmployeeOverrides] = useState({});
-    const [comparePayrollRuns, setComparePayrollRuns] = useState([]);
     const [selectedCompareRuns, setSelectedCompareRuns] = useState([]);
-    const [loadingCompareRuns, setLoadingCompareRuns] = useState(false);
     const [exporting, setExporting] = useState(false);
     const [error, setError] = useState('');
 
@@ -50,57 +47,61 @@ export const ExportPayrollDataModal = ({
             setExcludedDesignations([]);
             setSelectedGroups([]);
             setEmployeeOverrides({});
-            setComparePayrollRuns([]);
             setSelectedCompareRuns([]);
             setError('');
         }
     }, [show]);
 
-    useEffect(() => {
-        if (show && exportType === 'compare_payroll' && initialData) {
-            const companyId = initialData.company_id || initialData.company;
-            if (companyId) {
-                setLoadingCompareRuns(true);
-                payrollRunApi.fetchCompareRuns(companyId)
-                    .then(data => {
-                        const runs = (data?.payroll_run?.results || []).map(run => ({
-                            id: run.id,
-                            run_name: run.run_name,
-                            pay_period_name: run.pay_period__period_name,
-                            company_name: initialData?.company_name
-                        }));
-                        setComparePayrollRuns(runs);
-                    })
-                    .catch(err => {
-                        console.error('Failed to fetch comparison payroll runs:', err);
-                        showToast('Failed to load payroll runs for comparison', 'danger');
-                    })
-                    .finally(() => {
-                        setLoadingCompareRuns(false);
-                    });
-            }
-        }
-    }, [show, exportType, initialData]);
+    const compareCompanyId = initialData?.company_id || initialData?.company;
+
+    const {
+        data: comparePayrollRuns = [],
+        isLoading: loadingCompareRuns,
+        error: compareRunsError,
+    } = useQuery({
+        queryKey: ['payroll-export-compare-runs', compareCompanyId],
+        queryFn: async () => {
+            const data = await payrollRunApi.fetchCompareRuns(compareCompanyId);
+            return (data?.payroll_run?.results || []).map(run => ({
+                id: run.id,
+                run_name: run.run_name,
+                pay_period_name: run.pay_period__period_name,
+                company_name: initialData?.company_name,
+            }));
+        },
+        enabled: Boolean(show && exportType === 'compare_payroll' && compareCompanyId),
+    });
 
     useEffect(() => {
-        if (!show || exportType !== 'basic_export' || !initialData?.id) return;
-        setLoadingEmployees(true);
-        payrollRunApi.fetchPayrollEmployees(initialData.id)
-            .then(data => {
-                setRunEmployees(Object.entries(data || {}).map(([employeeId, emp]) => ({
-                    id: employeeId,
-                    name: emp.employee_full_name || employeeId,
-                    subtitle: [employeeId, emp.employee_designation, emp.location_name].filter(Boolean).join(' • '),
-                    designation: emp.employee_designation || null,
-                    location_id: emp.location_id != null ? emp.location_id.toString() : null,
-                })));
-            })
-            .catch(err => {
-                console.error('Failed to fetch payroll run employees:', err);
-                showToast('Failed to load employees for this payroll run', 'danger');
-            })
-            .finally(() => setLoadingEmployees(false));
-    }, [show, exportType, initialData?.id]);
+        if (compareRunsError) {
+            showToast('Failed to load payroll runs for comparison', 'danger');
+        }
+    }, [compareRunsError]);
+
+    const {
+        data: runEmployees = [],
+        isLoading: loadingEmployees,
+        error: employeesError,
+    } = useQuery({
+        queryKey: ['payroll-export-run-employees', initialData?.id],
+        queryFn: async () => {
+            const data = await payrollRunApi.fetchPayrollEmployees(initialData.id);
+            return Object.entries(data || {}).map(([employeeId, emp]) => ({
+                id: employeeId,
+                name: emp.employee_full_name || employeeId,
+                subtitle: [employeeId, emp.employee_designation, emp.location_name].filter(Boolean).join(' • '),
+                designation: emp.employee_designation || null,
+                location_id: emp.location_id != null ? emp.location_id.toString() : null,
+            }));
+        },
+        enabled: Boolean(show && exportType === 'basic_export' && initialData?.id),
+    });
+
+    useEffect(() => {
+        if (employeesError) {
+            showToast('Failed to load employees for this payroll run', 'danger');
+        }
+    }, [employeesError]);
 
     // Employees of the ticked locations only
     const locationEmployees = useMemo(

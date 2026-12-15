@@ -2,8 +2,7 @@
 
 import { Row, Spinner } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { AppButton, AppModal, StatusBadge } from '@/core';
-import { DetailsField } from '@/core';
+import { AppButton, AppModal, StatusBadge, DetailsField } from '@/core';
 import { binLocationApi } from '../../utils/binLocationApi';
 
 /**

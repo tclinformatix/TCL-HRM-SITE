@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert } from 'react-bootstrap';
@@ -12,6 +12,7 @@ import {
   zodResolver,
 } from '@/core';
 import { salesInvoiceCrudApi } from '../../_shared/salesO2cApi';
+import { useServicePeriodsTableConfig } from '../hooks/useSalesInvoiceTableConfig';
 
 const SERVICE_PERIODS_SCHEMA = z
   .object({
@@ -84,43 +85,7 @@ const ServicePeriodsModal = ({ show, onHide, invoice, onSaved }) => {
       (r?.service_start && r?.service_end && r.service_end < r.service_start)
   );
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'item_name',
-        name: 'item_name',
-        label: 'Item',
-        type: 'readonly',
-        minWidth: 200,
-      },
-      {
-        key: 'net_amount',
-        name: 'net_amount',
-        label: 'Net',
-        type: 'computed',
-        align: 'end',
-        isMoney: true,
-        minWidth: 110,
-        compute: (row) => Number(row.net_amount || 0),
-      },
-      {
-        key: 'service_start',
-        name: 'service_start',
-        label: 'Service From',
-        type: 'date',
-        minWidth: 165,
-      },
-      {
-        key: 'service_end',
-        name: 'service_end',
-        label: 'Service To',
-        type: 'date',
-        minWidth: 165,
-        min: (row) => row?.service_start || undefined,
-      },
-    ],
-    []
-  );
+  const { columns } = useServicePeriodsTableConfig();
 
   const handleValidSubmit = async (vals) => {
     try {

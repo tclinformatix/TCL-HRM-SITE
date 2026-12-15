@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Row, Col } from 'react-bootstrap';
 import {
   ActionConfirmModal,
@@ -42,7 +43,6 @@ const JournalDetailsTab = ({
   entryFormId,
   onBalancedChange,
 }) => {
-  const [workflowRole, setWorkflowRole] = useState(null);
   const [posting, setPosting] = useState(false);
 
   // ── Line editing ───────────────────────────────────────────────────────
@@ -70,21 +70,11 @@ const JournalDetailsTab = ({
 
   const effectiveCompanyId = compId || entry?.company || null;
 
-  useEffect(() => {
-    if (!effectiveCompanyId) return;
-    let cancelled = false;
-    voucherApi
-      .getWorkflowRole(effectiveCompanyId)
-      .then((role) => {
-        if (!cancelled) setWorkflowRole(role);
-      })
-      .catch(() => {
-        if (!cancelled) setWorkflowRole(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [effectiveCompanyId]);
+  const { data: workflowRole = null } = useQuery({
+    queryKey: ['voucher-workflow-role', effectiveCompanyId],
+    queryFn: () => voucherApi.getWorkflowRole(effectiveCompanyId).catch(() => null),
+    enabled: Boolean(effectiveCompanyId),
+  });
 
   const handleDownloadTemplate = async () => {
     if (!entryId) return;

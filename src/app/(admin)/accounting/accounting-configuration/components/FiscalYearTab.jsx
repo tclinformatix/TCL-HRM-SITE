@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import {
     InputGroup, Form, Col, Row, Card, CardHeader, CardBody
 } from 'react-bootstrap';
@@ -28,9 +29,6 @@ const STATUS_OPTIONS = [
 
 const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
-    const [loading, setLoading] = useState(true);
-    const [fiscalYears, setFiscalYears] = useState([]);
-    const [filteredFiscalYears, setFilteredFiscalYears] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState(''); // '', 'active', 'closed'
     const [submitting, setSubmitting] = useState(false);
@@ -39,7 +37,6 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -53,46 +50,43 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
-    
-    // Fetch fiscal years
-    const fetchFiscalYears = useCallback(async () => {
-        if (!companyId) return;
 
-        try {
-            setLoading(true);
-            const data = await fiscalYearApi.getAll(companyId, pageSize, page);
-            const list = data?.results || [];
-            setFiscalYears(list);
-            setPagination({
-                currentPage: data?.current_page || 1,
-                totalPage: data?.total_pages || 1,
-                totalRecords: data?.count || 0
-            });
-        } catch (error) {
-            showAlert(`Failed to load fiscal years: ${error.message}`, 'danger');
-        } finally {
-            setLoading(false);
+    const {
+        data: fiscalYearsData,
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchFiscalYears,
+    } = useQuery({
+        queryKey: ['accounting-config-fiscal-years', companyId, page, pageSize],
+        queryFn: () => fiscalYearApi.getAll(companyId, pageSize, page),
+        enabled: Boolean(uiPermissions.canView && companyId),
+        placeholderData: keepPreviousData,
+    });
+
+    useEffect(() => {
+        if (queryError) {
+            showAlert(`Failed to load fiscal years: ${queryError.message}`, 'danger');
         }
-    }, [companyId, pageSize, page, showAlert]);
+    }, [queryError, showAlert]);
+
+    const fiscalYears = useMemo(() => fiscalYearsData?.results || [], [fiscalYearsData]);
+    const pagination = useMemo(() => ({
+        currentPage: fiscalYearsData?.current_page || 1,
+        totalPage: fiscalYearsData?.total_pages || 1,
+        totalRecords: fiscalYearsData?.count || 0,
+    }), [fiscalYearsData]);
 
     const fetchHistory = async (id = null) => {
-        return (id) ? 
+        return (id) ?
             await fiscalYearApi.getHistory(id) :
             await fiscalYearApi.getHistory();
-    }
+    };
 
     useEffect(() => {
         setPage(1);
     }, [companyId]);
 
-    useEffect(() => {
-        if (uiPermissions.canView && companyId) {
-            fetchFiscalYears();
-        }
-    }, [uiPermissions.canView, companyId, fetchFiscalYears]);
-
-    // Filter fiscal years
-    useEffect(() => {
+    const filteredFiscalYears = useMemo(() => {
         let filtered = fiscalYears;
 
         // Filter by status
@@ -112,7 +106,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             );
         }
 
-        setFilteredFiscalYears(filtered);
+        return filtered;
     }, [fiscalYears, searchTerm, filterStatus]);
 
     // Modal Handlers
@@ -175,7 +169,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 await fiscalYearApi.update(selectedFiscalYear.id, dataWithCompany);
                 showAlert('Fiscal year updated successfully', 'success');
             }
-            await fetchFiscalYears();
+            await refetchFiscalYears();
             onChanged?.();
             handleCloseModal();
         } catch (error) {
@@ -217,7 +211,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             setModalError('');
             await fiscalYearApi.delete(fiscalYearToDelete.id);
             showAlert('Fiscal year deleted successfully', 'success');
-            await fetchFiscalYears();
+            await refetchFiscalYears();
             onChanged?.();
             handleCloseDeleteModal();
         } catch (error) {

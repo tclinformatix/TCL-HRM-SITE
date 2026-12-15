@@ -20,6 +20,7 @@ import {
 } from '@/core';
 import { CREDIT_NOTE_REASONS } from '@/components/sales/salesHelpers';
 import { creditNoteCrudApi } from './salesO2cApi';
+import { useCreditFromInvoiceLinesTableConfig } from './useSalesLinesTableConfig';
 
 const CREDITABLE_REASONS = CREDIT_NOTE_REASONS.filter(
   (r) => r.value !== 'RETURN'
@@ -118,56 +119,7 @@ const CreditFromInvoiceModal = ({
     (l) => Number(l.credit_qty) > Number(l.billed_qty)
   );
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'item_name',
-        name: 'item_name',
-        label: 'Item',
-        type: 'readonly',
-        minWidth: 190,
-      },
-      {
-        key: 'billed_qty',
-        name: 'billed_qty',
-        label: 'Billed',
-        type: 'computed',
-        align: 'end',
-        monospace: true,
-        minWidth: 100,
-        compute: (row) => `${row.billed_qty} ${row.uom_symbol || ''}`.trim(),
-      },
-      {
-        key: 'unit_price',
-        name: 'unit_price',
-        label: 'Price',
-        type: 'computed',
-        align: 'end',
-        isMoney: true,
-        minWidth: 105,
-        compute: (row) => Number(row.unit_price || 0),
-      },
-      {
-        key: 'credited',
-        name: 'credited',
-        label: 'Credited',
-        type: 'readonly',
-        align: 'end',
-        monospace: true,
-        minWidth: 90,
-      },
-      {
-        key: 'credit_qty',
-        name: 'credit_qty',
-        label: 'Credit Qty',
-        type: 'quantity',
-        minWidth: 130,
-        maxField: 'billed_qty',
-        step: '0.001',
-      },
-    ],
-    []
-  );
+  const { columns } = useCreditFromInvoiceLinesTableConfig();
 
   const handleValidSubmit = async (vals) => {
     const selectedLines = (vals.lines || []).filter(

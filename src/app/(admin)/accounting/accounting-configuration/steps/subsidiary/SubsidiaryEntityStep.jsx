@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   AppButton,
@@ -16,16 +17,12 @@ import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
 import { toArray } from '../../shared/normalize';
 
 const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
-    const [loading, setLoading] = useState(true);
-    const [items, setItems] = useState([]);
-    const [entityTypes, setEntityTypes] = useState([]);
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 });
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
@@ -38,38 +35,43 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
     const historyModal = useModal();
 
-    const fetchData = useCallback(async () => {
-        if (!companyId) return;
-        try {
-            setLoading(true);
-            const [entitiesRes, types] = await Promise.all([
-                subsidiaryEntityApi.getAll(companyId, pageSize, page),
-                subsidiaryEntityApi.getEntityTypes().catch(() => []),
-            ]);
-            const entities = entitiesRes?.results || [];
-            setItems(toArray(entities));
-            setPagination({
-                currentPage: entitiesRes?.pagination?.current_page || 1,
-                totalPage: entitiesRes?.pagination?.total_pages || 1,
-                previousPage: entitiesRes?.pagination?.has_previous ? page - 1 : null,
-                nextPage: entitiesRes?.pagination?.has_next ? page + 1 : null,
-                totalRecords: entitiesRes?.pagination?.total_count || 0,
-            });
-            setEntityTypes(toArray(types));
-        } catch (e) {
-            showAlert(`Failed to load subsidiary entities: ${e.message}`, 'danger');
-        } finally {
-            setLoading(false);
+    const {
+        data: entitiesRes,
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchEntities,
+    } = useQuery({
+        queryKey: ['accounting-config-subsidiary-entities', companyId, page, pageSize],
+        queryFn: () => subsidiaryEntityApi.getAll(companyId, pageSize, page),
+        enabled: Boolean(uiPermissions.canView && companyId),
+        placeholderData: keepPreviousData,
+    });
+
+    const { data: entityTypesData } = useQuery({
+        queryKey: ['accounting-config-subsidiary-entity-types'],
+        queryFn: () => subsidiaryEntityApi.getEntityTypes().catch(() => []),
+        enabled: Boolean(uiPermissions.canView && companyId),
+    });
+
+    useEffect(() => {
+        if (queryError) {
+            showAlert(`Failed to load subsidiary entities: ${queryError.message}`, 'danger');
         }
-    }, [companyId, pageSize, page, showAlert]);
+    }, [queryError, showAlert]);
+
+    const items = useMemo(() => toArray(entitiesRes?.results || []), [entitiesRes]);
+    const entityTypes = useMemo(() => toArray(entityTypesData), [entityTypesData]);
+    const pagination = useMemo(() => ({
+        currentPage: entitiesRes?.pagination?.current_page || 1,
+        totalPage: entitiesRes?.pagination?.total_pages || 1,
+        previousPage: entitiesRes?.pagination?.has_previous ? page - 1 : null,
+        nextPage: entitiesRes?.pagination?.has_next ? page + 1 : null,
+        totalRecords: entitiesRes?.pagination?.total_count || 0,
+    }), [entitiesRes, page]);
 
     useEffect(() => {
         setPage(1);
     }, [companyId]);
-
-    useEffect(() => {
-        if (uiPermissions.canView && companyId) fetchData();
-    }, [uiPermissions.canView, companyId, fetchData]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -100,7 +102,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
                 showAlert('Subsidiary entity updated successfully', 'success');
             }
             setShowModal(false);
-            await fetchData();
+            await refetchEntities();
             onChanged?.();
         } catch (e) {
             const msg = handleFormError(e, form, {
@@ -119,7 +121,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
             await subsidiaryEntityApi.deactivate(toDelete.id, companyId);
             showAlert('Subsidiary entity deactivated', 'success');
             setShowDelete(false); setToDelete(null);
-            await fetchData();
+            await refetchEntities();
             onChanged?.();
         } catch (e) {
             setDeleteError(e.message);

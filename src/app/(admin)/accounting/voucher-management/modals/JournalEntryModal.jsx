@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Col, Row } from 'react-bootstrap';
@@ -67,8 +68,6 @@ const JournalEntryModal = ({
   const isEdit = resolvedMode === 'edit';
   const isView = resolvedMode === 'view';
   const isReadOnly = isView;
-
-  const [nextCode, setNextCode] = useState('');
 
   const {
     journals,
@@ -196,36 +195,17 @@ const JournalEntryModal = ({
   }, [show, isView, watchJournal, journals, setValue]);
 
   // Preview next document number in create mode or show existing doc_no in edit/view
-  useEffect(() => {
-    if (!show) {
-      setNextCode('');
-      return;
-    }
-    if (resolvedMode !== 'create') {
-      setNextCode(activeRecord?.doc_no || '');
-      return;
-    }
-    if (!watchJournal || !watchDate) {
-      setNextCode('');
-      return;
-    }
+  const { data: nextCodeData = '' } = useQuery({
+    queryKey: ['voucher-next-code', watchJournal, watchDate],
+    queryFn: () => voucherApi.getNextVouCode(watchJournal, watchDate).catch(() => ''),
+    enabled: Boolean(show && resolvedMode === 'create' && watchJournal && watchDate),
+  });
 
-    let cancelled = false;
-    const fetchNextCode = async () => {
-      try {
-        const next = await voucherApi.getNextVouCode(watchJournal, watchDate);
-        if (!cancelled) {
-          setNextCode(next || '');
-        }
-      } catch {
-        if (!cancelled) setNextCode('');
-      }
-    };
-    fetchNextCode();
-    return () => {
-      cancelled = true;
-    };
-  }, [show, resolvedMode, activeRecord?.doc_no, watchJournal, watchDate]);
+  const nextCode = useMemo(() => {
+    if (!show) return '';
+    if (resolvedMode !== 'create') return activeRecord?.doc_no || '';
+    return nextCodeData || '';
+  }, [show, resolvedMode, activeRecord?.doc_no, nextCodeData]);
 
   const journalOptions = useMemo(
     () => toOpt(journals, (j) => String(j.id), (j) => `${j.code} - ${j.name}`),

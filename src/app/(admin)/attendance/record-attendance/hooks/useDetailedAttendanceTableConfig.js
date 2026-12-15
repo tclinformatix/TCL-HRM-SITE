@@ -1,8 +1,8 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import { Button, OverlayTrigger, Tooltip } from 'react-bootstrap'
-import { defineColumn, IconifyIcon, StatusBadge } from '@/core'
+import { OverlayTrigger, Tooltip } from 'react-bootstrap'
+import { AppButton, defineColumn, IconifyIcon, StatusBadge } from '@/core'
 import { fmtDuration } from '@/components/dashboard/dashboardHelpers'
 import { safeHref } from '../config/form.config'
 
@@ -157,15 +157,16 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
                 <span className="text-muted text-truncate" style={{ maxWidth: 'calc(100% - 100px)' }}>
                   {record.notes.substring(0, 30)}...
                 </span>
-                <Button
+                <AppButton
                   variant="link"
                   size="sm"
-                  className="p-0 text-decoration-none fw-medium text-primary d-inline-flex align-items-center gap-0.5 flex-shrink-0"
+                  icon="solar:document-text-broken"
+                  className="p-0 text-decoration-none fw-medium text-primary flex-shrink-0"
+                  style={{ height: 'auto' }}
                   onClick={() => onNotesView?.(record.notes || record.display_notes || record.diplay_notes, record.manually_attendance_notes, record.id)}
                 >
-                  <IconifyIcon icon="solar:document-text-broken" className="fs-12" />
                   <small>View More</small>
-                </Button>
+                </AppButton>
               </div>
             )
           }

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Button } from 'react-bootstrap';
 import {
+  AppButton,
   IconifyIcon,
   StatusBadge,
   defineColumn,
@@ -202,20 +202,20 @@ export function useAttendanceRecordTableConfig({ handleNotesView } = {}) {
             return <span className="text-muted fs-12">—</span>;
           }
           return (
-            <Button
+            <AppButton
               variant="link"
               size="sm"
-              className="btn-soft-primary px-2 py-1 border-0 rounded-pill d-inline-flex align-items-center gap-1 text-decoration-none shadow-none"
-              style={{ fontSize: '11px', fontWeight: 600, transition: 'all 0.2s ease-in-out' }}
+              icon="solar:document-text-linear"
+              className="btn-soft-primary px-2 py-1 border-0 rounded-pill text-decoration-none shadow-none"
+              style={{ height: 'auto', fontSize: '11px', fontWeight: 600, transition: 'all 0.2s ease-in-out' }}
               onClick={(e) => {
                 e.stopPropagation();
                 handleNotesView?.(notesVal, remarksVal, record?.id);
               }}
               title="View details"
             >
-              <IconifyIcon icon="solar:document-text-linear" className="fs-13" />
               <span>View</span>
-            </Button>
+            </AppButton>
           );
         },
       },

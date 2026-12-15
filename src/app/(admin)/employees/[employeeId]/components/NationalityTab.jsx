@@ -4,18 +4,18 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import {
- DetailsField,
+  DetailsField,
   IconifyIcon,
   AppButton,
   showToast,
   UniversalSearchableDropdown,
   HistoryViewModal,
   RecordHistoryModal,
+  useFeaturePermissions,
 } from '@/core';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const NationalityTab = ({ employee, onRefresh }) => {

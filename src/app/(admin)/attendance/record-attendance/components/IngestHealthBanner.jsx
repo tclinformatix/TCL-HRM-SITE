@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Alert, Button, Collapse } from 'react-bootstrap';
+import { Alert, Collapse } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { IconifyIcon, guideAnchor } from '@/core';
+import { AppButton, IconifyIcon, guideAnchor } from '@/core';
 import { attendanceRecordApi } from '../utils/attendanceRecordApi';
 
 const SEVERITY_STYLES = {
@@ -87,15 +87,16 @@ export default function IngestHealthBanner() {
 
         {affected.length > 0 && (
           <>
-            <Button
+            <AppButton
               variant="link"
               size="sm"
               className="p-0 mt-1 text-decoration-none fw-medium"
+              style={{ height: 'auto' }}
               onClick={() => setShowDetail((open) => !open)}
               aria-expanded={showDetail}
             >
               {showDetail ? 'Hide details' : 'Show details'}
-            </Button>
+            </AppButton>
 
             <Collapse in={showDetail}>
               <div className="mt-2">

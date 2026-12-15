@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Form, Spinner, Alert, Nav } from 'react-bootstrap';
 import {
     AppButton,
@@ -40,69 +41,69 @@ const AssignCostCentersModal = ({
     extraEmployees = NO_EXTRA_EMPLOYEES,
 }) => {
     const [tab, setTab] = useState(TAB_UNASSIGNED);
-    const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [loadError, setLoadError] = useState('');
 
-    const [employees, setEmployees] = useState([]);
-    const [costCenters, setCostCenters] = useState([]);
-    const [erpCompanyId, setErpCompanyId] = useState('');
     const [selections, setSelections] = useState({});
     const [searchTerm, setSearchTerm] = useState('');
     const [bulkCostCenter, setBulkCostCenter] = useState('');
 
-    const [assignments, setAssignments] = useState([]);
-    const [assignmentsLoading, setAssignmentsLoading] = useState(false);
     const [savingId, setSavingId] = useState(null);
 
-    const loadUnassigned = useCallback(async () => {
-        setLoading(true);
-        setLoadError('');
-        try {
-            const res = await payrollCostCenterApi.getUnassigned(companyReferenceId);
-            const listed = res.employees || [];
-            const known = new Set(listed.map((emp) => String(emp.employee_id)));
-            const extra = (extraEmployees || []).filter((emp) =>
-                // ERP cannot hold an assignment for someone it has never received.
-                emp.reason !== 'EMPLOYEE_NOT_SYNCED' && !known.has(String(emp.employee_id)));
-            setEmployees([...extra, ...listed]);
-            setCostCenters(res.cost_centers || []);
-            // Reads accept the HRM company id; writes are keyed on the ERP uuid, which the
-            // backend echoes back so this screen does not need a second lookup.
-            setErpCompanyId(res.company_id || '');
-            setSelections({});
-            setBulkCostCenter('');
-            return res.count || 0;
-        } catch (err) {
-            setLoadError(err.message || 'Failed to load employees.');
-            return 0;
-        } finally {
-            setLoading(false);
-        }
-    }, [companyReferenceId, extraEmployees]);
+    const {
+        data: unassignedData,
+        isLoading: loading,
+        error: unassignedQueryError,
+        refetch: refetchUnassigned,
+    } = useQuery({
+        queryKey: ['payroll-cost-centers-unassigned', companyReferenceId],
+        queryFn: () => payrollCostCenterApi.getUnassigned(companyReferenceId),
+        enabled: Boolean(show && companyReferenceId),
+    });
 
-    const loadAssignments = useCallback(async () => {
-        setAssignmentsLoading(true);
-        try {
+    const loadError = unassignedQueryError ? (unassignedQueryError.message || 'Failed to load employees.') : '';
+
+    const employees = useMemo(() => {
+        const listed = unassignedData?.employees || [];
+        const known = new Set(listed.map((emp) => String(emp.employee_id)));
+        const extra = (extraEmployees || []).filter(
+            // ERP cannot hold an assignment for someone it has never received.
+            (emp) => emp.reason !== 'EMPLOYEE_NOT_SYNCED' && !known.has(String(emp.employee_id))
+        );
+        return [...extra, ...listed];
+    }, [unassignedData, extraEmployees]);
+
+    const costCenters = useMemo(() => unassignedData?.cost_centers || [], [unassignedData]);
+    // Reads accept the HRM company id; writes are keyed on the ERP uuid, which the
+    // backend echoes back so this screen does not need a second lookup.
+    const erpCompanyId = unassignedData?.company_id || '';
+
+    const {
+        data: assignments = [],
+        isLoading: assignmentsLoading,
+        error: assignmentsError,
+        refetch: refetchAssignments,
+    } = useQuery({
+        queryKey: ['payroll-cost-centers-assigned', companyReferenceId],
+        queryFn: async () => {
             const res = await payrollCostCenterApi.getAssignments(companyReferenceId);
-            setAssignments(Array.isArray(res) ? res : (res?.data || []));
-        } catch (err) {
-            showToast(err.message || 'Failed to load existing assignments.', 'danger');
-        } finally {
-            setAssignmentsLoading(false);
+            return Array.isArray(res) ? res : (res?.data || []);
+        },
+        enabled: Boolean(show && companyReferenceId && tab === TAB_ASSIGNED),
+    });
+
+    useEffect(() => {
+        if (assignmentsError) {
+            showToast(assignmentsError.message || 'Failed to load existing assignments.', 'danger');
         }
-    }, [companyReferenceId]);
+    }, [assignmentsError]);
 
     useEffect(() => {
         if (!show || !companyReferenceId) return;
         setTab(TAB_UNASSIGNED);
         setSearchTerm('');
-        loadUnassigned();
-    }, [show, companyReferenceId, loadUnassigned]);
-
-    useEffect(() => {
-        if (show && tab === TAB_ASSIGNED) loadAssignments();
-    }, [show, tab, loadAssignments]);
+        setSelections({});
+        setBulkCostCenter('');
+    }, [show, companyReferenceId]);
 
     const filtered = useMemo(() => {
         const term = searchTerm.trim().toLowerCase();
@@ -159,7 +160,10 @@ const AssignCostCentersModal = ({
         try {
             const res = await payrollCostCenterApi.bulkAssign(erpCompanyId, payload);
             const saved = (res.created || 0) + (res.updated || 0);
-            const remaining = await loadUnassigned();
+            setSelections({});
+            setBulkCostCenter('');
+            const unassignedRes = await refetchUnassigned();
+            const remaining = unassignedRes?.data?.count || 0;
             showToast(
                 remaining > 0
                     ? `${saved} employee(s) assigned. ${remaining} still need a cost centre.`
@@ -182,7 +186,7 @@ const AssignCostCentersModal = ({
         try {
             await payrollCostCenterApi.updateAssignment(row.id, { cost_center: costCenterId });
             showToast(`Updated ${row.employee_name || row.employee}.`, 'success');
-            await loadAssignments();
+            await refetchAssignments();
             if (onAssigned) onAssigned();
         } catch (err) {
             showToast(err.message || 'Failed to update the assignment.', 'danger');
@@ -200,8 +204,9 @@ const AssignCostCentersModal = ({
                 + 'and will be flagged again if it resolves to nothing.',
                 'info',
             );
-            await loadAssignments();
-            const remaining = await loadUnassigned();
+            await refetchAssignments();
+            const unassignedRes = await refetchUnassigned();
+            const remaining = unassignedRes?.data?.count || 0;
             if (onAssigned) onAssigned(remaining);
         } catch (err) {
             showToast(err.message || 'Failed to remove the assignment.', 'danger');

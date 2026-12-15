@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import {
   CrudDetailsPage,
@@ -64,21 +65,36 @@ export default function SalaryStructureDetailsPage() {
   const manageDeductionsModal = useModal();
   const confirmRemoveModal = useModal();
 
-  const [componentLookup, setComponentLookup] = useState({ allowances: [], deductions: [] });
-  const [lookupsLoading, setLookupsLoading] = useState(false);
-  const [peerStructures, setPeerStructures] = useState([]);
+  const [lookupCompanyId, setLookupCompanyId] = useState('');
   const [componentToRemove, setComponentToRemove] = useState(null);
   const [removingComponentId, setRemovingComponentId] = useState(null);
-  const loadedLookupCompanyRef = useRef(null);
-  const lookupRequestIdRef = useRef(0);
 
   // Assigned Employees State
-  const [assignedEmployees, setAssignedEmployees] = useState([]);
-  const [employeesLoading, setEmployeesLoading] = useState(false);
   const [employeesToRemove, setEmployeesToRemove] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
 
   // Filter assigned employees by status (managed at top-level)
+  const {
+    data: assignedEmployees = [],
+    isLoading: employeesLoading,
+    refetch: fetchAssignedEmployees,
+  } = useQuery({
+    queryKey: ['salary-structure-employees', recordId],
+    queryFn: async () => {
+      try {
+        const res = await salaryStructureApi.getEmployees(recordId, { page_size: 500 });
+        const list = res?.results || res?.data?.results || (Array.isArray(res) ? res : []);
+        return (Array.isArray(list) ? list : []).map((emp, idx) => ({
+          ...emp,
+          id: emp.id ?? emp.employee_code ?? emp.employee_id ?? `emp-${idx}`,
+        }));
+      } catch {
+        return [];
+      }
+    },
+    enabled: Boolean(recordId),
+  });
+
   const filteredEmployees = useMemo(() => {
     if (statusFilter === '') return assignedEmployees;
     return assignedEmployees.filter((e) =>
@@ -86,44 +102,15 @@ export default function SalaryStructureDetailsPage() {
     );
   }, [assignedEmployees, statusFilter]);
 
-  // Fetch assigned employees
-  const fetchAssignedEmployees = useCallback(async () => {
-    if (!recordId) return;
-    setEmployeesLoading(true);
-    try {
-      const res = await salaryStructureApi.getEmployees(recordId, { page_size: 500 });
-      const list = res?.results || res?.data?.results || (Array.isArray(res) ? res : []);
-      const normalized = (Array.isArray(list) ? list : []).map((emp, idx) => ({
-        ...emp,
-        id: emp.id ?? emp.employee_code ?? emp.employee_id ?? `emp-${idx}`,
-      }));
-      setAssignedEmployees(normalized);
-    } catch {
-      setAssignedEmployees([]);
-    } finally {
-      setEmployeesLoading(false);
-    }
-  }, [recordId]);
-
-  useEffect(() => {
-    fetchAssignedEmployees();
-  }, [fetchAssignedEmployees]);
-
   // Fetch cascading dropdown lookups and peer structures once per company
-  const loadLookupsForCompany = useCallback(async (companyId) => {
-    const companyKey = companyId ? String(companyId) : '';
-    if (!companyKey || loadedLookupCompanyRef.current === companyKey) return;
-
-    loadedLookupCompanyRef.current = companyKey;
-    const requestId = ++lookupRequestIdRef.current;
-    setLookupsLoading(true);
-    try {
+  const { data: lookupData, isLoading: lookupsLoading } = useQuery({
+    queryKey: ['salary-structure-lookups', lookupCompanyId],
+    queryFn: async () => {
       const [allowRes, deductRes, peerRes] = await Promise.all([
-        salaryStructureApi.getUtils({ company_id: companyKey, allowance_type: 'true' }),
-        salaryStructureApi.getUtils({ company_id: companyKey, deduction_type: 'true' }),
-        salaryStructureApi.get({ company_id: companyKey, page_size: 50 }).catch(() => null),
+        salaryStructureApi.getUtils({ company_id: lookupCompanyId, allowance_type: 'true' }),
+        salaryStructureApi.getUtils({ company_id: lookupCompanyId, deduction_type: 'true' }),
+        salaryStructureApi.get({ company_id: lookupCompanyId, page_size: 50 }).catch(() => null),
       ]);
-      if (lookupRequestIdRef.current !== requestId) return;
 
       const allowances =
         allowRes?.allowance_type?.results ||
@@ -134,25 +121,27 @@ export default function SalaryStructureDetailsPage() {
         deductRes?.deduction_types?.results ||
         deductRes?.allowance_type?.results ||
         (Array.isArray(deductRes?.deduction_type) ? deductRes.deduction_type : []);
-
-      setComponentLookup({ allowances, deductions });
-
       const peers = peerRes?.results || peerRes?.data?.results || [];
-      setPeerStructures(peers);
-    } catch {
-      if (lookupRequestIdRef.current !== requestId) return;
-      loadedLookupCompanyRef.current = null;
-    } finally {
-      if (lookupRequestIdRef.current === requestId) {
-        setLookupsLoading(false);
-      }
-    }
-  }, []);
 
-  useEffect(() => {
-    return () => {
-      lookupRequestIdRef.current += 1;
-    };
+      return { allowances, deductions, peers };
+    },
+    enabled: Boolean(lookupCompanyId),
+  });
+
+  const componentLookup = useMemo(
+    () => ({
+      allowances: lookupData?.allowances || [],
+      deductions: lookupData?.deductions || [],
+    }),
+    [lookupData]
+  );
+  const peerStructures = useMemo(() => lookupData?.peers || [], [lookupData]);
+
+  const loadLookupsForCompany = useCallback((companyId) => {
+    const companyKey = companyId ? String(companyId) : '';
+    if (companyKey) {
+      setLookupCompanyId((prev) => (prev === companyKey ? prev : companyKey));
+    }
   }, []);
 
   const handleOpenRemoveModal = (empList = null) => {

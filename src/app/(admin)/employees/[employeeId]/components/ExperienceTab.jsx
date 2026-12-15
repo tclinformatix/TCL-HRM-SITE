@@ -4,18 +4,18 @@ import React, { useState } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import {
- DetailsField,
+  DetailsField,
   IconifyIcon,
   AppButton,
   showToast,
   HistoryViewModal,
   RecordHistoryModal,
   UniversalDatePicker,
+  useFeaturePermissions,
 } from '@/core';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const ExperienceTab = ({ employee, onRefresh }) => {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Card } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   AppButton,
@@ -36,42 +36,40 @@ function BudgetVersionLinesSection({
   reloadVersion,
   reloadTick,
 }) {
-  const [lines, setLines] = useState({ results: [], count: 0 });
-  const [linesLoading, setLinesLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [editingLine, setEditingLine] = useState(null);
-  const [budget, setBudget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const lineModal = useModal();
   const isDraft = detail?.status?.toLowerCase() === 'draft';
 
-  const loadLines = useCallback(async () => {
-    if (!versionId) return;
-    setLinesLoading(true);
-    try {
-      const data = await lineApi.list(versionId, { page, page_size: pageSize });
-      setLines(data || { results: [], count: 0 });
-    } catch (err) {
-      showToast(err?.message || 'Failed to load lines.', 'danger');
-    } finally {
-      setLinesLoading(false);
+  const {
+    data: lines = { results: [], count: 0 },
+    isLoading: linesLoading,
+    error: linesError,
+    refetch: refetchLines,
+  } = useQuery({
+    queryKey: ['budget-version-lines', versionId, page, pageSize, reloadTick],
+    queryFn: async () => (await lineApi.list(versionId, { page, page_size: pageSize })) || { results: [], count: 0 },
+    enabled: Boolean(versionId),
+  });
+
+  useEffect(() => {
+    if (linesError) {
+      showToast(linesError?.message || 'Failed to load lines.', 'danger');
     }
-  }, [versionId, page, pageSize]);
+  }, [linesError]);
 
-  useEffect(() => {
-    loadLines();
-  }, [loadLines, reloadTick]);
-
-  useEffect(() => {
-    if (!detail?.budget) return;
-    budgetApi
-      .get(detail.budget)
-      .then((res) => setBudget(res?.data || res))
-      .catch(() => {});
-  }, [detail?.budget]);
+  const { data: budget = null } = useQuery({
+    queryKey: ['budget-version-parent-budget', detail?.budget],
+    queryFn: async () => {
+      const res = await budgetApi.get(detail.budget);
+      return res?.data || res;
+    },
+    enabled: Boolean(detail?.budget),
+  });
 
   const handleConfirmDeleteLine = async () => {
     if (!deleteTarget) return;
@@ -80,7 +78,7 @@ function BudgetVersionLinesSection({
       await lineApi.remove(deleteTarget.id);
       showToast('Line removed.', 'success');
       setDeleteTarget(null);
-      await Promise.all([loadLines(), reloadVersion?.()]);
+      await Promise.all([refetchLines(), reloadVersion?.()]);
     } catch (err) {
       showToast(err?.message || 'Failed to remove line.', 'danger');
     } finally {
@@ -138,7 +136,7 @@ function BudgetVersionLinesSection({
           projectCode={projectCode}
           defaultScheduleId={budget?.linked_schedule}
           onSuccess={() => {
-            loadLines();
+            refetchLines();
             reloadVersion?.();
           }}
         />

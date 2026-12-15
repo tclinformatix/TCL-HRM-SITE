@@ -4,12 +4,14 @@ import { useEffect } from 'react';
 import { Col, Row, Spinner } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import {
-  AppModal, showToast,
+  AppModal,
+  showToast,
   formatDate,
   formatMoney,
   StatusBadge,
+  DetailsCard,
+  DetailsField,
 } from '@/core';
-import { DetailsCard, DetailsField } from '@/core';
 import { workOrderApi } from '../../../../utils/constructionApi';
 
 export default function ViewWorkOrderModal({ show, onHide, workOrderId }) {
