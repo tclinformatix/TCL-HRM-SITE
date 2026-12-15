@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Card, CardBody, CardHeader, Badge, Spinner } from 'react-bootstrap'
 
 import {
@@ -36,34 +37,35 @@ const RoleMembersTab = ({ roleId, roleName, onChanged }) => {
   const { can } = useFeaturePermissions('employee-role-assign', ['create'])
   const canAssign = Boolean(can?.create)
 
-  const [employees, setEmployees] = useState(() => directoryApi.peekPermissionDirectory()?.employees ?? [])
-  const [originalIds, setOriginalIds] = useState(() => membersOf(employees, roleId))
-  const [loading, setLoading] = useState(() => !directoryApi.peekPermissionDirectory())
-  const [selectedIds, setSelectedIds] = useState(originalIds)
+  const {
+    data: directoryData,
+    isLoading: loading,
+    error: queryError,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['permission-directory-members'],
+    queryFn: () => directoryApi.getPermissionDirectory(),
+    initialData: () => directoryApi.peekPermissionDirectory() ?? undefined,
+  })
+
+  const employees = useMemo(() => directoryData?.employees ?? [], [directoryData])
+  const currentMembers = useMemo(() => membersOf(employees, roleId), [employees, roleId])
+
+  const [originalIds, setOriginalIds] = useState(currentMembers)
+  const [selectedIds, setSelectedIds] = useState(currentMembers)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
-  const load = useCallback(async () => {
-    try {
-      const directory = await directoryApi.getPermissionDirectory()
-      const list = directory?.employees ?? []
-      setEmployees(list)
-
-      // Current members become the initial selection, so the picker itself is
-      // the diff surface: tick to add, untick to remove.
-      const current = membersOf(list, roleId)
-      setOriginalIds(current)
-      setSelectedIds(current)
-    } catch (err) {
-      showToast(err.message || 'Failed to load members.', 'danger')
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    if (queryError) {
+      showToast(queryError.message || 'Failed to load members.', 'danger')
     }
-  }, [roleId])
+  }, [queryError])
 
   useEffect(() => {
-    load()
-  }, [load])
+    setOriginalIds(currentMembers)
+    setSelectedIds(currentMembers)
+  }, [currentMembers])
 
   const items = useMemo(
     () =>

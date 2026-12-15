@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap';
 import {
  IconifyIcon, showToast, useWorkspaceScope,
@@ -17,29 +18,33 @@ const ConstructionTab = ({ projectCode: propProjectCode }) => {
   const { projectCode: scopeProjectCode } = useWorkspaceScope();
   const projectCode = propProjectCode || scopeProjectCode;
 
-  const [contracts, setContracts] = useState([]);
-  const [wip, setWip] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['project-construction-tab', projectCode],
+    queryFn: async () => {
       const [c, w] = await Promise.all([
         contractApi.list({ project_code: projectCode }).catch(() => null),
         wipApi.report({ project_code: projectCode }).catch(() => null),
       ]);
-      setContracts(c?.results || []);
-      setWip(w?.data || w);
-    } catch (err) {
-      showToast(err.message || 'Failed to load construction.', 'danger');
-    } finally {
-      setLoading(false);
-    }
-  }, [projectCode]);
+      return {
+        contracts: c?.results || [],
+        wip: w?.data || w,
+      };
+    },
+    enabled: Boolean(projectCode),
+  });
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (queryError) {
+      showToast(queryError.message || 'Failed to load construction.', 'danger');
+    }
+  }, [queryError]);
+
+  const contracts = data?.contracts || [];
+  const wip = data?.wip ?? null;
 
   if (loading) {
     return (

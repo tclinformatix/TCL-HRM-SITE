@@ -1,70 +1,103 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { voucherUtilsApi } from './voucherApi';
 import { flattenPeriods, parseCOAConfig, toOpt } from './helper';
 import { unwrapUtilsList } from '../../_shared/accountingApiUtils';
 
-export const useCompanyFormData = (showAlert) => {
-  const [journals, setJournals] = useState([]);
-  const [periods, setPeriods] = useState([]);
-  const [currencies, setCurrencies] = useState([]);
-  const [coaConfig, setCoaConfig] = useState(null);
-  const [entityTypeIds, setEntityTypeIds] = useState(null);
-  const [loading, setLoading] = useState(false);
+const EMPTY_LIST = [];
 
-  const load = useCallback(
-    async (companyId) => {
-      if (!companyId) return;
-      setLoading(true);
-      try {
-        const data = await voucherUtilsApi.getCompanyCurrencies(companyId);
-        setJournals(unwrapUtilsList(data?.company_journals));
-        setCurrencies(unwrapUtilsList(data?.company_currency));
-        setPeriods(flattenPeriods(data?.company_fiscal_period));
-        setCoaConfig(parseCOAConfig(data?.accounting_condigurations));
-      } catch (err) {
-        showAlert?.(err?.message || 'Failed to load company data', 'danger');
-      } finally {
-        setLoading(false);
-      }
-    },
-    [showAlert]
+export const useCompanyFormData = (showAlert) => {
+  const queryClient = useQueryClient();
+  const [companyId, setCompanyId] = useState('');
+  const [coaEntityType, setCoaEntityType] = useState('');
+
+  const {
+    data: companyData = null,
+    isFetching: companyLoading,
+    error: companyError,
+  } = useQuery({
+    queryKey: ['voucher-company-form-data', companyId],
+    queryFn: () => voucherUtilsApi.getCompanyCurrencies(companyId),
+    enabled: Boolean(companyId),
+  });
+
+  const {
+    data: coaData = null,
+    isFetching: coaLoading,
+    error: coaError,
+  } = useQuery({
+    queryKey: ['voucher-coa-entity-instances', coaEntityType],
+    queryFn: () => voucherUtilsApi.getCOAUtils({ coa_entity_type: coaEntityType }),
+    enabled: Boolean(coaEntityType),
+  });
+
+  useEffect(() => {
+    if (companyError) {
+      showAlert?.(companyError?.message || 'Failed to load company data', 'danger');
+    }
+  }, [companyError, showAlert]);
+
+  useEffect(() => {
+    if (coaError) {
+      showAlert?.(coaError?.message || 'Failed to load COA config data', 'danger');
+    }
+  }, [coaError, showAlert]);
+
+  const journals = useMemo(
+    () => (companyId ? unwrapUtilsList(companyData?.company_journals) : EMPTY_LIST),
+    [companyId, companyData]
   );
+  const currencies = useMemo(
+    () => (companyId ? unwrapUtilsList(companyData?.company_currency) : EMPTY_LIST),
+    [companyId, companyData]
+  );
+  const periods = useMemo(
+    () => (companyId ? flattenPeriods(companyData?.company_fiscal_period) : EMPTY_LIST),
+    [companyId, companyData]
+  );
+  const coaConfig = useMemo(
+    () => (companyId && companyData ? parseCOAConfig(companyData?.accounting_condigurations) : null),
+    [companyId, companyData]
+  );
+  const entityTypeIds = useMemo(() => {
+    if (!coaEntityType || !coaData?.coa_entity_instances) return null;
+    return toOpt(
+      coaData.coa_entity_instances,
+      (c) => c.coa_entity_id,
+      (c) => c.coa_entity_name
+    );
+  }, [coaEntityType, coaData]);
+
+  const load = useCallback((nextCompanyId) => {
+    if (!nextCompanyId) return;
+    setCompanyId(String(nextCompanyId));
+  }, []);
 
   const handleCoaConfigChange = useCallback(
     async (selectedConfig) => {
       if (!selectedConfig) {
-        setEntityTypeIds(null);
-        return;
+        setCoaEntityType('');
+        return undefined;
       }
-      setLoading(true);
+      const key = String(selectedConfig);
+      setCoaEntityType(key);
       try {
-        const data = await voucherUtilsApi.getCOAUtils({ coa_entity_type: selectedConfig });
-        if (data?.coa_entity_instances) {
-          setEntityTypeIds(
-            toOpt(
-              data.coa_entity_instances,
-              (c) => c.coa_entity_id,
-              (c) => c.coa_entity_name
-            )
-          );
-          return data.coa_entity_instances;
-        }
-        setEntityTypeIds(null);
+        const data = await queryClient.fetchQuery({
+          queryKey: ['voucher-coa-entity-instances', key],
+          queryFn: () => voucherUtilsApi.getCOAUtils({ coa_entity_type: key }),
+        });
+        return data?.coa_entity_instances;
       } catch (err) {
         showAlert?.(err?.message || 'Failed to load COA config data', 'danger');
-      } finally {
-        setLoading(false);
+        return undefined;
       }
     },
-    [showAlert]
+    [queryClient, showAlert]
   );
 
   const reset = useCallback(() => {
-    setJournals([]);
-    setPeriods([]);
-    setCurrencies([]);
-    setCoaConfig(null);
-    setEntityTypeIds(null);
+    setCompanyId('');
+    setCoaEntityType('');
   }, []);
 
   return {
@@ -74,7 +107,7 @@ export const useCompanyFormData = (showAlert) => {
     coaConfig,
     handleCoaConfigChange,
     entityTypeIds,
-    loading,
+    loading: companyLoading || coaLoading,
     load,
     reset,
   };

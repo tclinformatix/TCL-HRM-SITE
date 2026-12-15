@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Collapse, Form, InputGroup } from 'react-bootstrap';
-import { IconifyIcon, formatCurrency } from '@/core';
+import { AppButton, IconifyIcon, formatCurrency } from '@/core';
 
 const Label = ({ children }) => (
     <div className="text-muted text-uppercase fw-semibold mb-1" style={{ fontSize: '0.68rem', letterSpacing: '0.06em' }}>
@@ -65,25 +65,25 @@ const PayoutHero = ({
                                 below. It starts from their application: keep it, or pay the predicted maximum.
                             </div>
                             <div className="d-flex flex-wrap gap-2 mt-2">
-                                <button
-                                    type="button"
-                                    className={`btn btn-sm ${isApplied ? 'btn-primary' : 'btn-outline-primary'}`}
+                                <AppButton
+                                    size="sm"
+                                    variant={isApplied ? 'primary' : 'outline-primary'}
                                     onClick={() => onAmountChange(String(appliedAmount))}
                                     disabled={disabled}
                                     aria-pressed={Boolean(isApplied)}
                                 >
                                     Applied {formatCurrency(appliedAmount)}
-                                </button>
+                                </AppButton>
                                 {maxChoice !== null && maxChoice !== appliedAmount && (
-                                    <button
-                                        type="button"
-                                        className={`btn btn-sm ${payNow === maxChoice ? 'btn-primary' : 'btn-outline-primary'}`}
+                                    <AppButton
+                                        size="sm"
+                                        variant={payNow === maxChoice ? 'primary' : 'outline-primary'}
                                         onClick={() => onAmountChange(String(maxChoice))}
                                         disabled={disabled}
                                         aria-pressed={payNow === maxChoice}
                                     >
                                         {maxChoice > (figures.due ?? 0) ? 'Already paid out' : 'Predicted max'} {formatCurrency(maxChoice)}
-                                    </button>
+                                    </AppButton>
                                 )}
                             </div>
                         </div>

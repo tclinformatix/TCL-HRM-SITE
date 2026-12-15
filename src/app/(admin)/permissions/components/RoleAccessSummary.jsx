@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Card, CardBody, CardHeader, ProgressBar, Spinner } from 'react-bootstrap'
 
 import InfoAlert from '@/components/ui/InfoAlert'
@@ -28,27 +29,20 @@ import {
  * @param {*} [refreshKey] - change it to refetch
  */
 const RoleAccessSummary = ({ roleId, fetchMatrix, onEdit, refreshKey = 0, subjectLabel = 'This role' }) => {
-  const [matrix, setMatrix] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = fetchMatrix ? await fetchMatrix() : await matrixApi.get('role', roleId, { compact: 1 })
-      setMatrix(data)
-    } catch (err) {
-      setError(err.message || 'Failed to load the access summary.')
-    } finally {
-      setLoading(false)
-    }
-  }, [roleId, fetchMatrix])
+  const {
+    data: matrix = null,
+    isLoading: loading,
+    error: queryError,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['permission-role-access-summary', roleId, Boolean(fetchMatrix), refreshKey],
+    queryFn: () => (fetchMatrix ? fetchMatrix() : matrixApi.get('role', roleId, { compact: 1 })),
+    enabled: Boolean(fetchMatrix || roleId),
+  })
 
-  useEffect(() => {
-    load()
-  }, [load, refreshKey])
+  const error = queryError ? (queryError.message || 'Failed to load the access summary.') : ''
 
   const { modules, emptyModules, held, available, moduleTotal } = useMemo(() => {
     const actionLabels = new Map((matrix?.actions ?? []).map((action) => [action.name, action.label]))
@@ -120,7 +114,7 @@ const RoleAccessSummary = ({ roleId, fetchMatrix, onEdit, refreshKey = 0, subjec
       <InfoAlert variant="danger" icon="solar:danger-triangle-broken">
         <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
           <span>{error}</span>
-          <AppButton variant="soft-danger" size="sm" icon="solar:refresh-broken" onClick={load}>
+          <AppButton variant="soft-danger" size="sm" icon="solar:refresh-broken" onClick={() => load()}>
             Try again
           </AppButton>
         </div>

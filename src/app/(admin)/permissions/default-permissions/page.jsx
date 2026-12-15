@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Col, Form, Row } from 'react-bootstrap'
 
 import {
@@ -52,9 +53,6 @@ const DEFAULT_MATRIX_API = {
 const DefaultPermissionsPage = () => {
   const { can } = useFeaturePermissions(MODULE_CONFIG, ['view', 'update'])
 
-  const [summary, setSummary] = useState(() => defaultPermissionApi.peekSummary() ?? null)
-  const [loading, setLoading] = useState(() => !defaultPermissionApi.peekSummary())
-  const [apiError, setApiError] = useState(null)
   const [search, setSearch] = useState('')
   const [missingSearch, setMissingSearch] = useState('')
   const [missingPage, setMissingPage] = useState(1)
@@ -65,20 +63,24 @@ const DefaultPermissionsPage = () => {
 
   const [activeTab, setActiveTab] = useActiveTab('tab', 'summary')
 
-  const loadSummary = useCallback(async () => {
-    try {
-      setSummary(await defaultPermissionApi.getSummary())
-    } catch (err) {
-      if (err.status === 403) setApiError({ status: 403 })
-      else showToast(err.message || 'Failed to load default permissions.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const {
+    data: summary = null,
+    isLoading: loading,
+    error: queryError,
+    refetch: loadSummary,
+  } = useQuery({
+    queryKey: ['permission-default-summary'],
+    queryFn: () => defaultPermissionApi.getSummary(),
+    initialData: () => defaultPermissionApi.peekSummary() ?? undefined,
+  })
+
+  const apiError = queryError?.status === 403 ? { status: 403 } : null
 
   useEffect(() => {
-    loadSummary()
-  }, [loadSummary])
+    if (queryError && queryError.status !== 403) {
+      showToast(queryError.message || 'Failed to load default permissions.', 'danger')
+    }
+  }, [queryError])
 
   const role = summary?.role
   const matrixController = usePermissionMatrix('role', role?.id, {

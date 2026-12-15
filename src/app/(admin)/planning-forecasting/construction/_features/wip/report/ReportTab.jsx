@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Badge, Card, CardBody, Col, ProgressBar, Row, Spinner } from 'react-bootstrap';
 import {
  IconifyIcon, showToast, useWorkspaceList, useWorkspaceScope,
@@ -70,35 +71,31 @@ const ReportTab = ({ project }) => {
     }
   }, [project, activeFilters.project_code, handleFilterChange]);
 
-  const [report, setReport] = useState(null);
-  const [loading, setLoading] = useState(false);
-
   const activeProjectCode = activeFilters.project_code;
+  const projCode = activeProjectCode || project;
 
-  const load = useCallback(async () => {
-    const projCode = activeProjectCode || project;
-    if (!projCode) {
-      setReport(null);
-      return;
-    }
-    setLoading(true);
-    try {
+  const {
+    data: report = null,
+    isLoading: loading,
+    error: reportError,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['construction-wip-report', projCode, companyId],
+    queryFn: async () => {
       const d = await wipApi.report({
         project_code: projCode,
         company_id: companyId || undefined,
       });
-      setReport(d?.data || d);
-    } catch (err) {
-      showToast(err.message || 'Failed to load WIP report.', 'danger');
-      setReport(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [project, activeProjectCode, companyId]);
+      return d?.data || d;
+    },
+    enabled: Boolean(projCode),
+  });
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (reportError) {
+      showToast(reportError.message || 'Failed to load WIP report.', 'danger');
+    }
+  }, [reportError]);
 
   const net = report ? n(report.over_under_billed) : 0;
   const billingStatus =

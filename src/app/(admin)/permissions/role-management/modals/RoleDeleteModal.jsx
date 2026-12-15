@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Col, Form, Row } from 'react-bootstrap'
 
 import {
@@ -30,9 +31,6 @@ const plural = (count, singular, many = `${singular}s`) => `${count ?? 0} ${coun
  * @param {Function} onDeleted - called with the server's summary after a delete
  */
 const RoleDeleteModal = ({ show, onHide, role, onDeleted }) => {
-  const [impact, setImpact] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -41,29 +39,29 @@ const RoleDeleteModal = ({ show, onHide, role, onDeleted }) => {
 
   const roleId = role?.id
 
-  const loadImpact = useCallback(async () => {
-    if (!roleId) return
-    setLoading(true)
-    setLoadError('')
-    try {
-      setImpact(await roleApi.getDeleteImpact(roleId))
-    } catch (err) {
-      setImpact(null)
-      setLoadError(err.message || 'Could not work out what deleting this role would change.')
-    } finally {
-      setLoading(false)
-    }
-  }, [roleId])
+  const {
+    data: impact = null,
+    isFetching: loading,
+    error: impactError,
+    refetch: loadImpact,
+  } = useQuery({
+    queryKey: ['permission-role-delete-impact', roleId],
+    queryFn: () => roleApi.getDeleteImpact(roleId),
+    enabled: Boolean(show && roleId),
+    gcTime: 0,
+  })
+
+  const loadError = impactError
+    ? (impactError.message || 'Could not work out what deleting this role would change.')
+    : ''
 
   useEffect(() => {
     if (!show) return
-    setImpact(null)
     setError('')
     setConfirmText('')
     setMemberSearch('')
     setOpenMember(null)
-    loadImpact()
-  }, [show, loadImpact])
+  }, [show])
 
   const members = impact?.members ?? []
   const affected = impact?.affected_count ?? 0

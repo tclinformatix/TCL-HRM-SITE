@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, Spinner } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -43,8 +44,6 @@ function MeetingActionItemsSection({
   risks,
   issues,
 }) {
-  const [actionItems, setActionItems] = useState([]);
-  const [actionItemsLoading, setActionItemsLoading] = useState(false);
   const [selectedActionItem, setSelectedActionItem] = useState(null);
   const [selectedActionItemId, setSelectedActionItemId] = useState(null);
   const [historyFetchData, setHistoryFetchData] = useState(null);
@@ -69,22 +68,25 @@ function MeetingActionItemsSection({
     [modelHistoryModal, recordHistoryModal]
   );
 
-  const loadActionItems = useCallback(async () => {
-    if (!meetingId) return;
-    setActionItemsLoading(true);
-    try {
+  const {
+    data: actionItems = [],
+    isLoading: actionItemsLoading,
+    error: actionItemsError,
+    refetch: loadActionItems,
+  } = useQuery({
+    queryKey: ['meeting-action-items', meetingId],
+    queryFn: async () => {
       const res = await actionItemApi.list(meetingId);
-      setActionItems(res?.results || res || []);
-    } catch (err) {
-      showToast(err?.message || 'Failed to load action items.', 'danger');
-    } finally {
-      setActionItemsLoading(false);
-    }
-  }, [meetingId]);
+      return res?.results || res || [];
+    },
+    enabled: Boolean(meetingId),
+  });
 
   useEffect(() => {
-    loadActionItems();
-  }, [loadActionItems]);
+    if (actionItemsError) {
+      showToast(actionItemsError?.message || 'Failed to load action items.', 'danger');
+    }
+  }, [actionItemsError]);
 
   const { columns: actionItemColumns, actions: actionItemActions } =
     useActionItemTableConfig({
@@ -230,27 +232,29 @@ export default function MeetingDetailPage() {
   const projectCode = decodeURIComponent(params.code || '');
   const id = params.id;
 
-  const [meetingUtils, setMeetingUtils] = useState(null);
-  const [stakeholderUtils, setStakeholderUtils] = useState(null);
-  const [risks, setRisks] = useState([]);
-  const [issues, setIssues] = useState([]);
+  const { data: meetingBundle } = useQuery({
+    queryKey: ['meeting-detail-lookups', projectCode],
+    queryFn: async () => {
+      const [meetRes, sthRes, riskRes, issueRes] = await Promise.all([
+        meetingApi.utils(projectCode),
+        stakeholderApi.utils(projectCode),
+        riskApi.list(projectCode).catch(() => []),
+        issueApi.list(projectCode).catch(() => []),
+      ]);
+      return {
+        meetingUtils: meetRes,
+        stakeholderUtils: sthRes,
+        risks: riskRes?.results || riskRes || [],
+        issues: issueRes?.results || issueRes || [],
+      };
+    },
+    enabled: Boolean(projectCode),
+  });
 
-  useEffect(() => {
-    if (!projectCode) return;
-    Promise.all([
-      meetingApi.utils(projectCode),
-      stakeholderApi.utils(projectCode),
-      riskApi.list(projectCode).catch(() => []),
-      issueApi.list(projectCode).catch(() => []),
-    ])
-      .then(([meetRes, sthRes, riskRes, issueRes]) => {
-        setMeetingUtils(meetRes);
-        setStakeholderUtils(sthRes);
-        setRisks(riskRes?.results || riskRes || []);
-        setIssues(issueRes?.results || issueRes || []);
-      })
-      .catch(() => {});
-  }, [projectCode]);
+  const meetingUtils = meetingBundle?.meetingUtils ?? null;
+  const stakeholderUtils = meetingBundle?.stakeholderUtils ?? null;
+  const risks = meetingBundle?.risks || [];
+  const issues = meetingBundle?.issues || [];
 
   const backUrl = `/planning-forecasting/projects/${encodeURIComponent(projectCode)}?tab=stakeholders&sub_tab=meetings`;
 

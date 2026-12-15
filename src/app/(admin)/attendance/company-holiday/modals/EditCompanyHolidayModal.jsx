@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
+  AppButton,
   CrudModal,
   RHFCompanyField,
   RHFDropdown,
@@ -249,16 +250,17 @@ export default function EditCompanyHolidayModal({
                     .split(',')
                     .includes(day.value);
                   return (
-                    <button
+                    <AppButton
                       key={day.value}
-                      type="button"
+                      size="sm"
+                      pill
                       aria-pressed={isSelected}
+                      variant={isSelected ? 'primary' : 'outline-secondary'}
                       onClick={() => handleToggleDay(day.value)}
-                      className={`btn btn-sm rounded-pill px-3 py-1 transition-all ${isSelected ? 'btn-primary shadow-sm' : 'btn-outline-secondary'
-                        }`}
+                      className={`px-3 py-1 transition-all ${isSelected ? 'shadow-sm' : ''}`}
                     >
                       {day.label}
-                    </button>
+                    </AppButton>
                   );
                 })}
               </div>

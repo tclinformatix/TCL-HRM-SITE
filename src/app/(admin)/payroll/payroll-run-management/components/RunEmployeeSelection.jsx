@@ -243,15 +243,16 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                                                     <span className="fs-13">{emp.working_location || '—'}</span>
                                                 </td>
                                                 <td className="py-2 text-center sticky-action-col">
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-sm btn-soft-danger p-0 d-inline-flex align-items-center justify-content-center border-0"
+                                                    <AppButton
+                                                        size="sm"
+                                                        variant="soft-danger"
+                                                        className="p-0 d-inline-flex align-items-center justify-content-center border-0"
                                                         style={{ width: '26px', height: '26px', borderRadius: '4px' }}
                                                         onClick={() => sel.excludeEmployee(emp)}
                                                         title="Exclude Employee"
                                                     >
                                                         <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                                                    </button>
+                                                    </AppButton>
                                                 </td>
                                             </tr>
                                         ))}
@@ -373,15 +374,16 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                                                     <span className="fs-12 text-muted">{emp.excluded_reason || '—'}</span>
                                                 </td>
                                                 <td className="py-2 text-center sticky-action-col">
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-sm btn-soft-success p-0 d-inline-flex align-items-center justify-content-center border-0"
+                                                    <AppButton
+                                                        size="sm"
+                                                        variant="soft-success"
+                                                        className="p-0 d-inline-flex align-items-center justify-content-center border-0"
                                                         style={{ width: '26px', height: '26px', borderRadius: '4px' }}
                                                         onClick={() => sel.includeEmployee(emp)}
                                                         title="Include Employee"
                                                     >
                                                         <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                                                    </button>
+                                                    </AppButton>
                                                 </td>
                                             </tr>
                                         ))}

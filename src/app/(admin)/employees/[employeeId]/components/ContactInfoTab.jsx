@@ -755,26 +755,28 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                             {(can.update || can.delete) && (
                                                 <div className="d-flex align-items-center gap-1">
                                                     {can.update && (
-                                                        <button
-                                                            type="button"
+                                                        <AppButton
+                                                            size="sm"
+                                                            variant="soft-primary"
                                                             onClick={() => handleOpenEditEmergency(contact)}
-                                                            className="btn btn-sm btn-icon btn-ghost-secondary p-1"
+                                                            className="btn-icon p-1"
                                                             title="Edit Contact"
                                                             style={{ lineHeight: 1 }}
                                                         >
-                                                            <IconifyIcon icon="solar:pen-2-broken" className="fs-15 text-primary" />
-                                                        </button>
+                                                            <IconifyIcon icon="solar:pen-2-broken" className="fs-15" />
+                                                        </AppButton>
                                                     )}
                                                     {can.delete && (
-                                                        <button
-                                                            type="button"
+                                                        <AppButton
+                                                            size="sm"
+                                                            variant="soft-danger"
                                                             onClick={() => handlePromptDeleteEmergency(contact)}
-                                                            className="btn btn-sm btn-icon btn-ghost-danger p-1"
+                                                            className="btn-icon p-1"
                                                             title="Delete Contact"
                                                             style={{ lineHeight: 1 }}
                                                         >
-                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-15 text-danger" />
-                                                        </button>
+                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-15" />
+                                                        </AppButton>
                                                     )}
                                                 </div>
                                             )}

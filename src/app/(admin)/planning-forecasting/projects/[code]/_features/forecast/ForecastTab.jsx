@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Card, CardBody, Spinner } from 'react-bootstrap'
 import {
   ActionConfirmModal,
@@ -46,9 +47,7 @@ export default function ForecastTab({ projectCode: propProjectCode }) {
   const urlScheduleId = searchParams.get('scheduleId')
   const [validTab, setActiveTab] = useWorkspaceSubTab(SUB_TABS_KEYS, 'evm')
 
-  const [schedules, setSchedules] = useState([])
   const [scheduleId, setScheduleId] = useState(null)
-  const [loadingSched, setLoadingSched] = useState(false)
 
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
@@ -69,16 +68,21 @@ export default function ForecastTab({ projectCode: propProjectCode }) {
   const periodOptions = useOpt(period)
 
   // Fetch list of schedules
+  const {
+    data: schedules = [],
+    isLoading: loadingSched,
+    error: schedError,
+  } = useQuery({
+    queryKey: ['project-forecast-schedules', projectCode],
+    queryFn: async () => (await schedulesApi.list(projectCode))?.results || [],
+    enabled: Boolean(projectCode),
+  })
+
   useEffect(() => {
-    setLoadingSched(true)
-    schedulesApi.list(projectCode)
-      .then((d) => {
-        const rows = d?.results || []
-        setSchedules(rows)
-      })
-      .catch((err) => showToast(err.message || 'Failed to load schedules.', 'danger'))
-      .finally(() => setLoadingSched(false))
-  }, [projectCode])
+    if (schedError) {
+      showToast(schedError.message || 'Failed to load schedules.', 'danger')
+    }
+  }, [schedError])
 
   // Sync and auto-select latest schedule version
   useEffect(() => {

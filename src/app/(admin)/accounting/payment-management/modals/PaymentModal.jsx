@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Form, Alert, Row, Col } from 'react-bootstrap';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -143,7 +144,6 @@ const PaymentModal = ({
 
   const [supplier, setSupplier] = useState(null);
   const [employee, setEmployee] = useState(null);
-  const [employeeBalance, setEmployeeBalance] = useState(null);
   const [relatedPo, setRelatedPo] = useState(null);
   const [allocations, setAllocations] = useState([]);
   const [showAlloc, setShowAlloc] = useState(false);
@@ -166,7 +166,6 @@ const PaymentModal = ({
     setSettleMeta({});
     setError('');
     setEmployee(null);
-    setEmployeeBalance(null);
     setRelatedPo(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
@@ -204,24 +203,11 @@ const PaymentModal = ({
     [companyId, employee]
   );
 
-  useEffect(() => {
-    if (!isEmployee || !companyId || !employee?.id) {
-      setEmployeeBalance(null);
-      return;
-    }
-    let cancelled = false;
-    paymentApi.lookups
-      .employeeBalance(companyId, employee.id)
-      .then((result) => {
-        if (!cancelled) setEmployeeBalance(result);
-      })
-      .catch(() => {
-        if (!cancelled) setEmployeeBalance(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isEmployee, companyId, employee]);
+  const { data: employeeBalance = null } = useQuery({
+    queryKey: ['payment-employee-balance', companyId, employee?.id],
+    queryFn: () => paymentApi.lookups.employeeBalance(companyId, employee.id).catch(() => null),
+    enabled: Boolean(show && isEmployee && companyId && employee?.id),
+  });
 
   const effectiveAmount = isVendor ? Number(settlement?.amount || 0) : Number(watchedAmount || 0);
   const advanceAmount = isVendor ? Number(settlement?.advance_amount || 0) : 0;

@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Badge, Card, CardBody, CardHeader, Form, Spinner } from 'react-bootstrap'
 
 import { IconifyIcon, UniversalSearchableDropdown, readEventValue } from '@/core'
@@ -35,28 +36,20 @@ const SOURCE_CONFIG = {
  * cross-referenced each other. Every row here names its source.
  */
 const EffectiveAccessPanel = ({ userId, companyId, onJumpToHistory }) => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [sourceFilter, setSourceFilter] = useState('all')
 
-  const load = useCallback(async () => {
-    if (!userId) return
-    setLoading(true)
-    setError('')
-    try {
-      setData(await userPermissionApi.getEffective(userId, companyId))
-    } catch (err) {
-      setError(err.message || 'Failed to load effective access.')
-    } finally {
-      setLoading(false)
-    }
-  }, [userId, companyId])
+  const {
+    data = null,
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['permission-effective-access', userId, companyId],
+    queryFn: () => userPermissionApi.getEffective(userId, companyId),
+    enabled: Boolean(userId),
+  })
 
-  useEffect(() => {
-    load()
-  }, [load])
+  const error = queryError ? (queryError.message || 'Failed to load effective access.') : ''
 
   const grouped = useMemo(() => {
     const entries = data?.permissions ?? []

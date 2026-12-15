@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Row, Col, Alert, Collapse } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -89,36 +90,30 @@ export default function EditLeaveRequestModal({
   const [removedDocs, setRemovedDocs] = useState([]);
   const [newDocs, setNewDocs] = useState([]);
   const [previewDoc, setPreviewDoc] = useState(null);
-  const [policies, setPolicies] = useState([]);
-  const [policyLoadError, setPolicyLoadError] = useState('');
-  const [loadingPolicies, setLoadingPolicies] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
-  const policyRequestIdRef = useRef(0);
   const fileInputRef = useRef(null);
 
   // Fetch policies on open (scoped by company_id when available)
-  const fetchPolicies = useCallback(async (companyId) => {
-    const requestId = ++policyRequestIdRef.current;
-    setLoadingPolicies(true);
-    setPolicyLoadError('');
-    try {
+  const {
+    data: policies = [],
+    isLoading: loadingPolicies,
+    error: policyQueryError,
+  } = useQuery({
+    queryKey: ['edit-leave-policies', resolvedCompanyId],
+    queryFn: async () => {
       const res = await myLeaveRequestApi.getUtils({
         leave: 'true',
-        ...(companyId ? { company_id: companyId } : {}),
+        ...(resolvedCompanyId ? { company_id: resolvedCompanyId } : {}),
       });
-      if (policyRequestIdRef.current !== requestId) return;
       const policyResults = res?.leave?.results || res?.leave || [];
-      setPolicies(Array.isArray(policyResults) ? policyResults : []);
-    } catch (err) {
-      if (policyRequestIdRef.current !== requestId) return;
-      setPolicies([]);
-      setPolicyLoadError(err?.message || 'Could not load leave policies.');
-    } finally {
-      if (policyRequestIdRef.current === requestId) {
-        setLoadingPolicies(false);
-      }
-    }
-  }, []);
+      return Array.isArray(policyResults) ? policyResults : [];
+    },
+    enabled: Boolean(show && record),
+  });
+
+  const policyLoadError = policyQueryError
+    ? (policyQueryError?.message || 'Could not load leave policies.')
+    : '';
 
   useEffect(() => {
     if (show && record) {
@@ -134,15 +129,10 @@ export default function EditLeaveRequestModal({
       setNewDocs([]);
       setShowTerms(false);
       setPreviewDoc(null);
-      fetchPolicies(resolvedCompanyId);
     } else if (!show) {
-      policyRequestIdRef.current += 1;
       setPreviewDoc(null);
     }
-    return () => {
-      policyRequestIdRef.current += 1;
-    };
-  }, [show, record, resolvedCompanyId, reset, fetchPolicies]);
+  }, [show, record, resolvedCompanyId, reset]);
 
   const {
     breakdown,

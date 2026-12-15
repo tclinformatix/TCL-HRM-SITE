@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Badge, Card, CardBody, CardHeader, Collapse, Form } from 'react-bootstrap'
 
 import {
@@ -46,39 +47,40 @@ const PAGE_SIZE = 15
  */
 const AccessAuditFeed = ({ defaultCollapsed = true }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
-  const [entries, setEntries] = useState([])
-  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(false)
-  const [loaded, setLoaded] = useState(false)
   const [expandedId, setExpandedId] = useState(null)
   const [filters, setFilters] = useState({ action: '', actor: '', search: '' })
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const data = await accessAuditApi.getLog({
+  // Deferred until opened — this is a secondary panel and shouldn't cost a
+  // request on every page load.
+  const {
+    data,
+    isLoading: loading,
+    isFetched: loaded,
+    error: queryError,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['permission-access-audit', page, filters],
+    queryFn: () =>
+      accessAuditApi.getLog({
         page,
         page_size: PAGE_SIZE,
         action: filters.action || undefined,
         actor: filters.actor || undefined,
         search: filters.search || undefined,
-      })
-      setEntries(data?.results ?? [])
-      setTotal(data?.count ?? 0)
-      setLoaded(true)
-    } catch (err) {
-      showToast(err.message || 'Failed to load the access log.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [page, filters])
+      }),
+    enabled: !collapsed,
+    placeholderData: keepPreviousData,
+  })
 
-  // Deferred until opened — this is a secondary panel and shouldn't cost a
-  // request on every page load.
   useEffect(() => {
-    if (!collapsed) load()
-  }, [collapsed, load])
+    if (queryError) {
+      showToast(queryError.message || 'Failed to load the access log.', 'danger')
+    }
+  }, [queryError])
+
+  const entries = data?.results ?? []
+  const total = data?.count ?? 0
 
   const pagination = useMemo(
     () => ({

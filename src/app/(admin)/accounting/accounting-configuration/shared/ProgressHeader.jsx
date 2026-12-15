@@ -1,5 +1,5 @@
 import { Card, Row, Col, Badge, ProgressBar } from 'react-bootstrap';
-import { IconifyIcon } from '@/core';
+import { AppButton, IconifyIcon } from '@/core';
 
 /**
  * Professional, readable setup-progress header with balanced breathing space and clean alignment.
@@ -98,18 +98,20 @@ const ProgressHeader = ({ done = 0, total = 0, loading = false, activeFilter = '
                                         { key: 'pending', label: `Pending (${remaining})` },
                                         { key: 'completed', label: `Configured (${done})` },
                                     ].map((tab) => (
-                                        <button
+                                        <AppButton
                                             key={tab.key}
-                                            type="button"
+                                            size="sm"
+                                            pill
+                                            variant={activeFilter === tab.key ? 'primary' : 'light'}
                                             onClick={() => onFilterChange(tab.key)}
-                                            className={`btn btn-sm py-1 px-3 fs-11 rounded-pill fw-semibold transition-all ${
+                                            className={`py-1 px-3 fs-11 fw-semibold transition-all ${
                                                 activeFilter === tab.key
-                                                    ? 'btn-primary shadow-sm'
-                                                    : 'btn-light border border-light-subtle text-body-secondary'
+                                                    ? 'shadow-sm'
+                                                    : 'border border-light-subtle text-body-secondary'
                                             }`}
                                         >
                                             {tab.label}
-                                        </button>
+                                        </AppButton>
                                     ))}
                                 </div>
                             )}

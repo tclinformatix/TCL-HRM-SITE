@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import dynamic from 'next/dynamic'
 import { Card, CardBody, CardHeader, Spinner } from 'react-bootstrap'
 import {
@@ -32,10 +33,6 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
 
   const [from, setFrom] = useState(isoOffset(0))
   const [to, setTo] = useState(isoOffset(13))
-  const [heatmap, setHeatmap] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [conflicts, setConflicts] = useState([])
-  const [confLoading, setConfLoading] = useState(false)
 
   // 1. Dynamic Scope & Ref state
   const [scope, setScope] = useState('company')
@@ -121,48 +118,50 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
   }, [scope])
 
   // 5. Load Heatmap data
-  const loadHeatmap = useCallback(async () => {
-    if (!activeCompanyId) return
-    // If scope is resource or department or team, wait until a ref is selected
-    if ((scope === 'resource' || scope === 'department' || scope === 'team') && !refVal) {
-      setHeatmap(null)
-      return
-    }
-    setLoading(true)
-    try {
+  const needsRef = scope === 'resource' || scope === 'department' || scope === 'team'
+  const heatmapEnabled = Boolean(activeCompanyId && (!needsRef || refVal))
+
+  const {
+    data: heatmap = null,
+    isLoading: loading,
+    error: heatmapError,
+    refetch: loadHeatmap,
+  } = useQuery({
+    queryKey: ['resource-allocation-heatmap', activeCompanyId, from, to, scope, refVal],
+    queryFn: async () => {
       const data = await capacityApi.heatmap(activeCompanyId, {
         from,
         to,
         scope: scope || undefined,
         ref: refVal || undefined,
       })
-      setHeatmap(data?.data || data)
-    }
-    catch (err) {
-      showToast(err.message || 'Failed to load heatmap.', 'danger')
-      setHeatmap(null)
-    } finally {
-      setLoading(false)
-    }
-  }, [activeCompanyId, from, to, scope, refVal])
+      return data?.data || data
+    },
+    enabled: heatmapEnabled,
+  })
 
   // 6. Load Conflicts data
-  const loadConflicts = useCallback(async () => {
-    if (!activeCompanyId) return
-    setConfLoading(true)
-    try {
+  const {
+    data: conflicts = [],
+    isLoading: confLoading,
+    error: conflictsError,
+    refetch: loadConflicts,
+  } = useQuery({
+    queryKey: ['resource-allocation-conflicts', activeCompanyId],
+    queryFn: async () => {
       const data = await capacityApi.conflicts(activeCompanyId)
-      setConflicts(data?.results || data?.data || data || [])
-    }
-    catch (err) {
-      showToast(err.message || 'Failed to load conflicts.', 'danger')
-    } finally {
-      setConfLoading(false)
-    }
-  }, [activeCompanyId])
+      return data?.results || data?.data || data || []
+    },
+    enabled: Boolean(activeCompanyId),
+  })
 
-  useEffect(() => { loadHeatmap() }, [loadHeatmap])
-  useEffect(() => { loadConflicts() }, [loadConflicts])
+  useEffect(() => {
+    if (heatmapError) showToast(heatmapError.message || 'Failed to load heatmap.', 'danger')
+  }, [heatmapError])
+
+  useEffect(() => {
+    if (conflictsError) showToast(conflictsError.message || 'Failed to load conflicts.', 'danger')
+  }, [conflictsError])
 
   const series = useMemo(() => {
     const rows = heatmap?.rows || []

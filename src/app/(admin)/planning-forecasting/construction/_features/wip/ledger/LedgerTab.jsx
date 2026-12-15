@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, Spinner, Table } from 'react-bootstrap';
 import {
  SmartTableSection, showToast, useWorkspaceList, useWorkspaceScope,
@@ -90,20 +91,15 @@ const LedgerTab = ({ project }) => {
     }
   }, [project, activeFilters.project_code, handleFilterChange]);
 
-  const [balances, setBalances] = useState([]);
-  const [analytics, setAnalytics] = useState(null);
-  const [balancesLoading, setBalancesLoading] = useState(false);
-
   const activeProjectCode = activeFilters.project_code;
 
-  const loadBalancesAndAnalytics = useCallback(async () => {
-    if (!companyId) {
-      setBalances([]);
-      setAnalytics(null);
-      return;
-    }
-    setBalancesLoading(true);
-    try {
+  const {
+    data: balancesBundle,
+    isLoading: balancesLoading,
+    error: balancesError,
+  } = useQuery({
+    queryKey: ['construction-wip-balances-analytics', companyId, activeProjectCode],
+    queryFn: async () => {
       const projCode = activeProjectCode || undefined;
       const [b, a] = await Promise.all([
         wipApi.balances({
@@ -115,18 +111,22 @@ const LedgerTab = ({ project }) => {
           project_code: projCode,
         }).catch(() => null),
       ]);
-      setBalances(b?.results || b || []);
-      setAnalytics((a?.data || a)?.summary ? (a?.data || a) : a);
-    } catch (err) {
-      showToast(err.message || 'Failed to load WIP balances.', 'danger');
-    } finally {
-      setBalancesLoading(false);
-    }
-  }, [companyId, activeProjectCode]);
+      return {
+        balances: b?.results || b || [],
+        analytics: (a?.data || a)?.summary ? (a?.data || a) : a,
+      };
+    },
+    enabled: Boolean(companyId),
+  });
 
   useEffect(() => {
-    loadBalancesAndAnalytics();
-  }, [loadBalancesAndAnalytics]);
+    if (balancesError) {
+      showToast(balancesError.message || 'Failed to load WIP balances.', 'danger');
+    }
+  }, [balancesError]);
+
+  const balances = balancesBundle?.balances || [];
+  const analytics = balancesBundle?.analytics ?? null;
 
   const summary = analytics?.summary || {};
 

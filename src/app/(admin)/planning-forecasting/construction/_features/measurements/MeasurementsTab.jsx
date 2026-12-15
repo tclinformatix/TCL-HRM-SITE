@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Alert } from 'react-bootstrap';
 import {
   ActionConfirmModal,
@@ -103,27 +104,22 @@ const MeasurementsTab = () => {
     errorMessage: 'Failed to load measurements.',
   });
 
-  const [progress, setProgress] = useState(null);
-  const loadPhysicalProgress = useCallback(async (projCode) => {
-    if (!projCode) {
-      setProgress(null);
-      return;
-    }
-    try {
-      const p = await measurementApi.physicalProgress(projCode);
-      setProgress(p?.data || p);
-    } catch {
-      setProgress(null);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadPhysicalProgress(activeFilters.project_code);
-  }, [activeFilters.project_code, loadPhysicalProgress]);
+  const { data: progress = null, refetch: refetchProgress } = useQuery({
+    queryKey: ['construction-physical-progress', activeFilters.project_code],
+    queryFn: async () => {
+      try {
+        const p = await measurementApi.physicalProgress(activeFilters.project_code);
+        return p?.data || p;
+      } catch {
+        return null;
+      }
+    },
+    enabled: Boolean(activeFilters.project_code),
+  });
 
   const load = () => {
     reloadMeasurements();
-    loadPhysicalProgress(activeFilters.project_code);
+    if (activeFilters.project_code) refetchProgress();
   };
 
   const recordActions = useRecordActions({
