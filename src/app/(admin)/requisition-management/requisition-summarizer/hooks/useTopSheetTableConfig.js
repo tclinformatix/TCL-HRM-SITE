@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Form } from 'react-bootstrap'
 import TypewriterText from '../components/generation/TypewriterText'
 import { formatAmount } from '../utils/formatters'
-import { IconifyIcon } from '@/core'
+import { IconifyIcon, defineColumn } from '@/core'
 
 const STATUS_BADGES = {
   FALLBACK: {
@@ -74,14 +74,14 @@ export const useTopSheetTableConfig = ({
 
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'sl',
         label: 'SL',
         align: 'center',
         width: 60,
         render: (val) => <span className="fw-semibold">{val ?? '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'project',
         label: 'Project',
         width: 190,
@@ -91,8 +91,8 @@ export const useTopSheetTableConfig = ({
             <span className="fw-semibold">{row.project_name || '—'}</span>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'particulars',
         label: 'Particulars',
         // No fixed width: the column takes every pixel the fixed columns leave.
@@ -136,29 +136,29 @@ export const useTopSheetTableConfig = ({
             </div>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_requisition_amount',
         label: 'Amount (BDT)',
         align: 'end',
         width: 130,
         render: (val) => <span className="fw-semibold rs-amount rs-amount--req">{formatAmount(val)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'alread_paid_amount',
         label: 'Paid Amount (BDT)',
         align: 'end',
         width: 130,
         render: (val, row) => <span className="fw-semibold rs-amount rs-amount--paid">{formatAmount(val ?? row?.already_paid_amount)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_requisition_due_amount',
         label: 'Due Amount (BDT)',
         align: 'end',
         width: 130,
         render: (val) => <span className="fw-semibold rs-amount rs-amount--due">{formatAmount(val)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'remarks',
         label: 'Remarks',
         width: 170,
@@ -178,7 +178,7 @@ export const useTopSheetTableConfig = ({
           }
           return <span className="text-muted small">{val || '—'}</span>
         },
-      },
+      }),
     ],
     [editingRowId, editParticulars, editRemarks, rowUpdating, setEditParticulars, setEditRemarks, freshIds],
   )

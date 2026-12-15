@@ -1,17 +1,18 @@
 import { useMemo } from 'react';
 import CountBadge from '@/components/ui/CountBadge';
+import { defineColumn } from '@/core';
 import { truncateText } from '@/utils/text';
 
 export const useWorkTypeTableConfig = ({ onBreakdownsClick } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'work_type',
         label: 'Work Type',
         underlineOnHover: true,
         render: (val) => <span className="fw-semibold text-dark">{truncateText(val, 32)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'project',
         label: 'Project',
         render: (_, row) => {
@@ -26,8 +27,8 @@ export const useWorkTypeTableConfig = ({ onBreakdownsClick } = {}) => {
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'company_reference_id',
         label: 'Ref. ID',
         render: (val) => (
@@ -35,8 +36,8 @@ export const useWorkTypeTableConfig = ({ onBreakdownsClick } = {}) => {
             {val ?? '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'breakdown_count',
         label: 'Breakdowns',
         align: 'center',
@@ -46,7 +47,7 @@ export const useWorkTypeTableConfig = ({ onBreakdownsClick } = {}) => {
             onClick={onBreakdownsClick ? () => onBreakdownsClick(row) : undefined}
           />
         ),
-      },
+      }),
     ],
     [onBreakdownsClick]
   );

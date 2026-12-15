@@ -2,8 +2,10 @@
 
 import { useCallback, useMemo } from 'react';
 import {
- AppBadge,
+  defineColumn,
   formatNumber,
+  makeBooleanColumn,
+  makeStatusColumn,
 } from '@/core';
 
 export const useStockTransferTableConfig = () => {
@@ -14,7 +16,7 @@ export const useStockTransferTableConfig = () => {
 
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'transfer_no',
         label: 'Transfer No',
         underlineOnHover: true,
@@ -28,8 +30,8 @@ export const useStockTransferTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'source_destination',
         label: 'Source → Destination',
         width: 250,
@@ -40,8 +42,8 @@ export const useStockTransferTableConfig = () => {
             <span>{record?.destination_warehouse_name || '—'}</span>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'transfer_date',
         label: 'Transfer Date',
         align: 'center',
@@ -51,8 +53,8 @@ export const useStockTransferTableConfig = () => {
             {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'transfer_value_base',
         label: 'Value',
         align: 'end',
@@ -62,26 +64,22 @@ export const useStockTransferTableConfig = () => {
             {formatAmount(value)}
           </div>
         ),
-      },
-      {
+      }),
+      makeBooleanColumn({
         key: 'is_reversed',
         label: 'Reversed',
         align: 'center',
         width: 100,
-        render: (value) => (
-          <div className="text-center" style={{ minWidth: '80px' }}>
-            <AppBadge variant={value ? 'soft-danger' : 'soft-secondary'} size="sm">
-              {value ? 'Yes' : 'No'}
-            </AppBadge>
-          </div>
-        ),
-      },
-      {
+        trueVariant: 'soft-danger',
+        falseVariant: 'soft-secondary',
+        pill: false,
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
         width: 120,
-      },
+      }),
     ],
     [formatAmount]
   );

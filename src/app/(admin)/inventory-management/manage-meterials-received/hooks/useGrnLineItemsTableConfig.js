@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { defineColumn, makeTextColumn } from '@/core';
 import GrnLineCostBreakdown from '../components/GrnLineCostBreakdown';
 
 const THIRD_PARTY_HINT =
@@ -14,15 +15,15 @@ const formatQty = (value) =>
 export function useGrnLineItemsTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'line_no',
         label: 'Line',
         align: 'center',
         underlineOnHover: true,
         width: 55,
         render: (value) => <span className="font-monospace text-muted">{value || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'po_line_item',
         label: 'PO Line',
         width: 85,
@@ -32,8 +33,8 @@ export function useGrnLineItemsTableConfig() {
             <small className="text-muted fs-11">Line #{record?.po_line_no || '—'}</small>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'item_name',
         label: 'Item Description',
         width: 210,
@@ -48,36 +49,37 @@ export function useGrnLineItemsTableConfig() {
             </span>
           </div>
         ),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'order_unit',
         label: 'UoM',
         align: 'center',
+        tone: 'muted',
+        size: '12',
         width: 60,
-        render: (value) => <span className="text-muted fs-12">{value || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'unit_price',
         label: 'Unit Price',
         align: 'right',
         width: 90,
         render: (value) => <span className="font-monospace text-muted">{formatQty(value)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'po_ordered_quantity',
         label: 'Ordered',
         align: 'right',
         width: 85,
         render: (value) => <span className="font-monospace text-muted">{formatQty(value)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'po_received_quantity',
         label: 'Prev Recv',
         align: 'right',
         width: 85,
         render: (value) => <span className="font-monospace text-muted">{formatQty(value)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'challan_quantity',
         label: 'Challan Qty',
         align: 'right',
@@ -95,8 +97,8 @@ export function useGrnLineItemsTableConfig() {
             </span>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'received_quantity',
         label: 'Received',
         align: 'right',
@@ -104,8 +106,8 @@ export function useGrnLineItemsTableConfig() {
         render: (value) => (
           <span className="font-monospace fw-semibold text-dark">{formatQty(value)}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'accepted_quantity',
         label: 'QC (Acc/Rej)',
         align: 'center',
@@ -125,22 +127,22 @@ export function useGrnLineItemsTableConfig() {
             </span>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'transport_cost',
         label: <span title={THIRD_PARTY_HINT}>Transport</span>,
         align: 'right',
         width: 90,
         render: (value) => <span className="font-monospace text-muted">{formatQty(value)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'load_unload_cost',
         label: <span title={THIRD_PARTY_HINT}>Load/Unload</span>,
         align: 'right',
         width: 95,
         render: (value) => <span className="font-monospace text-muted">{formatQty(value)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'stock_unit_cost',
         label: (
           <span title="Per unit, as valued in stock: PO price less discount, ± PO adjustments in item cost, + third-party costs">
@@ -155,8 +157,8 @@ export function useGrnLineItemsTableConfig() {
             quantity={record?.received_quantity}
           />
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'remarks',
         label: 'Remarks',
         width: 110,
@@ -169,7 +171,7 @@ export function useGrnLineItemsTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
+      }),
     ],
     []
   );

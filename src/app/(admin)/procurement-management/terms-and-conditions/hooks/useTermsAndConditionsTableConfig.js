@@ -1,10 +1,14 @@
 import { useMemo } from 'react';
-import { formatDateText } from '@/core';
+import {
+  defineColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
 
 export const useTermsAndConditionsTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'title',
         label: 'Terms & Conditions Title',
         underlineOnHover: true,
@@ -17,8 +21,8 @@ export const useTermsAndConditionsTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'company_name',
         label: 'Company',
         width: 200,
@@ -30,27 +34,21 @@ export const useTermsAndConditionsTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
         width: 100,
-      },
-      {
+        displayKey: null,
+        getValue: (row) => (row?.is_active ? 'active' : 'inactive'),
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Created At',
         width: 130,
         align: 'center',
-        render: (value) => (
-          <div
-            className="text-wrap fs-12 text-muted font-monospace"
-            style={{ whiteSpace: 'normal', minWidth: '130px' }}
-          >
-            {value ? formatDateText(value) : '—'}
-          </div>
-        ),
-      },
+      }),
     ],
     []
   );

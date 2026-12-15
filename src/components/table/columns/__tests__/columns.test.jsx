@@ -44,6 +44,10 @@ import {
   makeTextColumn,
   makeBooleanColumn,
   makeProgressColumn,
+  makeItemColumn,
+  makeAuditColumn,
+  makeAccountColumn,
+  makeVoucherColumn,
 } from '@/components/table/columns';
 
 describe('Global Column Factories Suite', () => {
@@ -390,6 +394,85 @@ describe('Global Column Factories Suite', () => {
       );
       expect(fullHtml).toContain('aria-valuenow="100"');
       expect(fullHtml).toContain('bg-success');
+    });
+
+    it('renders ERP item column with name, monospace code, UOM, and empty fallback', () => {
+      const col = makeItemColumn({
+        uomKey: 'uom_symbol',
+        subtitleKey: 'category_name',
+      });
+      const html = renderToStaticMarkup(
+        col.render('Portland Cement', {
+          item_code: 'MAT-001',
+          uom_symbol: 'Bag',
+          category_name: 'Civil',
+        }, 0)
+      );
+      expect(html).toContain('Portland Cement');
+      expect(html).toContain('MAT-001');
+      expect(html).toContain('Bag');
+      expect(html).toContain('Civil');
+      expect(renderToStaticMarkup(col.render('', {}, 0))).toContain('—');
+    });
+
+    it('renders ERP audit column with actor ID or formatted date/time subline', () => {
+      const byIdCol = makeAuditColumn({ byIdKey: 'created_by' });
+      const byIdHtml = renderToStaticMarkup(
+        byIdCol.render('Ayesha Rahman', { created_by: 'EMP-102' }, 0)
+      );
+      expect(byIdHtml).toContain('Ayesha Rahman');
+      expect(byIdHtml).toContain('EMP-102');
+
+      const withDateCol = makeAuditColumn({ dateKey: 'created_at' });
+      const dateHtml = renderToStaticMarkup(
+        withDateCol.render('Tariqul Islam', { created_at: '2026-12-01' }, 0)
+      );
+      expect(dateHtml).toContain('Tariqul Islam');
+      expect(dateHtml).toContain('font-monospace');
+      expect(renderToStaticMarkup(byIdCol.render(null, {}, 0))).toContain('—');
+    });
+
+    it('renders ERP GL account column in inline and stacked modes with custom unmapped fallback', () => {
+      const inlineCol = makeAccountColumn({
+        getEmptyNode: () => <span>Not mapped</span>,
+      });
+      const inlineHtml = renderToStaticMarkup(
+        inlineCol.render('Inventory Adjustment', { gl_account_code: '5101' }, 0)
+      );
+      expect(inlineHtml).toContain('5101');
+      expect(inlineHtml).toContain('Inventory Adjustment');
+      expect(renderToStaticMarkup(inlineCol.render(null, {}, 0))).toContain('Not mapped');
+
+      const stackedCol = makeAccountColumn({ layout: 'stacked' });
+      const stackedHtml = renderToStaticMarkup(
+        stackedCol.render('Cash at Bank', { gl_account_code: '1102' }, 0)
+      );
+      expect(stackedHtml).toContain('1102');
+      expect(stackedHtml).toContain('Cash at Bank');
+    });
+
+    it('renders ERP voucher link column for both nested voucher objects and flat fields', () => {
+      const objCol = makeVoucherColumn({ companyId: 7, showStatus: false });
+      const objHtml = renderToStaticMarkup(
+        objCol.render(undefined, { voucher: { journal_entry_id: 99, voucher_no: 'JV-0099' } }, 0)
+      );
+      expect(objHtml).toContain('JV-0099');
+      expect(objHtml).toContain('/accounting/voucher-details/99');
+
+      const flatCol = makeVoucherColumn({
+        entryIdKey: 'journal_entry_id',
+        docNoKey: 'voucher_no',
+        statusKey: 'voucher_status',
+      });
+      const flatHtml = renderToStaticMarkup(
+        flatCol.render(
+          undefined,
+          { journal_entry_id: 42, voucher_no: 'PV-0042', voucher_status: 'POSTED', company: 3 },
+          0
+        )
+      );
+      expect(flatHtml).toContain('PV-0042');
+      expect(flatHtml).toContain('/accounting/voucher-details/42');
     });
   });
 });

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import { formatDate, formatNumber } from '@/core';
+import { defineColumn, formatNumber, makeDateColumn } from '@/core';
 
 const formatFxRate = (value) => formatNumber(value, { minimumFractionDigits: 6, maximumFractionDigits: 6 });
 
@@ -14,30 +14,29 @@ export const useFxRateTableConfig = ({
     handleShowRecordHistoryModal
 }) => {
     const columns = useMemo(() => [
-        {
+        defineColumn({
             key: 'from_currency_code',
             label: 'From Currency',
             align: 'center',
             render: (value) => <Badge bg="primary" className="fw-semibold">{value}</Badge>
-        },
-        {
+        }),
+        defineColumn({
             key: 'to_currency_code',
             label: 'To Currency',
             align: 'center',
             render: (value) => <Badge bg="info" className="fw-semibold">{value}</Badge>
-        },
-        {
+        }),
+        defineColumn({
             key: 'rate',
             label: 'Exchange Rate',
             align: 'end',
             render: (value) => <span className="fw-bold font-monospace">{formatFxRate(value)}</span>
-        },
-        {
+        }),
+        makeDateColumn({
             key: 'date',
             label: 'Date',
-            align: 'center',
-            render: (value) => <span>{formatDate(value)}</span>
-        }
+            align: 'center'
+        })
     ], []);
 
     const actions = useMemo(() => [

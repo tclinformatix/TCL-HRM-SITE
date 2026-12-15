@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { Badge, Form } from 'react-bootstrap'
+import { Form } from 'react-bootstrap'
+import { defineColumn, makeBadgeColumn, makeTextColumn } from '@/core'
 
 export const useRfqDetailTableConfig = ({
   editingLineId,
@@ -17,24 +18,27 @@ export const useRfqDetailTableConfig = ({
   lineItemHistoryModal,
 }) => {
   const columns = useMemo(() => [
-    {
+    makeTextColumn({
       key: 'line_no',
       label: 'Line No',
+      weight: 'semibold',
+      tone: 'emphasis',
       width: '80px',
-      render: (val, record) => <span className="fw-semibold text-dark">{record.line_no}</span>
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'item_sku',
       label: 'SKU',
+      tone: 'muted',
       underlineOnHover: true,
-      render: (val, record) => <span className="font-monospace text-muted">{record.item_sku || '—'}</span>
-    },
-    {
+      className: 'text-start font-monospace',
+    }),
+    makeTextColumn({
       key: 'item_name',
       label: 'Item Name',
-      render: (val, record) => <span className="fw-medium text-dark">{record.item_name || '—'}</span>
-    },
-    {
+      weight: 'medium',
+      tone: 'emphasis',
+    }),
+    defineColumn({
       key: 'quantity',
       label: 'Quantity',
       render: (val, record) => {
@@ -55,22 +59,21 @@ export const useRfqDetailTableConfig = ({
           <span className="fw-bold text-dark">{Number(record.quantity || 0).toFixed(3)}</span>
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'source_quantity',
       label: 'Source Quantity',
       render: (val, record) => <span className="text-muted">{Number(record.source_quantity || 0).toFixed(4)}</span>
-    },
-    {
+    }),
+    makeBadgeColumn({
       key: 'source_type',
       label: 'Source Type',
-      render: (val, record) => (
-        <Badge bg={record.source_type === 'REQUISITION' ? 'info' : 'secondary'} className="text-capitalize">
-          {record.source_type?.toLowerCase() || '—'}
-        </Badge>
-      )
-    },
-    {
+      align: 'start',
+      variant: (val) => (val === 'REQUISITION' ? 'info' : 'secondary'),
+      badgeClassName: 'text-capitalize',
+      getValue: (record) => record.source_type?.toLowerCase(),
+    }),
+    defineColumn({
       key: 'description',
       label: 'Description',
       render: (val, record) => {
@@ -89,7 +92,7 @@ export const useRfqDetailTableConfig = ({
           <span className="text-muted">{record.description || '—'}</span>
         )
       }
-    }
+    })
   ], [editingLineId, editLineQty, editLineDesc, submitting, setEditLineQty, setEditLineDesc])
 
   const actions = useMemo(() => [

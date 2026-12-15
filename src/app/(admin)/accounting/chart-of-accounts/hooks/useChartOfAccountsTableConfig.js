@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StatusBadge } from '@/core';
+import { StatusBadge, defineColumn, makeStatusColumn, makeTextColumn } from '@/core';
 import { ACCOUNT_TYPE_COLORS } from '../config/form.config';
 
 export const useChartOfAccountsTableConfig = ({
@@ -12,7 +12,7 @@ export const useChartOfAccountsTableConfig = ({
 } = {}) => {
   const treeColumns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Account Name',
         width: '35%',
@@ -24,14 +24,14 @@ export const useChartOfAccountsTableConfig = ({
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'code',
         label: 'Code',
         width: '12%',
         isCode: true,
-      },
-      {
+      }),
+      defineColumn({
         key: 'account_type',
         label: 'Type',
         width: '12%',
@@ -42,8 +42,8 @@ export const useChartOfAccountsTableConfig = ({
             status_display={val || 'N/A'}
           />
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'normal_balance',
         label: 'Balance',
         width: '10%',
@@ -54,8 +54,8 @@ export const useChartOfAccountsTableConfig = ({
             status_display={val === 'DEBIT' ? 'DR' : 'CR'}
           />
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'description',
         label: 'Description',
         width: '18%',
@@ -67,15 +67,15 @@ export const useChartOfAccountsTableConfig = ({
           ) : (
             <span className="text-muted">—</span>
           ),
-      },
+      }),
     ],
     []
   );
 
   const flatColumns = useMemo(
     () => [
-      { key: 'code', label: 'Code', isCode: true },
-      {
+      defineColumn({ key: 'code', label: 'Code', isCode: true }),
+      defineColumn({
         key: 'name',
         label: 'Account Name',
         render: (val, row) => (
@@ -88,8 +88,8 @@ export const useChartOfAccountsTableConfig = ({
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'account_type',
         label: 'Type',
         render: (val) => (
@@ -99,8 +99,8 @@ export const useChartOfAccountsTableConfig = ({
             status_display={val || 'N/A'}
           />
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'normal_balance',
         label: 'Balance',
         render: (val) => (
@@ -110,24 +110,21 @@ export const useChartOfAccountsTableConfig = ({
             status_display={val === 'DEBIT' ? 'DR' : 'CR'}
           />
         ),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'parent_name',
         label: 'Parent',
-        render: (val) =>
-          val ? <small className="text-muted">{val}</small> : <span className="text-muted">—</span>,
-      },
-      {
+        tone: 'muted',
+        size: '12',
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
-        render: (val) => (
-          <StatusBadge
-            value={val ? 'active' : 'inactive'}
-            status_display={val ? 'Active' : 'Inactive'}
-            variant={val ? 'success' : 'danger'}
-          />
-        ),
-      },
+        align: 'start',
+        displayKey: null,
+        getValue: (r) => (r.is_active ? 'active' : 'inactive'),
+        variant: (v) => (v === 'active' ? 'success' : 'danger'),
+      }),
     ],
     []
   );

@@ -1,13 +1,18 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
-import { formatDateText } from '@/core';
+import {
+  defineColumn,
+  makeAuditColumn,
+  makeBadgeColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
 import { truncateText } from '@/utils/text';
 import CopyButton from '@/components/ui/CopyButton';
 
 export const useRaisedRequisitionTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'raise_no',
         label: 'Raised Requisition No',
         underlineOnHover: true,
@@ -17,8 +22,8 @@ export const useRaisedRequisitionTableConfig = () => {
             {value ?? '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_name',
         label: 'Project',
         render: (value, row) => (
@@ -34,21 +39,17 @@ export const useRaisedRequisitionTableConfig = () => {
             </small>
           </div>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'line_items_count',
         label: 'Line Items',
         align: 'center',
-        render: (value) => (
-          <Badge
-            bg="light"
-            className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold"
-          >
-            {value ?? 0}
-          </Badge>
-        ),
-      },
-      {
+        variant: 'light',
+        pill: true,
+        badgeClassName: 'text-dark border border-light-subtle px-2.5 py-1 font-monospace fs-12 fw-semibold',
+        getValue: (row) => row?.line_items_count ?? 0,
+      }),
+      defineColumn({
         key: 'remarks',
         label: 'Remarks',
         width: 300,
@@ -57,37 +58,23 @@ export const useRaisedRequisitionTableConfig = () => {
             {truncateText(value || '—', 35)}
           </span>
         ),
-      },
-      {
+      }),
+      makeAuditColumn({
         key: 'created_by_name',
         label: 'Created By',
-        render: (value, row) => (
-          <div className="d-flex flex-column">
-            <span className="text-dark fw-medium">
-              {truncateText(value || '—', 20)}
-            </span>
-            <small className="text-muted">{row.created_by || '—'}</small>
-          </div>
-        ),
-      },
-      {
+        getValue: (row) => truncateText(row?.created_by_name || '—', 20),
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Created At',
         align: 'center',
-        render: (value) =>
-          value ? (
-            <span className="font-monospace fs-13 text-dark">
-              {formatDateText(value)}
-            </span>
-          ) : (
-            '—'
-          ),
-      },
-      {
+        tone: 'emphasis',
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
-      },
+      }),
     ],
     []
   );

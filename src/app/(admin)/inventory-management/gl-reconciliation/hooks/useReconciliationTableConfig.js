@@ -1,13 +1,17 @@
 'use client';
 
 import { useMemo } from 'react';
-import { AppBadge } from '@/core';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeBooleanColumn,
+} from '@/core';
 import { fmtMoney, isMaterial, STATUS_VARIANT } from '../components/reconHelpers';
 
 export const useReconciliationTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'reconciliation_no',
         label: 'Reconciliation No',
         underlineOnHover: true,
@@ -21,8 +25,8 @@ export const useReconciliationTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'period_name',
         label: 'Period',
         width: 160,
@@ -34,19 +38,17 @@ export const useReconciliationTableConfig = () => {
             </small>
           </div>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
         width: 140,
-        render: (value, row) => (
-          <AppBadge variant={STATUS_VARIANT[value] || 'secondary'} size="sm">
-            {row?.status_display || value || '—'}
-          </AppBadge>
-        ),
-      },
-      {
+        variantMap: STATUS_VARIANT,
+        variant: 'secondary',
+        displayKey: 'status_display',
+      }),
+      defineColumn({
         key: 'gross_variance',
         label: 'Gross Variance',
         align: 'end',
@@ -56,8 +58,8 @@ export const useReconciliationTableConfig = () => {
             {fmtMoney(value)}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'residual_variance',
         label: 'Unexplained',
         align: 'end',
@@ -70,8 +72,8 @@ export const useReconciliationTableConfig = () => {
             {fmtMoney(value)}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'subledger_drift',
         label: 'Subledger Drift',
         align: 'end',
@@ -84,18 +86,18 @@ export const useReconciliationTableConfig = () => {
             {fmtMoney(value)}
           </div>
         ),
-      },
-      {
+      }),
+      makeBooleanColumn({
         key: 'is_reconciled',
         label: 'Tie-out',
         align: 'center',
         width: 110,
-        render: (value) => (
-          <AppBadge variant={value ? 'soft-success' : 'soft-danger'} size="sm">
-            {value ? 'Clean' : 'Open'}
-          </AppBadge>
-        ),
-      },
+        trueLabel: 'Clean',
+        falseLabel: 'Open',
+        trueVariant: 'soft-success',
+        falseVariant: 'soft-danger',
+        pill: false,
+      }),
     ],
     []
   );

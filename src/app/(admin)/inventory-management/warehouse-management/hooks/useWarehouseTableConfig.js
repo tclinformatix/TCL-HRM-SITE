@@ -1,11 +1,15 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge } from '@/core';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeStatusColumn,
+} from '@/core';
 import CopyButton from '@/components/ui/CopyButton';
 
 export const useWarehouseTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'code',
         label: 'Warehouse Code',
         width: 120,
@@ -18,8 +22,8 @@ export const useWarehouseTableConfig = () => {
             {record.code || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'name',
         label: 'Warehouse Name',
         underlineOnHover: true,
@@ -32,8 +36,8 @@ export const useWarehouseTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'warehouse_type_display',
         label: 'Warehouse Type',
         width: 140,
@@ -45,8 +49,8 @@ export const useWarehouseTableConfig = () => {
             {value || row.warehouse_type || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_name',
         label: 'Project',
         width: 180,
@@ -61,8 +65,8 @@ export const useWarehouseTableConfig = () => {
             </small>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'cost_center_name',
         label: 'Cost Center',
         width: 170,
@@ -74,8 +78,8 @@ export const useWarehouseTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'address',
         label: 'Address',
         width: 180,
@@ -87,25 +91,24 @@ export const useWarehouseTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'bin_count',
         label: 'Bins',
         align: 'center',
         width: 90,
-        render: (value) => (
-          <AppBadge variant="light" size="sm" className="text-dark border font-monospace">
-            {value ?? 0}
-          </AppBadge>
-        ),
-      },
-      {
+        variant: 'light',
+        badgeClassName: 'text-dark border font-monospace',
+        getValue: (row) => row?.bin_count ?? 0,
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
         width: 90,
-        render: (value) => <StatusBadge value={value ? 'Active' : 'Inactive'} />,
-      },
+        displayKey: null,
+        getValue: (row) => (row?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
     []
   );

@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { StatusBadge } from '@/core';
+import { StatusBadge, defineColumn } from '@/core';
 
 export function useBudgetTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'title',
         label: 'Title',
         underlineOnHover: true,
@@ -13,8 +13,8 @@ export function useBudgetTableConfig() {
             <div className="fw-semibold text-dark">{val || '—'}</div>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'boq_header_project_code',
         label: 'Project Code',
         width: 220,
@@ -27,8 +27,8 @@ export function useBudgetTableConfig() {
             {v || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'boq_header_code',
         label: 'BOQ Header Code',
         width: 220,
@@ -41,8 +41,8 @@ export function useBudgetTableConfig() {
             {v || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'vat',
         label: 'VAT (%)',
         width: 110,
@@ -61,13 +61,13 @@ export function useBudgetTableConfig() {
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         width: 130,
         render: (val, row) => <StatusBadge status={row?.status_display || val} />,
-      },
+      }),
     ],
     []
   );

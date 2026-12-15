@@ -1,11 +1,16 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge, formatDateText } from '@/core';
+import {
+  AppBadge,
+  defineColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
 import { truncateText } from '@/utils/text';
 
 export const useAssetReturnRequestTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'asset_details',
         label: 'Asset Details',
         underlineOnHover: true,
@@ -19,8 +24,8 @@ export const useAssetReturnRequestTableConfig = () => {
             </AppBadge>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'operator',
         label: 'Operator / Requester',
         render: (_, row) => (
@@ -38,37 +43,32 @@ export const useAssetReturnRequestTableConfig = () => {
             )}
           </div>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'assignment_status',
         label: 'Assignment Status',
         align: 'center',
-        render: (_, row) => <StatusBadge value={row?.assignment?.asset_assignment_status} />,
-      },
-      {
+        displayKey: null,
+        getValue: (row) => row?.assignment?.asset_assignment_status,
+      }),
+      makeDateColumn({
         key: 'assigned_from',
         label: 'Assigned From',
-        render: (_, row) => (
-          <span className="fs-13 text-dark">
-            {formatDateText(row?.assignment?.assigned_from)}
-          </span>
-        ),
-      },
-      {
+        tone: 'default',
+        getValue: (row) => row?.assignment?.assigned_from,
+      }),
+      makeDateColumn({
         key: 'assigned_to',
         label: 'Assigned To',
-        render: (_, row) => (
-          <span className="fs-13 text-dark">
-            {formatDateText(row?.assignment?.assigned_to)}
-          </span>
-        ),
-      },
-      {
+        tone: 'default',
+        getValue: (row) => row?.assignment?.assigned_to,
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Return Status',
         align: 'center',
-        render: (value) => <StatusBadge value={value} />,
-      },
+        displayKey: null,
+      }),
     ],
     []
   );

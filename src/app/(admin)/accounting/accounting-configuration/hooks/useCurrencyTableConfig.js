@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
+import { defineColumn, makeTextColumn } from '@/core';
 
 export const useCurrencyTableConfig = ({
     canUpdate,
@@ -11,29 +12,29 @@ export const useCurrencyTableConfig = ({
     handleShowRecordHistoryModal
 }) => {
     const columns = useMemo(() => [
-        {
+        defineColumn({
             key: 'code',
             label: 'Code',
             align: 'center',
             render: (value) => <Badge bg="primary" className="fw-semibold">{value}</Badge>
-        },
-        {
+        }),
+        makeTextColumn({
             key: 'name',
             label: 'Name',
             underlineOnHover: true
-        },
-        {
+        }),
+        defineColumn({
             key: 'symbol',
             label: 'Symbol',
             align: 'center',
             render: (value) => <span className="fw-bold">{value}</span>
-        },
-        {
+        }),
+        defineColumn({
             key: 'precision',
             label: 'Precision',
             align: 'center',
             render: (value) => <span><strong className="font-monospace">{value}</strong> decimals</span>
-        }
+        })
     ], []);
 
     const actions = useMemo(() => [

@@ -1,18 +1,20 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
+import { makeTextColumn } from '@/core';
 
 export const useAssetGLConfigTableConfig = ({ onEdit } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'category_name',
         label: 'Asset Category',
-        render: (_, r) => <span className="fw-medium">{r.category_name || r.category}</span>,
-      },
-      {
+        weight: 'medium',
+        tone: 'emphasis',
+        fallbackKeys: ['category'],
+      }),
+      makeTextColumn({
         key: 'asset_account_name',
         label: 'Asset Account',
-        render: (_, r) => r.asset_account_name || '—',
-      },
+      }),
     ],
     []
   );

@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { StatusBadge } from '@/core';
+import { defineColumn, makeStatusColumn } from '@/core';
 
 export const useUomConversionTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'from_uom_name',
         label: 'From UOM',
         underlineOnHover: true,
@@ -17,8 +17,8 @@ export const useUomConversionTableConfig = () => {
             ) : null}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'to_uom_name',
         label: 'To UOM',
         width: 180,
@@ -30,8 +30,8 @@ export const useUomConversionTableConfig = () => {
             ) : null}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'conversion_type_display',
         label: 'Conversion Type',
         width: 140,
@@ -40,8 +40,8 @@ export const useUomConversionTableConfig = () => {
             {value || row.conversion_type || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'details',
         label: 'Factor / Formula Details',
         width: 260,
@@ -72,14 +72,15 @@ export const useUomConversionTableConfig = () => {
           }
           return <span className="text-muted">—</span>;
         },
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
         width: 100,
-        render: (value) => <StatusBadge value={value ? 'Active' : 'Inactive'} />,
-      },
+        displayKey: null,
+        getValue: (row) => (row?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
     []
   );

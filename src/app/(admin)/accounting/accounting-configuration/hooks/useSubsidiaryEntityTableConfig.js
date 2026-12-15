@@ -1,6 +1,10 @@
-import React, { useCallback, useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
-import { StatusBadge } from '@/core';
+import { useMemo } from 'react';
+import {
+  makeBadgeColumn,
+  makeCodeColumn,
+  makeStatusColumn,
+  makeTextColumn,
+} from '@/core';
 
 const TYPE_BADGE = {
   SUPPLIER: 'primary',
@@ -12,44 +16,45 @@ const TYPE_BADGE = {
 };
 
 export const useSubsidiaryEntityTableConfig = ({ entityTypes = [], onEdit, onDelete } = {}) => {
-  const typeLabel = useCallback(
-    (val) => entityTypes.find((t) => t.value === val)?.label || val,
+  const labelMap = useMemo(
+    () => Object.fromEntries(entityTypes.map((t) => [t.value, t.label])),
     [entityTypes]
   );
 
   const columns = useMemo(
     () => [
-      {
+      makeBadgeColumn({
         key: 'entity_type',
         label: 'Type',
-        render: (_, r) => {
-          const bg = TYPE_BADGE[r.entity_type] || 'secondary';
-          return (
-            <Badge
-              className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}
-            >
-              {r.entity_type_display || typeLabel(r.entity_type)}
-            </Badge>
-          );
-        },
-      },
-      {
+        align: 'start',
+        variantMap: TYPE_BADGE,
+        variant: 'secondary',
+        getValue: (r) => r.entity_type,
+        badgeClassName: 'px-2 py-1 fs-12 fw-medium',
+        displayKey: 'entity_type_display',
+        labelMap,
+      }),
+      makeCodeColumn({
         key: 'code',
         label: 'Code',
-        render: (_, r) => <span className="font-monospace text-secondary">{r.code}</span>,
-      },
-      {
+        asBadge: false,
+        copyable: false,
+      }),
+      makeTextColumn({
         key: 'display_name',
         label: 'Name',
-        render: (_, r) => <span className="fw-semibold text-dark">{r.display_name}</span>,
-      },
-      {
+        weight: 'semibold',
+        tone: 'emphasis',
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
-        render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
-      },
+        align: 'start',
+        displayKey: null,
+        getValue: (r) => (r.is_active ? 'active' : 'inactive'),
+      }),
     ],
-    [typeLabel]
+    [labelMap]
   );
 
   const actions = useMemo(

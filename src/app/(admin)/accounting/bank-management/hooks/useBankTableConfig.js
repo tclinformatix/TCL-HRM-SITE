@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
-import { StatusBadge } from '@/core';
+import {
+  StatusBadge,
+  defineColumn,
+  makeTextColumn,
+} from '@/core';
 
 /**
  * Columns and row actions for the Banks table.
@@ -12,20 +16,17 @@ import { StatusBadge } from '@/core';
 export const useBankTableConfig = ({ openEdit, onOpenAccounts, onManageBranches, canManageBranches = true, canAddBranches = false }) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'name',
         label: 'Bank',
+        weight: 'semibold',
+        tone: 'emphasis',
         underlineOnHover: true,
-        render: (v) => (
-          <span className="fw-semibold">
-            {v || '—'}
-          </span>
-        ),
-      },
-      { key: 'short_name', label: 'Short Name', render: (v) => v || '—' },
-      { key: 'swift_code', label: 'SWIFT', render: (v) => <small className="text-muted">{v || '—'}</small> },
-      { key: 'country', label: 'Country', render: (v) => v || '—' },
-      {
+      }),
+      makeTextColumn({ key: 'short_name', label: 'Short Name' }),
+      makeTextColumn({ key: 'swift_code', label: 'SWIFT', tone: 'muted', size: '12' }),
+      makeTextColumn({ key: 'country', label: 'Country' }),
+      defineColumn({
         // Branches are optional, so a bank without any is nudged, never flagged
         // as an error: a muted prompt that opens the same dialog the action
         // column does, and a plain count once there is something to count.
@@ -48,8 +49,8 @@ export const useBankTableConfig = ({ openEdit, onOpenAccounts, onManageBranches,
             </button>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
@@ -59,7 +60,7 @@ export const useBankTableConfig = ({ openEdit, onOpenAccounts, onManageBranches,
             status_display={record?.status_display || record?.status_label}
           />
         ),
-      },
+      }),
     ],
     [onManageBranches, canAddBranches],
   )

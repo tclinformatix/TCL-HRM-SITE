@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { AppBadge, IconifyIcon } from '@/core';
+import { IconifyIcon, defineColumn, makeBadgeColumn } from '@/core';
 import { capabilityTypeLabel } from '../utils/helper';
 
 /**
@@ -11,17 +11,15 @@ import { capabilityTypeLabel } from '../utils/helper';
 export const useVendorCapabilityTableConfig = ({ canUpdate = false, onTogglePreferred } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeBadgeColumn({
         key: 'capability_type',
         label: 'Type',
+        align: 'start',
         width: 140,
-        render: (value) => (
-          <AppBadge variant="primary" size="sm">
-            {capabilityTypeLabel(value)}
-          </AppBadge>
-        ),
-      },
-      {
+        variant: 'primary',
+        getValue: (r) => capabilityTypeLabel(r?.capability_type),
+      }),
+      defineColumn({
         key: 'target_label',
         label: 'Delivers',
         width: 240,
@@ -33,8 +31,8 @@ export const useVendorCapabilityTableConfig = ({ canUpdate = false, onTogglePref
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'is_preferred',
         label: 'Preferred',
         width: 90,
@@ -54,15 +52,15 @@ export const useVendorCapabilityTableConfig = ({ canUpdate = false, onTogglePref
             />
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'lead_time_days',
         label: 'Lead Time',
         width: 100,
         align: 'end',
         render: (value) => (value !== null && value !== undefined && value !== '' ? `${value} d` : <span className="text-muted">—</span>),
-      },
-      {
+      }),
+      defineColumn({
         key: 'price',
         label: 'Price',
         width: 130,
@@ -78,14 +76,14 @@ export const useVendorCapabilityTableConfig = ({ canUpdate = false, onTogglePref
           ) : (
             <span className="text-muted">—</span>
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'notes',
         label: 'Notes',
         width: 180,
         whiteSpace: 'normal',
         render: (value) => value || <span className="text-muted">—</span>,
-      },
+      }),
     ],
     [canUpdate, onTogglePreferred]
   );

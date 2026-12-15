@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { StatusBadge } from '@/core';
+import { defineColumn, makeStatusColumn } from '@/core';
 
 export const useBinLocationTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'code',
         label: 'Code',
         width: 130,
@@ -17,8 +17,8 @@ export const useBinLocationTableConfig = () => {
             {record.code || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'name',
         label: 'Bin Location Name',
         underlineOnHover: true,
@@ -31,14 +31,15 @@ export const useBinLocationTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
         width: 100,
-        render: (value) => <StatusBadge value={value ? 'Active' : 'Inactive'} />,
-      },
+        displayKey: null,
+        getValue: (row) => (row?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
     []
   );

@@ -1,10 +1,14 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge } from '@/core';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeStatusColumn,
+} from '@/core';
 
 export const useItemCategoryTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'code',
         label: 'Category Code',
         width: 120,
@@ -17,8 +21,8 @@ export const useItemCategoryTableConfig = () => {
             {record.code || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'name',
         label: 'Category Name',
         underlineOnHover: true,
@@ -31,8 +35,8 @@ export const useItemCategoryTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'valuation_method_display',
         label: 'Valuation Method',
         width: 120,
@@ -44,8 +48,8 @@ export const useItemCategoryTableConfig = () => {
             {value || row.valuation_method || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'inventory_account_name',
         label: 'Inventory Account',
         width: 150,
@@ -57,8 +61,8 @@ export const useItemCategoryTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'cogs_account_name',
         label: 'COGS Account',
         width: 150,
@@ -70,8 +74,8 @@ export const useItemCategoryTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'adjustment_account_name',
         label: 'Adjustment Account',
         width: 150,
@@ -83,25 +87,24 @@ export const useItemCategoryTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'category_priority',
         label: 'Priority',
         align: 'center',
         width: 80,
-        render: (value) => (
-          <AppBadge variant="light" size="sm" className="text-dark border font-monospace">
-            {value ?? 0}
-          </AppBadge>
-        ),
-      },
-      {
+        variant: 'light',
+        badgeClassName: 'text-dark border font-monospace',
+        getValue: (row) => row?.category_priority ?? 0,
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
         width: 90,
-        render: (value) => <StatusBadge value={value ? 'Active' : 'Inactive'} />,
-      },
+        displayKey: null,
+        getValue: (row) => (row?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
     []
   );

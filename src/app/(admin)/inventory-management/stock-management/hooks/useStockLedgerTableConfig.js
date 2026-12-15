@@ -2,8 +2,11 @@
 
 import { useCallback, useMemo } from 'react';
 import {
- AppBadge, StatusBadge,
+  AppBadge,
+  StatusBadge,
+  defineColumn,
   formatNumber,
+  makeStatusColumn,
 } from '@/core';
 
 const getMovementBadgeVariant = (movementType) => {
@@ -45,7 +48,7 @@ export const useStockLedgerTableConfig = () => {
 
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'date',
         label: 'Date & Movement',
         render: (value, record) => {
@@ -68,8 +71,8 @@ export const useStockLedgerTableConfig = () => {
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'item_name',
         label: 'Item & Location',
         render: (value, record) => (
@@ -81,13 +84,13 @@ export const useStockLedgerTableConfig = () => {
             <div className="text-muted fs-11 mt-0.5">Whse: {record?.warehouse_name || '—'}</div>
           </div>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'stock_status',
         label: 'Status & Reversal',
         align: 'center',
-      },
-      {
+      }),
+      defineColumn({
         key: 'quantity_in',
         label: 'Qty Transacted',
         align: 'end',
@@ -113,8 +116,8 @@ export const useStockLedgerTableConfig = () => {
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'running_quantity',
         label: 'Running Balances',
         align: 'end',
@@ -126,8 +129,8 @@ export const useStockLedgerTableConfig = () => {
             </div>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'source',
         label: 'Source Reference',
         render: (value, record) => {
@@ -157,7 +160,7 @@ export const useStockLedgerTableConfig = () => {
             </div>
           );
         },
-      },
+      }),
     ],
     [formatAmount]
   );

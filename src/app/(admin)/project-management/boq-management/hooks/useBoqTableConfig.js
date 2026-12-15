@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { StatusBadge } from '@/core';
+import { StatusBadge, defineColumn } from '@/core';
 import { truncateText } from '@/utils/text';
 
 export function useBoqTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'code',
         label: 'BOQ Code',
         width: 220,
@@ -18,8 +18,8 @@ export function useBoqTableConfig() {
             {v || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'title',
         label: 'Title',
         width: 420,
@@ -32,23 +32,23 @@ export function useBoqTableConfig() {
           ) : (
             '—'
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         width: 130,
         render: (val, row) => <StatusBadge status={row?.status_display || val} />,
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_name',
         label: 'Project',
         render: (val) => truncateText(val, 30),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_work_name',
         label: 'Project Work',
         render: (val) => truncateText(val, 30),
-      },
+      }),
     ],
     []
   );

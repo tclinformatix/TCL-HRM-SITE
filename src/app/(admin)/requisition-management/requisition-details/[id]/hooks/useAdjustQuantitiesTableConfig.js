@@ -1,20 +1,20 @@
 import { useMemo } from 'react';
-import { formatAmount, formatNumber, mulMoney, subMoney } from '@/core';
+import { defineColumn, formatAmount, formatNumber, mulMoney, subMoney } from '@/core';
 
 const fmtQty = (v) => formatNumber(Number(v || 0), { maximumFractionDigits: 3 });
 
 export function useAdjustQuantitiesTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'line_no',
         label: '#',
         width: 50,
         render: ({ row }) => (
           <span className="font-monospace text-muted fs-12">{row.line_no}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'item',
         label: 'Item',
         minWidth: 200,
@@ -24,8 +24,8 @@ export function useAdjustQuantitiesTableConfig() {
             {row.item_sku && <div className="text-muted fs-11 font-monospace">{row.item_sku}</div>}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'requested',
         label: 'Requested',
         align: 'end',
@@ -36,8 +36,8 @@ export function useAdjustQuantitiesTableConfig() {
             <span className="text-muted fs-11">{row.unit_symbol}</span>
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'current',
         label: 'Current',
         align: 'end',
@@ -45,8 +45,9 @@ export function useAdjustQuantitiesTableConfig() {
         render: ({ row }) => (
           <span className="font-monospace fs-13">{fmtQty(row.current_quantity)}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
+        key: 'quantity',
         name: 'quantity',
         label: 'Approve Quantity',
         type: 'quantity',
@@ -54,8 +55,8 @@ export function useAdjustQuantitiesTableConfig() {
         step: '0.001',
         maxField: 'requested_quantity',
         minWidth: 165,
-      },
-      {
+      }),
+      defineColumn({
         key: 'delta_value',
         label: 'Value Change',
         align: 'end',
@@ -78,7 +79,7 @@ export function useAdjustQuantitiesTableConfig() {
             </span>
           );
         },
-      },
+      }),
     ],
     []
   );

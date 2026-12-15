@@ -1,11 +1,17 @@
 import { useMemo } from 'react';
-import { AppBadge, formatCeil3Decimals, formatDateText } from '@/core';
+import {
+  AppBadge,
+  defineColumn,
+  formatCeil3Decimals,
+  makeBooleanColumn,
+  makeDateColumn,
+} from '@/core';
 import { truncateText } from '@/utils/text';
 
 export const useAssetMaintenancePlanTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'asset',
         label: 'Asset Details',
         underlineOnHover: true,
@@ -17,37 +23,35 @@ export const useAssetMaintenancePlanTableConfig = () => {
             </AppBadge>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'name',
         label: 'Plan Name',
         render: (value) => truncateText(value || '—', 22),
-      },
-      {
+      }),
+      defineColumn({
         key: 'interval_days',
         label: 'Interval (Days)',
         align: 'center',
         render: (value) => (value !== null && value !== undefined ? `${value} days` : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'interval_hours',
         label: 'Interval (Hours)',
         align: 'center',
         render: (value) => (value !== null && value !== undefined ? `${value} hrs` : '—'),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'next_due_date',
         label: 'Next Due Date',
         align: 'center',
-        render: (value) => (value ? formatDateText(value) : '—'),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'last_service_date',
         label: 'Last Service Date',
         align: 'center',
-        render: (value) => (value ? formatDateText(value) : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'last_service_hour_meter',
         label: 'Last Service Meter',
         align: 'end',
@@ -57,8 +61,8 @@ export const useAssetMaintenancePlanTableConfig = () => {
           ) : (
             '—'
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'next_due_hours',
         label: 'Next Due Hours',
         align: 'end',
@@ -68,17 +72,16 @@ export const useAssetMaintenancePlanTableConfig = () => {
           ) : (
             '—'
           ),
-      },
-      {
+      }),
+      makeBooleanColumn({
         key: 'active',
         label: 'Status',
         align: 'center',
-        render: (value) => (
-          <AppBadge variant={value ? 'success' : 'danger'} size="sm">
-            {value ? 'Active' : 'Inactive'}
-          </AppBadge>
-        ),
-      },
+        trueLabel: 'Active',
+        falseLabel: 'Inactive',
+        falseVariant: 'danger',
+        pill: false,
+      }),
     ],
     []
   );

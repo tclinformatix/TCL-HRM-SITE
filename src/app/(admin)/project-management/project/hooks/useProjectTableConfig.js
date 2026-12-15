@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import CountBadge from '@/components/ui/CountBadge';
 import { truncateText } from '@/utils/text';
-import { formatAmount } from '@/core';
+import { defineColumn, formatAmount } from '@/core';
 
 export const useProjectTableConfig = ({ onWorksClick } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'project_code',
         label: 'Project Code',
         width: 190,
@@ -19,30 +19,30 @@ export const useProjectTableConfig = ({ onWorksClick } = {}) => {
             {v || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_name',
         label: 'Project Name',
         underlineOnHover: true,
         render: (val) => <span className="fw-semibold text-dark">{truncateText(val, 32)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'short_name',
         label: 'Short Name',
         render: (val) => (val ? truncateText(val, 20) : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_type_name',
         label: 'Type',
         width: 130,
         render: (val) => truncateText(val, 22),
-      },
-      {
+      }),
+      defineColumn({
         key: 'location_name',
         label: 'Location',
         render: (val) => truncateText(val, 22),
-      },
-      {
+      }),
+      defineColumn({
         key: 'manager_name',
         label: 'Manager',
         width: 210,
@@ -54,8 +54,8 @@ export const useProjectTableConfig = ({ onWorksClick } = {}) => {
           ) : (
             '—'
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_value',
         label: 'Project Value',
         align: 'end',
@@ -65,8 +65,8 @@ export const useProjectTableConfig = ({ onWorksClick } = {}) => {
             {val !== undefined && val !== null ? formatAmount(val) : '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'works_count',
         label: 'Works',
         align: 'center',
@@ -77,7 +77,7 @@ export const useProjectTableConfig = ({ onWorksClick } = {}) => {
             onClick={onWorksClick ? () => onWorksClick(row) : undefined}
           />
         ),
-      },
+      }),
     ],
     [onWorksClick]
   );

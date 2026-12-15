@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
-import { formatDateText, StatusBadge } from '@/core';
+import {
+  defineColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
 import { truncateText } from '@/utils/text';
 
 const resolveVariant = (value) => {
@@ -13,7 +17,7 @@ const resolveVariant = (value) => {
 export const useAssetAssignmentTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'asset_name',
         label: 'Asset',
         underlineOnHover: true,
@@ -23,20 +27,18 @@ export const useAssetAssignmentTableConfig = () => {
             <small className="text-muted font-monospace">{record?.asset_code || '—'}</small>
           </div>
         ),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'assigned_from',
         label: 'Assigned From',
         align: 'center',
-        render: (value) => (value ? formatDateText(value) : '—'),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'assigned_to',
         label: 'Assigned To',
         align: 'center',
-        render: (value) => (value ? formatDateText(value) : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'operator_information',
         label: 'Operator',
         render: (_, record) =>
@@ -46,14 +48,14 @@ export const useAssetAssignmentTableConfig = () => {
               '—',
             22
           ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'asset_assignment_status',
         label: 'Status',
         align: 'center',
-        render: (value) =>
-          value ? <StatusBadge value={value} variant={resolveVariant(value)} /> : '—',
-      },
+        displayKey: null,
+        variant: (value) => resolveVariant(value),
+      }),
     ],
     []
   );

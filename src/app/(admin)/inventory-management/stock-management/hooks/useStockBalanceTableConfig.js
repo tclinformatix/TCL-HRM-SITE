@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import CopyButton from '@/components/ui/CopyButton';
-import { formatNumber } from '@/core';
+import { defineColumn, formatNumber, makeStatusColumn } from '@/core';
 
 export const useStockBalanceTableConfig = () => {
   const formatAmount = useCallback(
@@ -12,7 +12,7 @@ export const useStockBalanceTableConfig = () => {
 
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'item_name',
         label: 'Item Details',
         render: (value, record) => (
@@ -28,8 +28,8 @@ export const useStockBalanceTableConfig = () => {
             </div>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'warehouse_name',
         label: 'Location Details',
         render: (value, record) => (
@@ -53,13 +53,13 @@ export const useStockBalanceTableConfig = () => {
             </div>
           </div>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'stock_status',
         label: 'Status',
         align: 'center',
-      },
-      {
+      }),
+      defineColumn({
         key: 'available_to_promise',
         label: 'Stock Quantities',
         align: 'end',
@@ -75,8 +75,8 @@ export const useStockBalanceTableConfig = () => {
             </div>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_value',
         label: 'Valuation',
         align: 'end',
@@ -88,7 +88,7 @@ export const useStockBalanceTableConfig = () => {
             </div>
           </div>
         ),
-      },
+      }),
     ],
     [formatAmount]
   );

@@ -1,27 +1,32 @@
 import { useMemo } from 'react';
-import { formatAmount, formatDateText, StatusBadge } from '@/core';
+import {
+  defineColumn,
+  formatAmount,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
 import { truncateText } from '@/utils/text';
 
 export const useAssetTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'asset_code',
         label: 'Code',
         copyable: true,
         render: (value) => (
           <div className="text-wrap text-secondary font-monospace">{value ?? '—'}</div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'name',
         label: 'Name',
         underlineOnHover: true,
         render: (value) => (
           <span className="fw-medium text-dark">{truncateText(value || '—', 25)}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'category_name',
         label: 'Category',
         render: (value, row) => (
@@ -32,24 +37,23 @@ export const useAssetTableConfig = () => {
             </small>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'custodian',
         label: 'Custodian',
         render: (value, row) => truncateText(row?.custodian_name || value || '—', 16),
-      },
-      {
+      }),
+      defineColumn({
         key: 'current_location',
         label: 'Location',
         render: (value, row) => truncateText(row?.current_location_name || value || '—', 16),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'purchase_date',
         label: 'Purchase Date',
         align: 'center',
-        render: (value) => (value ? formatDateText(value) : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'purchase_cost',
         label: 'Cost',
         align: 'end',
@@ -57,13 +61,13 @@ export const useAssetTableConfig = () => {
           if (value === null || value === undefined || value === '') return '—';
           return <span className="font-monospace text-dark">{formatAmount(value)}</span>;
         },
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (value) => (value ? <StatusBadge value={value} /> : '—'),
-      },
+        displayKey: null,
+      }),
     ],
     []
   );

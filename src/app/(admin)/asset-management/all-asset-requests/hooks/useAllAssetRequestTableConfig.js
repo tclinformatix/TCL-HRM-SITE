@@ -1,11 +1,16 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge, formatDateText } from '@/core';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
 import { truncateText } from '@/utils/text';
 
 export const useAllAssetRequestTableConfig = ({ onAssign } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'requester',
         label: 'Requester',
         underlineOnHover: true,
@@ -15,8 +20,8 @@ export const useAllAssetRequestTableConfig = ({ onAssign } = {}) => {
             <small className="text-muted font-monospace">{value?.employee_id || ''}</small>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'description',
         label: 'Description',
         render: (value) => (
@@ -24,26 +29,24 @@ export const useAllAssetRequestTableConfig = ({ onAssign } = {}) => {
             {truncateText(value, 28)}
           </div>
         ),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Date',
-        render: (v) => formatDateText(v),
-      },
-      {
+        tone: 'default',
+      }),
+      makeBadgeColumn({
         key: 'request_type',
         label: 'Type',
         align: 'center',
-        render: (value) => (
-          <AppBadge
-            variant={String(value || '').toUpperCase() === 'PROJECT' ? 'info' : 'primary'}
-            size="sm"
-          >
-            {value ? String(value).charAt(0).toUpperCase() + String(value).slice(1).toLowerCase() : '—'}
-          </AppBadge>
-        ),
-      },
-      {
+        variant: (value) => (String(value || '').toUpperCase() === 'PROJECT' ? 'info' : 'primary'),
+        getValue: (row) =>
+          row?.request_type
+            ? String(row.request_type).charAt(0).toUpperCase() +
+              String(row.request_type).slice(1).toLowerCase()
+            : row?.request_type,
+      }),
+      defineColumn({
         key: 'project',
         label: 'Project',
         render: (value) =>
@@ -51,8 +54,8 @@ export const useAllAssetRequestTableConfig = ({ onAssign } = {}) => {
             typeof value === 'object' ? value?.project_name || value?.project_code : value,
             16
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'category',
         label: 'Category',
         render: (value, row) => (
@@ -71,34 +74,32 @@ export const useAllAssetRequestTableConfig = ({ onAssign } = {}) => {
             </small>
           </div>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'quantity',
         label: 'Qty',
         align: 'center',
-        render: (value) => (
-          <AppBadge variant="secondary" size="sm" className="font-monospace">
-            {value ?? 1}
-          </AppBadge>
-        ),
-      },
-      {
+        variant: 'secondary',
+        badgeClassName: 'font-monospace',
+        getValue: (row) => row?.quantity ?? 1,
+      }),
+      makeDateColumn({
         key: 'required_date',
         label: 'Required By',
-        render: (v) => formatDateText(v),
-      },
-      {
+        tone: 'default',
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (value, row) => <StatusBadge value={value} status_display={row?.status_display} />,
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'asset_assignment_status',
         label: 'Assignment',
         align: 'center',
-        render: (value) => <StatusBadge value={value || 'Pending'} />,
-      },
+        displayKey: null,
+        defaultValue: 'Pending',
+      }),
     ],
     []
   );

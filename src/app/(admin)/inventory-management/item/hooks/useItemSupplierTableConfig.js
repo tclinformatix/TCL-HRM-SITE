@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
-import { AppBadge, IconifyIcon } from '@/core';
+import {
+  IconifyIcon,
+  defineColumn,
+  makeBadgeColumn,
+  makeTextColumn,
+} from '@/core';
 
 export const useItemSupplierTableConfig = ({
   canUpdate = false,
@@ -7,7 +12,7 @@ export const useItemSupplierTableConfig = ({
 } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'is_preferred',
         label: 'Preferred',
         width: 80,
@@ -27,20 +32,23 @@ export const useItemSupplierTableConfig = ({
             />
           </div>
         ),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'supplier_name',
         label: 'Supplier Name',
+        weight: 'semibold',
+        tone: 'emphasis',
         width: 240,
-        render: (value) => <div className="fw-semibold text-dark fs-13">{value || '—'}</div>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'supplier_sku',
         label: 'Supplier SKU',
+        tone: 'muted',
+        size: '12',
         width: 150,
-        render: (value) => <span className="font-monospace text-muted fs-12">{value || '—'}</span>,
-      },
-      {
+        className: 'text-start font-monospace',
+      }),
+      defineColumn({
         key: 'last_purchase_price',
         label: 'Last Purchase Price',
         width: 150,
@@ -50,18 +58,15 @@ export const useItemSupplierTableConfig = ({
             {value ? Number(value).toFixed(2) : '—'}
           </span>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'lead_time_days',
         label: 'Lead Time (Days)',
         width: 130,
         align: 'center',
-        render: (value) => (
-          <AppBadge variant="light" size="sm" className="text-dark border font-monospace">
-            {value !== null && value !== undefined ? value : '—'}
-          </AppBadge>
-        ),
-      },
+        variant: 'light',
+        badgeClassName: 'text-dark border font-monospace',
+      }),
     ],
     [canUpdate, onTogglePreferred]
   );

@@ -1,11 +1,16 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
-import { formatDateText, formatNumber } from '@/core';
+import {
+  defineColumn,
+  formatNumber,
+  makeBadgeColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
 
 export const usePurchaseOrderTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'po_no',
         label: 'PO No',
         underlineOnHover: true,
@@ -17,8 +22,8 @@ export const usePurchaseOrderTableConfig = () => {
             {value ?? '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'requisition_no',
         label: 'Requisition No',
         whiteSpace: 'normal',
@@ -32,8 +37,8 @@ export const usePurchaseOrderTableConfig = () => {
             </span>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'source_rfq',
         label: 'Source RFQ',
         whiteSpace: 'normal',
@@ -47,8 +52,8 @@ export const usePurchaseOrderTableConfig = () => {
             </span>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'supplier_name',
         label: 'Supplier / Shops',
         whiteSpace: 'normal',
@@ -74,22 +79,18 @@ export const usePurchaseOrderTableConfig = () => {
             </div>
           );
         },
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'line_items_count',
         label: 'Line Count',
         align: 'center',
         width: 90,
-        render: (value) => (
-          <Badge
-            bg="light"
-            className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold"
-          >
-            {value ?? 0}
-          </Badge>
-        ),
-      },
-      {
+        variant: 'light',
+        pill: true,
+        badgeClassName: 'text-dark border border-light-subtle px-2.5 py-1 font-monospace fs-12 fw-semibold',
+        getValue: (row) => row?.line_items_count ?? 0,
+      }),
+      defineColumn({
         key: 'grand_total',
         label: 'Grand Total',
         align: 'end',
@@ -103,8 +104,8 @@ export const usePurchaseOrderTableConfig = () => {
             </span>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'subtotal',
         label: 'Sub Total',
         align: 'end',
@@ -118,27 +119,20 @@ export const usePurchaseOrderTableConfig = () => {
             </span>
           );
         },
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'expected_delivery_date',
         label: 'Expected Delivery',
         align: 'center',
         width: 110,
-        render: (value) =>
-          value ? (
-            <span className="font-monospace fs-13 text-dark">
-              {formatDateText(value)}
-            </span>
-          ) : (
-            '—'
-          ),
-      },
-      {
+        tone: 'emphasis',
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
         width: 110,
-      },
+      }),
     ],
     []
   );

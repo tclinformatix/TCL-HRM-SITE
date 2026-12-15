@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { fmt } from '../utils/helper'
-import { StatusBadge } from '@/core'
+import { StatusBadge, defineColumn, makeTextColumn } from '@/core'
 
 export const useChequeTableConfig = ({
   canCreate,
@@ -20,13 +20,14 @@ export const useChequeTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'cheque_number',
         label: 'Cheque No',
+        weight: 'bold',
+        tone: 'emphasis',
         underlineOnHover: true,
-        render: (v, r) => <strong>{r.cheque_number}</strong>
-      },
-      {
+      }),
+      defineColumn({
         key: 'direction',
         label: 'Direction',
         align: 'center',
@@ -37,8 +38,8 @@ export const useChequeTableConfig = ({
             variant={r.direction === 'ISSUED' ? 'primary' : 'info'}
           />
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'bank_account_number',
         label: 'Bank A/C',
         copyable: true,
@@ -52,30 +53,27 @@ export const useChequeTableConfig = ({
             </div>
           )
         }
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'payee_name',
         label: 'Payee',
-        render: (v, r) => r.payee_name || '—'
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'drawer_name',
         label: 'Drawer',
-        render: (v, r) => r.drawer_name || '—'
-      },
-      {
+      }),
+      defineColumn({
         key: 'amount',
         label: 'Amount',
         align: 'end',
         render: (v, r) => <span className="fw-semibold">{fmt(r.amount)}</span>
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'cheque_date',
         label: 'Cheque Date',
         align: 'center',
-        render: (v) => v || '—'
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
@@ -89,7 +87,7 @@ export const useChequeTableConfig = ({
             )}
           </div>
         )
-      },
+      }),
     ],
     []
   )

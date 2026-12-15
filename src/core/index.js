@@ -215,6 +215,10 @@ export {
   makeTextColumn,
   makeBooleanColumn,
   makeProgressColumn,
+  makeItemColumn,
+  makeAuditColumn,
+  makeAccountColumn,
+  makeVoucherColumn,
 } from '@/components/table/columns';
 export { guideAnchor, subAnchor, anchorSelector } from '@/guidance/anchor';
 

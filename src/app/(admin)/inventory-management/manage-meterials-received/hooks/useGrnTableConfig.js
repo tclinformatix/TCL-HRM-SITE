@@ -1,12 +1,16 @@
 'use client';
 
 import { useMemo } from 'react';
-import { AppBadge } from '@/core';
+import {
+  defineColumn,
+  makeBooleanColumn,
+  makeStatusColumn,
+} from '@/core';
 
 export function useGrnTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'grn_no',
         label: 'GRN No',
         underlineOnHover: true,
@@ -20,8 +24,8 @@ export function useGrnTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'po_no',
         label: 'PO / Requisition No',
         width: 140,
@@ -34,8 +38,8 @@ export function useGrnTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'supplier_name',
         label: 'Supplier / Shops',
         width: 150,
@@ -47,8 +51,8 @@ export function useGrnTableConfig() {
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'warehouse_name',
         label: 'Warehouse',
         width: 120,
@@ -57,8 +61,8 @@ export function useGrnTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'challan_no',
         label: 'Challan',
         width: 90,
@@ -67,8 +71,8 @@ export function useGrnTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'receive_date',
         label: 'Receive Date',
         width: 100,
@@ -80,8 +84,8 @@ export function useGrnTableConfig() {
             {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'grn_value_base',
         label: 'Value',
         align: 'right',
@@ -97,31 +101,29 @@ export function useGrnTableConfig() {
             </span>
           );
         },
-      },
-      {
+      }),
+      makeBooleanColumn({
         key: 'is_reversed',
         label: 'Reversed?',
         align: 'center',
         width: 90,
-        render: (value) => (
-          <AppBadge variant={value ? 'soft-danger' : 'soft-secondary'} size="sm">
-            {value ? 'Yes' : 'No'}
-          </AppBadge>
-        ),
-      },
-      {
+        trueVariant: 'soft-danger',
+        falseVariant: 'soft-secondary',
+        pill: false,
+      }),
+      defineColumn({
         key: 'line_count',
         label: 'Line Count',
         align: 'center',
         width: 90,
         render: (value) => <span className="font-monospace text-muted">{value ?? 0}</span>,
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         width: 140,
         align: 'center',
-      },
+      }),
     ],
     []
   );

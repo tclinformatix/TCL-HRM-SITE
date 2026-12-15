@@ -1,46 +1,41 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge } from '@/core';
+import {
+  makeAccountColumn,
+  makeBadgeColumn,
+  makeStatusColumn,
+} from '@/core';
 import { reasonVariant } from '../../stock-adjustment/hooks/useStockAdjustmentTableConfig';
 
 export const useReasonAccountTableConfig = ({ can, recordActions } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeBadgeColumn({
         key: 'reason_code_display',
         label: 'Reason',
+        align: 'start',
         width: 220,
-        render: (value, row) => (
-          <AppBadge variant={reasonVariant(row?.reason_code)} size="sm">
-            {value || row?.reason_code || '—'}
-          </AppBadge>
-        ),
-      },
-      {
+        variant: (_v, row) => reasonVariant(row?.reason_code),
+        getValue: (row) => row?.reason_code_display || row?.reason_code,
+      }),
+      makeAccountColumn({
         key: 'gl_account_name',
         label: 'Gain / Loss Account',
-        render: (_value, row) =>
-          row?.gl_account ? (
-            <span className="font-monospace fs-13 text-dark fw-semibold">
-              {row.gl_account_code} — {row.gl_account_name}
-            </span>
-          ) : (
-            <span className="fs-12 text-muted fst-italic">
-              Not mapped — uses the item category adjustment account
-            </span>
-          ),
-      },
-      {
+        codeKey: (row) => (row?.gl_account ? row.gl_account_code : undefined),
+        getValue: (row) => (row?.gl_account ? row.gl_account_name : undefined),
+        getEmptyNode: () => (
+          <span className="fs-12 text-muted fst-italic">
+            Not mapped — uses the item category adjustment account
+          </span>
+        ),
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
         width: 120,
-        render: (_value, row) =>
-          row?.gl_account ? (
-            <StatusBadge value={row.is_active ? 'Active' : 'Inactive'} />
-          ) : (
-            <span className="text-muted">—</span>
-          ),
-      },
+        displayKey: null,
+        getValue: (row) => (row?.gl_account ? (row.is_active ? 'Active' : 'Inactive') : null),
+      }),
     ],
     []
   );

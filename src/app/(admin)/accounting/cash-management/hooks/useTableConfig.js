@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { formatAmount } from '@/core';
+import { defineColumn, formatAmount } from '@/core';
 
 export const useTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'bank_account',
         label: 'Bank Account',
         underlineOnHover: true,
@@ -16,32 +16,32 @@ export const useTableConfig = () => {
             {row.account_number ? ` (${row.account_number})` : ''}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'gl_balance',
         label: 'GL Balance',
         align: 'end',
         render: (_value, row) => (
           <span className="font-monospace">{formatAmount(row.gl_balance)}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'restricted',
         label: 'Restricted',
         align: 'end',
         render: (_value, row) => (
           <span className="font-monospace">{formatAmount(row.restricted)}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'outstanding_cheques',
         label: 'Outstanding Cheques',
         align: 'end',
         render: (_value, row) => (
           <span className="font-monospace">{formatAmount(row.outstanding_cheques)}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'available',
         label: 'Available',
         align: 'end',
@@ -50,7 +50,7 @@ export const useTableConfig = () => {
             {formatAmount(row.available)}
           </span>
         ),
-      },
+      }),
     ],
     []
   );

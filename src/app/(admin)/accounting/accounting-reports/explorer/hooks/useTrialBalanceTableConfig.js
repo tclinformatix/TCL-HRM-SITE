@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
-import { IconifyIcon, formatAmount } from '@/core'
+import { IconifyIcon, defineColumn, formatAmount, makeCodeColumn } from '@/core'
 
 export const useTrialBalanceTableConfig = () => {
   const columns = useMemo(
     () => [
-      { key: 'code', label: 'Account Code', render: (v) => <span className="fw-semibold font-monospace">{v || '—'}</span> },
-      {
+      makeCodeColumn({ key: 'code', label: 'Account Code', asBadge: false, copyable: false }),
+      defineColumn({
         key: 'name',
         label: 'Account Name',
         underlineOnHover: true,
@@ -22,11 +22,11 @@ export const useTrialBalanceTableConfig = () => {
             />
           </span>
         ),
-      },
-      { key: 'opening', label: 'Opening', align: 'end', render: (v) => <span className="font-monospace">{formatAmount(v)}</span> },
-      { key: 'debit', label: 'Debit', align: 'end', render: (v) => <span className="font-monospace">{formatAmount(v)}</span> },
-      { key: 'credit', label: 'Credit', align: 'end', render: (v) => <span className="font-monospace">{formatAmount(v)}</span> },
-      { key: 'closing', label: 'Closing', align: 'end', render: (v) => <span className="fw-semibold font-monospace">{formatAmount(v)}</span> },
+      }),
+      defineColumn({ key: 'opening', label: 'Opening', align: 'end', render: (v) => <span className="font-monospace">{formatAmount(v)}</span> }),
+      defineColumn({ key: 'debit', label: 'Debit', align: 'end', render: (v) => <span className="font-monospace">{formatAmount(v)}</span> }),
+      defineColumn({ key: 'credit', label: 'Credit', align: 'end', render: (v) => <span className="font-monospace">{formatAmount(v)}</span> }),
+      defineColumn({ key: 'closing', label: 'Closing', align: 'end', render: (v) => <span className="fw-semibold font-monospace">{formatAmount(v)}</span> }),
     ],
     [],
   )

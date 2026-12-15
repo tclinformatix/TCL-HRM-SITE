@@ -5,6 +5,7 @@ import {
   IconifyIcon,
   StatusBadge,
   UniversalDatePicker,
+  defineColumn,
   formatAmount,
 } from '@/core';
 
@@ -23,7 +24,7 @@ export const useManualReconciliationTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'select',
         label: (
           <Form.Check
@@ -46,25 +47,24 @@ export const useManualReconciliationTableConfig = ({
             />
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'voucher_date',
         label: 'Voucher Date',
         render: (v) => <span className="text-nowrap">{v}</span>,
-        
-      },
-      {
+      }),
+      defineColumn({
         key: 'voucher_no',
         label: 'V-NO',
         render: (v) => <span className="text-nowrap">{v}</span>,
         underlineOnHover: true,
-      },
-      {
+      }),
+      defineColumn({
         key: 'account_code',
         label: 'Code',
         render: (v) => <span className="text-nowrap">{v}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'account_name',
         label: 'Acc Name',
         width: 350,
@@ -73,8 +73,8 @@ export const useManualReconciliationTableConfig = ({
             {v}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'particular',
         label: 'Particular',
         width: 220,
@@ -83,20 +83,20 @@ export const useManualReconciliationTableConfig = ({
             {v}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'debit',
         label: 'Debit',
         align: 'end',
         render: (v) => formatAmount(v),
-      },
-      {
+      }),
+      defineColumn({
         key: 'credit',
         label: 'Credit',
         align: 'end',
         render: (v) => formatAmount(v),
-      },
-      {
+      }),
+      defineColumn({
         key: 'bank_pass_date',
         label: 'Bank Pass Date',
         width: 150,
@@ -113,8 +113,8 @@ export const useManualReconciliationTableConfig = ({
             />
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
@@ -138,7 +138,7 @@ export const useManualReconciliationTableConfig = ({
             </div>
           )
         },
-      },
+      }),
     ],
     [selected, toggle, allSelected, toggleAll, selectable, passDates, setPass, unreconcile, busy, canUpdate]
   )

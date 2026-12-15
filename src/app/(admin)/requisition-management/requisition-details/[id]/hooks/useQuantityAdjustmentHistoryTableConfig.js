@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { formatNumber } from '@/core';
+import { defineColumn, formatNumber, makeTextColumn } from '@/core';
 import { fmtDate } from '../../../requisition-list/utils/helper';
 
 const qty = (v) => (v == null ? '—' : formatNumber(v, { maximumFractionDigits: 3 }));
@@ -7,18 +7,18 @@ const qty = (v) => (v == null ? '—' : formatNumber(v, { maximumFractionDigits:
 export const useQuantityAdjustmentHistoryTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'line_no',
         label: '#',
         width: 50,
         render: (val) => <span className="font-monospace text-muted">{val}</span>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'item_name',
         label: 'Item',
-        render: (val) => <span className="fw-medium">{val || '—'}</span>,
-      },
-      {
+        weight: 'medium',
+      }),
+      defineColumn({
         key: 'requested_quantity',
         label: 'Requested',
         align: 'end',
@@ -27,8 +27,8 @@ export const useQuantityAdjustmentHistoryTableConfig = () => {
             {qty(val)} <span className="text-muted fs-11">{r.unit_symbol}</span>
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'new_quantity',
         label: 'From → To',
         align: 'end',
@@ -37,8 +37,8 @@ export const useQuantityAdjustmentHistoryTableConfig = () => {
             {qty(r.previous_quantity)} → <b>{qty(r.new_quantity)}</b>
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'reason',
         label: 'Reason',
         render: (val) => (
@@ -46,8 +46,8 @@ export const useQuantityAdjustmentHistoryTableConfig = () => {
             {val}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'adjusted_by_name',
         label: 'Adjusted By',
         render: (_, r) => (
@@ -57,14 +57,14 @@ export const useQuantityAdjustmentHistoryTableConfig = () => {
             <small className="d-block text-muted font-monospace">{fmtDate(r.adjusted_at)}</small>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'submission_round',
         label: 'Round',
         align: 'center',
         width: 70,
         render: (val) => <span className="font-monospace">{val}</span>,
-      },
+      }),
     ],
     []
   );

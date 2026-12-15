@@ -1,38 +1,41 @@
 import { useMemo } from 'react';
-import { StatusBadge } from '@/core';
+import {
+  StatusBadge,
+  defineColumn,
+  makeCodeColumn,
+  makeTextColumn,
+} from '@/core';
 
 export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeStatus, canUpdate }) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'account_name',
         label: 'Account',
+        weight: 'semibold',
+        tone: 'emphasis',
+        fallbackKeys: ['account_number'],
         underlineOnHover: true,
-        render: (v, r) => (
-          <span className="fw-semibold">
-            {v || r.account_number}
-          </span>
-        ),
-      },
-      {
+      }),
+      makeCodeColumn({
         key: 'account_number',
         label: 'Number',
-        render: (v) => <small className="text-muted font-monospace">{v}</small>,
-      },
-      { key: 'bank_name', label: 'Bank', render: (v) => v || '—' },
-      {
+        asBadge: false,
+        copyable: false,
+      }),
+      makeTextColumn({ key: 'bank_name', label: 'Bank' }),
+      makeTextColumn({
         key: 'account_type_display',
         label: 'Type',
         align: 'center',
-        render: (v) => <small>{v || '—'}</small>,
-      },
-      {
+        size: '12',
+      }),
+      makeTextColumn({
         key: 'currency_code',
         label: 'Currency',
         align: 'center',
-        render: (v) => v || '—',
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
@@ -42,7 +45,7 @@ export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeSta
             status_display={record?.status_display || record?.status_label}
           />
         ),
-      },
+      }),
     ],
     [openEdit],
   )

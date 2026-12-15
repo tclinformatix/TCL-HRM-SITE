@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   AppBadge,
+  defineColumn,
   formatCeil3Decimals,
   formatDateText,
   formatTime,
@@ -10,7 +11,7 @@ import {
 export const useAssetMeterReadingTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'asset',
         label: 'Asset Details',
         underlineOnHover: true,
@@ -22,13 +23,13 @@ export const useAssetMeterReadingTableConfig = () => {
             </AppBadge>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'meter_type',
         label: 'Meter Type',
         render: (v) => (v ? smartHumanizeLabel(v) : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'reading_value',
         label: 'Reading Value',
         align: 'end',
@@ -36,8 +37,8 @@ export const useAssetMeterReadingTableConfig = () => {
           if (value === null || value === undefined || value === '') return '—';
           return <span className="font-monospace text-dark">{formatCeil3Decimals(value)}</span>;
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'reading_at',
         label: 'Reading At',
         align: 'center',
@@ -50,7 +51,7 @@ export const useAssetMeterReadingTableConfig = () => {
             </div>
           );
         },
-      },
+      }),
     ],
     []
   );

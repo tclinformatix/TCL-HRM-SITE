@@ -1,6 +1,13 @@
 import React, { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import { IconifyIcon, StatusBadge } from '@/core';
+import {
+  IconifyIcon,
+  defineColumn,
+  makeBadgeColumn,
+  makeCodeColumn,
+  makeStatusColumn,
+  makeTextColumn,
+} from '@/core';
 
 export const useCostCenterTableConfig = ({
   ambiguousLocations = new Set(),
@@ -9,34 +16,26 @@ export const useCostCenterTableConfig = ({
 } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'cost_center_name',
         label: 'Name',
-        render: (_, r) => <span className="fw-semibold text-dark">{r.cost_center_name}</span>,
-      },
-      {
+        weight: 'semibold',
+        tone: 'emphasis',
+      }),
+      makeCodeColumn({
         key: 'short_name',
         label: 'Short',
-        render: (_, r) =>
-          r.short_name ? (
-            <span className="font-monospace text-secondary">{r.short_name}</span>
-          ) : (
-            <span className="text-muted">—</span>
-          ),
-      },
-      {
+        asBadge: false,
+        copyable: false,
+      }),
+      makeBadgeColumn({
         key: 'cost_center_type_name',
         label: 'Type',
-        render: (_, r) =>
-          r.cost_center_type_name ? (
-            <Badge className="badge-soft-info border border-info border-opacity-25 px-2 py-1 fs-12 fw-medium">
-              {r.cost_center_type_name}
-            </Badge>
-          ) : (
-            <span className="text-muted">—</span>
-          ),
-      },
-      {
+        align: 'start',
+        variant: 'info',
+        badgeClassName: 'border border-info border-opacity-25 px-2 py-1 fs-12 fw-medium',
+      }),
+      defineColumn({
         key: 'cost_center_location_name',
         label: 'Location',
         render: (_, r) => {
@@ -62,12 +61,14 @@ export const useCostCenterTableConfig = ({
             </div>
           );
         },
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
-        render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
-      },
+        align: 'start',
+        displayKey: null,
+        getValue: (r) => (r.is_active ? 'active' : 'inactive'),
+      }),
     ],
     [ambiguousLocations]
   );

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { Form } from 'react-bootstrap';
-import { AppBadge, UniversalSearchableDropdown, readEventValue } from '@/core';
+import { AppBadge, UniversalSearchableDropdown, defineColumn, readEventValue } from '@/core';
 import CopyButton from '@/components/ui/CopyButton';
 
 export function useQcLineItemsTableConfig({
@@ -29,7 +29,7 @@ export function useQcLineItemsTableConfig({
 
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'item_name',
         label: 'Item',
         width: 170,
@@ -47,8 +47,8 @@ export function useQcLineItemsTableConfig({
             </span>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'quantity',
         label: 'Qty / Cost',
         align: 'right',
@@ -74,8 +74,8 @@ export function useQcLineItemsTableConfig({
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'line_total',
         label: 'Amounts',
         align: 'right',
@@ -102,8 +102,8 @@ export function useQcLineItemsTableConfig({
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'inspected_quantity',
         label: 'Inspected (Accepted/Rejected)',
         align: 'right',
@@ -191,8 +191,8 @@ export function useQcLineItemsTableConfig({
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'disposition',
         label: 'Disposition / Adj.',
         align: 'center',
@@ -261,8 +261,8 @@ export function useQcLineItemsTableConfig({
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'defect_reason',
         label: 'Defect Reason / Remarks',
         width: 140,
@@ -326,7 +326,7 @@ export function useQcLineItemsTableConfig({
             </div>
           );
         },
-      },
+      }),
     ],
     [isEditing, dispositionOptions, submitting]
   );

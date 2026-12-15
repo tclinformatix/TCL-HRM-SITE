@@ -2,8 +2,11 @@
 
 import { useCallback, useMemo } from 'react';
 import {
- AppBadge,
+  AppBadge,
+  defineColumn,
   formatNumber,
+  makeBooleanColumn,
+  makeStatusColumn,
 } from '@/core';
 
 const LOSS_REASONS = new Set([
@@ -33,7 +36,7 @@ export const useStockAdjustmentTableConfig = () => {
 
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'adjustment_no',
         label: 'Adjustment No',
         underlineOnHover: true,
@@ -47,8 +50,8 @@ export const useStockAdjustmentTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'warehouse_name',
         label: 'Warehouse',
         width: 200,
@@ -57,8 +60,8 @@ export const useStockAdjustmentTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'reason_code',
         label: 'Reason',
         width: 170,
@@ -69,8 +72,8 @@ export const useStockAdjustmentTableConfig = () => {
             </AppBadge>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'adjustment_date',
         label: 'Adjustment Date',
         align: 'center',
@@ -80,8 +83,8 @@ export const useStockAdjustmentTableConfig = () => {
             {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'adjustment_value_base',
         label: 'Net Value',
         align: 'end',
@@ -91,26 +94,22 @@ export const useStockAdjustmentTableConfig = () => {
             {formatAmount(value)}
           </div>
         ),
-      },
-      {
+      }),
+      makeBooleanColumn({
         key: 'is_reversed',
         label: 'Reversed',
         align: 'center',
         width: 100,
-        render: (value) => (
-          <div className="text-center" style={{ minWidth: '80px' }}>
-            <AppBadge variant={value ? 'soft-danger' : 'soft-secondary'} size="sm">
-              {value ? 'Yes' : 'No'}
-            </AppBadge>
-          </div>
-        ),
-      },
-      {
+        trueVariant: 'soft-danger',
+        falseVariant: 'soft-secondary',
+        pill: false,
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         width: 120,
         align: 'center',
-      },
+      }),
     ],
     [formatAmount]
   );

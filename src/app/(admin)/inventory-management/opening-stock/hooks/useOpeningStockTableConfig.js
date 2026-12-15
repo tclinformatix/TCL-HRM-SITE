@@ -2,8 +2,10 @@
 
 import { useMemo } from 'react';
 import {
- AppBadge,
+  defineColumn,
   formatNumber,
+  makeBooleanColumn,
+  makeStatusColumn,
 } from '@/core';
 
 const formatAmount = (value) =>
@@ -14,7 +16,7 @@ const formatAmount = (value) =>
 export function useOpeningStockTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'opening_no',
         label: 'Opening No',
         underlineOnHover: true,
@@ -28,8 +30,8 @@ export function useOpeningStockTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'warehouse_name',
         label: 'Warehouse',
         width: 250,
@@ -38,8 +40,8 @@ export function useOpeningStockTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'opening_date',
         label: 'Opening Date',
         align: 'center',
@@ -49,8 +51,8 @@ export function useOpeningStockTableConfig() {
             {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'opening_value_base',
         label: 'Value',
         align: 'end',
@@ -60,26 +62,22 @@ export function useOpeningStockTableConfig() {
             {formatAmount(value)}
           </div>
         ),
-      },
-      {
+      }),
+      makeBooleanColumn({
         key: 'is_reversed',
         label: 'Reversed',
         align: 'center',
         width: 100,
-        render: (value) => (
-          <div className="text-center" style={{ minWidth: '80px' }}>
-            <AppBadge variant={value ? 'soft-danger' : 'soft-secondary'} size="sm">
-              {value ? 'Yes' : 'No'}
-            </AppBadge>
-          </div>
-        ),
-      },
-      {
+        trueVariant: 'soft-danger',
+        falseVariant: 'soft-secondary',
+        pill: false,
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         width: 140,
         align: 'center',
-      },
+      }),
     ],
     []
   );

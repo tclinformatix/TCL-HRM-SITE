@@ -1,11 +1,12 @@
 'use client';
 
 import { useMemo } from 'react';
+import { defineColumn, makeStatusColumn } from '@/core';
 
 export function useQcTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'qc_no',
         label: 'QC No',
         underlineOnHover: true,
@@ -19,8 +20,8 @@ export function useQcTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'grn_no',
         label: 'GRN No',
         width: 150,
@@ -33,8 +34,8 @@ export function useQcTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'supplier_name',
         label: 'Supplier',
         width: 150,
@@ -43,8 +44,8 @@ export function useQcTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'warehouse_name',
         label: 'Warehouse',
         width: 150,
@@ -53,8 +54,8 @@ export function useQcTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'inspection_type',
         label: 'Inspection Type',
         width: 140,
@@ -68,8 +69,8 @@ export function useQcTableConfig() {
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'inspected_by_name',
         label: 'Inspected By',
         width: 130,
@@ -78,20 +79,20 @@ export function useQcTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'line_count',
         label: 'Line Count',
         align: 'center',
         width: 90,
         render: (value) => <span className="font-monospace text-muted">{value ?? 0}</span>,
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         width: 120,
         align: 'center',
-      },
+      }),
     ],
     []
   );

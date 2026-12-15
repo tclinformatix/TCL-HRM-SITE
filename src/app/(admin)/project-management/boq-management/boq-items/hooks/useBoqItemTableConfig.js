@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import CopyButton from '@/components/ui/CopyButton';
-import { formatCeil3Decimals } from '@/core';
+import { defineColumn, formatCeil3Decimals } from '@/core';
 
 const formatQuantity = (value) => formatCeil3Decimals(value);
 const formatAmount = (value) => formatCeil3Decimals(value);
@@ -11,7 +11,7 @@ export function useBoqItemTableConfig({
 } = {}) {
   const columns = useMemo(() => {
     const baseColumns = [
-      {
+      defineColumn({
         key: 'code',
         label: 'Item Code',
         width: 180,
@@ -24,8 +24,8 @@ export function useBoqItemTableConfig({
             {v || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'item_name',
         label: 'Item Name',
         underlineOnHover: true,
@@ -38,11 +38,11 @@ export function useBoqItemTableConfig({
           ) : (
             '—'
           ),
-      },
+      }),
     ];
 
     if (!hideHeaderColumn) {
-      baseColumns.push({
+      baseColumns.push(defineColumn({
         key: 'boq_header_title',
         label: 'BOQ Header',
         width: 140,
@@ -67,11 +67,11 @@ export function useBoqItemTableConfig({
             </div>
           );
         },
-      });
+      }));
     }
 
     baseColumns.push(
-      {
+      defineColumn({
         key: 'work_breakdown_name',
         label: 'Work Breakdown',
         width: 160,
@@ -91,8 +91,8 @@ export function useBoqItemTableConfig({
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'work_type',
         label: 'Work Type',
         width: 110,
@@ -101,8 +101,8 @@ export function useBoqItemTableConfig({
             {val ?? '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'description',
         label: 'Description',
         width: 160,
@@ -123,8 +123,8 @@ export function useBoqItemTableConfig({
             {val ?? '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'reference_to_client_BOQ',
         label: 'Reference',
         width: 120,
@@ -145,8 +145,8 @@ export function useBoqItemTableConfig({
             {val ?? '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'unit',
         label: 'Unit',
         width: 65,
@@ -155,20 +155,20 @@ export function useBoqItemTableConfig({
             {val ?? '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'quantity',
         label: 'Quantity',
         width: 90,
         render: (val) => <span className="fs-13">{formatQuantity(val)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'rate',
         label: 'Rate',
         width: 90,
         render: (val) => <span className="fs-13">{formatQuantity(val)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'estimated_cost',
         label: 'Estimated Cost',
         width: 115,
@@ -177,7 +177,7 @@ export function useBoqItemTableConfig({
             {formatAmount((Number(row.quantity) || 0) * (Number(row.rate) || 0))}
           </span>
         ),
-      }
+      })
     );
 
     return baseColumns;

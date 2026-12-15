@@ -1,33 +1,33 @@
 import { useMemo } from 'react';
-import { formatAmount } from '@/core';
+import { defineColumn, formatAmount, makeStatusColumn } from '@/core';
 
 export const useReconciliationTableConfig = ({ onReopen, onClose, busy, canUpdate }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'created_at',
         label: 'Created',
         render: (v) => (v ? new Date(v).toLocaleDateString() : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'gl_balance',
         label: 'GL Balance',
         align: 'end',
         render: (v) => formatAmount(v),
-      },
-      {
+      }),
+      defineColumn({
         key: 'statement_balance',
         label: 'Statement',
         align: 'end',
         render: (v) => formatAmount(v),
-      },
-      {
+      }),
+      defineColumn({
         key: 'reconciled_balance',
         label: 'Reconciled',
         align: 'end',
         render: (v) => formatAmount(v),
-      },
-      {
+      }),
+      defineColumn({
         key: 'diff',
         label: 'Difference',
         align: 'end',
@@ -35,12 +35,12 @@ export const useReconciliationTableConfig = ({ onReopen, onClose, busy, canUpdat
           const d = Number(r.statement_balance || 0) - Number(r.gl_balance || 0)
           return <span className={d === 0 ? 'text-success' : 'text-danger'}>{formatAmount(d)}</span>
         },
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
-      },
+      }),
     ],
     []
   )

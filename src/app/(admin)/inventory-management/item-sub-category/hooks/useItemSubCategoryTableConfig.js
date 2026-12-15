@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
+import { defineColumn } from '@/core';
 
 export const useItemSubCategoryTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'code',
         label: 'Sub Category Code',
         width: 150,
@@ -16,8 +17,8 @@ export const useItemSubCategoryTableConfig = () => {
             {record.code || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'name',
         label: 'Subcategory Name',
         underlineOnHover: true,
@@ -30,8 +31,8 @@ export const useItemSubCategoryTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'category_name',
         label: 'Category Name',
         width: 200,
@@ -43,7 +44,7 @@ export const useItemSubCategoryTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
+      }),
     ],
     []
   );

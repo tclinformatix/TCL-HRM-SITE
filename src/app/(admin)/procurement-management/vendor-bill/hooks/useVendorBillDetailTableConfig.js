@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import { mulMoney } from '@/core';
+import { defineColumn, mulMoney } from '@/core';
 import { fmt, MATCH_COLORS } from '../utils/helper';
 
 const num = (v) => Number(v || 0);
@@ -16,13 +16,13 @@ export const DeductionAmount = ({ value, title }) =>
   );
 
 export const LINE_IDENTITY_COLUMNS = [
-  {
+  defineColumn({
     key: 'line_no',
     label: '#',
     width: 60,
     render: (value) => <span className="font-monospace text-muted">{value ?? '—'}</span>,
-  },
-  {
+  }),
+  defineColumn({
     key: 'item_name',
     label: 'Item',
     width: 220,
@@ -30,27 +30,27 @@ export const LINE_IDENTITY_COLUMNS = [
     render: (value, row) => (
       <span className="text-dark fw-medium">{value || row.item || '—'}</span>
     ),
-  },
-  {
+  }),
+  defineColumn({
     key: 'grn_no',
     label: 'GRN',
     width: 140,
     render: (value) => <span className="font-monospace text-muted">{value || '—'}</span>,
-  },
-  {
+  }),
+  defineColumn({
     key: 'charge_type',
     label: 'Charge',
     width: 130,
     render: (value, row) => row.charge_type_display || value || '—',
-  },
-  {
+  }),
+  defineColumn({
     key: 'billed_quantity',
     label: 'Billed Qty',
     align: 'end',
     width: 110,
     render: (value) => <span className="font-monospace">{fmt(value)}</span>,
-  },
-  {
+  }),
+  defineColumn({
     key: 'invoice_unit_price',
     label: 'Inv. Price',
     align: 'end',
@@ -67,12 +67,12 @@ export const LINE_IDENTITY_COLUMNS = [
         {fmt(value)}
       </span>
     ),
-  },
+  }),
 ];
 
 export const buildVendorBillLineItemColumns = (adjustments = []) => [
   ...LINE_IDENTITY_COLUMNS,
-  {
+  defineColumn({
     key: 'gross',
     label: 'Gross',
     align: 'end',
@@ -82,8 +82,8 @@ export const buildVendorBillLineItemColumns = (adjustments = []) => [
         {fmt(mulMoney(row.billed_quantity || 0, row.invoice_unit_price || 0, 3))}
       </span>
     ),
-  },
-  {
+  }),
+  defineColumn({
     key: 'discount_amount',
     label: 'Discount',
     align: 'end',
@@ -102,10 +102,10 @@ export const buildVendorBillLineItemColumns = (adjustments = []) => [
         </span>
       );
     },
-  },
+  }),
   ...adjustments.map((adj) => {
     const isDeduct = adj.direction === 'DEDUCT';
-    return {
+    return defineColumn({
       key: `adj_${adj.id}`,
       label: `${isDeduct ? '−' : '+'} ${adj.name}`,
       align: 'end',
@@ -121,16 +121,16 @@ export const buildVendorBillLineItemColumns = (adjustments = []) => [
           </span>
         );
       },
-    };
+    });
   }),
-  {
+  defineColumn({
     key: 'vat_amount',
     label: '+ VAT',
     align: 'end',
     width: 110,
     render: (value) => <span className="font-monospace">{fmt(value)}</span>,
-  },
-  {
+  }),
+  defineColumn({
     key: 'ait_amount',
     label: '− AIT',
     align: 'end',
@@ -138,8 +138,8 @@ export const buildVendorBillLineItemColumns = (adjustments = []) => [
     render: (value) => (
       <DeductionAmount value={value} title="Withheld from the supplier payment" />
     ),
-  },
-  {
+  }),
+  defineColumn({
     key: 'net_amount',
     label: 'Net Payable',
     align: 'end',
@@ -152,8 +152,8 @@ export const buildVendorBillLineItemColumns = (adjustments = []) => [
         {fmt(value ?? row.line_total)}
       </span>
     ),
-  },
-  {
+  }),
+  defineColumn({
     key: 'line_match_status',
     label: 'Match',
     align: 'center',
@@ -163,11 +163,11 @@ export const buildVendorBillLineItemColumns = (adjustments = []) => [
         {row.match_status_display || value || '—'}
       </Badge>
     ),
-  },
+  }),
 ];
 
 export const ADJUSTMENT_COLUMNS = [
-  {
+  defineColumn({
     key: 'name',
     label: 'PO Adjustment',
     width: 220,
@@ -183,8 +183,8 @@ export const ADJUSTMENT_COLUMNS = [
         {value}
       </span>
     ),
-  },
-  {
+  }),
+  defineColumn({
     key: 'in_item_cost',
     label: 'Accounting',
     width: 230,
@@ -193,15 +193,15 @@ export const ADJUSTMENT_COLUMNS = [
         {value ? 'In item cost — clears GR-IR' : 'Not in item cost — PO charges account'}
       </span>
     ),
-  },
-  {
+  }),
+  defineColumn({
     key: 'expected_amount',
     label: 'Per PO',
     align: 'end',
     width: 120,
     render: (value) => <span className="font-monospace">{fmt(value)}</span>,
-  },
-  {
+  }),
+  defineColumn({
     key: 'amount',
     label: 'Invoiced',
     align: 'end',
@@ -220,43 +220,43 @@ export const ADJUSTMENT_COLUMNS = [
         {fmt(value)}
       </span>
     ),
-  },
+  }),
 ];
 
 export const TAX_COLUMNS = [
-  {
+  defineColumn({
     key: 'tax_type',
     label: 'Tax',
     width: 180,
     render: (value, row) => `${value || '—'}${row.is_withholding ? ' (withheld)' : ''}`,
-  },
-  {
+  }),
+  defineColumn({
     key: 'tax_code',
     label: 'Code',
     width: 140,
     render: (value) => <span className="font-monospace">{value || '—'}</span>,
-  },
-  {
+  }),
+  defineColumn({
     key: 'rate',
     label: 'Rate %',
     align: 'end',
     width: 110,
     render: (value) => <span className="font-monospace">{value ?? '—'}</span>,
-  },
-  {
+  }),
+  defineColumn({
     key: 'base',
     label: 'Base',
     align: 'end',
     width: 140,
     render: (value) => <span className="font-monospace">{fmt(value)}</span>,
-  },
-  {
+  }),
+  defineColumn({
     key: 'amount',
     label: 'Amount',
     align: 'end',
     width: 140,
     render: (value) => <span className="font-monospace fw-semibold">{fmt(value)}</span>,
-  },
+  }),
 ];
 
 export function useVendorBillDetailTableConfig(adjustments = []) {

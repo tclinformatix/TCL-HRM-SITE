@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import { AppButton, IconifyIcon } from '@/core';
+import { AppButton, IconifyIcon, defineColumn, makeTextColumn } from '@/core';
 import { fmt } from '../../../requisition-list/utils/helper';
 
 const Num = ({ v, dash = '—' }) =>
@@ -30,7 +30,7 @@ export const useRequisitionLineItemsTableConfig = ({
     () => [
       ...(selectionMode
         ? [
-            {
+            defineColumn({
               key: 'checkbox',
               label: (
                 <div className="form-check m-0 d-flex justify-content-center">
@@ -67,31 +67,34 @@ export const useRequisitionLineItemsTableConfig = ({
                   </div>
                 );
               },
-            },
+            }),
           ]
         : []),
-      {
+      makeTextColumn({
         key: 'item_type_display',
         label: 'Requisition Item Type',
+        tone: 'muted',
+        size: '12',
         width: 110,
         whiteSpace: 'normal',
-        render: (value) => <small className="text-muted">{value || '—'}</small>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'project_work_name',
         label: 'Project Work',
+        tone: 'muted',
+        size: '12',
         width: 140,
         whiteSpace: 'normal',
-        render: (value) => <small className="text-muted">{value || '—'}</small>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'boq_item_name',
         label: 'BOQ Item',
+        tone: 'muted',
+        size: '12',
         width: 150,
         whiteSpace: 'normal',
-        render: (value) => <small className="text-muted">{value || '—'}</small>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'item_name',
         label: 'Item',
         width: 300,
@@ -136,7 +139,7 @@ export const useRequisitionLineItemsTableConfig = ({
             )}
           </div>
         ),
-      },
+      }),
       // Quantity columns are kept narrow to leave room for Remarks and Actions. Their headers
       // wrap (headerWhiteSpace) — without that, TableView's nowrap header style would let the
       // label set the column's minimum width and ignore `width` entirely.
@@ -144,7 +147,7 @@ export const useRequisitionLineItemsTableConfig = ({
       // Each width is sized so its header lands on exactly two lines: the widest of the two
       // wrapped lines has to fit in `width` minus 8px of table-sm cell padding. The comment
       // above each one records the intended break.
-      {
+      defineColumn({
         key: 'boq_planned_quantity',
         label: 'Budget Quantity',
         align: 'end',
@@ -159,8 +162,8 @@ export const useRequisitionLineItemsTableConfig = ({
             )}
           </small>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'requisition_quantity',
         label: 'Requisition Quantity',
         align: 'end',
@@ -194,8 +197,8 @@ export const useRequisitionLineItemsTableConfig = ({
               )}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_committed_quantity_on_requisition_date',
         label: 'Total Committed Quantity',
         align: 'center',
@@ -211,8 +214,8 @@ export const useRequisitionLineItemsTableConfig = ({
             )}
           </small>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'remaining_quantity_on_requisition_date',
         label: 'Remaining Quantity on Requisition Date',
         align: 'center',
@@ -228,28 +231,29 @@ export const useRequisitionLineItemsTableConfig = ({
             )}
           </small>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'unit_price',
         label: 'Unit Price',
         align: 'end',
         width: 90,
         render: (value) => <small>{fmt(value)}</small>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'line_total',
         label: 'Total',
         align: 'end',
         width: 100,
         render: (value) => <span className="fw-semibold">{fmt(value)}</span>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'requisition_remarks',
         label: 'Remarks',
+        tone: 'muted',
+        size: '12',
         width: 260,
         whiteSpace: 'normal',
-        render: (value) => <small className="text-muted">{value || '—'}</small>,
-      },
+      }),
     ],
     [
       selectionMode,

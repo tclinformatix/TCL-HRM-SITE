@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import { formatAmount } from '@/core';
+import { defineColumn, formatAmount } from '@/core';
 import { COST_SOURCES } from '@/components/production/productionHelpers';
 
 const qty = (value) =>
@@ -9,7 +9,7 @@ const qty = (value) =>
 export const useBomCostTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Component',
         render: (v, r) => (
@@ -24,8 +24,8 @@ export const useBomCostTableConfig = () => {
             )}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'quantity',
         label: 'Gross Qty',
         align: 'end',
@@ -35,15 +35,15 @@ export const useBomCostTableConfig = () => {
             {qty(v)} {r.uom_symbol}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'scrap_percent',
         label: 'Scrap',
         align: 'end',
         width: 80,
         render: (v) => (Number(v) ? `${Number(v)}%` : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'base_quantity',
         label: 'Base Qty',
         align: 'end',
@@ -53,22 +53,22 @@ export const useBomCostTableConfig = () => {
             {qty(v)} {r.base_uom_symbol}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'unit_cost',
         label: 'Unit Cost',
         align: 'end',
         width: 120,
         render: (v) => <span className="font-monospace">{formatAmount(v)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'cost',
         label: 'Cost',
         align: 'end',
         width: 130,
         render: (v) => <span className="font-monospace fw-semibold">{formatAmount(v)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'cost_source',
         label: 'Priced From',
         width: 140,
@@ -85,7 +85,7 @@ export const useBomCostTableConfig = () => {
               {COST_SOURCES[v]?.label || v}
             </Badge>
           ),
-      },
+      }),
     ],
     []
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { formatNumber } from '@/core';
+import { defineColumn, formatNumber, makeStatusColumn } from '@/core';
 
 const formatAmount = (value) =>
   formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
@@ -9,7 +9,7 @@ const formatAmount = (value) =>
 export function useDebitNoteTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'debit_note_no',
         label: 'Debit Note No',
         underlineOnHover: true,
@@ -23,8 +23,8 @@ export function useDebitNoteTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'created_at',
         label: 'Date',
         align: 'center',
@@ -34,8 +34,8 @@ export function useDebitNoteTableConfig() {
             {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'qc_no',
         label: 'QC Ref No',
         width: 150,
@@ -48,8 +48,8 @@ export function useDebitNoteTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'grn_no',
         label: 'GRN No',
         width: 150,
@@ -62,8 +62,8 @@ export function useDebitNoteTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'supplier_name',
         label: 'Supplier',
         width: 180,
@@ -72,8 +72,8 @@ export function useDebitNoteTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'reason_type_display',
         label: 'Reason Type',
         width: 180,
@@ -82,8 +82,8 @@ export function useDebitNoteTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_amount_base',
         label: 'Debit Amount',
         align: 'end',
@@ -93,13 +93,13 @@ export function useDebitNoteTableConfig() {
             {formatAmount(value)}
           </div>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
         width: 120,
-      },
+      }),
     ],
     []
   );

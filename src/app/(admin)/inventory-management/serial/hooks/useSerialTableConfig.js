@@ -1,53 +1,51 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge, smartHumanizeLabel } from '@/core';
+import {
+  makeBadgeColumn,
+  makeCodeColumn,
+  makeItemColumn,
+  makeStatusColumn,
+  smartHumanizeLabel,
+} from '@/core';
 
 export const useSerialTableConfig = ({ hideItemColumn = false } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'serial_no',
         label: 'Serial Number',
         width: 220,
-        render: (value) => (
-          <div className="fw-semibold text-dark fs-13 font-monospace">{value || '—'}</div>
-        ),
-      },
+        asBadge: false,
+        copyable: false,
+      }),
       ...(!hideItemColumn
         ? [
-            {
+            makeItemColumn({
               key: 'item_name',
               label: 'Item',
+              codeKey: (r) => r.item_code || r.item_sku,
               width: 240,
-              render: (value, record) => (
-                <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-                  {record.item_code || record.item_sku ? (
-                    <span className="fw-semibold text-dark d-block font-monospace fs-12">
-                      {record.item_code || record.item_sku}
-                    </span>
-                  ) : null}
-                  <span className="text-muted fs-12">{record.item_name || value || '—'}</span>
-                </div>
-              ),
-            },
+              wrap: true,
+            }),
           ]
         : []),
-      {
+      makeBadgeColumn({
         key: 'status',
         label: 'Status',
+        align: 'start',
         width: 150,
-        render: (value, record) => (
-          <AppBadge variant="info" size="sm" className="font-monospace">
-            {record.status_display || (value ? smartHumanizeLabel(String(value)) : '—')}
-          </AppBadge>
-        ),
-      },
-      {
+        variant: 'info',
+        badgeClassName: 'font-monospace',
+        displayKey: 'status_display',
+        getValue: (r) => (r?.status ? smartHumanizeLabel(String(r.status)) : r?.status),
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Active State',
         align: 'center',
         width: 120,
-        render: (value) => <StatusBadge value={value ? 'Active' : 'Inactive'} />,
-      },
+        displayKey: null,
+        getValue: (r) => (r?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
     [hideItemColumn]
   );

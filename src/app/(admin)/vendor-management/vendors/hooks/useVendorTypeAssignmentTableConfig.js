@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { AppBadge } from '@/core';
+import { AppBadge, defineColumn } from '@/core';
 
 /** Renders `label: value` using the attribute schema echoed back by the API. */
 const renderValues = (record) => {
@@ -35,7 +35,7 @@ const renderValues = (record) => {
 export const useVendorTypeAssignmentTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'vendor_type_code',
         label: 'Type',
         width: 220,
@@ -47,13 +47,13 @@ export const useVendorTypeAssignmentTableConfig = () => {
             <span className="fw-semibold text-dark">{record.vendor_type_name}</span>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'values',
         label: 'Attributes',
         whiteSpace: 'normal',
         render: (_value, record) => renderValues(record),
-      },
+      }),
     ],
     []
   );

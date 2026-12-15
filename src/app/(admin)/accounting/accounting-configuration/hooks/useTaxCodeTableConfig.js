@@ -1,6 +1,12 @@
-import React, { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
-import { StatusBadge } from '@/core';
+import { useMemo } from 'react';
+import {
+  makeAccountColumn,
+  makeBadgeColumn,
+  makeCodeColumn,
+  makePercentColumn,
+  makeStatusColumn,
+  makeTextColumn,
+} from '@/core';
 
 const TYPE_BADGE = {
   VAT_INPUT: 'success',
@@ -11,53 +17,45 @@ const TYPE_BADGE = {
 export const useTaxCodeTableConfig = ({ onEdit, onDelete } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'code',
         label: 'Code',
-        render: (_, r) => <span className="font-monospace text-primary fw-semibold">{r.code}</span>,
-      },
-      {
+        asBadge: false,
+        copyable: false,
+      }),
+      makeTextColumn({
         key: 'name',
         label: 'Name',
-        render: (_, r) => <span className="fw-semibold text-dark">{r.name}</span>,
-      },
-      {
+        weight: 'semibold',
+        tone: 'emphasis',
+      }),
+      makeBadgeColumn({
         key: 'tax_type',
         label: 'Type',
-        render: (_, r) => {
-          const bg = TYPE_BADGE[r.tax_type] || 'secondary';
-          return (
-            <Badge
-              className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}
-            >
-              {r.tax_type_display || r.tax_type}
-            </Badge>
-          );
-        },
-      },
-      {
+        align: 'start',
+        variantMap: TYPE_BADGE,
+        variant: 'secondary',
+        displayKey: 'tax_type_display',
+        badgeClassName: 'px-2 py-1 fs-12 fw-medium',
+      }),
+      makePercentColumn({
         key: 'rate',
         label: 'Rate',
-        render: (_, r) => <span className="font-monospace">{r.rate}%</span>,
-      },
-      {
+        align: 'start',
+      }),
+      makeAccountColumn({
         key: 'gl_account',
         label: 'GL Account',
-        render: (_, r) =>
-          r.gl_account_code ? (
-            <span>
-              <span className="font-monospace text-secondary">{r.gl_account_code}</span> —{' '}
-              {r.gl_account_name || ''}
-            </span>
-          ) : (
-            r.gl_account_name || '—'
-          ),
-      },
-      {
+        codeKey: 'gl_account_code',
+        nameKey: 'gl_account_name',
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
-        render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
-      },
+        align: 'start',
+        displayKey: null,
+        getValue: (r) => (r.is_active ? 'active' : 'inactive'),
+      }),
     ],
     []
   );

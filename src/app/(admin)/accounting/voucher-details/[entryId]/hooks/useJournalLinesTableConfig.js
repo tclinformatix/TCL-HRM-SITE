@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Form } from 'react-bootstrap';
+import { defineColumn } from '@/core';
 import { fmt } from '../../../voucher-management/utils/helper';
 import { VoucherLineDropdown, SubsidiaryDropdown } from '../component/LineRow';
 
@@ -27,7 +28,7 @@ export const useJournalLinesTableConfig = ({
 } = {}) => {
   const lineColumns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'account_name',
         label: 'Account',
         width: 220,
@@ -55,8 +56,8 @@ export const useJournalLinesTableConfig = ({
             />
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'cost_center_name',
         label: 'Cost Center',
         width: 190,
@@ -81,8 +82,8 @@ export const useJournalLinesTableConfig = ({
             />
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'subsidiary_name',
         label: 'Subsidiary / Party',
         width: 190,
@@ -111,8 +112,8 @@ export const useJournalLinesTableConfig = ({
             />
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'description',
         label: 'Description',
         whiteSpace: 'normal',
@@ -131,40 +132,42 @@ export const useJournalLinesTableConfig = ({
             />
           );
         },
-      },
-      ...['debit', 'credit'].map((field) => ({
-        key: field,
-        label: field === 'debit' ? 'Debit' : 'Credit',
-        align: 'end',
-        width: 120,
-        render: (_, line) => {
-          if (!isEditingLine(line)) {
+      }),
+      ...['debit', 'credit'].map((field) =>
+        defineColumn({
+          key: field,
+          label: field === 'debit' ? 'Debit' : 'Credit',
+          align: 'end',
+          width: 120,
+          render: (_, line) => {
+            if (!isEditingLine(line)) {
+              return (
+                <span
+                  className={`${
+                    field === 'debit' ? 'text-success' : 'text-danger'
+                  } fw-medium font-monospace`}
+                >
+                  {fmt(line[field])}
+                </span>
+              );
+            }
+            const data = lineFormData(line);
             return (
-              <span
-                className={`${
-                  field === 'debit' ? 'text-success' : 'text-danger'
-                } fw-medium font-monospace`}
-              >
-                {fmt(line[field])}
-              </span>
+              <Form.Control
+                size="sm"
+                type="number"
+                min="0"
+                step="0.01"
+                value={data?.[field] || '0'}
+                onChange={(event) => updateLineFormData(line, field, event.target.value || '0')}
+                onKeyDown={(event) => handleLineKeyDown(event, line)}
+                onWheel={(event) => event.currentTarget.blur()}
+                className="text-end font-monospace"
+              />
             );
-          }
-          const data = lineFormData(line);
-          return (
-            <Form.Control
-              size="sm"
-              type="number"
-              min="0"
-              step="0.01"
-              value={data?.[field] || '0'}
-              onChange={(event) => updateLineFormData(line, field, event.target.value || '0')}
-              onKeyDown={(event) => handleLineKeyDown(event, line)}
-              onWheel={(event) => event.currentTarget.blur()}
-              className="text-end font-monospace"
-            />
-          );
-        },
-      })),
+          },
+        })
+      ),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [effectiveCompanyId, editingData, editingLineId, coaEntityId, newLine]

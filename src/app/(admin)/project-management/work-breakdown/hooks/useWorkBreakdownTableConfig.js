@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
+import { defineColumn, makeCodeColumn } from '@/core';
 import { truncateText } from '@/utils/text';
 
 export const useWorkBreakdownTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Work Breakdown',
         underlineOnHover: true,
@@ -19,16 +20,15 @@ export const useWorkBreakdownTableConfig = () => {
             </span>
           );
         },
-      },
-      {
+      }),
+      makeCodeColumn({
         key: 'code',
         label: 'Code',
         width: '15%',
-        render: (value) => (
-          <span className="text-primary fw-semibold font-monospace fs-13">{value || '—'}</span>
-        ),
-      },
-      {
+        asBadge: false,
+        copyable: false,
+      }),
+      defineColumn({
         key: 'work_type_name',
         label: 'Work Type',
         width: '18%',
@@ -37,8 +37,8 @@ export const useWorkBreakdownTableConfig = () => {
             {truncateText(row?.work_type_name || row?.work_type || value || '—', 30)}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project',
         label: 'Project',
         width: '20%',
@@ -54,7 +54,7 @@ export const useWorkBreakdownTableConfig = () => {
             )}
           </div>
         ),
-      },
+      }),
     ],
     []
   );

@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
-import { formatDateText, StatusBadge } from '@/core';
+import {
+  StatusBadge,
+  defineColumn,
+  makeDateColumn,
+  makeTextColumn,
+} from '@/core';
 import CopyButton from '@/components/ui/CopyButton';
 
 export const useProjectWorksTableConfig = ({
@@ -12,7 +17,7 @@ export const useProjectWorksTableConfig = ({
 } = {}) => {
   const columns = useMemo(() => {
     const allColumns = [
-      {
+      defineColumn({
         key: 'project_work_id',
         label: 'Work ID',
         underlineOnHover: true,
@@ -25,8 +30,8 @@ export const useProjectWorksTableConfig = ({
             {val ?? '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_work_name',
         label: 'Work Name',
         underlineOnHover: true,
@@ -35,8 +40,8 @@ export const useProjectWorksTableConfig = ({
             {val ?? '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_name',
         label: 'Project',
         render: (val, row) => (
@@ -50,32 +55,29 @@ export const useProjectWorksTableConfig = ({
             )}
           </div>
         ),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'parent_work_name',
         label: 'Parent Work',
-        render: (val) => <span>{val ?? '—'}</span>,
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'expected_delivery_date',
         label: 'Expected Delivery',
         align: 'center',
-        render: (val) => formatDateText(val),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Created',
         align: 'center',
-        render: (val) => formatDateText(val),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_work_status',
         label: 'Status',
         align: 'center',
         render: (val, row) => (
           <StatusBadge value={val} status_display={row?.status_display || row?.project_work_status_display} />
         ),
-      },
+      }),
     ];
 
     return hideProjectColumn

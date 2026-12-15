@@ -2,8 +2,11 @@
 
 import { useCallback, useMemo } from 'react';
 import {
- AppBadge, StatusBadge,
+  defineColumn,
   formatNumber,
+  makeBadgeColumn,
+  makeStatusColumn,
+  makeTextColumn,
 } from '@/core';
 
 export const useStockAnalyticsTableConfig = () => {
@@ -14,26 +17,26 @@ export const useStockAnalyticsTableConfig = () => {
 
   const warehouseValuationColumns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'warehouse_name',
         label: 'Warehouse Name',
-        render: (value) => <span className="fw-semibold">{value || '—'}</span>,
-      },
-      {
+        weight: 'semibold',
+      }),
+      defineColumn({
         key: 'value',
         label: 'Total Valuation',
         align: 'end',
         render: (value) => (
           <span className="font-monospace fw-bold text-primary">{formatAmount(value)}</span>
         ),
-      },
+      }),
     ],
     [formatAmount]
   );
 
   const itemValuationColumns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'item_name',
         label: 'Item Details',
         render: (value, record) => (
@@ -44,39 +47,39 @@ export const useStockAnalyticsTableConfig = () => {
             </small>
           </div>
         ),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'warehouse_name',
         label: 'Warehouse Location',
-        render: (value) => <span className="text-muted">{value || '—'}</span>,
-      },
-      {
+        tone: 'muted',
+      }),
+      makeStatusColumn({
         key: 'stock_status_val',
         label: 'Status',
         align: 'center',
-        render: (value) => <StatusBadge value={value} />,
-      },
-      {
+        displayKey: null,
+      }),
+      defineColumn({
         key: 'quantity',
         label: 'Quantity',
         align: 'end',
         render: (value) => <span className="font-monospace">{formatAmount(value)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'value',
         label: 'Valuation',
         align: 'end',
         render: (value) => (
           <span className="font-monospace fw-bold text-primary">{formatAmount(value)}</span>
         ),
-      },
+      }),
     ],
     [formatAmount]
   );
 
   const itemAgingColumns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'item_name',
         label: 'Item Details',
         render: (value, record) => (
@@ -87,68 +90,61 @@ export const useStockAnalyticsTableConfig = () => {
             </small>
           </div>
         ),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'warehouse_name',
         label: 'Warehouse Location',
-        render: (value) => <span className="text-muted">{value || '—'}</span>,
-      },
-      {
+        tone: 'muted',
+      }),
+      makeBadgeColumn({
         key: 'age_days',
         label: 'Age (Days)',
         align: 'end',
-        render: (value) => {
-          const days = Number(value || 0);
-          let variant = 'success';
-          if (days > 90) variant = 'danger';
-          else if (days > 60) variant = 'warning';
-          else if (days > 30) variant = 'primary';
-
-          return (
-            <AppBadge variant={variant} size="sm" className="font-monospace text-uppercase">
-              {days} Days
-            </AppBadge>
-          );
+        badgeClassName: 'font-monospace text-uppercase',
+        variant: (_v, row) => {
+          const days = Number(row?.age_days || 0);
+          if (days > 90) return 'danger';
+          if (days > 60) return 'warning';
+          if (days > 30) return 'primary';
+          return 'success';
         },
-      },
-      {
+        getValue: (row) => `${Number(row?.age_days || 0)} Days`,
+      }),
+      defineColumn({
         key: 'quantity',
         label: 'Quantity',
         align: 'end',
         render: (value) => <span className="font-monospace">{formatAmount(value)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'value',
         label: 'Valuation',
         align: 'end',
         render: (value) => (
           <span className="font-monospace fw-bold text-primary">{formatAmount(value)}</span>
         ),
-      },
+      }),
     ],
     [formatAmount]
   );
 
   const abcClassificationColumns = useMemo(
     () => [
-      {
+      makeBadgeColumn({
         key: 'abc_class',
         label: 'ABC Class',
         align: 'center',
-        render: (value) => {
-          let variant = 'secondary';
-          if (value === 'A') variant = 'danger';
-          else if (value === 'B') variant = 'warning';
-          else if (value === 'C') variant = 'success';
-
-          return (
-            <AppBadge variant={variant} size="sm" className="fw-bold">
-              Class {value || '—'}
-            </AppBadge>
-          );
+        badgeClassName: 'fw-bold',
+        variant: (_v, row) => {
+          const v = row?.abc_class;
+          if (v === 'A') return 'danger';
+          if (v === 'B') return 'warning';
+          if (v === 'C') return 'success';
+          return 'secondary';
         },
-      },
-      {
+        getValue: (row) => `Class ${row?.abc_class || '—'}`,
+      }),
+      defineColumn({
         key: 'item_name',
         label: 'Item Details',
         render: (value, record) => (
@@ -159,27 +155,27 @@ export const useStockAnalyticsTableConfig = () => {
             </small>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'consumed_quantity',
         label: 'Consumed Qty',
         align: 'end',
         render: (value) => <span className="font-monospace">{formatAmount(value)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'consumption_value',
         label: 'Consumption Value',
         align: 'end',
         render: (value) => (
           <span className="font-monospace fw-bold text-primary">{formatAmount(value)}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'cumulative_pct',
         label: 'Cumulative %',
         align: 'end',
         render: (value) => <span className="font-monospace">{Number(value || 0).toFixed(1)}%</span>,
-      },
+      }),
     ],
     [formatAmount]
   );

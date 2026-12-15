@@ -1,6 +1,11 @@
 import React, { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import { StatusBadge } from '@/core';
+import {
+  defineColumn,
+  makeAccountColumn,
+  makeBadgeColumn,
+  makeStatusColumn,
+} from '@/core';
 import { SUBLEDGER_ENTITY_FLAGS } from '../utils/subLedgerApi';
 
 export const accountLabel = (row) => {
@@ -13,26 +18,21 @@ export const accountLabel = (row) => {
 export const useSubLedgerPolicyTableConfig = ({ onEdit, onDelete } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeAccountColumn({
         key: 'account',
         label: 'Control Account',
-        render: (_, r) => <span className="fw-semibold text-dark">{accountLabel(r)}</span>,
-      },
-      {
+        codeKey: 'account_code',
+        nameKey: 'account_name',
+        getEmptyNode: (r) => <span className="fw-semibold text-dark">{`Account #${r.account}`}</span>,
+      }),
+      makeBadgeColumn({
         key: 'strictness',
         label: 'Strictness',
-        render: (_, r) => {
-          const bg = r.strictness === 'REQUIRED' ? 'danger' : 'info';
-          return (
-            <Badge
-              className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}
-            >
-              {r.strictness}
-            </Badge>
-          );
-        },
-      },
-      {
+        align: 'start',
+        variant: (v) => (v === 'REQUIRED' ? 'danger' : 'info'),
+        badgeClassName: 'px-2 py-1 fs-12 fw-medium',
+      }),
+      defineColumn({
         key: 'allowed',
         label: 'Allowed Tags',
         render: (_, r) => {
@@ -52,12 +52,14 @@ export const useSubLedgerPolicyTableConfig = ({ onEdit, onDelete } = {}) => {
             </div>
           );
         },
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
-        render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
-      },
+        align: 'start',
+        displayKey: null,
+        getValue: (r) => (r.is_active ? 'active' : 'inactive'),
+      }),
     ],
     []
   );

@@ -1,11 +1,12 @@
 'use client';
 
 import { useMemo } from 'react';
+import { defineColumn, makeStatusColumn } from '@/core';
 
 export const usePhysicalCountTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'count_no',
         label: 'Count No',
         underlineOnHover: true,
@@ -19,8 +20,8 @@ export const usePhysicalCountTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'warehouse_name',
         label: 'Warehouse',
         width: 200,
@@ -29,8 +30,8 @@ export const usePhysicalCountTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'count_date',
         label: 'Count Date',
         align: 'center',
@@ -40,13 +41,13 @@ export const usePhysicalCountTableConfig = () => {
             {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
           </div>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         width: 150,
         align: 'center',
-      },
+      }),
     ],
     []
   );

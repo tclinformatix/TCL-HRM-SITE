@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { AppBadge } from '@/core';
+import { defineColumn, makeBadgeColumn } from '@/core';
 
 export const useUomTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'UOM Name',
         underlineOnHover: true,
@@ -14,20 +14,15 @@ export const useUomTableConfig = () => {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'symbol',
         label: 'Symbol',
+        align: 'start',
         width: 140,
-        render: (value) =>
-          value ? (
-            <AppBadge variant="secondary" size="sm" className="font-monospace">
-              {value}
-            </AppBadge>
-          ) : (
-            <span className="text-muted">—</span>
-          ),
-      },
+        variant: 'secondary',
+        badgeClassName: 'font-monospace',
+      }),
     ],
     []
   );

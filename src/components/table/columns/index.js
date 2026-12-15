@@ -18,3 +18,7 @@ export { makeTextMetaColumn } from './makeTextMetaColumn';
 export { makeTextColumn } from './makeTextColumn';
 export { makeBooleanColumn } from './makeBooleanColumn';
 export { makeProgressColumn } from './makeProgressColumn';
+export { makeItemColumn } from './makeItemColumn';
+export { makeAuditColumn } from './makeAuditColumn';
+export { makeAccountColumn } from './makeAccountColumn';
+export { makeVoucherColumn } from './makeVoucherColumn';

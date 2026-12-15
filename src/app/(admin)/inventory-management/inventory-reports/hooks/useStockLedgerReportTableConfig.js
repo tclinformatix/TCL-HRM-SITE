@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import { formatNumber } from '@/core';
+import { defineColumn, formatNumber, makeItemColumn } from '@/core';
 
 const fmt = (v) => formatNumber(v, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
@@ -42,19 +42,13 @@ export const sourceLink = (record) => {
 export const useStockLedgerReportTableConfig = () => {
   const itemColumns = useMemo(
     () => [
-      {
+      makeItemColumn({
         key: 'item_name',
         label: 'Item',
-        render: (v, r) => (
-          <div>
-            <div className="fw-semibold text-dark">{v}</div>
-            <div className="text-muted font-monospace fs-12">
-              {r.item_sku} · {r.item_category || 'Uncategorized'}
-            </div>
-          </div>
-        ),
-      },
-      {
+        codeKey: 'item_sku',
+        getSubtitle: (r) => r.item_category || 'Uncategorized',
+      }),
+      defineColumn({
         key: 'stock_status',
         label: 'Status',
         align: 'center',
@@ -63,14 +57,14 @@ export const useStockLedgerReportTableConfig = () => {
             {v}
           </Badge>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'quantity',
         label: 'On Hand',
         align: 'end',
         render: (v) => <span className="font-monospace">{fmt(v)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_value',
         label: 'Value',
         align: 'end',
@@ -80,14 +74,14 @@ export const useStockLedgerReportTableConfig = () => {
             <div className="text-muted font-monospace fs-12">Avg {fmt(r.average_unit_cost)}</div>
           </div>
         ),
-      },
+      }),
     ],
     []
   );
 
   const ledgerColumns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'date',
         label: 'Date & Movement',
         render: (v, r) => (
@@ -105,8 +99,8 @@ export const useStockLedgerReportTableConfig = () => {
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'quantity_in',
         label: 'In / Out',
         align: 'end',
@@ -119,8 +113,8 @@ export const useStockLedgerReportTableConfig = () => {
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'running_quantity',
         label: 'Running Balance',
         align: 'end',
@@ -130,8 +124,8 @@ export const useStockLedgerReportTableConfig = () => {
             <div className="text-muted font-monospace fs-11">Val {fmt(r.running_value)}</div>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'source',
         label: 'Source',
         render: (v, r) => {
@@ -152,7 +146,7 @@ export const useStockLedgerReportTableConfig = () => {
             </Badge>
           );
         },
-      },
+      }),
     ],
     []
   );

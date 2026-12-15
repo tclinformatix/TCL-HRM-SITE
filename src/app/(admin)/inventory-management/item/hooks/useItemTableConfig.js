@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { AppBadge, StatusBadge } from '@/core';
+import { AppBadge, defineColumn, makeStatusColumn } from '@/core';
 
 export const useItemTableConfig = ({
   company = '',
@@ -10,7 +10,7 @@ export const useItemTableConfig = ({
   const columns = useMemo(
     () => [
       ...(selectionColumn ? [selectionColumn] : []),
-      {
+      defineColumn({
         key: 'sku',
         label: 'SKU',
         width: 120,
@@ -20,8 +20,8 @@ export const useItemTableConfig = ({
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'name',
         label: 'Item Name',
         underlineOnHover: true,
@@ -35,8 +35,8 @@ export const useItemTableConfig = ({
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'category_name',
         label: 'Category / Sub-category',
         width: 180,
@@ -61,8 +61,8 @@ export const useItemTableConfig = ({
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'base_uom_name',
         label: 'Base UoM',
         width: 120,
@@ -71,8 +71,8 @@ export const useItemTableConfig = ({
             {value || '—'} {record.base_uom_symbol ? `(${record.base_uom_symbol})` : ''}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'flags',
         label: 'Type',
         width: 90,
@@ -105,8 +105,8 @@ export const useItemTableConfig = ({
               !record.is_tool && <span className="text-muted fs-12">—</span>}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'min_stock_level',
         label: 'Min / Reorder',
         align: 'right',
@@ -133,8 +133,8 @@ export const useItemTableConfig = ({
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'tracking',
         label: 'Batch / Serial',
         width: 120,
@@ -160,14 +160,15 @@ export const useItemTableConfig = ({
             </div>
           );
         },
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
         width: 100,
-        render: (value) => <StatusBadge value={value ? 'Active' : 'Inactive'} />,
-      },
+        displayKey: null,
+        getValue: (row) => (row?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
     [company, selectionColumn]
   );

@@ -1,39 +1,42 @@
 import { useMemo } from 'react';
 import { Badge, OverlayTrigger, Tooltip } from 'react-bootstrap';
-import { AppBadge, formatDateText } from '@/core';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeCodeColumn,
+  makeDateColumn,
+  makeTextColumn,
+} from '@/core';
 
 export const useProjectSignatoryTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'name',
         label: 'Layer Name',
+        weight: 'semibold',
+        tone: 'emphasis',
         underlineOnHover: true,
-        render: (value) => <span className="fw-semibold text-dark">{value || '—'}</span>,
-      },
-      {
+      }),
+      makeCodeColumn({
         key: 'project',
         label: 'Project Code',
-        render: (value) => (
-          <span className="font-monospace fs-13 text-secondary">{value || '—'}</span>
-        ),
-      },
-      {
+        asBadge: false,
+        copyable: false,
+      }),
+      makeTextColumn({
         key: 'project_name',
         label: 'Project Name',
-        render: (value) => <span className="text-muted">{value || '—'}</span>,
-      },
-      {
+        tone: 'muted',
+      }),
+      makeBadgeColumn({
         key: 'layer_number',
         label: 'Layer',
         align: 'center',
-        render: (val) => (
-          <AppBadge variant="primary" size="sm">
-            Layer {val}
-          </AppBadge>
-        ),
-      },
-      {
+        variant: 'primary',
+        getValue: (row) => `Layer ${row?.layer_number}`,
+      }),
+      defineColumn({
         key: 'signatories',
         label: 'Signatories',
         render: (value) => {
@@ -82,13 +85,12 @@ export const useProjectSignatoryTableConfig = () => {
             </div>
           );
         },
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Created At',
         align: 'center',
-        render: (val) => formatDateText(val),
-      },
+      }),
     ],
     []
   );

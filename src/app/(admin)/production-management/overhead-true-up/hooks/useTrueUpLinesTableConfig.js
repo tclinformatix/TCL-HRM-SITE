@@ -1,24 +1,24 @@
 import { useMemo } from 'react';
-import { formatAmount } from '@/core';
+import { defineColumn, formatAmount } from '@/core';
 import { absorptionTone } from '@/components/production/productionHelpers';
 
 export const useTrueUpLinesTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Cost Center',
         render: (v, r) => (
           <span className={r.isDetail ? 'text-muted fs-12' : 'fw-semibold'}>{v}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'kindLabel',
         label: 'Kind',
         width: 150,
         render: (v, r) => (r.isDetail ? '' : v),
-      },
-      {
+      }),
+      defineColumn({
         key: 'actual_amount',
         label: 'Actual Spend',
         align: 'end',
@@ -28,16 +28,16 @@ export const useTrueUpLinesTableConfig = () => {
             {formatAmount(v)}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'absorbed_amount',
         label: 'Absorbed',
         align: 'end',
         width: 140,
         render: (v, r) =>
           r.isDetail ? '' : <span className="font-monospace">{formatAmount(v)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'variance',
         label: 'Gap',
         align: 'end',
@@ -51,8 +51,8 @@ export const useTrueUpLinesTableConfig = () => {
             </span>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'pending_amount',
         label: 'Awaiting Posting',
         align: 'end',
@@ -65,7 +65,7 @@ export const useTrueUpLinesTableConfig = () => {
               {Number(v) ? formatAmount(v) : '—'}
             </span>
           ),
-      },
+      }),
     ],
     []
   );

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { formatDate, StatusBadge } from '@/core';
+import { StatusBadge, defineColumn, makeDateColumn } from '@/core';
 
 export const useFiscalYearTableConfig = ({
     canUpdate,
@@ -21,19 +21,17 @@ export const useFiscalYearTableConfig = ({
     };
 
     const columns = useMemo(() => [
-        {
+        makeDateColumn({
             key: 'start_date',
             label: 'Start Date',
-            align: 'center',
-            render: (value) => <span>{formatDate(value)}</span>
-        },
-        {
+            align: 'center'
+        }),
+        makeDateColumn({
             key: 'end_date',
             label: 'End Date',
-            align: 'center',
-            render: (value) => <span>{formatDate(value)}</span>
-        },
-        {
+            align: 'center'
+        }),
+        defineColumn({
             key: 'duration',
             label: 'Duration',
             align: 'center',
@@ -43,13 +41,13 @@ export const useFiscalYearTableConfig = ({
                 const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
                 return <small className="text-muted">{durationDays} days</small>;
             }
-        },
-        {
+        }),
+        defineColumn({
             key: 'status',
             label: 'Status',
             align: 'center',
             render: (value, row) => getStatusBadge(row)
-        }
+        })
     ], []);
 
     const actions = useMemo(() => [

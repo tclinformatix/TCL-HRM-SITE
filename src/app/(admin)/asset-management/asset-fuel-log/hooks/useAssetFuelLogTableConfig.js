@@ -1,10 +1,17 @@
 import { useMemo } from 'react';
-import { AppBadge, formatCeil3Decimals, formatDateText, smartHumanizeLabel } from '@/core';
+import {
+  AppBadge,
+  defineColumn,
+  formatCeil3Decimals,
+  makeDateColumn,
+  makeTextColumn,
+  smartHumanizeLabel,
+} from '@/core';
 
 export const useAssetFuelLogTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'asset',
         label: 'Asset Details',
         underlineOnHover: true,
@@ -16,19 +23,18 @@ export const useAssetFuelLogTableConfig = () => {
             </AppBadge>
           </div>
         ),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'fuel_date',
         label: 'Fuel Date',
         align: 'center',
-        render: (value) => (value ? formatDateText(value) : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'fuel_type',
         label: 'Fuel Type',
         render: (value) => (value ? smartHumanizeLabel(value) : '—'),
-      },
-      {
+      }),
+      defineColumn({
         key: 'quantity',
         label: 'Quantity',
         align: 'end',
@@ -41,8 +47,8 @@ export const useAssetFuelLogTableConfig = () => {
             </span>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'rate_per_unit',
         label: 'Rate / Unit',
         align: 'end',
@@ -50,8 +56,8 @@ export const useAssetFuelLogTableConfig = () => {
           if (value === null || value === undefined || value === '') return '—';
           return <span className="font-monospace text-dark">{formatCeil3Decimals(value)}</span>;
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_cost',
         label: 'Total Cost',
         align: 'end',
@@ -61,12 +67,11 @@ export const useAssetFuelLogTableConfig = () => {
             <span className="font-monospace text-dark fw-bold">{formatCeil3Decimals(value)}</span>
           );
         },
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'slip_no',
         label: 'Slip No',
-        render: (value) => value || '—',
-      },
+      }),
     ],
     []
   );

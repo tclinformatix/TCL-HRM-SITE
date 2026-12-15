@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { defineColumn } from '@/core';
 
 const formatAmount = (val) =>
   Number(val || 0).toLocaleString('en-US', {
@@ -11,7 +12,7 @@ const formatAmount = (val) =>
 export function useDebitNoteLineItemsTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'line_no',
         label: 'Line No',
         align: 'center',
@@ -19,16 +20,16 @@ export function useDebitNoteLineItemsTableConfig() {
         render: (value) => (
           <div className="text-center font-monospace text-dark fs-12">{value || '—'}</div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'item_sku',
         label: 'Item SKU',
         width: 120,
         render: (value) => (
           <div className="text-start font-monospace text-dark fs-12">{value || '—'}</div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'item_name',
         label: 'Item Name',
         width: 200,
@@ -37,8 +38,8 @@ export function useDebitNoteLineItemsTableConfig() {
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'quantity',
         label: 'Quantity',
         align: 'end',
@@ -46,8 +47,8 @@ export function useDebitNoteLineItemsTableConfig() {
         render: (value) => (
           <div className="text-end font-monospace text-dark pe-2">{formatAmount(value)}</div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'unit_cost',
         label: 'Unit Cost',
         align: 'end',
@@ -55,8 +56,8 @@ export function useDebitNoteLineItemsTableConfig() {
         render: (value) => (
           <div className="text-end font-monospace text-dark pe-2">{formatAmount(value)}</div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'gross_amount',
         label: 'Gross Amount',
         align: 'end',
@@ -64,8 +65,8 @@ export function useDebitNoteLineItemsTableConfig() {
         render: (value) => (
           <div className="text-end font-monospace text-dark pe-2">{formatAmount(value)}</div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'tax_amount',
         label: 'Tax Amount',
         align: 'end',
@@ -73,8 +74,8 @@ export function useDebitNoteLineItemsTableConfig() {
         render: (value) => (
           <div className="text-end font-monospace text-dark pe-2">{formatAmount(value)}</div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'line_total',
         label: 'Line Total',
         align: 'end',
@@ -84,8 +85,8 @@ export function useDebitNoteLineItemsTableConfig() {
             {formatAmount(value)}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'clearing_amount_base',
         label: 'Booked As',
         width: 230,
@@ -115,7 +116,7 @@ export function useDebitNoteLineItemsTableConfig() {
             </div>
           );
         },
-      },
+      }),
     ],
     []
   );

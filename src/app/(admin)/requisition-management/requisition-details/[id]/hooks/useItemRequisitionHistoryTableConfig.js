@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
 import {
- formatAmount,
   StatusBadge,
+  defineColumn,
+  formatAmount,
+  makeTextColumn,
 } from '@/core'
 
 const getHistoryStatusVariant = (value) => {
@@ -17,16 +19,17 @@ const getHistoryStatusVariant = (value) => {
 export const useItemRequisitionHistoryTableConfig = (showBudgetColumns = true) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'requisition_no',
         label: 'Requisition No.',
+        weight: 'semibold',
+        tone: 'emphasis',
         underlineOnHover: true,
         width: '130px',
-        render: (v) => <span className="fw-semibold">{v || '—'}</span>,
-      },
+      }),
       ...(showBudgetColumns
         ? [
-            {
+            defineColumn({
               key: 'project_work_id',
               label: 'Project Work',
               width: '150px',
@@ -36,24 +39,22 @@ export const useItemRequisitionHistoryTableConfig = (showBudgetColumns = true) =
                   {r.project_work_name && v && <span className="d-block text-muted small">{v}</span>}
                 </span>
               ),
-            },
-            {
+            }),
+            makeTextColumn({
               key: 'boq_title',
               label: 'BOQ Item',
               width: '150px',
               whiteSpace: 'normal',
-              render: (v) => v || '—',
-            },
-            {
+            }),
+            makeTextColumn({
               key: 'budget_title',
               label: 'Budgeting Item',
               width: '150px',
               whiteSpace: 'normal',
-              render: (v) => v || '—',
-            },
+            }),
           ]
         : []),
-      {
+      defineColumn({
         key: 'requisition_quantity',
         label: 'Quantity',
         align: 'end',
@@ -67,22 +68,22 @@ export const useItemRequisitionHistoryTableConfig = (showBudgetColumns = true) =
             </span>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'unit_price',
         label: 'Unit Price',
         align: 'end',
         width: '100px',
         render: (v) => <span className="text-secondary font-monospace">{formatAmount(v)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'line_total',
         label: 'Total',
         align: 'end',
         width: '110px',
         render: (v) => <span className="text-dark fw-semibold font-monospace">{formatAmount(v)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'requisition_status',
         label: 'Status',
         width: '110px',
@@ -94,7 +95,7 @@ export const useItemRequisitionHistoryTableConfig = (showBudgetColumns = true) =
             variant={getHistoryStatusVariant(r.requisition_status_code || v)}
           />
         ),
-      },
+      }),
     ],
     [showBudgetColumns],
   )

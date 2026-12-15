@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import { StatusBadge, formatCurrency } from '@/core';
+import { StatusBadge, defineColumn, formatCurrency } from '@/core';
 
 const getOrderStatusVariant = (statusValue) => {
   if (!statusValue) return 'secondary';
@@ -29,7 +29,7 @@ const getReceiveStatusVariant = (statusValue) => {
 export const useRaisedRequisitionLineItemsTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'item_name',
         label: 'Item Name',
         whiteSpace: 'normal',
@@ -66,8 +66,8 @@ export const useRaisedRequisitionLineItemsTableConfig = () => {
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'item_sku',
         label: 'SKU / Code',
         copyable: true,
@@ -80,8 +80,8 @@ export const useRaisedRequisitionLineItemsTableConfig = () => {
               '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'requisition_quantity',
         label: 'Req. Qty',
         align: 'end',
@@ -98,8 +98,8 @@ export const useRaisedRequisitionLineItemsTableConfig = () => {
             </span>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'unit_price',
         label: 'Est. Rate',
         align: 'end',
@@ -109,8 +109,8 @@ export const useRaisedRequisitionLineItemsTableConfig = () => {
             {formatCurrency(item.unit_price ?? item.estimated_rate ?? item.rate ?? 0)}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'line_total',
         label: 'Total Amount',
         align: 'end',
@@ -122,8 +122,8 @@ export const useRaisedRequisitionLineItemsTableConfig = () => {
             item.line_total ?? item.total_amount ?? item.amount ?? qty * rate;
           return <span className="fw-semibold text-dark">{formatCurrency(lineTotal)}</span>;
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'order_status',
         label: 'Order Status',
         align: 'center',
@@ -140,8 +140,8 @@ export const useRaisedRequisitionLineItemsTableConfig = () => {
             />
           </>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'receive_status',
         label: 'Receive Status',
         align: 'center',
@@ -158,8 +158,8 @@ export const useRaisedRequisitionLineItemsTableConfig = () => {
             />
           </>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'remarks',
         label: 'Remarks',
         whiteSpace: 'normal',
@@ -168,7 +168,7 @@ export const useRaisedRequisitionLineItemsTableConfig = () => {
             {item.requisition_remarks || item.remarks || '—'}
           </span>
         ),
-      },
+      }),
     ],
     []
   );

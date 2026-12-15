@@ -1,65 +1,54 @@
 import { useMemo } from 'react';
-import { StatusBadge, formatDateText } from '@/core';
+import {
+  makeCodeColumn,
+  makeDateColumn,
+  makeItemColumn,
+  makeStatusColumn,
+} from '@/core';
 
 export const useBatchTableConfig = ({ hideItemColumn = false } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'batch_number',
         label: 'Batch Number',
         width: 160,
-        render: (value) => (
-          <div className="fw-semibold text-dark fs-13 font-monospace">{value || '—'}</div>
-        ),
-      },
+        asBadge: false,
+        copyable: false,
+      }),
       ...(!hideItemColumn
         ? [
-            {
+            makeItemColumn({
               key: 'item_name',
               label: 'Item',
+              codeKey: 'item_sku',
               width: 240,
-              render: (value, record) => (
-                <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-                  {record.item_sku ? (
-                    <span className="fw-semibold text-dark d-block font-monospace fs-12">
-                      {record.item_sku}
-                    </span>
-                  ) : null}
-                  <span className="text-muted fs-12">{record.item_name || value || '—'}</span>
-                </div>
-              ),
-            },
+              wrap: true,
+            }),
           ]
         : []),
-      {
+      makeDateColumn({
         key: 'manufacture_date',
         label: 'Manufacture Date',
         align: 'center',
         width: 150,
-        render: (value) => (
-          <span className="text-dark font-monospace fs-12">
-            {value ? formatDateText(value) : '—'}
-          </span>
-        ),
-      },
-      {
+        tone: 'emphasis',
+      }),
+      makeDateColumn({
         key: 'expiry_date',
         label: 'Expiry Date',
         align: 'center',
         width: 150,
-        render: (value) => (
-          <span className="text-dark font-monospace fs-12">
-            {value ? formatDateText(value) : '—'}
-          </span>
-        ),
-      },
-      {
+        tone: 'emphasis',
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
         width: 110,
-        render: (value) => <StatusBadge value={value ? 'Active' : 'Inactive'} />,
-      },
+        displayKey: null,
+        getValue: (row) => (row?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
     [hideItemColumn]
   );

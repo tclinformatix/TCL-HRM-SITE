@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import { StatusBadge, formatAmount } from '@/core';
+import {
+  StatusBadge,
+  defineColumn,
+  formatAmount,
+  makeBadgeColumn,
+  makeTextColumn,
+} from '@/core';
 import { EFT_STATUS_COLORS } from '../utils/eftApi';
 
 const EFT_STATUS_DISPLAY = {
@@ -20,27 +26,25 @@ export const useTableConfig = ({
 } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'file_ref',
         label: 'File Ref',
+        weight: 'semibold',
+        tone: 'emphasis',
         underlineOnHover: true,
-        render: (_v, r) => <span className="fw-semibold">{r.file_ref || '—'}</span>,
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'channel',
         label: 'Channel',
-        render: (_v, r) => (
-          <span className="badge badge-soft-secondary border border-secondary border-opacity-25 px-2 py-0.5 rounded fw-medium">
-            {r.channel || '—'}
-          </span>
-        ),
-      },
-      {
+        align: 'start',
+        variant: 'secondary',
+        badgeClassName: 'border border-secondary border-opacity-25 px-2 py-0.5 rounded fw-medium',
+      }),
+      makeTextColumn({
         key: 'file_format',
         label: 'Format',
-        render: (_v, r) => <span>{r.file_format || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'item_count',
         label: 'Items',
         align: 'center',
@@ -49,16 +53,16 @@ export const useTableConfig = ({
             {r.item_count ?? 0}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_amount',
         label: 'Total',
         align: 'end',
         render: (_v, r) => (
           <span className="fw-semibold font-monospace">{formatAmount(r.total_amount)}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
@@ -69,7 +73,7 @@ export const useTableConfig = ({
             status_display={EFT_STATUS_DISPLAY[r.status] || r.status}
           />
         ),
-      },
+      }),
     ],
     []
   );

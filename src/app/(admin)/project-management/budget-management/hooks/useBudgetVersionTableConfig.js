@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import { formatDateText, formatNumber } from '@/core';
+import { defineColumn, formatNumber, makeDateColumn, makeTextColumn } from '@/core';
 
 export const useBudgetVersionTableConfig = () => {
     const columns = useMemo(() => [
-        {
+        defineColumn({
             key: 'version_no',
             label: 'Version No.',
             render: (val) => (
@@ -12,13 +12,12 @@ export const useBudgetVersionTableConfig = () => {
                     {val}
                 </Badge>
             ),
-        },
-        {
+        }),
+        makeTextColumn({
             key: 'budget_header_title',
             label: 'Title',
-            render: (val) => val ?? '—',
-        },
-        {
+        }),
+        defineColumn({
             key: 'total_planned_quantity',
             label: 'Total Planned Qty',
             align: 'end',
@@ -27,8 +26,8 @@ export const useBudgetVersionTableConfig = () => {
                     {formatNumber(val, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                 </span>
             ),
-        },
-        {
+        }),
+        defineColumn({
             key: 'total_planned_cost',
             label: 'Total Planned Cost',
             align: 'end',
@@ -37,8 +36,8 @@ export const useBudgetVersionTableConfig = () => {
                     {formatNumber(val, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                 </span>
             ),
-        },
-        {
+        }),
+        defineColumn({
             key: 'created_by',
             label: 'Created By',
             render: (val) => {
@@ -55,12 +54,11 @@ export const useBudgetVersionTableConfig = () => {
                     </div>
                 );
             },
-        },
-        {
+        }),
+        makeDateColumn({
             key: 'created_at',
             label: 'Created At',
-            render: (val) => formatDateText(val),
-        },
+        }),
     ], []);
 
     return { columns };

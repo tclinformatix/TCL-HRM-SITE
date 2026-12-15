@@ -7,7 +7,7 @@ import {
   StockUnitCost,
   TaxCell,
 } from '../components/PoCalculationParts'
-import { UniversalSearchableDropdown, IconifyIcon, formatAmount } from '@/core'
+import { UniversalSearchableDropdown, IconifyIcon, defineColumn, formatAmount } from '@/core'
 
 const GROSS_HINT = 'Quantity × unit price — the amount before VAT, AIT and discount.'
 const VAT_HINT = "VAT at this line's own rate, charged on the gross amount less the line discount."
@@ -141,7 +141,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
   )
 
   const columns = useMemo(() => [
-    ...(isEmployeeSettled ? [{
+    ...(isEmployeeSettled ? [defineColumn({
       key: 'shop_name',
       label: 'Shop bill',
       width: '170px',
@@ -165,8 +165,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           </span>
         </div>
       ),
-    }] : []),
-    {
+    })] : []),
+    defineColumn({
       key: 'item_name',
       label: 'Item',
       render: (val, row) => {
@@ -196,8 +196,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
         }
         return <ItemCell name={row.item_name} sku={row.item_sku} />
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'ordered_quantity',
       label: 'Ordered Qty',
       align: 'end',
@@ -244,8 +244,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           </span>
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'unit_price',
       label: <SignedHeader sign="×">Unit Price</SignedHeader>,
       align: 'end',
@@ -270,8 +270,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
         }
         return <span className="text-muted font-monospace">{formatAmount(row.unit_price ?? 0)}</span>
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'gross_amount',
       label: <SignedHeader sign="=" hint={GROSS_HINT}>Gross Amount</SignedHeader>,
       align: 'end',
@@ -280,8 +280,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
         const gross = editingLineItemId === row.id ? liveCalc.gross : computeApiLine(row).gross
         return <span className="fw-semibold text-dark font-monospace">{formatAmount(gross)}</span>
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'value_added_tax_amount',
       label: <SignedHeader sign="+" hint={VAT_HINT}>VAT</SignedHeader>,
       align: 'end',
@@ -312,8 +312,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           />
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'advance_income_tax_amount',
       label: <SignedHeader sign="−" hint={AIT_HINT}>AIT (withheld)</SignedHeader>,
       align: 'end',
@@ -344,8 +344,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           />
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'discount_amount',
       label: <SignedHeader sign="−" hint={DISCOUNT_HINT}>Discount</SignedHeader>,
       align: 'end',
@@ -379,8 +379,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           </span>
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'line_total',
       label: <SignedHeader sign="=">Line Total</SignedHeader>,
       align: 'end',
@@ -398,8 +398,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           />
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'stock_unit_cost',
       label: <SignedHeader hint={STOCK_COST_HINT}>Stock Unit Cost</SignedHeader>,
       align: 'end',
@@ -416,8 +416,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           />
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'description',
       label: 'Remarks',
       width: '260px',
@@ -441,7 +441,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           </div>
         )
       }
-    }
+    })
   ], [
     isEmployeeSettled,
     shopBillOptions,
@@ -580,7 +580,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     }
 
     if (canSelect) {
-      list.push({
+      list.push(defineColumn({
         key: 'checkbox',
         label: (
           <div className="d-flex justify-content-center align-items-center" style={{ width: '40px' }}>
@@ -604,16 +604,16 @@ export const usePurchaseOrderLineItemsTableConfig = ({
             />
           </div>
         )
-      })
+      }))
     }
 
     list.push(
-      {
+      defineColumn({
         key: 'item_name',
         label: 'Item',
         render: (val, row) => <ItemCell name={row.item_name} sku={row.item_sku} />
-      },
-      {
+      }),
+      defineColumn({
         key: 'ordered_quantity',
         label: 'Ordered Qty',
         align: 'end',
@@ -628,8 +628,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
             </span>
           )
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'unit_price',
         label: <SignedHeader sign="×">Unit Price</SignedHeader>,
         align: 'end',
@@ -639,16 +639,16 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           }
           return <span className="font-monospace">{formatAmount(row.unit_price)}</span>
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'gross_amount',
         label: <SignedHeader sign="=" hint={GROSS_HINT}>Gross Amount</SignedHeader>,
         align: 'end',
         render: (val, row) => (
           <span className="fw-semibold font-monospace">{formatAmount(computeApiLine(effective(row)).gross)}</span>
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'value_added_tax_percentage',
         label: <SignedHeader sign="+" hint={VAT_HINT}>VAT</SignedHeader>,
         align: 'end',
@@ -664,8 +664,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           }
           return <TaxCell kind="VAT" sign="+" rate={calc.vatPct} amount={calc.vat} defaultRate={defaultVat} />
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'advance_income_tax_percentage',
         label: <SignedHeader sign="−" hint={AIT_HINT}>AIT (withheld)</SignedHeader>,
         align: 'end',
@@ -681,8 +681,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           }
           return <TaxCell kind="AIT" sign="−" rate={calc.aitPct} amount={calc.ait} defaultRate={defaultAit} />
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'discount_amount',
         label: <SignedHeader sign="−" hint={DISCOUNT_HINT}>Discount</SignedHeader>,
         align: 'end',
@@ -693,8 +693,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           const disc = round3(row.discount_amount)
           return <span className={`font-monospace ${disc ? 'text-danger' : 'text-muted'}`}>{disc ? '− ' : ''}{formatAmount(disc)}</span>
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'line_total',
         label: <SignedHeader sign="=">Line Total</SignedHeader>,
         align: 'end',
@@ -711,8 +711,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
             />
           )
         }
-      },
-      {
+      }),
+      defineColumn({
         key: 'description',
         label: 'Remarks',
         width: '260px',
@@ -736,7 +736,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
             </div>
           )
         }
-      }
+      })
     )
 
     return list
