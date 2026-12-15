@@ -3,9 +3,11 @@
 import React, { useMemo } from 'react';
 import { Alert, Col, ProgressBar, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { AppButton, formatCurrency } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableView from '@/components/table/TableView';
+import {
+ AppButton, formatCurrency,
+  IconifyIcon,
+  TableView,
+} from '@/core';
 import useRecoveryScheduleTableConfig from '../hooks/useRecoveryScheduleTableConfig';
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';

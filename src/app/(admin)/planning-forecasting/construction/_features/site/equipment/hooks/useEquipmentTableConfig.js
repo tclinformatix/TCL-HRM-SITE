@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import formatDate from '@/utils/formatDate'
-import { formatMoney } from '@/utils/numberFormatter'
+import { formatDate, formatMoney } from '@/core'
 
 export const useEquipmentTableConfig = ({
   onEdit,

@@ -11,8 +11,8 @@ import {
   IconifyIcon,
   useDropdownSource,
   zodResolver,
+  formatNumber,
 } from '@/core';
-import { formatNumber } from '@/utils/numberFormatter';
 import {
   budgetLineApi,
   isBudgetLineEditBlocked,

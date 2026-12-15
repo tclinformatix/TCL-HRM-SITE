@@ -1,6 +1,5 @@
-import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS, formatDate } from '@/core';
 import EntityLink from '@/components/planning/EntityLink';
-import formatDate from '@/utils/formatDate';
 
 export const DPR_DETAIL_ACTIONS = [
   {

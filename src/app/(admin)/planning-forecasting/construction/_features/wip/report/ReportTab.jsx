@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Card, CardBody, Col, ProgressBar, Row, Spinner } from 'react-bootstrap';
-import { IconifyIcon, showToast, useWorkspaceList, useWorkspaceScope } from '@/core';
+import {
+ IconifyIcon, showToast, useWorkspaceList, useWorkspaceScope,
+  formatAmount,
+  formatMoney,
+} from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import { formatAmount, formatMoney } from '@/utils/numberFormatter';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
 import { wipApi } from '../../../utils/wipApi';
 

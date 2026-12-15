@@ -2,9 +2,7 @@
 
 import React from 'react';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { AppButton, UniversalSearchableDropdown, IconifyIcon } from '@/core';
 
 /**
  * The included / excluded employee picker shared by Create Run and Simulate. Everything it

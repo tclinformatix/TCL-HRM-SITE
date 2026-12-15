@@ -4,9 +4,11 @@ import React from 'react';
 import { Alert, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableView from '@/components/table/TableView';
-import { AppButton, formatCurrency } from '@/core';
+import {
+ AppButton, formatCurrency,
+  IconifyIcon,
+  TableView,
+} from '@/core';
 import useEmployeeLoanHistoryTableConfig from './config/table.config';
 import { loanApi } from '../../utils/loanApi';
 

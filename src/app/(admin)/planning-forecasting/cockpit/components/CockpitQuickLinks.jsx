@@ -3,7 +3,7 @@
 import React from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import Link from 'next/link'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon } from '@/core'
 
 const CockpitQuickLinks = () => {
   const links = [

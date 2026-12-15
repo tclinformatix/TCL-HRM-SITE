@@ -3,9 +3,12 @@
 import { useCallback } from 'react'
 import { Col, Row, Spinner } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import { SmartTableSection, useModal, useWorkspaceList } from '@/core'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import {
+ SmartTableSection, useModal, useWorkspaceList,
+  ModuleActionModals,
+  useRecordActions,
+  useFeaturePermissions,
+} from '@/core'
 import CreateCRModal from './CreateCRModal'
 
 import { scopeApi } from '../utils/scopeApi'
@@ -22,7 +25,7 @@ export default function ChangeRequestsPanel({
   const router = useRouter()
 
   // 1. Fetch Module Permissions
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-scope')
+  const { loading: permissionsLoading, can } = useFeaturePermissions('planning-scope')
 
   const {
     rows: crs,

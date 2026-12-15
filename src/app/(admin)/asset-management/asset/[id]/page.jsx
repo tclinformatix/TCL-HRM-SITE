@@ -11,8 +11,8 @@ import {
   showToast,
   UniversalSearchableDropdown,
   useModal,
+  RecordHistoryModal,
 } from '@/core';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { assetApi } from '../utils/assetApi';
 import { ASSET_CONFIG } from '../config/module.config';
 import { ASSET_DETAIL_CONFIG } from '../config/detail.config';

@@ -2,10 +2,12 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Card, Table, Spinner, Collapse } from 'react-bootstrap';
-import { AppButton, AppBadge, IconifyIcon, PaginationBar } from '@/core';
+import {
+ AppButton, AppBadge, IconifyIcon, PaginationBar,
+  GlobalDropdown,
+} from '@/core';
 import { RowActionsDropdown } from '@/components/table/TableView';
 import TableSearch from '@/components/table/TableSearch';
-import GlobalDropdown from '@/components/form/GlobalDropdown';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { signatoryLayerApi } from '../utils/signatoryLayerApi';
 import { useSignatoryLayerColumns } from '../hooks/useSignatoryLayerColumns';

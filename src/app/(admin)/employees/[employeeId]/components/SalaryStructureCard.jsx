@@ -2,18 +2,20 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Alert, Form, Spinner } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { DetailsCard, DetailsField } from '@/core';
+import {
+ DetailsCard, DetailsField,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  UniversalSearchableDropdown,
+  HistoryViewModal,
+  RecordHistoryModal,
+} from '@/core';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { useFeaturePermissions, todayDhaka } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 
 const SalaryStructureCard = ({

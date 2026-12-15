@@ -2,9 +2,7 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatCurrency } from '@/utils/numberFormatter'
+import { AppButton, IconifyIcon, formatCurrency } from '@/core'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
@@ -101,8 +99,12 @@ export const DisbursementCard = ({
         dataLabels: {
           name: { show: true, offsetY: 18, fontSize: '10px', color: isDark ? '#94a3b8' : '#64748b' },
           value: {
-            show: true, offsetY: -12, fontSize: '18px', fontWeight: 700,
-            color: isDark ? '#f8fafc' : '#1e293b', formatter: (v) => `${Math.round(v)}%`,
+            show: true,
+offsetY: -12,
+fontSize: '18px',
+fontWeight: 700,
+            color: isDark ? '#f8fafc' : '#1e293b',
+formatter: (v) => `${Math.round(v)}%`,
           },
         },
       },

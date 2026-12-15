@@ -2,18 +2,20 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import TableView from '@/components/table/TableView'
 import AlignGoalModal from './AlignGoalModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { planningProfileApi } from '../utils/planningProfileApi'
-import { showToast } from '@/utils/toast'
 import useStrategicAlignmentTableConfig from '../../../hooks/overview/useStrategicAlignmentTableConfig'
+import {
+ useFeaturePermissions,
+  AppButton,
+  IconifyIcon,
+  TableView,
+  RecordHistoryModal,
+  HistoryViewModal,
+  showToast,
+} from '@/core'
 
 export default function StrategicAlignmentCard({
   projectCode,
@@ -26,7 +28,7 @@ export default function StrategicAlignmentCard({
   const [goalHistoryOpen, setGoalHistoryOpen] = useState(false)
   const [goalModelHistoryOpen, setGoalModelHistoryOpen] = useState(false)
 
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
+  const { loading: permissionsLoading, can } = useFeaturePermissions('planning-portfolio')
 
   // Aligned goals state & fetch loader
   const [alignedGoals, setAlignedGoals] = useState([])

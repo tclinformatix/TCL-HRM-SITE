@@ -1,7 +1,6 @@
+import { IconifyIcon, formatCurrency } from '@/core'
 'use client';
 
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
 
 const Row = ({ label, value, strong = false, muted = false }) => (
     <div className="d-flex justify-content-between align-items-baseline gap-2 py-1 fs-13">

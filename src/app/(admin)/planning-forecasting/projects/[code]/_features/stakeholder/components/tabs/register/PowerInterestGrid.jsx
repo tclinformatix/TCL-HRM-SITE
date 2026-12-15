@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon } from '@/core'
 
 const PowerInterestGrid = ({ rows = [] }) => {
   // Power & Interest Matrix grid calculation

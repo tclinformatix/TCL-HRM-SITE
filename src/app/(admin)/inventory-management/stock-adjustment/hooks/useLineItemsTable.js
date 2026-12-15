@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { AppBadge, IconifyIcon } from '@/core';
-import { formatNumber } from '@/utils/numberFormatter';
+import {
+ AppBadge, IconifyIcon,
+  formatNumber,
+} from '@/core';
 
 export const useLineItemsTable = () => {
   const formatAmount = useCallback(

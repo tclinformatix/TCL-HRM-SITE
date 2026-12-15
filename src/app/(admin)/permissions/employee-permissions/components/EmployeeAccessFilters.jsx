@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 
 import FilterContainer from '@/components/ui/FilterContainer'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { UniversalSearchableDropdown } from '@/core'
 
 const EMPTY = []
 

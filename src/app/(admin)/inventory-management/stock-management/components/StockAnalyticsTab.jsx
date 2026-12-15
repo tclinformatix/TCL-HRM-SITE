@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Nav, Tab } from 'react-bootstrap';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { IconifyIcon, showToast, useCompanySolver } from '@/core';
 import { stockAnalyticsApi, stockManagementApi } from '../utils/stock-managementApi';
 import { useStockAnalyticsTableConfig } from '../hooks/useStockAnalyticsTableConfig';
@@ -80,11 +81,7 @@ const StockAnalyticsTab = ({
   const [dateFrom, setDateFrom] = useState(() => defaultAnalyticsDateRange().dateFrom);
   const [dateTo, setDateTo] = useState(() => defaultAnalyticsDateRange().dateTo);
 
-  const [valuationData, setValuationData] = useState(null);
-  const [agingData, setAgingData] = useState(null);
-  const [abcData, setAbcData] = useState(null);
-  const [glReconData, setGlReconData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const lastErrorAtRef = useRef({ valuation: 0, aging: 0, abc: 0, glRecon: 0 });
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -100,101 +97,113 @@ const StockAnalyticsTab = ({
     setValuationSearch('');
   }, [company]);
 
-  const fetchValuation = useCallback(async () => {
-    if (!company) return;
-    setLoading(true);
-    try {
-      const res = await stockManagementApi.fetchValuation(
-        company,
-        valuationPageSize,
-        valuationPage,
-        {
-          warehouse,
-          stock_status: stockStatus,
-          has_stock: hasStock,
-          search: valuationSearch,
-        }
-      );
-      setValuationData(res);
-    } catch (err) {
-      showAlert(err.message || 'Failed to fetch valuation analytics.', 'danger');
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    company,
-    warehouse,
-    stockStatus,
-    hasStock,
-    valuationPage,
-    valuationPageSize,
-    valuationSearch,
-    showAlert,
-  ]);
+  const valuationQuery = useQuery({
+    queryKey: [
+      'stock-analytics-valuation',
+      company,
+      valuationPageSize,
+      valuationPage,
+      warehouse,
+      stockStatus,
+      hasStock,
+      valuationSearch,
+    ],
+    queryFn: () =>
+      stockManagementApi.fetchValuation(company, valuationPageSize, valuationPage, {
+        warehouse,
+        stock_status: stockStatus,
+        has_stock: hasStock,
+        search: valuationSearch,
+      }),
+    enabled: Boolean(company && subTab === 'valuation'),
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
-  const fetchAging = useCallback(async () => {
-    if (!company) return;
-    setLoading(true);
-    try {
-      const res = await stockManagementApi.fetchAging(company, { warehouse });
-      setAgingData(res);
-    } catch (err) {
-      showAlert(err.message || 'Failed to fetch aging analytics.', 'danger');
-    } finally {
-      setLoading(false);
-    }
-  }, [company, warehouse, showAlert]);
+  const agingQuery = useQuery({
+    queryKey: ['stock-analytics-aging', company, warehouse],
+    queryFn: () => stockManagementApi.fetchAging(company, { warehouse }),
+    enabled: Boolean(company && subTab === 'aging'),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
-  const fetchABC = useCallback(async () => {
-    if (!company) return;
-    setLoading(true);
-    try {
-      const res = await stockManagementApi.fetchABC(company, {
+  const abcQuery = useQuery({
+    queryKey: ['stock-analytics-abc', company, warehouse, dateFrom, dateTo],
+    queryFn: () =>
+      stockManagementApi.fetchABC(company, {
         warehouse,
         date_from: dateFrom,
         date_to: dateTo,
-      });
-      setAbcData(res);
-    } catch (err) {
-      showAlert(err.message || 'Failed to fetch ABC classification.', 'danger');
-    } finally {
-      setLoading(false);
-    }
-  }, [company, warehouse, dateFrom, dateTo, showAlert]);
+      }),
+    enabled: Boolean(company && subTab === 'abc'),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
-  const fetchGLRecon = useCallback(async () => {
-    if (!company) return;
-    setLoading(true);
-    try {
-      const res = await stockManagementApi.fetchGLRecon(company);
-      setGlReconData(res);
-    } catch (err) {
-      showAlert(err.message || 'Failed to fetch GL reconciliation.', 'danger');
-    } finally {
-      setLoading(false);
-    }
-  }, [company, showAlert]);
+  const glReconQuery = useQuery({
+    queryKey: ['stock-analytics-gl-recon', company],
+    queryFn: () => stockManagementApi.fetchGLRecon(company),
+    enabled: Boolean(company),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
-  useEffect(() => {
-    if (subTab === 'valuation') fetchValuation();
-    if (subTab === 'aging') fetchAging();
-    if (subTab === 'abc') fetchABC();
-    if (subTab === 'gl-recon') fetchGLRecon();
-  }, [subTab, fetchValuation, fetchAging, fetchABC, fetchGLRecon]);
+  const valuationData = valuationQuery.data ?? null;
+  const agingData = agingQuery.data ?? null;
+  const abcData = abcQuery.data ?? null;
+  const glReconData = glReconQuery.data ?? null;
+  const loading =
+    (subTab === 'valuation' && valuationQuery.isFetching) ||
+    (subTab === 'aging' && agingQuery.isFetching) ||
+    (subTab === 'abc' && abcQuery.isFetching) ||
+    (subTab === 'gl-recon' && glReconQuery.isFetching);
 
   useEffect(() => {
-    if (!company) return;
-    let alive = true;
-    stockManagementApi
-      .fetchGLRecon(company)
-      .then((res) => {
-        if (alive) setGlReconData(res);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [company]);
+    if (
+      valuationQuery.error &&
+      valuationQuery.errorUpdatedAt &&
+      lastErrorAtRef.current.valuation !== valuationQuery.errorUpdatedAt
+    ) {
+      lastErrorAtRef.current.valuation = valuationQuery.errorUpdatedAt;
+      showAlert(valuationQuery.error.message || 'Failed to fetch valuation analytics.', 'danger');
+    }
+  }, [valuationQuery.error, valuationQuery.errorUpdatedAt, showAlert]);
+
+  useEffect(() => {
+    if (
+      agingQuery.error &&
+      agingQuery.errorUpdatedAt &&
+      lastErrorAtRef.current.aging !== agingQuery.errorUpdatedAt
+    ) {
+      lastErrorAtRef.current.aging = agingQuery.errorUpdatedAt;
+      showAlert(agingQuery.error.message || 'Failed to fetch aging analytics.', 'danger');
+    }
+  }, [agingQuery.error, agingQuery.errorUpdatedAt, showAlert]);
+
+  useEffect(() => {
+    if (
+      abcQuery.error &&
+      abcQuery.errorUpdatedAt &&
+      lastErrorAtRef.current.abc !== abcQuery.errorUpdatedAt
+    ) {
+      lastErrorAtRef.current.abc = abcQuery.errorUpdatedAt;
+      showAlert(abcQuery.error.message || 'Failed to fetch ABC classification.', 'danger');
+    }
+  }, [abcQuery.error, abcQuery.errorUpdatedAt, showAlert]);
+
+  useEffect(() => {
+    if (
+      subTab === 'gl-recon' &&
+      glReconQuery.error &&
+      glReconQuery.errorUpdatedAt &&
+      lastErrorAtRef.current.glRecon !== glReconQuery.errorUpdatedAt
+    ) {
+      lastErrorAtRef.current.glRecon = glReconQuery.errorUpdatedAt;
+      showAlert(glReconQuery.error.message || 'Failed to fetch GL reconciliation.', 'danger');
+    }
+  }, [subTab, glReconQuery.error, glReconQuery.errorUpdatedAt, showAlert]);
 
   const handleResetFilters = () => {
     setWarehouse('');

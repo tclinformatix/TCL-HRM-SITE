@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { AppBadge, StatusBadge } from '@/core';
-import { formatNumber } from '@/utils/numberFormatter';
+import {
+ AppBadge, StatusBadge,
+  formatNumber,
+} from '@/core';
 
 const getMovementBadgeVariant = (movementType) => {
   if (

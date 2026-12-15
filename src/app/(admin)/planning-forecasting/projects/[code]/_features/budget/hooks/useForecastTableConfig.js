@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatMoney } from '@/utils/numberFormatter'
+import { formatMoney } from '@/core'
 
 export const useForecastTableConfig = ({
   can,

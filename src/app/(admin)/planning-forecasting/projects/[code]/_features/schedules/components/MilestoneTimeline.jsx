@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import ChartPanel from '@/components/planning/ChartPanel'
+import { IconifyIcon } from '@/core'
 
 /**
  * Milestones on a time axis.

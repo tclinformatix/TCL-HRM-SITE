@@ -6,12 +6,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Spinner } from 'react-bootstrap';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
-import { showToast } from '@/utils/toast';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { updateEmployee } from '@/helpers/employeeData';
-import { useFeaturePermissions } from '@/core';
+import {
+ useFeaturePermissions,
+  IconifyIcon,
+  showToast,
+  formatCurrency,
+} from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import EmployeePhotoModal from '../modals/EmployeePhotoModal';
 

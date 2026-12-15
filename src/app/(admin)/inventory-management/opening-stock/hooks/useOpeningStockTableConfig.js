@@ -1,8 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
-import { AppBadge } from '@/core';
-import { formatNumber } from '@/utils/numberFormatter';
+import {
+ AppBadge,
+  formatNumber,
+} from '@/core';
 
 const formatAmount = (value) =>
   value !== null && value !== undefined && value !== ''

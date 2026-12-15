@@ -1,8 +1,8 @@
 'use client'
 
 import { ProgressBar, Badge } from 'react-bootstrap'
-import { formatAmount } from '@/utils/numberFormatter'
 import AnalyticsCard from '@/components/ui/AnalyticsCard'
+import { formatAmount } from '@/core'
 
 /**
  * POFulfillmentCard

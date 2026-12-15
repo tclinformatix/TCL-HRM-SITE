@@ -2,8 +2,7 @@
 
 import React from 'react';
 import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { AppButton, IconifyIcon } from '@/core';
 
 const EmployeePhotoModal = ({
     show,

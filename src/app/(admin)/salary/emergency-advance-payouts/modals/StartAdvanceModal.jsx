@@ -6,8 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import AdvanceFormLayout from '@/components/payroll/advance/AdvanceFormLayout';
 import AdvanceHeadroomPanel from '@/components/payroll/advance/AdvanceHeadroomPanel';
 import AdvanceAmountField from '@/components/payroll/advance/AdvanceAmountField';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { IconifyIcon, formatCurrency } from '@/core';
 
 /**
  * Raise the salary advance that resolves an emergency record.

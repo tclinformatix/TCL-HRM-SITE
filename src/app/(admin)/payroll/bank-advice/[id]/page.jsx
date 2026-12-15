@@ -19,6 +19,7 @@ import {
   showToast,
   useFeaturePermissions,
   useModal,
+  formatCurrency,
 } from '@/core';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import PayrollDisbursementModal from '@/components/payroll/PayrollDisbursementModal';
@@ -26,7 +27,6 @@ import {
   payrollDisbursementApi,
   toModalRow,
 } from '@/app/(admin)/payroll/payroll-disbursement/utils/payrollDisbursementApi';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { openPdfPreview } from '@/utils/openPdfPreview';
 import bankAdviceApi, { statusTone } from '@/utils/bankAdviceApi';
 import { BANK_ADVICE_CONFIG } from '../config/module.config';

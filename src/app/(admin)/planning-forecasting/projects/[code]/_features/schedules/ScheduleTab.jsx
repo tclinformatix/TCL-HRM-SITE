@@ -13,9 +13,9 @@ import {
   useActionConfirm,
   useModal,
   useWorkspaceScope,
+  formatDate,
 } from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import formatDate from '@/utils/formatDate'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import useWorkspaceSubTab from '../../_shared/useWorkspaceSubTab'

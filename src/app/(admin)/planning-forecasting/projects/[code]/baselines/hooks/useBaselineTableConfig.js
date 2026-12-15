@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import formatDate from '@/utils/formatDate'
+import { formatDate } from '@/core'
 
 export const useBaselineTableConfig = ({ onView, onHistory }) => {
   const columns = useMemo(() => [

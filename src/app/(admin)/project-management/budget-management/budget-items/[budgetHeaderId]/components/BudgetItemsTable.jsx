@@ -2,9 +2,11 @@
 
 import { Fragment, memo } from 'react';
 import { Badge, Spinner } from 'react-bootstrap';
-import { AppButton, IconifyIcon } from '@/core';
+import {
+ AppButton, IconifyIcon,
+  formatNumber,
+} from '@/core';
 import CopyButton from '@/components/ui/CopyButton';
-import { formatNumber } from '@/utils/numberFormatter';
 
 const formatQty = (value) =>
   formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });

@@ -3,9 +3,12 @@
 import { useCallback } from 'react'
 import { Col, Row, Spinner } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import { SmartTableSection, useModal, useWorkspaceList } from '@/core'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import {
+ SmartTableSection, useModal, useWorkspaceList,
+  ModuleActionModals,
+  useRecordActions,
+  useFeaturePermissions,
+} from '@/core'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { scopeApi } from '../utils/scopeApi'
 import BaselineModal from './BaselineModal'
@@ -20,7 +23,7 @@ export default function BaselineTab({
   statusOptions = [],
 }) {
   const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-scope')
+  const { loading: permissionsLoading, can } = useFeaturePermissions('planning-scope')
 
   const {
     rows: baselines,

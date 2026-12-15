@@ -14,12 +14,14 @@ import {
   PageTitle,
   SmartTableSection,
   StatusBadge,
+  UniversalDatePicker,
   makeSelectionColumn,
   showToast,
   useModal,
   useServerQueryList,
   useTabState,
   useUrlFilter,
+  formatCurrency,
 } from '@/core';
 import BankAdvicesCard from '@/components/accounting/BankAdvicesCard';
 import PayrollVouchersCard from '@/components/accounting/PayrollVouchersCard';
@@ -35,7 +37,6 @@ import useCrossPageSelection from '@/hooks/useCrossPageSelection';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import bankAdviceApi from '@/utils/bankAdviceApi';
 import { payrollPaymentSources } from '@/utils/paymentSourceApi';
-import { formatCurrency } from '@/utils/numberFormatter';
 import GenerateBankAdviceModal from '../../payroll-run-management/modals/GenerateBankAdviceModal';
 import { PAYROLL_DISBURSEMENT_CONFIG } from '../config/module.config';
 import HoldsTable from '../components/HoldsTable';
@@ -60,27 +61,27 @@ const PaidFilter = ({ value, onChange, locations = [] }) => {
   const active = value.startDate || value.endDate || value.locationId;
   return (
     <div className="d-flex flex-wrap align-items-center gap-2">
-      <Form.Control
-        type="date"
-        size="sm"
-        style={{ width: 150 }}
-        value={value.startDate}
-        max={value.endDate || undefined}
-        onChange={set('startDate')}
-        aria-label="Paid from"
-        title="Paid from"
-      />
+      <div style={{ width: 150 }}>
+        <UniversalDatePicker
+          size="sm"
+          value={value.startDate}
+          max={value.endDate || undefined}
+          onChange={set('startDate')}
+          aria-label="Paid from"
+          title="Paid from"
+        />
+      </div>
       <span className="text-muted fs-13">to</span>
-      <Form.Control
-        type="date"
-        size="sm"
-        style={{ width: 150 }}
-        value={value.endDate}
-        min={value.startDate || undefined}
-        onChange={set('endDate')}
-        aria-label="Paid to"
-        title="Paid to"
-      />
+      <div style={{ width: 150 }}>
+        <UniversalDatePicker
+          size="sm"
+          value={value.endDate}
+          min={value.startDate || undefined}
+          onChange={set('endDate')}
+          aria-label="Paid to"
+          title="Paid to"
+        />
+      </div>
       <LocationFilter
         locations={locations}
         value={value.locationId}

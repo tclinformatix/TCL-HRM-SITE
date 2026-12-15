@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ceilTo3Decimals } from '@/utils/numberFormatter';
+import { ceilTo3Decimals } from '@/core';
 
 const optStr = z
   .union([z.string(), z.number(), z.null(), z.undefined()])

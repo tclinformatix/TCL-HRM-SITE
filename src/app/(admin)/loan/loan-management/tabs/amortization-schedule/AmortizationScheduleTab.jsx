@@ -3,9 +3,11 @@
 import React, { useMemo } from 'react';
 import { Alert, Col, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableView from '@/components/table/TableView';
-import { AppButton, formatCurrency } from '@/core';
+import {
+ AppButton, formatCurrency,
+  IconifyIcon,
+  TableView,
+} from '@/core';
 import useAmortizationScheduleTableConfig from './config/table.config';
 import { loanApi } from '../../utils/loanApi';
 

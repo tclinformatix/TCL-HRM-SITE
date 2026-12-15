@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { StatusBadge, defineColumn, formatDateText } from '@/core';
+import { StatusBadge, defineColumn, formatDateText, formatCurrency } from '@/core';
 import VoucherLink from '@/components/accounting/VoucherLink';
 import PaymentStatusBadge from '@/components/payroll/PaymentStatusBadge';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { methodLabel } from '@/utils/paymentSourceApi';
 
 /**

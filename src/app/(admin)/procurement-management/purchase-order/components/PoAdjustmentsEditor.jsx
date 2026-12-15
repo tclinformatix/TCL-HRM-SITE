@@ -1,8 +1,6 @@
 'use client'
 
 import { Form } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
 import {
   ADJUSTMENT_ADD,
   ADJUSTMENT_DEDUCT,
@@ -10,6 +8,7 @@ import {
   grandTotalFrom,
   isInItemCost,
 } from '../utils/poCalculations'
+import { IconifyIcon, formatAmount } from '@/core'
 
 /**
  * PO-level adjustments: any number of named charges or deductions, each applied once to the

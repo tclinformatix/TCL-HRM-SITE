@@ -11,10 +11,10 @@ import {
   KpiTile,
   useCrudList,
   useModal,
+  formatCurrency,
 } from '@/core';
 import EmergencyOpenRecordsBanner from '@/components/payroll/EmergencyOpenRecordsBanner';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { PAYROLL_DISBURSEMENT_CONFIG } from './config/module.config';
 import { usePayrollDisbursementTableConfig } from './hooks/usePayrollDisbursementTableConfig';
 import HoldRegisterModal from './modals/HoldRegisterModal';

@@ -13,8 +13,8 @@ import {
   subAnchor,
   todayDhaka,
   zodResolver,
+  IconifyIcon,
 } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AdvanceFormLayout, { AdvanceLimitAside } from '@/components/payroll/advance/AdvanceFormLayout';
 import AdvanceAmountField from '@/components/payroll/advance/AdvanceAmountField';
 import useAdvanceHeadroom from '@/components/payroll/advance/useAdvanceHeadroom';

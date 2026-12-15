@@ -1,7 +1,6 @@
+import { UniversalSearchableDropdown, IconifyIcon } from '@/core'
 'use client'
 
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 /** The three ways to look at who is still owed. Keys are the server's record states. */
 export const PAY_FILTERS = [

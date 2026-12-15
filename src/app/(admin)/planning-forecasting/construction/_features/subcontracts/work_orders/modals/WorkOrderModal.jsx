@@ -15,8 +15,8 @@ import {
   showToast,
   useWorkspaceScope,
   zodResolver,
+  ceilTo3Decimals,
 } from '@/core';
-import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { workOrderApi } from '../../../../utils/constructionApi';
 
 const optStr = z

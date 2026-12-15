@@ -2,15 +2,12 @@
 
 import React, { useState } from 'react'
 import { Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import KpiStat from '@/components/planning/KpiStat'
-import TableView from '@/components/table/TableView'
-import { showToast } from '@/utils/toast'
-import { formatMoney } from '@/utils/numberFormatter'
 import { forecastApi } from '../../utils/budgetApi'
 import { useForecastTableConfig } from '../../hooks/useForecastTableConfig'
+import { AppButton, TableView, showToast, formatMoney } from '@/core'
 
 export default function ForecastTab({
   budget,

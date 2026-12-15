@@ -1,7 +1,7 @@
 'use client'
 
-import SmartTableSection from '@/components/table/SmartTableSection'
 import usePendingRequestsTableConfig from '../hooks/usePendingRequestsTableConfig'
+import { SmartTableSection } from '@/core'
 
 /**
  * What the applicant has raised that is not yet money — drafts they still have

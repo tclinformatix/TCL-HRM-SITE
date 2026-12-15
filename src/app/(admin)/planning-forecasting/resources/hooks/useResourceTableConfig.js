@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { formatCeil3Decimals } from '@/utils/numberFormatter'
+import { formatCeil3Decimals } from '@/core'
 
 export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(

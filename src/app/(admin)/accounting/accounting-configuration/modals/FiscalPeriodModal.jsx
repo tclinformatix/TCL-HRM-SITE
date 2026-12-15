@@ -11,8 +11,8 @@ import {
   RHFSearchableDropdown,
   RHFTextInput,
   zodResolver,
+  formatDate,
 } from '@/core';
-import formatDate from '@/utils/formatDate';
 
 const PERIOD_STATUS_OPTIONS = [
   { value: 'OPEN', label: 'Open' },

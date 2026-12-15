@@ -3,13 +3,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import CopyButton from '@/components/ui/CopyButton';
-import AppButton from '@/components/ui/AppButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { employeeIdSettingsApi, extractUtilsDropdownOptions } from '../utils/employeeIdSettingsApi';
-import { showToast } from '@/utils/toast';
+import { UniversalSearchableDropdown, IconifyIcon, AppButton, showToast } from '@/core';
 
 const GenerateEmployeeIdModal = ({
     show,

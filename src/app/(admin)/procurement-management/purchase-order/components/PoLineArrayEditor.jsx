@@ -7,8 +7,8 @@ import {
   AppButton,
   IconifyIcon,
   UniversalSearchableDropdown,
+  formatAmount,
 } from '@/core';
-import { formatAmount } from '@/utils/numberFormatter';
 import { computeLine, computePoTotals, round3 } from '../utils/poCalculations';
 import {
   CREATE_PO_LINE_DEFAULT,

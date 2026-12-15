@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import formatDate from '@/utils/formatDate'
+import { formatDate } from '@/core'
 
 export const usePredictionTableConfig = () => {
   const columns = useMemo(

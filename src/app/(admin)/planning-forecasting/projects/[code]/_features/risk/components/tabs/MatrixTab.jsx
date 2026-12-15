@@ -1,15 +1,15 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import dynamic from 'next/dynamic'
+import { useQuery } from '@tanstack/react-query'
 import { Badge, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import ChartPanel from '@/components/planning/ChartPanel'
 import InfoAlert from '@/components/ui/InfoAlert'
-import { formatMoney } from '@/utils/numberFormatter'
 import { fmtMoney } from '@/components/planning/planningFormat'
 import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
 import { riskApi, riskAnalyticsApi } from '../../utils/riskApi'
+import { IconifyIcon, formatMoney } from '@/core'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
@@ -25,23 +25,24 @@ const BANDS = [
 const bandOf = (score) => BANDS.find((b) => score <= b.max) || BANDS[BANDS.length - 1]
 
 export default function MatrixTab({ projectCode }) {
-  const [risks, setRisks] = useState([])
-  const [exposure, setExposure] = useState(null)
-  const [loading, setLoading] = useState(false)
   const { isDark } = useChartTheme()
 
-  useEffect(() => {
-    setLoading(true)
-    Promise.all([
-      riskApi.list(projectCode).then((d) => d?.results || []).catch(() => []),
-      riskAnalyticsApi.exposure(projectCode).then((d) => d?.data || d).catch(() => null),
-    ])
-      .then(([r, e]) => {
-        setRisks(r)
-        setExposure(e)
-      })
-      .finally(() => setLoading(false))
-  }, [projectCode])
+  const { data, isLoading: loading } = useQuery({
+    queryKey: ['pf-risk-matrix', projectCode],
+    queryFn: async () => {
+      const [risks, exposure] = await Promise.all([
+        riskApi.list(projectCode).then((d) => d?.results || []).catch(() => []),
+        riskAnalyticsApi.exposure(projectCode).then((d) => d?.data || d).catch(() => null),
+      ])
+      return { risks, exposure }
+    },
+    enabled: Boolean(projectCode),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  })
+
+  const risks = useMemo(() => data?.risks || [], [data])
+  const exposure = data?.exposure ?? null
 
   // The register call and the exposure call both answer for this project, so
   // they agree; prefer the register, which is what the heatmap itself plots.

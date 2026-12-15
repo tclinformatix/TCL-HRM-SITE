@@ -12,8 +12,8 @@ import {
   handleFormError,
   showToast,
   zodResolver,
+  ceilTo3Decimals,
 } from '@/core';
-import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { variationOrderApi } from '../../../utils/constructionApi';
 import {
   VO_TYPE_OPTIONS,

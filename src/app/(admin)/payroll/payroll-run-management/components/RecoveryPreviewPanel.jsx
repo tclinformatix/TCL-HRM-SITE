@@ -2,8 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Button, Form, Spinner } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { IconifyIcon, formatCurrency } from '@/core';
 
 /**
  * RecoveryPreviewPanel — what this payroll run is going to recover, before it runs.

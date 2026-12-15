@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import TableView from '@/components/table/TableView'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import { useActionConfirm, useModal } from '@/core'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { showToast } from '@/utils/toast'
+import {
+ useActionConfirm, useModal,
+  AppButton,
+  TableView,
+  RecordHistoryModal,
+  HistoryViewModal,
+  ActionConfirmModal,
+  showToast,
+} from '@/core'
 import { assumptionApi, constraintApi } from '../../utils/riskApi'
 import ScopedLogModal from '../modals/ScopedLogModal'
 import useAssumptionTableConfig from '../../hooks/useAssumptionTableConfig'

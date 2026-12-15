@@ -2,9 +2,6 @@
 
 import React, { useCallback, useMemo, useState } from 'react'
 import { Card, CardHeader, CardBody, CardFooter, Form } from 'react-bootstrap'
-import TableView from '@/components/table/TableView'
-import AppButton from '@/components/ui/AppButton'
-import { showToast } from '@/utils/toast'
 import { todayDhaka } from '@/utils/dhakaDate'
 import { useDetailedAttendanceTableConfig } from '../hooks/useDetailedAttendanceTableConfig'
 import {
@@ -14,6 +11,7 @@ import {
   NO_TIME_STATUSES,
 } from '../hooks/useEditableDetailedAttendanceColumns'
 import { manualAttendanceApi } from '../../manual-attendance/utils/manualAttendanceApi'
+import { TableView, AppButton, showToast } from '@/core'
 
 const DetailedAttendanceTable = ({
   reportType,

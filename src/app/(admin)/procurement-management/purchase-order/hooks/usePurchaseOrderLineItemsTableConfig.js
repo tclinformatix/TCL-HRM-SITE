@@ -1,8 +1,5 @@
 import React, { useMemo } from 'react'
 import { Form } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
 import { computeApiLine, computeLine, round3 } from '../utils/poCalculations'
 import {
   LineTotalWithReceipt,
@@ -10,6 +7,7 @@ import {
   StockUnitCost,
   TaxCell,
 } from '../components/PoCalculationParts'
+import { UniversalSearchableDropdown, IconifyIcon, formatAmount } from '@/core'
 
 const GROSS_HINT = 'Quantity × unit price — the amount before VAT, AIT and discount.'
 const VAT_HINT = "VAT at this line's own rate, charged on the gross amount less the line discount."

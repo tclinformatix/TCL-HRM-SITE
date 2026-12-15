@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatMoney, formatCeil3Decimals } from '@/utils/numberFormatter'
+import { formatMoney, formatCeil3Decimals } from '@/core'
 
 export const useBudgetLinesTableConfig = ({
   isDraft,

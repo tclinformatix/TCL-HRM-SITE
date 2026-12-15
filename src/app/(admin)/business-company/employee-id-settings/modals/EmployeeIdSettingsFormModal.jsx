@@ -14,9 +14,9 @@ import {
   subAnchor,
   useDropdownSource,
   IconifyIcon,
+  UniversalSearchableDropdown,
 } from '@/core';
 import CopyButton from '@/components/ui/CopyButton';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
 import {
   employeeIdSettingsApi,

@@ -12,11 +12,12 @@ import {
   useModal,
   useWorkspaceList,
   useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
 } from '@/core';
 import FilterContainer from '@/components/ui/FilterContainer';
 import useModuleUtils from '@/hooks/useModuleUtils';
 import useOpt from '@/hooks/useOpt';
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 import { useResourceTableConfig } from '../hooks/useResourceTableConfig';
 import { resourceApi } from '../utils/resourceApi';
 import ResourceModal from './modals/ResourceModal';

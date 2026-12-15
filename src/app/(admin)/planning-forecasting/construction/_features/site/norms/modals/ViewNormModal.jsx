@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Row, Col, Spinner, Table, Badge } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
 import { productivityNormApi } from '../../utils/siteApi'
-import { showToast } from '@/utils/toast'
+import { IconifyIcon, formatDate, showToast } from '@/core'
 
 const ViewNormModal = ({ show, onHide, normId }) => {
   const [details, setDetails] = useState(null)

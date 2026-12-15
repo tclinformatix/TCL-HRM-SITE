@@ -16,9 +16,9 @@ import {
   handleFormError,
   showToast,
   zodResolver,
+  ceilTo3Decimals,
 } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { measurementApi } from '../../../utils/constructionApi';
 
 const optStr = z

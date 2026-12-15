@@ -10,11 +10,11 @@ import {
   IconifyIcon,
   showToast,
   useWorkspaceScope,
+  useFeaturePermissions,
+  formatDate,
 } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import formatDate from '@/utils/formatDate';
 import KpiStat from '@/components/planning/KpiStat';
-import useModulePermissions from '@/hooks/useModulePermissions';
 import AccessDeniedView from '@/components/guards/AccessDeniedView';
 import {
   AI_TARGETS,
@@ -39,7 +39,7 @@ export default function AiInsightsTab({ projectCode: propProjectCode, can: paren
   const workspace = useWorkspaceScope();
   const projectCode = propProjectCode || workspace?.projectCode || '';
 
-  const { loading: permissionsLoading, can: moduleCan } = useModulePermissions('pf-ai', [
+  const { loading: permissionsLoading, can: moduleCan } = useFeaturePermissions('pf-ai', [
     'view',
     'run',
     'configure',

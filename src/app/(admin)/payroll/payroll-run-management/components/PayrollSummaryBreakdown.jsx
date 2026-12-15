@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Card, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { IconifyIcon } from '@/core';
 
 /**
  * The dynamic half of the bottom summary: what the totals are actually made of.

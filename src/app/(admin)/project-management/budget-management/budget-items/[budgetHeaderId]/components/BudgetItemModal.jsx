@@ -17,9 +17,9 @@ import {
   useFeaturePermissions,
   showToast,
   zodResolver,
+  formatNumber,
 } from '@/core';
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
-import { formatNumber } from '@/utils/numberFormatter';
 import { itemCategoryApi } from '@/app/(admin)/inventory-management/item-category/utils/itemCategoryApi';
 import { buildItemCategoryFormConfig } from '@/app/(admin)/inventory-management/item-category/config/form.config';
 import { itemSubcategoryApi } from '@/app/(admin)/inventory-management/item-sub-category/utils/itemSubcategoryApi';

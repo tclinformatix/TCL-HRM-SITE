@@ -1,7 +1,5 @@
 import Link from 'next/link';
-import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
-import formatDate from '@/utils/formatDate';
-import { formatMoney } from '@/utils/numberFormatter';
+import { DETAILS_ACTIONS, PERMISSIONS, formatDate, formatMoney } from '@/core';
 
 export const WIP_RELIEF_DETAIL_ACTIONS = [
   {

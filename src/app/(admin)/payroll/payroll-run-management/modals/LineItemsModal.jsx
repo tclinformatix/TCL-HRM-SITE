@@ -3,7 +3,7 @@
 import React from 'react';
 import { Badge } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { IconifyIcon } from '@/core';
 
 const formatLineItemType = (type) => {
     if (!type) return { text: 'Other', className: 'badge-other' };

@@ -7,11 +7,11 @@ import {
     HistoryViewModal,
     IconifyIcon,
     ModelHistoryButton,
+  formatDate,
 } from '@/core';
 import { accountingConfigApi } from '../utils/accountingConfigApi';
 import AccountingConfigModal from '../modals/AccountingConfigModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import formatDate from '@/utils/formatDate';
 
 const AccountingConfigTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management

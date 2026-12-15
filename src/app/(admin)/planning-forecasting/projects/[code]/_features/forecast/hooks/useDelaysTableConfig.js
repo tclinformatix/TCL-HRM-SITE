@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import formatDate from '@/utils/formatDate'
+import { formatDate } from '@/core'
 
 export const useDelaysTableConfig = ({ can, edit, remove, tasks = [], onHistory }) => {
   const columns = useMemo(

@@ -2,17 +2,19 @@
 
 import React, { useState } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { DetailsField } from '@/core';
+import {
+ DetailsField,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  HistoryViewModal,
+  RecordHistoryModal,
+} from '@/core';
 import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 
 const PoliceCaseTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();

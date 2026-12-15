@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import formatDate from '@/utils/formatDate';
 import StatusBadge from '@/components/ui/StatusBadge';
+import { formatDate } from '@/core';
 
 export const useFiscalPeriodTableConfig = ({
     canUpdate,

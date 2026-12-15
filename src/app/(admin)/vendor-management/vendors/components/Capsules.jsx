@@ -1,7 +1,7 @@
 'use client'
 
 import { Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon } from '@/core'
 
 /**
  * The house capsule idiom: `d-flex flex-wrap gap-2` of soft badges

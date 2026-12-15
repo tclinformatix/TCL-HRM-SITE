@@ -2,8 +2,7 @@
 
 import { Card, CardBody } from 'react-bootstrap'
 import StatusBadge from '@/components/ui/StatusBadge'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
+import { IconifyIcon, formatDate } from '@/core'
 
 /**
  * Everything about the run that is not money, in one card: what it is, who prepared it,

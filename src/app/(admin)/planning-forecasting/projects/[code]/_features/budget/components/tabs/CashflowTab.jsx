@@ -3,15 +3,12 @@
 import { useMemo, useState } from 'react'
 import { Line } from 'react-chartjs-2'
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler } from 'chart.js'
-import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import InfoAlert from '@/components/ui/InfoAlert'
-import TableView from '@/components/table/TableView'
 import ChartPanel from '@/components/planning/ChartPanel'
-import { showToast } from '@/utils/toast'
 import { cashflowApi } from '../../utils/budgetApi'
 import { useCashflowTableConfig } from '../../hooks/useCashflowTableConfig'
-import { formatAmount, formatMoney } from '@/utils/numberFormatter'
+import { AppButton, TableView, showToast, formatAmount, formatMoney } from '@/core'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler)
 

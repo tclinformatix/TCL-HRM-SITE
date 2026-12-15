@@ -1,9 +1,9 @@
 import { useState, useMemo } from 'react';
 import { Card, Badge } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { SETUP_GROUPS, STEPS } from '../config/steps';
 import ProgressHeader from '../shared/ProgressHeader';
 import StepCard from '../shared/StepCard';
+import { IconifyIcon } from '@/core';
 
 const GROUP_META = {
     'Foundation': {

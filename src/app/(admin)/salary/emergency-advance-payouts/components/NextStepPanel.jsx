@@ -1,11 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import formatDate from '@/utils/formatDate';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { NEXT_ACTION_META } from '../utils/emergencyMeta';
+import { AppButton, IconifyIcon, formatDate, formatCurrency } from '@/core';
 
 const SOURCE_TEXT = {
     RECORD: 'Paid from payroll on this record',

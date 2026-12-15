@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Col, Row, Spinner } from 'react-bootstrap';
-import { AppModal, showToast } from '@/core';
+import {
+ AppModal, showToast,
+  formatDate,
+  formatMoney,
+} from '@/core';
 import { DetailsCard, DetailsField } from '@/core';
 import StatusBadge from '@/components/ui/StatusBadge';
-import formatDate from '@/utils/formatDate';
-import { formatMoney } from '@/utils/numberFormatter';
 import { workOrderApi } from '../../../../utils/constructionApi';
 
 export default function ViewWorkOrderModal({ show, onHide, workOrderId }) {

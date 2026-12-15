@@ -9,8 +9,8 @@ import {
   useDropdownSource,
   showToast,
   guideAnchor,
+  ActionConfirmModal,
 } from '@/core';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import BulkAssignEmployeesModal from '@/components/modals/BulkAssignEmployeesModal';
 
 import { COMPANY_DEPARTMENT_CONFIG } from '../config/module.config';

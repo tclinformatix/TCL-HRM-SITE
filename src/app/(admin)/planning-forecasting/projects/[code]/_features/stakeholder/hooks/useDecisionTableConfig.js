@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import formatDate from '@/utils/formatDate'
+import { formatDate } from '@/core'
 
 export const useDecisionTableConfig = ({
   can,

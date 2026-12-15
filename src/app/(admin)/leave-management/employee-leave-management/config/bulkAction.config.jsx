@@ -1,7 +1,9 @@
 import React from 'react';
 import { Badge } from 'react-bootstrap';
-import { StatusBadge } from '@/core';
-import formatDate from '@/utils/formatDate';
+import {
+ StatusBadge,
+  formatDate,
+} from '@/core';
 import { truncateText } from '@/utils/text';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 

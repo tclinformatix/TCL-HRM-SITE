@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { formatMoney } from '@/utils/numberFormatter'
+import { formatMoney } from '@/core'
 
 export const useReconciliationTableConfig = ({
   onEdit,

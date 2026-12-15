@@ -3,10 +3,10 @@
 import React, { useState } from 'react'
 import { Card, CardBody, Button, ProgressBar } from 'react-bootstrap'
 import Link from 'next/link'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RagChip from '@/components/planning/RagChip'
 import StatusBadge from '@/components/planning/StatusBadge'
 import { indexTone, fmtIndex, fmtMoney } from '@/components/planning/planningFormat'
+import { IconifyIcon } from '@/core'
 
 
 const PortfolioCard = ({ portfolioItem, viewMode = 'grid', stretch = true }) => {

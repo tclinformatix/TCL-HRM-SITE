@@ -10,8 +10,8 @@ import {
   showToast,
   todayDhaka,
   useWorkspaceScope,
+  ceilTo3Decimals,
 } from '@/core';
-import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { equipmentLogApi } from '../../utils/siteApi';
 
 const EquipmentModal = ({ show, onHide, companyId: propCompanyId, record, onSaved }) => {

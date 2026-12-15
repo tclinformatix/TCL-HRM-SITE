@@ -1,7 +1,5 @@
 import Link from 'next/link';
-import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
-import formatDate from '@/utils/formatDate';
-import { formatAmount, formatMoney } from '@/utils/numberFormatter';
+import { DETAILS_ACTIONS, PERMISSIONS, formatDate, formatAmount, formatMoney } from '@/core';
 
 export const REVREC_DETAIL_ACTIONS = [
   {

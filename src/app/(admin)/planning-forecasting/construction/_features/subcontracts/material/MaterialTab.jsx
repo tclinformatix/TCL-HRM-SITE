@@ -2,8 +2,11 @@
 
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope } from '@/core';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import {
+ SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
+} from '@/core';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
 import { materialToScApi } from '../../../utils/constructionApi';
 import useMaterialsTableConfig from './hooks/useMaterialsTableConfig';

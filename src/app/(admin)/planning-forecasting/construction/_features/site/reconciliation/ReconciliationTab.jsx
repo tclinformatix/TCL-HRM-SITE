@@ -8,8 +8,9 @@ import {
   useModal,
   useWorkspaceList,
   useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
 } from '@/core';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
 import { buildOptionMap } from '../../../_shared/useConstructionOptionMaps';
 import { materialReconciliationApi } from '../utils/siteApi';

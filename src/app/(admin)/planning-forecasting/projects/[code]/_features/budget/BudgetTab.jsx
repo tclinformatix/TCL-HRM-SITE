@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useQuery } from '@tanstack/react-query'
 import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
 import {
   ActionConfirmModal,
@@ -58,29 +59,30 @@ const BudgetTab = ({ projectCode: propProjectCode }) => {
   const urlVersionId = searchParams.get('versionId')
   const page = Number(searchParams.get('page')) || 1
   const pageSize = Number(searchParams.get('page_size')) || 20
+  const lastUtilsErrAtRef = useRef(0)
 
-  const [utilsLoading, setUtilsLoading] = useState(false)
-  const [hasLoadedUtils, setHasLoadedUtils] = useState(false)
-  const [budget_class_choice, setBudgetClassChoice] = useState({})
-  const [version_type, setVersionType] = useState({})
+  const {
+    data: utilsData,
+    isLoading: utilsLoading,
+    isFetched: hasLoadedUtils,
+    error: utilsError,
+    errorUpdatedAt: utilsErrorAt,
+  } = useQuery({
+    queryKey: ['pf-budget-utils', projectCode],
+    queryFn: () => budgetApi.utils(projectCode),
+    enabled: Boolean(projectCode),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
 
   useEffect(() => {
-    if (!projectCode) return
-    setUtilsLoading(true)
-    budgetApi.utils(projectCode)
-      .then((data) => {
-        setBudgetClassChoice(data?.budget_class_choice || {})
-        setVersionType(data?.version_type || {})
-      })
-      .catch((err) => {
-        showToast(err.message || 'Failed to load options', 'danger')
-      })
-      .finally(() => {
-        setUtilsLoading(false)
-        setHasLoadedUtils(true)
-      })
-  }, [projectCode])
+    if (!utilsError || !utilsErrorAt || lastUtilsErrAtRef.current === utilsErrorAt) return
+    lastUtilsErrAtRef.current = utilsErrorAt
+    showToast(utilsError.message || 'Failed to load options', 'danger')
+  }, [utilsError, utilsErrorAt])
 
+  const budget_class_choice = useMemo(() => utilsData?.budget_class_choice || {}, [utilsData])
+  const version_type = useMemo(() => utilsData?.version_type || {}, [utilsData])
 
   const [validTab, setActiveTab] = useWorkspaceSubTab(SUB_TABS_KEYS, 'lines')
   const [budget, setBudget] = useState(null)
@@ -89,8 +91,17 @@ const BudgetTab = ({ projectCode: propProjectCode }) => {
   const [version, setVersion] = useState(null)
   const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState(false)
-  const [contentTypeId, setContentTypeId] = useState(null)
   const [taskStatus, setTaskStatus] = useState(null)
+
+  const { data: contentTypeId = null } = useQuery({
+    queryKey: ['erp-signatory-content-type', 'BudgetVersion'],
+    queryFn: async () => {
+      const d = await signatoryApprovalApi.getContentType('BudgetVersion')
+      return Array.isArray(d) && d.length ? d[0].id : null
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
 
   const [lines, setLines] = useState({ results: [], count: 0 })
 
@@ -214,7 +225,6 @@ const BudgetTab = ({ projectCode: propProjectCode }) => {
     }
   }, [hasLoadedUtils, budget_class_choice, version_type])
 
-  useEffect(() => { signatoryApprovalApi.getContentType('BudgetVersion').then((d) => { if (Array.isArray(d) && d.length) setContentTypeId(d[0].id) }).catch(() => {}) }, [])
   useEffect(() => { if (can.view) loadBudget() }, [can.view, loadBudget])
   useEffect(() => { if (budget) loadVersions(budget.id) }, [budget, loadVersions])
 

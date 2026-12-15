@@ -8,11 +8,11 @@ import {
   FEATURE_KEYS,
   PERMISSIONS,
   defineModuleConfig,
+  formatDate,
+  formatCeil3Decimals,
 } from '@/core';
 import StatusBadge from '@/components/planning/StatusBadge';
 import useModuleUtils from '@/hooks/useModuleUtils';
-import formatDate from '@/utils/formatDate';
-import { formatCeil3Decimals } from '@/utils/numberFormatter';
 import { riskResponseApi } from '../../../../_features/risk/utils/riskApi';
 import ResponsesModal from '../../../../_features/risk/components/modals/ResponsesModal';
 

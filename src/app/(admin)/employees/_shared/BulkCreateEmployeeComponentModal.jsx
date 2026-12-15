@@ -8,6 +8,7 @@ import {
   GlobalDropdown,
   UniversalSearchableDropdown,
   UniversalMultiSelectDropdown,
+  UniversalDatePicker,
   IconifyIcon,
   formatCurrency,
   todayDhaka,
@@ -346,8 +347,7 @@ export default function BulkCreateEmployeeComponentModal({
                     <Form.Label className="fw-medium">
                       Effective From <span className="text-danger">*</span>
                     </Form.Label>
-                    <Form.Control
-                      type="date"
+                    <UniversalDatePicker
                       value={batchForm.effective_from}
                       onChange={(e) =>
                         setBatchForm((prev) => ({ ...prev, effective_from: e.target.value }))
@@ -459,8 +459,7 @@ export default function BulkCreateEmployeeComponentModal({
                           />
                         </td>
                         <td>
-                          <Form.Control
-                            type="date"
+                          <UniversalDatePicker
                             size="sm"
                             value={row.effective_from}
                             onChange={(e) => handleRowChange(row.id, 'effective_from', e.target.value)}

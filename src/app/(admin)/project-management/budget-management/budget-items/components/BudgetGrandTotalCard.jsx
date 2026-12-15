@@ -1,8 +1,7 @@
 'use client';
 
 import { Card, CardBody, Badge } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatNumber } from '@/utils/numberFormatter';
+import { IconifyIcon, formatNumber } from '@/core';
 
 const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });

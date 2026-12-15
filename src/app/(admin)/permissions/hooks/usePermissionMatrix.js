@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { matrixApi } from '../utils/permissionApi'
-import { showToast } from '@/utils/toast'
+import { showToast } from '@/core'
 
 const SEARCH_DEBOUNCE_MS = 300
 

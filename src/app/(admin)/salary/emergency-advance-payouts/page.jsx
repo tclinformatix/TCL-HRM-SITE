@@ -15,8 +15,8 @@ import {
   useModal,
   useRowSelection,
   useUrlFilter,
+  useFeaturePermissions,
 } from '@/core';
-import useModulePermissions from '@/hooks/useModulePermissions';
 import DisburseModal from '@/components/accounting/DisburseModal';
 import PayrollDisbursementModal from '@/components/payroll/PayrollDisbursementModal';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
@@ -62,7 +62,7 @@ export default function EmergencyAdvancePayoutsPage() {
   const company = crud.company;
   const can = crud.can;
   const { can: canDisburse } = usePayrollDisbursementPermissions();
-  const { can: canAdvance } = useModulePermissions('salary-advance-management', [
+  const { can: canAdvance } = useFeaturePermissions('salary-advance-management', [
     'create',
     'disburse',
   ]);

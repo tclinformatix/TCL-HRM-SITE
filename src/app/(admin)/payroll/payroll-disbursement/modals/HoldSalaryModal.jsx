@@ -11,8 +11,8 @@ import {
   RHFTextarea,
   showToast,
   zodResolver,
+  formatCurrency,
 } from '@/core';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { payrollDisbursementApi } from '../utils/payrollDisbursementApi';
 import { holdSalarySchema, toHoldSalaryPayload } from '../schemas/disbursementSchema';
 

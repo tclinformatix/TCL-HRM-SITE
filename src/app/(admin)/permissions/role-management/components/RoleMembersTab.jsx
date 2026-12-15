@@ -9,8 +9,8 @@ import {
   IconifyIcon,
   UniversalMultiSelectDropdown,
   showToast,
+  useFeaturePermissions,
 } from '@/core'
-import useModulePermissions from '@/hooks/useModulePermissions'
 
 import { directoryApi, userRoleApi } from '../../utils/permissionApi'
 
@@ -33,7 +33,7 @@ const membersOf = (employees, roleId) =>
 const RoleMembersTab = ({ roleId, roleName, onChanged }) => {
   // Membership is saved through user-role/bulk-assign, guarded by
   // employee-role-assign:create — the capability that unlocks editing here.
-  const { can } = useModulePermissions('employee-role-assign', ['create'])
+  const { can } = useFeaturePermissions('employee-role-assign', ['create'])
   const canAssign = Boolean(can?.create)
 
   const [employees, setEmployees] = useState(() => directoryApi.peekPermissionDirectory()?.employees ?? [])

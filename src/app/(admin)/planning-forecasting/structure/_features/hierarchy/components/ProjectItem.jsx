@@ -1,7 +1,6 @@
 import React from 'react'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EntityLink from '@/components/planning/EntityLink'
-import AppButton from '@/components/ui/AppButton'
+import { IconifyIcon, AppButton } from '@/core'
 
 const ProjectItem = ({
   project,

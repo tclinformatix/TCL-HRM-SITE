@@ -14,9 +14,9 @@ import {
   showToast,
   sumMoney,
   useModal,
+  formatMoney,
 } from '@/core';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import { formatMoney } from '@/utils/numberFormatter';
 import { subcontractPackageApi } from '../../utils/constructionApi';
 import PackageLineModal from '../../_features/subcontracts/packages/modals/PackageLineModal';
 import EditPackageModal from '../../_features/subcontracts/packages/modals/EditPackageModal';

@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardBody } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CrudWorkspaceHub,
   DetailsPageHeader,
@@ -27,59 +28,88 @@ import { planningProfileApi } from './_features/overview/utils/planningProfileAp
 const ProjectWorkspacePage = () => {
   const params = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const projectCode = decodeURIComponent(params.code);
 
-  const [profile, setProfile] = useState(null);
-  const [noProfile, setNoProfile] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  const [panelInsights, setPanelInsights] = useState([]);
-  const [insightsLoading, setInsightsLoading] = useState(false);
-
-  const [snapshot, setSnapshot] = useState(null);
-  const [snapshotStale, setSnapshotStale] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const lastProfileErrAtRef = useRef(0);
 
-  const loadHealth = useCallback(
-    async (force = false) => {
-      if (force) setRefreshing(true);
-      try {
-        const d = await dashboardApi.projectHealth(projectCode, force);
-        setSnapshot(d?.data || null);
-        setSnapshotStale(Boolean(d?.is_stale));
-      } catch {
-        setSnapshot(null);
-      } finally {
-        if (force) setRefreshing(false);
-      }
+  const profileQuery = useQuery({
+    queryKey: ['pf-project-profile', projectCode],
+    queryFn: async () => {
+      const data = await planningProfileApi.getProfile(projectCode);
+      return data?.data || data;
     },
-    [projectCode]
+    enabled: Boolean(projectCode),
+    retry: false,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const isProfileNotFound = Boolean(
+    profileQuery.error &&
+      (profileQuery.error.status === 404 ||
+        /not found|does not exist|404/i.test(profileQuery.error.message || ''))
   );
 
   useEffect(() => {
-    loadHealth();
-  }, [loadHealth]);
+    if (
+      !profileQuery.error ||
+      isProfileNotFound ||
+      !profileQuery.errorUpdatedAt ||
+      lastProfileErrAtRef.current === profileQuery.errorUpdatedAt
+    ) {
+      return;
+    }
+    lastProfileErrAtRef.current = profileQuery.errorUpdatedAt;
+    showToast(profileQuery.error.message || 'Failed to load project.', 'danger');
+  }, [profileQuery.error, profileQuery.errorUpdatedAt, isProfileNotFound]);
 
-  const refreshHealth = useCallback(async () => {
-    await loadHealth(true);
-    showToast('Project KPIs recomputed.', 'success');
-  }, [loadHealth]);
+  const profile = isProfileNotFound ? null : (profileQuery.data ?? null);
+  const noProfile = isProfileNotFound;
+  const loading = profileQuery.isLoading;
+  const loadProfile = useCallback(() => profileQuery.refetch(), [profileQuery]);
 
-  const loadInsights = useCallback(async () => {
-    setInsightsLoading(true);
-    try {
+  const insightsQuery = useQuery({
+    queryKey: ['pf-project-insights', projectCode],
+    queryFn: async () => {
       const d = await insightApi
         .list({ scope: projectCode, scope_level: 'project', status: 'new' })
         .catch(() => null);
-      setPanelInsights((d?.results || []).map(toPanelInsight));
-    } finally {
-      setInsightsLoading(false);
-    }
-  }, [projectCode]);
+      return (d?.results || []).map(toPanelInsight);
+    },
+    enabled: Boolean(projectCode),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
-  useEffect(() => {
-    loadInsights();
-  }, [loadInsights]);
+  const panelInsights = insightsQuery.data ?? [];
+  const insightsLoading = insightsQuery.isLoading;
+  const loadInsights = useCallback(() => insightsQuery.refetch(), [insightsQuery]);
+
+  const healthQuery = useQuery({
+    queryKey: ['pf-project-health', projectCode],
+    queryFn: () => dashboardApi.projectHealth(projectCode, false).catch(() => null),
+    enabled: Boolean(projectCode),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const snapshot = healthQuery.data?.data || null;
+  const snapshotStale = Boolean(healthQuery.data?.is_stale);
+
+  const refreshHealth = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const d = await dashboardApi.projectHealth(projectCode, true);
+      queryClient.setQueryData(['pf-project-health', projectCode], d);
+      showToast('Project KPIs recomputed.', 'success');
+    } catch {
+      queryClient.setQueryData(['pf-project-health', projectCode], null);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [projectCode, queryClient]);
 
   const ackInsight = useCallback(
     async (ins) => {
@@ -106,31 +136,6 @@ const ProjectWorkspacePage = () => {
     },
     [loadInsights]
   );
-
-  const loadProfile = useCallback(
-    async (silent = false) => {
-      if (!silent) setLoading(true);
-      try {
-        const data = await planningProfileApi.getProfile(projectCode);
-        setProfile(data?.data || data);
-        setNoProfile(false);
-      } catch (err) {
-        if (err.status === 404 || /not found|does not exist|404/i.test(err.message || '')) {
-          setNoProfile(true);
-          setProfile(null);
-        } else {
-          showToast(err.message || 'Failed to load project.', 'danger');
-        }
-      } finally {
-        if (!silent) setLoading(false);
-      }
-    },
-    [projectCode]
-  );
-
-  useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
 
   const health = profile?.health || 'not_planned';
   const projectName = profile?.project_name || profile?.project?.project_name || projectCode;

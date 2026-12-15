@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Card, CardBody, CardHeader, Spinner } from 'react-bootstrap'
-import { AppButton, IconifyIcon, shiftDate, showToast, todayDhaka } from '@/core'
+import {
+ AppButton, IconifyIcon, shiftDate, showToast, todayDhaka,
+  useFeaturePermissions,
+} from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
 import ChartPanel from '@/components/planning/ChartPanel'
 import useOpt from '@/hooks/useOpt'
 import useModuleUtils from '@/hooks/useModuleUtils'
-import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
 import { capacityApi } from '../utils/resourceApi'
@@ -25,7 +27,7 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
   const activeCompanyId = propCompanyId || resolvedCompanyId
   const firstDep = activeCompanyId || projectCode || 'all'
 
-  const { can: moduleCan } = useModulePermissions('resource-planning')
+  const { can: moduleCan } = useFeaturePermissions('resource-planning')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
   const [from, setFrom] = useState(isoOffset(0))

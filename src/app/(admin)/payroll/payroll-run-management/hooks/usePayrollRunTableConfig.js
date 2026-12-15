@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
-import { StatusBadge, defineColumn, formatDateText } from '@/core';
+import {
+ StatusBadge, defineColumn, formatDateText,
+  formatCurrency,
+} from '@/core';
 import CountBadge from '@/components/ui/CountBadge';
 import DisbursementProgress from '@/components/payroll/DisbursementProgress';
-import { formatCurrency } from '@/utils/numberFormatter';
 
 export const usePayrollRunTableConfig = ({
   onView,

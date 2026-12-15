@@ -4,9 +4,11 @@ import React from 'react';
 import { Alert, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { AppButton, formatCurrency } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableView from '@/components/table/TableView';
+import {
+ AppButton, formatCurrency,
+  IconifyIcon,
+  TableView,
+} from '@/core';
 import useEmployeeAdvanceHistoryTableConfig from '../hooks/useEmployeeAdvanceHistoryTableConfig';
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';

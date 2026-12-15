@@ -3,13 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, CardHeader, ProgressBar, Spinner } from 'react-bootstrap'
 
-import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import TableSearch from '@/components/table/TableSearch'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { matrixApi } from '../utils/permissionApi'
 import AccessSummaryView from './AccessSummaryView'
+import { AppButton, IconifyIcon } from '@/core'
 
 /**
  * What a role grants, at a glance.
@@ -59,15 +58,15 @@ const RoleAccessSummary = ({ roleId, fetchMatrix, onEdit, refreshKey = 0, subjec
       if (!byModule.has(key)) {
         byModule.set(key, { key, label: feature.module_label || key, held: 0, available: 0, features: [] })
       }
-      const module = byModule.get(key)
+      const mod = byModule.get(key)
       const cells = feature.cells || {}
       const names = order.filter((name) => cells[name] && cells[name] !== 'unavailable')
-      module.available += names.length
+      mod.available += names.length
 
       const granted = names.filter((name) => cells[name] === 'granted' || cells[name] === 'inherited')
       if (!granted.length) return
-      module.held += granted.length
-      module.features.push({
+      mod.held += granted.length
+      mod.features.push({
         name: feature.name,
         label: feature.label,
         chips: granted.map((name) => ({

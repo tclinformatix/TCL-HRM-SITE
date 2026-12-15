@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Col, Form, Row, Spinner } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppModal,
   IconifyIcon,
@@ -18,10 +19,9 @@ const DepositChoiceModal = ({ show, cheque, companyId, onHide }) => {
   const workspace = useWorkspaceScope({ optional: true });
   const patchUrl = useUrlFilter();
   const [choice, setChoice] = useState('existing');
-  const [slips, setSlips] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [selectedSlipId, setSelectedSlipId] = useState('');
   const [hoveredCard, setHoveredCard] = useState(null);
+  const lastErrorAtRef = useRef(0);
 
   useEffect(() => {
     if (show) {
@@ -31,27 +31,30 @@ const DepositChoiceModal = ({ show, cheque, companyId, onHide }) => {
     }
   }, [show]);
 
+  const {
+    data: slips = [],
+    isLoading: loading,
+    error,
+    errorUpdatedAt,
+  } = useQuery({
+    queryKey: ['cheque-deposit-slips', companyId],
+    queryFn: async () => {
+      const res = await chequeApi.lookups.chequeUtils({
+        company_id: companyId,
+        deposit_slips: 'true',
+      });
+      return toArray(res?.deposit_slips);
+    },
+    enabled: Boolean(show && companyId && choice === 'existing'),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
   useEffect(() => {
-    if (!show || !companyId || choice !== 'existing') return;
-    let active = true;
-    (async () => {
-      try {
-        setLoading(true);
-        const res = await chequeApi.lookups.chequeUtils({
-          company_id: companyId,
-          deposit_slips: 'true',
-        });
-        if (active) setSlips(toArray(res?.deposit_slips));
-      } catch (err) {
-        if (active) showToast(err.message || 'Failed to load deposit slips', 'danger');
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [show, companyId, choice]);
+    if (!error || !errorUpdatedAt || lastErrorAtRef.current === errorUpdatedAt) return;
+    lastErrorAtRef.current = errorUpdatedAt;
+    showToast(error.message || 'Failed to load deposit slips', 'danger');
+  }, [error, errorUpdatedAt]);
 
   const slipOptions = useMemo(
     () =>

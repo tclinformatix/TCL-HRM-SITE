@@ -1,8 +1,7 @@
 'use client'
 
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import { FEATURE_KEYS, ModuleGuard, PageTitle } from '@/core'
-import useModulePermissions from '@/hooks/useModulePermissions'
+import { CrudWorkbenchPage, FEATURE_KEYS } from '@/core'
 import LedgerTab from './components/LedgerTab'
 
 const MODULE_CONFIG = {
@@ -11,27 +10,27 @@ const MODULE_CONFIG = {
   featureName: FEATURE_KEYS.ACCOUNTING_REPORTS,
 }
 
-const GeneralLedgerPage = () => {
-  const { loading: permissionsLoading, can } = useModulePermissions(
-    FEATURE_KEYS.ACCOUNTING_REPORTS,
-    ['view']
-  )
-
-  return (
-    <ModuleGuard config={MODULE_CONFIG} can={can} loading={permissionsLoading}>
-      <PageTitle title="General Ledger" />
-
-      <Row>
-        <Col xl={12}>
-          <Card>
-            <CardBody className="p-0">
-              <LedgerTab />
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
-    </ModuleGuard>
-  )
+const FEATURES = {
+  [FEATURE_KEYS.ACCOUNTING_REPORTS]: ['view'],
 }
+
+const GeneralLedgerPage = () => (
+  <CrudWorkbenchPage
+    config={MODULE_CONFIG}
+    features={FEATURES}
+    companyScope={false}
+    filterContainer={false}
+  >
+    <Row>
+      <Col xl={12}>
+        <Card>
+          <CardBody className="p-0">
+            <LedgerTab />
+          </CardBody>
+        </Card>
+      </Col>
+    </Row>
+  </CrudWorkbenchPage>
+)
 
 export default GeneralLedgerPage

@@ -19,18 +19,18 @@ import {
   useFeaturePermissions,
   useModal,
   useTabState,
+  TableView,
+  formatCurrency,
 } from '@/core';
 import PayrollVouchersCard from '@/components/accounting/PayrollVouchersCard';
 import BankAdvicesCard from '@/components/accounting/BankAdvicesCard';
 import PayrollDocumentTrace from '@/components/accounting/PayrollDocumentTrace';
-import TableView from '@/components/table/TableView';
 import TableSearch from '@/components/table/TableSearch';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
 import PayrollCalculationSkipsBanner from '@/components/payroll/PayrollCalculationSkipsBanner';
 import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import { formatCurrency } from '@/utils/numberFormatter';
 import bankAdviceApi from '@/utils/bankAdviceApi';
 import { payrollPaymentSources } from '@/utils/paymentSourceApi';
 

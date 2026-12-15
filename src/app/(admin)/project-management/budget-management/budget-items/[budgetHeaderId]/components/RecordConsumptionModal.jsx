@@ -9,8 +9,8 @@ import {
   RHFTextarea,
   IconifyIcon,
   zodResolver,
+  formatCeil3Decimals,
 } from '@/core';
-import { formatCeil3Decimals } from '@/utils/numberFormatter';
 import {
   recordConsumptionSchema,
   normalizeConsumptionPayload,

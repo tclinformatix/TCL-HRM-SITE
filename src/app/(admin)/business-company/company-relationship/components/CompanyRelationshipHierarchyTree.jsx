@@ -3,10 +3,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Card, Row, Col, Badge, Spinner, Alert, ProgressBar } from 'react-bootstrap';
 import Link from 'next/link';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { companyRelationshipApi } from '../utils/companyRelationshipApi';
+import { IconifyIcon, AppButton, UniversalSearchableDropdown } from '@/core';
 
 export default function CompanyRelationshipHierarchyTree({
     companyId,

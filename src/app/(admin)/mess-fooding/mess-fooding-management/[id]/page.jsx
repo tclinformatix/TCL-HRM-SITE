@@ -4,8 +4,10 @@ import React, { useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card, CardBody, CardHeader, Table } from 'react-bootstrap';
-import { CrudDetailsPage, StatusBadge, formatCurrency, showToast } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+ CrudDetailsPage, StatusBadge, formatCurrency, showToast,
+  IconifyIcon,
+} from '@/core';
 import { MESS_FOODING_MANAGEMENT_CONFIG } from '../config/module.config';
 import { messFoodingManagementDetailConfig } from '../config/detail.config';
 import { messFoodingHeaderFormConfig } from '../config/form.config';

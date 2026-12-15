@@ -1,5 +1,5 @@
 import { Card, Row, Col, Badge, ProgressBar } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { IconifyIcon } from '@/core';
 
 /**
  * Professional, readable setup-progress header with balanced breathing space and clean alignment.

@@ -2,8 +2,7 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatDate, formatAmount } from '@/core'
 
 export const useKpisTableConfig = () => {
   const columns = useMemo(

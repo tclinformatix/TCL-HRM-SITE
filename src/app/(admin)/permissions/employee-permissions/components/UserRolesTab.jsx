@@ -9,8 +9,8 @@ import {
   IconifyIcon,
   UniversalMultiSelectDropdown,
   showToast,
+  useFeaturePermissions,
 } from '@/core'
-import useModulePermissions from '@/hooks/useModulePermissions'
 
 import { roleApi, userRoleApi } from '../../utils/permissionApi'
 
@@ -22,7 +22,7 @@ import { roleApi, userRoleApi } from '../../utils/permissionApi'
  * what unlocks editing here.
  */
 const UserRolesTab = ({ userId, userName }) => {
-  const { can } = useModulePermissions('employee-role-assign', ['create'])
+  const { can } = useFeaturePermissions('employee-role-assign', ['create'])
   const canAssign = Boolean(can?.create)
   const [roles, setRoles] = useState([])
   const [originalIds, setOriginalIds] = useState([])

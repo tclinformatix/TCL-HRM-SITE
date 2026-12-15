@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
+import { formatMoney } from '@/core'
 
 export const useContractTableConfig = ({ onViewDetails, onDelete, onHistory, staticUtils }) => {
   const columns = useMemo(() => [

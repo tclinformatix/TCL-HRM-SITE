@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ceilTo3Decimals } from '@/utils/numberFormatter';
+import { ceilTo3Decimals } from '@/core';
 
 const positiveNumberField = (label) =>
   z.preprocess(

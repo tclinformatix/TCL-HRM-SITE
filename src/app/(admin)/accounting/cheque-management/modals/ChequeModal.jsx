@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Col, Row } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
   CrudModal,
   IconifyIcon,
@@ -106,18 +107,8 @@ const ChequeModal = ({
   const selectedChequeBook = watch('cheque_book');
 
   const [submitting, setSubmitting] = useState(false);
-  const [lookups, setLookups] = useState({
-    accounts: [],
-    journals: [],
-    costCenters: [],
-    projects: [],
-    subsidiaries: [],
-  });
-  const [books, setBooks] = useState([]);
-  const [loadingLookups, setLoadingLookups] = useState(false);
   const [isFirstLoad, setIsFirstLoad] = useState(false);
-  const [leaves, setLeaves] = useState([]);
-  const [loadingLeaves, setLoadingLeaves] = useState(false);
+  const lastErrorAtRef = useRef({ lookups: 0, leaves: 0 });
 
   useEffect(() => {
     if (!show) {
@@ -151,93 +142,130 @@ const ChequeModal = ({
   }, [show, cheque, isEdit, defaultBankAccount, reset]);
 
   // Load all lookup data from cheque utils endpoint
+  const lookupsQuery = useQuery({
+    queryKey: ['cheque-modal-lookups', companyId, selectedBankAccount],
+    queryFn: () =>
+      chequeApi.lookups.chequeUtils({
+        company_id: companyId,
+        create: true,
+        bank_account_pk: selectedBankAccount,
+        cheque_books: 'true',
+        accounts: 'true',
+        journals: 'true',
+        cost_center: 'true',
+        project: 'true',
+        subsidiary: 'true',
+      }),
+    enabled: Boolean(show && companyId && selectedBankAccount),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const loadingLookups = Boolean(show && companyId && selectedBankAccount) && lookupsQuery.isFetching;
+
+  const { books, lookups } = useMemo(() => {
+    if (!show || !companyId || !selectedBankAccount || !lookupsQuery.data) {
+      return {
+        books: [],
+        lookups: { accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] },
+      };
+    }
+    const res = lookupsQuery.data;
+    return {
+      books: toArray(res?.cheque_books).filter((b) => !b.status || b.status === 'ACTIVE'),
+      lookups: {
+        accounts: flattenAccounts(res?.accounts).filter((a) => a.is_active !== false && !a.is_header),
+        journals: toArray(res?.journals ?? res?.journal_types ?? res?.journal),
+        costCenters: toArray(res?.cost_centers ?? res?.cost_center ?? res?.costCenters),
+        projects: toArray(res?.projects ?? res?.project),
+        subsidiaries: toArray(res?.subsidiary_entities ?? res?.subsidiary_entity ?? res?.subsidiaries),
+      },
+    };
+  }, [show, companyId, selectedBankAccount, lookupsQuery.data]);
+
   useEffect(() => {
-    if (!show || !companyId || !selectedBankAccount) {
-      setBooks([]);
-      setLookups({ accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] });
-      if (show) setIsFirstLoad(false);
+    if (show && (!companyId || !selectedBankAccount || (!lookupsQuery.isFetching && lookupsQuery.isFetched))) {
+      setIsFirstLoad(false);
+    }
+  }, [show, companyId, selectedBankAccount, lookupsQuery.isFetching, lookupsQuery.isFetched]);
+
+  useEffect(() => {
+    if (
+      !lookupsQuery.error ||
+      !lookupsQuery.errorUpdatedAt ||
+      lastErrorAtRef.current.lookups === lookupsQuery.errorUpdatedAt
+    ) {
       return;
     }
-    let active = true;
-    (async () => {
-      try {
-        setLoadingLookups(true);
-        const res = await chequeApi.lookups.chequeUtils({
-          company_id: companyId,
-          create: true,
-          bank_account_pk: selectedBankAccount,
-          cheque_books: 'true',
-          accounts: 'true',
-          journals: 'true',
-          cost_center: 'true',
-          project: 'true',
-          subsidiary: 'true',
-        });
-        if (!active) return;
-        setBooks(toArray(res?.cheque_books).filter((b) => !b.status || b.status === 'ACTIVE'));
-        setLookups({
-          accounts: flattenAccounts(res?.accounts).filter((a) => a.is_active !== false && !a.is_header),
-          journals: toArray(res?.journals ?? res?.journal_types ?? res?.journal),
-          costCenters: toArray(res?.cost_centers ?? res?.cost_center ?? res?.costCenters),
-          projects: toArray(res?.projects ?? res?.project),
-          subsidiaries: toArray(res?.subsidiary_entities ?? res?.subsidiary_entity ?? res?.subsidiaries),
-        });
-      } catch (e) {
-        if (active) showToast(e.message || 'Failed to load lookup options', 'danger');
-      } finally {
-        if (active) {
-          setLoadingLookups(false);
-          setIsFirstLoad(false);
-        }
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [show, companyId, selectedBankAccount, isEdit]);
+    lastErrorAtRef.current.lookups = lookupsQuery.errorUpdatedAt;
+    showToast(lookupsQuery.error.message || 'Failed to load lookup options', 'danger');
+  }, [lookupsQuery.error, lookupsQuery.errorUpdatedAt]);
 
   // Load cheque leaves when a cheque book is selected
+  const leavesQuery = useQuery({
+    queryKey: ['cheque-modal-leaves', companyId, selectedBankAccount, selectedChequeBook],
+    queryFn: async () => {
+      const res = await chequeApi.lookups.chequeUtils({
+        company_id: companyId,
+        create: true,
+        bank_account_pk: selectedBankAccount,
+        cheque_book_id: selectedChequeBook,
+        cheque_leafs: 'true',
+      });
+      return toArray(res?.cheque_leafs);
+    },
+    enabled: Boolean(show && companyId && selectedBankAccount && selectedChequeBook),
+    staleTime: 15 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const loadingLeaves =
+    Boolean(show && companyId && selectedBankAccount && selectedChequeBook) &&
+    leavesQuery.isFetching;
+
+  const leaves = useMemo(() => {
+    if (!show || !companyId || !selectedBankAccount || !selectedChequeBook) return [];
+    return leavesQuery.data || [];
+  }, [show, companyId, selectedBankAccount, selectedChequeBook, leavesQuery.data]);
+
   useEffect(() => {
-    if (!show || !companyId || !selectedBankAccount || !selectedChequeBook) {
-      setLeaves([]);
+    if (!show || !companyId || !selectedBankAccount || !selectedChequeBook || !leavesQuery.data) {
       return;
     }
-    let active = true;
-    (async () => {
-      try {
-        setLoadingLeaves(true);
-        const res = await chequeApi.lookups.chequeUtils({
-          company_id: companyId,
-          create: true,
-          bank_account_pk: selectedBankAccount,
-          cheque_book_id: selectedChequeBook,
-          cheque_leafs: 'true',
+    const leafList = leavesQuery.data;
+    const currentNo = getValues('cheque_number');
+    if (leafList.length > 0) {
+      const match = leafList.find((l) => String(l.cheque_page_number) === String(currentNo));
+      if (!match) {
+        setValue('cheque_number', String(leafList[0].cheque_page_number), {
+          shouldValidate: true,
         });
-        if (!active) return;
-        const leafList = toArray(res?.cheque_leafs);
-        setLeaves(leafList);
-
-        const currentNo = getValues('cheque_number');
-        if (leafList.length > 0) {
-          const match = leafList.find((l) => String(l.cheque_page_number) === String(currentNo));
-          if (!match) {
-            setValue('cheque_number', String(leafList[0].cheque_page_number), {
-              shouldValidate: true,
-            });
-          }
-        } else if (!isEdit) {
-          setValue('cheque_number', '');
-        }
-      } catch (e) {
-        if (active) showToast(e.message || 'Failed to load cheque leaves', 'danger');
-      } finally {
-        if (active) setLoadingLeaves(false);
       }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [show, companyId, selectedBankAccount, selectedChequeBook, getValues, setValue, isEdit]);
+    } else if (!isEdit) {
+      setValue('cheque_number', '');
+    }
+  }, [
+    show,
+    companyId,
+    selectedBankAccount,
+    selectedChequeBook,
+    leavesQuery.data,
+    getValues,
+    setValue,
+    isEdit,
+  ]);
+
+  useEffect(() => {
+    if (
+      !leavesQuery.error ||
+      !leavesQuery.errorUpdatedAt ||
+      lastErrorAtRef.current.leaves === leavesQuery.errorUpdatedAt
+    ) {
+      return;
+    }
+    lastErrorAtRef.current.leaves = leavesQuery.errorUpdatedAt;
+    showToast(leavesQuery.error.message || 'Failed to load cheque leaves', 'danger');
+  }, [leavesQuery.error, leavesQuery.errorUpdatedAt]);
 
   const handleValidatedSubmit = async (values) => {
     const payload = {

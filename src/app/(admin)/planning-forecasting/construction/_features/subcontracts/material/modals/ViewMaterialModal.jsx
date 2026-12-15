@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Col, Row, Spinner } from 'react-bootstrap';
-import { AppModal, showToast } from '@/core';
+import {
+ AppModal, showToast,
+  formatDate,
+  formatAmount,
+  formatMoney,
+} from '@/core';
 import { DetailsCard, DetailsField } from '@/core';
-import formatDate from '@/utils/formatDate';
-import { formatAmount, formatMoney } from '@/utils/numberFormatter';
 import { materialToScApi } from '../../../../utils/constructionApi';
 
 export default function ViewMaterialModal({ show, onHide, materialId }) {

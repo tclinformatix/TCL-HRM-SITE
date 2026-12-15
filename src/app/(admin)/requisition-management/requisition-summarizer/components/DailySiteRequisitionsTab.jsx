@@ -1,18 +1,20 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Card, Row, Col, InputGroup, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { useUrlFilter } from '@/core'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import {
+ useUrlFilter,
+  AppButton,
+  IconifyIcon,
+  RecordHistoryModal,
+  HistoryViewModal,
+  makeSelectionColumn,
+  UniversalSearchableDropdown,
+} from '@/core'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { revalidateDashboard } from '@/hooks/useDashboardQuery'
 import useRowSelection from '@/hooks/useRowSelection'
-import { makeSelectionColumn } from '@/components/table/SelectionColumn'
 import DailySiteReportTable, { buildTotalsFooter } from './DailySiteReportTable'
 import BorderedTable from './BorderedTable'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CreateLineItemModal from '../modals/CreateLineItemModal'
 import ExportStudioModal from '../modals/ExportStudioModal'
 import { summarizerApi, SUMMARIZER_ANALYTICS_ENDPOINT } from '../utils/summarizerApi'

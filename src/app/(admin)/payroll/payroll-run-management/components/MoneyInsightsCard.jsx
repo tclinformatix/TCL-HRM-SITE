@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Card, CardBody } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatCurrency } from '@/utils/numberFormatter'
+import { IconifyIcon, formatCurrency } from '@/core'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
@@ -62,10 +61,21 @@ const Rings = ({ isDark, gross, net, paid, paidCount, employees, inDisbursement 
         track: { background: isDark ? '#1e293b' : '#eef2ff', strokeWidth: '100%', margin: 4 },
         dataLabels: {
           name: { show: true, fontSize: '10px', color: isDark ? '#94a3b8' : '#64748b', offsetY: 16 },
-          value: { show: true, fontSize: '15px', fontWeight: 700, offsetY: -10,
-            color: isDark ? '#f8fafc' : '#1e293b', formatter: () => compactTaka(gross) },
-          total: { show: true, label: 'Gross', color: isDark ? '#94a3b8' : '#64748b', fontSize: '10px',
-            formatter: () => compactTaka(gross) },
+          value: {
+ show: true,
+fontSize: '15px',
+fontWeight: 700,
+offsetY: -10,
+            color: isDark ? '#f8fafc' : '#1e293b',
+formatter: () => compactTaka(gross) 
+},
+          total: {
+ show: true,
+label: 'Gross',
+color: isDark ? '#94a3b8' : '#64748b',
+fontSize: '10px',
+            formatter: () => compactTaka(gross) 
+},
         },
       },
     },
@@ -156,18 +166,26 @@ const Spread = ({ bands, isDark }) => {
   const options = {
     chart: { type: 'bar', toolbar: { show: false }, fontFamily: FONT, sparkline: { enabled: false } },
     plotOptions: {
-      bar: { columnWidth: '64%', borderRadius: 5, borderRadiusApplication: 'end', distributed: true,
-        dataLabels: { position: 'top' } },
+      bar: {
+ columnWidth: '64%',
+borderRadius: 5,
+borderRadiusApplication: 'end',
+distributed: true,
+        dataLabels: { position: 'top' } 
+},
     },
     colors: bands.map((b) => (b === peak ? '#6366f1' : muted)),
     dataLabels: {
-      enabled: true, offsetY: -16, formatter: (v) => (v || ''),
+      enabled: true,
+offsetY: -16,
+formatter: (v) => (v || ''),
       style: { fontSize: '10px', fontWeight: 600, colors: [isDark ? '#cbd5e1' : '#475569'] },
     },
     xaxis: {
       categories: bands.map((b) => b.label),
       labels: { style: { colors: isDark ? '#94a3b8' : '#64748b', fontSize: '10px' } },
-      axisBorder: { show: false }, axisTicks: { show: false },
+      axisBorder: { show: false },
+axisTicks: { show: false },
     },
     yaxis: { show: false, max: (max) => max * 1.25 },
     grid: { show: false, padding: { top: -10, bottom: -8, left: 0, right: 0 } },

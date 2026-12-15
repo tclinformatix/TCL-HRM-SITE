@@ -3,11 +3,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Form, Table } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { RowLabel } from '@/components/accounting/DisburseModal';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { advanceAmountError } from '../utils/bulkResolve';
 import { errorText } from '../utils/emergencyAdvancePayoutApi';
+import { IconifyIcon, formatCurrency } from '@/core';
 
 const OUTCOME_ICON = {
     ok: { icon: 'solar:check-circle-bold', className: 'text-success' },

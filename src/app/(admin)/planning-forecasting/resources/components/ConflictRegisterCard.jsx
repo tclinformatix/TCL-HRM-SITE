@@ -1,11 +1,8 @@
 import React from 'react'
 import { Card, CardBody, CardHeader, Table, Badge, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
-import formatDate from '@/utils/formatDate'
-import formatDateText from '@/utils/formatDateText'
 import formatTime from '@/utils/formatTime'
+import { IconifyIcon, AppButton, formatDate, formatDateText } from '@/core'
 
 const ConflictRegisterCard = ({
   conflicts,

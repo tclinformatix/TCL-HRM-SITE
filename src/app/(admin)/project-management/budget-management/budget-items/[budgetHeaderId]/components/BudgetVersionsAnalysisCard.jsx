@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { Badge, Card, CardBody, Collapse } from 'react-bootstrap';
-import { IconifyIcon } from '@/core';
-import TableView from '@/components/table/TableView';
+import {
+ IconifyIcon,
+  TableView,
+} from '@/core';
 import { useBudgetVersionTableConfig } from '../../../hooks/useBudgetVersionTableConfig';
 import BudgetAnalysisSection from './BudgetAnalysisSection';
 

@@ -11,9 +11,9 @@ import {
   showToast,
   useCrudList,
   useModal,
+  formatCurrency,
 } from '@/core';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
-import { formatCurrency } from '@/utils/numberFormatter';
 
 import { PAYROLL_RUN_MANAGEMENT_CONFIG } from './config/module.config';
 import CostCenterAssignmentAlert from './components/CostCenterAssignmentAlert';

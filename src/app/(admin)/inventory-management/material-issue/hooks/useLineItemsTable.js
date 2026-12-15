@@ -1,8 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
-import { AppBadge, IconifyIcon } from '@/core';
-import { formatNumber } from '@/utils/numberFormatter';
+import {
+ AppBadge, IconifyIcon,
+  formatNumber,
+} from '@/core';
 
 const formatAmount = (value) =>
   formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });

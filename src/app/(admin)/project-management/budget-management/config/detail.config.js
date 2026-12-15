@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { StatusBadge } from '@/core';
-import formatDateText from '@/utils/formatDateText';
+import { StatusBadge, formatDateText } from '@/core';
 
 export const BUDGET_MANAGEMENT_DETAIL_CONFIG = {
   guideId: 'budget-management/detail',

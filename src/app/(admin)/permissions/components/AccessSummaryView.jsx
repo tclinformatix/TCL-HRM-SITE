@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Badge, ProgressBar } from 'react-bootstrap'
 
 import SmoothCollapse from '@/components/ui/SmoothCollapse'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon } from '@/core'
 
 // Below this many features everything is opened: a short summary should not
 // make anyone click to read it.

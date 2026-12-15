@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryRecordCard from '@/components/modals/history/HistoryRecordCard'
+import { IconifyIcon } from '@/core'
 
 /**
  * The same audit trail RecordHistoryModal renders, but inline for a detail tab.

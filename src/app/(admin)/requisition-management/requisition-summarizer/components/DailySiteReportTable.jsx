@@ -2,8 +2,8 @@
 
 import { memo } from 'react'
 import BorderedTable from './BorderedTable'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount } from '../utils/formatters'
+import { IconifyIcon } from '@/core'
 
 /** Footer cells for a daily-site table: the label spans every column before Amount. */
 export const buildTotalsFooter = (columns, totals, label, hasActions) => {

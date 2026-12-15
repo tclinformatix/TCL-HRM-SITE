@@ -9,8 +9,8 @@ import {
   makeSelectionColumn,
   AppButton,
   formatCurrency,
+  useFeaturePermissions,
 } from '@/core';
-import useModulePermissions from '@/hooks/useModulePermissions';
 import { MESS_FOODING_MANAGEMENT_CONFIG } from './config/module.config';
 import { messFoodingManagementApi } from './utils/messFoodingManagementApi';
 import { useMessFoodingManagementTableConfig } from './hooks/useMessFoodingManagementTableConfig';
@@ -41,7 +41,7 @@ export default function MessFoodingManagementPage() {
   // Multi-select → Bulk Submit / Bulk Finalize
   const can = crud.can || {};
   const canBulk = Boolean(can.submit || can.finalize);
-  const { can: exportPerms } = useModulePermissions(
+  const { can: exportPerms } = useFeaturePermissions(
     MESS_FOODING_MANAGEMENT_CONFIG.featureName,
     ['export']
   );

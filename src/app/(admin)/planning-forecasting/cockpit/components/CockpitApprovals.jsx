@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { Card, CardBody, Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon } from '@/core'
 
 const CockpitApprovals = () => {
   return (

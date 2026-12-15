@@ -3,9 +3,9 @@
 import { useMemo, useState } from 'react'
 import { Card, CardBody, Badge, Collapse, Table, Button } from 'react-bootstrap'
 import Link from 'next/link'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useChartTheme } from '../../warehouse-management/components/dashboard/dashboardHelpers'
 import { bucketMeta, bucketRowLink, fmtMoney, isMaterial } from './reconHelpers'
+import { IconifyIcon } from '@/core'
 
 /**
  * VarianceWaterfall — walks the gross variance down to the residual, one named cause

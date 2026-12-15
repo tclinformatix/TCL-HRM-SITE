@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
 import { Alert, Col, Form, Row } from 'react-bootstrap';
 import {
   CrudModal,
@@ -57,10 +58,17 @@ const CostCenterModal = ({
   submitting = false,
   error = '',
 }) => {
-  const [locations, setLocations] = useState([]);
-  const [projects, setProjects] = useState([]);
-  const [employees, setEmployees] = useState([]);
-  const [utilsLoading, setUtilsLoading] = useState(false);
+  const { data: utilsData, isLoading: utilsLoading } = useQuery({
+    queryKey: ['cost-center-utils', companyId],
+    queryFn: () => costCenterApi.getUtils(companyId),
+    enabled: Boolean(show && companyId),
+    staleTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const locations = useMemo(() => utilsData?.locations || [], [utilsData]);
+  const projects = useMemo(() => utilsData?.projects || [], [utilsData]);
+  const employees = useMemo(() => utilsData?.employees || [], [utilsData]);
 
   const form = useForm({
     resolver: zodResolver(costCenterSchema),
@@ -88,31 +96,6 @@ const CostCenterModal = ({
       reset(EMPTY);
     }
   }, [show, mode, costCenter, reset]);
-
-  useEffect(() => {
-    if (!show || !companyId) return;
-    let alive = true;
-    (async () => {
-      try {
-        setUtilsLoading(true);
-        const res = await costCenterApi.getUtils(companyId);
-        if (!alive) return;
-        setLocations(res?.locations || []);
-        setProjects(res?.projects || []);
-        setEmployees(res?.employees || []);
-      } catch {
-        if (!alive) return;
-        setLocations([]);
-        setProjects([]);
-        setEmployees([]);
-      } finally {
-        if (alive) setUtilsLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [show, companyId]);
 
   const typeOptions = useMemo(
     () => types.map((t) => ({ label: t.type_name, value: t.id })),

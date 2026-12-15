@@ -1,7 +1,7 @@
 'use client';
 
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { NEXT_ACTION_META } from '../utils/emergencyMeta';
+import { IconifyIcon } from '@/core';
 
 /**
  * The record's next step as a soft chip, in the colour of the action.

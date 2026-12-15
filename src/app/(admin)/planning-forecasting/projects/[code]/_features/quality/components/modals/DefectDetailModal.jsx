@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { Col, Row, Spinner } from 'react-bootstrap';
-import { AppModal } from '@/core';
+import {
+ AppModal,
+  formatDate,
+} from '@/core';
 import StatusBadge from '@/components/planning/StatusBadge';
-import formatDate from '@/utils/formatDate';
 import { defectApi } from '../../qualityApi';
 
 const prettify = (v) =>

@@ -12,8 +12,8 @@ import {
     UniversalSearchableDropdown,
     handleFormError,
     readEventValue,
+  formatDate,
 } from '@/core';
-import formatDate from '@/utils/formatDate';
 import { fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';

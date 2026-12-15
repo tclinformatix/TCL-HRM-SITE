@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import formatDateText from '@/utils/formatDateText';
-import { formatNumber } from '@/utils/numberFormatter';
+import { formatDateText, formatNumber } from '@/core';
 
 export const useBudgetVersionTableConfig = () => {
     const columns = useMemo(() => [

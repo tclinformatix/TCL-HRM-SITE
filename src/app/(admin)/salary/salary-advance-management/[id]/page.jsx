@@ -14,8 +14,8 @@ import {
   showToast,
   useFeaturePermissions,
   useModal,
+  IconifyIcon,
 } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 import DisbursementVouchersCard from '@/components/accounting/DisbursementVouchersCard';
 import DisburseModal from '@/components/accounting/DisburseModal';

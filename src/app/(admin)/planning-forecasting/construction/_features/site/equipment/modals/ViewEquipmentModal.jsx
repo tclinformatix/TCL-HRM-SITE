@@ -1,11 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Row, Col, Spinner, Table } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
 import { equipmentLogApi } from '../../utils/siteApi'
-import { showToast } from '@/utils/toast'
+import { IconifyIcon, formatDate, formatAmount, showToast } from '@/core'
 
 const ViewEquipmentModal = ({ show, onHide, equipmentId }) => {
   const [details, setDetails] = useState(null)

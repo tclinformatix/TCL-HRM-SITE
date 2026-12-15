@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import formatDate from '@/utils/formatDate'
+import { formatDate } from '@/core'
 
 export const useGoalsTableConfig = ({ onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(() => [

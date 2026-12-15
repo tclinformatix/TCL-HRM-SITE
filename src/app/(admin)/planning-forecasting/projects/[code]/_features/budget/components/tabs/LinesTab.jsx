@@ -1,9 +1,9 @@
 'use client'
 
 import React from 'react'
-import AppButton from '@/components/ui/AppButton'
 import BudgetLinesTable from '../tables/BudgetLinesTable'
 import CostBreakdownBar from '../CostBreakdownBar'
+import { AppButton } from '@/core'
 
 export default function LinesTab({
   lines,

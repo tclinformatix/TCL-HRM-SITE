@@ -10,8 +10,9 @@ import {
   useModal,
   useWorkspaceList,
   useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
 } from '@/core'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useTeamTableConfig } from '../hooks/useTeamTableConfig'
 import { teamApi } from '../utils/resourceApi'
 import useOpt from '@/hooks/useOpt'

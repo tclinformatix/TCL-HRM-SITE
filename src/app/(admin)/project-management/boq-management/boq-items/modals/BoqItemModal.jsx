@@ -17,9 +17,10 @@ import {
   useFeaturePermissions,
   FEATURE_KEYS,
   zodResolver,
+  ceilTo3Decimals,
+  formatCeil3Decimals,
 } from '@/core';
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
-import { ceilTo3Decimals, formatCeil3Decimals } from '@/utils/numberFormatter';
 import { workTypeApi } from '@/app/(admin)/project-management/work-type/utils/workTypeApi';
 import { uomApi } from '@/app/(admin)/inventory-management/unit-of-measurement/utils/uomApi';
 import { boqLineItemApi } from '../utils/boqItemApi';

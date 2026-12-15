@@ -9,8 +9,9 @@ import {
   useModal,
   useWorkspaceList,
   useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
 } from '@/core';
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 import { strategicGoalApi } from '../../utils/structureApi';
 import GoalsModal from './components/GoalsModal';
 import GoalDetailModal from './components/GoalDetailModal';

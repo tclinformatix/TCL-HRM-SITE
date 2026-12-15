@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
+import { AppButton } from '@/core';
 
 const OPERATION_VARIANT = {
   GRANT_ALL: 'success',

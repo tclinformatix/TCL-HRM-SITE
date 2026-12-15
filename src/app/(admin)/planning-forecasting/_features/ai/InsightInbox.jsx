@@ -2,9 +2,11 @@
 
 import { useCallback, useState } from 'react';
 import { Badge, Card, CardBody, Spinner } from 'react-bootstrap';
-import { AppButton, AppModal, IconifyIcon, showToast } from '@/core';
+import {
+ AppButton, AppModal, IconifyIcon, showToast,
+  formatDateText,
+} from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import formatDateText from '@/utils/formatDateText';
 import { insightApi } from './aiApi';
 
 const SEVERITY = {

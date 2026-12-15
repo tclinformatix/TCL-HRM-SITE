@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Card, CardBody } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon } from '@/core'
 
 /**
  * QuickActionsBar — deep-links into the transactional inventory modules so the

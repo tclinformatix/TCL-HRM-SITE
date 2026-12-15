@@ -2,17 +2,19 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { DetailsField } from '@/core';
+import {
+ DetailsField,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  UniversalSearchableDropdown,
+  HistoryViewModal,
+  RecordHistoryModal,
+} from '@/core';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 
 const BankInfoTab = ({ employee, onRefresh }) => {

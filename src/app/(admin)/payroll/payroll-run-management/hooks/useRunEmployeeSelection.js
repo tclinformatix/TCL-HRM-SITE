@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { showToast } from '@/core';
 import { payrollRunApi } from '../utils/payrollRunApi';
-import { showToast } from '@/utils/toast';
 
 // The location the run selected an employee by (salary location, else working). Rows from
 // the verify endpoints carry it as `payroll_location`; rows already normalised for the
@@ -33,9 +34,6 @@ export const matchesEmployeeFilters = (emp, searchTerm, locationNames) => {
  */
 const useRunEmployeeSelection = ({ companyId, payPeriodId, selectedLocations, locationItems = [] }) => {
     const includedScrollRef = useRef(null);
-
-    const [verificationResult, setVerificationResult] = useState(null);
-    const [verifyLoading, setVerifyLoading] = useState(false);
 
     // States for manually included employees and table lists
     const [manuallyIncludedEmployees, setManuallyIncludedEmployees] = useState([]);
@@ -110,7 +108,6 @@ const useRunEmployeeSelection = ({ companyId, payPeriodId, selectedLocations, lo
         setExcludedEmployees([]);
         setEmployeeSearchTerm('');
         setExcludedSearch('');
-        setVerificationResult(null);
         setExcludedTotalCount(0);
         setIncludedLocationFilter([]);
         setExcludedLocationFilter([]);
@@ -191,33 +188,24 @@ const useRunEmployeeSelection = ({ companyId, payPeriodId, selectedLocations, lo
         }
     }, [companyId, selectedLocations, payPeriodId, debouncedExcludedSearch, excludedLocationFilter]);
 
-    // Verification Auto-Trigger Effect
+    // Verification Auto-Trigger via TanStack Query
     // No employee_search here: the result is the run's whole eligible list, and it is what
     // Create Run submits. Narrowing it by the search box dropped everyone not matching the
     // search from the run, and hid hand-excluded employees from the excluded table.
-    useEffect(() => {
-        const verifyRun = async () => {
-            if (companyId && selectedLocations.length > 0 && payPeriodId) {
-                setVerifyLoading(true);
-                try {
-                    const res = await payrollRunApi.verify({
-                        company_id: companyId,
-                        location_ids: selectedLocations,
-                        pay_period_id: payPeriodId,
-                    });
-                    setVerificationResult(res);
-                } catch (err) {
-                    console.error('Verification failed:', err);
-                } finally {
-                    setVerifyLoading(false);
-                }
-            } else {
-                setVerificationResult(null);
-            }
-        };
-
-        verifyRun();
-    }, [companyId, selectedLocations, payPeriodId]);
+    const canVerify = Boolean(companyId && selectedLocations.length > 0 && payPeriodId);
+    const { data: verificationQueryData = null, isFetching: verifyLoading } = useQuery({
+        queryKey: ['payroll-run-verify', companyId, selectedLocations, payPeriodId],
+        queryFn: () =>
+            payrollRunApi.verify({
+                company_id: companyId,
+                location_ids: selectedLocations,
+                pay_period_id: payPeriodId,
+            }),
+        enabled: canVerify,
+        staleTime: 30 * 1000,
+        refetchOnWindowFocus: false,
+    });
+    const verificationResult = canVerify ? verificationQueryData : null;
 
     // Computed total list of included employees
     const allIncludedEmployees = useMemo(() => {

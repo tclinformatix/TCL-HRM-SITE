@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
-import { StatusBadge, defineColumn, formatDateText } from '@/core';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { StatusBadge, defineColumn, formatDateText, formatCurrency } from '@/core';
 import { statusTone } from '@/utils/bankAdviceApi';
 
 export const useBankAdviceTableConfig = ({ onView, onOpenLetter } = {}) => {

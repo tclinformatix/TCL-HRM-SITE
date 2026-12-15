@@ -2,8 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import { Card, CardBody, Table, Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmtQty, fmtMoney, movementSourceLink } from './dashboardHelpers'
+import { IconifyIcon } from '@/core'
 
 /**
  * RecentMovementsList — compact feed of the latest ledger movements. Inbound rows

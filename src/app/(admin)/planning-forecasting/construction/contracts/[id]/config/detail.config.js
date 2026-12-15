@@ -1,6 +1,4 @@
-import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
-import formatDate from '@/utils/formatDate';
-import { formatMoney } from '@/utils/numberFormatter';
+import { DETAILS_ACTIONS, PERMISSIONS, formatDate, formatMoney } from '@/core';
 
 const CONTRACT_TYPE_LABELS = {
   lump_sum: 'Lump Sum',

@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { formatNumber } from '@/utils/numberFormatter';
 import CopyButton from '@/components/ui/CopyButton';
+import { formatNumber } from '@/core';
 
 export const useStockBalanceTableConfig = () => {
   const formatAmount = useCallback(

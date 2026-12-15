@@ -13,8 +13,8 @@ import {
   handleFormError,
   showToast,
   zodResolver,
+  ceilTo3Decimals,
 } from '@/core';
-import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { contractApi } from '../../../utils/constructionApi';
 import {
   buildContractUpdatePayload,

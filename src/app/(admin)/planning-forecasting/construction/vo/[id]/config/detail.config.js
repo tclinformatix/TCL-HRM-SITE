@@ -1,7 +1,5 @@
-import { DETAILS_ACTIONS, PERMISSIONS } from '@/core';
+import { DETAILS_ACTIONS, PERMISSIONS, formatDate, formatMoney } from '@/core';
 import EntityLink from '@/components/planning/EntityLink';
-import formatDate from '@/utils/formatDate';
-import { formatMoney } from '@/utils/numberFormatter';
 import { VO_TYPE_LABELS } from './form.config';
 
 export const VO_DETAIL_ACTIONS = [

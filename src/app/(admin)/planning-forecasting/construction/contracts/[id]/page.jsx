@@ -9,9 +9,9 @@ import {
   formatAmount,
   showToast,
   sumMoney,
+  formatDate,
+  formatMoney,
 } from '@/core';
-import formatDate from '@/utils/formatDate';
-import { formatMoney } from '@/utils/numberFormatter';
 import {
   contractApi,
   contractMilestoneApi,

@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
-import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
-import formatDate from '@/utils/formatDate'
+import { formatAmount, formatMoney, formatDate } from '@/core'
 
 export const useRevRecTableConfig = ({
   onDelete,

@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import StatusBadge from '@/components/planning/StatusBadge'
-import formatDate from '@/utils/formatDate'
-import { formatMoney } from '@/utils/numberFormatter'
+import { formatDate, formatMoney } from '@/core'
 
 export const useReliefTableConfig = ({
   onDelete,

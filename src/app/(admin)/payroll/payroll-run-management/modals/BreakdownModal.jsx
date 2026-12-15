@@ -2,11 +2,9 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import AppModal from '@/components/ui/AppModal';
-import TableView from '@/components/table/TableView';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { useBreakdownTableConfig } from '../hooks/useBreakdownTableConfig';
 import { Collapse } from 'react-bootstrap';
+import { TableView, IconifyIcon, formatCurrency } from '@/core';
 
 // Detail table inside the breakdown modal utilizing TableView and useBreakdownTableConfig
 const BreakdownDetailTable = ({ employees, isDeduction, componentTotal }) => {

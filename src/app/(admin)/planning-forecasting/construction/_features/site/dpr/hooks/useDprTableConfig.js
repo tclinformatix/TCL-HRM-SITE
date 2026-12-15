@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import StatusBadge from '@/components/ui/StatusBadge'
-import formatDate from '@/utils/formatDate'
+import { formatDate } from '@/core'
 
 export const useDprTableConfig = ({
   onDelete,

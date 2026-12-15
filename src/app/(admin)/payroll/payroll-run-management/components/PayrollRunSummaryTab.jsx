@@ -2,10 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Card, CardBody, Spinner } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
 import BackButton from '@/components/ui/BackButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { payrollRunApi } from '../utils/payrollRunApi';
+import { AppButton, IconifyIcon } from '@/core';
 
 /**
  * Whole taka with thousands separators, and "-" for nothing: the run export's summary page

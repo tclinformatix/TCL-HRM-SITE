@@ -2,22 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Alert, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import {
   AppBadge,
   AppButton,
   CrudModal,
+  CrudWorkbenchPage,
   IconifyIcon,
   PageTitle,
   RHFTextarea,
   showToast,
-  useFeaturePermissions,
+  useWorkbenchScope,
   zodResolver,
 } from '@/core';
-import AccessDeniedView from '@/components/guards/AccessDeniedView';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { glReconciliationApi } from '../utils/glReconciliationApi';
 import { GL_RECONCILIATION_CONFIG } from '../config/module.config';
 import { GL_RECON_OVERRIDE_SCHEMA, GL_RECON_REASON_SCHEMA } from '../config/form.config';
@@ -124,12 +123,7 @@ function ReconciliationDetail() {
   const queryClient = useQueryClient();
 
   const company = searchParams.get('company_id') || searchParams.get('company') || '';
-  const { loading: permissionsLoading, can } = useFeaturePermissions(GL_RECONCILIATION_CONFIG, [
-    'view',
-    'create',
-    'update',
-    'approve',
-  ]);
+  const { can } = useWorkbenchScope();
 
   const [busy, setBusy] = useState(false);
   const [routeBucket, setRouteBucket] = useState(null);
@@ -190,18 +184,15 @@ function ReconciliationDetail() {
     [routeBucket]
   );
 
-  if (permissionsLoading || isLoading) {
+  if (isLoading) {
     return (
-      <LoadingComponent
-        subName="Inventory Management"
-        title="Inventory GL Reconciliation"
-        message="Loading…"
-      />
+      <Card className="border-0 shadow-sm">
+        <CardBody className="text-center py-5">
+          <Spinner animation="border" variant="primary" />
+          <div className="text-muted small mt-2">Loading reconciliation…</div>
+        </CardBody>
+      </Card>
     );
-  }
-
-  if (!can?.view) {
-    return <AccessDeniedView featureName="Inventory GL Reconciliation" card />;
   }
 
   if (!recon) {
@@ -471,6 +462,20 @@ function ReconciliationDetail() {
   );
 }
 
+const GL_RECON_FEATURES = {
+  [GL_RECONCILIATION_CONFIG.featureName]: ['view', 'create', 'update', 'approve'],
+};
+
 export default function GLReconciliationDetailPage() {
-  return <ReconciliationDetail />;
+  return (
+    <CrudWorkbenchPage
+      config={GL_RECONCILIATION_CONFIG}
+      features={GL_RECON_FEATURES}
+      companyScope={false}
+      filterContainer={false}
+      header={<></>}
+    >
+      <ReconciliationDetail />
+    </CrudWorkbenchPage>
+  );
 }

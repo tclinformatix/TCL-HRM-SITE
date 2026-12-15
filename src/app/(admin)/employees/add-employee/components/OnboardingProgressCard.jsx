@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { isOptionalStepFilled } from '../utils/wizardHelpers';
+import { IconifyIcon } from '@/core';
 
 const OnboardingProgressCard = ({
   tabs = [],

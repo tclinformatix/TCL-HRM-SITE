@@ -1,8 +1,7 @@
 'use client'
 
 import { Badge, Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import PaginationBar from '@/components/table/PaginationBar'
+import { AppButton, PaginationBar } from '@/core'
 
 /**
  * One paged section of the integrity report.

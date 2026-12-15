@@ -2,8 +2,7 @@
 
 import React from 'react';
 import { Alert, Spinner } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
+import { IconifyIcon, AppButton } from '@/core';
 
 /**
  * Warns that some employees have no cost centre, before a payroll run needs one.

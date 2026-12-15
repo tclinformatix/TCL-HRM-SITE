@@ -4,8 +4,10 @@ import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
-import { erpHttp, IconifyIcon } from '@/core';
-import { formatNumber } from '@/utils/numberFormatter';
+import {
+ erpHttp, IconifyIcon,
+  formatNumber,
+} from '@/core';
 import StatTile from '../../../warehouse-management/components/dashboard/StatTile';
 import StockStatusDonut from '../../../warehouse-management/components/dashboard/StockStatusDonut';
 import {

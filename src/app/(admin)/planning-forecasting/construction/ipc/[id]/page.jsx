@@ -10,8 +10,8 @@ import {
   DocumentTotalsCard,
   erpMoney,
   useModal,
+  formatMoney,
 } from '@/core';
-import { formatMoney } from '@/utils/numberFormatter';
 import { ipcApi } from '../../utils/constructionApi';
 import {
   buildConstructionTraceVouchers,

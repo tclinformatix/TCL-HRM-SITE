@@ -3,8 +3,11 @@
 import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert } from 'react-bootstrap';
-import { SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope } from '@/core';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import {
+ SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
+} from '@/core';
 import ConstructionFilterBar from '../../_shared/ConstructionFilterBar';
 import { useStaticOptionMaps } from '../../_shared/useConstructionOptionMaps';
 import { variationOrderApi } from '../../utils/constructionApi';

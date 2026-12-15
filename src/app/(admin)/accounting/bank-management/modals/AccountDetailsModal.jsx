@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Col, Form, Row, Spinner } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppButton,
   AppModal,
@@ -34,56 +35,52 @@ const Stat = ({ label, value, strong }) => (
  */
 const AccountDetailsModal = ({ show, account, onHide, showAlert }) => {
   const [asOf, setAsOf] = useState(() => todayDhaka());
-  const [bal, setBal] = useState(null);
-  const [balLoading, setBalLoading] = useState(false);
-  const [history, setHistory] = useState([]);
-  const [histLoading, setHistLoading] = useState(false);
-  const reqId = useRef(0);
+  const [debouncedAsOf, setDebouncedAsOf] = useState(() => todayDhaka());
+  const lastBalErrorAtRef = useRef(0);
 
   const { columns } = useAccountHistoryTableConfig();
 
-  // On open: reset the date and load status history once.
+  // On open: reset date to today.
   useEffect(() => {
     if (!show || !account?.id) return;
-    setAsOf(todayDhaka());
-    setBal(null);
-    let active = true;
-    (async () => {
-      setHistLoading(true);
-      try {
-        const res = await bankApi.accounts.statusHistory(account.id);
-        if (active) setHistory(toArray(res));
-      } catch {
-        if (active) setHistory([]);
-      } finally {
-        if (active) setHistLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [show, account]);
+    const today = todayDhaka();
+    setAsOf(today);
+    setDebouncedAsOf(today);
+  }, [show, account?.id]);
 
-  // Real-time balance: reload (debounced) whenever the date changes — no button.
+  // Real-time balance: debounce date edits without a manual button.
   useEffect(() => {
-    if (!show || !account?.id || !asOf) return;
-    const id = ++reqId.current;
-    const t = setTimeout(async () => {
-      setBalLoading(true);
-      try {
-        const data = await bankApi.accounts.glBalance(account.id, asOf);
-        if (id === reqId.current) setBal(data);
-      } catch (err) {
-        if (id === reqId.current) {
-          setBal(null);
-          showAlert?.(err.message || 'Failed to load balance', 'danger');
-        }
-      } finally {
-        if (id === reqId.current) setBalLoading(false);
-      }
-    }, 350);
+    if (!show || !account?.id || !asOf) return undefined;
+    const t = setTimeout(() => setDebouncedAsOf(asOf), 350);
     return () => clearTimeout(t);
-  }, [show, account, asOf, showAlert]);
+  }, [show, account?.id, asOf]);
+
+  const { data: history = [], isLoading: histLoading } = useQuery({
+    queryKey: ['bank-account-status-history', account?.id],
+    queryFn: async () => toArray(await bankApi.accounts.statusHistory(account.id)),
+    enabled: Boolean(show && account?.id),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const {
+    data: bal = null,
+    isFetching: balLoading,
+    error: balError,
+    errorUpdatedAt: balErrorAt,
+  } = useQuery({
+    queryKey: ['bank-account-gl-balance', account?.id, debouncedAsOf],
+    queryFn: () => bankApi.accounts.glBalance(account.id, debouncedAsOf),
+    enabled: Boolean(show && account?.id && debouncedAsOf),
+    staleTime: 15 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    if (!balError || !balErrorAt || lastBalErrorAtRef.current === balErrorAt) return;
+    lastBalErrorAtRef.current = balErrorAt;
+    showAlert?.(balError.message || 'Failed to load balance', 'danger');
+  }, [balError, balErrorAt, showAlert]);
 
   const openLedger = useCallback(() => {
     if (!bal?.tagged_ledger_account || !bal?.company) {

@@ -1,5 +1,4 @@
-import { formatDateText } from '@/core';
-import { formatAmount } from '@/utils/numberFormatter';
+import { formatDateText, formatAmount } from '@/core';
 
 export const PROJECT_DETAIL_CONFIG = {
   title: (record) => record?.project_name || record?.project_code || 'Project Details',

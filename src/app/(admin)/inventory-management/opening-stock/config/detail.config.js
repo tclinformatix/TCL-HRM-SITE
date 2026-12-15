@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { AppBadge, StatusBadge } from '@/core';
-import { formatNumber } from '@/utils/numberFormatter';
+import { AppBadge, StatusBadge, formatNumber } from '@/core';
 
 const formatAmount = (value) =>
   value !== null && value !== undefined && value !== ''

@@ -1,8 +1,7 @@
 'use client'
 
 import { OverlayTrigger, Popover } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
+import { IconifyIcon, formatAmount } from '@/core'
 
 const num = (value) => Number(value || 0)
 

@@ -3,8 +3,10 @@
 import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
-import { AccountingTraceCard, CrudDetailsPage } from '@/core';
-import { formatMoney } from '@/utils/numberFormatter';
+import {
+ AccountingTraceCard, CrudDetailsPage,
+  formatMoney,
+} from '@/core';
 import { revenueRecognitionApi } from '../../utils/constructionApi';
 import {
   buildConstructionTraceVouchers,

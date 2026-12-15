@@ -9,8 +9,8 @@ import {
   DocumentTotalsCard,
   erpMoney,
   useModal,
+  formatMoney,
 } from '@/core';
-import { formatMoney } from '@/utils/numberFormatter';
 import { raBillApi } from '../../utils/constructionApi';
 import {
   buildConstructionTraceVouchers,

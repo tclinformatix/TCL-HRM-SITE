@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { formatAmount } from '@/utils/numberFormatter';
 import { unwrapUtilsList } from '../../_shared/accountingApiUtils';
+import { formatAmount } from '@/core';
 
 export const STATUS_COLORS = {
   DRAFT: 'secondary',

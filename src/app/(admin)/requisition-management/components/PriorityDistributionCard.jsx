@@ -1,9 +1,8 @@
 'use client'
 
 import { ProgressBar, Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
 import AnalyticsCard from '@/components/ui/AnalyticsCard'
+import { IconifyIcon, formatAmount } from '@/core'
 
 /**
  * PriorityDistributionCard

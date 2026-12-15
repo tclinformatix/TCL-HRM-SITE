@@ -12,9 +12,9 @@ import {
   guideAnchor,
   showToast,
   useFeaturePermissions,
+  RecordHistoryModal,
 } from '@/core';
 import AccessDeniedView from '@/components/guards/AccessDeniedView';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 
 const DEFAULT_LEVELS = {
   OPTIONAL: 'Optional',

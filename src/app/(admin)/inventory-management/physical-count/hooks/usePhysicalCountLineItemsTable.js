@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { formatNumber } from '@/utils/numberFormatter';
+import { formatNumber } from '@/core';
 
 export const usePhysicalCountLineItemsTable = () => {
   const formatAmount = useCallback(

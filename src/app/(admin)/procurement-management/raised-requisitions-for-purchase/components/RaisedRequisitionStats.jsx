@@ -1,11 +1,10 @@
 'use client'
 
 import { Row, Col, ProgressBar, Badge, Collapse, Card } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import { useState, useEffect } from 'react'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AnalyticsCard from '@/components/ui/AnalyticsCard'
 import SmoothCollapse from '@/components/ui/SmoothCollapse'
+import { AppButton, IconifyIcon } from '@/core'
 
 /**
  * RaisedRequisitionStats

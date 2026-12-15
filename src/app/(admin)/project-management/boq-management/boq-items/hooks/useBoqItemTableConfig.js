@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { formatCeil3Decimals } from '@/utils/numberFormatter';
 import CopyButton from '@/components/ui/CopyButton';
+import { formatCeil3Decimals } from '@/core';
 
 const formatQuantity = (value) => formatCeil3Decimals(value);
 const formatAmount = (value) => formatCeil3Decimals(value);

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert, Col, Form, Row } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppButton,
   AppModal,
@@ -38,10 +39,9 @@ const EMPTY = {
  * branch update/delete, so this is intentionally list + create only).
  */
 const BranchesModal = ({ show, bank, onHide, showAlert, canCreate = true, onBranchAdded }) => {
-  const [branches, setBranches] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
+  const lastErrAtRef = useRef(0);
 
   const form = useForm({
     resolver: zodResolver(branchFormSchema),
@@ -51,25 +51,32 @@ const BranchesModal = ({ show, bank, onHide, showAlert, canCreate = true, onBran
   const { reset, handleSubmit } = form;
   const { columns } = useBranchesTableConfig();
 
-  const load = useCallback(async () => {
-    if (!bank?.id) return;
-    setLoading(true);
-    try {
-      setBranches(toArray(await bankApi.branches.listByBank(bank.id)));
-    } catch (err) {
-      showAlert?.(err.message || 'Failed to load branches', 'danger');
-    } finally {
-      setLoading(false);
-    }
-  }, [bank, showAlert]);
+  const {
+    data: branches = [],
+    isFetching: loading,
+    error: loadError,
+    errorUpdatedAt: loadErrorAt,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['bank-branches', bank?.id],
+    queryFn: async () => toArray(await bankApi.branches.listByBank(bank.id)),
+    enabled: Boolean(show && bank?.id),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    if (!loadError || !loadErrorAt || lastErrAtRef.current === loadErrorAt) return;
+    lastErrAtRef.current = loadErrorAt;
+    showAlert?.(loadError.message || 'Failed to load branches', 'danger');
+  }, [loadError, loadErrorAt, showAlert]);
 
   useEffect(() => {
     if (show) {
       reset(EMPTY);
       setError('');
-      load();
     }
-  }, [show, load, reset]);
+  }, [show, reset]);
 
   const addBranch = async (values) => {
     if (!bank?.id) return;

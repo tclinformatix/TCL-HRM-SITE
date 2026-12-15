@@ -1,7 +1,6 @@
 import { Badge } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from './StatusBadge';
+import { AppButton, IconifyIcon } from '@/core';
 
 /**
  * A clean, highly-readable step row within a setup group card.

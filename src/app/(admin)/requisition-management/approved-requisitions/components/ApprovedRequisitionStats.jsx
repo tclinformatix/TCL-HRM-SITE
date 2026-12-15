@@ -1,9 +1,7 @@
 'use client'
 
 import { Row, Col, Card } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import { useState, useEffect } from 'react'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SmoothCollapse from '@/components/ui/SmoothCollapse'
 
 import TotalRequisitionsCard from '@/app/(admin)/requisition-management/components/TotalRequisitionsCard'
@@ -11,6 +9,7 @@ import TotalValueCard from '@/app/(admin)/requisition-management/components/Tota
 import POFulfillmentCard from '@/app/(admin)/requisition-management/components/POFulfillmentCard'
 import OverdueDeliveriesCard from '@/app/(admin)/requisition-management/components/OverdueDeliveriesCard'
 import PriorityDistributionCard from '@/app/(admin)/requisition-management/components/PriorityDistributionCard'
+import { AppButton, IconifyIcon } from '@/core'
 
 /**
  * ApprovedRequisitionStats

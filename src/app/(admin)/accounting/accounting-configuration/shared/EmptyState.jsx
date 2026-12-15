@@ -1,5 +1,4 @@
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { AppButton, IconifyIcon } from '@/core'
 
 /**
  * Consistent empty / call-to-action placeholder used by every data step.

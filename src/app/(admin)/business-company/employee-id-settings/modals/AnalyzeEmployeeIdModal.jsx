@@ -3,11 +3,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col, Table, Badge, Form, InputGroup, Card } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeIdSettingsApi } from '../utils/employeeIdSettingsApi';
-import { showToast } from '@/utils/toast';
+import { IconifyIcon, AppButton, UniversalSearchableDropdown, showToast } from '@/core';
 
 const AnalyzeEmployeeIdModal = ({
     show,

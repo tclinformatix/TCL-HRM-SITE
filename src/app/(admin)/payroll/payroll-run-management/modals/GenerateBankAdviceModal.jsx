@@ -1,15 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Badge, Col, Form, Row, Spinner } from 'react-bootstrap'
+import { useQuery } from '@tanstack/react-query'
 import AppModal from '@/components/ui/AppModal'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatCurrency } from '@/utils/numberFormatter'
-import { showToast } from '@/utils/toast'
 import bankAdviceApi from '@/utils/bankAdviceApi'
 import { bankAdvicePaymentSources } from '@/utils/paymentSourceApi'
+import { UniversalSearchableDropdown, IconifyIcon, formatCurrency, showToast } from '@/core'
 
 /**
  * Raise a salary advice for part of a payroll run.
@@ -68,18 +66,15 @@ const GenerateBankAdviceModal = ({
     notes: '',
     template_id: '',
   })
-  const [eligibility, setEligibility] = useState(null)
-  const [loading, setLoading] = useState(false)
   const [selectedCodes, setSelectedCodes] = useState(() => new Set())
   const [expanded, setExpanded] = useState(() => new Set())
   const [search, setSearch] = useState('')
   // On by default: flagged people (e.g. already on another advice) are visible with their
   // reasons before anything is raised, instead of surfacing as warnings afterwards.
   const [showFlagged, setShowFlagged] = useState(true)
-  const [defaultAccount, setDefaultAccount] = useState(null)
-  const [templates, setTemplates] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const [issueNow, setIssueNow] = useState(true)
+  const lastErrAtRef = useRef({ elig: 0, tpl: 0 })
 
   useEffect(() => {
     if (!show) return
@@ -100,66 +95,81 @@ const GenerateBankAdviceModal = ({
 
   const set = useCallback((patch) => setForm((current) => ({ ...current, ...patch })), [])
 
+  // ── who this run can be advised for ───────────────────────────────────────
+  const {
+    data: eligibility = null,
+    isFetching: loading,
+    error: eligError,
+    errorUpdatedAt: eligErrorAt,
+  } = useQuery({
+    queryKey: ['bank-advice-eligible', payrollRun?.id],
+    queryFn: () => bankAdviceApi.eligibleEmployees(payrollRun.id),
+    enabled: Boolean(show && payrollRun?.id),
+    staleTime: 15 * 1000,
+    refetchOnWindowFocus: false,
+  })
+
+  useEffect(() => {
+    if (!show || !eligibility) return
+    // Every project/location group opens expanded, so who is (and is not) on the
+    // letter — and why — is visible without clicking into each one.
+    setExpanded(new Set(
+      (eligibility.employees || []).map((row) => row.location_id ?? 'unassigned')))
+    // Seed from the server's own verdict rather than re-deriving it: an
+    // employee with no account number, paid by cash, or already on another
+    // letter is shown but not ticked for you.
+    // Handed a batch, tick exactly that batch — minus anyone the generator refuses
+    // outright, who would only make the whole request fail.
+    const wanted = initialSelection ? new Set(initialSelection.map(String)) : null
+    setSelectedCodes(new Set(
+      (eligibility.employees || [])
+        .filter((row) => (wanted
+          ? wanted.has(String(row.employee_id))
+            && !row.flags?.some((flag) => HARD_FLAGS.includes(flag))
+          : row.selectable))
+        .map((row) => row.employee_id)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, eligibility])
+
+  useEffect(() => {
+    if (!eligError || !eligErrorAt || lastErrAtRef.current.elig === eligErrorAt) return
+    lastErrAtRef.current.elig = eligErrorAt
+    showToast(eligError.message || 'Could not load this run’s employees.', 'danger')
+  }, [eligError, eligErrorAt])
+
   const employees = eligibility?.employees || []
   const locations = eligibility?.locations || []
   const runInfo = eligibility?.payroll_run
   const canGenerate = runInfo ? runInfo.can_generate !== false : true
 
-  // ── who this run can be advised for ───────────────────────────────────────
-  useEffect(() => {
-    if (!show || !payrollRun?.id) return
-    let cancelled = false
-    setLoading(true)
-    ;(async () => {
-      try {
-        const data = await bankAdviceApi.eligibleEmployees(payrollRun.id)
-        if (cancelled) return
-        setEligibility(data)
-        // Every project/location group opens expanded, so who is (and is not) on the
-        // letter — and why — is visible without clicking into each one.
-        setExpanded(new Set(
-          (data?.employees || []).map((row) => row.location_id ?? 'unassigned')))
-        // Seed from the server's own verdict rather than re-deriving it: an
-        // employee with no account number, paid by cash, or already on another
-        // letter is shown but not ticked for you.
-        // Handed a batch, tick exactly that batch — minus anyone the generator refuses
-        // outright, who would only make the whole request fail.
-        const wanted = initialSelection ? new Set(initialSelection.map(String)) : null
-        setSelectedCodes(new Set(
-          (data?.employees || [])
-            .filter((row) => (wanted
-              ? wanted.has(String(row.employee_id))
-                && !row.flags?.some((flag) => HARD_FLAGS.includes(flag))
-              : row.selectable))
-            .map((row) => row.employee_id)))
-      } catch (err) {
-        if (!cancelled) {
-          setEligibility(null)
-          showToast(err.message || 'Could not load this run’s employees.', 'danger')
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
-    return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, payrollRun?.id])
-
   // ── the layouts the letter may be rendered from ───────────────────────────
+  const {
+    data: templatesData,
+    error: templatesError,
+    errorUpdatedAt: templatesErrorAt,
+  } = useQuery({
+    queryKey: ['bank-advice-template-options', companyId],
+    queryFn: () => bankAdviceApi.templateOptions(companyId),
+    enabled: Boolean(show && companyId),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+
+  const templates = useMemo(() => templatesData?.templates || [], [templatesData])
+
   useEffect(() => {
-    if (!show || !companyId) return
-    ;(async () => {
-      try {
-        const data = await bankAdviceApi.templateOptions(companyId)
-        setTemplates(data?.templates || [])
-        if (data?.selected_id) set({ template_id: String(data.selected_id) })
-      } catch (err) {
-        // A missing layout is not a reason to block the letter — the backend
-        // falls back to the built-in one.
-        showToast(err.message || 'Could not load the advice layouts.', 'warning')
-      }
-    })()
-  }, [show, companyId, set])
+    if (show && templatesData?.selected_id) {
+      set({ template_id: String(templatesData.selected_id) })
+    }
+  }, [show, templatesData?.selected_id, set])
+
+  useEffect(() => {
+    if (!templatesError || !templatesErrorAt || lastErrAtRef.current.tpl === templatesErrorAt) return
+    lastErrAtRef.current.tpl = templatesErrorAt
+    // A missing layout is not a reason to block the letter — the backend
+    // falls back to the built-in one.
+    showToast(templatesError.message || 'Could not load the advice layouts.', 'warning')
+  }, [templatesError, templatesErrorAt])
 
   // ── the account the salary is drawn on, preselected to the configured one ──
   const fetchBankAccounts = useCallback(
@@ -186,24 +196,23 @@ const GenerateBankAdviceModal = ({
     })
   }, [])
 
+  const { data: preferredAccount = null } = useQuery({
+    queryKey: ['bank-advice-default-account', companyId],
+    queryFn: async () => {
+      const { results } = await bankAdvicePaymentSources.bankAccounts(companyId)
+      return (results || []).find((row) => row.is_default) || null
+    },
+    enabled: Boolean(show && companyId),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+
+  const defaultAccount = preferredAccount
+
   useEffect(() => {
-    if (!show || !companyId) return
-    let cancelled = false
-    ;(async () => {
-      try {
-        const { results } = await bankAdvicePaymentSources.bankAccounts(companyId)
-        if (cancelled) return
-        const preferred = (results || []).find((row) => row.is_default)
-        if (!preferred) return
-        setDefaultAccount(preferred)
-        applyAccount(preferred, { overwrite: false })
-      } catch {
-        // ERP being unreachable is not a reason to block the letter — every bank
-        // field stays typeable, which is what the server falls back to as well.
-      }
-    })()
-    return () => { cancelled = true }
-  }, [show, companyId, applyAccount])
+    if (!show || !preferredAccount) return
+    applyAccount(preferredAccount, { overwrite: false })
+  }, [show, preferredAccount, applyAccount])
 
   // ── selection ─────────────────────────────────────────────────────────────
   const visible = useMemo(() => {

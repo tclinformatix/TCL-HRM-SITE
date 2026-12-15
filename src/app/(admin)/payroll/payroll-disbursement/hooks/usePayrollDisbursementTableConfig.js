@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
-import { defineColumn, formatDateText } from '@/core';
+import { defineColumn, formatDateText, formatCurrency } from '@/core';
 import DisbursementProgress from '@/components/payroll/DisbursementProgress';
-import { formatCurrency } from '@/utils/numberFormatter';
 
 export const usePayrollDisbursementTableConfig = ({ onOpenRun } = {}) => {
   const columns = useMemo(

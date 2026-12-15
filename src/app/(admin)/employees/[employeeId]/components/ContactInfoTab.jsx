@@ -2,19 +2,21 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Row, Col, Form, Card, CardBody, Badge, Spinner, Collapse } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
 import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { useFeaturePermissions } from '@/core';
+import {
+ useFeaturePermissions,
+  IconifyIcon,
+  AppButton,
+  UniversalSearchableDropdown,
+  showToast,
+  HistoryViewModal,
+  RecordHistoryModal,
+} from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const isValidPhoneNumber = (value) => {

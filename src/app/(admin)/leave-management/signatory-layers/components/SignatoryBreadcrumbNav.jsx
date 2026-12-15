@@ -2,8 +2,10 @@
 
 import React from 'react';
 import { Card, CardBody } from 'react-bootstrap';
-import { AppButton, AppBadge } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+ AppButton, AppBadge,
+  IconifyIcon,
+} from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
 
 /**

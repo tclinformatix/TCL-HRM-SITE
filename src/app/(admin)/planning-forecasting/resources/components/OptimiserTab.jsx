@@ -10,9 +10,9 @@ import {
   UniversalSearchableDropdown,
   showToast,
   useWorkspaceList,
+  useFeaturePermissions,
 } from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import FilterContainer from '@/components/ui/FilterContainer'
 import useModuleUtils from '@/hooks/useModuleUtils'
@@ -22,7 +22,7 @@ import { recommendationApi } from '../utils/resourceApi'
 
 /** Optimiser — resource recommendations (generate / accept / dismiss). */
 const OptimiserTab = ({ companyId, can }) => {
-  const { can: moduleCan } = useModulePermissions('resource-planning')
+  const { can: moduleCan } = useFeaturePermissions('resource-planning')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
   // 1. Fetch Lookups (Utils) using useModuleUtils

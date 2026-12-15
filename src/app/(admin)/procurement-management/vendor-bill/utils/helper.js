@@ -1,5 +1,5 @@
-import { formatAmount } from '@/utils/numberFormatter';
 import { buildStandardLifecycleFields } from '@/components/modals/LifecycleActionModal';
+import { formatAmount } from '@/core';
 
 export { toArray } from '../../../accounting/accounting-configuration/shared/normalize';
 

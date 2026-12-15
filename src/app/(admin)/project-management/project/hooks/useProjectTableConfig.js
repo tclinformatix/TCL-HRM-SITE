@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import CountBadge from '@/components/ui/CountBadge';
 import { truncateText } from '@/utils/text';
-import { formatAmount } from '@/utils/numberFormatter';
+import { formatAmount } from '@/core';
 
 export const useProjectTableConfig = ({ onWorksClick } = {}) => {
   const columns = useMemo(

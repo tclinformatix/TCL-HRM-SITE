@@ -2,12 +2,11 @@
 
 import React, { useMemo } from 'react'
 import { Form, OverlayTrigger, Tooltip } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import {
   DEFAULT_STATUS_OPTIONS as defaultStatusOptions,
   bumpCheckOutIfSameAsCheckIn,
 } from '../../manual-attendance/config/form.config'
+import { IconifyIcon, UniversalSearchableDropdown } from '@/core'
 
 // Statuses that carry no check-in / check-out, same rule as the manual page.
 export const NO_TIME_STATUSES = ['absent', 'holiday', 'on_leave']

@@ -14,10 +14,10 @@ import {
   defineModuleConfig,
   showToast,
   useModal,
+  formatMoney,
 } from '@/core';
 import useModuleUtils from '@/hooks/useModuleUtils';
 import useOpt from '@/hooks/useOpt';
-import { formatMoney } from '@/utils/numberFormatter';
 import {
   budgetApi,
   lineApi,

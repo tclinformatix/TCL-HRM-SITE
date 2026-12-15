@@ -2,7 +2,7 @@
 
 import React from 'react';
 import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { IconifyIcon } from '@/core';
 
 export const OutstandingItemsModal = ({
     show,

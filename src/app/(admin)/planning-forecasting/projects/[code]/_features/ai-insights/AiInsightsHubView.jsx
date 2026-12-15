@@ -11,11 +11,11 @@ import {
   IconifyIcon,
   PageTitle,
   showToast,
+  useFeaturePermissions,
+  formatDate,
 } from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import formatDate from '@/utils/formatDate'
 import KpiStat from '@/components/planning/KpiStat'
 import {
   predictionApi, insightApi, formatPredictedValue, AI_TARGETS
@@ -36,7 +36,7 @@ export default function AiInsightsHubView() {
   const projectCode = decodeURIComponent(params.code)
   const SCOPE_LEVEL = 'project'
 
-  const { loading: permissionsLoading, can } = useModulePermissions('pf-ai', ['view', 'run', 'configure'])
+  const { loading: permissionsLoading, can } = useFeaturePermissions('pf-ai', ['view', 'run', 'configure'])
   const canRun = can.run
 
   const [summary, setSummary] = useState(null)

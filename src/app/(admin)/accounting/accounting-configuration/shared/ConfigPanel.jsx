@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from './StatusBadge';
 import BackButton from '@/components/ui/BackButton';
+import { IconifyIcon } from '@/core';
 
 export const ConfigPanelContext = createContext({ setHeaderActions: () => {} });
 

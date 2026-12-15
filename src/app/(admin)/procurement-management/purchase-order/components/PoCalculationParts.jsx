@@ -1,9 +1,8 @@
 'use client'
 
 import { OverlayTrigger, Popover, Tooltip } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
 import { formatPct, isInItemCost, round3, sameRate } from '../utils/poCalculations'
+import { IconifyIcon, formatAmount } from '@/core'
 
 /**
  * Column header with an arithmetic sign in front, so reading the header row left to right

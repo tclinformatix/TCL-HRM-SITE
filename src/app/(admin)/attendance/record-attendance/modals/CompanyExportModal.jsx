@@ -4,8 +4,8 @@ import React from 'react'
 import { Alert } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import ExportDropdown from '@/components/ui/ExportDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { parseLocalDate, resolveAttendanceExportContext } from '../config/form.config'
+import { IconifyIcon } from '@/core'
 
 const REPORT_MODE_CONFIG = {
   daily: {

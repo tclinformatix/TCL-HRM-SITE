@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { defineColumn } from '@/core';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { defineColumn, formatCurrency } from '@/core';
 
 export const useBreakdownTableConfig = (isDeduction, componentTotal = 0) => {
   const columns = useMemo(

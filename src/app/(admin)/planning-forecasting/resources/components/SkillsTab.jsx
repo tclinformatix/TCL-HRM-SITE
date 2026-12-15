@@ -9,8 +9,9 @@ import {
   useModal,
   useWorkspaceList,
   useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
 } from '@/core'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useSkillTableConfig } from '../hooks/useSkillTableConfig'
 import { skillApi } from '../utils/resourceApi'
 import SkillModal from './modals/SkillModal'

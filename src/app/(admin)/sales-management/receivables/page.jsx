@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Col, Form } from 'react-bootstrap';
-import { CrudWorkspaceHub, useWorkspaceScope } from '@/core';
+import { CrudWorkspaceHub, UniversalDatePicker, useWorkspaceScope } from '@/core';
 import CustomerPicker from '@/components/form/CustomerPicker';
 import AgeingTab from '@/components/sales/receivables/AgeingTab';
 import StatementTab from '@/components/sales/receivables/StatementTab';
@@ -122,9 +122,8 @@ export default function ReceivablesPage() {
         ) : (
           <Col xs={6} md={3} lg={2}>
             <Form.Label className="fs-12 mb-1">As of</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               size="sm"
-              type="date"
               value={asOf}
               max={maxDate}
               onChange={(e) => patchScopeUrl({ as_of: e.target.value })}

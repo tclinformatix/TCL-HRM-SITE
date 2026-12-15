@@ -1,12 +1,9 @@
 'use client'
 
 import { Badge, Form, Table } from 'react-bootstrap'
-import PaginationBar from '@/components/table/PaginationBar'
 import TableSearch from '@/components/table/TableSearch'
 import StatusBadge from '@/components/ui/StatusBadge'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
-import { formatCurrency } from '@/utils/numberFormatter'
+import { PaginationBar, IconifyIcon, formatDate, formatCurrency } from '@/core'
 
 /**
  * Salary holds as a table — the run workspace's On Hold tab and the company hold register.

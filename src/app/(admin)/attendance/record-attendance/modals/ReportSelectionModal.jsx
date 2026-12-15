@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect } from 'react'
 import AppModal from '@/components/ui/AppModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 import { todayDhaka } from '@/utils/dhakaDate'
 import { parseLocalDate } from '../config/form.config'
+import { IconifyIcon } from '@/core'
 const ReportSelectionModal = ({
   show,
   onHide,

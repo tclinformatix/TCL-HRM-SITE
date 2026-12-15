@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap';
-import { IconifyIcon, showToast, useWorkspaceScope } from '@/core';
+import {
+ IconifyIcon, showToast, useWorkspaceScope,
+  formatAmount,
+} from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import { formatAmount } from '@/utils/numberFormatter';
 import StatusBadge from '@/components/planning/StatusBadge';
 import ApprovalSummary from '@/components/planning/ApprovalSummary';
 import { contractApi } from '../../../../construction/utils/constructionApi';

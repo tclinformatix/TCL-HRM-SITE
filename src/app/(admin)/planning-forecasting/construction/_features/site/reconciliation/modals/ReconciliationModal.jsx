@@ -10,9 +10,9 @@ import {
   readEventValue,
   showToast,
   useWorkspaceScope,
+  ceilTo3Decimals,
 } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import { materialReconciliationApi } from '../../utils/siteApi';
 
 const ReconciliationModal = ({ show, onHide, companyId: propCompanyId, record, onSaved }) => {

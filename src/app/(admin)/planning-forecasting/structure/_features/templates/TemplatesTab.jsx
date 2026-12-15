@@ -10,9 +10,10 @@ import {
   useModal,
   useWorkspaceList,
   useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
 } from '@/core';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 import { templateApi } from '../../utils/structureApi';
 import TemplateModal from './components/TemplateModal';
 import TemplateDetailModal from './components/TemplateDetailModal';

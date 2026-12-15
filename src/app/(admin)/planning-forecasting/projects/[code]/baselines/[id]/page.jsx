@@ -11,10 +11,10 @@ import {
   PERMISSIONS,
   defineModuleConfig,
   showToast,
+  formatDate,
 } from '@/core';
 import useModuleUtils from '@/hooks/useModuleUtils';
 import useOpt from '@/hooks/useOpt';
-import formatDate from '@/utils/formatDate';
 import KpiStrip from '@/components/planning/KpiStrip';
 import { scopeApi } from '../../_features/scope/utils/scopeApi';
 import BaselineModal from '../../_features/scope/components/BaselineModal';

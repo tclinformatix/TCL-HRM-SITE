@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { Card, CardBody, Dropdown, Alert } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useFeaturePermissions } from '@/core';
+import {
+ useFeaturePermissions,
+  IconifyIcon,
+  AppButton,
+} from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 // Import subcomponents

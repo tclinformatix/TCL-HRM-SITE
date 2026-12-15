@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
+import { IconifyIcon, formatAmount } from '@/core'
 
 export const useLedgerTableConfig = () => {
   const columns = useMemo(

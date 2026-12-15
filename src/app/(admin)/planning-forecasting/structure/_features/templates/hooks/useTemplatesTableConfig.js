@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import formatDate from '@/utils/formatDate'
+import { formatDate } from '@/core'
 
 export const useTemplatesTableConfig = ({ onView, onViewDetails, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(() => [

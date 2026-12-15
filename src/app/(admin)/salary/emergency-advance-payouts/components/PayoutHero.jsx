@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { Collapse, Form, InputGroup } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { IconifyIcon, formatCurrency } from '@/core';
 
 const Label = ({ children }) => (
     <div className="text-muted text-uppercase fw-semibold mb-1" style={{ fontSize: '0.68rem', letterSpacing: '0.06em' }}>

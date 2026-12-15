@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
+import { formatAmount, formatMoney } from '@/core'
 
 export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerify, onView, loadingViewId, can, staticUtils }) => {
   const columns = useMemo(() => [

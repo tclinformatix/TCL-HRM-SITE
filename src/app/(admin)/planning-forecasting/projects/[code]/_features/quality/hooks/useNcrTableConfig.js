@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount } from '@/core'
 
 const sevColor = (s) => {
   const low = s?.toLowerCase()

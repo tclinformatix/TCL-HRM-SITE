@@ -8,10 +8,10 @@ import {
   FEATURE_KEYS,
   PERMISSIONS,
   defineModuleConfig,
+  formatDate,
 } from '@/core';
 import StatusBadge from '@/components/planning/StatusBadge';
 import useOpt from '@/hooks/useOpt';
-import formatDate from '@/utils/formatDate';
 import {
   decisionApi,
   meetingApi,

@@ -12,9 +12,9 @@ import {
   PageTitle,
   StatusBadge,
   useFeaturePermissions,
+  TableView,
 } from '@/core';
 import CardTabs from '@/components/ui/CardTabs';
-import TableView from '@/components/table/TableView';
 import StatTile from '@/components/dashboard/StatTile';
 import StatusDonut from '@/components/dashboard/StatusDonut';
 import RankedBarChart from '@/components/dashboard/RankedBarChart';

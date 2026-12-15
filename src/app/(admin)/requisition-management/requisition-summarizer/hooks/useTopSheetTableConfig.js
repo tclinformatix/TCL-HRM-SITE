@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Form } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TypewriterText from '../components/generation/TypewriterText'
 import { formatAmount } from '../utils/formatters'
+import { IconifyIcon } from '@/core'
 
 const STATUS_BADGES = {
   FALLBACK: {

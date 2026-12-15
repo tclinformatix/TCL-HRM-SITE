@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import formatDate from '@/utils/formatDate';
-import { formatNumber } from '@/utils/numberFormatter';
+import { formatDate, formatNumber } from '@/core';
 
 const formatFxRate = (value) => formatNumber(value, { minimumFractionDigits: 6, maximumFractionDigits: 6 });
 

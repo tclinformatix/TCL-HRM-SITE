@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { formatAmount } from '@/utils/numberFormatter';
 import { buildStandardLifecycleFields } from '@/components/modals/LifecycleActionModal';
 import { unwrapUtilsList } from '../../_shared/accountingApiUtils';
+import { formatAmount } from '@/core';
 
 export const toArray = unwrapUtilsList;
 

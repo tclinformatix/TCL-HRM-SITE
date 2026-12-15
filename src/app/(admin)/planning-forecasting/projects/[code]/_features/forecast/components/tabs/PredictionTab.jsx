@@ -2,13 +2,10 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { Row, Col, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import KpiStat from '@/components/planning/KpiStat'
-import TableView from '@/components/table/TableView'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import { forecastScheduleApi } from '../../utils/forecastApi'
 import usePredictionTableConfig from '../../hooks/usePredictionTableConfig'
+import { IconifyIcon, TableView, showToast, formatDate } from '@/core'
 
 export default function PredictionTab({ scheduleId }) {
   const [pred, setPred] = useState(null)

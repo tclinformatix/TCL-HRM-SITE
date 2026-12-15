@@ -1,7 +1,6 @@
+import { IconifyIcon, formatDate } from '@/core'
 'use client';
 
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import formatDate from '@/utils/formatDate';
 
 const STEP_ICON = {
     RECORDED: 'solar:document-add-broken',

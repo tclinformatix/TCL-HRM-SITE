@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Col, Row } from 'react-bootstrap'
 import {
   ActionConfirmModal,
@@ -92,17 +93,13 @@ const RegisterTab = ({ projectCode, can }) => {
     errorMessage: 'Failed to load stakeholders.',
   })
 
-  const [metrics, setMetrics] = useState([])
-
-  const fetchMetricsData = useCallback(async () => {
-    if (!projectCode) return
-    try {
-      const data = await stakeholderApi.fetchMetrics(projectCode)
-      setMetrics(data || [])
-    } catch (err) {
-      console.error('Failed to fetch stakeholder metrics:', err)
-    }
-  }, [projectCode])
+  const { data: metrics = [], refetch: fetchMetricsData } = useQuery({
+    queryKey: ['pf-stakeholder-metrics', projectCode],
+    queryFn: async () => (await stakeholderApi.fetchMetrics(projectCode)) || [],
+    enabled: Boolean(projectCode),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  })
 
   const loadStakeholders = useCallback(() => {
     if (projectCode) {
@@ -110,10 +107,6 @@ const RegisterTab = ({ projectCode, can }) => {
       fetchMetricsData()
     }
   }, [reloadStakeholders, projectCode, fetchMetricsData])
-
-  useEffect(() => {
-    fetchMetricsData()
-  }, [fetchMetricsData])
 
   const remove = async (r) => {
     try {

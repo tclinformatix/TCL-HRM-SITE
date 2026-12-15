@@ -2,15 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { showToast } from '@/utils/toast'
 
 import { bulkPermissionApi, defaultPermissionApi } from '../utils/permissionApi'
 import {
   formatOperationWhen,
   useBulkOperationsLogTableConfig,
 } from '../hooks/useBulkOperationsLogTableConfig'
+import { SmartTableSection, ActionConfirmModal, showToast } from '@/core'
 
 const PAGE_SIZE = 10
 

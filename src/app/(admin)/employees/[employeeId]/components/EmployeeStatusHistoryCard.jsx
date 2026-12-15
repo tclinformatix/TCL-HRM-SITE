@@ -4,11 +4,10 @@ import { guideAnchor } from '@/guidance/anchor';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Table } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
-import AppButton from '@/components/ui/AppButton';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { useLayoutContext } from '@/context/useLayoutContext';
+import { IconifyIcon, AppButton } from '@/core';
 
 const EmployeeStatusHistoryCard = ({ employeeId }) => {
     const { theme } = useLayoutContext();

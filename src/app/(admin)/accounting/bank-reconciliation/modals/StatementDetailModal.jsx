@@ -1,7 +1,8 @@
 'use client';
 
-import React, { Fragment, useCallback, useEffect, useState } from 'react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { Badge, Col, Row, Spinner, Table } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
 import { AppButton as Button, AppModal, IconifyIcon, formatAmount, showToast } from '@/core';
 import { unwrapUtilsList as toArray } from '../../_shared/accountingApiUtils';
 import {
@@ -15,8 +16,6 @@ import {
  * per-line suggest / split / group matches and manual match / unmatch.
  */
 const StatementDetailModal = ({ statementId, onHide, onChanged }) => {
-  const [stmt, setStmt] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState({});
   const [openLine, setOpenLine] = useState(null);
@@ -24,25 +23,27 @@ const StatementDetailModal = ({ statementId, onHide, onChanged }) => {
   const [openSplit, setOpenSplit] = useState(null);
   const [groups, setGroups] = useState({});
   const [openGroup, setOpenGroup] = useState(null);
+  const lastErrorAtRef = useRef(0);
 
-  const load = useCallback(async () => {
-    if (!statementId) {
-      setStmt(null);
-      return;
-    }
-    try {
-      setLoading(true);
-      setStmt(await reconciliationApi.statements.get(statementId));
-    } catch (e) {
-      showToast(e.message, 'danger');
-    } finally {
-      setLoading(false);
-    }
-  }, [statementId]);
+  const {
+    data: stmt = null,
+    isLoading: loading,
+    error: stmtError,
+    errorUpdatedAt: stmtErrorAt,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['bank-statement-detail', statementId],
+    queryFn: () => reconciliationApi.statements.get(statementId),
+    enabled: Boolean(statementId),
+    staleTime: 15 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!stmtError || !stmtErrorAt || lastErrorAtRef.current === stmtErrorAt) return;
+    lastErrorAtRef.current = stmtErrorAt;
+    showToast(stmtError.message, 'danger');
+  }, [stmtError, stmtErrorAt]);
 
   const autoMatch = async () => {
     try {
