@@ -244,7 +244,12 @@ search: payList.appliedSearch,
     })
     return data?.results || []
   }, [runId, payFilter, locationId, payList.appliedSearch, groupFilter])
-  const selection = useCrossPageSelection(payList.rows, { isSelectable, fetchAllMatching })
+  const selection = useCrossPageSelection(payList.rows, {
+    isSelectable,
+    fetchAllMatching,
+    matchKey: JSON.stringify([runId, payFilter, locationId, groupFilter, payList.appliedSearch]),
+    totalMatching: payList.pagination.totalRecords,
+  })
   const selectedRows = selection.rows
 
   const modalRows = useMemo(() => roster.map(toModalRow), [roster])

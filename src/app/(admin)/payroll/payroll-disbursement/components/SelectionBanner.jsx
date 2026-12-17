@@ -11,16 +11,15 @@ import { formatCurrency } from '@/utils/numberFormatter'
  * all N matching" — the way to pick a batch bigger than one page without paging through it.
  */
 const SelectionBanner = ({ selection, totalMatching = 0, pageSize = 0, children }) => {
-  const { count } = selection
+  const { count, allMatchingSelected } = selection
   const amount = selection.rows.reduce((sum, row) => sum + (parseFloat(row.outstanding) || 0), 0)
-  const allMatching = count > 0 && count >= totalMatching
-  const offerAll = selection.pageAllSelected && !allMatching && totalMatching > pageSize
+  const offerAll = selection.pageAllSelected && !allMatchingSelected && totalMatching > pageSize
 
   return (
     <div className="d-flex align-items-center gap-2 flex-wrap w-100">
       <span className="d-inline-flex align-items-center gap-2 rounded-pill px-3 py-1 bg-primary-subtle text-primary fs-13">
         <IconifyIcon icon="solar:checklist-minimalistic-broken" />
-        <strong>{count}</strong> selected{allMatching && totalMatching > 0 ? ' — everyone matching' : ''}
+        <strong>{count}</strong> selected{allMatchingSelected ? ' — everyone matching' : ''}
         <span className="text-body">·</span>
         <span className="font-monospace fw-semibold">{formatCurrency(amount)}</span> owed
       </span>

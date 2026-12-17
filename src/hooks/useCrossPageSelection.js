@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
 /**
  * Checkbox selection that survives paging, with "select all N matching".
@@ -15,6 +15,11 @@ import { useCallback, useMemo, useState } from 'react'
  * and names without refetching them. `selectAllMatching` asks `fetchAllMatching()` for every
  * row the current filters match — the same list, unpaged — and selects those.
  *
+ * Ticks outlive a change of filter, so as many ticks as matches does not mean everyone who
+ * matches is ticked. `allMatchingSelected` is true only when the page is the whole list, or
+ * when `selectAllMatching` covered it under the same `matchKey` (a string naming the filters
+ * in force) and nobody has been unticked since.
+ *
  * Returns the same `columnProps` / `selectedIds` / `isAllSelected` shape as
  * `useRowSelection`, so `makeSelectionColumn(selection)` wires it unchanged. The header
  * checkbox ticks and unticks the current page.
@@ -23,10 +28,16 @@ const useCrossPageSelection = (pageRows = [], {
   idKey = 'id',
   isSelectable = () => true,
   fetchAllMatching,
+  matchKey = '',
+  totalMatching = 0,
 } = {}) => {
   const [selected, setSelected] = useState(() => new Map())
   const [active, setActive] = useState(false)
   const [loadingAll, setLoadingAll] = useState(false)
+  // What the last "Select all" covered: { key, total, ids }.
+  const [selectedAll, setSelectedAll] = useState(null)
+  const matchKeyRef = useRef(matchKey)
+  matchKeyRef.current = matchKey
 
   const selectablePage = useMemo(() => (pageRows || []).filter(isSelectable), [pageRows, isSelectable])
 
@@ -53,24 +64,39 @@ const useCrossPageSelection = (pageRows = [], {
     setLoadingAll(true)
     try {
       const rows = (await fetchAllMatching()) || []
-      setRows(rows.filter(isSelectable), true)
+      // The filter moved on while this was loading: these are no longer the people on screen.
+      if (matchKeyRef.current !== matchKey) return
+      const matching = rows.filter(isSelectable)
+      setRows(matching, true)
+      setSelectedAll({ key: matchKey, total: rows.length, ids: matching.map((row) => row[idKey]) })
     } finally {
       setLoadingAll(false)
     }
-  }, [fetchAllMatching, isSelectable, setRows])
+  }, [fetchAllMatching, isSelectable, setRows, matchKey, idKey])
 
-  const clear = useCallback(() => setSelected(new Map()), [])
+  const clear = useCallback(() => {
+    setSelected(new Map())
+    setSelectedAll(null)
+  }, [])
 
   // Leaving selection mode clears it: a tick nobody can see is a tick nobody agreed to.
   const toggle = useCallback(() => {
     setActive((prev) => !prev)
-    setSelected(new Map())
-  }, [])
+    clear()
+  }, [clear])
 
   const selectedIds = useMemo(() => Array.from(selected.keys()), [selected])
   const rows = useMemo(() => Array.from(selected.values()), [selected])
   const pageAllSelected = selectablePage.length > 0
     && selectablePage.every((row) => selected.has(row[idKey]))
+
+  const allMatchingSelected = pageAllSelected && (
+    (pageRows || []).length >= totalMatching
+    || (selectedAll !== null
+      && selectedAll.key === matchKey
+      && selectedAll.total >= totalMatching
+      && selectedAll.ids.every((id) => selected.has(id)))
+  )
 
   return {
     active,
@@ -82,6 +108,7 @@ const useCrossPageSelection = (pageRows = [], {
     isSelected: (id) => selected.has(id),
     isAllSelected: pageAllSelected,
     pageAllSelected,
+    allMatchingSelected,
     selectAllMatching,
     loadingAll,
     columnProps: {
