@@ -111,11 +111,16 @@ const formatCell = (value, fmt) => {
 
 const alignClass = (align) => (align === 'right' ? 'text-end' : align === 'center' ? 'text-center' : 'text-start')
 
-/** Sums a 'sum' sentinel the same way the PDF does, so the screen agrees with it. */
-const resolveTotals = (totals = {}, rows = []) => {
+/**
+ * A paged detail table arrives with one page of rows, so its totals must come from
+ * the server (`resolved_totals`, worked out over the whole report). Everything else
+ * has all its rows here: sum a 'sum' sentinel the same way the PDF does.
+ */
+const resolveTotals = ({ totals, resolved_totals: serverTotals }, rows) => {
+  if (serverTotals) return serverTotals
   const plainRows = rows.filter((row) => !isMarkerRow(row))
   const resolved = {}
-  Object.entries(totals).forEach(([key, spec]) => {
+  Object.entries(totals || {}).forEach(([key, spec]) => {
     resolved[key] = spec === 'sum'
       ? plainRows.reduce((sum, row) => sum + (Number(row[key]) || 0), 0)
       : spec
@@ -132,7 +137,7 @@ const SectionTable = ({
   const rows = section.rows || []
   const columns = section.columns || []
   const grouped = Boolean(section.grouped) || rows.some(isMarkerRow)
-  const totals = useMemo(() => resolveTotals(section.totals, rows), [section.totals, rows])
+  const totals = useMemo(() => resolveTotals(section, rows), [section, rows])
   // The PDF/Excel renderers derive the share column themselves; do the same here
   // rather than shipping a redundant field in the preview payload.
   const shareTotal = useMemo(() => (

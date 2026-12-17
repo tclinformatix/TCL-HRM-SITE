@@ -1,0 +1,43 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/components/reports/ReportSectionChart', () => ({ default: () => null, chartCanPlot: () => false }))
+
+import ReportPreview from '@/components/reports/ReportPreview'
+
+const section = (extra = {}) => ({
+  kind: 'table',
+  header: 'Detail',
+  columns: [
+    { key: 'name', label: 'Name' },
+    { key: 'amount', label: 'Amount', fmt: 'money', align: 'right' },
+  ],
+  rows: [{ name: 'A', amount: '10.25' }, { name: 'B', amount: '10.25' }],
+  totals: { amount: 'sum' },
+  ...extra,
+})
+
+const footer = (preview) => {
+  const host = document.createElement('div')
+  host.innerHTML = renderToStaticMarkup(<ReportPreview preview={preview} />)
+  return host.querySelector('tfoot')?.textContent
+}
+
+describe('report preview totals', () => {
+  it('shows the whole report total on a page of it', () => {
+    expect(footer({
+      page: 1, total_pages: 4, total_count: 7, page_size: 2,
+      sections: [section({ resolved_totals: { amount: '71.75' } })],
+    })).toBe('71.750')
+  })
+
+  it('adds up the rows when all of them are here', () => {
+    expect(footer({ sections: [section()] })).toBe('20.500')
+  })
+
+  it('has no total row when the report has no totals', () => {
+    expect(footer({
+      page: 1, total_pages: 1, sections: [section({ totals: {}, resolved_totals: {} })],
+    })).toBeUndefined()
+  })
+})
