@@ -41,3 +41,26 @@ describe('report preview totals', () => {
     })).toBeUndefined()
   })
 })
+
+describe('report preview row numbers', () => {
+  const serials = (preview) => {
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(<ReportPreview preview={preview} />)
+    return [...host.querySelectorAll('tbody td:first-child:not([colspan])')].map((td) => td.textContent)
+  }
+
+  it('carries on from the pages before', () => {
+    expect(serials({
+      page: 2, total_pages: 2, total_count: 27, page_size: 25, sections: [section()],
+    })).toEqual(['26', '27'])
+  })
+
+  it('starts again at each group, on any page', () => {
+    const group = (label) => ({ __kind__: '__group__', __label__: label, __level__: 0 })
+    const [a, b] = section().rows
+    expect(serials({
+      page: 2, total_pages: 2, total_count: 60, page_size: 25,
+      sections: [section({ grouped: true, rows: [group('X'), a, b, group('Y'), a] })],
+    })).toEqual(['1', '2', '1'])
+  })
+})

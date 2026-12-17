@@ -174,6 +174,9 @@ const SectionTable = ({
   const offset = serverPaginate
     ? (current - 1) * serverPageSize
     : (paginate && !localPages ? (current - 1) * PAGE_SIZE : 0)
+  // `decorated` numbers the rows that are here. A server page of a flat table is a slice of
+  // the report, so it carries on from the pages before; a grouped one restarts per group.
+  const serialOffset = serverPaginate && !grouped ? offset : 0
   const rowsTotal = serverPaginate ? serverTotalCount : rows.length
   const visibleCount = serverPaginate
     ? serverTotalCount
@@ -232,7 +235,7 @@ const SectionTable = ({
               }
               return (
                 <tr key={index}>
-                  {serial && <td className="text-center text-muted">{rowSerial ?? offset + index + 1}</td>}
+                  {serial && <td className="text-center text-muted">{rowSerial + serialOffset}</td>}
                   {columns.map((col) => (
                     <td key={col.key} className={alignClass(col.align)}>
                       {col.fmt === 'number' || col.fmt === 'money' || col.fmt === 'int' || col.fmt === 'percent' ? (
