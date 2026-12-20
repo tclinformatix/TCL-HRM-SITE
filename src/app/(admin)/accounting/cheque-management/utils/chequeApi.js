@@ -217,27 +217,65 @@ export const chequeApi = {
       return { ...res, banks: unwrapUtilsList(res?.banks) };
     },
 
-    accounts: (companyId) =>
-      erpHttp.get('/api/accounting/account/get-accounts/', {
-        params: normalizeParams({ company_uuid: companyId }),
-      }),
+    accounts: async (companyId, search = '', page = 1) => {
+      const res = await erpHttp.get(`${CHEQUE_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          accounts: 'true',
+          company_id: companyId,
+          ...(search ? { accounts_search: search } : {}),
+          ...(page && page > 1 ? { accounts_page: page } : {}),
+        }),
+      });
+      return unwrapUtilsList(res?.accounts);
+    },
 
-    journals: (companyId) =>
-      erpHttp.get('/api/accounting/accounting-utils/journal/utils/', {
-        params: normalizeParams({ company_id: companyId, static: 'true' }),
-      }),
+    journals: async (companyId, search = '', page = 1) => {
+      const res = await erpHttp.get(`${CHEQUE_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          journals: 'true',
+          company_id: companyId,
+          ...(search ? { journals_search: search } : {}),
+          ...(page && page > 1 ? { journals_page: page } : {}),
+        }),
+      });
+      return unwrapUtilsList(res?.journals);
+    },
 
-    costCenters: (companyId) =>
-      erpHttp.get('/api/accounting/cost-center/fetch/', {
-        params: normalizeParams({ company: companyId, is_active: true }),
-      }),
+    costCenters: async (companyId, search = '', page = 1) => {
+      const res = await erpHttp.get(`${CHEQUE_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          cost_center: 'true',
+          company_id: companyId,
+          ...(search ? { cost_center_search: search } : {}),
+          ...(page && page > 1 ? { cost_center_page: page } : {}),
+        }),
+      });
+      return unwrapUtilsList(res?.cost_center);
+    },
 
-    projects: () => erpHttp.get('/api/project-management/projects/fetch-projects/'),
+    projects: async (companyId, search = '', page = 1) => {
+      const res = await erpHttp.get(`${CHEQUE_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          project: 'true',
+          company_id: companyId,
+          ...(search ? { project_search: search } : {}),
+          ...(page && page > 1 ? { project_page: page } : {}),
+        }),
+      });
+      return unwrapUtilsList(res?.project);
+    },
 
-    subsidiaryEntities: (companyId) =>
-      erpHttp.get('/api/accounting/subsidiary-entity/fetch-entities/', {
-        params: normalizeParams({ company_id: companyId, page_size: 200, is_active: true }),
-      }),
+    subsidiaryEntities: async (companyId, search = '', page = 1) => {
+      const res = await erpHttp.get(`${CHEQUE_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          subsidiary: 'true',
+          company_id: companyId,
+          ...(search ? { subsidiary_search: search } : {}),
+          ...(page && page > 1 ? { subsidiary_page: page } : {}),
+        }),
+      });
+      return unwrapUtilsList(res?.subsidiary);
+    },
   },
 };
 

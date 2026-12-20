@@ -224,6 +224,7 @@ vi.mock('@/app/(admin)/accounting/accounting-configuration/steps/subsidiary/Subs
 
 // Bank Management API mocks (F5 & F6)
 const mockBankApi = {
+  getBranches: vi.fn(),
   branches: { listByBank: vi.fn() },
   accounts: { statusHistory: vi.fn(), glBalance: vi.fn() },
 };
@@ -442,9 +443,9 @@ describe('Day 10 Accounting Core GL (+ Bonus Day 11) TDD fixes', () => {
     const { default: BankAccountModal } = await import(
       '@/app/(admin)/accounting/bank-management/modals/BankAccountModal.jsx'
     );
-    mockBankApi.branches.listByBank.mockResolvedValueOnce([
-      { id: 101, branch_name: 'Gulshan Branch', branch_code: '001' },
-    ]);
+    mockBankApi.getBranches.mockResolvedValueOnce({
+      branches: [{ id: 101, branch_name: 'Gulshan Branch', branch_code: '001' }],
+    });
 
     await renderQ(
       <BankAccountModal

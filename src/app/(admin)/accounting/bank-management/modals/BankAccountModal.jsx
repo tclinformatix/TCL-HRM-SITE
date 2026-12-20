@@ -158,9 +158,12 @@ const BankAccountModal = ({
   }, [show, mode, account, reset]);
 
   const { data: branches = [] } = useQuery({
-    queryKey: ['bank-account-modal-branches', selectedBank],
-    queryFn: async () => toArray(await bankApi.branches.listByBank(selectedBank)),
-    enabled: Boolean(show && selectedBank),
+    queryKey: ['bank-account-modal-branches', companyId, selectedBank],
+    queryFn: async () => {
+      const res = await bankApi.getBranches(companyId, selectedBank);
+      return toArray(res?.branches?.results ?? res?.branches ?? res);
+    },
+    enabled: Boolean(show && companyId && selectedBank),
     retry: false,
   });
 
