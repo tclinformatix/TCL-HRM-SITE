@@ -122,22 +122,18 @@ const AccountingConfigModal = ({
   const { data: lookupData } = useQuery({
     queryKey: ['accounting-config-modal-lookups', companyId],
     queryFn: async () => {
-      try {
-        const [currenciesData, utilsData] = await Promise.all([
-          currencyApi.getAll(companyId, 100, 1),
-          accountingUtilityApi.getUtils(companyId),
-        ]);
-        return {
-          currencies: currenciesData?.results || [],
-          entityTypes: utilsData?.entity_types || [],
-        };
-      } catch {
-        // Non-blocking lookup failure
-        return { currencies: [], entityTypes: [] };
-      }
+      const [currenciesData, utilsData] = await Promise.all([
+        currencyApi.getAll(companyId, 100, 1),
+        accountingUtilityApi.getUtils(companyId),
+      ]);
+      return {
+        currencies: currenciesData?.results || [],
+        entityTypes: utilsData?.entity_types || [],
+      };
     },
     enabled: Boolean(show && companyId),
     staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 
   const currencies = useMemo(() => lookupData?.currencies || [], [lookupData?.currencies]);

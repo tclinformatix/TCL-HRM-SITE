@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   AppButton,
@@ -14,7 +14,7 @@ import { StepHeaderActions } from '../../shared/ConfigPanel';
 import { useSubsidiaryEntityTableConfig } from '../../hooks/useSubsidiaryEntityTableConfig';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
 import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
-import { toArray } from '../../shared/normalize';
+import { keepSameCompanyData, toArray } from '../../shared/normalize';
 
 const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [search, setSearch] = useState('');
@@ -44,7 +44,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
         queryKey: ['accounting-config-subsidiary-entities', companyId, page, pageSize],
         queryFn: () => subsidiaryEntityApi.getAll(companyId, pageSize, page),
         enabled: Boolean(uiPermissions.canView && companyId),
-        placeholderData: keepPreviousData,
+        placeholderData: keepSameCompanyData(companyId),
     });
 
     const { data: entityTypesData } = useQuery({
@@ -61,13 +61,16 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
     const items = useMemo(() => toArray(entitiesRes?.results || []), [entitiesRes]);
     const entityTypes = useMemo(() => toArray(entityTypesData), [entityTypesData]);
-    const pagination = useMemo(() => ({
-        currentPage: entitiesRes?.pagination?.current_page || 1,
-        totalPage: entitiesRes?.pagination?.total_pages || 1,
-        previousPage: entitiesRes?.pagination?.has_previous ? page - 1 : null,
-        nextPage: entitiesRes?.pagination?.has_next ? page + 1 : null,
-        totalRecords: entitiesRes?.pagination?.total_count || 0,
-    }), [entitiesRes, page]);
+    const pagination = useMemo(() => {
+        const currentPage = Number(entitiesRes?.pagination?.current_page) || 1;
+        return {
+            currentPage,
+            totalPage: entitiesRes?.pagination?.total_pages || 1,
+            previousPage: entitiesRes?.pagination?.has_previous ? currentPage - 1 : null,
+            nextPage: entitiesRes?.pagination?.has_next ? currentPage + 1 : null,
+            totalRecords: entitiesRes?.pagination?.total_count || 0,
+        };
+    }, [entitiesRes]);
 
     useEffect(() => {
         setPage(1);

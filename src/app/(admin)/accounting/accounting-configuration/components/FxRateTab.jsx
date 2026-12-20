@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { keepSameCompanyData } from '../shared/normalize'
 import { InputGroup, Form, Col, Row, Alert, Card, CardHeader, CardBody } from 'react-bootstrap'
 import {
   ActionConfirmModal,
@@ -58,7 +59,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     queryKey: ['accounting-config-fx-rates', companyId, page, pageSize],
     queryFn: () => fxRateApi.getAll(companyId, pageSize, page),
     enabled: Boolean(uiPermissions.canView && companyId),
-    placeholderData: keepPreviousData,
+    placeholderData: keepSameCompanyData(companyId),
   })
 
   useEffect(() => {

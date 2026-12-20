@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { keepSameCompanyData } from '../shared/normalize';
 import {
     InputGroup, Form, Col, Row, Card, CardHeader, CardBody
 } from 'react-bootstrap';
@@ -60,7 +61,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         queryKey: ['accounting-config-fiscal-years', companyId, page, pageSize],
         queryFn: () => fiscalYearApi.getAll(companyId, pageSize, page),
         enabled: Boolean(uiPermissions.canView && companyId),
-        placeholderData: keepPreviousData,
+        placeholderData: keepSameCompanyData(companyId),
     });
 
     useEffect(() => {

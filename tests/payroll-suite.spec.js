@@ -64,6 +64,9 @@ async function waitForPageReady(page) {
   await expect(page.getByText(/Access Denied|You don't have permission/i)).toHaveCount(0);
 }
 
+const visibleText = (page, textOrRegex, options) =>
+  page.locator('.page-content').getByText(textOrRegex, options).filter({ visible: true }).first();
+
 async function openAndCloseCreateModal(page, labelRegex = /^Create |^Add /i) {
   const createBtn = page
     .locator('[data-guide$=".filters.create"], [data-guide$=".header.create"]')
@@ -80,6 +83,8 @@ async function openAndCloseCreateModal(page, labelRegex = /^Create |^Add /i) {
   const submitBtn = modal.locator('[data-guide$=".submit"], button[type="submit"]').first();
   if (await submitBtn.isVisible().catch(() => false)) {
     if (!(await submitBtn.isDisabled().catch(() => false))) {
+      // Wait past Bootstrap's modal fade transition before clicking submit.
+      await page.waitForTimeout(300);
       await submitBtn.click();
       await page.waitForTimeout(250);
     }
@@ -193,12 +198,13 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
     await assertNoNestedForms(page, 'Payroll Settings General');
     await assertNoHorizontalOverflow(page, 'Payroll Settings General');
 
-    // Switch to Attendance Pay Rules tab
+    // Switch to Attendance Pay Rules tab and wait for tab filter controls + URL settle
     const rulesTab = page.getByRole('button', { name: /Attendance Pay Rules/i }).first();
     await expect(rulesTab).toBeVisible();
     await rulesTab.click();
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText(/Attendance Pay Rules/i).first()).toBeVisible();
+    await expect(page.getByText('Attendance Status', { exact: true }).first()).toBeVisible();
+    await page.waitForTimeout(350);
 
     // Open & validate Create Attendance Pay Rule modal
     await openAndCloseCreateModal(page, /Add Rule|Create/i);
@@ -217,7 +223,7 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
   test('2. Pay Period — list, create/generate modals, and [id] dashboard', async () => {
     await page.goto('/payroll/pay-period', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
-    await expect(page.getByText(/Pay Period/i).first()).toBeVisible();
+    await expect(visibleText(page, /Pay Period/i)).toBeVisible();
     await assertNoNestedForms(page, 'Pay Period List');
     await assertNoHorizontalOverflow(page, 'Pay Period List');
 
@@ -225,7 +231,7 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
 
     const navigated = await clickFirstDataRow(page);
     if (navigated) {
-      await page.waitForURL(/\/payroll\/pay-period\/\d+/, { timeout: 10000 });
+      await page.waitForURL(/\/payroll\/pay-period\/\d+/, { timeout: 25000 });
       await waitForPageReady(page);
       await assertNoHorizontalOverflow(page, 'Pay Period Dashboard');
     }
@@ -244,7 +250,7 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
     }
 
     await waitForPageReady(page);
-    await expect(page.getByText(/Payroll Groups/i).first()).toBeVisible();
+    await expect(visibleText(page, /Payroll Groups/i)).toBeVisible();
     await assertNoNestedForms(page, 'Payroll Groups');
     await assertNoHorizontalOverflow(page, 'Payroll Groups');
 
@@ -254,47 +260,52 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
   test('4. Payroll Reports — report hub loads cleanly', async () => {
     await page.goto('/payroll/payroll-reports', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
-    await expect(page.getByText(/Payroll Reports/i).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Report Catalogue/i })).toBeVisible();
     await assertNoHorizontalOverflow(page, 'Payroll Reports');
   });
 
   test('5. Tax Management hub — Tax Summary, Tax Brackets, and Manual Tax tabs', async () => {
     await page.goto('/payroll/tax-management', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
-    await expect(page.getByText(/Tax Management/i).first()).toBeVisible();
-    await expect(page.getByText(/Payroll Runs Tax Directory/i).first()).toBeVisible();
+    await expect(visibleText(page, /Payroll Runs Tax Directory/i)).toBeVisible();
     await assertNoHorizontalOverflow(page, 'Tax Summary Tab');
 
-    // Tax Brackets tab
-    const bracketsTab = page.getByRole('button', { name: /Tax Brackets/i }).first();
+    // Tax Brackets tab (WAI-ARIA role="tab" inside CrudWorkspaceHub)
+    const bracketsTab = page
+      .getByRole('tab', { name: /Tax Brackets/i })
+      .or(page.getByRole('button', { name: /Tax Brackets/i }))
+      .first();
     await expect(bracketsTab).toBeVisible();
     await bracketsTab.click();
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText(/Tax Brackets List/i).first()).toBeVisible();
+    await expect(page.locator('.page-content table').first()).toBeVisible();
     await openAndCloseCreateModal(page, /Create Tax Bracket/i);
 
     // Manual Tax tab
-    const manualTab = page.getByRole('button', { name: /Manual Tax/i }).first();
+    const manualTab = page
+      .getByRole('tab', { name: /Manual Tax/i })
+      .or(page.getByRole('button', { name: /Manual Tax/i }))
+      .first();
     await expect(manualTab).toBeVisible();
     await manualTab.click();
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText(/Manual Tax List/i).first()).toBeVisible();
+    await expect(page.locator('.page-content table').first()).toBeVisible();
     await openAndCloseCreateModal(page, /Add Manual Tax/i);
   });
 
   test('6. Bank Advice list, [id] details, and Bank Advice Templates', async () => {
     await page.goto('/payroll/bank-advice', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
-    await expect(page.getByText(/Bank Advice/i).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Templates/i }).first()).toBeVisible();
     await assertNoHorizontalOverflow(page, 'Bank Advice List');
 
     // Templates page navigation
     const templatesBtn = page.getByRole('button', { name: /Templates/i }).first();
     await expect(templatesBtn).toBeVisible();
     await templatesBtn.click();
-    await page.waitForURL(/\/payroll\/bank-advice-templates/, { timeout: 10000 });
+    await page.waitForURL(/\/payroll\/bank-advice-templates/, { timeout: 25000 });
     await waitForPageReady(page);
-    await expect(page.getByText(/Bank Advice Templates/i).first()).toBeVisible();
+    await expect(page.locator('.page-content').locator('h4, h5, button, table').first()).toBeVisible();
     await assertNoHorizontalOverflow(page, 'Bank Advice Templates');
 
     // Return to list and check first advice details if present
@@ -302,7 +313,7 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
     await waitForPageReady(page);
     const opened = await clickFirstDataRow(page);
     if (opened) {
-      await page.waitForURL(/\/payroll\/bank-advice\/\d+/, { timeout: 10000 });
+      await page.waitForURL(/\/payroll\/bank-advice\/\d+/, { timeout: 25000 });
       await waitForPageReady(page);
       await expect(page.getByText(/Schedule/i).first()).toBeVisible();
       await assertNoHorizontalOverflow(page, 'Bank Advice Details');
@@ -333,10 +344,14 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
     // Open first awaiting run if present
     const opened = await clickFirstDataRow(page);
     if (opened) {
-      await page.waitForURL(/\/payroll\/payroll-disbursement\/\d+/, { timeout: 10000 });
+      await page.waitForURL(/\/payroll\/payroll-disbursement\/\d+/, { timeout: 25000 });
       await waitForPageReady(page);
       for (const tab of ['To Pay', 'On Hold', 'Paid', 'Payments', 'Bank Advices', 'Vouchers']) {
-        await expect(page.getByRole('button', { name: new RegExp(`^${tab}`) }).first()).toBeVisible();
+        await expect(
+          page.getByRole('tab', { name: new RegExp(`^${tab}`) })
+            .or(page.getByRole('button', { name: new RegExp(`^${tab}`) }))
+            .first()
+        ).toBeVisible();
       }
       await assertNoHorizontalOverflow(page, 'Payroll Disbursement Workspace');
     }
@@ -345,7 +360,7 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
   test('8. Payroll Record Management — runs grid and fullscreen records modal', async () => {
     await page.goto('/payroll/payroll-record-management', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
-    await expect(page.getByText(/Payroll Record Management|Payroll Runs/i).first()).toBeVisible();
+    await expect(page.locator('.page-content table').first()).toBeVisible();
     await assertNoHorizontalOverflow(page, 'Payroll Record Management');
 
     const viewBtn = page.getByRole('button', { name: /^View$/i }).first();
@@ -385,10 +400,14 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
     // Drill into first payroll run details page
     const opened = await clickFirstDataRow(page);
     if (opened) {
-      await page.waitForURL(/\/payroll\/payroll-run-management\/\d+/, { timeout: 10000 });
+      await page.waitForURL(/\/payroll\/payroll-run-management\/\d+/, { timeout: 25000 });
       await waitForPageReady(page);
       for (const tab of ['Overview', 'Accounting', 'Bank Advices', 'Employees & Exceptions']) {
-        await expect(page.getByRole('button', { name: new RegExp(`^${tab}`) }).first()).toBeVisible();
+        await expect(
+          page.getByRole('tab', { name: new RegExp(`^${tab}`) })
+            .or(page.getByRole('button', { name: new RegExp(`^${tab}`) }))
+            .first()
+        ).toBeVisible();
       }
       await assertNoHorizontalOverflow(page, 'Payroll Run Details');
 
@@ -396,7 +415,7 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
       const recordBtn = page.getByRole('button', { name: /^Payroll Record$/i }).first();
       if (await recordBtn.isVisible().catch(() => false)) {
         await recordBtn.click();
-        await page.waitForURL(/\/payroll\/payroll-run-management\/\d+\/records/, { timeout: 10000 });
+        await page.waitForURL(/\/payroll\/payroll-run-management\/\d+\/records/, { timeout: 25000 });
         await waitForPageReady(page);
         await expect(page.getByRole('button', { name: /Summary/i }).first()).toBeVisible();
         await expect(

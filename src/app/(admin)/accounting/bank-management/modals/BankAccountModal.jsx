@@ -159,8 +159,9 @@ const BankAccountModal = ({
 
   const { data: branches = [] } = useQuery({
     queryKey: ['bank-account-modal-branches', selectedBank],
-    queryFn: async () => toArray(await bankApi.branches.listByBank(selectedBank)).catch?.(() => []) ?? [],
+    queryFn: async () => toArray(await bankApi.branches.listByBank(selectedBank)),
     enabled: Boolean(show && selectedBank),
+    retry: false,
   });
 
   const bankOptions = useMemo(

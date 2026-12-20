@@ -566,4 +566,28 @@ describe('Architecture E Core Engine — CrudWorkspaceHub & useWorkspaceScope (U
     expect(container.querySelector('[data-testid="workspace-select-company"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="should-not-render"]')).toBeNull();
   });
+
+  it('hides the company filter bar when only one company exists and auto-selects it internally', async () => {
+    const Body = ({ companyId }) => <div data-testid="single-co-body">{companyId}</div>;
+
+    await act(async () => {
+      root.render(
+        <CrudWorkspaceHub
+          title="Accounting Setup"
+          skipPermissions
+          companyScope={{
+            companies: [{ id: '42', company_name: 'Only Co' }],
+            autoSelectFirst: true,
+            autoSelectSingle: true,
+            required: true,
+            showSelector: true,
+          }}
+          tabs={[{ key: 'overview', label: 'Setup Overview', component: Body }]}
+        />
+      );
+    });
+
+    expect(container.querySelector('[data-testid="workspace-scope-bar"]')).toBeNull();
+    expect(container.querySelector('[data-testid="single-co-body"]')?.textContent).toBe('42');
+  });
 });

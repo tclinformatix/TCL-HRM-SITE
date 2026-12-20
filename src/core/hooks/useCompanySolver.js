@@ -103,6 +103,11 @@ export function useCompanySolver(arg1, arg2 = {}) {
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
   const userChangedRef = useRef(false);
+  const utilsApiRef = useRef(utilsApi);
+  utilsApiRef.current = utilsApi;
+  const hasUtilsApi = typeof utilsApi === 'function';
+  const hasPropCompanies = Array.isArray(propCompanies);
+  const hasFetchedRef = useRef(false);
 
   const readUrlId = useCallback(
     () => searchParams?.get?.(urlKey) || searchParams?.get?.('company_id') || '',
@@ -148,11 +153,11 @@ export function useCompanySolver(arg1, arg2 = {}) {
     }
   }, [propCompanyId]);
 
-  // 2. Resolve from propCompanies OR fetch from utilsApi
-  useEffect(() => {
-    if (!enabled) return;
-
-    const applyResolvedFromList = (list) => {
+  // 2. Resolve from propCompanies OR autonomously fetch from utilsApi once per enabled cycle.
+  // Keeping `utilsApi` in a ref prevents inline arrow callers (`utilsApi: () => api.getUtils()`)
+  // from triggering an infinite refetch loop on every render.
+  const applyResolvedFromList = useCallback(
+    (list) => {
       if (list.length === 0 || userChangedRef.current) return;
 
       const urlId = readUrlId();
@@ -175,50 +180,67 @@ export function useCompanySolver(arg1, arg2 = {}) {
       ) {
         syncCompanyToUrl(nextId);
       }
-    };
+    },
+    [
+      readUrlId,
+      propCompanyId,
+      autoSelectSingle,
+      autoSelectFirst,
+      syncUrl,
+      urlKey,
+      searchParams,
+      syncCompanyToUrl,
+    ]
+  );
 
-    // A. Pre-supplied companies list (e.g. from TanStack Query utils)
-    if (Array.isArray(propCompanies)) {
+  // A. Re-apply resolution when pre-supplied companies or URL/prop constraints change
+  useEffect(() => {
+    if (!enabled) return;
+    if (hasPropCompanies) {
       applyResolvedFromList(normalizeCompanies(propCompanies));
       return;
     }
-
-    // B. Autonomous fetch from utilsApi
-    if (typeof utilsApi === 'function') {
-      let cancelled = false;
-      setLoading(true);
-
-      Promise.resolve(utilsApi({ static: 'true' }))
-        .then((res) => {
-          if (cancelled) return;
-          const list = normalizeCompanies(res);
-          setCompanies(list);
-          applyResolvedFromList(list);
-        })
-        .catch((err) => {
-          console.error('[useCompanySolver] Failed to fetch company utils:', err);
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false);
-        });
-
-      return () => {
-        cancelled = true;
-      };
+    if (companies.length > 0) {
+      applyResolvedFromList(companies);
     }
-  }, [
-    enabled,
-    utilsApi,
-    propCompanies,
-    propCompanyId,
-    readUrlId,
-    searchParams,
-    urlKey,
-    autoSelectSingle,
-    autoSelectFirst,
-    syncUrl,
-    syncCompanyToUrl,
-  ]);
+  }, [enabled, hasPropCompanies, propCompanies, companies, applyResolvedFromList]);
+
+  // B. Autonomous fetch from utilsApi (runs once per enabled cycle, even for inline arrows)
+  useEffect(() => {
+    if (!enabled || hasPropCompanies || !hasUtilsApi) {
+      hasFetchedRef.current = false;
+      return undefined;
+    }
+    if (hasFetchedRef.current) return undefined;
+    hasFetchedRef.current = true;
+
+    let cancelled = false;
+    setLoading(true);
+
+    Promise.resolve(utilsApiRef.current({ static: 'true' }))
+      .then((res) => {
+        if (cancelled) return;
+        const list = normalizeCompanies(res);
+        setCompanies(list);
+        applyResolvedFromList(list);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          hasFetchedRef.current = false;
+          console.error('[useCompanySolver] Failed to fetch company utils:', err);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      // Allow re-fetch if StrictMode double-invokes cleanup before settling
+      if (companies.length === 0) hasFetchedRef.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, hasPropCompanies, hasUtilsApi]);
 
   // 3. React Hook Form synchronization & callback
   const prevSyncedId = useRef(null);

@@ -19,12 +19,14 @@ import { toArray, fmt, PAYABLE_STATUS_COLORS } from '../utils/helper';
  * Open vendor-bill picker for a supplier payment.
  * Returns via onApply: { supplierId, supplierName, allocations: [{ vendor_bill, allocated_amount, bill_no, ait_withheld_on_bill }] }
  */
+const EMPTY_ALLOCATIONS = [];
+
 const AllocationModal = ({
   show,
   companyId,
   supplierId: lockedSupplier,
   supplierName: lockedSupplierName,
-  initialAllocations = [],
+  initialAllocations = EMPTY_ALLOCATIONS,
   onHide,
   onApply,
 }) => {
@@ -34,7 +36,8 @@ const AllocationModal = ({
 
   const {
     data: payables = [],
-    isFetching: loading,
+    isLoading: loading,
+    isFetching: refreshing,
     error: queryError,
   } = useQuery({
     queryKey: ['payment-open-payables', companyId, lockedSupplier || 'all'],
@@ -140,7 +143,7 @@ const AllocationModal = ({
       onSubmit={apply}
       submitLabel="Apply"
       submitIcon="solar:check-circle-broken"
-      submitDisabled={loading || !(supplierId || lockedSupplier)}
+      submitDisabled={loading || refreshing || !(supplierId || lockedSupplier)}
       extraFooterContent={
         <span className="fw-semibold font-monospace">Total allocated: {fmt(total)}</span>
       }

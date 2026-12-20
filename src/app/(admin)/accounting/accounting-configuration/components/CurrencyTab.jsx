@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { keepSameCompanyData } from '../shared/normalize';
 import { ActionConfirmModal, HistoryViewModal, RecordHistoryModal, handleFormError } from '@/core';
 import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
@@ -39,7 +40,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         queryKey: ['accounting-config-currencies', companyId, page, pageSize],
         queryFn: () => currencyApi.getAll(companyId, pageSize, page),
         enabled: Boolean(uiPermissions.canView && companyId),
-        placeholderData: keepPreviousData,
+        placeholderData: keepSameCompanyData(companyId),
     });
 
     useEffect(() => {

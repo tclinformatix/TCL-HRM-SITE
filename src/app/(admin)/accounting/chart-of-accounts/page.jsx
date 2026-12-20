@@ -552,6 +552,8 @@ const ChartOfAccountsPage = () => {
                 options={companies}
                 value={selectedCompany}
                 onChange={(e) => solverCompanyChange(readDropdownVal(e))}
+                isClearable={false}
+                autoHideIfSingle={true}
               />
             </Col>
 

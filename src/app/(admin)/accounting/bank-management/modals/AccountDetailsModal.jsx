@@ -64,7 +64,7 @@ const AccountDetailsModal = ({ show, account, onHide, showAlert }) => {
   });
 
   const {
-    data: bal = null,
+    data: rawBal = null,
     isFetching: balLoading,
     error: balError,
     errorUpdatedAt: balErrorAt,
@@ -75,6 +75,7 @@ const AccountDetailsModal = ({ show, account, onHide, showAlert }) => {
     staleTime: 15 * 1000,
     refetchOnWindowFocus: false,
   });
+  const bal = balError ? null : rawBal;
 
   useEffect(() => {
     if (!balError || !balErrorAt || lastBalErrorAtRef.current === balErrorAt) return;

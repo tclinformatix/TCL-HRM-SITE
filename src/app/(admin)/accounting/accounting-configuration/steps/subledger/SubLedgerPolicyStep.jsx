@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   ActionConfirmModal,
   AppButton,
@@ -14,7 +14,7 @@ import { StepHeaderActions } from '../../shared/ConfigPanel';
 import { accountLabel, useSubLedgerPolicyTableConfig } from '../../hooks/useSubLedgerPolicyTableConfig';
 import SubLedgerPolicyModal from './SubLedgerPolicyModal';
 import { subLedgerApi } from '../../utils/subLedgerApi';
-import { toArray } from '../../shared/normalize';
+import { keepSameCompanyData, toArray } from '../../shared/normalize';
 
 const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [search, setSearch] = useState('');
@@ -44,7 +44,7 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
         queryKey: ['accounting-config-subledger-policies', companyId, page, pageSize],
         queryFn: async () => toArray(await subLedgerApi.getAll(companyId, pageSize, page)),
         enabled: Boolean(uiPermissions.canView && companyId),
-        placeholderData: keepPreviousData,
+        placeholderData: keepSameCompanyData(companyId),
     });
 
     useEffect(() => {

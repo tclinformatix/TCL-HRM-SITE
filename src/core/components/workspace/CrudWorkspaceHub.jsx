@@ -779,8 +779,12 @@ export default function CrudWorkspaceHub({
     </div>
   );
 
+  const isCompanySelectorVisible = Boolean(
+    companyCfg && showCompanySelector && companies.length > 1
+  );
+
   const scopeBarContent =
-    (companyCfg && showCompanySelector) || scopeBarExtra ? (
+    isCompanySelectorVisible || scopeBarExtra ? (
       <div className="mb-3" data-testid="workspace-scope-bar">
         <FilterContainer
           collapsible={false}
@@ -788,7 +792,7 @@ export default function CrudWorkspaceHub({
           {...(resolvedGuideId ? guideAnchor(`${resolvedGuideId}.filters`) : {})}
         >
           <Row className="g-2 align-items-end">
-            {companyCfg && showCompanySelector && (
+            {isCompanySelectorVisible && (
               <Col
                 xs={12}
                 sm={6}

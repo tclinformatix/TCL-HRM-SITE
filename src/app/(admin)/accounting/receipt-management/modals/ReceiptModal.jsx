@@ -169,12 +169,13 @@ const ReceiptModal = ({
       const [chq, ent, banks] = await Promise.all([
         receiptApi.lookups.cheques(companyId).catch(() => []),
         receiptApi.lookups.subsidiaryEntities(companyId).catch(() => []),
-        receiptApi.lookups.bankAccounts(companyId).catch(() => []),
+        receiptApi.lookups.bankAccounts(companyId).catch(() => null),
       ]);
+      const fetchedBanks = banks ? toArray(banks?.results ?? banks?.data ?? banks) : [];
       return {
         cheques: toArray(chq?.results ?? chq?.data ?? chq),
         entities: toArray(ent?.results ?? ent?.data ?? ent),
-        bankAccounts: banks ? toArray(banks?.results ?? banks?.data ?? banks) : null,
+        bankAccounts: fetchedBanks.length > 0 ? fetchedBanks : null,
       };
     },
     enabled: Boolean(show && companyId),
@@ -183,7 +184,7 @@ const ReceiptModal = ({
   const cheques = useMemo(() => lookupData?.cheques || [], [lookupData]);
   const entities = useMemo(() => lookupData?.entities || [], [lookupData]);
   const bankAccountsList = useMemo(
-    () => (lookupData?.bankAccounts ? lookupData.bankAccounts : (bankAccounts || [])),
+    () => (lookupData?.bankAccounts?.length ? lookupData.bankAccounts : (bankAccounts || [])),
     [lookupData, bankAccounts]
   );
 

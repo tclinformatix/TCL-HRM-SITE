@@ -125,6 +125,12 @@ describe('Phase 6.2 — Accounting Configuration Mega-Hub (Arch E)', () => {
         { params: { company_id: 'co-1' } }
       );
 
+      await accountingUtilityApi.getUtils({ static: 'true' });
+      expect(erpHttpMock.get).toHaveBeenCalledWith(
+        '/api/accounting/accounting-utils/accounting-configuration/utils/',
+        { params: { static: 'true' } }
+      );
+
       await accountingConfigApi.getConfigs('co-1');
       expect(erpHttpMock.get).toHaveBeenCalledWith('/api/accounting/configuration/get-configs/', {
         params: { company_id: 'co-1' },

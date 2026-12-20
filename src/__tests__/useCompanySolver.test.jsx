@@ -265,4 +265,41 @@ describe('useCompanySolver Hook', () => {
     });
     expect(capturedForm.getValues('company')).toBe('77');
   });
+
+  it('fetches utilsApi only once per enabled cycle even when callers pass an inline arrow function', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    const fetchSpy = vi.fn().mockResolvedValue({
+      companies: [{ id: 'c1', name: 'Alpha' }],
+    });
+
+    function InlineCallerHarness() {
+      const [tick, setTick] = React.useState(0);
+      const solver = useCompanySolver({
+        utilsApi: () => fetchSpy(),
+        autoSelectFirst: true,
+        syncUrl: false,
+      });
+      return (
+        <button type="button" onClick={() => setTick((t) => t + 1)}>
+          {solver.companyId}:{tick}
+        </button>
+      );
+    }
+
+    await act(async () => {
+      root.render(<InlineCallerHarness />);
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // Trigger a parent re-render with a fresh inline arrow closure
+    await act(async () => {
+      container.querySelector('button').click();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
 });

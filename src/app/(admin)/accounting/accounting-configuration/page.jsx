@@ -46,7 +46,6 @@ const AccountingSetupWorkspace = () => {
     setCompanyId,
     activeTab,
     navigateTab,
-    setActiveTab,
     canByFeature,
     uiPermissions,
   } = useWorkspaceScope();
@@ -98,18 +97,12 @@ const AccountingSetupWorkspace = () => {
     [companyId, navigateTab, router]
   );
 
-  const handleBackToOverview = useCallback(() => {
-    setActiveTab('overview');
-    refresh();
-  }, [setActiveTab, refresh]);
-
   if (activeStep?.Component) {
     const StepComponent = activeStep.Component;
     return (
       <ConfigPanel
         step={activeStep}
         state={statuses[activeStep.key]}
-        onBack={handleBackToOverview}
       >
         {statuses[activeStep.key]?.status === 'permission-denied' ? (
           <Card className="border-danger-subtle bg-danger-subtle bg-opacity-10 mb-4 shadow-sm">
@@ -150,7 +143,7 @@ const AccountingSetupWorkspace = () => {
 const AccountingConfigPage = () => {
   const companyScope = useMemo(
     () => ({
-      utilsApi: () => accountingUtilityApi.getUtils(),
+      utilsApi: accountingUtilityApi.getUtils,
       urlKey: 'company',
       autoSelectFirst: true,
       syncUrl: true,

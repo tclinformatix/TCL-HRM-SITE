@@ -6,10 +6,15 @@ export const accountingUtilityApi = {
   /**
    * Get utility information (companies, statistics, fiscal years, etc.)
    */
-  getUtils: (companyId = null) =>
-    erpHttp.get('/api/accounting/accounting-utils/accounting-configuration/utils/', {
-      params: normalizeParams({ company_id: companyId }),
-    }),
+  getUtils: (companyIdOrParams = null) => {
+    const rawParams =
+      companyIdOrParams && typeof companyIdOrParams === 'object'
+        ? companyIdOrParams
+        : { company_id: companyIdOrParams };
+    return erpHttp.get('/api/accounting/accounting-utils/accounting-configuration/utils/', {
+      params: normalizeParams(rawParams),
+    });
+  },
 };
 
 // ==================== ACCOUNTING CONFIGURATION ====================

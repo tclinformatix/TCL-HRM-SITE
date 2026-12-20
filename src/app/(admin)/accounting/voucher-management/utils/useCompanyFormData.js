@@ -13,22 +13,24 @@ export const useCompanyFormData = (showAlert) => {
 
   const {
     data: companyData = null,
-    isFetching: companyLoading,
+    isLoading: companyLoading,
     error: companyError,
   } = useQuery({
     queryKey: ['voucher-company-form-data', companyId],
     queryFn: () => voucherUtilsApi.getCompanyCurrencies(companyId),
     enabled: Boolean(companyId),
+    refetchOnWindowFocus: false,
   });
 
   const {
     data: coaData = null,
-    isFetching: coaLoading,
+    isLoading: coaLoading,
     error: coaError,
   } = useQuery({
     queryKey: ['voucher-coa-entity-instances', coaEntityType],
     queryFn: () => voucherUtilsApi.getCOAUtils({ coa_entity_type: coaEntityType }),
     enabled: Boolean(coaEntityType),
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
