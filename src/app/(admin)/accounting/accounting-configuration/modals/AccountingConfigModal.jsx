@@ -124,7 +124,7 @@ const AccountingConfigModal = ({
     queryFn: async () => {
       const [currenciesData, utilsData] = await Promise.all([
         currencyApi.getAll(companyId, 100, 1),
-        accountingUtilityApi.getUtils(companyId),
+        accountingUtilityApi.getUtils({ static: 'true' }),
       ]);
       return {
         currencies: currenciesData?.results || [],

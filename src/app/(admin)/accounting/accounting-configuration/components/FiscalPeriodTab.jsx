@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { keepSameCompanyData } from '../shared/normalize';
+import { keepSameCompanyData, toArray } from '../shared/normalize';
 import {
     InputGroup, Form, Col, Row, Card, CardHeader, CardBody
 } from 'react-bootstrap';
@@ -52,8 +52,8 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, onChanged }) => 
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
     const { data: utilityData = null } = useQuery({
-        queryKey: ['accounting-config-utilities', companyId],
-        queryFn: () => accountingUtilityApi.getUtils(companyId),
+        queryKey: ['accounting-config-utilities', companyId, 'fiscal-years'],
+        queryFn: () => accountingUtilityApi.getUtils({ company_id: companyId, fiscal_years: 'true' }),
         enabled: Boolean(uiPermissions.canView && companyId),
     });
 
@@ -390,7 +390,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, onChanged }) => 
                 show={showModal}
                 mode={modalMode}
                 fiscalPeriod={selectedFiscalPeriod}
-                fiscalYears={utilityData?.fiscal_years || []}
+                fiscalYears={toArray(utilityData?.fiscal_years?.results ?? utilityData?.fiscal_years)}
                 onHide={handleCloseModal}
                 onSave={handleSave}
                 submitting={submitting}

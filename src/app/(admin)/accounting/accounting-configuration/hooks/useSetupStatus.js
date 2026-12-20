@@ -28,7 +28,11 @@ export const useSetupStatus = (companyId, canByFeature = null) => {
     let utilData = null;
     let utilError = null;
     try {
-      utilData = await accountingUtilityApi.getUtils(companyId);
+      utilData = await accountingUtilityApi.getUtils({
+        company_id: companyId,
+        statistics: 'true',
+        fiscal_years: 'true',
+      });
     } catch (e) {
       utilError = e;
     }

@@ -210,7 +210,14 @@ describe('Phase 6.2 — Accounting Configuration Mega-Hub (Arch E)', () => {
       await costCenterApi.getUtils('co-1');
       expect(erpHttpMock.get).toHaveBeenCalledWith(
         '/api/accounting/accounting-utils/accounting-configuration/cost-center/utils/',
-        { params: { company_id: 'co-1' } }
+        {
+          params: {
+            company_id: 'co-1',
+            locations: 'true',
+            projects: 'true',
+            employees: 'true',
+          },
+        }
       );
 
       await costCenterApi.getAll('co-1', { type: 3, isActive: true, search: 'HQ' });

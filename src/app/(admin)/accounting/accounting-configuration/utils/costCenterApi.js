@@ -10,7 +10,12 @@ export const costCenterApi = {
   // ---- Utils (employees / projects / locations for the create/edit modal dropdowns) ----
   getUtils: (companyId) =>
     erpHttp.get('/api/accounting/accounting-utils/accounting-configuration/cost-center/utils/', {
-      params: normalizeParams({ company_id: companyId }),
+      params: normalizeParams({
+        company_id: companyId,
+        locations: 'true',
+        projects: 'true',
+        employees: 'true',
+      }),
     }),
 
   // ---- Cost center master ----

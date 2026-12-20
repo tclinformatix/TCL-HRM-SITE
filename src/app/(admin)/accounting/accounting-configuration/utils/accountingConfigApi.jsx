@@ -137,7 +137,8 @@ export const fiscalPeriodApi = {
       }),
     }),
 
-  getUtils: () => erpHttp.get('/api/accounting/fiscal-period/get-fiscal-year-model-history/'),
+  getUtils: (companyId = null) =>
+    accountingUtilityApi.getUtils({ company_id: companyId, fiscal_years: 'true' }),
 
   create: (data) => erpHttp.post('/api/accounting/fiscal-period/create-fiscal-period/', data),
 

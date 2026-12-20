@@ -241,8 +241,11 @@ export const STEPS = [
         permissionAction: 'view',
         Component: CostCenterStep,
         getStatus: async (cid, utilData) => {
-            if (utilData && utilData.statistics && utilData.statistics.cost_centers_count != null) {
-                const count = utilData.statistics.cost_centers_count ?? 0;
+            const ccCount =
+                utilData?.statistics?.cost_center_counts ??
+                utilData?.statistics?.cost_centers_count;
+            if (ccCount != null) {
+                const count = ccCount ?? 0;
                 return count > 0
                     ? { status: 'configured', summary: `${count} cost center${count === 1 ? '' : 's'}` }
                     : { status: 'not-started', summary: 'No cost centers' };

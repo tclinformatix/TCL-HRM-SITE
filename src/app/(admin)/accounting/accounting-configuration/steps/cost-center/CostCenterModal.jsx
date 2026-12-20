@@ -14,6 +14,7 @@ import {
   zodResolver,
 } from '@/core';
 import { costCenterApi } from '../../utils/costCenterApi';
+import { toArray } from '../../shared/normalize';
 
 const optionalIdSchema = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional();
 
@@ -66,9 +67,18 @@ const CostCenterModal = ({
     refetchOnWindowFocus: false,
   });
 
-  const locations = useMemo(() => utilsData?.locations || [], [utilsData]);
-  const projects = useMemo(() => utilsData?.projects || [], [utilsData]);
-  const employees = useMemo(() => utilsData?.employees || [], [utilsData]);
+  const locations = useMemo(
+    () => toArray(utilsData?.locations?.results ?? utilsData?.locations),
+    [utilsData]
+  );
+  const projects = useMemo(
+    () => toArray(utilsData?.projects?.results ?? utilsData?.projects),
+    [utilsData]
+  );
+  const employees = useMemo(
+    () => toArray(utilsData?.employees?.results ?? utilsData?.employees),
+    [utilsData]
+  );
 
   const form = useForm({
     resolver: zodResolver(costCenterSchema),
