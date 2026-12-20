@@ -131,14 +131,14 @@ describe('PR 6A Accounting Modules — Configs, APIs & Global Registries', () =>
 
       await hrmComponentCatalogueApi.getAllowanceTypes('co-hrm');
       expect(hrmGet).toHaveBeenCalledWith(
-        '/api/service_payroll/allowance-types/fetch-by-company/',
-        { params: { company_id: 'co-hrm' } }
+        '/api/service_payroll/allowance-types/fetch-all/',
+        { params: { company_id: 'co-hrm', is_active: 'true', page_size: 200 } }
       );
 
       await hrmComponentCatalogueApi.getDeductionTypes('co-hrm');
       expect(hrmGet).toHaveBeenCalledWith(
-        '/api/service_payroll/deduction-types/fetch-by-company/',
-        { params: { company_id: 'co-hrm' } }
+        '/api/service_payroll/deduction-types/fetch-all/',
+        { params: { company_id: 'co-hrm', is_active: 'true', page_size: 200 } }
       );
     });
   });

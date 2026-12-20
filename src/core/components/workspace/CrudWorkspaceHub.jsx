@@ -779,8 +779,15 @@ export default function CrudWorkspaceHub({
     </div>
   );
 
+  const autoSelectsSingle =
+    companyCfg?.autoSelectFirst !== false || companyCfg?.autoSelectSingle !== false;
+  const needsSingleCompanySelector =
+    companies.length === 1 &&
+    (Boolean(companyCfg?.isClearable) || (!companyId && !autoSelectsSingle));
   const isCompanySelectorVisible = Boolean(
-    companyCfg && showCompanySelector && companies.length > 1
+    companyCfg &&
+      showCompanySelector &&
+      (companies.length > 1 || needsSingleCompanySelector)
   );
 
   const scopeBarContent =

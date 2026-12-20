@@ -302,4 +302,47 @@ describe('useCompanySolver Hook', () => {
     });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('resolves a pending utilsApi fetch using the latest auto-selection options', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    let resolveFetch;
+    const utilsApi = () =>
+      new Promise((resolve) => {
+        resolveFetch = resolve;
+      });
+
+    let captured = null;
+    function PendingOptionsHarness({ autoSelectFirst, autoSelectSingle }) {
+      const solver = useCompanySolver({
+        utilsApi,
+        autoSelectFirst,
+        autoSelectSingle,
+        syncUrl: false,
+      });
+      captured = solver;
+      return <div data-testid="pending-co">{solver.companyId || 'NONE'}</div>;
+    }
+
+    await act(async () => {
+      root.render(<PendingOptionsHarness autoSelectFirst={true} autoSelectSingle={true} />);
+    });
+    expect(captured.companyId).toBe('');
+
+    // Disable auto-selection while fetch is still pending
+    await act(async () => {
+      root.render(<PendingOptionsHarness autoSelectFirst={false} autoSelectSingle={false} />);
+    });
+
+    // Now resolve fetch — must NOT auto-select using stale captured options
+    await act(async () => {
+      resolveFetch({ companies: [{ id: 'c1', name: 'Alpha' }] });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    expect(captured.companies).toHaveLength(1);
+    expect(captured.companyId).toBe('');
+  });
 });

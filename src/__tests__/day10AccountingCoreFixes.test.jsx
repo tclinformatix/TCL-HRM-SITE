@@ -91,7 +91,14 @@ vi.mock('@/core', async () => {
     RHFTextInput: () => null,
     RHFTextarea: () => null,
     RecordHistoryModal: () => null,
-    SmartTableSection: ({ data = [], tableData = [], loading, tableLoading, pagination }) => {
+    SmartTableSection: ({
+      data = [],
+      tableData = [],
+      loading,
+      tableLoading,
+      pagination,
+      onPageChange,
+    }) => {
       const rows = data.length ? data : tableData;
       return (
         <div
@@ -101,6 +108,15 @@ vi.mock('@/core', async () => {
           data-prev-page={String(pagination?.previousPage ?? '')}
           data-next-page={String(pagination?.nextPage ?? '')}
         >
+          {onPageChange && pagination?.nextPage != null && (
+            <button
+              type="button"
+              data-testid="next-page-btn"
+              onClick={() => onPageChange(pagination.nextPage)}
+            >
+              Next
+            </button>
+          )}
           {rows.map((row, idx) => (
             <span key={String(row.id ?? idx)} className="row-label">
               {row.name || row.code || row.display_name || row.policy_name || row.id}
@@ -368,7 +384,7 @@ describe('Day 10 Accounting Core GL (+ Bonus Day 11) TDD fixes', () => {
     expect(state?.status).toBe('error');
   });
 
-  it('F3: SubsidiaryEntityStep derives pagination links from response current_page', async () => {
+  it('F3: SubsidiaryEntityStep derives numeric pagination links from displayed response current_page', async () => {
     const { default: SubsidiaryEntityStep } = await import(
       '@/app/(admin)/accounting/accounting-configuration/steps/subsidiary/SubsidiaryEntityStep.jsx'
     );
@@ -376,18 +392,50 @@ describe('Day 10 Accounting Core GL (+ Bonus Day 11) TDD fixes', () => {
     mockSubsidiaryApi.getAll
       .mockResolvedValueOnce({
         results: [{ id: 1, display_name: 'Entity P2' }],
-        pagination: { current_page: 2, total_pages: 5, has_previous: true, has_next: true, total_count: 50 },
+        pagination: { current_page: '2', total_pages: 5, has_previous: true, has_next: true, total_count: 50 },
       })
       .mockImplementationOnce(() => new Promise((r) => { resolvePage3 = r; }));
 
-    const { default: fs } = await import('node:fs');
-    const src = fs.readFileSync(
-      'src/app/(admin)/accounting/accounting-configuration/steps/subsidiary/SubsidiaryEntityStep.jsx',
-      'utf8'
+    await renderQ(
+      <SubsidiaryEntityStep uiPermissions={{ canView: true }} showAlert={vi.fn()} companyId="A" />
     );
-    expect(src).toMatch(/currentPage\s*-\s*1|displayedPage\s*-\s*1/);
-    expect(src).toMatch(/currentPage\s*\+\s*1|displayedPage\s*\+\s*1/);
-    expect(resolvePage3).toBeUndefined();
+    await flush(6);
+
+    const tableBefore = container.querySelector('[data-testid="smart-table"]');
+    expect(tableBefore?.dataset.currentPage).toBe('2');
+    expect(tableBefore?.dataset.prevPage).toBe('1');
+    expect(tableBefore?.dataset.nextPage).toBe('3');
+    expect(container.textContent).toContain('Entity P2');
+
+    try {
+      await act(async () => {
+        container.querySelector('[data-testid="next-page-btn"]').click();
+      });
+      await flush(4);
+
+      expect(resolvePage3).toBeTypeOf('function');
+      expect(mockSubsidiaryApi.getAll).toHaveBeenLastCalledWith('A', 20, 3);
+      const tablePending = container.querySelector('[data-testid="smart-table"]');
+      expect(tablePending?.dataset.currentPage).toBe('2');
+      expect(tablePending?.dataset.prevPage).toBe('1');
+      expect(tablePending?.dataset.nextPage).toBe('3');
+    } finally {
+      if (resolvePage3) {
+        await act(async () => {
+          resolvePage3({
+            results: [{ id: 2, display_name: 'Entity P3' }],
+            pagination: { current_page: '3', total_pages: 5, has_previous: true, has_next: true, total_count: 50 },
+          });
+        });
+        await flush(4);
+      }
+    }
+
+    const tableAfter = container.querySelector('[data-testid="smart-table"]');
+    expect(tableAfter?.dataset.currentPage).toBe('3');
+    expect(tableAfter?.dataset.prevPage).toBe('2');
+    expect(tableAfter?.dataset.nextPage).toBe('4');
+    expect(container.textContent).toContain('Entity P3');
   });
 
   it('F5: BankAccountModal returns fetched branches instead of discarding them via array.catch', async () => {

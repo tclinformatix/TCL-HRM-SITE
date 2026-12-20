@@ -90,16 +90,20 @@ test.describe.serial('Accounting Core GL (Day 10) — Smoke E2E Suite', () => {
       pageErrors.push(`${page.url()}: ${err.message}`);
     });
 
+    const KNOWN_BENIGN_CONSOLE_PATTERNS = [
+      // Pre-existing global shell logo Next.js aspect-ratio hint
+      /Image with src "\/_next\/static\/media\/tcl_informatix_logo\./i,
+      // Dev-only performance telemetry emitted by the app logger
+      /\[PERF WARN\] Slow (?:page|API)\b/i,
+    ];
+
     page.on('console', (msg) => {
       if (msg.type() === 'error' || msg.type() === 'warning') {
         const text = msg.text();
-        if (
-          /validateDOMNesting|cannot appear as a descendant|Hydration failed|Each child in a list should have a unique|Cannot update a component|Maximum update depth/i.test(
-            text
-          )
-        ) {
-          reactWarnings.push(`${page.url()}: ${text.slice(0, 260)}`);
+        if (KNOWN_BENIGN_CONSOLE_PATTERNS.some((pattern) => pattern.test(text))) {
+          return;
         }
+        reactWarnings.push(`[${msg.type()}] ${page.url()}: ${text.slice(0, 260)}`);
       }
     });
 
@@ -132,8 +136,10 @@ test.describe.serial('Accounting Core GL (Day 10) — Smoke E2E Suite', () => {
     await page.goto('/accounting/payroll-accounting-config', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
     await expect(
-      page.getByRole('heading', { name: /Payroll Accounting/i }).first()
-        .or(page.locator('main, .page-content').getByText(/Payroll Accounting/i).first())
+      page
+        .getByRole('heading', { name: /Payroll Accounting/i })
+        .or(page.locator('main, .page-content').getByText(/Payroll Accounting/i))
+        .first()
     ).toBeVisible();
     await assertNoNestedForms(page, 'Payroll Accounting Config');
     await assertNoHorizontalOverflow(page, 'Payroll Accounting Config');
@@ -144,8 +150,10 @@ test.describe.serial('Accounting Core GL (Day 10) — Smoke E2E Suite', () => {
     await page.goto('/accounting/chart-of-accounts', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
     await expect(
-      page.getByRole('heading', { name: /Chart of Accounts/i }).first()
-        .or(page.locator('main, .page-content').getByText(/Chart of Accounts/i).first())
+      page
+        .getByRole('heading', { name: /Chart of Accounts/i })
+        .or(page.locator('main, .page-content').getByText(/Chart of Accounts/i))
+        .first()
     ).toBeVisible();
     await assertNoNestedForms(page, 'Chart of Accounts');
     await assertNoHorizontalOverflow(page, 'Chart of Accounts');
@@ -155,8 +163,10 @@ test.describe.serial('Accounting Core GL (Day 10) — Smoke E2E Suite', () => {
     await page.goto('/accounting/voucher-type-management', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
     await expect(
-      page.getByRole('heading', { name: /Voucher Type/i }).first()
-        .or(page.getByRole('button', { name: /Create Voucher Type/i }).first())
+      page
+        .getByRole('heading', { name: /Voucher Type/i })
+        .or(page.getByRole('button', { name: /Create Voucher Type/i }))
+        .first()
     ).toBeVisible();
     await assertNoNestedForms(page, 'Voucher Type Management');
     await assertNoHorizontalOverflow(page, 'Voucher Type Management');
@@ -166,8 +176,10 @@ test.describe.serial('Accounting Core GL (Day 10) — Smoke E2E Suite', () => {
     await page.goto('/accounting/voucher-management', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
     await expect(
-      page.getByRole('heading', { name: /Voucher/i }).first()
-        .or(page.getByRole('button', { name: /Create Voucher|New Voucher|Create/i }).first())
+      page
+        .getByRole('heading', { name: /Voucher/i })
+        .or(page.getByRole('button', { name: /Create Voucher|New Voucher|Create/i }))
+        .first()
     ).toBeVisible();
     await assertNoNestedForms(page, 'Voucher Management');
     await assertNoHorizontalOverflow(page, 'Voucher Management');
@@ -178,7 +190,10 @@ test.describe.serial('Accounting Core GL (Day 10) — Smoke E2E Suite', () => {
       const modal = page.locator('.modal.show').first();
       await expect(modal).toBeVisible({ timeout: 8000 });
       await assertNoNestedForms(page, 'Create Voucher Modal');
-      const closeBtn = modal.locator('.btn-close').first().or(modal.getByRole('button', { name: /Cancel|Close/i }).first());
+      const closeBtn = modal
+        .locator('.btn-close')
+        .or(modal.getByRole('button', { name: /Cancel|Close/i }))
+        .first();
       await closeBtn.click();
       await expect(modal).toBeHidden({ timeout: 5000 });
     }

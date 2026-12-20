@@ -36,15 +36,15 @@ export const payrollComponentMapApi = {
 export const hrmComponentCatalogueApi = {
   getAllowanceTypes: (hrmCompanyId) => {
     if (!hrmCompanyId) return Promise.resolve([]);
-    return http.get('/api/service_payroll/allowance-types/fetch-by-company/', {
-      params: { company_id: hrmCompanyId },
+    return http.get('/api/service_payroll/allowance-types/fetch-all/', {
+      params: { company_id: hrmCompanyId, is_active: 'true', page_size: 200 },
     });
   },
 
   getDeductionTypes: (hrmCompanyId) => {
     if (!hrmCompanyId) return Promise.resolve([]);
-    return http.get('/api/service_payroll/deduction-types/fetch-by-company/', {
-      params: { company_id: hrmCompanyId },
+    return http.get('/api/service_payroll/deduction-types/fetch-all/', {
+      params: { company_id: hrmCompanyId, is_active: 'true', page_size: 200 },
     });
   },
 };

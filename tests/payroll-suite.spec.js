@@ -271,26 +271,40 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
     await assertNoHorizontalOverflow(page, 'Tax Summary Tab');
 
     // Tax Brackets tab (WAI-ARIA role="tab" inside CrudWorkspaceHub)
-    const bracketsTab = page
-      .getByRole('tab', { name: /Tax Brackets/i })
-      .or(page.getByRole('button', { name: /Tax Brackets/i }))
-      .first();
+    const bracketsTab = page.getByRole('tab', { name: /Tax Brackets/i }).first();
     await expect(bracketsTab).toBeVisible();
     await bracketsTab.click();
+    await expect(bracketsTab).toHaveAttribute('aria-selected', 'true');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('.page-content table').first()).toBeVisible();
-    await openAndCloseCreateModal(page, /Create Tax Bracket/i);
+    const bracketsPanel = page.getByRole('tabpanel');
+    await expect(bracketsPanel).toBeVisible();
+    await expect(visibleText(page, /Tax Brackets List/i)).toBeVisible();
+    await expect(bracketsPanel.locator('table').first()).toBeVisible();
+    const bracketsModalOpened = await openAndCloseCreateModal(page, /Create Tax Bracket/i);
+    if (!bracketsModalOpened) {
+      test.info().annotations.push({
+        type: 'info',
+        description: 'Create Tax Bracket button unavailable (view-only role)',
+      });
+    }
 
     // Manual Tax tab
-    const manualTab = page
-      .getByRole('tab', { name: /Manual Tax/i })
-      .or(page.getByRole('button', { name: /Manual Tax/i }))
-      .first();
+    const manualTab = page.getByRole('tab', { name: /Manual Tax/i }).first();
     await expect(manualTab).toBeVisible();
     await manualTab.click();
+    await expect(manualTab).toHaveAttribute('aria-selected', 'true');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('.page-content table').first()).toBeVisible();
-    await openAndCloseCreateModal(page, /Add Manual Tax/i);
+    const manualPanel = page.getByRole('tabpanel');
+    await expect(manualPanel).toBeVisible();
+    await expect(visibleText(page, /Manual Tax List/i)).toBeVisible();
+    await expect(manualPanel.locator('table').first()).toBeVisible();
+    const manualModalOpened = await openAndCloseCreateModal(page, /Add Manual Tax/i);
+    if (!manualModalOpened) {
+      test.info().annotations.push({
+        type: 'info',
+        description: 'Add Manual Tax button unavailable (view-only role)',
+      });
+    }
   });
 
   test('6. Bank Advice list, [id] details, and Bank Advice Templates', async () => {

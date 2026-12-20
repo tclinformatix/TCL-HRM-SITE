@@ -590,4 +590,53 @@ describe('Architecture E Core Engine — CrudWorkspaceHub & useWorkspaceScope (U
     expect(container.querySelector('[data-testid="workspace-scope-bar"]')).toBeNull();
     expect(container.querySelector('[data-testid="single-co-body"]')?.textContent).toBe('42');
   });
+
+  it('keeps the company selector visible for a single company when manual selection is required', async () => {
+    const Body = () => <div data-testid="should-stay-hidden">Hidden</div>;
+
+    await act(async () => {
+      root.render(
+        <CrudWorkspaceHub
+          title="Manual Single Co"
+          skipPermissions
+          companyScope={{
+            companies: [{ id: '42', company_name: 'Only Co' }],
+            autoSelectFirst: false,
+            autoSelectSingle: false,
+            required: true,
+            showSelector: true,
+          }}
+          tabs={[{ key: 'overview', label: 'Overview', component: Body }]}
+        />
+      );
+    });
+
+    expect(container.querySelector('[data-testid="workspace-select-company"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="workspace-scope-bar"]')).not.toBeNull();
+  });
+
+  it('keeps the company selector visible for an optional clearable single-company scope', async () => {
+    const Body = ({ companyId }) => <div data-testid="clearable-single-body">{companyId || 'NONE'}</div>;
+
+    await act(async () => {
+      root.render(
+        <CrudWorkspaceHub
+          title="Clearable Single Co"
+          skipPermissions
+          companyScope={{
+            companies: [{ id: '42', company_name: 'Only Co' }],
+            autoSelectFirst: true,
+            autoSelectSingle: true,
+            required: false,
+            isClearable: true,
+            showSelector: true,
+          }}
+          tabs={[{ key: 'overview', label: 'Overview', component: Body }]}
+        />
+      );
+    });
+
+    expect(container.querySelector('[data-testid="workspace-scope-bar"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="clearable-single-body"]')?.textContent).toBe('42');
+  });
 });

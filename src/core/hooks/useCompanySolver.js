@@ -222,7 +222,6 @@ export function useCompanySolver(arg1, arg2 = {}) {
         if (cancelled) return;
         const list = normalizeCompanies(res);
         setCompanies(list);
-        applyResolvedFromList(list);
       })
       .catch((err) => {
         if (!cancelled) {
