@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Alert, Col, Form, Row } from 'react-bootstrap';
 import {
@@ -11,10 +12,10 @@ import {
   RHFSearchableDropdown,
   RHFSwitch,
   RHFTextInput,
+  UniversalSearchableDropdown,
   zodResolver,
 } from '@/core';
-import AccountPicker from '@/components/form/AccountPicker';
-import { TAX_TYPES } from '../../utils/taxCodeApi';
+import { TAX_TYPES, taxCodeApi } from '../../utils/taxCodeApi';
 
 const rateSchema = z.preprocess(
   (v) => (v === '' || v === null || v === undefined ? NaN : Number(v)),
@@ -72,6 +73,60 @@ const TaxCodeModal = ({
 
   const glAccountValue = watch('gl_account');
   const isActive = watch('is_active');
+
+  const { data: staticUtils } = useQuery({
+    queryKey: ['tax-code-static-utils'],
+    queryFn: () => taxCodeApi.getUtils({ static: 'true' }),
+    enabled: Boolean(show),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const taxTypeOptions = useMemo(() => {
+    const raw = staticUtils?.tax_types;
+    if (Array.isArray(raw) && raw.length > 0) {
+      return raw.map((item) =>
+        typeof item === 'object' && item !== null
+          ? { value: String(item.value ?? item.id ?? ''), label: item.label ?? item.name ?? '' }
+          : { value: String(item), label: String(item) }
+      );
+    }
+    if (raw && typeof raw === 'object') {
+      const entries = Object.entries(raw);
+      if (entries.length > 0) {
+        return entries.map(([value, label]) => ({ value, label: String(label) }));
+      }
+    }
+    return TAX_TYPES;
+  }, [staticUtils]);
+
+  const fetchGlAccounts = useCallback(
+    async (search, page = 1) => {
+      if (!companyId) return { results: [], next: null, count: 0 };
+      const res = await taxCodeApi.getGlAccounts(companyId, (search || '').trim(), page);
+      const payload = res?.gl_accounts || {};
+      const list = Array.isArray(payload.results) ? payload.results : [];
+      return {
+        results: list.map((a) => ({
+          value: String(a.id),
+          label: `${a.code ? `${a.code} — ` : ''}${a.name || ''}`.trim(),
+        })),
+        next: payload.next ?? null,
+        count: typeof payload.count === 'number' ? payload.count : undefined,
+      };
+    },
+    [companyId]
+  );
+
+  const initialAccountOption = useMemo(() => {
+    if (mode !== 'edit' || glAccountValue == null || glAccountValue === '') return null;
+    if (!taxCode?.gl_account_code && !taxCode?.gl_account_name) return null;
+    return {
+      value: String(glAccountValue),
+      label: `${taxCode?.gl_account_code ? `${taxCode.gl_account_code} — ` : ''}${
+        taxCode?.gl_account_name || ''
+      }`.trim(),
+    };
+  }, [mode, glAccountValue, taxCode?.gl_account_code, taxCode?.gl_account_name]);
 
   useEffect(() => {
     if (!show) return;
@@ -150,7 +205,7 @@ const TaxCodeModal = ({
           <RHFSearchableDropdown
             name="tax_type"
             label="Tax Type"
-            options={TAX_TYPES}
+            options={taxTypeOptions}
             placeholder="Select tax type"
             showIcon={false}
             required
@@ -179,13 +234,18 @@ const TaxCodeModal = ({
         <Form.Label className="fs-13 fw-semibold">
           GL Account <span className="text-danger">*</span>
         </Form.Label>
-        <AccountPicker
-          companyId={companyId}
-          value={glAccountValue}
-          onChange={(id) => setValue('gl_account', id ?? '', { shouldValidate: true })}
-          initialCode={mode === 'edit' ? taxCode?.gl_account_code : null}
-          initialName={mode === 'edit' ? taxCode?.gl_account_name : null}
+        <UniversalSearchableDropdown
+          name="gl_account"
+          value={glAccountValue != null ? String(glAccountValue) : ''}
+          onChange={(e) => setValue('gl_account', e?.target?.value ?? '', { shouldValidate: true })}
+          fetchOptions={fetchGlAccounts}
+          initialOption={initialAccountOption}
+          placeholder="Search account by code or name…"
+          emptyPlaceholder="No posting accounts found."
           isInvalid={Boolean(errors.gl_account)}
+          disabled={!companyId}
+          showIcon={false}
+          serverSearch
           required
         />
         {errors.gl_account && (
