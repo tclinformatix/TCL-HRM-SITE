@@ -148,7 +148,7 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
 
             <SmartTableSection
                 label="Sub-ledger Policies"
-                titleIcon="solar:shield-check-broken"
+                hideTitle
                 company={companyId}
                 data={filtered}
                 columns={columns}

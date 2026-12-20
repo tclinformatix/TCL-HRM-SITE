@@ -71,7 +71,6 @@ export default function TopbarSubMenuNav() {
   }
 
   const moduleLabel = activeGroup?.label || '';
-  const mobileActiveLabel = activeItem?.label || siblingItems[0]?.label || moduleLabel;
 
   return (
     <>
@@ -162,23 +161,6 @@ export default function TopbarSubMenuNav() {
           )}
         </div>
       </nav>
-
-      {/* Mobile (< 768px): Compact Active-Pill Dropdown Switcher */}
-      <div className="topbar-submenu-mobile d-flex d-md-none min-w-0">
-        {siblingItems.length === 1 ? (
-          <span className="topbar-submenu-mobile-static" title={mobileActiveLabel}>
-            <span className="topbar-submenu-mobile-label">{mobileActiveLabel}</span>
-          </span>
-        ) : (
-          <TopbarSubMenuOverflow
-            items={siblingItems}
-            activeKey={activeKey}
-            activeLabel={mobileActiveLabel}
-            moduleLabel={moduleLabel}
-            variant="mobile"
-          />
-        )}
-      </div>
     </>
   );
 }

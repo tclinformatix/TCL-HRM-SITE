@@ -150,7 +150,7 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
 
             <SmartTableSection
                 label="Tax Codes"
-                titleIcon="solar:tag-price-broken"
+                hideTitle
                 company={companyId}
                 data={filtered}
                 columns={columns}

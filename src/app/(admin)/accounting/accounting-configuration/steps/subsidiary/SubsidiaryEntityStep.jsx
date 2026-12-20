@@ -165,7 +165,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
             <SmartTableSection
                 label="Subsidiary Entities"
-                titleIcon="solar:users-group-rounded-broken"
+                hideTitle
                 company={companyId}
                 data={filtered}
                 columns={columns}

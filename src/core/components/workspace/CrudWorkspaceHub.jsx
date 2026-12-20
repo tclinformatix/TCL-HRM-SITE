@@ -6,6 +6,7 @@ import React, {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -146,6 +147,31 @@ export default function CrudWorkspaceHub({
     initialScope && typeof initialScope === 'object' ? { ...initialScope } : {}
   );
   const [refreshKey, setRefreshKey] = useState(0);
+  const tabListRef = useRef(null);
+  const [tabScroll, setTabScroll] = useState({ canScrollLeft: false, canScrollRight: false });
+
+  const updateTabScroll = useCallback(() => {
+    const el = tabListRef.current;
+    if (!el) return;
+    const canScrollLeft = el.scrollLeft > 2;
+    const canScrollRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setTabScroll((prev) =>
+      prev.canScrollLeft === canScrollLeft && prev.canScrollRight === canScrollRight
+        ? prev
+        : { canScrollLeft, canScrollRight }
+    );
+  }, []);
+
+  const scrollTabs = useCallback((direction) => {
+    const el = tabListRef.current;
+    if (!el) return;
+    const step = Math.max(160, Math.round(el.clientWidth * 0.65));
+    if (typeof el.scrollBy === 'function') {
+      el.scrollBy({ left: direction * step, behavior: 'smooth' });
+    } else {
+      el.scrollLeft += direction * step;
+    }
+  }, []);
 
   const setScopeValue = useCallback(
     (key, value, { syncUrl = false } = {}) => {
@@ -412,6 +438,37 @@ export default function CrudWorkspaceHub({
     router,
   ]);
 
+  // Keep primary tab scroll cues synced with container/content size and scroll position
+  useEffect(() => {
+    const el = tabListRef.current;
+    if (!el) return undefined;
+
+    updateTabScroll();
+    el.addEventListener('scroll', updateTabScroll, { passive: true });
+    window.addEventListener('resize', updateTabScroll);
+
+    let observer;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateTabScroll);
+      observer.observe(el);
+    }
+
+    return () => {
+      el.removeEventListener('scroll', updateTabScroll);
+      window.removeEventListener('resize', updateTabScroll);
+      observer?.disconnect();
+    };
+  }, [permittedTabs.length, permissionsLoading, updateTabScroll]);
+
+  // Auto-scroll active primary tab fully into view so deep links / narrow screens never clip it
+  useEffect(() => {
+    const el = tabListRef.current;
+    if (!el || !activeTab) return;
+    const activeEl = el.querySelector('[role="tab"][aria-selected="true"]');
+    activeEl?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    updateTabScroll();
+  }, [activeTab, permittedTabs.length, updateTabScroll]);
+
   // 6. Active Feature Scoped `can` + Workspace Context Value
   const activeFeatureKey =
     activeSubTabConfig?.feature || activeTabConfig?.feature || config?.featureName || null;
@@ -648,12 +705,31 @@ export default function CrudWorkspaceHub({
       className="d-flex align-items-center justify-content-between flex-wrap gap-2 border-bottom px-2 px-sm-3 pt-2"
       {...(resolvedGuideId ? guideAnchor(`${resolvedGuideId}.tabs`) : {})}
     >
-      <Nav
-        variant="tabs"
-        role="tablist"
-        className="border-bottom-0 custom-card-tabs flex-grow-1 flex-nowrap min-w-0"
-        data-testid="workspace-primary-tabs"
+      <div
+        className={`custom-card-tabs-scroll d-flex align-items-center flex-nowrap gap-1 flex-grow-1 min-w-0${
+          tabScroll.canScrollLeft ? ' has-scroll-left' : ''
+        }${tabScroll.canScrollRight ? ' has-scroll-right' : ''}`}
       >
+        {tabScroll.canScrollLeft && (
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-secondary rounded-circle flex-shrink-0 p-0 d-inline-flex align-items-center justify-content-center border-0"
+            style={{ width: 28, height: 28 }}
+            aria-label="Scroll tabs left"
+            title="Scroll tabs left"
+            tabIndex={-1}
+            onClick={() => scrollTabs(-1)}
+          >
+            <IconifyIcon icon="solar:alt-arrow-left-linear" className="fs-18" />
+          </button>
+        )}
+        <Nav
+          ref={tabListRef}
+          variant="tabs"
+          role="tablist"
+          className="border-bottom-0 custom-card-tabs flex-grow-1 flex-nowrap min-w-0"
+          data-testid="workspace-primary-tabs"
+        >
         {permittedTabs.map((tab, tabIdx) => {
           const isActive = tab.key === activeTab;
           const badgeVal = resolveBadge(tab);
@@ -724,7 +800,21 @@ export default function CrudWorkspaceHub({
             </Nav.Item>
           );
         })}
-      </Nav>
+        </Nav>
+        {tabScroll.canScrollRight && (
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-secondary rounded-circle flex-shrink-0 p-0 d-inline-flex align-items-center justify-content-center border-0"
+            style={{ width: 28, height: 28 }}
+            aria-label="Scroll tabs right"
+            title="Scroll tabs right"
+            tabIndex={-1}
+            onClick={() => scrollTabs(1)}
+          >
+            <IconifyIcon icon="solar:alt-arrow-right-linear" className="fs-18" />
+          </button>
+        )}
+      </div>
 
       {resolvedHeaderActions && (
         <div className="d-flex align-items-center gap-2 py-1 mb-1">

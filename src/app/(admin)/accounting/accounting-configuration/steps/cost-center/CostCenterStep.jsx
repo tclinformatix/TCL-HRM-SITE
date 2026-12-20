@@ -197,7 +197,7 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
 
             <SmartTableSection
                 label="Cost Centers"
-                titleIcon="solar:pie-chart-2-broken"
+                hideTitle
                 company={companyId}
                 data={paginatedItems}
                 columns={columns}

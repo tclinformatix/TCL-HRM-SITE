@@ -56,6 +56,7 @@ const SmartTableSection = ({
   collapsible = false,
   defaultCollapsed = true,
   hideSubHeader = false,
+  hideTitle = false,
   can = null, // ← pass can object for standard permission checking
   actionHandlers = null,
   onView = null,
@@ -182,8 +183,8 @@ const SmartTableSection = ({
 
   const titleBlock = (
     <span className="fw-semibold text-body-emphasis fs-14 d-flex align-items-center flex-wrap gap-2 min-w-0">
-      {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary flex-shrink-0" />}
-      <span className="text-break">{displayLabel}</span>
+      {!hideTitle && titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary flex-shrink-0" />}
+      {!hideTitle && <span className="text-break">{displayLabel}</span>}
       <Badge bg="primary" className="badge-soft-primary border border-primary border-opacity-25 fs-12 fw-normal flex-shrink-0">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
       {titleBadge}
     </span>

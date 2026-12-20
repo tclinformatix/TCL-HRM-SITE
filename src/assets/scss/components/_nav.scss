@@ -59,6 +59,42 @@
 }
 
 // Responsive single-row scrollable card/CRUD tab bar (prevents broken multi-row stacking on mobile/tablet)
+.custom-card-tabs-scroll {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+
+    &.has-scroll-left .custom-card-tabs {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 100%);
+        mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 100%);
+    }
+
+    &.has-scroll-right .custom-card-tabs {
+        -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+        mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+    }
+
+    &.has-scroll-left.has-scroll-right .custom-card-tabs {
+        -webkit-mask-image: linear-gradient(
+            to right,
+            transparent 0,
+            #000 28px,
+            #000 calc(100% - 28px),
+            transparent 100%
+        );
+        mask-image: linear-gradient(
+            to right,
+            transparent 0,
+            #000 28px,
+            #000 calc(100% - 28px),
+            transparent 100%
+        );
+    }
+}
+
 .custom-card-tabs {
     display: flex;
     flex-wrap: nowrap !important;
@@ -66,6 +102,7 @@
     overflow-y: hidden;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    scroll-padding-inline: 28px;
     max-width: 100%;
     min-width: 0;
 
