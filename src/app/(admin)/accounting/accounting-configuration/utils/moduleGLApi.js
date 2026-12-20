@@ -4,7 +4,28 @@ import { erpHttp, normalizeParams } from '@/core';
 // `procurement-accounting-config` module API (see ProcurementConfigPanel).
 
 // ---- Treasury config: company scoped via ?company= ----
+const TREASURY_UTILS_URL = '/api/accounting/accounting-utils/accounting-configuration/treasury-config/utils/';
 export const treasuryConfigApi = {
+  getUtils: (params = {}) =>
+    erpHttp.get(TREASURY_UTILS_URL, { params: normalizeParams(params) }),
+  getGlAccounts: (companyId, search = '', page = 1) =>
+    erpHttp.get(TREASURY_UTILS_URL, {
+      params: normalizeParams({
+        gl_accounts: 'true',
+        company_id: companyId,
+        ...(search ? { gl_accounts_search: search } : {}),
+        ...(page && page > 1 ? { gl_accounts_page: page } : {}),
+      }),
+    }),
+  getJournals: (companyId, search = '', page = 1) =>
+    erpHttp.get(TREASURY_UTILS_URL, {
+      params: normalizeParams({
+        journals: 'true',
+        company_id: companyId,
+        ...(search ? { journals_search: search } : {}),
+        ...(page && page > 1 ? { journals_page: page } : {}),
+      }),
+    }),
   get: (companyId) =>
     erpHttp.get('/api/accounting/treasury-config/get/', {
       params: normalizeParams({ company: companyId }),
@@ -14,7 +35,19 @@ export const treasuryConfigApi = {
 };
 
 // ---- Asset Category GL configs (per category): company scoped via ?company= ----
+const GL_CONFIG_UTILS_URL = '/api/accounting/accounting-utils/accounting-configuration/gl-config/utils/';
 export const assetGLConfigApi = {
+  getUtils: (params = {}) =>
+    erpHttp.get(GL_CONFIG_UTILS_URL, { params: normalizeParams(params) }),
+  getGlAccounts: (companyId, search = '', page = 1) =>
+    erpHttp.get(GL_CONFIG_UTILS_URL, {
+      params: normalizeParams({
+        gl_accounts: 'true',
+        company_id: companyId,
+        ...(search ? { gl_accounts_search: search } : {}),
+        ...(page && page > 1 ? { gl_accounts_page: page } : {}),
+      }),
+    }),
   getConfigs: (companyId, search = '') =>
     erpHttp.get('/api/accounting/gl-config/fetch-configs/', {
       params: normalizeParams({ company: companyId, search }),

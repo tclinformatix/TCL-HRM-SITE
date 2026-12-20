@@ -184,15 +184,18 @@ export const voucherLineApi = {
     };
   },
 
-  getSubsidiaries: (compId, params = {}) =>
-    erpHttp.get('/api/accounting/subsidiary-entity/fetch-entities/', {
+  getSubsidiaries: async (compId, params = {}) => {
+    const res = await erpHttp.get(VOUCHER_LINE_UTILS_BASE_PATH, {
       params: normalizeParams({
         company_id: compId,
-        page_size: 200,
-        is_active: true,
+        subsidiary_entities: 'true',
         ...params,
       }),
-    }),
+    });
+    return res?.subsidiary_entities !== undefined
+      ? unwrapUtilsList(res.subsidiary_entities)
+      : unwrapUtilsList(res);
+  },
 
   downloadTemplate: (entryId) =>
     erpHttp.blob(`${VOUCHER_BASE_PATH}/download-journal-line-template/`, {

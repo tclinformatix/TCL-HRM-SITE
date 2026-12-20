@@ -1,6 +1,7 @@
 import { erpHttp, normalizeParams } from '@/core';
 
 const BASE = '/api/accounting/subledger-policy';
+const UTILS_URL = '/api/accounting/accounting-utils/accounting-configuration/subledger-policy/utils/';
 
 // Entity types that a control account may be tagged with (drives allow_* flags)
 export const SUBLEDGER_ENTITY_FLAGS = [
@@ -18,6 +19,21 @@ export const STRICTNESS_OPTIONS = [
 ];
 
 export const subLedgerApi = {
+  getUtils: (params = {}) =>
+    erpHttp.get(UTILS_URL, {
+      params: normalizeParams(params),
+    }),
+
+  getGlAccounts: (companyId, search = '', page = 1) =>
+    erpHttp.get(UTILS_URL, {
+      params: normalizeParams({
+        gl_accounts: 'true',
+        company_id: companyId,
+        ...(search ? { gl_accounts_search: search } : {}),
+        ...(page && page > 1 ? { gl_accounts_page: page } : {}),
+      }),
+    }),
+
   getAll: (companyId = null, pageSize = 20, page = 1) =>
     erpHttp.get(`${BASE}/fetch-policies/`, {
       params: normalizeParams({

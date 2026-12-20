@@ -1,5 +1,6 @@
 import { createCrudApi, erpHttp } from '@/core';
 import { EFT_BASE_PATH } from '../config/module.config';
+import { unwrapUtilsList } from '../../_shared/accountingApiUtils';
 
 export const EFT_STATUS_COLORS = {
   GENERATED: 'secondary',
@@ -64,14 +65,28 @@ export const eftApi = createCrudApi(EFT_BASE_PATH, {
       http.post(`${base}/${id}/settle/`, { settlement_ref }),
     reject: (id, reason) => http.post(`${base}/${id}/reject/`, { reason }),
     lookups: {
-      bankAccounts: (company) =>
-        http.get('/api/accounting/bank-account/fetch/', {
-          params: { company, company_id: company, status: 'ACTIVE', page_size: 200 },
-        }),
-      payments: (company, status) =>
-        http.get('/api/accounting/payment/fetch/', {
-          params: { company, status, page_size: 200 },
-        }),
+      bankAccounts: async (company, search = '', page = 1) => {
+        const res = await http.get(`${base}/utils/`, {
+          params: {
+            bank_accounts: 'true',
+            company_id: company,
+            ...(search ? { bank_accounts_search: search } : {}),
+            ...(page && page > 1 ? { bank_accounts_page: page } : {}),
+          },
+        });
+        return unwrapUtilsList(res?.bank_accounts);
+      },
+      payments: async (company, search = '', page = 1) => {
+        const res = await http.get(`${base}/utils/`, {
+          params: {
+            payments: 'true',
+            company_id: company,
+            ...(search ? { payments_search: search } : {}),
+            ...(page && page > 1 ? { payments_page: page } : {}),
+          },
+        });
+        return unwrapUtilsList(res?.payments);
+      },
     },
   }),
 });

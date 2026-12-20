@@ -1,12 +1,12 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Alert, Form } from 'react-bootstrap';
 import { z } from 'zod';
-import { CrudConfigPage, IconifyIcon, zOptionalId } from '@/core';
-import AccountPicker from '@/components/form/AccountPicker';
+import { CrudConfigPage, IconifyIcon, UniversalSearchableDropdown, zOptionalId } from '@/core';
 import CostCenterPicker from '@/components/form/CostCenterPicker';
 import { treasuryConfigApi, TREASURY_FIELD_GROUPS } from '../../utils/moduleGLApi';
+import { mapGlAccountPage } from '../../shared/normalize';
 
 const ALL_TREASURY_FIELDS = TREASURY_FIELD_GROUPS.flatMap((g) => g.fields.map(([k]) => k));
 
@@ -60,6 +60,15 @@ export default function TreasuryConfigForm({
         label: `${j.name}${j.category ? ` (${j.category})` : ''}`,
       })),
     [journals]
+  );
+
+  const fetchGlAccounts = useCallback(
+    async (search, page = 1) => {
+      if (!companyId) return { results: [], next: null, count: 0 };
+      const res = await treasuryConfigApi.getGlAccounts(companyId, (search || '').trim(), page);
+      return mapGlAccountPage(res?.gl_accounts);
+    },
+    [companyId]
   );
 
   const formConfig = useMemo(
@@ -122,14 +131,26 @@ export default function TreasuryConfigForm({
             render: ({ form, watchedValues, record, isDisabled }) => (
               <Form.Group className="mb-1">
                 <Form.Label className="fs-13 fw-semibold">{label}</Form.Label>
-                <AccountPicker
-                  companyId={companyId}
+                <UniversalSearchableDropdown
+                  name={key}
                   value={watchedValues[key] || ''}
-                  onChange={(id) => form.setValue(key, id || '', { shouldDirty: true })}
-                  initialCode={record?.field_labels?.[key]?.code}
-                  initialName={record?.field_labels?.[key]?.name}
+                  onChange={(e) => form.setValue(key, e?.target?.value || '', { shouldDirty: true })}
+                  fetchOptions={fetchGlAccounts}
+                  initialOption={
+                    watchedValues[key] && (record?.field_labels?.[key]?.code || record?.field_labels?.[key]?.name)
+                      ? {
+                          value: String(watchedValues[key]),
+                          label: `${record?.field_labels?.[key]?.code ? `${record.field_labels[key].code} — ` : ''}${
+                            record?.field_labels?.[key]?.name || ''
+                          }`.trim(),
+                        }
+                      : null
+                  }
                   placeholder="— none —"
-                  disabled={isDisabled}
+                  emptyPlaceholder="No posting accounts found."
+                  disabled={isDisabled || !companyId}
+                  showIcon={false}
+                  serverSearch
                 />
               </Form.Group>
             ),
@@ -137,7 +158,7 @@ export default function TreasuryConfigForm({
         }),
       })),
     }),
-    [companyId, journalOptions]
+    [companyId, journalOptions, fetchGlAccounts]
   );
 
   return (

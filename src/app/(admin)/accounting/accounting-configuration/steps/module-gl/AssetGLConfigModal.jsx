@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert, Col, Form, Row } from 'react-bootstrap';
-import { CrudModal, IconifyIcon, zodResolver } from '@/core';
-import AccountPicker from '@/components/form/AccountPicker';
-import { ASSET_GL_FIELDS } from '../../utils/moduleGLApi';
+import { CrudModal, IconifyIcon, UniversalSearchableDropdown, zodResolver } from '@/core';
+import { ASSET_GL_FIELDS, assetGLConfigApi } from '../../utils/moduleGLApi';
+import { mapGlAccountPage } from '../../shared/normalize';
 
 const optionalAccountSchema = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional();
 
@@ -65,6 +65,15 @@ const AssetGLConfigModal = ({
     await onSave(payload, form);
   };
 
+  const fetchGlAccounts = useCallback(
+    async (search, page = 1) => {
+      if (!companyId) return { results: [], next: null, count: 0 };
+      const res = await assetGLConfigApi.getGlAccounts(companyId, (search || '').trim(), page);
+      return mapGlAccountPage(res?.gl_accounts);
+    },
+    [companyId]
+  );
+
   return (
     <CrudModal
       show={show}
@@ -102,14 +111,27 @@ const AssetGLConfigModal = ({
                 {label}
                 {required && <span className="text-danger"> *</span>}
               </Form.Label>
-              <AccountPicker
-                companyId={companyId}
-                value={watch(key)}
-                onChange={(id) => setValue(key, id ?? '', { shouldValidate: true })}
-                initialCode={config?.[`${key}_code`]}
-                initialName={config?.[`${key}_name`]}
+              <UniversalSearchableDropdown
+                name={key}
+                value={watch(key) != null ? String(watch(key)) : ''}
+                onChange={(e) => setValue(key, e?.target?.value ?? '', { shouldValidate: true })}
+                fetchOptions={fetchGlAccounts}
+                initialOption={
+                  watch(key) && (config?.[`${key}_code`] || config?.[`${key}_name`])
+                    ? {
+                        value: String(watch(key)),
+                        label: `${config?.[`${key}_code`] ? `${config[`${key}_code`]} — ` : ''}${
+                          config?.[`${key}_name`] || ''
+                        }`.trim(),
+                      }
+                    : null
+                }
                 placeholder={required ? 'Select account…' : '— none —'}
+                emptyPlaceholder="No posting accounts found."
                 isInvalid={Boolean(errors[key])}
+                disabled={!companyId}
+                showIcon={false}
+                serverSearch
                 required={required}
               />
               {errors[key] && (

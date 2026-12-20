@@ -16,7 +16,7 @@ import {
     handleFormError,
     readEventValue,
 } from '@/core';
-import { accountingUtilityApi, fiscalPeriodApi } from '../utils/accountingConfigApi';
+import { fiscalPeriodApi } from '../utils/accountingConfigApi';
 import FiscalPeriodModal from '../modals/FiscalPeriodModal';
 import { useFiscalPeriodTableConfig } from '../hooks/useFiscalPeriodTableConfig';
 import FilterContainer from '@/components/ui/FilterContainer';
@@ -52,8 +52,13 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, onChanged }) => 
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
     const { data: utilityData = null } = useQuery({
-        queryKey: ['accounting-config-utilities', companyId, 'fiscal-years'],
-        queryFn: () => accountingUtilityApi.getUtils({ company_id: companyId, fiscal_years: 'true' }),
+        queryKey: ['accounting-config-fiscal-period-utils', companyId],
+        queryFn: () =>
+            fiscalPeriodApi.getUtils({
+                company_id: companyId,
+                static: 'true',
+                fiscal_years: 'true',
+            }),
         enabled: Boolean(uiPermissions.canView && companyId),
     });
 
@@ -391,6 +396,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, onChanged }) => 
                 mode={modalMode}
                 fiscalPeriod={selectedFiscalPeriod}
                 fiscalYears={toArray(utilityData?.fiscal_years?.results ?? utilityData?.fiscal_years)}
+                periodStatuses={utilityData?.period_statuses}
                 onHide={handleCloseModal}
                 onSave={handleSave}
                 submitting={submitting}

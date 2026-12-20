@@ -55,6 +55,47 @@ export const bankApi = {
     };
   },
 
+  getGlAccounts: (companyId, search = '', page = 1) =>
+    erpHttp.get(`${BANK_ACCOUNT_BASE_PATH}/utils/`, {
+      params: normalizeParams({
+        gl_accounts: 'true',
+        company_id: companyId,
+        ...(search ? { gl_accounts_search: search } : {}),
+        ...(page && page > 1 ? { gl_accounts_page: page } : {}),
+      }),
+    }),
+
+  getCurrencies: async (companyId, search = '', page = 1) => {
+    const res = await erpHttp.get(`${BANK_ACCOUNT_BASE_PATH}/utils/`, {
+      params: normalizeParams({
+        currencies: 'true',
+        company_id: companyId,
+        ...(search ? { currencies_search: search } : {}),
+        ...(page && page > 1 ? { currencies_page: page } : {}),
+      }),
+    });
+    return {
+      ...res,
+      currencies: unwrapUtilsList(res?.currencies),
+    };
+  },
+
+  getBranches: async (companyId, bankId = null, search = '', page = 1) => {
+    const res = await erpHttp.get(`${BANK_ACCOUNT_BASE_PATH}/utils/`, {
+      params: normalizeParams({
+        branches: 'true',
+        company_id: companyId,
+        ...(bankId ? { bank_id: bankId } : {}),
+        ...(search ? { branches_search: search } : {}),
+        ...(page && page > 1 ? { branches_page: page } : {}),
+      }),
+    });
+    return {
+      ...res,
+      branches: unwrapUtilsList(res?.branches),
+    };
+  },
+
   getCompanies: () =>
     erpHttp.get(`${BANK_BASE_PATH}/utils/`, { params: { static: 'true' } }),
 

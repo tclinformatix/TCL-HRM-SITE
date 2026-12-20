@@ -108,7 +108,10 @@ export const fiscalYearApi = {
       }),
     }),
 
-  getUtils: () => erpHttp.get('/api/accounting/fiscal-year/utils/'),
+  getUtils: (params = {}) =>
+    erpHttp.get('/api/accounting/fiscal-year/utils/', {
+      params: normalizeParams(params),
+    }),
 
   create: (data) => erpHttp.post('/api/accounting/fiscal-year/create-fiscal-year/', data),
 
@@ -137,8 +140,15 @@ export const fiscalPeriodApi = {
       }),
     }),
 
-  getUtils: (companyId = null) =>
-    accountingUtilityApi.getUtils({ company_id: companyId, fiscal_years: 'true' }),
+  getUtils: (companyIdOrParams = null) => {
+    const rawParams =
+      companyIdOrParams && typeof companyIdOrParams === 'object'
+        ? companyIdOrParams
+        : { company_id: companyIdOrParams, fiscal_years: 'true' };
+    return erpHttp.get('/api/accounting/fiscal-period/utils/', {
+      params: normalizeParams(rawParams),
+    });
+  },
 
   create: (data) => erpHttp.post('/api/accounting/fiscal-period/create-fiscal-period/', data),
 

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Alert, Col, Form, Row } from 'react-bootstrap';
 import {
@@ -9,10 +10,15 @@ import {
   IconifyIcon,
   RHFSearchableDropdown,
   RHFSwitch,
+  UniversalSearchableDropdown,
   zodResolver,
 } from '@/core';
-import AccountPicker from '@/components/form/AccountPicker';
-import { STRICTNESS_OPTIONS, SUBLEDGER_ENTITY_FLAGS } from '../../utils/subLedgerApi';
+import {
+  STRICTNESS_OPTIONS,
+  SUBLEDGER_ENTITY_FLAGS,
+  subLedgerApi,
+} from '../../utils/subLedgerApi';
+import { mapGlAccountPage, normalizeChoices } from '../../shared/normalize';
 
 const flagShape = Object.fromEntries(
   SUBLEDGER_ENTITY_FLAGS.map((f) => [f.key, z.boolean().default(false)])
@@ -76,6 +82,38 @@ const SubLedgerPolicyModal = ({
   const isActive = watch('is_active');
   const flagsError = errors[FIRST_FLAG_KEY]?.message;
 
+  const { data: staticUtils } = useQuery({
+    queryKey: ['subledger-policy-static-utils'],
+    queryFn: () => subLedgerApi.getUtils({ static: 'true' }),
+    enabled: Boolean(show),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const strictnessOptions = useMemo(
+    () => normalizeChoices(staticUtils?.strictness, STRICTNESS_OPTIONS),
+    [staticUtils?.strictness]
+  );
+
+  const fetchGlAccounts = useCallback(
+    async (search, page = 1) => {
+      if (!companyId) return { results: [], next: null, count: 0 };
+      const res = await subLedgerApi.getGlAccounts(companyId, (search || '').trim(), page);
+      return mapGlAccountPage(res?.gl_accounts);
+    },
+    [companyId]
+  );
+
+  const initialAccountOption = useMemo(() => {
+    if (mode !== 'edit' || accountValue == null || accountValue === '') return null;
+    if (!policy?.account_code && !policy?.account_name) return null;
+    return {
+      value: String(accountValue),
+      label: `${policy?.account_code ? `${policy.account_code} — ` : ''}${
+        policy?.account_name || ''
+      }`.trim(),
+    };
+  }, [mode, accountValue, policy?.account_code, policy?.account_name]);
+
   useEffect(() => {
     if (!show) return;
     if (mode === 'edit' && policy) {
@@ -133,14 +171,18 @@ const SubLedgerPolicyModal = ({
             <Form.Label className="fs-13 fw-semibold">
               Control Account <span className="text-danger">*</span>
             </Form.Label>
-            <AccountPicker
-              companyId={companyId}
-              value={accountValue}
-              onChange={(id) => setValue('account', id ?? '', { shouldValidate: true })}
-              initialCode={mode === 'edit' ? policy?.account_code : null}
-              initialName={mode === 'edit' ? policy?.account_name : null}
+            <UniversalSearchableDropdown
+              name="account"
+              value={accountValue != null ? String(accountValue) : ''}
+              onChange={(e) => setValue('account', e?.target?.value ?? '', { shouldValidate: true })}
+              fetchOptions={fetchGlAccounts}
+              initialOption={initialAccountOption}
+              placeholder="Search account by code or name…"
+              emptyPlaceholder="No posting accounts found."
               isInvalid={Boolean(errors.account)}
-              disabled={mode === 'edit'}
+              disabled={mode === 'edit' || !companyId}
+              showIcon={false}
+              serverSearch
               required
             />
             {errors.account && (
@@ -152,7 +194,7 @@ const SubLedgerPolicyModal = ({
           <RHFSearchableDropdown
             name="strictness"
             label="Strictness"
-            options={STRICTNESS_OPTIONS}
+            options={strictnessOptions}
             placeholder="Select strictness"
             showIcon={false}
             required

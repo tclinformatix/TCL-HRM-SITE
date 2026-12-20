@@ -14,7 +14,7 @@ import { StepHeaderActions } from '../../shared/ConfigPanel';
 import { useSubsidiaryEntityTableConfig } from '../../hooks/useSubsidiaryEntityTableConfig';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
 import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
-import { keepSameCompanyData, toArray } from '../../shared/normalize';
+import { keepSameCompanyData, normalizeChoices, toArray } from '../../shared/normalize';
 
 const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [search, setSearch] = useState('');
@@ -49,8 +49,9 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
     const { data: entityTypesData } = useQuery({
         queryKey: ['accounting-config-subsidiary-entity-types'],
-        queryFn: () => subsidiaryEntityApi.getEntityTypes().catch(() => []),
+        queryFn: () => subsidiaryEntityApi.getUtils({ static: 'true' }).catch(() => null),
         enabled: Boolean(uiPermissions.canView && companyId),
+        staleTime: 5 * 60 * 1000,
     });
 
     useEffect(() => {
@@ -60,7 +61,10 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
     }, [queryError, showAlert]);
 
     const items = useMemo(() => toArray(entitiesRes?.results || []), [entitiesRes]);
-    const entityTypes = useMemo(() => toArray(entityTypesData), [entityTypesData]);
+    const entityTypes = useMemo(
+        () => normalizeChoices(entityTypesData?.entity_types, toArray(entityTypesData)),
+        [entityTypesData]
+    );
     const pagination = useMemo(() => {
         const currentPage = Number(entitiesRes?.pagination?.current_page) || 1;
         return {

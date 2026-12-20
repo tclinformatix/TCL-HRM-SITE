@@ -5,6 +5,7 @@ import { Form, ListGroup, Spinner } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import { AppButton, IconifyIcon } from '@/core';
 import { accountApi } from '../../chart-of-accounts/utils/accountApi';
+import { bankApi } from '../utils/bankApi';
 import { toArray } from '../utils/helper';
 
 /**
@@ -57,12 +58,17 @@ const AssetAccountPicker = ({
   const { data: results = [], isFetching: loading } = useQuery({
     queryKey: ['asset-account-picker', companyId, debouncedQuery, includeHeaders],
     queryFn: async () => {
-      const res = await accountApi.searchAccounts(companyId, debouncedQuery)
-      return toArray(res).filter(
-        (a) => a.account_type === 'ASSET' && (includeHeaders || !a.is_header),
-      )
+      if (!includeHeaders) {
+        const res = await bankApi.getGlAccounts(companyId, debouncedQuery, 1);
+        const list = toArray(res?.gl_accounts?.results ?? res?.gl_accounts);
+        return list.filter((a) => String(a?.id ?? '') !== '-1');
+      }
+      const res = await accountApi.searchAccounts(companyId, debouncedQuery);
+      return toArray(res).filter((a) => a.account_type === 'ASSET');
     },
-    enabled: Boolean(companyId && debouncedQuery.length >= 1),
+    enabled: Boolean(
+      companyId && (includeHeaders ? debouncedQuery.length >= 1 : open || debouncedQuery.length >= 1)
+    ),
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
   })

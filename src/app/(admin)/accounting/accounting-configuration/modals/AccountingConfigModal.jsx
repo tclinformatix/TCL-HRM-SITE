@@ -16,6 +16,7 @@ import {
   zodResolver,
 } from '@/core';
 import { accountingUtilityApi, currencyApi } from '../utils/accountingConfigApi';
+import { normalizeChoices, toArray } from '../shared/normalize';
 
 const intRange = (min, max, msg) =>
   z.preprocess(
@@ -122,13 +123,21 @@ const AccountingConfigModal = ({
   const { data: lookupData } = useQuery({
     queryKey: ['accounting-config-modal-lookups', companyId],
     queryFn: async () => {
-      const [currenciesData, utilsData] = await Promise.all([
-        currencyApi.getAll(companyId, 100, 1),
-        accountingUtilityApi.getUtils({ static: 'true' }),
-      ]);
+      const utilsData = await accountingUtilityApi.getUtils({
+        company_id: companyId,
+        static: 'true',
+        currencies: 'true',
+      });
+      const utilCurrencies = toArray(utilsData?.currencies?.results ?? utilsData?.currencies);
+      const currencies =
+        utilCurrencies.length > 0
+          ? utilCurrencies
+          : toArray((await currencyApi.getAll(companyId, 100, 1))?.results);
       return {
-        currencies: currenciesData?.results || [],
+        currencies,
         entityTypes: utilsData?.entity_types || [],
+        codeFormats: normalizeChoices(utilsData?.code_formats, CODE_FORMAT_OPTIONS),
+        spacingStrategies: normalizeChoices(utilsData?.spacing_strategies, SPACING_STRATEGY_OPTIONS),
       };
     },
     enabled: Boolean(show && companyId),
@@ -138,6 +147,14 @@ const AccountingConfigModal = ({
 
   const currencies = useMemo(() => lookupData?.currencies || [], [lookupData?.currencies]);
   const entityTypes = useMemo(() => lookupData?.entityTypes || [], [lookupData?.entityTypes]);
+  const codeFormatOptions = useMemo(
+    () => lookupData?.codeFormats || CODE_FORMAT_OPTIONS,
+    [lookupData?.codeFormats]
+  );
+  const spacingStrategyOptions = useMemo(
+    () => lookupData?.spacingStrategies || SPACING_STRATEGY_OPTIONS,
+    [lookupData?.spacingStrategies]
+  );
 
   useEffect(() => {
     if (!show) return;
@@ -332,7 +349,7 @@ const AccountingConfigModal = ({
                 <RHFSearchableDropdown
                   name="code_format"
                   label="Code Format"
-                  options={CODE_FORMAT_OPTIONS}
+                  options={codeFormatOptions}
                   placeholder="Select Code Format"
                   showIcon={false}
                   disabled={isReadOnly}
@@ -342,7 +359,7 @@ const AccountingConfigModal = ({
                 <RHFSearchableDropdown
                   name="spacing_strategy"
                   label="Spacing Strategy"
-                  options={SPACING_STRATEGY_OPTIONS}
+                  options={spacingStrategyOptions}
                   placeholder="Select Spacing Strategy"
                   showIcon={false}
                   disabled={isReadOnly}

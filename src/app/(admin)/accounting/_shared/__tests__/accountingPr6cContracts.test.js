@@ -268,7 +268,7 @@ describe('PR 6C Financial Transactions — Configs, APIs & Global Registries', (
       const postSpy = vi.spyOn(erpHttp, 'post').mockResolvedValue({ ok: true });
 
       const compRes = await receiptApi.lookups.companies();
-      expect(getSpy).toHaveBeenCalledWith('/api/accounting/accounting-utils/journal-entries/utils/', {
+      expect(getSpy).toHaveBeenCalledWith('/api/accounting/receipt/utils/', {
         params: { static: 'true' },
       });
       expect(compRes.companies).toEqual([{ id: 'co-1', company_name: 'TCL' }]);

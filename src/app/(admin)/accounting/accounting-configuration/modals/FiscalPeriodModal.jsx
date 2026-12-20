@@ -13,6 +13,7 @@ import {
   zodResolver,
   formatDate,
 } from '@/core';
+import { normalizeChoices } from '../shared/normalize';
 
 const PERIOD_STATUS_OPTIONS = [
   { value: 'OPEN', label: 'Open' },
@@ -81,11 +82,16 @@ const FiscalPeriodModal = ({
   mode = 'create',
   fiscalPeriod,
   fiscalYears,
+  periodStatuses = null,
   onHide,
   onSave,
   submitting = false,
   error = '',
 }) => {
+  const statusOptions = useMemo(
+    () => normalizeChoices(periodStatuses, PERIOD_STATUS_OPTIONS),
+    [periodStatuses]
+  );
   const fyList = useMemo(
     () =>
       Array.isArray(fiscalYears)
@@ -259,7 +265,7 @@ const FiscalPeriodModal = ({
           <RHFSearchableDropdown
             name="status"
             label="Status"
-            options={PERIOD_STATUS_OPTIONS}
+            options={statusOptions}
             disabled={isReadOnly}
             showIcon={false}
             required

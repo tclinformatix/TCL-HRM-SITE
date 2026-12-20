@@ -1,7 +1,6 @@
 import { createCrudApi, erpHttp, normalizeCompanies, normalizeParams } from '@/core';
 import { RECEIPT_BASE_PATH } from '../config/module.config';
-import { VOUCHER_UTILS_BASE_PATH } from '../../voucher-management/config/module.config';
-import { PAYMENT_LOOKUPS_BASE_PATH } from '../../payment-management/config/module.config';
+import { unwrapUtilsList } from '../../_shared/accountingApiUtils';
 
 export const receiptCrudApi = createCrudApi(RECEIPT_BASE_PATH, {
   client: erpHttp,
@@ -87,8 +86,11 @@ export const receiptApi = {
   },
 
   lookups: {
+    getUtils: (params = {}) =>
+      erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, { params: normalizeParams(params) }),
+
     companies: async () => {
-      const res = await erpHttp.get(VOUCHER_UTILS_BASE_PATH, {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
         params: { static: 'true' },
       });
       return {
@@ -97,43 +99,75 @@ export const receiptApi = {
       };
     },
 
-    bankAccounts: (company) =>
-      erpHttp.get('/api/accounting/bank-account/fetch/', {
+    bankAccounts: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
         params: normalizeParams({
-          company,
+          bank_accounts: 'true',
           company_id: company,
-          status: 'ACTIVE',
-          page_size: 200,
+          ...(search ? { bank_accounts_search: search } : {}),
+          ...(page && page > 1 ? { bank_accounts_page: page } : {}),
         }),
-      }),
+      });
+      return unwrapUtilsList(res?.bank_accounts);
+    },
 
-    accounts: (company, search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/accounts/`, {
-        params: normalizeParams({ company_id: company, search }),
-      }),
-
-    costCenters: (company, search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/cost-centers/`, {
-        params: normalizeParams({ company_id: company, search }),
-      }),
-
-    subsidiaryEntities: (company) =>
-      erpHttp.get('/api/accounting/subsidiary-entity/fetch-entities/', {
+    accounts: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
         params: normalizeParams({
+          accounts: 'true',
           company_id: company,
-          page_size: 200,
-          is_active: true,
+          ...(search ? { accounts_search: search } : {}),
+          ...(page && page > 1 ? { accounts_page: page } : {}),
         }),
-      }),
+      });
+      const payload = res?.accounts;
+      return {
+        results: unwrapUtilsList(payload).filter((a) => String(a?.id ?? '') !== '-1'),
+        next: payload?.next ?? null,
+        count: typeof payload?.count === 'number' ? payload.count : undefined,
+      };
+    },
 
-    cheques: (company) =>
-      erpHttp.get('/api/accounting/cheque/fetch/', {
+    costCenters: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
         params: normalizeParams({
-          company,
-          direction: 'RECEIVED',
-          page_size: 200,
+          cost_centers: 'true',
+          company_id: company,
+          ...(search ? { cost_centers_search: search } : {}),
+          ...(page && page > 1 ? { cost_centers_page: page } : {}),
         }),
-      }),
+      });
+      const payload = res?.cost_centers;
+      return {
+        results: unwrapUtilsList(payload),
+        next: payload?.next ?? null,
+        count: typeof payload?.count === 'number' ? payload.count : undefined,
+      };
+    },
+
+    subsidiaryEntities: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          subsidiary_entities: 'true',
+          company_id: company,
+          ...(search ? { subsidiary_entities_search: search } : {}),
+          ...(page && page > 1 ? { subsidiary_entities_page: page } : {}),
+        }),
+      });
+      return unwrapUtilsList(res?.subsidiary_entities);
+    },
+
+    cheques: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          cheques: 'true',
+          company_id: company,
+          ...(search ? { cheques_search: search } : {}),
+          ...(page && page > 1 ? { cheques_page: page } : {}),
+        }),
+      });
+      return unwrapUtilsList(res?.cheques);
+    },
   },
 };
 

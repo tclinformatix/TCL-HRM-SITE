@@ -1,8 +1,14 @@
 import { erpHttp, normalizeParams } from '@/core';
 
 const BASE = '/api/accounting/subsidiary-entity';
+const UTILS_URL = '/api/accounting/accounting-utils/accounting-configuration/subsidiary-entity/utils/';
 
 export const subsidiaryEntityApi = {
+  getUtils: (params = {}) =>
+    erpHttp.get(UTILS_URL, {
+      params: normalizeParams(params),
+    }),
+
   getAll: (companyId = null, pageSize = 20, page = 1, filters = {}) =>
     erpHttp.get(`${BASE}/fetch-entities/`, {
       params: normalizeParams({
