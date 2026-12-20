@@ -55,11 +55,12 @@ export const bankApi = {
     };
   },
 
-  getGlAccounts: (companyId, search = '', page = 1) =>
+  getGlAccounts: (companyId, search = '', page = 1, { includeHeaders = false } = {}) =>
     erpHttp.get(`${BANK_ACCOUNT_BASE_PATH}/utils/`, {
       params: normalizeParams({
         gl_accounts: 'true',
         company_id: companyId,
+        ...(includeHeaders ? { include_headers: 'true' } : {}),
         ...(search ? { gl_accounts_search: search } : {}),
         ...(page && page > 1 ? { gl_accounts_page: page } : {}),
       }),

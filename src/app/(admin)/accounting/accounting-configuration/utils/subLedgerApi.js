@@ -11,6 +11,7 @@ export const SUBLEDGER_ENTITY_FLAGS = [
   { key: 'allow_project', label: 'Project', icon: 'solar:folder-broken' },
   { key: 'allow_equipment', label: 'Equipment', icon: 'solar:wrench-broken' },
   { key: 'allow_fixed_asset', label: 'Fixed Asset', icon: 'solar:buildings-3-broken' },
+  { key: 'allow_warehouse', label: 'Warehouse', icon: 'solar:box-minimalistic-broken' },
 ];
 
 export const STRICTNESS_OPTIONS = [

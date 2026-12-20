@@ -26,6 +26,15 @@ export const treasuryConfigApi = {
         ...(page && page > 1 ? { journals_page: page } : {}),
       }),
     }),
+  getCostCenters: (companyId, search = '', page = 1) =>
+    erpHttp.get(TREASURY_UTILS_URL, {
+      params: normalizeParams({
+        cost_centers: 'true',
+        company_id: companyId,
+        ...(search ? { cost_centers_search: search } : {}),
+        ...(page && page > 1 ? { cost_centers_page: page } : {}),
+      }),
+    }),
   get: (companyId) =>
     erpHttp.get('/api/accounting/treasury-config/get/', {
       params: normalizeParams({ company: companyId }),

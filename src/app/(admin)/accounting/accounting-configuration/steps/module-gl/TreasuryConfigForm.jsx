@@ -4,9 +4,8 @@ import { useCallback, useMemo } from 'react';
 import { Alert, Form } from 'react-bootstrap';
 import { z } from 'zod';
 import { CrudConfigPage, IconifyIcon, UniversalSearchableDropdown, zOptionalId } from '@/core';
-import CostCenterPicker from '@/components/form/CostCenterPicker';
 import { treasuryConfigApi, TREASURY_FIELD_GROUPS } from '../../utils/moduleGLApi';
-import { mapGlAccountPage } from '../../shared/normalize';
+import { mapGlAccountPage, toArray } from '../../shared/normalize';
 
 const ALL_TREASURY_FIELDS = TREASURY_FIELD_GROUPS.flatMap((g) => g.fields.map(([k]) => k));
 
@@ -71,6 +70,26 @@ export default function TreasuryConfigForm({
     [companyId]
   );
 
+  const fetchCostCenters = useCallback(
+    async (search, page = 1) => {
+      if (!companyId) return { results: [], next: null, count: 0 };
+      const res = await treasuryConfigApi.getCostCenters(companyId, (search || '').trim(), page);
+      const payload = res?.cost_centers;
+      const list = toArray(payload?.results ?? payload);
+      return {
+        results: list.map((cc) => ({
+          value: String(cc.id),
+          label: [cc.cost_center_name, cc.short_name ? `(${cc.short_name})` : '']
+            .filter(Boolean)
+            .join(' '),
+        })),
+        next: payload?.next ?? null,
+        count: typeof payload?.count === 'number' ? payload.count : undefined,
+      };
+    },
+    [companyId]
+  );
+
   const formConfig = useMemo(
     () => ({
       modelName: 'Treasury GL Configuration',
@@ -111,13 +130,21 @@ export default function TreasuryConfigForm({
               render: ({ form, watchedValues, record, isDisabled }) => (
                 <Form.Group className="mb-1">
                   <Form.Label className="fs-13 fw-semibold">{label}</Form.Label>
-                  <CostCenterPicker
-                    companyId={companyId}
+                  <UniversalSearchableDropdown
+                    name={key}
                     value={watchedValues[key] || ''}
-                    onChange={(id) => form.setValue(key, id || '', { shouldDirty: true })}
-                    initialName={record?.field_labels?.[key]?.name}
+                    onChange={(e) => form.setValue(key, e?.target?.value || '', { shouldDirty: true })}
+                    fetchOptions={fetchCostCenters}
+                    initialOption={
+                      watchedValues[key] && record?.field_labels?.[key]?.name
+                        ? { value: String(watchedValues[key]), label: record.field_labels[key].name }
+                        : null
+                    }
                     placeholder="— none —"
-                    disabled={isDisabled}
+                    emptyPlaceholder="No active cost centers found."
+                    disabled={isDisabled || !companyId}
+                    showIcon={false}
+                    serverSearch
                   />
                 </Form.Group>
               ),
@@ -158,7 +185,7 @@ export default function TreasuryConfigForm({
         }),
       })),
     }),
-    [companyId, journalOptions, fetchGlAccounts]
+    [companyId, journalOptions, fetchGlAccounts, fetchCostCenters]
   );
 
   return (
