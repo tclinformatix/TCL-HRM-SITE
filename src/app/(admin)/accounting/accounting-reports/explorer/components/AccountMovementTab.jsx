@@ -41,23 +41,31 @@ const AccountMovementTab = ({ uiPermissions }) => {
   }, [companyFromUrl, company]);
 
   const {
-    data: initData,
-    isLoading: initLoading,
-    error: initError,
+    data: companiesData,
+    isLoading: companiesLoading,
+    error: companiesError,
   } = useQuery({
-    queryKey: ['accounting-movement-init'],
+    queryKey: ['accounting-movement-companies'],
     queryFn: async () => {
-      const [utils, acctRes] = await Promise.all([
-        reportApi.getCompanies(),
-        reportApi.fetchAccounts(),
-      ]);
-      return {
-        companies: toArray(utils?.companies ?? utils),
-        accounts: toArray(acctRes),
-      };
+      const utils = await reportApi.getCompanies();
+      return toArray(utils?.companies ?? utils);
     },
     staleTime: 5 * 60_000,
   });
+
+  const {
+    data: accountsData,
+    isLoading: accountsLoading,
+    error: accountsError,
+  } = useQuery({
+    queryKey: ['accounting-movement-accounts', company],
+    queryFn: async () => toArray(await reportApi.fetchAccounts(company)),
+    enabled: Boolean(company),
+    staleTime: 5 * 60_000,
+  });
+
+  const initLoading = companiesLoading || accountsLoading;
+  const initError = companiesError || accountsError;
 
   useEffect(() => {
     if (initError) {
@@ -65,8 +73,8 @@ const AccountMovementTab = ({ uiPermissions }) => {
     }
   }, [initError]);
 
-  const companies = useMemo(() => initData?.companies || [], [initData]);
-  const accounts = useMemo(() => initData?.accounts || [], [initData]);
+  const companies = useMemo(() => companiesData || [], [companiesData]);
+  const accounts = useMemo(() => accountsData || [], [accountsData]);
 
   // Default company if URL doesn't already name a valid one
   useEffect(() => {

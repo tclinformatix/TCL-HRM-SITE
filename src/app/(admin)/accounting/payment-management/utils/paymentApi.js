@@ -1,8 +1,5 @@
 import { createCrudApi, erpHttp, normalizeCompanies, normalizeParams } from '@/core';
-import {
-  PAYMENT_BASE_PATH,
-  PAYMENT_LOOKUPS_BASE_PATH,
-} from '../config/module.config';
+import { PAYMENT_BASE_PATH } from '../config/module.config';
 
 export const paymentCrudApi = createCrudApi(PAYMENT_BASE_PATH, {
   client: erpHttp,
@@ -127,9 +124,14 @@ export const paymentApi = {
   },
 
   lookups: {
-    companies: async (search) => {
-      const res = await erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/companies/`, {
-        params: normalizeParams({ search }),
+    getUtils: (params = {}) =>
+      erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+        params: normalizeParams(params),
+      }),
+
+    companies: async () => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+        params: { static: 'true' },
       });
       const companies = normalizeCompanies(res).map((c) => ({
         ...c,
@@ -138,73 +140,145 @@ export const paymentApi = {
       return Array.isArray(res) ? { results: companies, companies } : { ...res, companies };
     },
 
-    bankAccounts: (company, search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/bank-accounts/`, {
-        params: normalizeParams({ company_id: company, search }),
-      }),
-
-    suppliers: (company, search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/suppliers/`, {
-        params: normalizeParams({ company_id: company, search }),
-      }),
-
-    accounts: (company, search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/accounts/`, {
-        params: normalizeParams({ company_id: company, search }),
-      }),
-
-    costCenters: (company, search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/cost-centers/`, {
-        params: normalizeParams({ company_id: company, search }),
-      }),
-
-    cheques: (company, { bankAccount, search } = {}) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/cheques/`, {
+    bankAccounts: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
         params: normalizeParams({
+          bank_accounts: 'true',
+          company_id: company,
+          ...(search ? { bank_accounts_search: search } : {}),
+          ...(page && page > 1 ? { bank_accounts_page: page } : {}),
+        }),
+      });
+      return res?.bank_accounts || { results: [], next: null, count: 0 };
+    },
+
+    suppliers: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          suppliers: 'true',
+          company_id: company,
+          ...(search ? { suppliers_search: search } : {}),
+          ...(page && page > 1 ? { suppliers_page: page } : {}),
+        }),
+      });
+      return res?.suppliers || { results: [], next: null, count: 0 };
+    },
+
+    accounts: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          accounts: 'true',
+          company_id: company,
+          ...(search ? { accounts_search: search } : {}),
+          ...(page && page > 1 ? { accounts_page: page } : {}),
+        }),
+      });
+      const payload = res?.accounts || { results: [], next: null, count: 0 };
+      const results = Array.isArray(payload.results)
+        ? payload.results.filter((a) => String(a?.id ?? '') !== '-1')
+        : [];
+      return { ...payload, results };
+    },
+
+    costCenters: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          cost_centers: 'true',
+          company_id: company,
+          ...(search ? { cost_centers_search: search } : {}),
+          ...(page && page > 1 ? { cost_centers_page: page } : {}),
+        }),
+      });
+      return res?.cost_centers || { results: [], next: null, count: 0 };
+    },
+
+    cheques: async (company, { bankAccount, search = '', page = 1 } = {}) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          cheques: 'true',
           company_id: company,
           bank_account: bankAccount,
-          search,
+          ...(search ? { cheques_search: search } : {}),
+          ...(page && page > 1 ? { cheques_page: page } : {}),
         }),
-      }),
+      });
+      return res?.cheques || { results: [], next: null, count: 0 };
+    },
 
-    chequeBooks: (company, bankAccount, search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/cheque-books/`, {
+    chequeBooks: async (company, bankAccount, search = '', page = 1) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
         params: normalizeParams({
+          cheque_books: 'true',
           company_id: company,
           bank_account: bankAccount,
-          search,
+          ...(search ? { cheque_books_search: search } : {}),
+          ...(page && page > 1 ? { cheque_books_page: page } : {}),
         }),
-      }),
+      });
+      return res?.cheque_books || { results: [], next: null, count: 0 };
+    },
 
-    purchaseOrders: (company, supplier, search, excludePayment) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/purchase-orders/`, {
+    purchaseOrders: async (company, supplier, search = '', excludePayment, page = 1) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
         params: normalizeParams({
+          purchase_orders: 'true',
           company_id: company,
           supplier,
-          search,
           exclude_payment: excludePayment,
+          ...(search ? { purchase_orders_search: search } : {}),
+          ...(page && page > 1 ? { purchase_orders_page: page } : {}),
         }),
-      }),
+      });
+      return res?.purchase_orders || { results: [], next: null, count: 0 };
+    },
 
-    employees: (company, search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/employees/`, {
-        params: normalizeParams({ company_id: company, search }),
-      }),
+    employees: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          employees: 'true',
+          company_id: company,
+          ...(search ? { employees_search: search } : {}),
+          ...(page && page > 1 ? { employees_page: page } : {}),
+        }),
+      });
+      return res?.employees || { results: [], next: null, count: 0 };
+    },
 
-    employeePurchaseOrders: (company, employee, search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/employee-purchase-orders/`, {
-        params: normalizeParams({ company_id: company, employee, search }),
-      }),
+    employeePurchaseOrders: async (company, employee, search = '', page = 1) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          employee_purchase_orders: 'true',
+          company_id: company,
+          employee,
+          ...(search ? { employee_purchase_orders_search: search } : {}),
+          ...(page && page > 1 ? { employee_purchase_orders_page: page } : {}),
+        }),
+      });
+      return res?.employee_purchase_orders || { results: [], next: null, count: 0 };
+    },
 
-    employeeBalance: (company, employee) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/employee-balance/`, {
-        params: normalizeParams({ company_id: company, employee }),
-      }),
+    employeeBalance: async (company, employee) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          employee_balance: 'true',
+          company_id: company,
+          employee,
+        }),
+      });
+      return res?.employee_balance ?? res;
+    },
 
-    projects: (company, search) =>
-      erpHttp.get(`${PAYMENT_LOOKUPS_BASE_PATH}/projects/`, {
-        params: normalizeParams({ company_id: company, search }),
-      }),
+    projects: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          projects: 'true',
+          company_id: company,
+          ...(search ? { projects_search: search } : {}),
+          ...(page && page > 1 ? { projects_page: page } : {}),
+        }),
+      });
+      return res?.projects || { results: [], next: null, count: 0 };
+    },
   },
 };
 

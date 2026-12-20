@@ -18,7 +18,17 @@ export const reportApi = {
   /**
    * Accounts that have children — the valid roots for a movement / trial-balance query.
    */
-  fetchAccounts: () => erpHttp.get('/api/accounting/movement/fetch-accounts/'),
+  fetchAccounts: async (companyId, { search = '', page = 1 } = {}) => {
+    const res = await erpHttp.get('/api/accounting/movement/utils/', {
+      params: {
+        accounts: 'true',
+        ...(companyId ? { company_id: companyId } : {}),
+        ...(search ? { accounts_search: search } : {}),
+        ...(page && page > 1 ? { accounts_page: page } : {}),
+      },
+    });
+    return res?.accounts?.results ?? res?.accounts ?? res ?? [];
+  },
 
   /**
    * Opening / period / closing balances for a parent account (+ immediate children).

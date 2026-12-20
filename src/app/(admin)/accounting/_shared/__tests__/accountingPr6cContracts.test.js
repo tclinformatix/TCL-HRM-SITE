@@ -213,13 +213,13 @@ describe('PR 6C Financial Transactions — Configs, APIs & Global Registries', (
       const postSpy = vi.spyOn(erpHttp, 'post').mockResolvedValue({ ok: true });
 
       await paymentApi.lookups.suppliers('co-1', 'Apex');
-      expect(getSpy).toHaveBeenCalledWith('/api/accounting/payment/lookups/suppliers/', {
-        params: { company_id: 'co-1', search: 'Apex' },
+      expect(getSpy).toHaveBeenCalledWith('/api/accounting/payment/utils/', {
+        params: { company_id: 'co-1', suppliers: 'true', suppliers_search: 'Apex' },
       });
 
       await paymentApi.lookups.chequeBooks('co-1', 'ba-1');
-      expect(getSpy).toHaveBeenCalledWith('/api/accounting/payment/lookups/cheque-books/', {
-        params: { company_id: 'co-1', bank_account: 'ba-1' },
+      expect(getSpy).toHaveBeenCalledWith('/api/accounting/payment/utils/', {
+        params: { company_id: 'co-1', cheque_books: 'true', bank_account: 'ba-1' },
       });
 
       await paymentApi.settlement.preview({
