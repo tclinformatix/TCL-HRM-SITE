@@ -354,7 +354,7 @@ const PaymentModal = ({
         show={show}
         onHide={() => !busy && onHide?.()}
         title="New Payment"
-        size={isVendor ? 'xl' : 'lg'}
+        size="xl"
         form={form}
         onSubmit={handleValidSubmit}
         submitting={busy}

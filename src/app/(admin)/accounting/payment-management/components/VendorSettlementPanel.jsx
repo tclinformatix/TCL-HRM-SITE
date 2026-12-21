@@ -100,12 +100,12 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
       setPlanning(true); setPlanError('')
       paymentApi.settlement.preview({
         company: companyId,
-supplier: supplierId,
-amount: lumpSum || '0',
+        supplier: supplierId,
+        amount: lumpSum || '0',
         projects,
-skipBills,
-pinned,
-excludePayment,
+        skipBills,
+        pinned,
+        excludePayment,
       })
         .then((res) => { if (seq === planSeq.current) setPlan(res) })
         .catch((e) => { if (seq === planSeq.current) setPlanError(e.message || 'Could not plan the allocation') })
@@ -126,28 +126,28 @@ excludePayment,
     }
     if (mode === 'ADVANCE') {
       return {
- amount: num(advanceAmount),
-allocations: [],
-advance_amount: num(advanceAmount),
+        amount: num(advanceAmount),
+        allocations: [],
+        advance_amount: num(advanceAmount),
         allocation_strategy: 'MANUAL',
-allocation_criteria: null,
-...advanceFields,
-billsWithAit: [] 
-}
+        allocation_criteria: null,
+        ...advanceFields,
+        billsWithAit: []
+      }
     }
     if (mode === 'MANUAL') {
       const total = manualAllocations.reduce((s, a) => s + num(a.allocated_amount), 0)
       return {
- amount: total,
-allocations: manualAllocations.map(({ vendor_bill, allocated_amount }) => ({ vendor_bill, allocated_amount })),
+        amount: total,
+        allocations: manualAllocations.map(({ vendor_bill, allocated_amount }) => ({ vendor_bill, allocated_amount })),
         advance_amount: 0,
-allocation_strategy: 'MANUAL',
-allocation_criteria: null,
+        allocation_strategy: 'MANUAL',
+        allocation_criteria: null,
         advance_purchase_order: null,
-advance_project: null,
-advance_over_cap_reason: '',
-        billsWithAit: manualAllocations.filter((a) => num(a.ait_withheld_on_bill) > 0).map((a) => a.bill_no) 
-}
+        advance_project: null,
+        advance_over_cap_reason: '',
+        billsWithAit: manualAllocations.filter((a) => num(a.ait_withheld_on_bill) > 0).map((a) => a.bill_no)
+      }
     }
     const allocations = (plan?.allocations || []).map(({ vendor_bill, allocated_amount }) => ({ vendor_bill, allocated_amount }))
     const allocated = num(plan?.allocated)
@@ -155,8 +155,8 @@ advance_over_cap_reason: '',
     const withAit = new Set((plan?.bills || []).filter((b) => num(b.ait_withheld_on_bill) > 0).map((b) => b.vendor_bill))
     return {
       amount: allocated + advance,
-allocations,
-advance_amount: advance,
+      allocations,
+      advance_amount: advance,
       allocation_strategy: 'FIFO',
       allocation_criteria: { lump_sum: lumpSum, projects, skipped: skipBills, pinned },
       ...(advance > 0 ? advanceFields : { advance_purchase_order: null, advance_project: null, advance_over_cap_reason: '' }),
@@ -166,8 +166,8 @@ advance_amount: advance,
 
   useEffect(() => { onChange?.(result, { mode, leftover, leftoverChoice }) }, [result]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchProjects = useCallback((search) => paymentApi.lookups.projects(companyId, search), [companyId])
-  const fetchPos = useCallback((search) => paymentApi.lookups.purchaseOrders(companyId, supplierId, search, excludePayment),
+  const fetchProjects = useCallback((search, page = 1) => paymentApi.lookups.projects(companyId, search, page), [companyId])
+  const fetchPos = useCallback((search, page = 1) => paymentApi.lookups.purchaseOrders(companyId, supplierId, search, excludePayment, page),
     [companyId, supplierId, excludePayment])
 
   const advanceValue = mode === 'ADVANCE' ? num(advanceAmount) : (leftoverChoice === 'ADVANCE' ? leftover : 0)

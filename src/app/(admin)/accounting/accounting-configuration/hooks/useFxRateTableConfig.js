@@ -18,13 +18,13 @@ export const useFxRateTableConfig = ({
             key: 'from_currency_code',
             label: 'From Currency',
             align: 'center',
-            render: (value) => <Badge bg="primary" className="fw-semibold">{value}</Badge>
+            render: (value) => <Badge bg="" className="badge-soft-primary fw-semibold">{value}</Badge>
         }),
         defineColumn({
             key: 'to_currency_code',
             label: 'To Currency',
             align: 'center',
-            render: (value) => <Badge bg="info" className="fw-semibold">{value}</Badge>
+            render: (value) => <Badge bg="" className="badge-soft-info fw-semibold">{value}</Badge>
         }),
         defineColumn({
             key: 'rate',

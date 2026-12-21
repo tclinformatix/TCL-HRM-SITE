@@ -463,7 +463,7 @@ const ReceiptModal = ({
           />
         </Col>
 
-        <Col md={4}>
+        <Col md={6}>
           <RHFNumberInput
             name="amount"
             label="Amount"
@@ -474,7 +474,7 @@ const ReceiptModal = ({
           />
         </Col>
 
-        <Col md={4}>
+        <Col md={isCheque ? 6 : 4}>
           <RHFNumberInput
             name="fx_rate"
             label="FX Rate"
@@ -483,7 +483,7 @@ const ReceiptModal = ({
           />
         </Col>
 
-        <Col md={4}>
+        <Col md={isCheque ? 6 : 4}>
           <Controller
             name="ar_account"
             control={control}
@@ -504,7 +504,7 @@ const ReceiptModal = ({
           />
         </Col>
 
-        <Col md={4}>
+        <Col md={isCheque ? 6 : 4}>
           <Controller
             name="cost_center"
             control={control}

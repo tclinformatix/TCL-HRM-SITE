@@ -1,14 +1,17 @@
 //
-// _badges.scss
+// _badge.scss
+// Single source of truth for global theme-aware badges across light & dark modes.
+//
+// All standard badges (.badge.bg-*, .badge.text-bg-*, .badge.bg-*-subtle, .badge-soft-*)
+// share a unified high-contrast soft style that stays crisp and readable in both themes.
+// Use `.badge-solid` to opt out for solid filled badges, or `.rounded-circle` for dots.
 //
 
-
-
-// Soft badge
+// Soft badge fallback tokens
 @each $color, $value in $theme-colors-rgb {
     .badge-soft-#{$color} {
         --#{$prefix}badge-color: var(--#{$prefix}#{$color});
-        --#{$prefix}bg-opacity: 0.18;
+        --#{$prefix}bg-opacity: 0.16;
         color: var(--#{$prefix}badge-color) !important;
         background-color: rgba(var(--#{$prefix}#{$color}-rgb), var(--#{$prefix}bg-opacity)) !important;
         box-shadow: none;
@@ -25,173 +28,58 @@
     }
 }
 
-// High-Contrast Light Mode Soft Badges & Status Dots
-html:not([data-bs-theme='dark']) {
-    .badge-soft-primary,
-    .badge.bg-primary-subtle {
-        color: #1e40af !important;
-        background-color: rgba(59, 130, 246, 0.15) !important;
-        border: 1px solid rgba(59, 130, 246, 0.35) !important;
-        .bg-primary {
-            background-color: #1e40af !important;
-        }
-    }
-    .badge-soft-secondary,
-    .badge.bg-secondary-subtle {
-        color: #334155 !important;
-        background-color: rgba(100, 116, 139, 0.14) !important;
-        border: 1px solid rgba(100, 116, 139, 0.35) !important;
-        .bg-secondary {
-            background-color: #334155 !important;
-        }
-    }
-    .badge-soft-success,
-    .badge.bg-success-subtle {
-        color: #15803d !important;
-        background-color: rgba(22, 163, 74, 0.15) !important;
-        border: 1px solid rgba(22, 163, 74, 0.35) !important;
-        .bg-success {
-            background-color: #15803d !important;
-        }
-    }
-    .badge-soft-danger,
-    .badge.bg-danger-subtle {
-        color: #b91c1c !important;
-        background-color: rgba(220, 38, 38, 0.15) !important;
-        border: 1px solid rgba(220, 38, 38, 0.35) !important;
-        .bg-danger {
-            background-color: #b91c1c !important;
-        }
-    }
-    .badge-soft-warning,
-    .badge.bg-warning-subtle {
-        color: #b45309 !important;
-        background-color: rgba(245, 158, 11, 0.18) !important;
-        border: 1px solid rgba(245, 158, 11, 0.40) !important;
-        .bg-warning {
-            background-color: #b45309 !important;
-        }
-    }
-    .badge-soft-info,
-    .badge.bg-info-subtle {
-        color: #0369a1 !important;
-        background-color: rgba(14, 165, 233, 0.15) !important;
-        border: 1px solid rgba(14, 165, 233, 0.35) !important;
-        .bg-info {
-            background-color: #0369a1 !important;
-        }
-    }
-    .badge-soft-dark,
-    .badge.bg-dark-subtle {
-        color: #0f172a !important;
-        background-color: rgba(15, 23, 42, 0.12) !important;
-        border: 1px solid rgba(15, 23, 42, 0.3) !important;
-        .bg-dark {
-            background-color: #0f172a !important;
+// Global unified badge palette (text, background, border, dot)
+$badge-light-palette: (
+    primary:   (#1e40af, rgba(59, 130, 246, 0.14),  rgba(59, 130, 246, 0.32),  #1e40af),
+    secondary: (#334155, rgba(100, 116, 139, 0.14), rgba(100, 116, 139, 0.32), #334155),
+    success:   (#15803d, rgba(22, 163, 74, 0.14),   rgba(22, 163, 74, 0.32),   #15803d),
+    danger:    (#b91c1c, rgba(220, 38, 38, 0.14),   rgba(220, 38, 38, 0.32),   #b91c1c),
+    warning:   (#92400e, rgba(245, 158, 11, 0.16),  rgba(245, 158, 11, 0.38),  #b45309),
+    info:      (#0369a1, rgba(14, 165, 233, 0.14),  rgba(14, 165, 233, 0.32),  #0369a1),
+    dark:      (#0f172a, rgba(15, 23, 42, 0.10),    rgba(15, 23, 42, 0.28),    #0f172a),
+    light:     (#334155, rgba(148, 163, 184, 0.12), rgba(148, 163, 184, 0.30), #475569),
+);
+
+$badge-dark-palette: (
+    primary:   (#93c5fd, rgba(59, 130, 246, 0.16),  rgba(59, 130, 246, 0.35),  #60a5fa),
+    secondary: (#cbd5e1, rgba(148, 163, 184, 0.15), rgba(148, 163, 184, 0.32), #cbd5e1),
+    success:   (#4ade80, rgba(34, 197, 94, 0.16),   rgba(34, 197, 94, 0.35),   #4ade80),
+    danger:    (#f87171, rgba(239, 68, 68, 0.16),   rgba(239, 68, 68, 0.35),   #f87171),
+    warning:   (#fbbf24, rgba(245, 158, 11, 0.16),  rgba(245, 158, 11, 0.35),  #fbbf24),
+    info:      (#38bdf8, rgba(14, 165, 233, 0.16),  rgba(14, 165, 233, 0.35),  #38bdf8),
+    dark:      (#e2e8f0, rgba(241, 245, 249, 0.12), rgba(241, 245, 249, 0.24), #e2e8f0),
+    light:     (#e2e8f0, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.22), #e2e8f0),
+);
+
+@mixin apply-badge-palette($palette) {
+    @each $name, $tokens in $palette {
+        $text: nth($tokens, 1);
+        $bg: nth($tokens, 2);
+        $border: nth($tokens, 3);
+        $dot: nth($tokens, 4);
+
+        .badge-soft-#{$name},
+        .badge.bg-#{$name}-subtle,
+        .badge.bg-#{$name}:not(.rounded-circle):not(.badge-solid),
+        .badge.text-bg-#{$name}:not(.rounded-circle):not(.badge-solid) {
+            color: $text !important;
+            background-color: $bg !important;
+            border: 1px solid $border !important;
+            box-shadow: none;
+
+            .bg-#{$name} {
+                background-color: $dot !important;
+            }
         }
     }
 }
 
-// High-Contrast Dark Mode Badges & Status Indicators
+// High-Contrast Light Mode Badges
+html:not([data-bs-theme='dark']) {
+    @include apply-badge-palette($badge-light-palette);
+}
+
+// High-Contrast Dark Mode Badges
 html[data-bs-theme='dark'] {
-    // Soft & subtle badge variants for dark mode
-    .badge-soft-primary,
-    .badge.bg-primary-subtle {
-        color: #93c5fd !important; // Crisp light sky-blue
-        background-color: rgba(59, 130, 246, 0.16) !important;
-        border: 1px solid rgba(59, 130, 246, 0.35) !important;
-        .bg-primary {
-            background-color: #60a5fa !important;
-        }
-    }
-
-    .badge-soft-secondary,
-    .badge.bg-secondary-subtle {
-        color: #cbd5e1 !important; // Clean light slate
-        background-color: rgba(148, 163, 184, 0.15) !important;
-        border: 1px solid rgba(148, 163, 184, 0.3) !important;
-        .bg-secondary {
-            background-color: #cbd5e1 !important;
-        }
-    }
-
-    .badge-soft-success,
-    .badge.bg-success-subtle {
-        color: #4ade80 !important; // Vibrant emerald light green
-        background-color: rgba(34, 197, 94, 0.16) !important;
-        border: 1px solid rgba(34, 197, 94, 0.35) !important;
-        .bg-success {
-            background-color: #4ade80 !important;
-        }
-    }
-
-    .badge-soft-danger,
-    .badge.bg-danger-subtle {
-        color: #f87171 !important; // Bright readable coral red
-        background-color: rgba(239, 68, 68, 0.16) !important;
-        border: 1px solid rgba(239, 68, 68, 0.35) !important;
-        .bg-danger {
-            background-color: #f87171 !important;
-        }
-    }
-
-    .badge-soft-warning,
-    .badge.bg-warning-subtle {
-        color: #fbbf24 !important; // Bright amber gold
-        background-color: rgba(245, 158, 11, 0.16) !important;
-        border: 1px solid rgba(245, 158, 11, 0.35) !important;
-        .bg-warning {
-            background-color: #fbbf24 !important;
-        }
-    }
-
-    .badge-soft-info,
-    .badge.bg-info-subtle {
-        color: #38bdf8 !important; // Electric bright cyan
-        background-color: rgba(14, 165, 233, 0.16) !important;
-        border: 1px solid rgba(14, 165, 233, 0.35) !important;
-        .bg-info {
-            background-color: #38bdf8 !important;
-        }
-    }
-
-    .badge-soft-dark,
-    .badge.bg-dark-subtle {
-        color: #e2e8f0 !important;
-        background-color: rgba(241, 245, 249, 0.1) !important;
-        border: 1px solid rgba(241, 245, 249, 0.2) !important;
-        .bg-dark {
-            background-color: #e2e8f0 !important;
-        }
-    }
-
-    .badge-soft-light,
-    .badge.bg-light-subtle {
-        color: #f8fafc !important;
-        background-color: rgba(255, 255, 255, 0.12) !important;
-        border: 1px solid rgba(255, 255, 255, 0.25) !important;
-        .bg-light {
-            background-color: #f8fafc !important;
-        }
-    }
-
-    // Solid badge color enhancements for dark mode contrast
-    .badge.bg-secondary {
-        background-color: #334155 !important;
-        color: #f1f5f9 !important;
-    }
-    .badge.bg-light {
-        background-color: #1e293b !important;
-        color: #f8fafc !important;
-        border: 1px solid #334155 !important;
-    }
-    .badge.bg-dark {
-        background-color: #0f172a !important;
-        color: #94a3b8 !important;
-        border: 1px solid #334155 !important;
-    }
-    .badge.bg-warning {
-        background-color: #d97706 !important;
-        color: #ffffff !important;
-    }
+    @include apply-badge-palette($badge-dark-palette);
 }

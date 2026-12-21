@@ -207,7 +207,7 @@ export const CANONICAL_ACTIONS = {
     permission: PERMISSIONS.CANCEL,
     apiMethod: 'cancel',
     recordKey: 'can_cancel',
-    placement: 'dropdown',
+    placement: 'primary',
     variant: 'danger',
     icon: 'solar:close-circle-broken',
     label: 'Cancel',
