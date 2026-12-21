@@ -1,7 +1,7 @@
 'use client';
 
 // components/LogoBox.jsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import logoDark from '@/assets/images/logo-dark.png';
 import logoLight from '@/assets/images/logo-light.png';
 import logoSm from '@/assets/images/logo-sm.png';
@@ -24,6 +24,14 @@ const LogoBox = () => {
   const companyLargeLogo = company?.big_logo_url || company?.big_logo || company?.logo_url || company?.logo;
   const companySmallLogo = company?.small_logo_url || company?.small_logo || company?.logo_sm || company?.logo_url || company?.logo;
 
+  useEffect(() => {
+    setLogoError(false);
+  }, [companyLargeLogo]);
+
+  useEffect(() => {
+    setLogoSmError(false);
+  }, [companySmallLogo]);
+
   const hasLogo = hasCompanyData ? (Boolean(companyLargeLogo) && !logoError) : true;
   const hasSmallLogo = hasCompanyData ? (Boolean(companySmallLogo) && !logoSmError) : !logoSmError;
 
@@ -41,10 +49,14 @@ const LogoBox = () => {
     let src;
     switch (type) {
       case 'small':
-        src = companySmallLogo || logoSm;
+        src = !logoSmError && companySmallLogo ? companySmallLogo : logoSm;
         break;
       case 'large':
-        src = companyLargeLogo || (theme === 'light' ? logoLight : logoDark);
+        src = !logoError && companyLargeLogo
+          ? companyLargeLogo
+          : theme === 'light'
+            ? logoLight
+            : logoDark;
         break;
     }
 
@@ -92,12 +104,22 @@ const LogoBox = () => {
             style={{ objectFit: 'contain' }}
             onError={() => setLogoError(true)}
           />
-        ) : (
+        ) : companyName ? (
           <div className="logo-lg d-flex align-items-center" style={{ height: '60px' }}>
             <span className="fw-bold fs-18 logo-fallback-text text-truncate">
               {companyName}
             </span>
           </div>
+        ) : (
+          <Image
+            width={220}
+            height={60}
+            src={theme === 'light' ? logoLight : logoDark}
+            className="logo-lg"
+            alt="Logo"
+            unoptimized
+            style={{ objectFit: 'contain' }}
+          />
         )}
       </Link>
     );
