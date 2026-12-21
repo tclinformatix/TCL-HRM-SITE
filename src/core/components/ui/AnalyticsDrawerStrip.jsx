@@ -43,9 +43,7 @@ export default function AnalyticsDrawerStrip({
     <div className={`analytics-drawer-strip ${className}`.trim()}>
       {showToggle && (
         <div className="d-flex justify-content-end mb-2">
-          <AnalyticsButton active={isOpen} onClick={handleToggle}>
-            {label}
-          </AnalyticsButton>
+          <AnalyticsButton show={isOpen} onClick={handleToggle} />
         </div>
       )}
 

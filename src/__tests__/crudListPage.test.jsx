@@ -127,6 +127,44 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
     expect(html).toContain('Create Salary Appraisal Setting');
   });
 
+  it('renders collapsible statsStrip AnalyticsButton inline in header actions without a second toggle row', () => {
+    const config = {
+      modelName: 'Work Type',
+      headerActions: ['create'],
+    };
+
+    const html = renderWithProviders(
+      <CrudListPage
+        config={config}
+        crud={{
+          ...mockCrud,
+          company: 'c-1',
+          totalFilterCount: 1,
+          activeFilterCount: 0,
+        }}
+        columns={[]}
+        createLabel="Create Work Type"
+        onCreateClick={vi.fn()}
+        statsStrip={{
+          collapsible: true,
+          label: 'Work Type Analytics',
+          items: [{ key: 'total', label: 'Total Work Types', value: 0 }],
+        }}
+      />
+    );
+
+    const actionsIdx = html.indexOf('crud-mobile-actions');
+    const analyticsIdx = html.indexOf('Show Analytics');
+    const createIdx = html.indexOf('Create Work Type');
+    const stripIdx = html.indexOf('crud-stats-strip');
+
+    expect(actionsIdx).toBeGreaterThan(-1);
+    expect(analyticsIdx).toBeGreaterThan(actionsIdx);
+    expect(analyticsIdx).toBeLessThan(createIdx);
+    expect(analyticsIdx).toBeLessThan(stripIdx);
+    expect(html.match(/Show Analytics/g)).toHaveLength(1);
+  });
+
   it('renders Create button when an explicit CreateModal component is provided', () => {
     const config = {
       modelName: 'Policy',

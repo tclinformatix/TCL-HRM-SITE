@@ -9,6 +9,7 @@ import NProgress from 'nprogress';
 import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import AppButton from '@/components/ui/AppButton';
+import AnalyticsButton from '@/components/ui/AnalyticsButton';
 import CrudHeaderActions from './CrudHeaderActions';
 import CrudFilterPanel from './CrudFilterPanel';
 import CrudRedirectOverlay from './CrudRedirectOverlay';
@@ -136,6 +137,40 @@ export default function CrudListPage({
   const bulkHistoryModal = useModal();
   const bulkSubmitModal = useModal();
   const [viewingRecord, setViewingRecord] = useState(null);
+  const resolvedStatsStrip =
+    typeof statsStrip === 'function' ? statsStrip({ crud, can }) : statsStrip;
+  const isCollapsibleStats = Boolean(
+    resolvedStatsStrip &&
+      typeof resolvedStatsStrip === 'object' &&
+      !Array.isArray(resolvedStatsStrip) &&
+      !React.isValidElement(resolvedStatsStrip) &&
+      resolvedStatsStrip.collapsible
+  );
+  const [internalStatsOpen, setInternalStatsOpen] = useState(() =>
+    Boolean(isCollapsibleStats && resolvedStatsStrip.defaultOpen)
+  );
+  const isStatsControlled = isCollapsibleStats && resolvedStatsStrip.open !== undefined;
+  const statsDrawerOpen = isStatsControlled
+    ? Boolean(resolvedStatsStrip.open)
+    : internalStatsOpen;
+  const handleToggleStatsDrawer = useCallback(() => {
+    const next = !statsDrawerOpen;
+    if (!isStatsControlled) setInternalStatsOpen(next);
+    resolvedStatsStrip?.onToggle?.(next);
+  }, [isStatsControlled, resolvedStatsStrip, statsDrawerOpen]);
+
+  const effectivePreActions = isCollapsibleStats ? (
+    <>
+      {preActions}
+      <AnalyticsButton
+        show={statsDrawerOpen}
+        onClick={handleToggleStatsDrawer}
+        {...(resolvedStatsStrip.toggleLabel ? { label: resolvedStatsStrip.toggleLabel } : {})}
+      />
+    </>
+  ) : (
+    preActions
+  );
 
   // Resolve HRM vs ERP service base URL for bulk operations
   const defaultBaseUrl = useMemo(() => {
@@ -572,7 +607,7 @@ export default function CrudListPage({
                 bulkUploadGuideId={bulkUpload?.uploadGuideId}
                 bulkInDrawer={Boolean(bulkUpload?.inDrawer)}
                 leadingActions={leadingActions}
-                preActions={preActions}
+                preActions={effectivePreActions}
                 extraActions={extraActions}
                 secondaryActions={secondaryActions}
                 alwaysDrawer={alwaysDrawer}
@@ -582,38 +617,39 @@ export default function CrudListPage({
         </div>
 
         {/* Declarative KPI / Analytics Stats Strip above Table */}
-        {statsStrip && (() => {
-          const resolvedStrip = typeof statsStrip === 'function' ? statsStrip({ crud, can }) : statsStrip;
-          if (!resolvedStrip) return null;
-          if (React.isValidElement(resolvedStrip)) {
-            return <div className="crud-stats-strip mb-2">{resolvedStrip}</div>;
+        {resolvedStatsStrip && (() => {
+          if (React.isValidElement(resolvedStatsStrip)) {
+            return <div className="crud-stats-strip mb-2">{resolvedStatsStrip}</div>;
           }
-          if (Array.isArray(resolvedStrip)) {
+          if (Array.isArray(resolvedStatsStrip)) {
             return (
               <div className="crud-stats-strip mb-2">
-                <KpiStrip items={resolvedStrip} />
+                <KpiStrip items={resolvedStatsStrip} />
               </div>
             );
           }
-          if (typeof resolvedStrip === 'object') {
-            if (resolvedStrip.collapsible) {
+          if (typeof resolvedStatsStrip === 'object') {
+            if (resolvedStatsStrip.collapsible) {
               return (
-                <div className="crud-stats-strip mb-2">
+                <div className={`crud-stats-strip${statsDrawerOpen ? ' mb-2' : ''}`}>
                   <AnalyticsDrawerStrip
-                    items={resolvedStrip.items || []}
-                    minWidth={resolvedStrip.minWidth}
-                    defaultOpen={resolvedStrip.defaultOpen}
-                    label={resolvedStrip.label || 'Analytics'}
-                    loading={Boolean(resolvedStrip.loading)}
+                    items={resolvedStatsStrip.items || []}
+                    minWidth={resolvedStatsStrip.minWidth}
+                    open={statsDrawerOpen}
+                    onToggle={handleToggleStatsDrawer}
+                    showToggle={false}
+                    label={resolvedStatsStrip.label || 'Analytics'}
+                    loading={Boolean(resolvedStatsStrip.loading)}
+                    className=""
                   >
-                    {resolvedStrip.children}
+                    {resolvedStatsStrip.children}
                   </AnalyticsDrawerStrip>
                 </div>
               );
             }
             return (
               <div className="crud-stats-strip mb-2">
-                <KpiStrip items={resolvedStrip.items || []} minWidth={resolvedStrip.minWidth} />
+                <KpiStrip items={resolvedStatsStrip.items || []} minWidth={resolvedStatsStrip.minWidth} />
               </div>
             );
           }
