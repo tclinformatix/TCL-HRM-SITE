@@ -3,13 +3,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Alert, Badge, Form, InputGroup, Spinner, Table } from 'react-bootstrap';
+import { Badge, Form, InputGroup, Spinner, Table } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import {
   AppButton,
   AppModal,
   IconifyIcon,
   handleFormError,
+  showToast,
   zodResolver,
 } from '@/core';
 import { costCenterApi } from '../../utils/costCenterApi';
@@ -31,7 +32,6 @@ export const costCenterTypeSchema = z.object({
 const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, showAlert }) => {
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   const form = useForm({
@@ -67,7 +67,7 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
 
   useEffect(() => {
     if (queryError) {
-      setError(queryError?.message || 'Failed to load cost center types');
+      showToast(queryError?.message || 'Failed to load cost center types', 'danger');
     }
   }, [queryError]);
 
@@ -75,7 +75,6 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
     if (!show) return;
     reset({ type_name: '' });
     setEditing(null);
-    setError('');
     setSearchQuery('');
   }, [show, reset]);
 
@@ -88,7 +87,6 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
   const onSaveType = async (values) => {
     try {
       setBusy(true);
-      setError('');
       if (editing) {
         await costCenterApi.types.update(editing.id, { type_name: values.type_name }, companyId);
         showAlert?.('Type updated successfully', 'success');
@@ -110,13 +108,12 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
   const remove = async (t) => {
     try {
       setBusy(true);
-      setError('');
       await costCenterApi.types.delete(t.id, companyId);
       await load();
       onChanged?.();
       showAlert?.('Type deleted', 'success');
     } catch (err) {
-      setError(err?.message || 'Failed to delete cost center type');
+      showToast(err?.message || 'Failed to delete cost center type', 'danger');
     } finally {
       setBusy(false);
     }
@@ -150,12 +147,6 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
         </span>
       }
     >
-      {error && (
-        <Alert variant="danger" className="mb-3 py-2 fs-13">
-          {error}
-        </Alert>
-      )}
-
       {canEdit && (
         <div className="mb-3 p-2 bg-light-subtle border rounded">
           {editing && (

@@ -14,6 +14,7 @@ import {
   RHFTextarea,
   zodResolver,
   IconifyIcon,
+  showToast,
   todayDhaka,
   inclusiveDayCount,
 } from '@/core';
@@ -111,9 +112,11 @@ export default function EditLeaveRequestModal({
     enabled: Boolean(show && record),
   });
 
-  const policyLoadError = policyQueryError
-    ? (policyQueryError?.message || 'Could not load leave policies.')
-    : '';
+  useEffect(() => {
+    if (show && policyQueryError) {
+      showToast(policyQueryError?.message || 'Could not load leave policies.', 'danger');
+    }
+  }, [show, policyQueryError]);
 
   useEffect(() => {
     if (show && record) {
@@ -307,11 +310,6 @@ export default function EditLeaveRequestModal({
               disabled={loadingPolicies}
               required
             />
-            {policyLoadError && (
-              <Alert variant="danger" className="py-1 px-2 mt-1 mb-0 fs-12">
-                {policyLoadError}
-              </Alert>
-            )}
           </Col>
 
           {/* Date Range Selectors */}

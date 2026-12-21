@@ -64,7 +64,6 @@ const BulkActionModal = ({
   const defaultComment = commentField?.defaultValue ?? '';
   const [comment, setComment] = useState(defaultComment);
   const [commentError, setCommentError] = useState('');
-  const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [results, setResults] = useState(null);
 
@@ -72,7 +71,6 @@ const BulkActionModal = ({
     if (show) {
       setComment(defaultComment);
       setCommentError('');
-      setSubmitError('');
       setResults(null);
       setSubmitting(false);
     }
@@ -98,7 +96,6 @@ const BulkActionModal = ({
 
     setSubmitting(true);
     setCommentError('');
-    setSubmitError('');
 
     try {
       const outcome = await onConfirm({
@@ -125,8 +122,6 @@ const BulkActionModal = ({
       showToast(errMsg, 'danger');
       if (commentField) {
         setCommentError(errMsg);
-      } else {
-        setSubmitError(errMsg);
       }
     } finally {
       setSubmitting(false);
@@ -247,12 +242,6 @@ const BulkActionModal = ({
       }
     >
       <div className="d-flex flex-column gap-3">
-        {submitError && (
-          <Alert variant="danger" className="mb-0 py-2 fs-13">
-            {submitError}
-          </Alert>
-        )}
-
         {typeof intro === 'function' ? intro(selectedRows) : intro}
         {noticeAlert}
 

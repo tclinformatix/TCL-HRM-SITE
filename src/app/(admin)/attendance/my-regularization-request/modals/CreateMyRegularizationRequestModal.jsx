@@ -14,6 +14,7 @@ import {
   zodResolver,
   formatDate,
   guideAnchor,
+  showToast,
   todayDhaka,
 } from '@/core';
 import { myRegularizationRequestApi } from '../utils/myRegularizationRequestApi';
@@ -63,7 +64,6 @@ export default function CreateMyRegularizationRequestModal({
 
   const [attendanceRecord, setAttendanceRecord] = useState(null);
   const [fetchingAttendance, setFetchingAttendance] = useState(false);
-  const [attendanceError, setAttendanceError] = useState('');
 
   // Cached static attendance choices (excluding on_leave & half_day for self-service)
   const { data: staticUtils } = useQuery({
@@ -92,7 +92,6 @@ export default function CreateMyRegularizationRequestModal({
         reason: '',
       });
       setAttendanceRecord(null);
-      setAttendanceError('');
       setFetchingAttendance(false);
     }
     wasOpenRef.current = Boolean(show);
@@ -102,14 +101,12 @@ export default function CreateMyRegularizationRequestModal({
   useEffect(() => {
     if (!show || !watchedCompany || !watchedDate) {
       setAttendanceRecord(null);
-      setAttendanceError('');
       setFetchingAttendance(false);
       return;
     }
 
     let cancelled = false;
     setFetchingAttendance(true);
-    setAttendanceError('');
     setAttendanceRecord(null);
 
     myRegularizationRequestApi
@@ -129,7 +126,7 @@ export default function CreateMyRegularizationRequestModal({
           err?.detail ||
           err?.message ||
           'No attendance record found for the selected date.';
-        setAttendanceError(msg);
+        showToast(msg, 'danger');
       })
       .finally(() => {
         if (!cancelled) setFetchingAttendance(false);
@@ -190,14 +187,6 @@ export default function CreateMyRegularizationRequestModal({
           <Col md={12} className="text-center py-2">
             <Spinner animation="border" size="sm" variant="primary" />
             <span className="ms-2 text-muted fs-13">Fetching attendance record...</span>
-          </Col>
-        )}
-
-        {attendanceError && (
-          <Col md={12}>
-            <Alert variant="danger" className="mb-0 fs-13 py-2 border-0">
-              {attendanceError}
-            </Alert>
           </Col>
         )}
 

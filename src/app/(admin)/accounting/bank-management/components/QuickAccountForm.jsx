@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Form, Row, Col, Alert } from 'react-bootstrap';
-import { AppButton, IconifyIcon, UniversalSearchableDropdown } from '@/core';
+import { Form, Row, Col } from 'react-bootstrap';
+import { AppButton, IconifyIcon, UniversalSearchableDropdown, showToast } from '@/core';
 import AssetAccountPicker from './AssetAccountPicker';
 import { accountApi } from '../../chart-of-accounts/utils/accountApi';
 import { readDropdownVal } from '../../_shared/accountingApiUtils';
@@ -29,14 +29,12 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
   const [description, setDescription] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
 
   const canSubmit = Boolean(parent?.id && name.trim() && !submitting);
 
   const handleCreate = async () => {
     if (!parent?.id || !name.trim()) return;
     setSubmitting(true);
-    setError('');
     try {
       const payload = {
         code: '', // auto-generated server-side
@@ -58,7 +56,7 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
       showAlert?.('Account created', 'success');
       onCreated?.({ id: created.id, code: created.code || '', name: created.name || name.trim() });
     } catch (err) {
-      setError(err.message || 'Failed to create account');
+      showToast(err.message || 'Failed to create account', 'danger');
     } finally {
       setSubmitting(false);
     }
@@ -81,12 +79,6 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
           <IconifyIcon icon="solar:close-circle-broken" />
         </AppButton>
       </div>
-
-      {error && (
-        <Alert variant="danger" className="py-2">
-          {error}
-        </Alert>
-      )}
 
       <Row className="g-3">
         <Col md={12}>

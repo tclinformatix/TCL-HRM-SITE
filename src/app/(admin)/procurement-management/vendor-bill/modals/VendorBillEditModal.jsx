@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Badge, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
+import { Badge, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
 import {
   CrudModal,
   RHFDatePicker,
@@ -80,7 +80,6 @@ const VendorBillEditModal = ({
 
   const [lines, setLines] = useState({});
   const [adjustments, setAdjustments] = useState({});
-  const [error, setError] = useState('');
 
   const {
     data: bill,
@@ -94,11 +93,15 @@ const VendorBillEditModal = ({
   });
 
   useEffect(() => {
+    if (!show || !fetchError) return;
+    notify(fetchError?.message || 'Failed to load vendor bill.', 'danger');
+  }, [show, fetchError, notify]);
+
+  useEffect(() => {
     if (!show || !bill) return;
     reset(getEditVendorBillDefaults(bill));
     setLines(lineMapFrom(bill));
     setAdjustments(adjMapFrom(bill));
-    setError('');
   }, [show, bill, reset]);
 
   const setLine = (id, field, value) =>
@@ -136,7 +139,6 @@ const VendorBillEditModal = ({
   }, [lineItems, lines, billAdjustments, adjustments, otherCharges]);
 
   const handleValidSubmit = async (values) => {
-    setError('');
     if (!bill) return;
 
     const badQty = lineItems.find((l) => {
@@ -144,7 +146,7 @@ const VendorBillEditModal = ({
       return !blankValue(qty) && num(qty) <= 0;
     });
     if (badQty) {
-      setError(`Line ${badQty.line_no}: billed quantity must be greater than zero.`);
+      notify(`Line ${badQty.line_no}: billed quantity must be greater than zero.`, 'danger');
       return;
     }
 
@@ -152,7 +154,7 @@ const VendorBillEditModal = ({
       (l) => num(lines[l.id]?.discount_amount) < 0
     );
     if (badDiscount) {
-      setError(`Line ${badDiscount.line_no}: discount cannot be negative.`);
+      notify(`Line ${badDiscount.line_no}: discount cannot be negative.`, 'danger');
       return;
     }
 
@@ -164,7 +166,7 @@ const VendorBillEditModal = ({
       );
     });
     if (badAdjustment) {
-      setError(`${badAdjustment.name}: amount must be zero or more.`);
+      notify(`${badAdjustment.name}: amount must be zero or more.`, 'danger');
       return;
     }
 
@@ -175,7 +177,7 @@ const VendorBillEditModal = ({
       adjustments
     );
     if (Object.keys(payload).length === 0) {
-      setError('Nothing has changed.');
+      notify('Nothing has changed.', 'danger');
       return;
     }
 
@@ -192,7 +194,6 @@ const VendorBillEditModal = ({
   };
 
   const busy = Boolean(submitting || isSubmitting);
-  const displayError = error || fetchError?.message || '';
 
   return (
     <CrudModal
@@ -232,8 +233,6 @@ const VendorBillEditModal = ({
         </span>
       }
     >
-      {displayError && <Alert variant="danger">{displayError}</Alert>}
-
       {loading || !bill ? (
         <div className="text-center py-5">
           <Spinner animation="border" size="sm" className="me-2" />

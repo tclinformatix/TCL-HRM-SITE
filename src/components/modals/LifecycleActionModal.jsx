@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Modal, Form, Spinner, Alert } from 'react-bootstrap'
+import { Modal, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
@@ -114,11 +114,10 @@ const LifecycleActionModal = ({
   submitIcon = 'solar:check-circle-broken',
   cancelLabel = 'Close',
   cancelVariant = 'secondary',
-  errorDisplay = 'inline',
+  errorDisplay = 'toast',
 }) => {
   const [values, setValues] = useState({})
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
 
   const resolveFieldsRef = useRef(resolveFields)
   resolveFieldsRef.current = resolveFields
@@ -131,7 +130,6 @@ const LifecycleActionModal = ({
       nextValues[field.name] = field.defaultValue ?? ''
     }
     setValues(nextValues)
-    setError('')
     setBusy(false)
   }, [action])
 
@@ -153,28 +151,19 @@ const LifecycleActionModal = ({
     for (const field of fields) {
       if (field.required && !String(values[field.name] ?? '').trim()) {
         const message = field.requiredMessage || `${field.label || field.name} is required.`
-        if (errorDisplay === 'toast') {
-          showToast(message, 'danger')
-        } else {
-          setError(message)
-        }
+        showToast(message, 'danger')
         return
       }
     }
 
     try {
       setBusy(true)
-      setError('')
       await onSubmit(action, values)
       showAlert?.(`${action.label} done`, 'success')
       onDone?.()
     } catch (err) {
       const msg = err?.message || 'An error occurred'
-      if (errorDisplay === 'toast') {
-        showToast(msg, 'danger')
-      } else {
-        setError(msg)
-      }
+      showToast(msg, 'danger')
     } finally {
       setBusy(false)
     }
@@ -187,7 +176,6 @@ const LifecycleActionModal = ({
       </Modal.Header>
       <Form onSubmit={handleFormSubmit}>
         <Modal.Body>
-          {errorDisplay === 'inline' && error && <Alert variant="danger">{error}</Alert>}
           {modalSubtitle && <p className="text-muted small">{modalSubtitle}</p>}
 
           {fields.map((field, index) => (

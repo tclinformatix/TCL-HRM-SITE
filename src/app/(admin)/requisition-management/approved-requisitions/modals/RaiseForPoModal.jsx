@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
-import { Alert, Spinner } from 'react-bootstrap';
+import { Spinner } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -27,7 +27,6 @@ const RaiseForPoModal = ({
   onSave = () => {},
   requisition = null,
   submitting = false,
-  error = '',
 }) => {
   const form = useForm({
     resolver: zodResolver(RAISE_FOR_PO_SCHEMA),
@@ -154,12 +153,6 @@ const RaiseForPoModal = ({
       submittingLabel="Raising…"
       submitDisabled={submitting || lineItemsLoading || selectedLines.length === 0}
     >
-      {error && (
-        <Alert variant="danger" className="py-2 small">
-          {error}
-        </Alert>
-      )}
-
       <p className="text-muted mb-3 fs-13">
         Select the requisition items to raise for a Purchase Order. This action initiates the
         procurement workflow for the selected items.

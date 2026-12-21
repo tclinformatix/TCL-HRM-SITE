@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Alert } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { CrudModal, RHFTextarea, zodResolver } from '@/core';
@@ -17,7 +16,6 @@ const RaiseLineItemsForPoModal = ({
   requisition = null,
   selectedLineCount = 0,
   submitting = false,
-  error = '',
 }) => {
   const form = useForm({
     resolver: zodResolver(RAISE_SELECTED_SCHEMA),
@@ -47,12 +45,6 @@ const RaiseLineItemsForPoModal = ({
       submitLabel="Raise Selected for PO"
       submittingLabel="Raising…"
     >
-      {error && (
-        <Alert variant="danger" className="py-2 small">
-          {error}
-        </Alert>
-      )}
-
       <p className="text-muted mb-3 fs-13">
         You are raising the selected line items of this requisition for a Purchase Order. This
         action will initiate the procurement workflow for the selected items.

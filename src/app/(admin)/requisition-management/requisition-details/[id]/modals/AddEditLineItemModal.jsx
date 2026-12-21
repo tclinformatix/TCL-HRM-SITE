@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Form, Spinner } from 'react-bootstrap'
+import { Form, Spinner } from 'react-bootstrap'
 import {
   AppButton,
   AppModal,
@@ -47,7 +47,6 @@ const AddEditLineItemModal = ({
   submitting,
   submittingAction, // 'save' | 'saveAndNew' | null — which button triggered the current save
   resetToken, // bumped by parent after a successful "Save and Add Another" to reset the form
-  error,
 }) => {
   const isEdit = mode === 'edit'
   const companyId = requisition?.company_id
@@ -494,12 +493,6 @@ const AddEditLineItemModal = ({
         ) : null
       }
     >
-          {error && (
-            <Alert variant="danger" className="py-2 mb-3">
-              {error}
-            </Alert>
-          )}
-
           <div className="row g-3">
             {/* ── Type ─────────────────────────────────────────────────── */}
             <div className="col-md-6">

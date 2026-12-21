@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   RHFSearchableDropdown,
@@ -41,7 +41,6 @@ const BankModal = ({
   onHide,
   onSave,
   submitting = false,
-  error = '',
 }) => {
   const form = useForm({
     resolver: zodResolver(bankFormSchema),
@@ -84,11 +83,6 @@ const BankModal = ({
       submitting={submitting}
       submitLabel={mode === 'edit' ? 'Save Changes' : 'Create Bank'}
     >
-      {error && (
-        <Alert variant="danger" className="py-2 mb-3">
-          {error}
-        </Alert>
-      )}
       <Row className="g-3">
         <Col md={6}>
           <RHFTextInput

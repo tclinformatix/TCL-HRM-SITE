@@ -2,7 +2,7 @@
 
 import logoDark from '@/assets/images/logo-dark.png';
 import LogoLight from '@/assets/images/logo-light.png';
-import { IconifyIcon, RHFTextInput, zodResolver } from '@/core';
+import { IconifyIcon, RHFTextInput, showToast, zodResolver } from '@/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -24,7 +24,6 @@ const EmailVerification = () => {
     const [loading, setLoading] = useState(false);
     const [resendLoading, setResendLoading] = useState(false);
     const [apiResponse, setApiResponse] = useState(null);
-    const [apiError, setApiError] = useState(null);
     const [userId, setUserId] = useState(null);
 
     useEffect(() => {
@@ -58,15 +57,11 @@ const EmailVerification = () => {
 
     const onSubmit = async (data) => {
         if (!userId) {
-            setApiError({
-                type: 'general',
-                message: 'User ID not found. Please sign up again.'
-            });
+            showToast('User ID not found. Please sign up again.', 'danger');
             return;
         }
 
         setLoading(true);
-        setApiError(null);
         setApiResponse(null);
 
         try {
@@ -93,33 +88,30 @@ const EmailVerification = () => {
             } else {
                 // Error response
                 if (result.error) {
-                    setApiError({
-                        type: 'general',
-                        message: result.error
-                    });
+                    showToast(result.error, 'danger');
                 } else {
-                    setApiError({
-                        type: 'validation',
-                        errors: result
-                    });
-
                     // Set form errors
+                    let mappedFieldError = false;
                     Object.keys(result).forEach(field => {
                         if (field === 'verification_code') {
+                            mappedFieldError = true;
                             setError(field, {
                                 type: 'server',
                                 message: Array.isArray(result[field]) ? result[field][0] : result[field]
                             });
                         }
                     });
+                    if (!mappedFieldError) {
+                        const firstKey = Object.keys(result || {})[0];
+                        const firstVal = firstKey ? result[firstKey] : null;
+                        const fallbackMsg = Array.isArray(firstVal) ? firstVal[0] : firstVal;
+                        showToast(typeof fallbackMsg === 'string' ? fallbackMsg : 'Verification failed.', 'danger');
+                    }
                 }
             }
         } catch (error) {
             // console.error('Verification error:', error);
-            setApiError({
-                type: 'network',
-                message: 'Network error. Please check your connection and try again.'
-            });
+            showToast('Network error. Please check your connection and try again.', 'danger');
         } finally {
             setLoading(false);
         }
@@ -127,15 +119,11 @@ const EmailVerification = () => {
 
     const handleResendCode = async () => {
         if (!userId) {
-            setApiError({
-                type: 'general',
-                message: 'User ID not found. Please sign up again.'
-            });
+            showToast('User ID not found. Please sign up again.', 'danger');
             return;
         }
 
         setResendLoading(true);
-        setApiError(null);
 
         try {
             const { ok, data: result } = await authApi.resendVerification({
@@ -148,17 +136,11 @@ const EmailVerification = () => {
                     message: result.message
                 });
             } else {
-                setApiError({
-                    type: 'general',
-                    message: result.error || 'Failed to resend verification code'
-                });
+                showToast(result.error || 'Failed to resend verification code', 'danger');
             }
         } catch (error) {
             // console.error('Resend error:', error);
-            setApiError({
-                type: 'network',
-                message: 'Network error. Please try again.'
-            });
+            showToast('Network error. Please try again.', 'danger');
         } finally {
             setResendLoading(false);
         }
@@ -174,17 +156,6 @@ const EmailVerification = () => {
                     <div className="d-flex align-items-center">
                         <IconifyIcon icon={icon} className="me-2" />
                         {apiResponse.message}
-                    </div>
-                </Alert>
-            );
-        }
-
-        if (apiError) {
-            return (
-                <Alert variant="danger" className="mb-3">
-                    <div className="d-flex align-items-center">
-                        <IconifyIcon icon="solar:danger-circle-bold" className="me-2" />
-                        {apiError.message}
                     </div>
                 </Alert>
             );

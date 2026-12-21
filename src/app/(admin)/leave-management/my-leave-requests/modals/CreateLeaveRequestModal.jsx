@@ -14,6 +14,7 @@ import {
   zodResolver,
   IconifyIcon,
   applyServerErrors,
+  showToast,
   todayDhaka,
   inclusiveDayCount,
   guideAnchor,
@@ -104,9 +105,11 @@ export default function CreateLeaveRequestModal({
     enabled: Boolean(show && watchedCompany),
   });
 
-  const policyLoadError = policyQueryError
-    ? (policyQueryError?.message || 'Could not load leave types.')
-    : '';
+  useEffect(() => {
+    if (show && policyQueryError) {
+      showToast(policyQueryError?.message || 'Could not load leave types.', 'danger');
+    }
+  }, [show, policyQueryError]);
 
   useEffect(() => {
     if (show && watchedCompany) {
@@ -247,11 +250,6 @@ export default function CreateLeaveRequestModal({
               }}
               required
             />
-            {policyLoadError && (
-              <Alert variant="danger" className="py-1 px-2 mt-1 mb-0 fs-12">
-                {policyLoadError}
-              </Alert>
-            )}
           </Col>
 
           {/* Date Range Selectors */}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   CrudModal,
@@ -37,7 +37,6 @@ export default function EditRequisitionModal({
   requisition: propRequisition,
   record = null,
   submitting = false,
-  error = '',
   guideId,
 }) {
   const requisition = propRequisition || record;
@@ -175,12 +174,6 @@ export default function EditRequisitionModal({
       submitLabel="Save Changes"
       guideId={guideId}
     >
-      {error && (
-        <Alert variant="danger" className="py-2 mb-3">
-          {error}
-        </Alert>
-      )}
-
       <div className="p-2 rounded border bg-light mb-3">
         <small
           className="text-muted d-block mb-1"

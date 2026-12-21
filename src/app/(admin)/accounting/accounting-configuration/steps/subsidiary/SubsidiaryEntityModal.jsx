@@ -35,7 +35,6 @@ const SubsidiaryEntityModal = ({
   onHide,
   onSave,
   submitting = false,
-  error = '',
 }) => {
   const form = useForm({
     resolver: zodResolver(subsidiaryEntitySchema),
@@ -85,13 +84,6 @@ const SubsidiaryEntityModal = ({
         </span>
       }
     >
-      {error && (
-        <Alert variant="danger" className="mb-3">
-          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-          {error}
-        </Alert>
-      )}
-
       <Alert variant="info" className="d-flex align-items-start gap-2 mb-3">
         <IconifyIcon icon="solar:info-circle-broken" className="mt-1" />
         <div>

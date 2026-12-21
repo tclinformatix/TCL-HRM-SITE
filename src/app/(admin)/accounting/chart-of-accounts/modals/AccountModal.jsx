@@ -32,7 +32,6 @@ const AccountModal = ({
   onHide,
   onSave,
   submitting = false,
-  error = '',
   uiPermissions = {},
   hasMotherCoa = false,
   totalAccountCount = 0,
@@ -149,13 +148,6 @@ const AccountModal = ({
       submitLabel={isEdit ? 'Update Account' : 'Create Account'}
       guideId={isEdit ? 'chart-of-accounts.edit' : 'chart-of-accounts.create'}
     >
-      {error && (
-        <Alert variant="danger" className="mb-3">
-          <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-          {error}
-        </Alert>
-      )}
-
       {parentAccount && (
         <Alert variant="info" className="mb-3">
           <div className="d-flex align-items-start">

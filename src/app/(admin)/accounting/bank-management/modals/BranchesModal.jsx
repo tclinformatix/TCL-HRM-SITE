@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Alert, Col, Form, Row } from 'react-bootstrap';
+import { Col, Form, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import {
   AppButton,
@@ -40,7 +40,6 @@ const EMPTY = {
  */
 const BranchesModal = ({ show, bank, onHide, showAlert, canCreate = true, onBranchAdded }) => {
   const [adding, setAdding] = useState(false);
-  const [error, setError] = useState('');
   const lastErrAtRef = useRef(0);
 
   const form = useForm({
@@ -74,14 +73,12 @@ const BranchesModal = ({ show, bank, onHide, showAlert, canCreate = true, onBran
   useEffect(() => {
     if (show) {
       reset(EMPTY);
-      setError('');
     }
   }, [show, reset]);
 
   const addBranch = async (values) => {
     if (!bank?.id) return;
     setAdding(true);
-    setError('');
     try {
       await bankApi.branches.create({ ...values, bank: bank.id });
       showAlert?.('Branch added', 'success');
@@ -126,11 +123,6 @@ const BranchesModal = ({ show, bank, onHide, showAlert, canCreate = true, onBran
             noValidate
             className="border rounded p-2 mb-3 bg-light-subtle"
           >
-            {error && (
-              <Alert variant="danger" className="py-2 mb-2">
-                {error}
-              </Alert>
-            )}
             <Row className="g-2 align-items-end">
               <Col md={3}>
                 <RHFTextInput name="branch_code" label="Branch Code" size="sm" />

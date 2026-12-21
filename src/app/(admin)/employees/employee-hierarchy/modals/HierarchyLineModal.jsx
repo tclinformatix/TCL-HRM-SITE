@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
@@ -35,7 +35,6 @@ export default function HierarchyLineModal({
   record = null,
   selectedRecord = null,
   submitting = false,
-  error = null,
 }) {
   const guideId = 'employee-hierarchy.line';
   const activeRecord = record || selectedRecord;
@@ -53,7 +52,7 @@ export default function HierarchyLineModal({
     },
   });
 
-  const { reset, formState } = form;
+  const { reset } = form;
 
   useEffect(() => {
     if (!show) return;
@@ -96,12 +95,6 @@ export default function HierarchyLineModal({
     );
   }, [isEdit, activeRecord]);
 
-  const serverError =
-    error ||
-    formState.errors?.root?.serverError?.message ||
-    formState.errors?.non_field_errors?.message ||
-    null;
-
   const handleValidSubmit = (values) => {
     const payload = buildHierarchyLinePayload(values);
     onSubmit(payload, form);
@@ -120,12 +113,6 @@ export default function HierarchyLineModal({
       submitLabel={isEdit ? 'Save Changes' : 'Create'}
       guideId={guideId}
     >
-      {serverError && (
-        <Alert variant="danger" className="mb-3">
-          {serverError}
-        </Alert>
-      )}
-
       <p className="text-muted fs-13 mb-3">
         Each line connects an employee to one manager. If an employee has multiple managers
         (for example, a direct lead and a department head), add one line per manager in

@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Controller, useFieldArray, useWatch } from 'react-hook-form';
-import { Alert, Form, Table } from 'react-bootstrap';
+import { Form, Table } from 'react-bootstrap';
 import { AppButton } from '@/core';
 
 /**
@@ -45,12 +45,6 @@ export default function PaymentTermInstallmentsField({ form }) {
           </span>
         )}
       </div>
-
-      {errors.installments?.message && (
-        <Alert variant="danger" className="py-1 px-2 fs-12 mb-2">
-          {errors.installments.message}
-        </Alert>
-      )}
 
       {fields.length > 0 && (
         <Table bordered size="sm" className="align-middle fs-13 mb-2">

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import AdvanceFormLayout from '@/components/payroll/advance/AdvanceFormLayout';
 import AdvanceHeadroomPanel from '@/components/payroll/advance/AdvanceHeadroomPanel';
 import AdvanceAmountField from '@/components/payroll/advance/AdvanceAmountField';
@@ -23,7 +23,7 @@ import {
  * workflow. The caps apply unless the record's amount was confirmed above them, in which case
  * payroll recovers the excess and carries forward what does not fit.
  */
-const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record, headroomEvaluation, error }) => {
+const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record, headroomEvaluation }) => {
     const confirmedOver = Boolean(record?.over_cap_acknowledged);
     // A record confirmed above the limit is paid as recorded; the limit is only shown.
     const max = !confirmedOver && headroomEvaluation?.headroom
@@ -139,11 +139,6 @@ const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record
                             </span>
                         </div>
                     </Col>
-                    {error && (
-                        <Col xs={12}>
-                            <Alert variant="danger" className="mb-0 fs-13">{error}</Alert>
-                        </Col>
-                    )}
                 </Row>
             </AdvanceFormLayout>
         </CrudModal>

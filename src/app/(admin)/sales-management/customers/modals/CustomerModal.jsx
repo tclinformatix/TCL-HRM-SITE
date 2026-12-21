@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
+import { Col, Form, Row, Spinner, Table } from 'react-bootstrap';
 import {
   AppButton,
   CrudModal,
@@ -399,11 +399,6 @@ const CustomerModal = ({
 
           <SectionHeading title="Contacts" icon="solar:phone-calling-broken" />
           <Col xs={12}>
-            {errors.contacts?.message && (
-              <Alert variant="danger" className="py-1 px-2 fs-12">
-                {errors.contacts.message}
-              </Alert>
-            )}
             <ChildArrayTable
               rows={contactsArray.fields}
               emptyText="No contacts yet"

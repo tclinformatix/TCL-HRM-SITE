@@ -857,11 +857,6 @@ const CreatePurchaseOrderModal = ({
                 </div>
               </Card.Header>
               <Card.Body className="p-3">
-                {errors.shop_bills?.message && (
-                  <Alert variant="danger" className="py-2 mb-3 fs-13">
-                    {errors.shop_bills.message}
-                  </Alert>
-                )}
                 <ShopBillsEditor
                   bills={shopBills}
                   onChange={(nextBills) =>

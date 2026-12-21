@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import { CrudModal, IconifyIcon, RHFDropdown, zodResolver } from '@/core';
 import { ASSET_GL_FIELDS, assetGLConfigApi } from '../../utils/moduleGLApi';
 
@@ -33,18 +33,13 @@ const AssetGLConfigModal = ({
   onHide,
   onSave,
   submitting = false,
-  error = '',
 }) => {
   const form = useForm({
     resolver: zodResolver(assetGLConfigSchema),
     defaultValues: buildEmpty(),
   });
 
-  const {
-    reset,
-    watch,
-    formState: { errors },
-  } = form;
+  const { reset, watch } = form;
 
   useEffect(() => {
     if (!show) return;
@@ -80,18 +75,6 @@ const AssetGLConfigModal = ({
         </span>
       }
     >
-      {error && (
-        <Alert variant="danger" className="mb-3">
-          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-          {error}
-        </Alert>
-      )}
-      {errors.asset_account && (
-        <Alert variant="danger" className="py-2 mb-3">
-          {errors.asset_account.message}
-        </Alert>
-      )}
-
       <Row className="g-3">
         {ASSET_GL_FIELDS.map(([key, label, required]) => (
           <Col md={6} key={key}>

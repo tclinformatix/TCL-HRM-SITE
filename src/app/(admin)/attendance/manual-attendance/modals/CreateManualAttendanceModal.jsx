@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Alert, Row, Col } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
@@ -83,7 +83,6 @@ export default function CreateManualAttendanceModal({
   const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [isResettingEmployees, setIsResettingEmployees] = useState(false);
   const [pendingWorkshiftReq, setPendingWorkshiftReq] = useState(null);
-  const [employeeFetchError, setEmployeeFetchError] = useState('');
   const allEmployeesRef = useRef(new Map());
   const wasOpenRef = useRef(false);
   const modalSessionRef = useRef(0);
@@ -135,7 +134,6 @@ export default function CreateManualAttendanceModal({
       setIsResettingEmployees(false);
       setEmployeeList([]);
       setHasMoreEmployees(false);
-      setEmployeeFetchError('');
       return;
     }
 
@@ -170,7 +168,6 @@ export default function CreateManualAttendanceModal({
         manually_attendance_notes: '',
       });
       setEmployeeSearchQuery('');
-      setEmployeeFetchError('');
     }
   }, [show, searchParams, reset]);
 
@@ -192,7 +189,6 @@ export default function CreateManualAttendanceModal({
         setHasMoreEmployees(false);
         setLoadingEmployees(false);
         setIsResettingEmployees(false);
-        setEmployeeFetchError('');
         return;
       }
 
@@ -202,7 +198,6 @@ export default function CreateManualAttendanceModal({
         setIsResettingEmployees(true);
         setEmployeeList([]);
         setHasMoreEmployees(false);
-        setEmployeeFetchError('');
       }
       try {
         const params = {
@@ -250,10 +245,8 @@ export default function CreateManualAttendanceModal({
           err?.response?.data?.detail || err?.message || 'Failed to load employees. Please try again.';
         if (resetList) {
           setEmployeeList([]);
-          setEmployeeFetchError(msg);
-        } else {
-          showToast(msg, 'danger');
         }
+        showToast(msg, 'danger');
       } finally {
         if (querySessionRef.current === sessionId) {
           setLoadingEmployees(false);
@@ -276,7 +269,6 @@ export default function CreateManualAttendanceModal({
       setHasMoreEmployees(false);
       setLoadingEmployees(false);
       setIsResettingEmployees(false);
-      setEmployeeFetchError('');
     }
   }, [show, watchedCompany, watchedLocation, watchedDepartment, watchedStartDate, loadEmployeesList]);
 
@@ -436,7 +428,6 @@ export default function CreateManualAttendanceModal({
     allEmployeesRef.current.clear();
     setEmployeeList([]);
     setHasMoreEmployees(false);
-    setEmployeeFetchError('');
     setIsResettingEmployees(Boolean(nextCompanyStr));
     if (checkInFromLookupRef.current && !checkInDirtyRef.current) {
       setValue('check_in_time', '');
@@ -588,11 +579,6 @@ export default function CreateManualAttendanceModal({
         </Col>
 
         <Col md={6} {...guideAnchor('manual-attendance.bulk.field.employees')}>
-          {employeeFetchError && (
-            <Alert variant="danger" className="py-2 px-3 fs-12 mb-2">
-              {employeeFetchError}
-            </Alert>
-          )}
           <RHFMultiSelectDropdown
             name="employee_ids"
             control={control}

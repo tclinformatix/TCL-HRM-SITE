@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap';
+import { Badge, Col, Form, Row, Table } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   AppButton,
@@ -31,7 +31,6 @@ export default function BulkAssignManagerModal({
   onSubmit,
   company,
   submitting = false,
-  error = null,
 }) {
   const guideId = 'employee-hierarchy.bulk-assign';
   const [pickerValue, setPickerValue] = useState('');
@@ -95,12 +94,6 @@ export default function BulkAssignManagerModal({
     setValue('employees', nextList, { shouldValidate: true });
   };
 
-  const serverError =
-    error ||
-    formState.errors?.root?.serverError?.message ||
-    formState.errors?.non_field_errors?.message ||
-    null;
-
   const employeesError = formState.errors?.employees?.message;
 
   const handleValidSubmit = (values) => {
@@ -121,12 +114,6 @@ export default function BulkAssignManagerModal({
       submitLabel="Assign"
       guideId={guideId}
     >
-      {serverError && (
-        <Alert variant="danger" className="mb-3">
-          {serverError}
-        </Alert>
-      )}
-
       <p className="text-muted fs-13 mb-3">
         Assign one manager to several employees at once. The new assignment replaces any
         existing active line at the chosen level for each selected employee. If any employee

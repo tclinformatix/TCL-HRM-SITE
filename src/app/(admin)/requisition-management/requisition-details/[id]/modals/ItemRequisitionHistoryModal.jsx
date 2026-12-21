@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { Alert, Form, Spinner } from 'react-bootstrap';
+import { Form, Spinner } from 'react-bootstrap';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   AppButton,
@@ -16,6 +16,7 @@ import {
   downloadBlob,
   formatAmount,
   readEventValue,
+  showToast,
 } from '@/core';
 import { useItemRequisitionHistoryTableConfig } from '../hooks/useItemRequisitionHistoryTableConfig';
 import { detailsApi } from '../utils/detailsApi';
@@ -99,7 +100,6 @@ const ItemRequisitionHistoryModal = ({ show, onHide, item_id, project_code }) =>
   const [page, setPage] = useState(1);
 
   const [exporting, setExporting] = useState(''); // '' | 'pdf' | 'excel'
-  const [actionError, setFetchError] = useState('');
 
   const setFilter = (key, val) => {
     setFilters((f) => ({ ...f, [key]: val }));
@@ -125,7 +125,6 @@ const ItemRequisitionHistoryModal = ({ show, onHide, item_id, project_code }) =>
     if (!show) return;
     setFilters(makeInitialFilters());
     setPage(1);
-    setFetchError('');
   }, [show, item_id, project_code]);
 
   const {
@@ -166,7 +165,11 @@ const ItemRequisitionHistoryModal = ({ show, onHide, item_id, project_code }) =>
     return msg;
   }, [pageError]);
 
-  const fetchError = actionError || derivedPageError;
+  useEffect(() => {
+    if (show && derivedPageError) {
+      showToast(derivedPageError, 'danger');
+    }
+  }, [show, derivedPageError]);
 
   const {
     data: summaryResult,
@@ -296,14 +299,13 @@ const ItemRequisitionHistoryModal = ({ show, onHide, item_id, project_code }) =>
   // ── Exports ────────────────────────────────────────────────────────────────
   const handleViewPdf = async () => {
     setExporting('pdf');
-    setFetchError('');
     try {
       const blob = await detailsApi.exportItemHistoryPdf(baseParams);
       const url = URL.createObjectURL(blob);
       window.open(url, '_blank', 'noopener,noreferrer');
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e) {
-      setFetchError(e?.message || 'Failed to open PDF report.');
+      showToast(e?.message || 'Failed to open PDF report.', 'danger');
     } finally {
       setExporting('');
     }
@@ -311,12 +313,11 @@ const ItemRequisitionHistoryModal = ({ show, onHide, item_id, project_code }) =>
 
   const handleDownloadExcel = async () => {
     setExporting('excel');
-    setFetchError('');
     try {
       const blob = await detailsApi.exportItemHistoryExcel(baseParams);
       downloadBlob(blob, `Item-Requisition-History-${project_code || ''}.xlsx`);
     } catch (e) {
-      setFetchError(e?.message || 'Failed to download Excel report.');
+      showToast(e?.message || 'Failed to download Excel report.', 'danger');
     } finally {
       setExporting('');
     }
@@ -543,12 +544,6 @@ const ItemRequisitionHistoryModal = ({ show, onHide, item_id, project_code }) =>
           </div>
         </div>
       </div>
-
-      {fetchError && (
-        <Alert variant="danger" dismissible onClose={() => setFetchError('')} className="mb-3 py-2">
-          {fetchError}
-        </Alert>
-      )}
 
       <div className="d-flex align-items-center justify-content-between mb-2">
         <div className="small text-muted">

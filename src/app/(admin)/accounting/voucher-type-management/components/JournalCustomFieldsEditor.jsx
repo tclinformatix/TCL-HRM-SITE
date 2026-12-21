@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Controller, useFieldArray, useWatch } from 'react-hook-form';
-import { Alert, Col, Form, Row } from 'react-bootstrap';
+import { Col, Form, Row } from 'react-bootstrap';
 import { AppButton, IconifyIcon, UniversalSearchableDropdown } from '@/core';
 
 const FIELD_TYPES = [
@@ -48,9 +48,9 @@ export default function JournalCustomFieldsEditor({ form }) {
       </div>
 
       {errors.custom_fields?.message && (
-        <Alert variant="danger" className="py-2 fs-12 mb-2">
+        <div className="text-danger fs-12 mb-2">
           {errors.custom_fields.message}
-        </Alert>
+        </div>
       )}
 
       {fields.length === 0 ? (

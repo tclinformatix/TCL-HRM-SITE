@@ -64,7 +64,6 @@ const FiscalYearModal = ({
   onHide,
   onSave,
   submitting = false,
-  error = '',
 }) => {
   const isReadOnly = mode === 'view';
   const modalTitle =
@@ -148,13 +147,6 @@ const FiscalYearModal = ({
         </span>
       }
     >
-      {error && (
-        <Alert variant="danger" className="py-2 mb-3">
-          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-          {error}
-        </Alert>
-      )}
-
       <Row className="g-3 mb-3">
         <Col md={6}>
           <RHFDatePicker

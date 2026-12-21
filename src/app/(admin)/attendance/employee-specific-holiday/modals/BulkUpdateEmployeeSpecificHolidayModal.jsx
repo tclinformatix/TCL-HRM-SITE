@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Alert, Row, Col } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
@@ -68,7 +68,6 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
   const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
   const [employees, setEmployees] = useState([]);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
-  const [employeeFetchError, setEmployeeFetchError] = useState('');
   const [employeesPage, setEmployeesPage] = useState(1);
   const [hasMoreEmployees, setHasMoreEmployees] = useState(false);
   const [firstPageReady, setFirstPageReady] = useState(false);
@@ -84,7 +83,6 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
       setFirstPageReady(false);
       setLoadingEmployees(false);
       setLoadingMoreEmployees(false);
-      setEmployeeFetchError('');
       return;
     }
 
@@ -99,7 +97,6 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
       setFirstPageReady(false);
       setLoadingEmployees(false);
       setLoadingMoreEmployees(false);
-      setEmployeeFetchError('');
     }
   }, [show, reset]);
 
@@ -130,7 +127,6 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
     }
 
     setLoadingEmployees(true);
-    setEmployeeFetchError('');
     const timer = setTimeout(async () => {
       try {
         const res = await employeeSpecificHolidayApi.getUtils({
@@ -150,8 +146,9 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
       } catch (e) {
         if (querySessionRef.current === sessionId) {
           setEmployees([]);
-          setEmployeeFetchError(
-            e?.response?.data?.detail || e?.message || 'Failed to load employees. Please try again.'
+          showToast(
+            e?.response?.data?.detail || e?.message || 'Failed to load employees. Please try again.',
+            'danger'
           );
         }
       } finally {
@@ -355,12 +352,6 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
             </div>
             <h6 className="mb-0 fw-bold text-body fs-14 ms-2">Select Employees</h6>
           </div>
-
-          {employeeFetchError && (
-            <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-              {employeeFetchError}
-            </Alert>
-          )}
 
           <UniversalMultiSelectDropdown
             items={checkboxListItems}

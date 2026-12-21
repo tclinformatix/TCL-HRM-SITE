@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Badge, Col, Row } from 'react-bootstrap';
+import { Badge, Col, Row } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import {
@@ -150,7 +150,6 @@ const ReceiptModal = ({
   const companyId = watchedCompany || propCompanyId || solvedCompanyId || '';
 
   const [internalBusy, setInternalBusy] = useState(false);
-  const [error, setError] = useState('');
 
   const busy = externalSubmitting || internalBusy;
   const isCheque = receiptMethod === 'CHEQUE';
@@ -158,7 +157,6 @@ const ReceiptModal = ({
   useEffect(() => {
     if (!show) return;
     reset(getEmptyDefaults(propCompanyId || form.getValues('company') || ''));
-    setError('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
 
@@ -252,7 +250,6 @@ const ReceiptModal = ({
   );
 
   const handleValidSubmit = async (values) => {
-    setError('');
     const cleanAllocations = (values.allocations || [])
       .filter((a) => sumMoney([a?.allocated_amount], 3) > 0)
       .map((a) => ({
@@ -286,7 +283,6 @@ const ReceiptModal = ({
         onSaved?.(created?.data ?? created);
       }
     } catch (err) {
-      setError(err?.message || 'Failed to create receipt');
       handleFormError(err, form, 'Failed to create receipt');
     } finally {
       setInternalBusy(false);
@@ -306,12 +302,6 @@ const ReceiptModal = ({
       submitLabel="Create"
       guideId={guideId}
     >
-      {error && (
-        <Alert variant="danger" dismissible onClose={() => setError('')}>
-          {error}
-        </Alert>
-      )}
-
       <Row className="g-3">
         {!propCompanyId && (
           <Col md={12}>

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Badge, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
+import { Badge, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
 import {
   AppButton,
   CrudModal,
@@ -91,7 +91,6 @@ const AdjustmentModal = ({
 
   const supplier = useWatch({ control, name: 'supplier' }) || '';
   const watchedLines = useWatch({ control, name: 'lines' }) || [];
-  const [creditError, setCreditError] = useState('');
 
   // Ensure full lines are loaded when opening Edit from list rows lacking nested lines
   const { data: loadedDoc, isFetching: loadingDetail } = useQuery({
@@ -109,7 +108,6 @@ const AdjustmentModal = ({
 
   useEffect(() => {
     if (!show) return;
-    setCreditError('');
     if (editing) {
       if (activeDoc && Array.isArray(activeDoc.lines)) {
         reset(getVendorAdjustmentDefaults(activeDoc));
@@ -176,6 +174,12 @@ const AdjustmentModal = ({
   const credits = creditsAndBills?.credits || [];
   const bills = creditsAndBills?.bills || [];
 
+  useEffect(() => {
+    if (show && lookupError) {
+      showToast(lookupError?.message || 'Failed to load open credits and bills.', 'danger');
+    }
+  }, [show, lookupError]);
+
   const creditOptions = useMemo(
     () =>
       credits.map((c) => ({
@@ -219,24 +223,22 @@ const AdjustmentModal = ({
         amount: l.amount != null ? String(l.amount) : '',
       }));
       if (!proposed.length) {
-        setCreditError('No advance or credit can be used on that bill.');
+        showToast('No advance or credit can be used on that bill.', 'danger');
         return;
       }
-      setCreditError('');
       const kept = watchedLines.filter(
         (l) => String(l.vendor_bill) !== String(billId)
       );
       replace([...kept, ...proposed]);
     } catch (err) {
-      setCreditError(err?.message || 'Could not suggest an adjustment.');
+      showToast(err?.message || 'Could not suggest an adjustment.', 'danger');
     }
   };
 
   const handleValidSubmit = async (values) => {
-    setCreditError('');
     const limitErr = validateAdjustmentCreditLimits(values.lines, credits);
     if (limitErr) {
-      setCreditError(limitErr);
+      showToast(limitErr, 'danger');
       return;
     }
 
@@ -266,11 +268,6 @@ const AdjustmentModal = ({
   };
 
   const busy = Boolean(submitting || isSubmitting);
-  const displayError =
-    creditError ||
-    lookupError?.message ||
-    errors?.lines?.message ||
-    '';
 
   return (
     <CrudModal
@@ -296,8 +293,6 @@ const AdjustmentModal = ({
         <span className="fw-semibold">Total used: {fmt(totalUsed)}</span>
       }
     >
-      {displayError && <Alert variant="danger">{displayError}</Alert>}
-
       <div className="small text-muted mb-3">
         <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
         Uses advances already paid (or credits the supplier owes back) to settle
@@ -319,7 +314,6 @@ const AdjustmentModal = ({
               onCompanyChange={() => {
                 setValue('supplier', '');
                 replace([]);
-                setCreditError('');
               }}
             />
           </Col>
@@ -347,7 +341,6 @@ const AdjustmentModal = ({
             }
             onValueChange={() => {
               replace([]);
-              setCreditError('');
             }}
           />
         </Col>

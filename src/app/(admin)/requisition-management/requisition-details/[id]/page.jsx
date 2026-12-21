@@ -68,7 +68,6 @@ export default function RequisitionDetailsPage() {
   const [headerType, setHeaderType] = useState('');
   const [summarySubmitting, setSummarySubmitting] = useState(false);
   const [raisingForPo, setRaisingForPo] = useState(false);
-  const [raiseForPoError, setRaiseForPoError] = useTimedState('');
   const [selectionMode, setSelectionMode] = useState(null);
   const [adjustingQty, setAdjustingQty] = useState(false);
 
@@ -284,7 +283,6 @@ export default function RequisitionDetailsPage() {
     async (payload, { addNew = false } = {}, reload) => {
       setSubmitting(true);
       setAddItemSubmittingAction(addNew ? 'saveAndNew' : 'save');
-      setModalError('');
       try {
         await detailsApi.createLineItem({ ...payload, requisition: id });
         showToast('Line item added successfully.', 'success');
@@ -295,20 +293,19 @@ export default function RequisitionDetailsPage() {
         }
         await invalidateAll(reload);
       } catch (err) {
-        setModalError(err?.message || 'Failed to add line item.');
+        showToast(err?.message || 'Failed to add line item.', 'danger');
       } finally {
         setSubmitting(false);
         setAddItemSubmittingAction(null);
       }
     },
-    [id, addItemModal, invalidateAll, setModalError]
+    [id, addItemModal, invalidateAll]
   );
 
   const handleEditLineItem = useCallback(
     async (payload, reload) => {
       if (!selectedItem?.id) return;
       setSubmitting(true);
-      setModalError('');
       try {
         await detailsApi.updateLineItem(selectedItem.id, payload);
         editItemModal.hide();
@@ -316,12 +313,12 @@ export default function RequisitionDetailsPage() {
         showToast('Line item updated successfully.', 'success');
         await invalidateAll(reload);
       } catch (err) {
-        setModalError(err?.message || 'Failed to update line item.');
+        showToast(err?.message || 'Failed to update line item.', 'danger');
       } finally {
         setSubmitting(false);
       }
     },
-    [selectedItem, editItemModal, invalidateAll, setModalError]
+    [selectedItem, editItemModal, invalidateAll]
   );
 
   const handleDeleteLineItemConfirm = useCallback(
@@ -421,14 +418,12 @@ export default function RequisitionDetailsPage() {
       showToast('Select at least one line item to raise for PO.', 'warning');
       return;
     }
-    setRaiseForPoError('');
     raiseForPoModal.show();
-  }, [selectedLineIds.length, setRaiseForPoError, raiseForPoModal]);
+  }, [selectedLineIds.length, raiseForPoModal]);
 
   const handleRaiseLineItemsForPo = useCallback(
     async (modalPayload, record, reload) => {
       setRaisingForPo(true);
-      setRaiseForPoError('');
       try {
         const payload = {
           requisition_id: id,
@@ -450,12 +445,12 @@ export default function RequisitionDetailsPage() {
           await invalidateAll(reload);
         }
       } catch (err) {
-        setRaiseForPoError(err?.message || 'Failed to raise line items for Purchase Order.');
+        showToast(err?.message || 'Failed to raise line items for Purchase Order.', 'danger');
       } finally {
         setRaisingForPo(false);
       }
     },
-    [id, selectedLineIds, router, invalidateAll, raiseForPoModal, setRaiseForPoError]
+    [id, selectedLineIds, router, invalidateAll, raiseForPoModal]
   );
 
   const handleAdjustQuantities = useCallback(
@@ -591,7 +586,6 @@ export default function RequisitionDetailsPage() {
             show={addItemModal.open}
             onHide={() => {
               addItemModal.hide();
-              setModalError('');
               setAddItemResetToken(0);
             }}
             onSave={(payload, opts) => handleAddLineItem(payload, opts, reload)}
@@ -600,7 +594,6 @@ export default function RequisitionDetailsPage() {
             submitting={submitting}
             submittingAction={addItemSubmittingAction}
             resetToken={addItemResetToken}
-            error={modalError}
           />
 
           <AddEditLineItemModal
@@ -608,14 +601,12 @@ export default function RequisitionDetailsPage() {
             onHide={() => {
               editItemModal.hide();
               setSelectedItem(null);
-              setModalError('');
             }}
             onSave={(payload) => handleEditLineItem(payload, reload)}
             mode="edit"
             lineItem={selectedItem}
             requisition={record}
             submitting={submitting}
-            error={modalError}
           />
 
           <ActionConfirmModal
@@ -740,7 +731,6 @@ export default function RequisitionDetailsPage() {
             requisition={record}
             selectedLineCount={selectedLineIds.length}
             submitting={raisingForPo}
-            error={raiseForPoError}
           />
         </>
       )}

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { Form, Spinner, Alert, Badge, Table } from 'react-bootstrap';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { Form, Spinner, Badge, Table } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import {
   AppButton as Button,
@@ -10,6 +10,7 @@ import {
   UniversalSearchableDropdown,
   addMoney,
   readEventValue,
+  showToast,
   sumMoney,
 } from '@/core';
 import { paymentApi } from '../utils/paymentApi';
@@ -32,13 +33,14 @@ const AllocationModal = ({
 }) => {
   const [supplierId, setSupplierId] = useState(lockedSupplier || '');
   const [amounts, setAmounts] = useState({});
-  const [validationError, setError] = useState('');
+  const lastErrAtRef = useRef(0);
 
   const {
     data: payables = [],
     isLoading: loading,
     isFetching: refreshing,
     error: queryError,
+    errorUpdatedAt: queryErrorAt,
   } = useQuery({
     queryKey: ['payment-open-payables', companyId, lockedSupplier || 'all'],
     queryFn: async () => {
@@ -52,11 +54,14 @@ const AllocationModal = ({
     retry: false,
   });
 
-  const error = validationError || queryError?.message || '';
+  useEffect(() => {
+    if (!queryError || !queryErrorAt || lastErrAtRef.current === queryErrorAt) return;
+    lastErrAtRef.current = queryErrorAt;
+    showToast(queryError.message || 'Failed to load open vendor bills.', 'danger');
+  }, [queryError, queryErrorAt]);
 
   useEffect(() => {
     if (!show || !companyId) return;
-    setError('');
     setSupplierId(lockedSupplier || '');
     const seed = {};
     initialAllocations.forEach((a) => {
@@ -110,17 +115,18 @@ const AllocationModal = ({
       })
       .filter((a) => a.allocated_amount > 0);
     if (!supplierId) {
-      setError('Select a supplier.');
+      showToast('Select a supplier.', 'danger');
       return;
     }
     if (allocations.length === 0) {
-      setError('Allocate an amount to at least one vendor bill.');
+      showToast('Allocate an amount to at least one vendor bill.', 'danger');
       return;
     }
     const over = allocations.find((a) => a.allocated_amount > a.remaining + 1e-9);
     if (over) {
-      setError(
-        `The allocation to ${over.bill_no} exceeds what is still available on the bill (after other payments awaiting posting).`
+      showToast(
+        `The allocation to ${over.bill_no} exceeds what is still available on the bill (after other payments awaiting posting).`,
+        'danger'
       );
       return;
     }
@@ -148,7 +154,6 @@ const AllocationModal = ({
         <span className="fw-semibold font-monospace">Total allocated: {fmt(total)}</span>
       }
     >
-      {error && <Alert variant="danger">{error}</Alert>}
       {loading ? (
         <div className="text-center py-4">
           <Spinner animation="border" variant="primary" />

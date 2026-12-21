@@ -4,7 +4,7 @@ import React, { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { Alert, Col, Form, Row } from 'react-bootstrap';
+import { Col, Form, Row } from 'react-bootstrap';
 import {
   CrudModal,
   IconifyIcon,
@@ -63,7 +63,6 @@ const SubLedgerPolicyModal = ({
   onHide,
   onSave,
   submitting = false,
-  error = '',
 }) => {
   const form = useForm({
     resolver: zodResolver(subLedgerPolicySchema),
@@ -149,13 +148,6 @@ const SubLedgerPolicyModal = ({
         </span>
       }
     >
-      {error && (
-        <Alert variant="danger" className="mb-3">
-          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-          {error}
-        </Alert>
-      )}
-
       <Row className="g-3 mb-3">
         <Col md={7}>
           <RHFDropdown

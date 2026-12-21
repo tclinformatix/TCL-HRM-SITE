@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Badge, ButtonGroup, Col, Form, Row, Spinner, ToggleButton } from 'react-bootstrap';
-import { AppButton, GlobalDropdown, IconifyIcon } from '@/core';
+import { AppButton, GlobalDropdown, IconifyIcon, showToast } from '@/core';
 import BillWaterfall, { WaterfallLegend } from './BillWaterfall';
 import { paymentApi } from '../utils/paymentApi';
 import { fmt } from '../utils/helper';
@@ -67,7 +67,6 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
   const [pinned, setPinned] = useState({})
   const [plan, setPlan] = useState(null)
   const [planning, setPlanning] = useState(false)
-  const [planError, setPlanError] = useState('')
   const [leftoverChoice, setLeftoverChoice] = useState('') // '' | 'ADVANCE'
 
   // Advance inputs (ADVANCE mode, or a FIFO leftover turned into an advance)
@@ -88,7 +87,7 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
   // Reset when the supplier changes.
   useEffect(() => {
     setPlan(null); setLumpSum(''); setSkipBills([]); setPinned({}); setLeftoverChoice('')
-    setAdvanceAmount(''); setAdvancePo(null); setAdvanceProject(''); setOverCapReason(''); setPlanError('')
+    setAdvanceAmount(''); setAdvancePo(null); setAdvanceProject(''); setOverCapReason('')
   }, [companyId, supplierId])
 
   // Re-plan (debounced) whenever a FIFO input changes.
@@ -97,7 +96,7 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
     if (mode !== 'FIFO' || !companyId || !supplierId) return undefined
     const seq = ++planSeq.current
     const timer = setTimeout(() => {
-      setPlanning(true); setPlanError('')
+      setPlanning(true)
       paymentApi.settlement.preview({
         company: companyId,
         supplier: supplierId,
@@ -108,7 +107,7 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
         excludePayment,
       })
         .then((res) => { if (seq === planSeq.current) setPlan(res) })
-        .catch((e) => { if (seq === planSeq.current) setPlanError(e.message || 'Could not plan the allocation') })
+        .catch((e) => { if (seq === planSeq.current) showToast(e.message || 'Could not plan the allocation', 'danger') })
         .finally(() => { if (seq === planSeq.current) setPlanning(false) })
     }, 350)
     return () => clearTimeout(timer)
@@ -290,7 +289,6 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
               </div>
               <WaterfallLegend />
             </div>
-            {planError && <Alert variant="danger" className="py-2">{planError}</Alert>}
             <BillWaterfall rows={plan?.bills || []} skipped={plan?.skipped || []} excluded={skipBills}
               pinned={pinned} onToggleExclude={toggleSkip} onPin={pin} />
           </div>

@@ -90,7 +90,6 @@ function EmployeeHierarchyWorkbench() {
   const lineModal = useModal();
   const [editingRecord, setEditingRecord] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [modalError, setModalError] = useState(null);
 
   const bulkAssignModal = useModal();
   const reassignModal = useModal();
@@ -214,14 +213,12 @@ function EmployeeHierarchyWorkbench() {
       return;
     }
     setEditingRecord(null);
-    setModalError(null);
     lineModal.show();
   }, [crud.company, lineModal]);
 
   const handleOpenEdit = useCallback(
     (row) => {
       setEditingRecord(row);
-      setModalError(null);
       lineModal.show();
     },
     [lineModal]
@@ -230,7 +227,6 @@ function EmployeeHierarchyWorkbench() {
   const handleSaveLine = useCallback(
     async (payload, form) => {
       setSubmitting(true);
-      setModalError(null);
       try {
         if (editingRecord) {
           await hierarchyApi.update(editingRecord.id, payload);
@@ -244,7 +240,6 @@ function EmployeeHierarchyWorkbench() {
         invalidateAllHierarchyData();
       } catch (err) {
         const msg = extractCleanError(err, 'Failed to save reporting line.');
-        setModalError(msg);
         tryApplyStructuredErrors(err, form);
         showToast(msg, 'danger');
       } finally {
@@ -270,7 +265,6 @@ function EmployeeHierarchyWorkbench() {
   const handleBulkAssign = useCallback(
     async (assignments, form) => {
       setSubmitting(true);
-      setModalError(null);
       try {
         const result = await hierarchyApi.bulkAssign(assignments);
         showToast(result?.success || 'Reporting lines assigned.', 'success');
@@ -278,7 +272,6 @@ function EmployeeHierarchyWorkbench() {
         invalidateAllHierarchyData();
       } catch (err) {
         const msg = extractCleanError(err, 'Bulk assign failed.');
-        setModalError(msg);
         tryApplyStructuredErrors(err, form);
         showToast(msg, 'danger');
       } finally {
@@ -291,7 +284,6 @@ function EmployeeHierarchyWorkbench() {
   const handleReassignManager = useCallback(
     async (payload, form) => {
       setSubmitting(true);
-      setModalError(null);
       try {
         const result = await hierarchyApi.reassignManager(payload);
         showToast(result?.success || 'Direct reports reassigned.', 'success');
@@ -300,7 +292,6 @@ function EmployeeHierarchyWorkbench() {
         invalidateAllHierarchyData();
       } catch (err) {
         const msg = extractCleanError(err, 'Reassignment failed.');
-        setModalError(msg);
         tryApplyStructuredErrors(err, form);
         showToast(msg, 'danger');
       } finally {
@@ -344,7 +335,6 @@ function EmployeeHierarchyWorkbench() {
         size="sm"
         icon="solar:users-group-two-rounded-broken"
         onClick={() => {
-          setModalError(null);
           bulkAssignModal.show();
         }}
         disabled={!crud.company}
@@ -357,7 +347,6 @@ function EmployeeHierarchyWorkbench() {
         size="sm"
         icon="solar:transfer-horizontal-broken"
         onClick={() => {
-          setModalError(null);
           setPresetReassignManager('');
           reassignModal.show();
         }}
@@ -492,7 +481,6 @@ function EmployeeHierarchyWorkbench() {
                     onIssuePageSizeChange={handleIssuePageSizeChange}
                     onFixManager={(managerId) => {
                       setPresetReassignManager(managerId || '');
-                      setModalError(null);
                       reassignModal.show();
                     }}
                   />
@@ -508,25 +496,21 @@ function EmployeeHierarchyWorkbench() {
         onHide={() => {
           lineModal.hide();
           setEditingRecord(null);
-          setModalError(null);
         }}
         onSubmit={handleSaveLine}
         company={crud.company}
         record={editingRecord}
         submitting={submitting}
-        error={modalError}
       />
 
       <BulkAssignManagerModal
         show={bulkAssignModal.open}
         onHide={() => {
           bulkAssignModal.hide();
-          setModalError(null);
         }}
         onSubmit={handleBulkAssign}
         company={crud.company}
         submitting={submitting}
-        error={modalError}
       />
 
       <ReassignManagerModal
@@ -534,13 +518,11 @@ function EmployeeHierarchyWorkbench() {
         onHide={() => {
           reassignModal.hide();
           setPresetReassignManager('');
-          setModalError(null);
         }}
         onSubmit={handleReassignManager}
         company={crud.company}
         presetFromManagerId={presetReassignManager}
         submitting={submitting}
-        error={modalError}
       />
 
       <EmployeeGraphModal

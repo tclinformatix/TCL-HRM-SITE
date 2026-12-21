@@ -6,7 +6,7 @@ import { Alert, Col, Form, Row, Spinner } from 'react-bootstrap';
 import { emergencyAdvancePayoutApi, errorBody, errorText } from '../utils/emergencyAdvancePayoutApi';
 import { runStatusLabel } from '../utils/emergencyMeta';
 import { bulkTotal, repeatedRows, rowBelowPaidOut, rowOverCap, rowReady, toBulkRows } from '../utils/payout';
-import { GlobalDropdown, UniversalSearchableDropdown, AppButton, IconifyIcon, formatCurrency } from '@/core';
+import { GlobalDropdown, UniversalSearchableDropdown, AppButton, IconifyIcon, formatCurrency, showToast } from '@/core';
 
 const employeeLabel = (emp) => `${emp.employee_id} - ${[emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
     .filter(Boolean).join(' ')}`;
@@ -186,7 +186,6 @@ const BulkRow = ({ row, index, companyId, onChange, onPreview, onRemove, canRemo
 const BulkEmergencyForm = ({ companyId, onSaved, onReady }) => {
     const [rows, setRows] = useState(() => [blankRow()]);
     const [reason, setReason] = useState('');
-    const [error, setError] = useState('');
     const [rowErrors, setRowErrors] = useState({});
 
     useEffect(() => { setRows([blankRow()]); }, [companyId]);
@@ -220,7 +219,6 @@ const BulkEmergencyForm = ({ companyId, onSaved, onReady }) => {
     const total = useMemo(() => bulkTotal(rows), [rows]);
 
     const submit = useCallback(async () => {
-        setError('');
         try {
             const res = await emergencyAdvancePayoutApi.bulkCreate(
                 { company_id: companyId, reason: reason.trim(), rows: toBulkRows(rows) });
@@ -233,7 +231,7 @@ const BulkEmergencyForm = ({ companyId, onSaved, onReady }) => {
                 const keys = rows.filter(rowReady).map((r) => r.key);
                 setRowErrors(Object.fromEntries(Object.entries(byIndex).map(([i, msg]) => [keys[i], msg])));
             }
-            setError(errorText(err, 'Nothing was recorded.'));
+            showToast(errorText(err, 'Nothing was recorded.'), 'danger');
             throw err;
         }
     }, [companyId, reason, rows, onSaved]);
@@ -287,7 +285,6 @@ const BulkEmergencyForm = ({ companyId, onSaved, onReady }) => {
             {unconfirmed && !anyBlocked && (
                 <Alert variant="warning" className="fs-13 py-2">Confirm each amount above its predicted maximum.</Alert>
             )}
-            {error && <Alert variant="danger" className="fs-13 mb-0">{error}</Alert>}
         </div>
     );
 };

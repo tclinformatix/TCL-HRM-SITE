@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
-import { Row, Col, Form, Alert } from 'react-bootstrap';
+import { Row, Col, Form } from 'react-bootstrap';
 import {
   CrudModal,
   RHFCompanyField,
@@ -13,6 +13,7 @@ import {
   RHFTextarea,
   AppButton,
   IconifyIcon,
+  showToast,
   useDropdownSource,
   useFeaturePermissions,
   FEATURE_KEYS,
@@ -98,7 +99,6 @@ export default function BoqItemModal({
 
   const [showWtCreate, setShowWtCreate] = useState(false);
   const [wtCreateName, setWtCreateName] = useState('');
-  const [wtCreateError, setWtCreateError] = useState('');
   const [wtCreating, setWtCreating] = useState(false);
 
   const resolvedPreselectedProject = useMemo(() => {
@@ -142,7 +142,6 @@ export default function BoqItemModal({
       prevShowRef.current = false;
       setShowWtCreate(false);
       setWtCreateName('');
-      setWtCreateError('');
       setWtCreating(false);
       setSelectedWb(null);
       setWbSelectionModalOpen(false);
@@ -246,7 +245,6 @@ export default function BoqItemModal({
     }
     setShowWtCreate(false);
     setWtCreateName('');
-    setWtCreateError('');
     setPendingAddNew(false);
   }, [resetToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -258,7 +256,6 @@ export default function BoqItemModal({
 
   const handleWtCreate = async () => {
     setWtCreating(true);
-    setWtCreateError('');
     try {
       const created = await workTypeApi.create({
         company: activeCompany,
@@ -276,7 +273,7 @@ export default function BoqItemModal({
       setShowWtCreate(false);
       setWtCreateName('');
     } catch (err) {
-      setWtCreateError(err?.message || 'Failed to create work type.');
+      showToast(err?.message || 'Failed to create work type.', 'danger');
     } finally {
       setWtCreating(false);
     }
@@ -432,7 +429,6 @@ export default function BoqItemModal({
                     style={{ marginTop: '2px' }}
                     onClick={() => {
                       setShowWtCreate(true);
-                      setWtCreateError('');
                     }}
                     disabled={submitting || !watchedProject}
                     title="Create new work type"
@@ -449,12 +445,6 @@ export default function BoqItemModal({
                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                     New Work Type
                   </div>
-                  {wtCreateError && (
-                    <Alert variant="danger" className="mb-2 py-2 small">
-                      <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
-                      {wtCreateError}
-                    </Alert>
-                  )}
                   <Form.Group className="mb-2">
                     <Form.Label className="small mb-1">
                       Name <span className="text-danger">*</span>
@@ -475,7 +465,6 @@ export default function BoqItemModal({
                       onClick={() => {
                         setShowWtCreate(false);
                         setWtCreateName('');
-                        setWtCreateError('');
                       }}
                     >
                       Cancel

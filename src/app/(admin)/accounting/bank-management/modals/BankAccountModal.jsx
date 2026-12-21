@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
   RHFDatePicker,
@@ -74,7 +74,6 @@ const BankAccountModal = ({
   onHide,
   onSave,
   submitting = false,
-  error = '',
   showAlert,
 }) => {
   const form = useForm({
@@ -229,11 +228,6 @@ const BankAccountModal = ({
       submitting={submitting}
       submitLabel={mode === 'edit' ? 'Save Changes' : 'Create Account'}
     >
-      {error && (
-        <Alert variant="danger" className="py-2 mb-3">
-          {error}
-        </Alert>
-      )}
       <Row className="g-3">
         <Col md={6}>
           <RHFSearchableDropdown

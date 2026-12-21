@@ -2,7 +2,7 @@
 
 import logoDark from '@/assets/images/logo-dark.png';
 import LogoLight from '@/assets/images/logo-light.png';
-import { IconifyIcon, RHFTextInput, zodResolver } from '@/core';
+import { IconifyIcon, RHFTextInput, showToast, zodResolver } from '@/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -21,7 +21,6 @@ const PasswordResetRequest = () => {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [apiResponse, setApiResponse] = useState(null);
-    const [apiError, setApiError] = useState(null);
 
     useEffect(() => {
         document.body.classList.add('authentication-bg');
@@ -50,7 +49,6 @@ const PasswordResetRequest = () => {
 
     const onSubmit = async (data) => {
         setLoading(true);
-        setApiError(null);
         setApiResponse(null);
 
         try {
@@ -80,23 +78,17 @@ const PasswordResetRequest = () => {
             } else {
                 // Error response
                 if (result.error) {
-                    setApiError({
-                        type: 'general',
-                        message: result.error
-                    });
+                    showToast(result.error, 'danger');
                 } else {
-                    setApiError({
-                        type: 'validation',
-                        errors: result
-                    });
+                    const firstKey = Object.keys(result || {})[0];
+                    const firstVal = firstKey ? result[firstKey] : null;
+                    const fallbackMsg = Array.isArray(firstVal) ? firstVal[0] : firstVal;
+                    showToast(typeof fallbackMsg === 'string' ? fallbackMsg : 'Failed to send reset code.', 'danger');
                 }
             }
         } catch (error) {
             // console.error('Password reset request error:', error);
-            setApiError({
-                type: 'network',
-                message: 'Network error. Please check your connection and try again.'
-            });
+            showToast('Network error. Please check your connection and try again.', 'danger');
         } finally {
             setLoading(false);
         }
@@ -114,17 +106,6 @@ const PasswordResetRequest = () => {
                                 Redirecting to verification page...
                             </small>
                         </div>
-                    </div>
-                </Alert>
-            );
-        }
-
-        if (apiError) {
-            return (
-                <Alert variant="danger" className="mb-3">
-                    <div className="d-flex align-items-center">
-                        <IconifyIcon icon="solar:danger-circle-bold" className="me-2" />
-                        {apiError.message}
                     </div>
                 </Alert>
             );

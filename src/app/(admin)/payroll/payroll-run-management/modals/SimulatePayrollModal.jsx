@@ -148,7 +148,6 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
     // ── Simulation ───────────────────────────────────────────────────────────
     const [result, setResult] = useState(null);
     const [simulating, setSimulating] = useState(false);
-    const [simulateError, setSimulateError] = useState('');
     const [saveForm, setSaveForm] = useState({ name: '', notes: '' });
     const [saving, setSaving] = useState(false);
     const [savedName, setSavedName] = useState('');
@@ -172,14 +171,13 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
         if (e?.preventDefault) e.preventDefault();
         if (!canSimulate) return;
         setSimulating(true);
-        setSimulateError('');
         try {
             const res = await payrollRunApi.simulate(payload);
             setResult({ ...res, payloadKey });
             setSavedName('');
         } catch (err) {
             setResult(null);
-            setSimulateError(err.message || 'Simulation failed.');
+            showToast(err.message || 'Simulation failed.', 'danger');
         } finally {
             setSimulating(false);
         }
@@ -285,7 +283,6 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
             setSelectedPayPeriod('');
             setOptions(DEFAULT_OPTIONS);
             setResult(null);
-            setSimulateError('');
             setSaveForm({ name: '', notes: '' });
             setSavedName('');
             setViewing(null);
@@ -452,10 +449,6 @@ const SimulatePayrollModal = ({ show, onHide, companies = [], companyId = '' }) 
             </Alert>
 
             {renderSetup()}
-
-            {simulateError && (
-                <Alert variant="danger" className="mt-3 mb-0 py-2 fs-13">{simulateError}</Alert>
-            )}
 
             {simulating && (
                 <div className="d-flex align-items-center justify-content-center gap-2 py-5 text-muted">

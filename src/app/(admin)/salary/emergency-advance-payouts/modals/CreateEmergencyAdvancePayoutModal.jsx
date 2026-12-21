@@ -11,6 +11,7 @@ import {
     IconifyIcon,
     formatCurrency,
     readEventValue,
+    showToast,
 } from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
 import AdvanceHeadroomPanel from '@/components/payroll/advance/AdvanceHeadroomPanel';
@@ -66,7 +67,6 @@ const CreateEmergencyAdvancePayoutModal = ({
     const [reason, setReason] = useState('');
     const [remarks, setRemarks] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState('');
     const [acknowledged, setAcknowledged] = useState(false);
     const [mode, setMode] = useState('single');
     const [bulk, setBulk] = useState(null);
@@ -81,7 +81,6 @@ const CreateEmergencyAdvancePayoutModal = ({
         setAmount('');
         setReason('');
         setRemarks('');
-        setError('');
         setAcknowledged(false);
         setMode('single');
     }, [show, preselectedCompany, companies]);
@@ -141,7 +140,7 @@ const CreateEmergencyAdvancePayoutModal = ({
         emergencyAdvancePayoutApi
             .getEmployeeContext(companyId, employeeId)
             .then((res) => alive && setContext(res))
-            .catch((err) => alive && setError(errorText(err, 'Could not load the employee summary.')))
+            .catch((err) => alive && showToast(errorText(err, 'Could not load the employee summary.'), 'danger'))
             .finally(() => alive && setContextLoading(false));
         emergencyAdvancePayoutApi
             .getUtils({ company_id: companyId, employee_id: employeeId, pay_period: 'true', scope: 'create' })
@@ -222,7 +221,6 @@ const CreateEmergencyAdvancePayoutModal = ({
         if (e?.preventDefault) e.preventDefault();
         if (!canSubmit) return;
         setSubmitting(true);
-        setError('');
         try {
             if (mode === 'bulk') {
                 await bulk.submit();
@@ -241,7 +239,7 @@ const CreateEmergencyAdvancePayoutModal = ({
         } catch (err) {
             if (mode === 'bulk') return; // the bulk form shows its own errors, row by row
             if (errorBody(err).code === 'over_cap') setAcknowledged(false);
-            setError(errorText(err, 'Could not record the request.'));
+            showToast(errorText(err, 'Could not record the request.'), 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -482,12 +480,6 @@ const CreateEmergencyAdvancePayoutModal = ({
                                         </div>
                                     </Col>
                                 </>
-                            )}
-
-                            {error && (
-                                <Col xs={12}>
-                                    <Alert variant="danger" className="mb-0 fs-13">{error}</Alert>
-                                </Col>
                             )}
                         </Row>
                     )}

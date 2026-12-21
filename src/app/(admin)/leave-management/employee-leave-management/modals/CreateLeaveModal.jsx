@@ -100,9 +100,11 @@ export default function CreateLeaveModal({
     enabled: Boolean(show && watchedEmployee),
   });
 
-  const policyLoadError = policyQueryError
-    ? (policyQueryError?.message || 'Failed to load eligible leave policies.')
-    : '';
+  useEffect(() => {
+    if (show && policyQueryError) {
+      showToast(policyQueryError?.message || 'Failed to load eligible leave policies.', 'danger');
+    }
+  }, [show, policyQueryError]);
 
   // Balance breakdown & request preview
   const {
@@ -302,11 +304,6 @@ export default function CreateLeaveModal({
                 <div className="text-danger mt-1 small fw-semibold">
                   {Array.isArray(policyError) ? policyError.join(', ') : policyError}
                 </div>
-              )}
-              {policyLoadError && (
-                <Alert variant="danger" className="py-1.5 px-2.5 mt-2 mb-0 fs-12">
-                  {policyLoadError}
-                </Alert>
               )}
             </Form.Group>
           </Col>

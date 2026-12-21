@@ -18,6 +18,7 @@ import AppButton from '@/components/ui/AppButton'
 import AppModal from '@/components/ui/AppModal'
 import StatusBadge from '@/components/ui/StatusBadge'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { showToast } from '@/utils/toast'
 import BulkJobStatusTimeline from './BulkJobStatusTimeline'
 
 const TERMINAL = ['COMPLETED', 'PARTIAL', 'FAILED', 'CANCELLED']
@@ -39,7 +40,6 @@ const BulkSubmitModal = ({
   const [job, setJob] = useState(null)
   const [rows, setRows] = useState([])
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
 
   const plural = ids.length === 1 ? documentLabel : `${documentLabel}s`
   const finished = job && TERMINAL.includes(job.status)
@@ -48,7 +48,6 @@ const BulkSubmitModal = ({
     if (show) return
     setJob(null)
     setRows([])
-    setError('')
     setBusy(false)
   }, [show])
 
@@ -61,7 +60,7 @@ const BulkSubmitModal = ({
         const response = await api.status(job.id)
         if (response?.data) setJob(response.data)
       } catch (err) {
-        setError(err.message || 'Lost contact with the server.')
+        showToast(err.message || 'Lost contact with the server.', 'danger')
         clearInterval(timer)
       }
     }, 1500)
@@ -82,12 +81,11 @@ const BulkSubmitModal = ({
 
   const start = useCallback(async () => {
     setBusy(true)
-    setError('')
     try {
       const response = await api.bulkSubmit({ companyId: company, spec, ids })
       setJob(response?.data || null)
     } catch (err) {
-      setError(err.message || 'Could not start the submission.')
+      showToast(err.message || 'Could not start the submission.', 'danger')
     } finally {
       setBusy(false)
     }
@@ -128,8 +126,6 @@ const BulkSubmitModal = ({
         </>
       }
     >
-      {error ? <Alert variant="danger" className="fs-13">{error}</Alert> : null}
-
       {!job ? (
         <>
           <div className="fs-14 mb-2">

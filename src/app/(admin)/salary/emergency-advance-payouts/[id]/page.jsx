@@ -123,7 +123,6 @@ export default function EmergencyAdvancePayoutDetailsPage() {
   const [busy, setBusy] = useState(false);
   const [disbursementSettings, setDisbursementSettings] = useState(null);
   const [advices, setAdvices] = useState([]);
-  const [advanceError, setAdvanceError] = useState('');
 
   const invalidateEmergency = () =>
     queryClient.invalidateQueries({ queryKey: [EMERGENCY_ADVANCE_PAYOUT_CONFIG.queryKey] });
@@ -169,7 +168,6 @@ export default function EmergencyAdvancePayoutDetailsPage() {
 
   const startAdvance = async (payload, reload) => {
     setBusy(true);
-    setAdvanceError('');
     try {
       await emergencyAdvancePayoutApi.startAdvance(id, payload);
       advanceModal.hide();
@@ -177,7 +175,7 @@ export default function EmergencyAdvancePayoutDetailsPage() {
       invalidateEmergency();
       await reload();
     } catch (err) {
-      setAdvanceError(errorText(err, 'Could not raise the advance.'));
+      showToast(errorText(err, 'Could not raise the advance.'), 'danger');
     } finally {
       setBusy(false);
     }
@@ -217,7 +215,6 @@ export default function EmergencyAdvancePayoutDetailsPage() {
   };
 
   const openStartAdvance = () => {
-    setAdvanceError('');
     advanceModal.show();
   };
 
@@ -341,7 +338,6 @@ export default function EmergencyAdvancePayoutDetailsPage() {
               submitting={busy}
               record={record}
               headroomEvaluation={resolution?.headroom_evaluation}
-              error={advanceError}
             />
 
             <DisburseModal

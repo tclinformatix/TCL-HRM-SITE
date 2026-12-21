@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap';
+import { Badge, Col, Form, Row, Table } from 'react-bootstrap';
 import {
   AppButton,
   CrudModal,
@@ -101,7 +101,6 @@ const VendorBillModal = ({
 
   const [selected, setSelected] = useState({});
   const [adjustmentOverrides, setAdjustmentOverrides] = useState({});
-  const [lineError, setLineError] = useState('');
 
   useEffect(() => {
     if (!show) return;
@@ -111,7 +110,6 @@ const VendorBillModal = ({
     });
     setSelected({});
     setAdjustmentOverrides({});
-    setLineError('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, reset]);
 
@@ -153,6 +151,11 @@ const VendorBillModal = ({
     () => toArray(billableRes?.data ?? billableRes?.results ?? billableRes),
     [billableRes]
   );
+
+  useEffect(() => {
+    if (!show || !billableErr) return;
+    notify(billableErr?.message || 'Failed to load billable GRNs.', 'danger');
+  }, [show, billableErr, notify]);
 
   const poOptions = useMemo(() => {
     const map = new Map();
@@ -266,9 +269,8 @@ const VendorBillModal = ({
   }, [chosen, selected, expectedAdjustments, adjustmentOverrides, otherCharges]);
 
   const handleValidSubmit = async (values) => {
-    setLineError('');
     if (chosen.length === 0) {
-      setLineError('Select at least one GRN line to bill.');
+      notify('Select at least one GRN line to bill.', 'danger');
       return;
     }
 
@@ -280,8 +282,9 @@ const VendorBillModal = ({
     );
 
     if (payload.line_items.some((li) => li.billed_quantity <= 0)) {
-      setLineError(
-        'Billed quantity must be greater than zero on every selected line.'
+      notify(
+        'Billed quantity must be greater than zero on every selected line.',
+        'danger'
       );
       return;
     }
@@ -289,7 +292,7 @@ const VendorBillModal = ({
     if (
       payload.adjustments.some((a) => !Number.isFinite(a.amount) || a.amount < 0)
     ) {
-      setLineError('Adjustment amounts must be zero or more.');
+      notify('Adjustment amounts must be zero or more.', 'danger');
       return;
     }
 
@@ -310,7 +313,6 @@ const VendorBillModal = ({
   };
 
   const busy = Boolean(submitting || isSubmitting);
-  const displayError = lineError || billableErr?.message || '';
 
   return (
     <CrudModal
@@ -337,8 +339,6 @@ const VendorBillModal = ({
         </span>
       }
     >
-      {displayError && <Alert variant="danger">{displayError}</Alert>}
-
       <Row className="g-3">
         {!fixedCompanyId && (
           <Col md={12}>

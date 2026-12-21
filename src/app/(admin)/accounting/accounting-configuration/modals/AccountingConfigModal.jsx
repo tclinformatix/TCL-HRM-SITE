@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Accordion, Alert, Col, Form, Row } from 'react-bootstrap';
+import { Accordion, Col, Form, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import {
   CrudModal,
@@ -118,8 +118,6 @@ const AccountingConfigModal = ({
   const { reset, watch, setValue } = form;
   const coaType = watch('coa_type');
 
-  const [modalError, setModalError] = useState('');
-
   const { data: lookupData } = useQuery({
     queryKey: ['accounting-config-modal-lookups', companyId],
     queryFn: async () => {
@@ -158,7 +156,6 @@ const AccountingConfigModal = ({
 
   useEffect(() => {
     if (!show) return;
-    setModalError('');
     if (mode === 'create') {
       reset(EMPTY);
     } else if (config) {
@@ -211,7 +208,6 @@ const AccountingConfigModal = ({
   };
 
   const handleValidatedSubmit = async (values) => {
-    setModalError('');
     try {
       await onSave(
         {
@@ -256,12 +252,6 @@ const AccountingConfigModal = ({
         </span>
       }
     >
-      {modalError && (
-        <Alert variant="danger" dismissible onClose={() => setModalError('')} className="mb-3">
-          {modalError}
-        </Alert>
-      )}
-
       <Accordion defaultActiveKey="0">
         {/* COA Setup Section */}
         <Accordion.Item eventKey="0">

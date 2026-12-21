@@ -28,7 +28,6 @@ export default function RequisitionListPage() {
   const raiseForPoModal = useModal();
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [raisingForPo, setRaisingForPo] = useState(false);
-  const [raiseForPoError, setRaiseForPoError] = useState('');
 
   const { columns } = useRequisitionTableConfig();
 
@@ -44,7 +43,6 @@ export default function RequisitionListPage() {
   const handleRaiseForPoClick = useCallback(
     (row) => {
       setSelectedRecord(row);
-      setRaiseForPoError('');
       raiseForPoModal.show();
     },
     [raiseForPoModal]
@@ -53,7 +51,6 @@ export default function RequisitionListPage() {
   const handleRaiseForPoSubmit = useCallback(
     async (payload) => {
       setRaisingForPo(true);
-      setRaiseForPoError('');
       try {
         const result = await raisedRequisitionApi.create(payload);
         raiseForPoModal.hide();
@@ -67,7 +64,7 @@ export default function RequisitionListPage() {
           crud.refetch();
         }
       } catch (err) {
-        setRaiseForPoError(err.message || 'Failed to raise requisition for Purchase Order.');
+        showToast(err.message || 'Failed to raise requisition for Purchase Order.', 'danger');
       } finally {
         setRaisingForPo(false);
       }
@@ -165,12 +162,10 @@ export default function RequisitionListPage() {
         onHide={() => {
           raiseForPoModal.hide();
           setSelectedRecord(null);
-          setRaiseForPoError('');
         }}
         onSave={handleRaiseForPoSubmit}
         requisition={selectedRecord}
         submitting={raisingForPo}
-        error={raiseForPoError}
       />
     </>
   );

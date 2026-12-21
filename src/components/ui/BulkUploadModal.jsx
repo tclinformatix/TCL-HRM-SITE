@@ -5,6 +5,7 @@ import { Alert } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { showToast } from '@/utils/toast'
 
 const BulkUploadModal = ({
   show,
@@ -30,14 +31,12 @@ const BulkUploadModal = ({
   children,
 }) => {
   const [file, setFile] = useState(null)
-  const [localError, setLocalError] = useState('')
   const [isDragActive, setIsDragActive] = useState(false)
   const fileInputRef = useRef(null)
 
   useEffect(() => {
     if (!show) {
       setFile(null)
-      setLocalError('')
       setIsDragActive(false)
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
@@ -46,11 +45,10 @@ const BulkUploadModal = ({
   }, [show])
 
   const validateAndSetFile = (selectedFile) => {
-    setLocalError('')
     if (selectedFile) {
       // Validate file size if maxSizeMB is provided
       if (maxSizeMB && selectedFile.size > maxSizeMB * 1024 * 1024) {
-        setLocalError(`File size should not exceed ${maxSizeMB}MB`)
+        showToast(`File size should not exceed ${maxSizeMB}MB`, 'danger')
         setFile(null)
         if (fileInputRef.current) {
           fileInputRef.current.value = ''
@@ -62,7 +60,7 @@ const BulkUploadModal = ({
       if (allowedExtensions && allowedExtensions.length > 0) {
         const fileExt = selectedFile.name.split('.').pop().toLowerCase()
         if (!allowedExtensions.includes(fileExt)) {
-          setLocalError(`Please select a valid file (${allowedExtensions.map(ext => `.${ext}`).join(', ')})`)
+          showToast(`Please select a valid file (${allowedExtensions.map(ext => `.${ext}`).join(', ')})`, 'danger')
           setFile(null)
           if (fileInputRef.current) {
             fileInputRef.current.value = ''
@@ -110,8 +108,6 @@ const BulkUploadModal = ({
     onHide()
   }
 
-  const displayError = error || localError
-
   return (
     <AppModal
       show={show}
@@ -126,10 +122,10 @@ const BulkUploadModal = ({
       cancelIcon="solar:close-circle-broken"
       size={size}
     >
-      {displayError && (
+      {error && (
         <Alert variant="danger" className="py-2 fs-13 mb-3 d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16" />
-          {displayError}
+          {error}
         </Alert>
       )}
 

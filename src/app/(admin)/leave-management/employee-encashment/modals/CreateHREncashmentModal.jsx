@@ -12,6 +12,7 @@ import {
   RHFTextarea,
   formatCurrency,
   IconifyIcon,
+  showToast,
   zodResolver,
   guideAnchor,
 } from '@/core';
@@ -32,7 +33,6 @@ export default function CreateHREncashmentModal({
 }) {
   const [encashable, setEncashable] = useState(null);
   const [encashableLoading, setEncashableLoading] = useState(false);
-  const [encashableError, setEncashableError] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(createHREncashmentSchema),
@@ -59,7 +59,6 @@ export default function CreateHREncashmentModal({
         employee_comments: '',
       });
       setEncashable(null);
-      setEncashableError(false);
     }
   }, [show, reset]);
 
@@ -67,7 +66,6 @@ export default function CreateHREncashmentModal({
   useEffect(() => {
     if (!show || !watchedCompany || !watchedEmployee) {
       setEncashable(null);
-      setEncashableError(false);
       setEncashableLoading(false);
       return;
     }
@@ -75,7 +73,6 @@ export default function CreateHREncashmentModal({
     let isMounted = true;
     setEncashable(null);
     setEncashableLoading(true);
-    setEncashableError(false);
 
     hrEncashmentApi
       .getEncashable({
@@ -86,12 +83,20 @@ export default function CreateHREncashmentModal({
         if (!isMounted) return;
         const data = res?.encashable || null;
         setEncashable(data);
-        if (!data) setEncashableError(true);
+        if (!data) {
+          showToast(
+            'Unable to load encashment eligibility for the selected employee. Please verify company policy setup or try again.',
+            'danger'
+          );
+        }
       })
       .catch(() => {
         if (!isMounted) return;
         setEncashable(null);
-        setEncashableError(true);
+        showToast(
+          'Unable to load encashment eligibility for the selected employee. Please verify company policy setup or try again.',
+          'danger'
+        );
       })
       .finally(() => {
         if (isMounted) {
@@ -208,18 +213,6 @@ export default function CreateHREncashmentModal({
               <Spinner animation="border" size="sm" className="me-2" />
               Calculating employee leave balance & encashment eligibility...
             </div>
-          </Col>
-        )}
-
-        {/* Encashable Fetch Error */}
-        {!encashableLoading && encashableError && watchedCompany && watchedEmployee && (
-          <Col xs={12}>
-            <Alert variant="danger" className="py-2 px-3 fs-12 mb-0 d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
-              <span>
-                Unable to load encashment eligibility for the selected employee. Please verify company policy setup or try again.
-              </span>
-            </Alert>
           </Col>
         )}
 

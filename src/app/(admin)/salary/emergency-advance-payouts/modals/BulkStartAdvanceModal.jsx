@@ -8,6 +8,7 @@ import { errorText } from '../utils/emergencyAdvancePayoutApi';
 import {
  IconifyIcon, formatCurrency,
   AppModal,
+  showToast,
 } from '@/core';
 
 const OUTCOME_ICON = {
@@ -40,7 +41,6 @@ const BulkStartAdvanceModal = ({
     const [remarks, setRemarks] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [results, setResults] = useState(null);
-    const [error, setError] = useState('');
 
     useEffect(() => {
         if (!show) return;
@@ -48,7 +48,6 @@ const BulkStartAdvanceModal = ({
         setAmounts(Object.fromEntries(rowsProp.map((row) => [row.id, row.amount])));
         setRemarks('');
         setResults(null);
-        setError('');
     // Only on opening; see above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [show]);
@@ -66,7 +65,6 @@ const BulkStartAdvanceModal = ({
         if (e?.preventDefault) e.preventDefault();
         if (!valid || submitting) return;
         setSubmitting(true);
-        setError('');
         try {
             const response = await onRaise({
                 items: rows.map((row) => ({ id: row.id, amount: amounts[row.id] })),
@@ -75,7 +73,7 @@ const BulkStartAdvanceModal = ({
             setResults(Object.fromEntries((response?.results || []).map((result) => [result.id, result])));
             if (onFinished) onFinished(response);
         } catch (err) {
-            setError(errorText(err, 'Could not raise the advances. Nothing was raised.'));
+            showToast(errorText(err, 'Could not raise the advances. Nothing was raised.'), 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -177,8 +175,6 @@ const BulkStartAdvanceModal = ({
                     />
                 </Form.Group>
             )}
-
-            {error && <Alert variant="danger" className="mt-3 mb-0 fs-13">{error}</Alert>}
 
             {done && (
                 <Alert variant={failures ? 'warning' : 'success'} className="mt-3 mb-0 fs-12 py-2">

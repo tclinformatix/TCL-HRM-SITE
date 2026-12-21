@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useWatch } from 'react-hook-form';
-import { Alert, Form, Spinner, Table } from 'react-bootstrap';
+import { Form, Spinner, Table } from 'react-bootstrap';
 import { formatAmount } from '@/core';
 import { unwrapUtilsList } from '../../_shared/accountingApiUtils';
 import { eftApi } from '../utils/eftApi';
@@ -54,9 +54,9 @@ export default function EftReleasedPaymentsField({ form }) {
       </div>
 
       {paymentError && (
-        <Alert variant="danger" className="py-1 px-2 fs-12 mb-2">
+        <div className="text-danger fs-12 mb-2">
           {paymentError}
-        </Alert>
+        </div>
       )}
 
       {!company ? (

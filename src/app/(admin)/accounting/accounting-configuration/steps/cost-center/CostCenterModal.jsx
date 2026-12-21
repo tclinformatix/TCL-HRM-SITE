@@ -4,7 +4,7 @@ import React, { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Col, Form, Row } from 'react-bootstrap';
+import { Col, Form, Row } from 'react-bootstrap';
 import {
   CrudModal,
   IconifyIcon,
@@ -57,7 +57,6 @@ const CostCenterModal = ({
   onHide,
   onSave,
   submitting = false,
-  error = '',
 }) => {
   const { data: utilsData, isLoading: utilsLoading } = useQuery({
     queryKey: ['cost-center-utils', companyId],
@@ -165,13 +164,6 @@ const CostCenterModal = ({
         </span>
       }
     >
-      {error && (
-        <Alert variant="danger" className="mb-3">
-          <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-          {error}
-        </Alert>
-      )}
-
       <Row className="g-3 mb-3">
         <Col md={8}>
           <RHFTextInput

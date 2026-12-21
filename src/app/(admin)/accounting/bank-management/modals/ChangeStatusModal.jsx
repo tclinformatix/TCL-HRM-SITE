@@ -3,7 +3,6 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Alert } from 'react-bootstrap';
 import {
   CrudModal,
   RHFSearchableDropdown,
@@ -23,7 +22,6 @@ const ChangeStatusModal = ({
   onHide,
   onConfirm,
   submitting = false,
-  error = '',
 }) => {
   const form = useForm({
     resolver: zodResolver(changeStatusSchema),
@@ -54,11 +52,6 @@ const ChangeStatusModal = ({
       submitLabel="Update Status"
       submitDisabled={!currentStatus || currentStatus === account?.status}
     >
-      {error && (
-        <Alert variant="danger" className="py-2 mb-3">
-          {error}
-        </Alert>
-      )}
       <p className="text-muted small mb-3">
         {account?.account_name || account?.account_number} — current status{' '}
         <strong>{account?.status}</strong>

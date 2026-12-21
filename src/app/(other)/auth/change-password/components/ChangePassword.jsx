@@ -1,6 +1,6 @@
 'use client';
 
-import { ActionConfirmModal, IconifyIcon, RHFTextInput, zodResolver } from '@/core';
+import { ActionConfirmModal, IconifyIcon, RHFTextInput, showToast, zodResolver } from '@/core';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
@@ -30,7 +30,6 @@ const changePasswordSchema = z
 const ChangePassword = () => {
     const [loading, setLoading] = useState(false);
     const [apiResponse, setApiResponse] = useState(null);
-    const [apiError, setApiError] = useState(null);
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -194,13 +193,11 @@ const ChangePassword = () => {
             new_password: '',
             new_password_confirm: ''
         });
-        setApiError(null);
         setApiResponse(null);
     };
 
     const onSubmit = async (data) => {
         setLoading(true);
-        setApiError(null);
         setApiResponse(null);
 
         try {
@@ -227,35 +224,32 @@ const ChangePassword = () => {
                 reset();
             } else {
                 if (result.error || result.message) {
-                    setApiError({
-                        type: 'general',
-                        message: result.error || result.message || 'Failed to change password'
-                    });
+                    showToast(result.error || result.message || 'Failed to change password', 'danger');
                 } else {
-                    setApiError({
-                        type: 'validation',
-                        errors: result
-                    });
-
                     const fieldAliases = {
                         confirm_new_password: 'new_password_confirm',
                     };
+                    let mappedFieldError = false;
                     Object.keys(result).forEach(field => {
                         const targetField = fieldAliases[field] || field;
                         if (targetField in data) {
+                            mappedFieldError = true;
                             setError(targetField, {
                                 type: 'server',
                                 message: Array.isArray(result[field]) ? result[field][0] : result[field]
                             });
                         }
                     });
+                    if (!mappedFieldError) {
+                        const firstKey = Object.keys(result)[0];
+                        const firstVal = firstKey ? result[firstKey] : null;
+                        const fallbackMsg = Array.isArray(firstVal) ? firstVal[0] : firstVal;
+                        showToast(typeof fallbackMsg === 'string' ? fallbackMsg : 'Failed to change password', 'danger');
+                    }
                 }
             }
         } catch (error) {
-            setApiError({
-                type: 'network',
-                message: 'Network error. Please check your internet connection and try again.'
-            });
+            showToast('Network error. Please check your internet connection and try again.', 'danger');
         } finally {
             setLoading(false);
         }
@@ -356,29 +350,6 @@ const ChangePassword = () => {
                                                     </Button>
                                                 </div>
                                             </div>
-                                        </div>
-                                    </Alert>
-                                )}
-
-                                {/* Error Notification */}
-                                {apiError && (
-                                    <Alert variant="danger" className="border-0 shadow-sm mb-4 rounded-3 p-3 bg-danger bg-opacity-10">
-                                        <div className="d-flex align-items-start gap-3">
-                                            <div className="avatar avatar-sm bg-danger text-white rounded-circle flex-centered flex-shrink-0 mt-0.5">
-                                                <IconifyIcon icon="solar:danger-circle-bold" className="fs-20" />
-                                            </div>
-                                            <div className="flex-grow-1">
-                                                <h6 className="text-danger fw-bold mb-1">Unable to Change Password</h6>
-                                                <p className="text-danger-emphasis fs-14 mb-0">{apiError.message}</p>
-                                            </div>
-                                            <Button
-                                                variant="link"
-                                                className="p-0 text-danger-emphasis ms-auto"
-                                                onClick={() => setApiError(null)}
-                                                aria-label="Close error alert"
-                                            >
-                                                <IconifyIcon icon="solar:close-circle-linear" className="fs-20" />
-                                            </Button>
                                         </div>
                                     </Alert>
                                 )}

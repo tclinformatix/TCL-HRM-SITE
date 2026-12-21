@@ -86,7 +86,6 @@ const FiscalPeriodModal = ({
   onHide,
   onSave,
   submitting = false,
-  error = '',
 }) => {
   const statusOptions = useMemo(
     () => normalizeChoices(periodStatuses, PERIOD_STATUS_OPTIONS),
@@ -189,12 +188,6 @@ const FiscalPeriodModal = ({
         </span>
       }
     >
-      {error && (
-        <Alert variant="danger" className="py-2 mb-3">
-          {error}
-        </Alert>
-      )}
-
       <Row className="g-3 mb-3">
         <Col md={12}>
           <RHFSearchableDropdown

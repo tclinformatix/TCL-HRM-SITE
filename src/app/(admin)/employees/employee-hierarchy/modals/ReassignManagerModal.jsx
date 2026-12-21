@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
@@ -28,7 +28,6 @@ export default function ReassignManagerModal({
   company,
   presetFromManagerId = '',
   submitting = false,
-  error = null,
 }) {
   const guideId = 'employee-hierarchy.reassign';
 
@@ -41,7 +40,7 @@ export default function ReassignManagerModal({
     },
   });
 
-  const { reset, watch, setValue, formState } = form;
+  const { reset, watch, setValue } = form;
   const leaveUnassigned = Boolean(watch('leave_unassigned'));
 
   useEffect(() => {
@@ -52,12 +51,6 @@ export default function ReassignManagerModal({
       leave_unassigned: false,
     });
   }, [show, presetFromManagerId, reset]);
-
-  const serverError =
-    error ||
-    formState.errors?.root?.serverError?.message ||
-    formState.errors?.non_field_errors?.message ||
-    null;
 
   const handleValidSubmit = (values) => {
     const payload = buildReassignManagerPayload(values);
@@ -77,12 +70,6 @@ export default function ReassignManagerModal({
       submitLabel="Reassign"
       guideId={guideId}
     >
-      {serverError && (
-        <Alert variant="danger" className="mb-3">
-          {serverError}
-        </Alert>
-      )}
-
       <p className="text-muted fs-13 mb-3">
         Moves everyone currently reporting to the selected manager to a new manager.
         Indirect reports stay with their own managers; only the direct line changes.

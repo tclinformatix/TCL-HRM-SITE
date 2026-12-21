@@ -35,7 +35,6 @@ export default function GenerateDocumentModal({
   const [generationType, setGenerationType] = useState(''); // 'existing' | 'new'
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
   const [pendingDownload, setPendingDownload] = useState(null);
   const [result, setResult] = useState(null);
 
@@ -47,7 +46,6 @@ export default function GenerateDocumentModal({
     setGenerationType('');
     setSelectedEmployeeIds([]);
     setSubmitting(false);
-    setErrorMessage('');
     setPendingDownload(null);
     setResult(null);
   }, [show, template?.id]);
@@ -63,7 +61,6 @@ export default function GenerateDocumentModal({
     setStep('selection');
     setSelectedEmployeeIds([]);
     setPendingDownload(null);
-    setErrorMessage('');
   };
 
   const handleBack = () => {
@@ -72,7 +69,6 @@ export default function GenerateDocumentModal({
     setGenerationType('');
     setSelectedEmployeeIds([]);
     setPendingDownload(null);
-    setErrorMessage('');
   };
 
   const handleToggleEmployee = (employeeId) => {
@@ -122,13 +118,11 @@ export default function GenerateDocumentModal({
     if (!pendingDownload || submitting) return;
     const activeSession = sessionRef.current;
     setSubmitting(true);
-    setErrorMessage('');
     try {
       await executeDownload(pendingDownload, activeSession);
     } catch (err) {
       if (sessionRef.current !== activeSession) return;
       const msg = err?.message || 'Failed to download document. Please retry.';
-      setErrorMessage(msg);
       showToast(msg, 'danger');
     } finally {
       if (sessionRef.current === activeSession) {
@@ -140,13 +134,12 @@ export default function GenerateDocumentModal({
   const handleGenerateForExisting = async () => {
     if (!template?.id) return;
     if (selectedEmployeeIds.length === 0) {
-      setErrorMessage('Please select at least one employee.');
+      showToast('Please select at least one employee.', 'danger');
       return;
     }
 
     const activeSession = sessionRef.current;
     setSubmitting(true);
-    setErrorMessage('');
 
     try {
       const isSingle = selectedEmployeeIds.length === 1;
@@ -182,7 +175,6 @@ export default function GenerateDocumentModal({
     } catch (err) {
       if (sessionRef.current !== activeSession) return;
       const msg = err?.message || 'Failed to generate documents. Please try again.';
-      setErrorMessage(msg);
       showToast(msg, 'danger');
     } finally {
       if (sessionRef.current === activeSession) {
@@ -195,7 +187,6 @@ export default function GenerateDocumentModal({
     if (!template?.id) return;
     const activeSession = sessionRef.current;
     setSubmitting(true);
-    setErrorMessage('');
 
     try {
       const payload = toNewEmployeeDocPayload(values, template.id);
@@ -218,7 +209,6 @@ export default function GenerateDocumentModal({
     } catch (err) {
       if (sessionRef.current !== activeSession) return;
       const msg = err?.message || 'Failed to create employee and generate document.';
-      setErrorMessage(msg);
       showToast(msg, 'danger');
     } finally {
       if (sessionRef.current === activeSession) {
@@ -387,13 +377,6 @@ export default function GenerateDocumentModal({
           </div>
         ) : (
           <div>
-            {errorMessage && (
-              <Alert variant="danger" className="mb-3">
-                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-                {errorMessage}
-              </Alert>
-            )}
-
             <AppButton
               type="button"
               variant="outline-secondary"
