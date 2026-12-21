@@ -1,12 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AppBadge,
   AppButton,
-  BackButton,
   CrudConfigPage,
   HistoryViewModal,
   guideAnchor,
@@ -97,7 +95,6 @@ function PayrollComponentMapPane({ companyId, selectedCompany, lookups, record, 
 }
 
 export default function PayrollAccountingConfigPage() {
-  const router = useRouter();
   const queryClient = useQueryClient();
 
   const extraTabs = useMemo(
@@ -133,16 +130,6 @@ export default function PayrollAccountingConfigPage() {
       extraTabs={extraTabs}
       saveSuccessMessage="Payroll accounting configuration saved successfully."
       selectCompanyMessage="Select a company above to view or configure payroll accounting defaults."
-      titleActions={({ companyId }) => (
-        <BackButton
-          onClick={() =>
-            router.push(
-              `/accounting/accounting-configuration${companyId ? `?company=${companyId}` : ''}`
-            )
-          }
-          text="Back to Accounting Setup"
-        />
-      )}
       companyBarExtra={
         <div className="text-muted fs-13">
           Configure default journals, expense accounts, liability accounts, and per-component

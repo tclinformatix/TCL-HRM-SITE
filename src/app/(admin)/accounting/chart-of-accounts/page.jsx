@@ -1,13 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, ButtonGroup, Card, CardBody, Col, Form, Row } from 'react-bootstrap';
 import {
   ActionConfirmModal,
   AppButton,
-  BackButton,
   CrudDetailModal,
   CrudGroupedTable,
   CrudHeaderActions,
@@ -53,7 +52,6 @@ function buildLevelFilters({ accountType, showInactive }) {
 }
 
 const ChartOfAccountsPage = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
   const queryClient = useQueryClient();
@@ -528,18 +526,6 @@ const ChartOfAccountsPage = () => {
       <PageTitle
         subName={CHART_OF_ACCOUNTS_CONFIG.subName}
         title={CHART_OF_ACCOUNTS_CONFIG.title}
-        actions={
-          <BackButton
-            onClick={() =>
-              router.push(
-                `/accounting/accounting-configuration${
-                  selectedCompany ? `?company=${selectedCompany}` : ''
-                }`
-              )
-            }
-            text="Back to Accounting Setup"
-          />
-        }
       />
 
       {/* Filters & Header Actions */}

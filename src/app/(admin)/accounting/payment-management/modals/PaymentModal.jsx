@@ -21,6 +21,7 @@ import {
   formatAmount,
   handleFormError,
   readEventValue,
+  showToast,
   subMoney,
   todayDhaka,
   useCompanySolver,
@@ -152,7 +153,6 @@ const PaymentModal = ({
   const [settlement, setSettlement] = useState(null);
   const [settleMeta, setSettleMeta] = useState({});
   const [internalBusy, setInternalBusy] = useState(false);
-  const [error, setError] = useState('');
 
   const busy = externalSubmitting || internalBusy;
   const isVendor = paymentType === 'VENDOR';
@@ -166,7 +166,6 @@ const PaymentModal = ({
     setAllocations([]);
     setSettlement(null);
     setSettleMeta({});
-    setError('');
     setEmployee(null);
     setRelatedPo(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -233,42 +232,43 @@ const PaymentModal = ({
   }, [isVendor, billsAmount, advanceAmount, withheldAit]);
 
   const handleValidSubmit = async (values) => {
-    setError('');
     if (
       isVendor &&
       settleMeta.mode === 'FIFO' &&
       settleMeta.leftover > 0 &&
       settleMeta.leftoverChoice !== 'ADVANCE'
     ) {
-      setError('Decide what happens to the leftover: pay it as an advance, or reduce the amount.');
+      showToast('Decide what happens to the leftover: pay it as an advance, or reduce the amount.', 'danger');
       return;
     }
     if (isVendor && !settlement?.allocations?.length && !(settlement?.advance_amount > 0)) {
-      setError('Allocate the payment to vendor bills, or pay it as an advance.');
+      showToast('Allocate the payment to vendor bills, or pay it as an advance.', 'danger');
       return;
     }
     if (isVendor && advanceAmount > 0 && settlement?.allocations?.length && withheldAit > 0) {
-      setError(
-        'AIT cannot be split between bills and an advance. Pay the advance as its own payment.'
+      showToast(
+        'AIT cannot be split between bills and an advance. Pay the advance as its own payment.',
+        'danger'
       );
       return;
     }
     if (billsWithAit.length && withheldAit > 0) {
-      setError(
-        `AIT was already withheld on ${billsWithAit.join(', ')}. Do not withhold it again on the payment.`
+      showToast(
+        `AIT was already withheld on ${billsWithAit.join(', ')}. Do not withhold it again on the payment.`,
+        'danger'
       );
       return;
     }
     if (effectiveAmount <= 0) {
-      setError('Payment amount must be greater than zero.');
+      showToast('Payment amount must be greater than zero.', 'danger');
       return;
     }
     if (withheldAit >= effectiveAmount) {
-      setError('Withheld AIT must be less than the payment amount.');
+      showToast('Withheld AIT must be less than the payment amount.', 'danger');
       return;
     }
     if (isCheque && Math.abs(netAmount * 100 - Math.round(netAmount * 100)) > 1e-6) {
-      setError(`A cheque carries at most 2 decimals, but the net amount is ${netAmount.toFixed(3)}.`);
+      showToast(`A cheque carries at most 2 decimals, but the net amount is ${netAmount.toFixed(3)}.`, 'danger');
       return;
     }
 
@@ -319,7 +319,6 @@ const PaymentModal = ({
         onSaved?.(created?.data ?? created);
       }
     } catch (err) {
-      setError(err?.message || 'Failed to create payment');
       handleFormError(err, form, 'Failed to create payment.');
     } finally {
       setInternalBusy(false);
@@ -344,8 +343,6 @@ const PaymentModal = ({
           <span className="fw-semibold font-monospace">Total: {fmt(effectiveAmount)}</span>
         }
       >
-        {error && <Alert variant="danger">{error}</Alert>}
-
         <Row className="g-3">
           {!propCompanyId && (
             <RHFCompanyField

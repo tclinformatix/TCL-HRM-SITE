@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { BackButton, CrudListPage, useCrudList } from '@/core';
+import { CrudListPage, useCrudList } from '@/core';
 import { voucherTypeApi } from './utils/voucherTypeApi';
 import { VOUCHER_TYPE_MANAGEMENT_CONFIG } from './config/module.config';
 import { VOUCHER_TYPE_FORM_CONFIG } from './config/form.config';
@@ -40,18 +40,6 @@ function VoucherTypeManagementContent() {
       createLabel="Create Voucher Type"
       titleIcon="solar:notebook-broken"
       tableTitle="Voucher Types"
-      leadingActions={
-        <BackButton
-          onClick={() =>
-            router.push(
-              `/accounting/accounting-configuration${
-                crud.company ? `?company=${crud.company}` : ''
-              }`
-            )
-          }
-          text="Back to Accounting Setup"
-        />
-      }
       tableProps={{
         rowClassName: 'entity-list-row cursor-pointer',
         selectCompanyText: 'Select A Company To Load Voucher Types.',
