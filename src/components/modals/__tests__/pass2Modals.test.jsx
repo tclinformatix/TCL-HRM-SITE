@@ -249,7 +249,7 @@ describe('LifecycleActionModal & module configs', () => {
     await view.unmount()
   })
 
-  it('validates mandatory rejection reason inline for vendor bills and submits payload', async () => {
+  it('validates mandatory rejection reason via toast for vendor bills and submits payload', async () => {
     const rejectSpy = vi.fn().mockResolvedValue({})
     const fakeApi = { bills: { reject: rejectSpy, reverse: vi.fn(), submitApproval: vi.fn() } }
     const props = getVendorBillLifecycleModalProps(fakeApi)
@@ -274,7 +274,7 @@ describe('LifecycleActionModal & module configs', () => {
       submitBtn.click()
     })
     expect(rejectSpy).not.toHaveBeenCalled()
-    expect(document.body.textContent).toContain('A reason is required to reject.')
+    expect(toastSpy).toHaveBeenCalledWith('A reason is required to reject.', 'danger')
 
     const textarea = document.body.querySelector('.modal textarea')
     await setInputValue(textarea, 'Wrong PO price')
