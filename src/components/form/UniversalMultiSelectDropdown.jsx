@@ -629,8 +629,7 @@ const UniversalMultiSelectDropdown = ({
 
     if (onSelectAll) {
       onSelectAll(targetIds, select);
-    }
-    if (onChange) {
+    } else if (onChange) {
       let nextIds;
       if (select) {
         nextIds = Array.from(new Set([...currentSelectedIds, ...targetIds]));
