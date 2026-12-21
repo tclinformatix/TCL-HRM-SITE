@@ -1272,11 +1272,32 @@ const TableView = ({
                   size="sm"
                   style={{ width: '1rem', height: '1rem' }}
                 />
-              ) : underlineColumn === 'serial' || underlineColumn === '#' ? (
-                <span className="row-hover-underline">{idx + srStartsFrom + 1}</span>
-              ) : (
-                idx + srStartsFrom + 1
-              )}
+              ) : (() => {
+                const serialText = idx + srStartsFrom + 1
+                const serialClass =
+                  underlineColumn === 'serial' || underlineColumn === '#'
+                    ? 'row-hover-underline'
+                    : ''
+                if (currentRowUrl) {
+                  return (
+                    <Link
+                      href={currentRowUrl}
+                      prefetch={false}
+                      className={`${serialClass} text-decoration-none text-reset d-block w-100`.trim()}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && onRowClick) {
+                          e.preventDefault()
+                          handleRowClick(record, idx, e, { fromRowLink: true })
+                        }
+                      }}
+                    >
+                      {serialText}
+                    </Link>
+                  )
+                }
+                return serialClass ? <span className={serialClass}>{serialText}</span> : serialText
+              })()}
             </td>
           )}
 
@@ -1313,44 +1334,57 @@ const TableView = ({
               (underlineColumn && col.key === underlineColumn) ||
               (!hasUnderlineCol && colIdx === 0 && !col.isCode && !checkboxCol)
 
-            if (shouldUnderline) {
-              const isAlreadyInteractive =
-                Boolean(col.interactive) ||
-                (cellContent != null &&
-                  typeof cellContent === 'object' &&
-                  (cellContent.type === Link ||
-                    cellContent.type?.name === 'TableLink' ||
-                    cellContent.type?.displayName === 'TableLink' ||
-                    (typeof cellContent.type?.isInteractiveCell === 'function'
-                      ? cellContent.type.isInteractiveCell(cellContent.props)
-                      : Boolean(cellContent.type?.isInteractiveCell)) ||
-                    cellContent.type === 'a' ||
-                    cellContent.props?.href != null ||
-                    (cellContent.props?.basePath != null &&
-                      cellContent.props?.id != null &&
-                      cellContent.props?.id !== '')))
+            const isAlreadyInteractive =
+              Boolean(col.interactive) ||
+              (cellContent != null &&
+                typeof cellContent === 'object' &&
+                (cellContent.type === Link ||
+                  cellContent.type?.name === 'TableLink' ||
+                  cellContent.type?.displayName === 'TableLink' ||
+                  (typeof cellContent.type?.isInteractiveCell === 'function'
+                    ? cellContent.type.isInteractiveCell(cellContent.props)
+                    : Boolean(cellContent.type?.isInteractiveCell)) ||
+                  cellContent.type === 'a' ||
+                  cellContent.type === 'button' ||
+                  cellContent.type === 'input' ||
+                  cellContent.type === 'select' ||
+                  cellContent.type === 'textarea' ||
+                  cellContent.props?.href != null ||
+                  (cellContent.props?.basePath != null &&
+                    cellContent.props?.id != null &&
+                    cellContent.props?.id !== '')))
 
-              if (currentRowUrl && !isAlreadyInteractive) {
-                cellContent = (
-                  <Link
-                    href={currentRowUrl}
-                    className="row-hover-underline text-decoration-none text-reset d-inline-block"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && onRowClick) {
-                        e.preventDefault()
-                        handleRowClick(record, idx, e, { fromRowLink: true })
-                      }
-                    }}
-                  >
-                    {cellContent}
-                  </Link>
-                )
-              } else {
-                cellContent = <span className="row-hover-underline">{cellContent}</span>
-              }
+            const wrapWithRowLink = (node, className) => (
+              <Link
+                href={currentRowUrl}
+                prefetch={false}
+                className={className}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && onRowClick) {
+                    e.preventDefault()
+                    handleRowClick(record, idx, e, { fromRowLink: true })
+                  }
+                }}
+              >
+                {node}
+              </Link>
+            )
+
+            const isCopyableCell = Boolean(col.copyable && value != null && value !== '')
+
+            if (currentRowUrl && !isAlreadyInteractive) {
+              cellContent = wrapWithRowLink(
+                cellContent,
+                shouldUnderline
+                  ? 'row-hover-underline text-decoration-none text-reset d-block w-100'
+                  : 'text-decoration-none text-reset d-block w-100'
+              )
+            } else if (shouldUnderline) {
+              cellContent = <span className="row-hover-underline">{cellContent}</span>
             }
-            if (col.copyable && value != null && value !== '') {
+
+            if (isCopyableCell) {
               cellContent = (
                 <div className="d-flex align-items-center justify-content-between gap-2 w-100">
                   <span className="text-wrap">{cellContent}</span>
