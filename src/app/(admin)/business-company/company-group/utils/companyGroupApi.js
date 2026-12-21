@@ -44,6 +44,25 @@ const hasBinaryAttachment = (payload) => {
   );
 };
 
+const ASSET_KEYS = ['logo', 'big_logo', 'small_logo', 'favicon'];
+
+const stripNullAssetFields = (payload) => {
+  if (
+    !payload ||
+    typeof payload !== 'object' ||
+    (typeof FormData !== 'undefined' && payload instanceof FormData)
+  ) {
+    return payload;
+  }
+  const next = { ...payload };
+  ASSET_KEYS.forEach((key) => {
+    if (next[key] === null || next[key] === undefined) {
+      delete next[key];
+    }
+  });
+  return next;
+};
+
 export const companyGroupApi = createCrudApi(COMPANY_GROUP_CONFIG.apiBasePath, {
   listPath: '/fetch-all/',
   detailPath: '/detail/',
@@ -63,14 +82,16 @@ export const companyGroupApi = createCrudApi(COMPANY_GROUP_CONFIG.apiBasePath, {
     },
 
     create: (payload) => {
-      const body = hasBinaryAttachment(payload) ? toFormData(payload) : payload;
+      const body = hasBinaryAttachment(payload)
+        ? toFormData(payload)
+        : stripNullAssetFields(payload);
       return http.post(`${base}/create/`, body);
     },
 
     update: (id, payload) => {
       const body = hasBinaryAttachment(payload)
         ? toFormData(payload, { clearEmpty: true })
-        : payload;
+        : stripNullAssetFields(payload);
       return http.patch(`${base}/${id}/update/`, body);
     },
   }),

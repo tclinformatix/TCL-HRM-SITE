@@ -93,6 +93,25 @@ describe('Company Group Module (Refactored Core Architecture)', () => {
       expect(formData.get('name')).toBe('Apex Group');
       expect(formData.get('description')).toBe('');
     });
+
+    it('update omits null/undefined brand asset fields when no file is uploaded', async () => {
+      const patchSpy = vi.spyOn(http, 'patch').mockResolvedValue({});
+      await companyGroupApi.update(42, {
+        name: 'Apex Group',
+        description: '',
+        logo: null,
+        big_logo: null,
+        small_logo: undefined,
+        favicon: null,
+      });
+      expect(patchSpy).toHaveBeenCalledWith(
+        `${COMPANY_GROUP_CONFIG.apiBasePath}/42/update/`,
+        {
+          name: 'Apex Group',
+          description: '',
+        }
+      );
+    });
   });
 
   // 4. Generalized Zod Schema Validation Test

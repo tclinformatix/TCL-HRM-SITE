@@ -141,10 +141,17 @@ export default function EditCompanyGroupModal({
   });
 
   const handleSubmit = (values) => {
+    const payload = { ...values };
+    ['logo', 'big_logo', 'small_logo', 'favicon'].forEach((key) => {
+      if (payload[key] === null || payload[key] === undefined) {
+        delete payload[key];
+      }
+    });
+
     if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(record?.id, values);
+      parentOnSubmit(record?.id, payload);
     } else {
-      mutation.mutate(values);
+      mutation.mutate(payload);
     }
   };
 
