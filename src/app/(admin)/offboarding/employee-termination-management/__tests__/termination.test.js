@@ -431,16 +431,16 @@ describe('Employee Termination Management Module (Refactored)', () => {
         handlers,
       });
 
-      // Submit is a primary action
+      // Submit and Cancel are primary actions
       const submitAction = primaryActions.find((a) => a.key === 'submit');
       expect(submitAction).toBeDefined();
       expect(submitAction?.confirm?.title).toBe('Submit Record');
 
-      // Edit and Cancel are in dropdown
-      const cancelAction = dropdownActions.find((a) => a.key === 'cancel');
+      const cancelAction = primaryActions.find((a) => a.key === 'cancel');
       expect(cancelAction).toBeDefined();
       expect(cancelAction?.confirm?.title).toBe('Cancel Record');
 
+      // Edit is in dropdown
       const editAction = dropdownActions.find((a) => a.key === 'edit');
       expect(editAction).toBeDefined();
     });

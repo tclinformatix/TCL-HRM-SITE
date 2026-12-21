@@ -473,7 +473,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       expect(submitAction).toBeDefined();
       expect(submitAction?.confirm?.title).toBe('Submit Record');
 
-      const cancelAction = dropdownActions.find((a) => a.key === 'cancel');
+      const cancelAction = primaryActions.find((a) => a.key === 'cancel');
       expect(cancelAction).toBeDefined();
       expect(cancelAction?.confirm?.title).toBe('Cancel Record');
 

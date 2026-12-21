@@ -190,18 +190,6 @@ export const CANONICAL_ACTIONS = {
     },
   },
 
-  // ─── 2. DROPDOWN ACTIONS (Rendered Inside "Actions ▾" Menu) ───────────────────
-  [DETAILS_ACTIONS.EDIT]: {
-    key: DETAILS_ACTIONS.EDIT,
-    permission: PERMISSIONS.UPDATE,
-    recordKey: 'can_edit',
-    placement: 'dropdown',
-    variant: 'warning',
-    icon: 'solar:pen-2-broken',
-    label: 'Edit Record',
-    statusFallback: (s) => !s || ['DRAFT', 'PENDING'].includes(String(s).toUpperCase()),
-  },
-
   [DETAILS_ACTIONS.CANCEL]: {
     key: DETAILS_ACTIONS.CANCEL,
     permission: PERMISSIONS.CANCEL,
@@ -221,6 +209,18 @@ export const CANONICAL_ACTIONS = {
       icon: 'solar:close-circle-broken',
       irreversible: true,
     },
+  },
+
+  // ─── 2. DROPDOWN ACTIONS (Rendered Inside "Actions ▾" Menu) ───────────────────
+  [DETAILS_ACTIONS.EDIT]: {
+    key: DETAILS_ACTIONS.EDIT,
+    permission: PERMISSIONS.UPDATE,
+    recordKey: 'can_edit',
+    placement: 'dropdown',
+    variant: 'warning',
+    icon: 'solar:pen-2-broken',
+    label: 'Edit Record',
+    statusFallback: (s) => !s || ['DRAFT', 'PENDING'].includes(String(s).toUpperCase()),
   },
 
   [DETAILS_ACTIONS.REVERSE]: {

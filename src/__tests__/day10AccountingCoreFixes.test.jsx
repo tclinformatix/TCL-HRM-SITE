@@ -76,6 +76,16 @@ vi.mock('@/core', async () => {
     ModelHistoryButton: () => null,
     RHFCheckbox: () => null,
     RHFDatePicker: () => null,
+    RHFDropdown: ({ label, options = [], name }) => (
+      <select aria-label={label || name} data-name={name}>
+        <option value="">Select</option>
+        {options.map((o) => (
+          <option key={String(o.value ?? o.id)} value={String(o.value ?? o.id)}>
+            {o.label ?? o.name}
+          </option>
+        ))}
+      </select>
+    ),
     RHFNumberInput: () => null,
     RHFSearchableDropdown: ({ label, options = [], name }) => (
       <select aria-label={label || name} data-name={name}>
