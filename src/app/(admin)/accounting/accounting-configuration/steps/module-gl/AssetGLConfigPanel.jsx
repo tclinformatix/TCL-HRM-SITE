@@ -49,11 +49,7 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
             await load();
             onChanged?.();
         } catch (e) {
-            const msg = handleFormError(e, form, {
-                fallbackMessage: 'Failed to update asset GL config',
-                toast: false,
-            });
-            setModalError(msg);
+            handleFormError(e, form, 'Failed to update asset GL config');
         } finally {
             setSubmitting(false);
         }

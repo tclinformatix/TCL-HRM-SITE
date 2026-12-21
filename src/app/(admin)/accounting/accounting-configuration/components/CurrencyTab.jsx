@@ -146,11 +146,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             onChanged?.();
             handleCloseModal();
         } catch (error) {
-            const msg = handleFormError(error, form, {
-                fallbackMessage: 'Failed to save currency',
-                toast: false,
-            });
-            setModalError(msg);
+            handleFormError(error, form, 'Failed to save currency');
         } finally {
             setSubmitting(false);
         }
@@ -227,6 +223,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
+                onRowClick={(record) => handleShowModal('view', record)}
             />
 
             {/* Currency Modal */}

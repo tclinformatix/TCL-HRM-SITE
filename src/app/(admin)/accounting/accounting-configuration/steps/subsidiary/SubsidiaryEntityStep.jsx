@@ -112,11 +112,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
             await refetchEntities();
             onChanged?.();
         } catch (e) {
-            const msg = handleFormError(e, form, {
-                fallbackMessage: 'Failed to save subsidiary entity',
-                toast: false,
-            });
-            setModalError(msg);
+            handleFormError(e, form, 'Failed to save subsidiary entity');
         } finally {
             setSubmitting(false);
         }

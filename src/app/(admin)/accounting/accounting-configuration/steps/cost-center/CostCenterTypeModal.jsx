@@ -101,11 +101,7 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
       await load();
       onChanged?.();
     } catch (err) {
-      const msg = handleFormError(err, form, {
-        fallbackMessage: 'Failed to save cost center type',
-        toast: false,
-      });
-      setError(msg);
+      handleFormError(err, form, 'Failed to save cost center type');
     } finally {
       setBusy(false);
     }

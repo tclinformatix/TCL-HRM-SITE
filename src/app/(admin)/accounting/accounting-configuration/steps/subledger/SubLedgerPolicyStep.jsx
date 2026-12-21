@@ -93,11 +93,7 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
             await refetchData();
             onChanged?.();
         } catch (e) {
-            const msg = handleFormError(e, form, {
-                fallbackMessage: 'Failed to save policy',
-                toast: false,
-            });
-            setModalError(msg);
+            handleFormError(e, form, 'Failed to save policy');
         } finally {
             setSubmitting(false);
         }

@@ -137,11 +137,7 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             await fetchData();
             onChanged?.();
         } catch (e) {
-            const msg = handleFormError(e, form, {
-                fallbackMessage: 'Failed to save cost center',
-                toast: false,
-            });
-            setModalError(msg);
+            handleFormError(e, form, 'Failed to save cost center');
         } finally {
             setSubmitting(false);
         }

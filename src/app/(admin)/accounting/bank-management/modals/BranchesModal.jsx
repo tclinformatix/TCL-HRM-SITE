@@ -89,11 +89,7 @@ const BranchesModal = ({ show, bank, onHide, showAlert, canCreate = true, onBran
       load();
       onBranchAdded?.();
     } catch (err) {
-      const msg = handleFormError(err, form, {
-        fallbackMessage: 'Failed to add branch',
-        toast: false,
-      });
-      setError(msg);
+      handleFormError(err, form, 'Failed to add branch');
     } finally {
       setAdding(false);
     }

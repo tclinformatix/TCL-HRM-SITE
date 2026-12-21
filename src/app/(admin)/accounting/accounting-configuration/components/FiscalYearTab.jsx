@@ -174,11 +174,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             onChanged?.();
             handleCloseModal();
         } catch (error) {
-            const msg = handleFormError(error, form, {
-                fallbackMessage: 'Failed to save fiscal year',
-                toast: false,
-            });
-            setModalError(msg);
+            handleFormError(error, form, 'Failed to save fiscal year');
         } finally {
             setSubmitting(false);
         }

@@ -9,6 +9,7 @@ import {
   TableView,
 } from '@/core';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import { StepHeaderActions } from '../shared/ConfigPanel';
 
 const CurrencyTableSection = ({
   data = [],
@@ -28,10 +29,11 @@ const CurrencyTableSection = ({
   pageSize = 20,
   onPageChange = () => {},
   onPageSizeChange = () => {},
+  onRowClick,
 }) => {
   return (
     <>
-      <div className="mb-3">
+      <StepHeaderActions>
         <FilterActionButtons
           showCreate={can.create}
           onCreate={onAddClick}
@@ -44,7 +46,7 @@ const CurrencyTableSection = ({
           onHistory={onHistoryClick}
           historyDisabled={submitting || !companyId}
         />
-      </div>
+      </StepHeaderActions>
 
       <Card className="border">
         <CardHeader className="py-2 border-bottom bg-transparent">
@@ -92,6 +94,8 @@ const CurrencyTableSection = ({
             can={can}
             loading={companyId && loading}
             bordered
+            underlineColumn="serial"
+            onRowClick={onRowClick}
             emptyText={
               !companyId
                 ? 'Please select a company to view currencies.'

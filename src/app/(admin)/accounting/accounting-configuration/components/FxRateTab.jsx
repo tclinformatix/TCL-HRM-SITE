@@ -171,11 +171,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
       onChanged?.()
       handleCloseModal()
     } catch (error) {
-      const msg = handleFormError(error, form, {
-        fallbackMessage: 'Failed to save FX rate',
-        toast: false,
-      })
-      setModalError(msg)
+      handleFormError(error, form, 'Failed to save FX rate')
     } finally {
       setSubmitting(false)
     }

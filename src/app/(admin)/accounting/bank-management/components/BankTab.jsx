@@ -129,11 +129,7 @@ const BankTab = ({
       queryClient.invalidateQueries({ queryKey: ['bank-management-utils', companyId] });
       refetch();
     } catch (err) {
-      const msg = handleFormError(err, form, {
-        fallbackMessage: 'Failed to save bank',
-        toast: false,
-      });
-      setModalError(msg);
+      handleFormError(err, form, 'Failed to save bank');
     } finally {
       setSubmitting(false);
     }

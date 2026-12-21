@@ -150,11 +150,7 @@ const BankAccountTab = ({
       accountModal.hide();
       refetch();
     } catch (err) {
-      const msg = handleFormError(err, form, {
-        fallbackMessage: 'Failed to save bank account',
-        toast: false,
-      });
-      setModalError(msg);
+      handleFormError(err, form, 'Failed to save bank account');
     } finally {
       setSubmitting(false);
     }
@@ -169,11 +165,7 @@ const BankAccountTab = ({
       statusModal.hide();
       refetch();
     } catch (err) {
-      const msg = handleFormError(err, form, {
-        fallbackMessage: 'Failed to change status',
-        toast: false,
-      });
-      setModalError(msg);
+      handleFormError(err, form, 'Failed to change status');
     } finally {
       setSubmitting(false);
     }

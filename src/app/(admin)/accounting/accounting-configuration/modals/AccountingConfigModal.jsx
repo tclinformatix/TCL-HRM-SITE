@@ -224,11 +224,7 @@ const AccountingConfigModal = ({
         form
       );
     } catch (err) {
-      const msg = handleFormError(err, form, {
-        fallbackMessage: 'An error occurred while saving the configuration',
-        toast: false,
-      });
-      setModalError(msg);
+      handleFormError(err, form, 'An error occurred while saving the configuration');
     }
   };
 

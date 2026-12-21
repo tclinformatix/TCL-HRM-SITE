@@ -141,7 +141,7 @@ const CurrencyModal = ({
             maxLength={10}
             required
             helperText={mode === 'edit' ? 'Currency code cannot be changed after creation' : undefined}
-            onChange={(val) => {
+            onValueChange={(val) => {
               const upper = String(val || '').toUpperCase();
               setValue('code', upper, { shouldValidate: true });
             }}
