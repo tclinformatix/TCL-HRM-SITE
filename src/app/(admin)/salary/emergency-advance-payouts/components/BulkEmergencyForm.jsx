@@ -6,7 +6,7 @@ import { Alert, Col, Form, Row, Spinner } from 'react-bootstrap';
 import { emergencyAdvancePayoutApi, errorBody, errorText } from '../utils/emergencyAdvancePayoutApi';
 import { runStatusLabel } from '../utils/emergencyMeta';
 import { bulkTotal, repeatedRows, rowBelowPaidOut, rowOverCap, rowReady, toBulkRows } from '../utils/payout';
-import { UniversalSearchableDropdown, AppButton, IconifyIcon, formatCurrency } from '@/core';
+import { GlobalDropdown, UniversalSearchableDropdown, AppButton, IconifyIcon, formatCurrency } from '@/core';
 
 const employeeLabel = (emp) => `${emp.employee_id} - ${[emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
     .filter(Boolean).join(' ')}`;
@@ -23,17 +23,6 @@ const ROUTE_CHIP = {
 const BulkRow = ({ row, index, companyId, onChange, onPreview, onRemove, canRemove, rowError, repeats }) => {
     const [periods, setPeriods] = useState([]);
     const [loading, setLoading] = useState(false);
-
-    const fetchEmployees = useCallback(async (search, page) => {
-        if (!companyId) return { results: [], next: null };
-        const res = await emergencyAdvancePayoutApi.getUtils({
-            company_id: companyId, employee: 'true', employee_search: (search || '').trim(), employees_page: page,
-        });
-        return {
-            results: (res?.employees?.results || []).map((emp) => ({ value: String(emp.employee_id), label: employeeLabel(emp) })),
-            next: res?.employees?.next || null,
-        };
-    }, [companyId]);
 
     useEffect(() => {
         if (!companyId || !row.employee) { setPeriods([]); return undefined; }
@@ -78,15 +67,17 @@ const BulkRow = ({ row, index, companyId, onChange, onPreview, onRemove, canRemo
         <div className="border rounded-3 p-2 mb-2" data-testid="bulk-row">
             <Row className="g-2 align-items-end">
                 <Col xs={12} lg={4}>
-                    <UniversalSearchableDropdown
+                    <GlobalDropdown
+                        name={`employee-${row.key}`}
+                        type="employee"
                         label={<Form.Label className="fs-12 mb-1">Employee {index + 1}</Form.Label>}
-                        fetchOptions={fetchEmployees}
-                        serverSearch
+                        utilsApi={emergencyAdvancePayoutApi.getUtils}
+                        companyId={companyId}
+                        labelKey={employeeLabel}
                         value={row.employee}
-                        onChange={(e) => onChange({ employee: e.target.value || '', pay_period: '', amount: '', preview: null, acknowledge_over_cap: false })}
+                        onChange={(val) => onChange({ employee: val || '', pay_period: '', amount: '', preview: null, acknowledge_over_cap: false })}
                         placeholder="Search by name or ID"
                         size="sm"
-                        showIcon={false}
                     />
                 </Col>
                 <Col xs={12} sm={7} lg={4}>

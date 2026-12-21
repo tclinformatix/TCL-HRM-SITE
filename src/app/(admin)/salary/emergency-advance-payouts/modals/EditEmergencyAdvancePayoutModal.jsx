@@ -6,10 +6,10 @@ import { useForm, useWatch } from 'react-hook-form';
 import {
   AppButton,
   CrudModal,
+  GlobalDropdown,
   IconifyIcon,
   RHFTextarea,
   StatusBadge,
-  UniversalSearchableDropdown,
   applyServerErrors,
   formatCurrency,
   subAnchor,
@@ -277,22 +277,23 @@ export default function EditEmergencyAdvancePayoutModal({
           />
         </Col>
         <Col md={7} {...subAnchor(guideId, 'field.pay_period')}>
-          <UniversalSearchableDropdown
+          <GlobalDropdown
+            name="pay_period"
+            type="pay_period"
             label={
               <Form.Label>
                 Pay Period <span className="text-danger">*</span>
               </Form.Label>
             }
-            options={periods}
-            fetchOptions={fetchPeriodOptions}
-            serverSearch
-            hasMore={Boolean(periodsNext)}
-            nextUrl={periodsNext}
+            utilsApi={emergencyAdvancePayoutApi.getUtils}
+            companyId={companyId}
+            dependencies={{ employee_id: employeeId }}
+            extraParams={{ scope: 'create' }}
+            labelKey={(p) => toPeriodOption(p).label}
             value={periodId}
-            onChange={handlePeriodChange}
+            onChange={(val) => handlePeriodChange({ target: { value: val || '' } })}
             isInvalid={Boolean(errors.pay_period)}
             placeholder="Select the salary this is against"
-            showIcon={false}
           />
           {errors.pay_period?.message && (
             <Form.Control.Feedback type="invalid" className="d-block">

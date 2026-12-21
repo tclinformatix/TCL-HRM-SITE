@@ -9,6 +9,7 @@ import {
   CrudModal,
   RHFCompanyField,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextInput,
   UniversalSearchableDropdown,
@@ -136,25 +137,6 @@ const VendorBillModal = ({
       (s) => s.supplier_name || s.name || s.label || String(s.id)
     );
   }, [suppliers, fetchedSuppliersRes]);
-
-  const fetchSupplierOptions = useCallback(
-    async (search) => {
-      try {
-        const res = await vendorBillApi.lookups.suppliers(companyId, search || '');
-        const list = toArray(res?.results ?? res?.data ?? res);
-        return {
-          results: list.map((s) => ({
-            value: String(s.id),
-            label: s.supplier_name || s.name || s.label || String(s.id),
-          })),
-          next: false,
-        };
-      } catch {
-        return { results: [], next: false };
-      }
-    },
-    [companyId]
-  );
 
   const {
     data: billableRes,
@@ -378,39 +360,22 @@ const VendorBillModal = ({
         )}
 
         <Col md={4}>
-          <Form.Label className="fw-semibold">
-            Supplier <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="supplier"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={supplierOptions}
-                fetchOptions={companyId ? fetchSupplierOptions : null}
-                serverSearch={Boolean(companyId)}
-                value={field.value || ''}
-                onChange={(val) => {
-                  const next = readEventValue(val)
-                    ? String(readEventValue(val))
-                    : '';
-                  field.onChange(next);
-                  setValue('purchase_order', '');
-                  setSelected({});
-                  setAdjustmentOverrides({});
-                }}
-                disabled={!companyId && (!suppliers || suppliers.length === 0)}
-                placeholder="Select a supplier…"
-                showIcon={false}
-                isInvalid={Boolean(errors.supplier)}
-              />
-            )}
+            type="erp_acc_supplier"
+            label="Supplier"
+            protocol="lookup"
+            lookupFn={vendorBillApi.lookups.suppliers}
+            companyId={companyId}
+            required
+            disabled={!companyId}
+            placeholder="Select a supplier…"
+            onValueChange={() => {
+              setValue('purchase_order', '');
+              setSelected({});
+              setAdjustmentOverrides({});
+            }}
           />
-          {errors.supplier?.message && (
-            <div className="text-danger fs-12 mt-1">
-              {errors.supplier.message}
-            </div>
-          )}
         </Col>
 
         <Col md={4}>

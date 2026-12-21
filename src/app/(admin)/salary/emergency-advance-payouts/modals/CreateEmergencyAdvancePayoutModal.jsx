@@ -331,18 +331,16 @@ const CreateEmergencyAdvancePayoutModal = ({
                     <Row className="g-3 mb-3">
                         {companyPicker}
                         <Col md={companies.length > 1 ? 7 : 12}>
-                            <UniversalSearchableDropdown
+                            <GlobalDropdown
+                                name="employee"
+                                type="employee"
                                 label={<Form.Label>Employee <span className="text-danger">*</span></Form.Label>}
-                                options={employees}
-                                fetchOptions={fetchEmployeeOptions}
-                                serverSearch
-                                hasMore={Boolean(employeesNext)}
-                                nextUrl={employeesNext}
+                                utilsApi={emergencyAdvancePayoutApi.getUtils}
+                                companyId={companyId}
                                 value={employeeId}
-                                onChange={(e) => setEmployeeId(e.target.value || '')}
+                                onChange={(val) => setEmployeeId(val || '')}
                                 placeholder={companyId ? 'Search by name or ID' : 'Select a company first'}
                                 disabled={!companyId}
-                                showIcon={false}
                             />
                         </Col>
                         {employeeId && (
@@ -355,17 +353,18 @@ const CreateEmergencyAdvancePayoutModal = ({
                     {employeeId && (
                         <Row className="g-3">
                             <Col xs={12}>
-                                <UniversalSearchableDropdown
+                                <GlobalDropdown
+                                    name="pay_period"
+                                    type="pay_period"
                                     label={<Form.Label>Pay Period <span className="text-danger">*</span></Form.Label>}
-                                    options={periods}
-                                    fetchOptions={fetchPeriodOptions}
-                                    serverSearch
-                                    hasMore={Boolean(periodsNext)}
-                                    nextUrl={periodsNext}
+                                    utilsApi={emergencyAdvancePayoutApi.getUtils}
+                                    companyId={companyId}
+                                    dependencies={{ employee_id: employeeId }}
+                                    extraParams={{ scope: 'create' }}
+                                    labelKey={(p) => toPeriodOption(p).label}
                                     value={periodId}
-                                    onChange={(e) => setPeriodId(e.target.value || '')}
+                                    onChange={(val) => setPeriodId(val || '')}
                                     placeholder="Select the salary this is against"
-                                    showIcon={false}
                                 />
                                 {state && (
                                     <div className="d-flex align-items-center flex-wrap gap-2 mt-2 fs-12">

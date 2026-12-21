@@ -10,6 +10,7 @@ import {
   IconifyIcon,
   RHFCompanyField,
   RHFDatePicker,
+  RHFDropdown,
   RHFTextInput,
   UniversalSearchableDropdown,
   formatAmount as fmt,
@@ -147,27 +148,6 @@ const AdjustmentModal = ({
     }
     return base;
   }, [initialSuppliersRes, activeDoc]);
-
-  const fetchSuppliers = useCallback(
-    async (search) => {
-      try {
-        const res = await vendorAdjustmentApi.lookups.suppliers(
-          resolvedCompanyId,
-          search || ''
-        );
-        return {
-          results: (res?.results || []).map((s) => ({
-            value: String(s.id),
-            label: s.label || s.supplier_name || String(s.id),
-          })),
-          next: false,
-        };
-      } catch {
-        return { results: [], next: false };
-      }
-    },
-    [resolvedCompanyId]
-  );
 
   const {
     data: creditsAndBills,
@@ -346,37 +326,30 @@ const AdjustmentModal = ({
         )}
 
         <Col md={5}>
-          <Form.Label className="fw-semibold">
-            Supplier <span className="text-danger">*</span>
-          </Form.Label>
-          <Controller
-            control={control}
+          <RHFDropdown
             name="supplier"
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={supplierOptions}
-                fetchOptions={resolvedCompanyId ? fetchSuppliers : null}
-                serverSearch={Boolean(resolvedCompanyId)}
-                value={field.value || ''}
-                onChange={(val) => {
-                  const next = readEventValue(val);
-                  field.onChange(next ? String(next) : '');
-                  replace([]);
-                  setCreditError('');
-                }}
-                disabled={!resolvedCompanyId || editing}
-                placeholder="Suppliers holding an advance or credit"
-                showIcon={false}
-                emptyPlaceholder="No supplier holds an open advance or credit"
-                isInvalid={Boolean(errors.supplier)}
-              />
-            )}
+            type="erp_acc_supplier"
+            label="Supplier"
+            protocol="lookup"
+            lookupFn={vendorAdjustmentApi.lookups.suppliers}
+            companyId={resolvedCompanyId}
+            required
+            disabled={!resolvedCompanyId || editing}
+            placeholder="Suppliers holding an advance or credit"
+            emptyPlaceholder="No supplier holds an open advance or credit"
+            initialOption={
+              editing && activeDoc?.supplier
+                ? {
+                    value: String(activeDoc.supplier),
+                    label: activeDoc.supplier_name || String(activeDoc.supplier),
+                  }
+                : null
+            }
+            onValueChange={() => {
+              replace([]);
+              setCreditError('');
+            }}
           />
-          {errors.supplier?.message && (
-            <div className="text-danger fs-12 mt-1">
-              {errors.supplier.message}
-            </div>
-          )}
         </Col>
 
         <Col md={3}>
