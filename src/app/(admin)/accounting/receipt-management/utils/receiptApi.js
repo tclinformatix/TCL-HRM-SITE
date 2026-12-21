@@ -86,8 +86,21 @@ export const receiptApi = {
   },
 
   lookups: {
-    getUtils: (params = {}) =>
-      erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, { params: normalizeParams(params) }),
+    getUtils: async (params = {}) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
+        params: normalizeParams(params),
+      });
+      if (res?.accounts && Array.isArray(res.accounts.results)) {
+        return {
+          ...res,
+          accounts: {
+            ...res.accounts,
+            results: res.accounts.results.filter((a) => String(a?.id ?? '') !== '-1'),
+          },
+        };
+      }
+      return res;
+    },
 
     companies: async () => {
       const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
@@ -122,7 +135,18 @@ export const receiptApi = {
       });
       const payload = res?.accounts;
       return {
-        results: unwrapUtilsList(payload).filter((a) => String(a?.id ?? '') !== '-1'),
+        results: unwrapUtilsList(payload)
+          .filter((a) => String(a?.id ?? '') !== '-1')
+          .map((a) => ({
+            ...a,
+            label:
+              a?.label ||
+              [a?.code || a?.account_code, a?.name || a?.account_name]
+                .filter(Boolean)
+                .join(' — ') ||
+              a?.title ||
+              String(a?.id ?? ''),
+          })),
         next: payload?.next ?? null,
         count: typeof payload?.count === 'number' ? payload.count : undefined,
       };
@@ -139,7 +163,16 @@ export const receiptApi = {
       });
       const payload = res?.cost_centers;
       return {
-        results: unwrapUtilsList(payload),
+        results: unwrapUtilsList(payload).map((c) => ({
+          ...c,
+          label:
+            c?.label ||
+            [c?.short_name || c?.code, c?.cost_center_name || c?.name]
+              .filter(Boolean)
+              .join(' — ') ||
+            c?.title ||
+            String(c?.id ?? ''),
+        })),
         next: payload?.next ?? null,
         count: typeof payload?.count === 'number' ? payload.count : undefined,
       };

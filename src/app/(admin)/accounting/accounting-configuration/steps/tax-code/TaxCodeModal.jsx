@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -8,11 +8,11 @@ import { Alert, Col, Form, Row } from 'react-bootstrap';
 import {
   CrudModal,
   IconifyIcon,
+  RHFDropdown,
   RHFNumberInput,
   RHFSearchableDropdown,
   RHFSwitch,
   RHFTextInput,
-  UniversalSearchableDropdown,
   zodResolver,
 } from '@/core';
 import { TAX_TYPES, taxCodeApi } from '../../utils/taxCodeApi';
@@ -68,7 +68,6 @@ const TaxCodeModal = ({
     reset,
     watch,
     setValue,
-    formState: { errors },
   } = form;
 
   const glAccountValue = watch('gl_account');
@@ -98,24 +97,6 @@ const TaxCodeModal = ({
     }
     return TAX_TYPES;
   }, [staticUtils]);
-
-  const fetchGlAccounts = useCallback(
-    async (search, page = 1) => {
-      if (!companyId) return { results: [], next: null, count: 0 };
-      const res = await taxCodeApi.getGlAccounts(companyId, (search || '').trim(), page);
-      const payload = res?.gl_accounts || {};
-      const list = Array.isArray(payload.results) ? payload.results : [];
-      return {
-        results: list.map((a) => ({
-          value: String(a.id),
-          label: `${a.code ? `${a.code} — ` : ''}${a.name || ''}`.trim(),
-        })),
-        next: payload.next ?? null,
-        count: typeof payload.count === 'number' ? payload.count : undefined,
-      };
-    },
-    [companyId]
-  );
 
   const initialAccountOption = useMemo(() => {
     if (mode !== 'edit' || glAccountValue == null || glAccountValue === '') return null;
@@ -230,31 +211,22 @@ const TaxCodeModal = ({
         </Col>
       </Row>
 
-      <Form.Group>
-        <Form.Label className="fs-13 fw-semibold">
-          GL Account <span className="text-danger">*</span>
-        </Form.Label>
-        <UniversalSearchableDropdown
+      <div>
+        <RHFDropdown
           name="gl_account"
-          value={glAccountValue != null ? String(glAccountValue) : ''}
-          onChange={(e) => setValue('gl_account', e?.target?.value ?? '', { shouldValidate: true })}
-          fetchOptions={fetchGlAccounts}
+          type="erp_acc_gl_account"
+          label="GL Account"
+          utilsApi={taxCodeApi.getUtils}
+          companyId={companyId}
           initialOption={initialAccountOption}
           placeholder="Search account by code or name…"
           emptyPlaceholder="No posting accounts found."
-          isInvalid={Boolean(errors.gl_account)}
-          disabled={!companyId}
-          showIcon={false}
-          serverSearch
           required
         />
-        {errors.gl_account && (
-          <div className="text-danger small mt-1">{errors.gl_account.message}</div>
-        )}
         <Form.Text className="text-muted small">
           Input VAT routes to a recoverable asset; withholding AIT routes to a liability.
         </Form.Text>
-      </Form.Group>
+      </div>
     </CrudModal>
   );
 };

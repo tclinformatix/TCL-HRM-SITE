@@ -124,10 +124,21 @@ export const paymentApi = {
   },
 
   lookups: {
-    getUtils: (params = {}) =>
-      erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
+    getUtils: async (params = {}) => {
+      const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {
         params: normalizeParams(params),
-      }),
+      });
+      if (res?.accounts && Array.isArray(res.accounts.results)) {
+        return {
+          ...res,
+          accounts: {
+            ...res.accounts,
+            results: res.accounts.results.filter((a) => String(a?.id ?? '') !== '-1'),
+          },
+        };
+      }
+      return res;
+    },
 
     companies: async () => {
       const res = await erpHttp.get(`${PAYMENT_BASE_PATH}/utils/`, {

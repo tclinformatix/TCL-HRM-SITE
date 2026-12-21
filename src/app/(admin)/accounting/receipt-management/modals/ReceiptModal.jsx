@@ -1,21 +1,20 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Badge, Col, Row } from 'react-bootstrap';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import {
   CrudModal,
   RHFCompanyField,
   RHFDatePicker,
+  RHFDropdown,
   RHFLineItemsGrid,
   RHFNumberInput,
   RHFTextInput,
   RHFTextarea,
-  UniversalSearchableDropdown,
   handleFormError,
-  readEventValue,
   subMoney,
   sumMoney,
   todayDhaka,
@@ -210,15 +209,6 @@ const ReceiptModal = ({
     [bankAccountsList]
   );
 
-  const fetchAccounts = useCallback(
-    (search) => receiptApi.lookups.accounts(companyId, search),
-    [companyId]
-  );
-  const fetchCostCenters = useCallback(
-    (search) => receiptApi.lookups.costCenters(companyId, search),
-    [companyId]
-  );
-
   const chequeOptions = useMemo(
     () =>
       toOpt(
@@ -343,48 +333,29 @@ const ReceiptModal = ({
         )}
 
         <Col md={4}>
-          <Controller
+          <RHFDropdown
             name="receipt_type"
-            control={control}
-            render={({ field, fieldState }) => (
-              <UniversalSearchableDropdown
-                label="Receipt Type"
-                name="receipt_type"
-                options={RECEIPT_TYPES}
-                value={field.value}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                isClearable={false}
-                showIcon={false}
-                required
-                error={fieldState.error?.message}
-              />
-            )}
+            type="erp_acc_receipt_type"
+            label="Receipt Type"
+            options={RECEIPT_TYPES}
+            isClearable={false}
+            required
           />
         </Col>
 
         <Col md={4}>
-          <Controller
+          <RHFDropdown
             name="receipt_method"
-            control={control}
-            render={({ field, fieldState }) => (
-              <UniversalSearchableDropdown
-                label="Method"
-                name="receipt_method"
-                options={RECEIPT_METHODS}
-                value={field.value}
-                onChange={(e) => {
-                  const next = readEventValue(e);
-                  field.onChange(next);
-                  if (next !== 'CHEQUE') {
-                    setValue('incoming_cheque', '');
-                  }
-                }}
-                isClearable={false}
-                showIcon={false}
-                required
-                error={fieldState.error?.message}
-              />
-            )}
+            type="erp_acc_receipt_method"
+            label="Method"
+            options={RECEIPT_METHODS}
+            isClearable={false}
+            required
+            onValueChange={(next) => {
+              if (next !== 'CHEQUE') {
+                setValue('incoming_cheque', '');
+              }
+            }}
           />
         </Col>
 
@@ -393,65 +364,37 @@ const ReceiptModal = ({
         </Col>
 
         <Col md={6}>
-          <Controller
+          <RHFDropdown
             name="bank_account"
-            control={control}
-            render={({ field, fieldState }) => (
-              <UniversalSearchableDropdown
-                label="Bank Account"
-                name="bank_account"
-                options={bankOptions}
-                value={field.value}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                disabled={!companyId}
-                placeholder="Select bank account…"
-                showIcon={false}
-                required
-                error={fieldState.error?.message}
-              />
-            )}
+            type="erp_acc_cash_bank_account"
+            label="Bank Account"
+            options={bankOptions}
+            disabled={!companyId}
+            placeholder="Select bank account…"
+            required
           />
         </Col>
 
         {isCheque && (
           <Col md={6}>
-            <Controller
+            <RHFDropdown
               name="incoming_cheque"
-              control={control}
-              render={({ field, fieldState }) => (
-                <UniversalSearchableDropdown
-                  label="Incoming Cheque"
-                  name="incoming_cheque"
-                  options={chequeOptions}
-                  value={field.value}
-                  onChange={(e) => field.onChange(readEventValue(e))}
-                  disabled={!companyId}
-                  placeholder="Select a received cheque…"
-                  showIcon={false}
-                  required
-                  error={fieldState.error?.message}
-                />
-              )}
+              label="Incoming Cheque"
+              options={chequeOptions}
+              disabled={!companyId}
+              placeholder="Select a received cheque…"
+              required
             />
           </Col>
         )}
 
         <Col md={6}>
-          <Controller
+          <RHFDropdown
             name="payer_subsidiary_entity"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                label="Payer (Customer)"
-                name="payer_subsidiary_entity"
-                options={entityOptions}
-                value={field.value}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                disabled={!companyId}
-                placeholder="Select a customer / entity…"
-                showIcon={false}
-              />
-            )}
+            label="Payer (Customer)"
+            options={entityOptions}
+            disabled={!companyId}
+            placeholder="Select a customer / entity…"
           />
         </Col>
 
@@ -484,44 +427,24 @@ const ReceiptModal = ({
         </Col>
 
         <Col md={isCheque ? 6 : 4}>
-          <Controller
+          <RHFDropdown
             name="ar_account"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                label="Credit (AR / Liability) Account"
-                name="ar_account"
-                value={field.value}
-                valueKey="id"
-                labelKey="label"
-                fetchOptions={fetchAccounts}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                disabled={!companyId}
-                placeholder="Resolve from config…"
-                showIcon={false}
-              />
-            )}
+            type="erp_acc_account"
+            label="Credit (AR / Liability) Account"
+            utilsApi={receiptApi.lookups.getUtils}
+            companyId={companyId}
+            placeholder="Resolve from config…"
           />
         </Col>
 
         <Col md={isCheque ? 6 : 4}>
-          <Controller
+          <RHFDropdown
             name="cost_center"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                label="Cost Center"
-                name="cost_center"
-                value={field.value}
-                valueKey="id"
-                labelKey="label"
-                fetchOptions={fetchCostCenters}
-                onChange={(e) => field.onChange(readEventValue(e))}
-                disabled={!companyId}
-                placeholder="—"
-                showIcon={false}
-              />
-            )}
+            type="erp_acc_cost_center"
+            label="Cost Center"
+            utilsApi={receiptApi.lookups.getUtils}
+            companyId={companyId}
+            placeholder="—"
           />
         </Col>
 

@@ -1,9 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Badge, ButtonGroup, Col, Form, Row, Spinner, ToggleButton } from 'react-bootstrap';
-import { AppButton, IconifyIcon, UniversalSearchableDropdown } from '@/core';
+import { AppButton, GlobalDropdown, IconifyIcon } from '@/core';
 import BillWaterfall, { WaterfallLegend } from './BillWaterfall';
 import { paymentApi } from '../utils/paymentApi';
 import { fmt } from '../utils/helper';
@@ -166,9 +166,13 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
 
   useEffect(() => { onChange?.(result, { mode, leftover, leftoverChoice }) }, [result]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchProjects = useCallback((search, page = 1) => paymentApi.lookups.projects(companyId, search, page), [companyId])
-  const fetchPos = useCallback((search, page = 1) => paymentApi.lookups.purchaseOrders(companyId, supplierId, search, excludePayment, page),
-    [companyId, supplierId, excludePayment])
+  const poDeps = useMemo(
+    () => ({
+      supplier: supplierId || '',
+      ...(excludePayment ? { exclude_payment: excludePayment } : {}),
+    }),
+    [supplierId, excludePayment]
+  )
 
   const advanceValue = mode === 'ADVANCE' ? num(advanceAmount) : (leftoverChoice === 'ADVANCE' ? leftover : 0)
   const overCap = advancePo && advanceValue > num(advancePo.headroom)
@@ -184,12 +188,17 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
   const advanceFields = (
     <Row className="g-3">
       <Col md={6}>
-        <UniversalSearchableDropdown
-          label="Against PO (optional)" name="advance_purchase_order"
-          value={advancePo?.id || ''} valueKey="id" labelKey="label"
-          fetchOptions={fetchPos}
-          onChange={(e, opt) => setAdvancePo(e.target.value ? { id: e.target.value, ...(opt?.raw || opt || {}) } : null)}
-          disabled={!supplierId} placeholder="Any bill of this supplier" showIcon={false}
+        <GlobalDropdown
+          label="Against PO (optional)"
+          name="advance_purchase_order"
+          type="erp_acc_purchase_order"
+          utilsApi={paymentApi.lookups.getUtils}
+          companyId={companyId}
+          dependencies={poDeps}
+          value={advancePo?.id || ''}
+          onChange={(val, opt) => setAdvancePo(val ? { id: val, ...(opt?.raw || opt || {}) } : null)}
+          disabled={!supplierId}
+          placeholder="Any bill of this supplier"
           emptyPlaceholder="No live POs with this supplier"
         />
         {advancePo && (
@@ -200,12 +209,15 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
         )}
       </Col>
       <Col md={6}>
-        <UniversalSearchableDropdown
-          label="For project (optional)" name="advance_project"
-          value={advanceProject} valueKey="id" labelKey="label"
-          fetchOptions={fetchProjects}
-          onChange={(e) => setAdvanceProject(e.target.value)}
-          disabled={!companyId} placeholder="Any project" showIcon={false}
+        <GlobalDropdown
+          label="For project (optional)"
+          name="advance_project"
+          type="erp_acc_project"
+          utilsApi={paymentApi.lookups.getUtils}
+          companyId={companyId}
+          value={advanceProject}
+          onChange={(val) => setAdvanceProject(val || '')}
+          placeholder="Any project"
         />
       </Col>
       {overCap && (
@@ -250,11 +262,16 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
                 onChange={(e) => setLumpSum(e.target.value)} placeholder="e.g. 3000000" />
             </Col>
             <Col md={5}>
-              <UniversalSearchableDropdown
-                label="Only these projects (optional)" name="projects" isMulti
-                value={projects} valueKey="id" labelKey="label" fetchOptions={fetchProjects}
-                onChange={(e) => setProjects(e.target.value || [])}
-                placeholder="All projects" showIcon={false}
+              <GlobalDropdown
+                label="Only these projects (optional)"
+                name="projects"
+                type="erp_acc_project"
+                utilsApi={paymentApi.lookups.getUtils}
+                companyId={companyId}
+                isMulti
+                value={projects}
+                onChange={(val) => setProjects(val || [])}
+                placeholder="All projects"
               />
             </Col>
             <Col md={3} className="text-md-end">

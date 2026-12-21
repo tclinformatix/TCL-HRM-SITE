@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -8,9 +8,9 @@ import { Alert, Col, Form, Row } from 'react-bootstrap';
 import {
   CrudModal,
   IconifyIcon,
+  RHFDropdown,
   RHFSearchableDropdown,
   RHFSwitch,
-  UniversalSearchableDropdown,
   zodResolver,
 } from '@/core';
 import {
@@ -18,7 +18,7 @@ import {
   SUBLEDGER_ENTITY_FLAGS,
   subLedgerApi,
 } from '../../utils/subLedgerApi';
-import { mapGlAccountPage, normalizeChoices } from '../../shared/normalize';
+import { normalizeChoices } from '../../shared/normalize';
 
 const flagShape = Object.fromEntries(
   SUBLEDGER_ENTITY_FLAGS.map((f) => [f.key, z.boolean().default(false)])
@@ -94,15 +94,6 @@ const SubLedgerPolicyModal = ({
     [staticUtils?.strictness]
   );
 
-  const fetchGlAccounts = useCallback(
-    async (search, page = 1) => {
-      if (!companyId) return { results: [], next: null, count: 0 };
-      const res = await subLedgerApi.getGlAccounts(companyId, (search || '').trim(), page);
-      return mapGlAccountPage(res?.gl_accounts);
-    },
-    [companyId]
-  );
-
   const initialAccountOption = useMemo(() => {
     if (mode !== 'edit' || accountValue == null || accountValue === '') return null;
     if (!policy?.account_code && !policy?.account_name) return null;
@@ -167,28 +158,18 @@ const SubLedgerPolicyModal = ({
 
       <Row className="g-3 mb-3">
         <Col md={7}>
-          <Form.Group>
-            <Form.Label className="fs-13 fw-semibold">
-              Control Account <span className="text-danger">*</span>
-            </Form.Label>
-            <UniversalSearchableDropdown
-              name="account"
-              value={accountValue != null ? String(accountValue) : ''}
-              onChange={(e) => setValue('account', e?.target?.value ?? '', { shouldValidate: true })}
-              fetchOptions={fetchGlAccounts}
-              initialOption={initialAccountOption}
-              placeholder="Search account by code or name…"
-              emptyPlaceholder="No posting accounts found."
-              isInvalid={Boolean(errors.account)}
-              disabled={mode === 'edit' || !companyId}
-              showIcon={false}
-              serverSearch
-              required
-            />
-            {errors.account && (
-              <div className="text-danger small mt-1">{errors.account.message}</div>
-            )}
-          </Form.Group>
+          <RHFDropdown
+            name="account"
+            type="erp_acc_gl_account"
+            label="Control Account"
+            utilsApi={subLedgerApi.getUtils}
+            companyId={companyId}
+            initialOption={initialAccountOption}
+            placeholder="Search account by code or name…"
+            emptyPlaceholder="No posting accounts found."
+            disabled={mode === 'edit' || !companyId}
+            required
+          />
         </Col>
         <Col md={5}>
           <RHFSearchableDropdown

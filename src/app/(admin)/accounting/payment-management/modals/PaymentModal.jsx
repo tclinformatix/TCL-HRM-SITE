@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Form, Alert, Row, Col } from 'react-bootstrap';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -8,9 +8,11 @@ import { z } from 'zod';
 import {
   CrudModal,
   GLPreviewPanel,
+  GlobalDropdown,
   IconifyIcon,
   RHFCompanyField,
   RHFDatePicker,
+  RHFDropdown,
   RHFNumberInput,
   RHFTextInput,
   RHFTextarea,
@@ -170,37 +172,13 @@ const PaymentModal = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
 
-  const fetchBanks = useCallback(
-    (search) => paymentApi.lookups.bankAccounts(companyId, search),
-    [companyId]
+  const bankAccountDeps = useMemo(
+    () => ({ bank_account: bankAccount || '' }),
+    [bankAccount]
   );
-  const fetchSuppliers = useCallback(
-    (search) => paymentApi.lookups.suppliers(companyId, search),
-    [companyId]
-  );
-  const fetchAccounts = useCallback(
-    (search) => paymentApi.lookups.accounts(companyId, search),
-    [companyId]
-  );
-  const fetchCostCenters = useCallback(
-    (search) => paymentApi.lookups.costCenters(companyId, search),
-    [companyId]
-  );
-  const fetchChequeBooks = useCallback(
-    (search) => paymentApi.lookups.chequeBooks(companyId, bankAccount, search),
-    [companyId, bankAccount]
-  );
-  const fetchProjects = useCallback(
-    (search) => paymentApi.lookups.projects(companyId, search),
-    [companyId]
-  );
-  const fetchEmployees = useCallback(
-    (search) => paymentApi.lookups.employees(companyId, search),
-    [companyId]
-  );
-  const fetchEmployeePos = useCallback(
-    (search) => paymentApi.lookups.employeePurchaseOrders(companyId, employee?.id, search),
-    [companyId, employee]
+  const employeeDeps = useMemo(
+    () => ({ employee: employee?.id || '' }),
+    [employee?.id]
   );
 
   const { data: employeeBalance = null } = useQuery({
@@ -448,30 +426,16 @@ const PaymentModal = ({
           </Col>
 
           <Col md={6}>
-            <Controller
+            <RHFDropdown
               name="bank_account"
-              control={control}
-              render={({ field, fieldState: { error: fe } }) => (
-                <UniversalSearchableDropdown
-                  label="Bank Account"
-                  required
-                  name="bank_account"
-                  value={field.value}
-                  valueKey="id"
-                  labelKey="label"
-                  fetchOptions={fetchBanks}
-                  onChange={(e) => {
-                    field.onChange(readEventValue(e));
-                    setValue('cheque_book', '');
-                  }}
-                  disabled={!companyId}
-                  placeholder="Select bank account"
-                  emptyPlaceholder="No active bank accounts"
-                  showIcon={false}
-                  isInvalid={Boolean(fe)}
-                  errorMessage={fe?.message}
-                />
-              )}
+              type="erp_acc_cash_bank_account"
+              label="Bank Account"
+              utilsApi={paymentApi.lookups.getUtils}
+              companyId={companyId}
+              required
+              resetFieldsOnChange={['cheque_book']}
+              placeholder="Select bank account"
+              emptyPlaceholder="No active bank accounts"
             />
           </Col>
 
@@ -498,52 +462,30 @@ const PaymentModal = ({
                 )}
                 <Row className="g-3">
                   <Col md={6}>
-                    <Controller
+                    <RHFDropdown
                       name="cheque_book"
-                      control={control}
-                      render={({ field, fieldState: { error: fe } }) => (
-                        <UniversalSearchableDropdown
-                          label="Cheque Book"
-                          required
-                          name="cheque_book"
-                          value={field.value}
-                          valueKey="id"
-                          labelKey="label"
-                          fetchOptions={fetchChequeBooks}
-                          onChange={(e) => field.onChange(readEventValue(e))}
-                          disabled={!bankAccount}
-                          placeholder={
-                            bankAccount ? 'Select a cheque book' : 'Select a bank account first'
-                          }
-                          emptyPlaceholder="No active cheque books with free leaves"
-                          showIcon={false}
-                          isInvalid={Boolean(fe)}
-                          errorMessage={fe?.message}
-                        />
-                      )}
+                      type="erp_acc_cheque_book"
+                      label="Cheque Book"
+                      utilsApi={paymentApi.lookups.getUtils}
+                      companyId={companyId}
+                      dependencies={bankAccountDeps}
+                      required
+                      disabled={!bankAccount}
+                      placeholder={
+                        bankAccount ? 'Select a cheque book' : 'Select a bank account first'
+                      }
+                      emptyPlaceholder="No active cheque books with free leaves"
                     />
                   </Col>
                   <Col md={6}>
-                    <Controller
+                    <RHFDropdown
                       name="cheque_project"
-                      control={control}
-                      render={({ field, fieldState: { error: fe } }) => (
-                        <UniversalSearchableDropdown
-                          label="Project"
-                          required
-                          name="cheque_project"
-                          value={field.value}
-                          valueKey="id"
-                          labelKey="label"
-                          fetchOptions={fetchProjects}
-                          onChange={(e) => field.onChange(readEventValue(e))}
-                          disabled={!companyId}
-                          placeholder="Select a project"
-                          showIcon={false}
-                          isInvalid={Boolean(fe)}
-                          errorMessage={fe?.message}
-                        />
-                      )}
+                      type="erp_acc_project"
+                      label="Project"
+                      utilsApi={paymentApi.lookups.getUtils}
+                      companyId={companyId}
+                      required
+                      placeholder="Select a project"
                     />
                   </Col>
                   <Col md={6}>
@@ -568,32 +510,19 @@ const PaymentModal = ({
           {isVendor ? (
             <>
               <Col md={6}>
-                <Controller
+                <RHFDropdown
                   name="supplier"
-                  control={control}
-                  render={({ field, fieldState: { error: fe } }) => (
-                    <UniversalSearchableDropdown
-                      label="Supplier"
-                      required
-                      name="supplier"
-                      value={field.value || ''}
-                      valueKey="id"
-                      labelKey="label"
-                      fetchOptions={fetchSuppliers}
-                      onChange={(e, opt) => {
-                        const val = readEventValue(e);
-                        field.onChange(val);
-                        setSupplier(val ? { id: val, name: opt?.label } : null);
-                        setAllocations([]);
-                      }}
-                      disabled={!companyId}
-                      placeholder="Select a supplier"
-                      emptyPlaceholder="No active vendors"
-                      showIcon={false}
-                      isInvalid={Boolean(fe)}
-                      errorMessage={fe?.message}
-                    />
-                  )}
+                  type="erp_acc_supplier"
+                  label="Supplier"
+                  utilsApi={paymentApi.lookups.getUtils}
+                  companyId={companyId}
+                  required
+                  placeholder="Select a supplier"
+                  emptyPlaceholder="No active vendors"
+                  onValueChange={(val, opt) => {
+                    setSupplier(val ? { id: val, name: opt?.label } : null);
+                    setAllocations([]);
+                  }}
                 />
               </Col>
               <Col xs={12}>
@@ -612,50 +541,36 @@ const PaymentModal = ({
           ) : isEmployee ? (
             <>
               <Col md={6}>
-                <Controller
+                <RHFDropdown
                   name="payee_employee"
-                  control={control}
-                  render={({ field, fieldState: { error: fe } }) => (
-                    <UniversalSearchableDropdown
-                      label="Employee"
-                      required
-                      name="payee_employee"
-                      value={field.value || ''}
-                      valueKey="id"
-                      labelKey="label"
-                      fetchOptions={fetchEmployees}
-                      onChange={(e, opt) => {
-                        const val = readEventValue(e);
-                        field.onChange(val);
-                        setEmployee(val ? { id: val, name: opt?.label } : null);
-                        setRelatedPo(null);
-                      }}
-                      disabled={!companyId}
-                      placeholder="Select the employee"
-                      emptyPlaceholder="No employees found"
-                      showIcon={false}
-                      isInvalid={Boolean(fe)}
-                      errorMessage={fe?.message}
-                    />
-                  )}
+                  type="erp_acc_employee"
+                  label="Employee"
+                  utilsApi={paymentApi.lookups.getUtils}
+                  companyId={companyId}
+                  required
+                  placeholder="Select the employee"
+                  emptyPlaceholder="No employees found"
+                  onValueChange={(val, opt) => {
+                    setEmployee(val ? { id: val, name: opt?.label } : null);
+                    setRelatedPo(null);
+                  }}
                 />
               </Col>
               <Col md={6}>
-                <UniversalSearchableDropdown
-                  label="Related purchase (optional)"
+                <GlobalDropdown
                   name="related_purchase_order"
+                  type="erp_acc_employee_po"
+                  label="Related purchase (optional)"
+                  utilsApi={paymentApi.lookups.getUtils}
+                  companyId={companyId}
+                  dependencies={employeeDeps}
                   value={relatedPo?.id || ''}
-                  valueKey="id"
-                  labelKey="label"
-                  fetchOptions={fetchEmployeePos}
-                  onChange={(e, opt) => {
-                    const val = readEventValue(e);
+                  onChange={(val, opt) => {
                     setRelatedPo(val ? { id: val, name: opt?.label } : null);
                   }}
                   disabled={!companyId || !employee?.id}
                   placeholder={employee?.id ? 'Link a cash purchase' : 'Pick the employee first'}
                   emptyPlaceholder="No employee-paid purchases"
-                  showIcon={false}
                 />
                 <Form.Text className="text-muted">
                   Traceability only — the balance below is what settles.
@@ -700,24 +615,14 @@ const PaymentModal = ({
                 </Col>
               )}
               <Col md={6}>
-                <Controller
+                <RHFDropdown
                   name="ap_account"
-                  control={control}
-                  render={({ field }) => (
-                    <UniversalSearchableDropdown
-                      label="Debit account"
-                      name="ap_account"
-                      value={field.value}
-                      valueKey="id"
-                      labelKey="label"
-                      fetchOptions={fetchAccounts}
-                      onChange={(e) => field.onChange(readEventValue(e))}
-                      disabled={!companyId}
-                      placeholder="Employee purchase account (default)"
-                      emptyPlaceholder="No accounts"
-                      showIcon={false}
-                    />
-                  )}
+                  type="erp_acc_account"
+                  label="Debit account"
+                  utilsApi={paymentApi.lookups.getUtils}
+                  companyId={companyId}
+                  placeholder="Employee purchase account (default)"
+                  emptyPlaceholder="No accounts"
                 />
                 <Form.Text className="text-muted">
                   Left blank, the company&apos;s employee purchase account is used.
@@ -744,23 +649,13 @@ const PaymentModal = ({
                 />
               </Col>
               <Col md={6}>
-                <Controller
+                <RHFDropdown
                   name="ap_account"
-                  control={control}
-                  render={({ field }) => (
-                    <UniversalSearchableDropdown
-                      label="Debit (AP / Expense) Account"
-                      name="ap_account"
-                      value={field.value}
-                      valueKey="id"
-                      labelKey="label"
-                      fetchOptions={fetchAccounts}
-                      onChange={(e) => field.onChange(readEventValue(e))}
-                      disabled={!companyId}
-                      placeholder="Resolve from config…"
-                      showIcon={false}
-                    />
-                  )}
+                  type="erp_acc_account"
+                  label="Debit (AP / Expense) Account"
+                  utilsApi={paymentApi.lookups.getUtils}
+                  companyId={companyId}
+                  placeholder="Resolve from config…"
                 />
               </Col>
               <Col md={6}>
@@ -793,44 +688,24 @@ const PaymentModal = ({
           </Col>
 
           <Col md={4}>
-            <Controller
+            <RHFDropdown
               name="ait_account"
-              control={control}
-              render={({ field }) => (
-                <UniversalSearchableDropdown
-                  label="AIT Account"
-                  name="ait_account"
-                  value={field.value}
-                  valueKey="id"
-                  labelKey="label"
-                  fetchOptions={fetchAccounts}
-                  onChange={(e) => field.onChange(readEventValue(e))}
-                  disabled={!companyId}
-                  placeholder="Resolve from config…"
-                  showIcon={false}
-                />
-              )}
+              type="erp_acc_account"
+              label="AIT Account"
+              utilsApi={paymentApi.lookups.getUtils}
+              companyId={companyId}
+              placeholder="Resolve from config…"
             />
           </Col>
 
           <Col md={4}>
-            <Controller
+            <RHFDropdown
               name="cost_center"
-              control={control}
-              render={({ field }) => (
-                <UniversalSearchableDropdown
-                  label="Cost Center"
-                  name="cost_center"
-                  value={field.value}
-                  valueKey="id"
-                  labelKey="label"
-                  fetchOptions={fetchCostCenters}
-                  onChange={(e) => field.onChange(readEventValue(e))}
-                  disabled={!companyId}
-                  placeholder="—"
-                  showIcon={false}
-                />
-              )}
+              type="erp_acc_cost_center"
+              label="Cost Center"
+              utilsApi={paymentApi.lookups.getUtils}
+              companyId={companyId}
+              placeholder="—"
             />
           </Col>
 
