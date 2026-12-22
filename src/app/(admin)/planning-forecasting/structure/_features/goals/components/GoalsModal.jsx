@@ -1,24 +1,23 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  GlobalDropdown,
   IconifyIcon,
   RHFDatePicker,
   RHFNumberInput,
-  RHFSearchableDropdown,
   RHFTextInput,
   RHFTextarea,
   handleFormError,
+  readEventValue,
   showToast,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useModuleUtils from '@/hooks/useModuleUtils';
-import useOpt from '@/hooks/useOpt';
 import { strategicGoalApi } from '../../../utils/structureApi';
 
 export const strategicGoalSchema = z.object({
@@ -54,34 +53,6 @@ const GoalsModal = ({ show, onHide, record = null, onSuccess = () => {} }) => {
   });
 
   const { reset } = form;
-
-  const {
-    status: statusData = {},
-    initLoading: utilsLoading,
-    fetchPortfolios,
-  } = useModuleUtils(
-    strategicGoalApi.utils,
-    {
-      status: {
-        default: {},
-        deps: [show, 'static'],
-      },
-      portfolios: {
-        default: {},
-        deps: [show, companyId],
-        paginated: true,
-        singularKey: 'portfolio',
-        searchParam: 'portfolio_search',
-      },
-    },
-    {
-      skipMount: true,
-      companyId,
-      useParamsObject: true,
-    }
-  );
-
-  const statusOptions = useOpt(statusData);
 
   useEffect(() => {
     if (!show) return;
@@ -160,13 +131,23 @@ const GoalsModal = ({ show, onHide, record = null, onSuccess = () => {} }) => {
         </Col>
 
         <Col md={4}>
-          <RHFSearchableDropdown
+          <Controller
+            control={form.control}
             name="status"
-            label="Status"
-            options={statusOptions}
-            showIcon={false}
-            hidePlaceholderOption
-            disabled={utilsLoading}
+            render={({ field }) => (
+              <GlobalDropdown
+                type="status"
+                utilsApi={strategicGoalApi.utils}
+                isStatic
+                enabled={show}
+                value={field.value}
+                label="Status"
+                onChange={(e) => field.onChange(readEventValue(e))}
+                hidePlaceholderOption
+                isClearable={false}
+                disabled={submitting}
+              />
+            )}
           />
         </Col>
 
@@ -205,18 +186,33 @@ const GoalsModal = ({ show, onHide, record = null, onSuccess = () => {} }) => {
         </Col>
 
         <Col md={6}>
-          <RHFSearchableDropdown
+          <Controller
+            control={form.control}
             name="portfolio"
-            label="Portfolio"
-            fetchOptions={fetchPortfolios}
-            initialLabel={
-              record?.portfolio_name ||
-              (record?.portfolio ? `Portfolio (ID: ${record.portfolio})` : '')
-            }
-            placeholder="Select portfolio to associate (optional)"
-            showIcon={false}
-            valueKey="id"
-            labelKey="{name} ({code})"
+            render={({ field }) => (
+              <GlobalDropdown
+                type="portfolio"
+                utilsApi={strategicGoalApi.utils}
+                apiKey="portfolio"
+                responseKey="portfolios"
+                searchParam="portfolio_search"
+                pageParam="portfolios_page"
+                requiresCompany
+                companyId={companyId}
+                enabled={show}
+                value={field.value}
+                label="Portfolio"
+                onChange={(e) => field.onChange(readEventValue(e))}
+                initialLabel={
+                  record?.portfolio_name ||
+                  (record?.portfolio ? `Portfolio (ID: ${record.portfolio})` : '')
+                }
+                placeholder="Select portfolio to associate (optional)"
+                valueKey="id"
+                labelKey="{name} ({code})"
+                disabled={submitting}
+              />
+            )}
           />
         </Col>
       </Row>

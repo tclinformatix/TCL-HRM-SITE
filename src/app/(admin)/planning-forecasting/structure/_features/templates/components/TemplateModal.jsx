@@ -1,23 +1,22 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  GlobalDropdown,
   IconifyIcon,
-  RHFSearchableDropdown,
   RHFSwitch,
   RHFTextInput,
   RHFTextarea,
   handleFormError,
+  readEventValue,
   showToast,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useModuleUtils from '@/hooks/useModuleUtils';
-import useOpt from '@/hooks/useOpt';
 import { templateApi } from '../../../utils/structureApi';
 
 export const templateSchema = z.object({
@@ -47,35 +46,6 @@ const TemplateModal = ({ show, onHide, record = null, onSuccess = () => {} }) =>
   });
 
   const { reset } = form;
-
-  const {
-    template_type: templateTypes = {},
-    initLoading: utilsLoading,
-    fetchCategories,
-  } = useModuleUtils(
-    templateApi.utils,
-    {
-      template_type: {
-        default: {},
-        deps: [show, 'static'],
-      },
-      categories: {
-        default: {},
-        deps: [show, companyId],
-        paginated: true,
-        responseKey: 'project_categories',
-        singularKey: 'category',
-        searchParam: 'category_search',
-      },
-    },
-    {
-      skipMount: true,
-      companyId,
-      useParamsObject: true,
-    }
-  );
-
-  const typeOptions = useOpt(templateTypes);
 
   useEffect(() => {
     if (!show) return;
@@ -144,30 +114,55 @@ const TemplateModal = ({ show, onHide, record = null, onSuccess = () => {} }) =>
         </Col>
 
         <Col md={6}>
-          <RHFSearchableDropdown
+          <Controller
+            control={form.control}
             name="template_type"
-            label="Template Type"
-            options={typeOptions}
-            showIcon={false}
-            hidePlaceholderOption
-            disabled={utilsLoading}
+            render={({ field }) => (
+              <GlobalDropdown
+                type="template_type"
+                utilsApi={templateApi.utils}
+                responseKey="template_type"
+                isStatic
+                enabled={show}
+                value={field.value}
+                label="Template Type"
+                onChange={(e) => field.onChange(readEventValue(e))}
+                hidePlaceholderOption
+                isClearable={false}
+                disabled={submitting}
+              />
+            )}
           />
         </Col>
 
         <Col md={6}>
-          <RHFSearchableDropdown
+          <Controller
+            control={form.control}
             name="category"
-            label="Category"
-            fetchOptions={fetchCategories}
-            initialLabel={
-              record?.category_name ||
-              (record?.category ? `Category (ID: ${record.category})` : '')
-            }
-            placeholder="Select category (optional)"
-            showIcon={false}
-            valueKey="id"
-            labelKey="{name} ({code})"
-            disabled={utilsLoading}
+            render={({ field }) => (
+              <GlobalDropdown
+                type="project_category"
+                utilsApi={templateApi.utils}
+                apiKey="category"
+                responseKey="project_categories"
+                searchParam="category_search"
+                pageParam="categories_page"
+                requiresCompany
+                companyId={companyId}
+                enabled={show}
+                value={field.value}
+                label="Category"
+                onChange={(e) => field.onChange(readEventValue(e))}
+                initialLabel={
+                  record?.category_name ||
+                  (record?.category ? `Category (ID: ${record.category})` : '')
+                }
+                placeholder="Select category (optional)"
+                valueKey="id"
+                labelKey="{name} ({code})"
+                disabled={submitting}
+              />
+            )}
           />
         </Col>
 

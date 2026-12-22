@@ -1,21 +1,21 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Col, Form, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  GlobalDropdown,
   IconifyIcon,
-  RHFSearchableDropdown,
   RHFSwitch,
   RHFTextInput,
   handleFormError,
+  readEventValue,
   showToast,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useModuleUtils from '@/hooks/useModuleUtils';
 import { businessUnitApi } from '../../../utils/structureApi';
 
 export const businessUnitSchema = z.object({
@@ -41,24 +41,6 @@ const BusinessUnitModal = ({ show, onHide, record = null, onSuccess = () => {} }
   });
 
   const { reset } = form;
-
-  const { initLoading: utilsLoading, fetchEmployees } = useModuleUtils(
-    businessUnitApi.utils,
-    {
-      employees: {
-        default: {},
-        deps: [show, companyId],
-        paginated: true,
-        singularKey: 'employee',
-        searchParam: 'employee_search',
-      },
-    },
-    {
-      skipMount: true,
-      companyId,
-      useParamsObject: true,
-    }
-  );
 
   useEffect(() => {
     if (!show) return;
@@ -130,18 +112,27 @@ const BusinessUnitModal = ({ show, onHide, record = null, onSuccess = () => {} }
         </Col>
 
         <Col md={12}>
-          <RHFSearchableDropdown
+          <Controller
+            control={form.control}
             name="head"
-            label="Business Unit Head"
-            fetchOptions={fetchEmployees}
-            initialLabel={
-              record?.head_name || (record?.head ? `Head (ID: ${record.head})` : '')
-            }
-            placeholder="Select Head of Business Unit (optional)"
-            showIcon={false}
-            valueKey="employee_id"
-            labelKey="{employee_full_name} ({employee_id})"
-            disabled={utilsLoading}
+            render={({ field }) => (
+              <GlobalDropdown
+                type="employee"
+                utilsApi={businessUnitApi.utils}
+                companyId={companyId}
+                enabled={show}
+                value={field.value}
+                label="Business Unit Head"
+                onChange={(e) => field.onChange(readEventValue(e))}
+                initialLabel={
+                  record?.head_name || (record?.head ? `Head (ID: ${record.head})` : '')
+                }
+                placeholder="Select Head of Business Unit (optional)"
+                valueKey="employee_id"
+                labelKey="{employee_full_name} ({employee_id})"
+                disabled={submitting}
+              />
+            )}
           />
         </Col>
 

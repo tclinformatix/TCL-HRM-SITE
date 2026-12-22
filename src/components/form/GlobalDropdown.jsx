@@ -49,6 +49,7 @@ export default function GlobalDropdown({
   isStatic,
   optionalDependencies,
   requiredDependencies,
+  enabled = true,
   value,
   onChange,
   label,
@@ -96,6 +97,7 @@ export default function GlobalDropdown({
     isStatic,
     optionalDependencies,
     requiredDependencies,
+    enabled,
   });
 
   const effectiveRequiresCompany =

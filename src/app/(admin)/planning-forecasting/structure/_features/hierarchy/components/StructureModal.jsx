@@ -6,17 +6,15 @@ import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import {
   CrudModal,
+  GlobalDropdown,
   RHFDatePicker,
   RHFTextInput,
   RHFTextarea,
-  UniversalSearchableDropdown,
   handleFormError,
   readEventValue,
   showToast,
   zodResolver,
 } from '@/core'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useOpt from '@/hooks/useOpt'
 import { portfolioApi, programApi } from '../../../utils/structureApi'
 
 function buildStructureSchema(isPortfolio) {
@@ -87,32 +85,7 @@ const StructureModal = ({
     }
   }, [show, defaultValues, form])
 
-  const {
-    status: statusData = {},
-    initLoading: utilsLoading,
-    fetchEmployees,
-    fetchPortfolios,
-  } = useModuleUtils(
-    isPortfolio ? portfolioApi.utils : programApi.utils,
-    {
-      status: { default: {}, deps: [show, 'static'] },
-      employees: {
-        default: {},
-        deps: [show, companyId],
-        paginated: true,
-      },
-      portfolios: {
-        default: {},
-        deps: [show && !isPortfolio, companyId],
-        paginated: true,
-        singularKey: 'portfolio',
-        searchParam: 'portfolio_search',
-      },
-    },
-    { skipMount: true, companyId, useParamsObject: true }
-  )
-
-  const statusOptions = useOpt(statusData)
+  const activeUtilsApi = isPortfolio ? portfolioApi.utils : programApi.utils
   const watchedPortfolio = form.watch('portfolio')
 
   const handleValidSubmit = async (values) => {
@@ -190,7 +163,11 @@ const StructureModal = ({
             control={form.control}
             name="manager"
             render={({ field, fieldState }) => (
-              <UniversalSearchableDropdown
+              <GlobalDropdown
+                type="employee"
+                utilsApi={activeUtilsApi}
+                companyId={companyId}
+                enabled={show}
                 value={field.value}
                 onChange={(e) => field.onChange(readEventValue(e))}
                 placeholder={
@@ -199,12 +176,11 @@ const StructureModal = ({
                 emptyPlaceholder="Type to search employees..."
                 label={isPortfolio ? 'Portfolio Manager' : 'Program Manager'}
                 required
-                showIcon={false}
-                fetchOptions={fetchEmployees}
                 initialLabel={isPortfolio ? record?.owner_name : record?.manager_name}
                 valueKey="employee_id"
                 labelKey="{employee_full_name} ({employee_id})"
-                error={fieldState.error?.message}
+                isInvalid={Boolean(fieldState.error)}
+                errorMessage={fieldState.error?.message}
                 disabled={submitting}
               />
             )}
@@ -218,14 +194,17 @@ const StructureModal = ({
                 control={form.control}
                 name="status"
                 render={({ field }) => (
-                  <UniversalSearchableDropdown
-                    options={statusOptions}
+                  <GlobalDropdown
+                    type="status"
+                    utilsApi={activeUtilsApi}
+                    isStatic
+                    enabled={show}
                     value={field.value}
                     label="Status"
                     onChange={(e) => field.onChange(readEventValue(e))}
-                    showIcon={false}
                     hidePlaceholderOption
-                    disabled={utilsLoading || submitting}
+                    isClearable={false}
+                    disabled={submitting}
                   />
                 )}
               />
@@ -254,8 +233,16 @@ const StructureModal = ({
                 control={form.control}
                 name="portfolio"
                 render={({ field }) => (
-                  <UniversalSearchableDropdown
-                    fetchOptions={fetchPortfolios}
+                  <GlobalDropdown
+                    type="portfolio"
+                    utilsApi={programApi.utils}
+                    apiKey="portfolio"
+                    responseKey="portfolios"
+                    searchParam="portfolio_search"
+                    pageParam="portfolios_page"
+                    requiresCompany
+                    companyId={companyId}
+                    enabled={show && !isPortfolio}
                     initialLabel={
                       record?.portfolio_name ||
                       portfolioOptions.find((o) => String(o.value) === String(watchedPortfolio))
@@ -265,7 +252,6 @@ const StructureModal = ({
                     label="Portfolio"
                     onChange={(e) => field.onChange(readEventValue(e))}
                     placeholder="Unassigned"
-                    showIcon={false}
                     valueKey="id"
                     labelKey="{name} ({code})"
                     disabled={submitting}
@@ -278,14 +264,17 @@ const StructureModal = ({
                 control={form.control}
                 name="status"
                 render={({ field }) => (
-                  <UniversalSearchableDropdown
-                    options={statusOptions}
+                  <GlobalDropdown
+                    type="status"
+                    utilsApi={programApi.utils}
+                    isStatic
+                    enabled={show}
                     value={field.value}
                     label="Status"
                     onChange={(e) => field.onChange(readEventValue(e))}
-                    showIcon={false}
                     hidePlaceholderOption
-                    disabled={utilsLoading || submitting}
+                    isClearable={false}
+                    disabled={submitting}
                   />
                 )}
               />

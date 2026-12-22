@@ -1,22 +1,21 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Col, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  GlobalDropdown,
   IconifyIcon,
   RHFNumberInput,
   RHFSearchableDropdown,
   RHFTextInput,
   handleFormError,
+  readEventValue,
   showToast,
-  useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useModuleUtils from '@/hooks/useModuleUtils';
-import useOpt from '@/hooks/useOpt';
 import { templateApi } from '../../../utils/structureApi';
 
 const optionalNumberField = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional();
@@ -53,7 +52,6 @@ const TemplateItemModal = ({
   itemOptions = [],
   onSuccess = () => {},
 }) => {
-  const { companyId } = useWorkspaceScope();
   const [submitting, setSubmitting] = useState(false);
 
   const form = useForm({
@@ -62,23 +60,6 @@ const TemplateItemModal = ({
   });
 
   const { reset } = form;
-
-  const { item_type: itemTypes = {}, initLoading: utilsLoading } = useModuleUtils(
-    templateApi.utils,
-    {
-      item_type: {
-        default: {},
-        deps: [show, 'static'],
-      },
-    },
-    {
-      skipMount: true,
-      companyId,
-      useParamsObject: true,
-    }
-  );
-
-  const typeOptions = useOpt(itemTypes);
 
   useEffect(() => {
     if (!show) return;
@@ -139,13 +120,24 @@ const TemplateItemModal = ({
         </Col>
 
         <Col md={6}>
-          <RHFSearchableDropdown
+          <Controller
+            control={form.control}
             name="item_type"
-            label="Item Type"
-            options={typeOptions}
-            showIcon={false}
-            hidePlaceholderOption
-            disabled={utilsLoading}
+            render={({ field }) => (
+              <GlobalDropdown
+                type="item_type"
+                utilsApi={templateApi.utils}
+                responseKey="item_type"
+                isStatic
+                enabled={show}
+                value={field.value}
+                label="Item Type"
+                onChange={(e) => field.onChange(readEventValue(e))}
+                hidePlaceholderOption
+                isClearable={false}
+                disabled={submitting}
+              />
+            )}
           />
         </Col>
 

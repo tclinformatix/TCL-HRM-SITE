@@ -1,22 +1,22 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Col, Form, Row } from 'react-bootstrap';
 import {
   CrudModal,
+  GlobalDropdown,
   IconifyIcon,
-  RHFSearchableDropdown,
   RHFSwitch,
   RHFTextInput,
   RHFTextarea,
   handleFormError,
+  readEventValue,
   showToast,
   useWorkspaceScope,
   zodResolver,
 } from '@/core';
-import useModuleUtils from '@/hooks/useModuleUtils';
 import { categoryApi } from '../../../utils/structureApi';
 
 export const categorySchema = z.object({
@@ -44,25 +44,6 @@ const CategoryModal = ({ show, onHide, record = null, onSuccess = () => {} }) =>
   });
 
   const { reset } = form;
-
-  const { initLoading: utilsLoading, fetchProjectCategories } = useModuleUtils(
-    categoryApi.utils,
-    {
-      projectCategories: {
-        default: {},
-        deps: [show, companyId],
-        paginated: true,
-        responseKey: 'project_categories',
-        singularKey: 'project_category',
-        searchParam: 'project_category_search',
-      },
-    },
-    {
-      skipMount: true,
-      companyId,
-      useParamsObject: true,
-    }
-  );
 
   useEffect(() => {
     if (!show) return;
@@ -136,19 +117,33 @@ const CategoryModal = ({ show, onHide, record = null, onSuccess = () => {} }) =>
         </Col>
 
         <Col md={12}>
-          <RHFSearchableDropdown
+          <Controller
+            control={form.control}
             name="parent_category"
-            label="Parent Category"
-            fetchOptions={fetchProjectCategories}
-            initialLabel={
-              record?.parent_name ||
-              (record?.parent_category ? `Parent Category (ID: ${record.parent_category})` : '')
-            }
-            placeholder="None (top-level category)"
-            showIcon={false}
-            valueKey="id"
-            labelKey="{name} ({code})"
-            disabled={utilsLoading}
+            render={({ field }) => (
+              <GlobalDropdown
+                type="project_category"
+                utilsApi={categoryApi.utils}
+                apiKey="project_category"
+                responseKey="project_categories"
+                searchParam="project_category_search"
+                pageParam="project_categories_page"
+                requiresCompany
+                companyId={companyId}
+                enabled={show}
+                value={field.value}
+                label="Parent Category"
+                onChange={(e) => field.onChange(readEventValue(e))}
+                initialLabel={
+                  record?.parent_name ||
+                  (record?.parent_category ? `Parent Category (ID: ${record.parent_category})` : '')
+                }
+                placeholder="None (top-level category)"
+                valueKey="id"
+                labelKey="{name} ({code})"
+                disabled={submitting}
+              />
+            )}
           />
         </Col>
 

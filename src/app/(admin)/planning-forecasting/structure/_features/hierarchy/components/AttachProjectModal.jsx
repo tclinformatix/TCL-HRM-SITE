@@ -6,13 +6,12 @@ import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import {
   CrudModal,
-  UniversalSearchableDropdown,
+  GlobalDropdown,
   handleFormError,
   readEventValue,
   showToast,
   zodResolver,
 } from '@/core'
-import useModuleUtils from '@/hooks/useModuleUtils'
 import { programApi } from '../../../utils/structureApi'
 
 const attachProjectSchema = z.object({
@@ -30,18 +29,6 @@ const AttachProjectModal = ({ show, onHide, program, companyId, onSuccess = () =
     resolver: zodResolver(attachProjectSchema),
     defaultValues: { project_code: '' },
   })
-
-  const { fetchProjects } = useModuleUtils(
-    programApi.utils,
-    {
-      projects: {
-        default: {},
-        deps: [show, companyId],
-        paginated: true,
-      },
-    },
-    { skipMount: true, companyId, useParamsObject: true }
-  )
 
   useEffect(() => {
     if (show) {
@@ -78,17 +65,25 @@ const AttachProjectModal = ({ show, onHide, program, companyId, onSuccess = () =
         control={form.control}
         name="project_code"
         render={({ field, fieldState }) => (
-          <UniversalSearchableDropdown
-            fetchOptions={fetchProjects}
+          <GlobalDropdown
+            type="project"
+            utilsApi={programApi.utils}
+            apiKey="project"
+            responseKey="projects"
+            searchParam="project_search"
+            pageParam="projects_page"
+            requiresCompany
+            companyId={companyId}
+            enabled={show}
             value={field.value}
             label="Project"
             onChange={(e) => field.onChange(readEventValue(e))}
             placeholder="Select a project"
             required
-            showIcon={false}
             valueKey="project_code"
             labelKey="{project_name} ({project_code})"
-            error={fieldState.error?.message}
+            isInvalid={Boolean(fieldState.error)}
+            errorMessage={fieldState.error?.message}
             disabled={submitting}
           />
         )}
