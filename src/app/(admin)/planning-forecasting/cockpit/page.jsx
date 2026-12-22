@@ -28,6 +28,8 @@ const COCKPIT_COMPANY_SCOPE = {
   urlKey: 'company_id',
   autoSelectFirst: true,
   syncUrl: true,
+  required: true,
+  isClearable: false,
   clearParamsOnChange: [],
   colProps: { xs: 12, sm: 6, md: 4, lg: 3 },
 };
@@ -64,7 +66,7 @@ async function fetchCockpitPortfolios(compId) {
       const h = await portfolioApi.health(pf.id).catch(() => null);
       return {
         portfolio: pf,
-        health: h?.composite || h?.health || 'not_planned',
+        health: h?.composite ?? h?.health,
         rag: h?.rag,
       };
     })
@@ -136,7 +138,7 @@ function CockpitCanvas({ statusFilter }) {
     portfolios.forEach(({ rag }) => {
       if (rag) {
         ['green', 'amber', 'red', 'unknown'].forEach((k) => {
-          agg[k] += rag[k] || 0;
+          agg[k] += rag[k] ?? 0;
         });
       }
     });
@@ -357,6 +359,22 @@ export default function CockpitPage() {
     return [];
   }, [utilsRes]);
 
+  const appliedFilters = useMemo(() => {
+    if (!statusFilter) return [];
+    const match = statusOptions.find((opt) => String(opt.value) === String(statusFilter));
+    return [
+      {
+        key: 'status',
+        label: 'AI Insight Status',
+        value: match?.label ?? statusFilter,
+      },
+    ];
+  }, [statusFilter, statusOptions]);
+
+  const handleResetFilters = useCallback(() => {
+    setStatusFilter('');
+  }, []);
+
   const handleRefresh = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['planning-cockpit-portfolios'] });
     queryClient.invalidateQueries({ queryKey: ['planning-cockpit-insights'] });
@@ -366,6 +384,12 @@ export default function CockpitPage() {
     <CrudWorkbenchPage
       config={COCKPIT_CONFIG}
       companyScope={COCKPIT_COMPANY_SCOPE}
+      filterCollapsible
+      filterDefaultCollapsed={false}
+      activeFilterCount={appliedFilters.length}
+      appliedFilters={appliedFilters}
+      onRemoveFilter={handleResetFilters}
+      onClearFilters={handleResetFilters}
       filters={
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
@@ -388,7 +412,7 @@ export default function CockpitPage() {
             size="sm"
             icon="solar:refresh-circle-broken"
             disabled={!statusFilter}
-            onClick={() => setStatusFilter('')}
+            onClick={handleResetFilters}
           >
             Reset Filters
           </AppButton>

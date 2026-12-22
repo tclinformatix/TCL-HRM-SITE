@@ -61,6 +61,11 @@ export default function CrudWorkbenchPage({
   // Toolbar / Filter Bar
   filterContainer = true,
   filterCollapsible = false,
+  filterDefaultCollapsed = false,
+  activeFilterCount = undefined,
+  appliedFilters = undefined,
+  onRemoveFilter = undefined,
+  onClearFilters = undefined,
   filters = null,
   toolbar = null,
   toolbarActions = null,
@@ -297,37 +302,48 @@ export default function CrudWorkbenchPage({
   const resolvedEmptyState = resolveSlot(emptyState);
   const resolvedTitleActions = resolveSlot(titleActions);
 
-  const hasStandardToolbar = Boolean(
-    showCompanyPicker || resolvedFilters || resolvedToolbarActions
+  const renderCompanyCol = Boolean(
+    showCompanyPicker && (companyCfg?.alwaysShow || companies.length > 1)
   );
+  const hasFilterFields = Boolean(renderCompanyCol || resolvedFilters);
   const companyColProps = companyCfg?.colProps || { xs: 12, sm: 6, md: 4, lg: 3 };
   const missingCompany = effectiveRequireCompany && !companyId;
 
-  const toolbarInner = hasStandardToolbar ? (
+  const filterFieldsRow = hasFilterFields ? (
     <Row className="g-2 align-items-end">
-      {showCompanyPicker && (
+      {renderCompanyCol && (
         <Col
           {...companyColProps}
           className="d-flex"
           {...guideAnchor(resolvedGuideId ? `${resolvedGuideId}.filters.company` : undefined)}
         >
           <GlobalDropdown
+            className="w-100"
             type="company"
             options={companies}
             value={companyId}
             onChange={setCompanyId}
             label={companyCfg?.label}
+            required={effectiveRequireCompany}
+            isClearable={companyCfg?.isClearable ?? false}
           />
         </Col>
       )}
       {resolvedFilters}
-      {resolvedToolbarActions && (
+      {!filterContainer && resolvedToolbarActions && (
         <Col xs={12} md="auto" className="d-flex gap-2 justify-content-md-end ms-md-auto">
           {resolvedToolbarActions}
         </Col>
       )}
     </Row>
   ) : null;
+
+  const externalFilterActions =
+    filterContainer && resolvedToolbarActions ? (
+      <div className="d-flex align-items-center justify-content-end flex-wrap gap-2 py-2">
+        {resolvedToolbarActions}
+      </div>
+    ) : null;
 
   return (
     <WorkbenchProvider value={workbenchCtx}>
@@ -352,21 +368,27 @@ export default function CrudWorkbenchPage({
           <div {...guideAnchor(resolvedGuideId ? `${resolvedGuideId}.filters` : undefined)}>
             {renderToolbar(workbenchCtx)}
           </div>
-        ) : toolbarInner ? (
+        ) : filterFieldsRow || externalFilterActions ? (
           filterContainer ? (
             <FilterContainer
               collapsible={filterCollapsible}
-              defaultCollapsed={false}
+              defaultCollapsed={filterDefaultCollapsed}
+              activeFilterCount={activeFilterCount}
+              appliedFilters={appliedFilters}
+              onRemoveFilter={onRemoveFilter}
+              onClearFilters={onClearFilters}
+              actions={externalFilterActions}
+              extractActions={false}
               {...guideAnchor(resolvedGuideId ? `${resolvedGuideId}.filters` : undefined)}
             >
-              {toolbarInner}
+              {filterFieldsRow}
             </FilterContainer>
           ) : (
             <div
               className="mb-3"
               {...guideAnchor(resolvedGuideId ? `${resolvedGuideId}.filters` : undefined)}
             >
-              {toolbarInner}
+              {filterFieldsRow}
             </div>
           )
         ) : null}

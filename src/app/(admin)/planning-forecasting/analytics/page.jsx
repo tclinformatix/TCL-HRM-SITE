@@ -1,14 +1,11 @@
 'use client'
 
-import { CrudWorkspaceHub, FEATURE_KEYS } from '@/core'
+import { CrudWorkspaceHub } from '@/core'
 import { planningCommonApi } from '../_shared/planningApi'
+import { ANALYTICS_CONFIG } from './config/module.config'
 import CockpitsView from './components/CockpitsView'
 import ReportsView from './components/ReportsView'
 import AiView from './components/AiView'
-
-const ANALYTICS_FEATURES = {
-  [FEATURE_KEYS.PF_REPORTS]: ['view'],
-}
 
 const ANALYTICS_COMPANY_SCOPE = {
   utilsApi: planningCommonApi.getUtils,
@@ -26,10 +23,7 @@ const ANALYTICS_TABS = [
 export default function AnalyticsPage() {
   return (
     <CrudWorkspaceHub
-      title="Dashboards & Reports"
-      subName="Planning & Forecasting"
-      guideId={FEATURE_KEYS.PF_REPORTS}
-      features={ANALYTICS_FEATURES}
+      config={ANALYTICS_CONFIG}
       companyScope={ANALYTICS_COMPANY_SCOPE}
       tabs={ANALYTICS_TABS}
       defaultTab="cockpits"
