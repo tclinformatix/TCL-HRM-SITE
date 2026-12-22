@@ -18,9 +18,11 @@ describe('Phase 0.1 — Critical Live Bug, Crash & RBAC Regression Suite', () =>
 
     it('enforces RBAC on pf-reports and removes TEMP bypass in analytics/page.jsx', () => {
       const src = readSrc('src/app/(admin)/planning-forecasting/analytics/page.jsx');
+      const configSrc = readSrc('src/app/(admin)/planning-forecasting/analytics/config/module.config.js');
       expect(src).not.toMatch(/TEMP[:\s(].*(permission|design review|PageAccessGuard)/i);
       expect(src).toMatch(/\b(CrudWorkspaceHub|PageAccessGuard|ModuleGuard)\b/);
-      expect(src).toMatch(/(FEATURE_KEYS\.PF_REPORTS|['"]pf-reports['"])/);
+      expect(src).toMatch(/config=\{ANALYTICS_CONFIG\}/);
+      expect(configSrc).toMatch(/(FEATURE_KEYS\.PF_REPORTS|['"]pf-reports['"])/);
     });
 
     it('does not pass hardcoded all-true can override to AllocationTab in projects/[code]/page.jsx', () => {
