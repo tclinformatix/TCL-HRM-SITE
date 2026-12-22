@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap'
+import { useQuery } from '@tanstack/react-query'
 
 import PaymentMethodFields from '@/components/accounting/PaymentMethodFields'
 import GlobalDropdown from '@/components/form/GlobalDropdown'
@@ -496,6 +497,30 @@ const PayrollDisbursementModal = ({
         label: `${employee.id} — ${employee.employee_full_name}`,
       })),
     [selected, isException])
+
+  const { data: bankAccountsData, isLoading: bankAccountsLoading } = useQuery({
+    queryKey: ['payroll-bank-accounts', companyId],
+    queryFn: () => payrollPaymentSources.bankAccounts(companyId),
+    enabled: Boolean(show && companyId),
+    staleTime: 5 * 60 * 1000,
+  })
+  const bankAccountOptions = useMemo(() => bankAccountsData?.results || [], [bankAccountsData])
+
+  const { data: cashAccountsData, isLoading: cashAccountsLoading } = useQuery({
+    queryKey: ['payroll-cash-accounts', companyId],
+    queryFn: () => payrollPaymentSources.cashAccounts(companyId),
+    enabled: Boolean(show && companyId),
+    staleTime: 5 * 60 * 1000,
+  })
+  const cashAccountOptions = useMemo(() => cashAccountsData?.results || [], [cashAccountsData])
+
+  const { data: chequeBooksData, isLoading: chequeBooksLoading } = useQuery({
+    queryKey: ['payroll-cheque-books', companyId],
+    queryFn: () => payrollPaymentSources.chequeBooks(companyId, null),
+    enabled: Boolean(show && companyId),
+    staleTime: 5 * 60 * 1000,
+  })
+  const chequeBookOptions = useMemo(() => chequeBooksData?.results || [], [chequeBooksData])
 
   const fetchBankAccounts = useCallback(
     (searchText) => payrollPaymentSources.bankAccounts(companyId, searchText), [companyId])
@@ -1374,6 +1399,10 @@ const PayrollDisbursementModal = ({
                                 ? (override.erp_cash_account_id || '')
                                 : (override.erp_bank_account_id || '')}
                               valueKey="id" labelKey="label"
+                              options={override.method === 'CASH'
+                                ? cashAccountOptions : bankAccountOptions}
+                              loading={override.method === 'CASH'
+                                ? cashAccountsLoading : bankAccountsLoading}
                               fetchOptions={override.method === 'CASH'
                                 ? fetchCashAccounts : fetchBankAccounts}
                               onChange={(e, row) => setOverride(employee.id, {
@@ -1422,6 +1451,8 @@ const PayrollDisbursementModal = ({
                     label="Cheque Book" required name="exception_cheque_book_id"
                     value={exceptionCheque.cheque_book_id}
                     valueKey="id" labelKey="label"
+                    options={chequeBookOptions}
+                    loading={chequeBooksLoading}
                     fetchOptions={fetchChequeBooks}
                     // The book decides the account the cheques are drawn on.
                     onChange={(e, row) => setExceptionCheque((current) => ({

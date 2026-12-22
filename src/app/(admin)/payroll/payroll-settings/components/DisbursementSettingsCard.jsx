@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Card, CardBody, Col, Form, Row } from 'react-bootstrap'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -103,6 +103,22 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
   const dirty = settings && FIELDS.some(
     (key) => String(settings[key] ?? '') !== String(form[key] ?? ''))
 
+  const { data: bankAccountsData, isLoading: bankAccountsLoading } = useQuery({
+    queryKey: ['payroll-bank-accounts', companyId],
+    queryFn: () => payrollPaymentSources.bankAccounts(companyId),
+    enabled: Boolean(companyId),
+    staleTime: 5 * 60 * 1000,
+  })
+  const bankAccountOptions = useMemo(() => bankAccountsData?.results || [], [bankAccountsData])
+
+  const { data: cashAccountsData, isLoading: cashAccountsLoading } = useQuery({
+    queryKey: ['payroll-cash-accounts', companyId],
+    queryFn: () => payrollPaymentSources.cashAccounts(companyId),
+    enabled: Boolean(companyId),
+    staleTime: 5 * 60 * 1000,
+  })
+  const cashAccountOptions = useMemo(() => cashAccountsData?.results || [], [cashAccountsData])
+
   const fetchBankAccounts = useCallback(
     (search) => payrollPaymentSources.bankAccounts(companyId, search), [companyId])
   const fetchCashAccounts = useCallback(
@@ -185,6 +201,8 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
               label="Default Bank Account" name="default_erp_bank_account_id"
               value={form.default_erp_bank_account_id || ''}
               valueKey="id" labelKey="label"
+              options={bankAccountOptions}
+              loading={bankAccountsLoading}
               fetchOptions={fetchBankAccounts}
               onChange={(event) => set({ default_erp_bank_account_id: event.target.value })}
               disabled={!canUpdate}
@@ -203,6 +221,8 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
               label="Default Cash Account" name="default_cash_account_id"
               value={form.default_cash_account_id || ''}
               valueKey="id" labelKey="label"
+              options={cashAccountOptions}
+              loading={cashAccountsLoading}
               fetchOptions={fetchCashAccounts}
               onChange={(event) => set({ default_cash_account_id: event.target.value })}
               disabled={!canUpdate}

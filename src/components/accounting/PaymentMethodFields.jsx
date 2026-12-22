@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
+import { useQuery } from '@tanstack/react-query'
 
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -91,6 +92,30 @@ const PaymentMethodFields = ({
     }
   }, [set])
 
+  const { data: bankAccountsData, isLoading: bankAccountsLoading } = useQuery({
+    queryKey: ['payment-source-bank-accounts', companyId],
+    queryFn: () => sources.bankAccounts(companyId),
+    enabled: Boolean(companyId && !isCash),
+    staleTime: 5 * 60 * 1000,
+  })
+  const bankAccountOptions = useMemo(() => bankAccountsData?.results || [], [bankAccountsData])
+
+  const { data: cashAccountsData, isLoading: cashAccountsLoading } = useQuery({
+    queryKey: ['payment-source-cash-accounts', companyId],
+    queryFn: () => sources.cashAccounts(companyId),
+    enabled: Boolean(companyId && isCash),
+    staleTime: 5 * 60 * 1000,
+  })
+  const cashAccountOptions = useMemo(() => cashAccountsData?.results || [], [cashAccountsData])
+
+  const { data: chequeBooksData, isLoading: chequeBooksLoading } = useQuery({
+    queryKey: ['payment-source-cheque-books', companyId, value.erp_bank_account_id || ''],
+    queryFn: () => sources.chequeBooks(companyId, value.erp_bank_account_id),
+    enabled: Boolean(companyId && isCheque),
+    staleTime: 5 * 60 * 1000,
+  })
+  const chequeBookOptions = useMemo(() => chequeBooksData?.results || [], [chequeBooksData])
+
   const fetchBankAccounts = useCallback(
     (search) => sources.bankAccounts(companyId, search), [sources, companyId])
   const fetchCashAccounts = useCallback(
@@ -124,6 +149,8 @@ const PaymentMethodFields = ({
             name="erp_bank_account_id"
             value={value.erp_bank_account_id || ''}
             valueKey="id" labelKey="label"
+            options={bankAccountOptions}
+            loading={bankAccountsLoading}
             fetchOptions={fetchBankAccounts}
             // Changing the account invalidates the book: books belong to accounts.
             onChange={(e) => set({ erp_bank_account_id: e.target.value, cheque_book_id: '' })}
@@ -145,6 +172,8 @@ const PaymentMethodFields = ({
             label="Cash Account" name="erp_cash_account_id"
             value={value.erp_cash_account_id || ''}
             valueKey="id" labelKey="label"
+            options={cashAccountOptions}
+            loading={cashAccountsLoading}
             fetchOptions={fetchCashAccounts}
             onChange={(e) => set({ erp_cash_account_id: e.target.value })}
             disabled={disabled || !companyId}
@@ -192,6 +221,8 @@ const PaymentMethodFields = ({
                   label="Cheque Book" required name="cheque_book_id"
                   value={value.cheque_book_id || ''}
                   valueKey="id" labelKey="label"
+                  options={chequeBookOptions}
+                  loading={chequeBooksLoading}
                   fetchOptions={fetchChequeBooks}
                   // The book belongs to one account, so choosing it settles "Drawn On"
                   // too — no need to pick the bank first.

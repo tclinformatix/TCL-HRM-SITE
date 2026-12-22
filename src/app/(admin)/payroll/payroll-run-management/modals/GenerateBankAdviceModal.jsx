@@ -175,6 +175,14 @@ const GenerateBankAdviceModal = ({
   }, [templatesError, templatesErrorAt])
 
   // ── the account the salary is drawn on, preselected to the configured one ──
+  const { data: bankAccountsData } = useQuery({
+    queryKey: ['bank-advice-bank-accounts', companyId],
+    queryFn: () => bankAdvicePaymentSources.bankAccounts(companyId),
+    enabled: Boolean(show && companyId),
+    staleTime: 5 * 60 * 1000,
+  })
+  const bankAccountOptions = useMemo(() => bankAccountsData?.results || [], [bankAccountsData])
+
   const fetchBankAccounts = useCallback(
     (searchText) => bankAdvicePaymentSources.bankAccounts(companyId, searchText),
     [companyId])
@@ -365,6 +373,7 @@ const GenerateBankAdviceModal = ({
             label="ERP Bank Account" name="erp_bank_account_id"
             value={form.erp_bank_account_id}
             valueKey="id" labelKey="label"
+            options={bankAccountOptions}
             fetchOptions={fetchBankAccounts}
             initialOption={defaultAccount}
             onChange={(event, row) => {
