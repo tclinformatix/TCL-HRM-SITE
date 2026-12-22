@@ -1,8 +1,9 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import CrudFilterBar, { getFilterPlaceholder as getFilterPlaceholderReExport } from '@/components/crud/CrudFilterBar';
+import CrudFilterPanel from '@/core/components/crud/CrudFilterPanel';
 import { getFilterPlaceholder } from '@/utils/filter';
 import { pluralize } from '@/utils/text';
 import { Col } from 'react-bootstrap';
@@ -281,6 +282,33 @@ describe('CrudFilterBar Grid Layout & 5-in-1 / 6-as-4-2 Adaptivity', () => {
     expect(html).toContain('End Date');
     expect(html).toContain('2026-10-01');
     expect(html).toContain('2026-10-05');
+  });
+
+  it('wraps extraFilters with flex-column class in a keyed Col without React key warnings', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const html = renderWithProviders(
+        <CrudFilterPanel
+          config={{ filterKeys: [] }}
+          totalFilterCount={1}
+          defaultCollapsed={false}
+          extraFilters={
+            <div className="h-100 w-100 d-flex flex-column">
+              <label>Challan No</label>
+            </div>
+          }
+        />
+      );
+      expect(html).toContain('Challan No');
+      expect(html).toContain('col-xl-3');
+      expect(
+        errorSpy.mock.calls.some((args) =>
+          args.some((a) => typeof a === 'string' && a.includes('unique "key" prop'))
+        )
+      ).toBe(false);
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });
 

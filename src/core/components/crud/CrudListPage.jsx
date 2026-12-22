@@ -149,6 +149,13 @@ export default function CrudListPage({
   const [internalStatsOpen, setInternalStatsOpen] = useState(() =>
     Boolean(isCollapsibleStats && resolvedStatsStrip.defaultOpen)
   );
+  const [wasCollapsibleStats, setWasCollapsibleStats] = useState(isCollapsibleStats);
+  if (isCollapsibleStats !== wasCollapsibleStats) {
+    setWasCollapsibleStats(isCollapsibleStats);
+    if (isCollapsibleStats) {
+      setInternalStatsOpen(Boolean(resolvedStatsStrip.defaultOpen));
+    }
+  }
   const isStatsControlled = isCollapsibleStats && resolvedStatsStrip.open !== undefined;
   const statsDrawerOpen = isStatsControlled
     ? Boolean(resolvedStatsStrip.open)

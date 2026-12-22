@@ -209,6 +209,15 @@ const UniversalSearchableDropdown = ({
   }, [fetchOptions, valueKey, localNextUrl])
 
   const hasLoadedRef = useRef(false)
+  const lastSourceSigRef = useRef('')
+
+  const mappedOptionsSig = useMemo(
+    () =>
+      mappedOptions
+        .map((opt) => `${String(opt?.value ?? '')}\u0000${String(opt?.label ?? '')}`)
+        .join('\u0001'),
+    [mappedOptions]
+  )
 
   // Sync prop totalCount into local state
   useEffect(() => {
@@ -223,6 +232,7 @@ const UniversalSearchableDropdown = ({
       if (!hasLoadedRef.current) {
         if (loading) return
         hasLoadedRef.current = true
+        lastSourceSigRef.current = mappedOptionsSig
         if (typeof totalCount === 'number') {
           setLocalTotalCount(totalCount)
         }
@@ -235,14 +245,18 @@ const UniversalSearchableDropdown = ({
           loadData('', 1)
         }
       } else if (!searchTerm && mappedOptions.length > 0 && localPage === 1) {
-        if (localOptions.length === 0) {
+        const sourceChanged = mappedOptionsSig !== lastSourceSigRef.current
+        if (localOptions.length === 0 || sourceChanged) {
+          lastSourceSigRef.current = mappedOptionsSig
           setLocalOptions(mappedOptions)
+          setLocalNextUrl(nextUrl || null)
+        } else if (nextUrl) {
+          setLocalNextUrl(nextUrl)
         }
         setLocalHasMore(Boolean(hasMore))
-        if (nextUrl) setLocalNextUrl(nextUrl)
       }
     }
-  }, [isOpen, fetchOptions, skipInitialFetch, loading, loadData, mappedOptions, localOptions.length, hasMore, nextUrl, searchTerm, localPage, totalCount])
+  }, [isOpen, fetchOptions, skipInitialFetch, loading, loadData, mappedOptions, mappedOptionsSig, localOptions.length, hasMore, nextUrl, searchTerm, localPage, totalCount])
 
   // Reset local state when dropdown is closed
   useEffect(() => {
@@ -253,6 +267,7 @@ const UniversalSearchableDropdown = ({
       setLocalNextUrl(null)
       setSearchTerm('')
       hasLoadedRef.current = false
+      lastSourceSigRef.current = ''
       if (typeof totalCount === 'number') {
         setLocalTotalCount(totalCount)
       } else {

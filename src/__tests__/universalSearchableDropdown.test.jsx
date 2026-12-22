@@ -1,7 +1,11 @@
-import React from 'react';
+// @vitest-environment jsdom
+import React, { act } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { createRoot } from 'react-dom/client';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // Mock IconifyIcon
 vi.mock('@/components/wrappers/IconifyIcon', () => ({
@@ -46,5 +50,43 @@ describe('UniversalSearchableDropdown Menu Sizing & Positioning', () => {
 
     expect(html).toContain('w-100');
     expect(html).toContain('10');
+  });
+
+  it('refreshes open localOptions when parent replaces options prop without search term', async () => {
+    const fetchOptions = vi.fn().mockResolvedValue({ results: [], next: null });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    const renderDropdown = (opts) => {
+      act(() => {
+        root.render(
+          <UniversalSearchableDropdown
+            options={opts}
+            fetchOptions={fetchOptions}
+            placeholder="Pick one"
+          />
+        );
+      });
+    };
+
+    renderDropdown([{ label: 'Option Alpha', value: 'A' }]);
+
+    // Open dropdown
+    const trigger = container.querySelector('[role="combobox"], .cursor-pointer');
+    act(() => {
+      trigger?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(document.body.textContent).toContain('Option Alpha');
+
+    // Producer replaces options with [B] while dropdown remains open
+    renderDropdown([{ label: 'Option Beta', value: 'B' }]);
+    expect(document.body.textContent).toContain('Option Beta');
+    expect(document.body.textContent).not.toContain('Option Alpha');
+
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
   });
 });

@@ -40,6 +40,7 @@ export const useItemTableConfig = ({
         key: 'category_name',
         label: 'Category / Sub-category',
         width: 180,
+        interactive: true,
         render: (_, record) => {
           const catName = record.category?.name || record.category_name || '—';
           const subCatId = record.sub_category || record.sub_category_id;

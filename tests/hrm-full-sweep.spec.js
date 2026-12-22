@@ -116,6 +116,10 @@ test.describe.serial('Full HRM Menu Sweep — All 13 Active Suites', () => {
     console.log(
       `\n[HRM Full Sweep Summary] Visited ${routeReport.length} routes: ${grantedCount} rendered, ${rbacCount} clean RBAC-guarded.`
     );
+    const cookies = await context?.cookies().catch(() => []);
+    if (page && !page.url().includes('/auth/') && cookies?.some((c) => c.name === 'hrm_refresh')) {
+      await context?.storageState({ path: '.auth/user.json' }).catch(() => {});
+    }
     await context?.close();
   });
 

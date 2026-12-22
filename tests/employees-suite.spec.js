@@ -251,6 +251,10 @@ test.describe.serial('Employees Suite — Enterprise Core E2E Suite', () => {
   });
 
   test.afterAll(async () => {
+    const cookies = await context?.cookies().catch(() => []);
+    if (page && !page.url().includes('/auth/') && cookies?.some((c) => c.name === 'hrm_refresh')) {
+      await context?.storageState({ path: '.auth/user.json' }).catch(() => {});
+    }
     await context?.close();
   });
 

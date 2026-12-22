@@ -303,9 +303,14 @@ export default function CrudWorkbenchPage({
   const resolvedTitleActions = resolveSlot(titleActions);
 
   const renderCompanyCol = Boolean(
-    showCompanyPicker && (companyCfg?.alwaysShow || companies.length > 1)
+    showCompanyPicker &&
+      (companyCfg?.alwaysShow ||
+        companies.length > 1 ||
+        (effectiveRequireCompany && !companyId && companies.length === 1))
   );
-  const hasFilterFields = Boolean(renderCompanyCol || resolvedFilters);
+  const hasFilterFields = Boolean(
+    renderCompanyCol || resolvedFilters || (!filterContainer && resolvedToolbarActions)
+  );
   const companyColProps = companyCfg?.colProps || { xs: 12, sm: 6, md: 4, lg: 3 };
   const missingCompany = effectiveRequireCompany && !companyId;
 

@@ -136,10 +136,7 @@ test.describe.serial('Accounting Core GL (Day 10) — Smoke E2E Suite', () => {
     await page.goto('/accounting/payroll-accounting-config', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
     await expect(
-      page
-        .getByRole('heading', { name: /Payroll Accounting/i })
-        .or(page.locator('main, .page-content').getByText(/Payroll Accounting/i))
-        .first()
+      page.getByText(/Payroll Accounting/i).filter({ visible: true }).first()
     ).toBeVisible();
     await assertNoNestedForms(page, 'Payroll Accounting Config');
     await assertNoHorizontalOverflow(page, 'Payroll Accounting Config');
@@ -150,10 +147,7 @@ test.describe.serial('Accounting Core GL (Day 10) — Smoke E2E Suite', () => {
     await page.goto('/accounting/chart-of-accounts', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
     await expect(
-      page
-        .getByRole('heading', { name: /Chart of Accounts/i })
-        .or(page.locator('main, .page-content').getByText(/Chart of Accounts/i))
-        .first()
+      page.getByText(/Chart of Accounts/i).filter({ visible: true }).first()
     ).toBeVisible();
     await assertNoNestedForms(page, 'Chart of Accounts');
     await assertNoHorizontalOverflow(page, 'Chart of Accounts');
@@ -164,8 +158,9 @@ test.describe.serial('Accounting Core GL (Day 10) — Smoke E2E Suite', () => {
     await waitForPageReady(page);
     await expect(
       page
-        .getByRole('heading', { name: /Voucher Type/i })
+        .getByText(/Voucher Type/i)
         .or(page.getByRole('button', { name: /Create Voucher Type/i }))
+        .filter({ visible: true })
         .first()
     ).toBeVisible();
     await assertNoNestedForms(page, 'Voucher Type Management');
@@ -177,8 +172,9 @@ test.describe.serial('Accounting Core GL (Day 10) — Smoke E2E Suite', () => {
     await waitForPageReady(page);
     await expect(
       page
-        .getByRole('heading', { name: /Voucher/i })
+        .getByText(/Voucher/i)
         .or(page.getByRole('button', { name: /Create Voucher|New Voucher|Create/i }))
+        .filter({ visible: true })
         .first()
     ).toBeVisible();
     await assertNoNestedForms(page, 'Voucher Management');

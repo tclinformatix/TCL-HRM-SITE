@@ -507,6 +507,72 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
     expect(html).not.toContain('Access Denied');
     expect(html).toContain('page-skeleton-animate');
   });
+
+  it('initializes collapsible statsStrip from defaultOpen when it appears after initial render and preserves toggles', () => {
+    const config = {
+      modelName: 'Work Type',
+      headerActions: ['create'],
+    };
+    const crudReady = {
+      ...mockCrud,
+      company: 'c-1',
+      totalFilterCount: 1,
+      activeFilterCount: 0,
+    };
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    const renderWithStrip = (statsStrip) => {
+      act(() => {
+        root.render(
+          <QueryClientProvider client={queryClient}>
+            <CrudListPage
+              config={config}
+              crud={crudReady}
+              columns={[]}
+              createLabel="Create Work Type"
+              onCreateClick={vi.fn()}
+              statsStrip={statsStrip}
+            />
+          </QueryClientProvider>
+        );
+      });
+    };
+
+    // Mount with no statsStrip first
+    renderWithStrip(null);
+    // Later transition to collapsible with defaultOpen: true
+    renderWithStrip({
+      collapsible: true,
+      defaultOpen: true,
+      items: [{ key: 'total', label: 'Total Work Types', value: 0 }],
+    });
+
+    const toggleBtn = container.querySelector('button[aria-expanded]');
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('true');
+
+    // Toggle closed and ensure ordinary rerender preserves user's toggle
+    act(() => {
+      toggleBtn.click();
+    });
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('false');
+
+    renderWithStrip({
+      collapsible: true,
+      defaultOpen: true,
+      items: [{ key: 'total', label: 'Total Work Types', value: 5 }],
+    });
+    expect(container.querySelector('button[aria-expanded]')?.getAttribute('aria-expanded')).toBe('false');
+
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+  });
 });
 
 

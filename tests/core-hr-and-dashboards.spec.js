@@ -53,7 +53,7 @@ async function checkRouteOrRbacGuard(page, route, expectedHeadingRegex, label) {
     return false;
   }
 
-  await expect(page.getByText(expectedHeadingRegex).first()).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText(expectedHeadingRegex).filter({ visible: true }).first()).toBeVisible({ timeout: 10000 });
   await assertNoNestedForms(page, label);
   await assertNoHorizontalOverflow(page, label);
   return true;
@@ -102,6 +102,10 @@ test.describe.serial('Remaining HRM Modules — Core HR, Dashboards & Company Gr
   });
 
   test.afterAll(async () => {
+    const cookies = await context?.cookies().catch(() => []);
+    if (page && !page.url().includes('/auth/') && cookies?.some((c) => c.name === 'hrm_refresh')) {
+      await context?.storageState({ path: '.auth/user.json' }).catch(() => {});
+    }
     await context?.close();
   });
 

@@ -159,7 +159,7 @@ test.describe.serial('Attendance — config & reports modules (thorough)', () =>
     if (await empHolidayTab.isVisible().catch(() => false)) {
       const empHolidayFetch = page.waitForResponse(
         (res) =>
-          res.url().includes('/api/service_attendance/employee-specific-holiday/fetch/') &&
+          res.url().includes('/api/service_attendance/employee-specific-holiday/fetch-employee-specific-holidays/') &&
           res.status() === 200
       )
       await empHolidayTab.click()

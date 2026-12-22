@@ -307,9 +307,15 @@ export default function CrudFilterPanel({
         const isCol =
           child.type === Col ||
           (typeof child.props?.className === 'string' &&
-            child.props.className.includes('col'));
+            /(^|\s)col(?:-(?:xs|sm|md|lg|xl|xxl))?(?:-(?:[1-9]|1[0-2]|auto))?(\s|$)/.test(
+              child.props.className
+            ));
 
-        if (isCol) return child;
+        if (isCol) {
+          return child.key != null
+            ? child
+            : React.cloneElement(child, { key: `extra-filter-${idx}` });
+        }
 
         return (
           <Col key={`extra-filter-${idx}`} xs={12} xl={isModal ? 12 : 3} lg={isModal ? 12 : 3} md={isModal ? 12 : 6}>

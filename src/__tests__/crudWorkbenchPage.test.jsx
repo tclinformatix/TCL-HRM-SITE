@@ -80,7 +80,12 @@ vi.mock('@/components/guards/AccessDeniedView', () => ({
 }));
 
 vi.mock('@/components/ui/FilterContainer', () => ({
-  default: ({ children }) => <div data-testid="mock-filter-container">{children}</div>,
+  default: ({ children, actions }) => (
+    <div data-testid="mock-filter-container">
+      {actions}
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/form/GlobalDropdown', () => ({
@@ -263,5 +268,40 @@ describe('CrudWorkbenchPage (Architecture H Core Engine)', () => {
     expect(fallback.companyId).toBe('');
     expect(typeof fallback.setCompanyId).toBe('function');
     expect(typeof fallback.reload).toBe('function');
+  });
+
+  it('renders toolbarActions when filterContainer is false and no filters or company picker are shown', async () => {
+    permState.permissions = { collections: { view: true } };
+    await renderWorkbench(
+      <CrudWorkbenchPage
+        config={{ featureName: 'collections', title: 'Collections' }}
+        filterContainer={false}
+        toolbarActions={<button type="button" data-testid="solo-toolbar-action">Refresh</button>}
+      >
+        <div>Canvas</div>
+      </CrudWorkbenchPage>
+    );
+    expect(container.querySelector('[data-testid="solo-toolbar-action"]')).toBeTruthy();
+  });
+
+  it('shows the company selector when a single company is present, required, and auto-selection is disabled', async () => {
+    permState.permissions = { collections: { view: true } };
+    const utilsApi = vi.fn().mockResolvedValue({
+      companies: [{ id: 'c-1', company_name: 'Only Co' }],
+    });
+    await renderWorkbench(
+      <CrudWorkbenchPage
+        config={{ featureName: 'collections', title: 'Collections' }}
+        companyScope={{
+          utilsApi,
+          required: true,
+          autoSelectFirst: false,
+          autoSelectSingle: false,
+        }}
+      >
+        <div>Canvas</div>
+      </CrudWorkbenchPage>
+    );
+    expect(container.querySelector('[data-testid="mock-company-dropdown"]')).toBeTruthy();
   });
 });

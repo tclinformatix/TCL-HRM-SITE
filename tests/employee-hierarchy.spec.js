@@ -45,6 +45,10 @@ test.describe.serial('Employee Hierarchy — Deep E2E Suite', () => {
   });
 
   test.afterAll(async () => {
+    const cookies = await context?.cookies().catch(() => []);
+    if (page && !page.url().includes('/auth/') && cookies?.some((c) => c.name === 'hrm_refresh')) {
+      await context?.storageState({ path: '.auth/user.json' }).catch(() => {});
+    }
     await context?.close();
   });
 
@@ -52,7 +56,7 @@ test.describe.serial('Employee Hierarchy — Deep E2E Suite', () => {
 
   test('renders the page with its three tabs', async () => {
     await openHierarchyPage(page);
-    await expect(page.getByText('Employee Hierarchy').first()).toBeVisible();
+    await expect(page.getByText('Employee Hierarchy').filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /Org Chart/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Reporting Lines/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Analytics & Integrity/i })).toBeVisible();
