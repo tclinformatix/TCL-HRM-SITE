@@ -322,7 +322,7 @@ export function CreateGrnModal({
         loadingLines
       }
     >
-      <div style={{ maxHeight: '72vh', overflowY: 'auto' }} className="pe-1">
+      <div style={{ maxHeight: '72vh', overflowY: 'auto', overflowX: 'hidden' }} className="pe-1">
         <Row className="g-3">
           <RHFCompanyField
             name="company"
