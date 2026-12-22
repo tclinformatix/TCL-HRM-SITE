@@ -364,7 +364,6 @@ html[data-bs-theme='dark'] {
   .crud-page-viewport {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - var(--#{$prefix}topbar-height, 60px) - var(--#{$prefix}footer-height, 60px) - 10px);
     max-height: calc(100vh - var(--#{$prefix}topbar-height, 60px) - var(--#{$prefix}footer-height, 60px) - 10px);
     overflow: hidden;
 
@@ -379,14 +378,14 @@ html[data-bs-theme='dark'] {
     > .crud-table-row {
       display: flex;
       flex-direction: column;
-      flex: 1 1 0;
+      flex: 0 1 auto;
       min-height: 0;
       margin-bottom: 0;
 
       > [class*='col-'] {
         display: flex;
         flex-direction: column;
-        flex: 1 1 0;
+        flex: 0 1 auto;
         min-height: 0;
       }
     }
@@ -395,7 +394,7 @@ html[data-bs-theme='dark'] {
   .smart-table-viewport-card {
     display: flex !important;
     flex-direction: column !important;
-    flex: 1 1 0 !important;
+    flex: 0 1 auto !important;
     min-height: 0 !important;
     margin-bottom: 0 !important;
     overflow: hidden !important;
@@ -413,7 +412,7 @@ html[data-bs-theme='dark'] {
     > .collapse.show {
       display: flex !important;
       flex-direction: column !important;
-      flex: 1 1 0 !important;
+      flex: 0 1 auto !important;
       min-height: 0 !important;
       overflow: hidden !important;
 
@@ -428,7 +427,7 @@ html[data-bs-theme='dark'] {
       > div:not(.card-header) {
         display: flex !important;
         flex-direction: column !important;
-        flex: 1 1 0 !important;
+        flex: 0 1 auto !important;
         min-height: 0 !important;
         overflow: hidden !important;
       }
@@ -437,7 +436,7 @@ html[data-bs-theme='dark'] {
     .smart-table-card-body {
       display: flex !important;
       flex-direction: column !important;
-      flex: 1 1 0 !important;
+      flex: 0 1 auto !important;
       min-height: 0 !important;
       overflow: hidden !important;
       padding-bottom: 0.5rem !important;
@@ -445,7 +444,7 @@ html[data-bs-theme='dark'] {
     }
 
     .smart-table-scroll-container {
-      flex: 1 1 0 !important;
+      flex: 0 1 auto !important;
       min-height: 0 !important;
       overflow: hidden !important;
       display: flex !important;
@@ -453,9 +452,8 @@ html[data-bs-theme='dark'] {
       justify-content: flex-start !important;
 
       .table-responsive {
-        flex: 1 1 0 !important;
+        flex: 0 1 auto !important;
         min-height: 0 !important;
-        height: 100% !important;
         overflow-y: auto !important;
         overflow-x: auto !important;
         overscroll-behavior: contain;
