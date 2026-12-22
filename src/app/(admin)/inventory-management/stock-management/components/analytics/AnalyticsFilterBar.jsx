@@ -1,14 +1,14 @@
 'use client';
 
-import React from 'react';
-import { Alert, Col, Form, Row } from 'react-bootstrap';
+import React, { useMemo } from 'react';
+import { Alert, Form } from 'react-bootstrap';
 import {
   AppButton as Button,
-  GlobalDropdown,
+  CrudFilterPanel,
   IconifyIcon,
   UniversalDatePicker,
+  useCompanySolver,
 } from '@/core';
-import FilterContainer from '@/components/ui/FilterContainer';
 import { stockAnalyticsApi } from '../../utils/stock-managementApi';
 import { formatAnalyticsAmount } from './analyticsChartConfigs';
 
@@ -31,10 +31,81 @@ export default function AnalyticsFilterBar({
   dateTo,
   onDateToChange,
   activeFilterCount,
-  appliedFilters,
-  onRemoveFilter,
   onResetFilters,
 }) {
+  const { companies } = useCompanySolver(stockAnalyticsApi.getUtils, {
+    companyId: company,
+    autoSelectSingle: false,
+  });
+
+  const filterConfig = useMemo(() => {
+    const filterKeys = ['erp_inv_stock_warehouse'];
+    if (subTab === 'valuation') filterKeys.push('erp_inv_stock_status');
+    return { filterKeys };
+  }, [subTab]);
+
+  const filterValues = useMemo(
+    () => ({
+      erp_inv_stock_warehouse: warehouse,
+      erp_inv_stock_status: stockStatus,
+      date_from: dateFrom,
+      date_to: dateTo,
+      has_stock: hasStock,
+    }),
+    [warehouse, stockStatus, dateFrom, dateTo, hasStock]
+  );
+
+  const handleFilterChange = (key, value) => {
+    if (key === 'erp_inv_stock_warehouse' || key === 'warehouse') {
+      onWarehouseChange?.(value || '');
+    } else if (key === 'erp_inv_stock_status' || key === 'stock_status') {
+      onStockStatusChange?.(value || '');
+    } else if (key === 'date_from') {
+      onDateFromChange?.(value || '');
+    } else if (key === 'date_to') {
+      onDateToChange?.(value || '');
+    } else if (key === 'has_stock') {
+      onHasStockChange?.(value || '');
+    }
+  };
+
+  const extraFilters = useMemo(() => {
+    if (subTab === 'valuation') {
+      return (
+        <div className="pb-2">
+          <Form.Check
+            type="switch"
+            id="has-stock-analytics-switch"
+            label="In Stock Only"
+            checked={hasStock === 'true'}
+            onChange={(e) => onHasStockChange(e.target.checked ? 'true' : '')}
+            disabled={!company}
+            className="fs-13 text-muted mb-1"
+          />
+        </div>
+      );
+    }
+    if (subTab === 'abc') {
+      return (
+        <>
+          <UniversalDatePicker
+            label="Date From"
+            value={dateFrom}
+            onChange={(e) => onDateFromChange(e?.target?.value ?? e ?? '')}
+            disabled={!company}
+          />
+          <UniversalDatePicker
+            label="Date To"
+            value={dateTo}
+            onChange={(e) => onDateToChange(e?.target?.value ?? e ?? '')}
+            disabled={!company}
+          />
+        </>
+      );
+    }
+    return null;
+  }, [subTab, hasStock, onHasStockChange, company, dateFrom, onDateFromChange, dateTo, onDateToChange]);
+
   return (
     <>
       {glReconData && !glReconData.reconciled && (
@@ -79,116 +150,31 @@ export default function AnalyticsFilterBar({
         </Alert>
       )}
 
-      <FilterContainer
-        activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
-        onRemoveFilter={onRemoveFilter}
-      >
-        <Row className="g-2 align-items-end">
-          <Col xs={12} sm={6} md={3} className="d-flex">
-            <GlobalDropdown
-              className="w-100"
-              type="company"
-              utilsApi={stockAnalyticsApi.getUtils}
-              value={company}
-              onChange={(e) => onCompanyChange(e.target.value)}
-              label="Company"
-              placeholder="Select Company…"
-            />
-          </Col>
+      <CrudFilterPanel
+        config={filterConfig}
+        company={company}
+        companyOptions={companies}
+        onCompanyChange={onCompanyChange}
+        filterValues={filterValues}
+        onFilterChange={handleFilterChange}
+        onResetFilters={onResetFilters}
+        utilsApi={stockAnalyticsApi.getUtils}
+        extraFilters={extraFilters}
+      />
 
-          <Col xs={12} sm={6} md={3}>
-            <GlobalDropdown
-              className="w-100"
-              type="erp_inv_stock_warehouse"
-              utilsApi={stockAnalyticsApi.getUtils}
-              companyId={company}
-              value={warehouse}
-              label="Warehouse"
-              onChange={(e) => onWarehouseChange(e.target.value)}
-              onOptionResolved={onWarehouseOptionResolved}
-              placeholder="All Warehouses"
-              disabled={!company}
-            />
-          </Col>
-
-          {subTab === 'valuation' && (
-            <>
-              <Col xs={12} sm={6} md={2}>
-                <GlobalDropdown
-                  className="w-100"
-                  type="erp_inv_stock_status"
-                  utilsApi={stockAnalyticsApi.getUtils}
-                  companyId={company}
-                  value={stockStatus}
-                  label="Stock Status"
-                  onChange={(e) => onStockStatusChange(e.target.value)}
-                  onOptionResolved={onStatusOptionResolved}
-                  placeholder="All Statuses"
-                  disabled={!company}
-                />
-              </Col>
-              <Col xs={12} sm={6} md={2} className="pb-2">
-                <Form.Check
-                  type="switch"
-                  id="has-stock-analytics-switch"
-                  label="In Stock Only"
-                  checked={hasStock === 'true'}
-                  onChange={(e) => onHasStockChange(e.target.checked ? 'true' : '')}
-                  disabled={!company}
-                  className="fs-13 text-muted mb-1"
-                />
-              </Col>
-            </>
-          )}
-
-          {subTab === 'abc' && (
-            <>
-              <Col xs={12} sm={6} md={2}>
-                <Form.Group className="w-100">
-                  <Form.Label>Date From</Form.Label>
-                  <UniversalDatePicker
-                    type="date"
-                    className="form-control-sm rounded"
-                    style={{ height: 42 }}
-                    value={dateFrom}
-                    onChange={(e) => onDateFromChange(e.target.value)}
-                    disabled={!company}
-                  />
-                </Form.Group>
-              </Col>
-              <Col xs={12} sm={6} md={2}>
-                <Form.Group className="w-100">
-                  <Form.Label>Date To</Form.Label>
-                  <UniversalDatePicker
-                    type="date"
-                    className="form-control-sm rounded"
-                    style={{ height: 42 }}
-                    value={dateTo}
-                    onChange={(e) => onDateToChange(e.target.value)}
-                    disabled={!company}
-                  />
-                </Form.Group>
-              </Col>
-            </>
-          )}
-        </Row>
-
-        <Row className="mt-2">
-          <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              onClick={onResetFilters}
-              style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1 rounded-3"
-              disabled={!company}
-            >
-              <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-            </Button>
-          </Col>
-        </Row>
-      </FilterContainer>
+      {activeFilterCount > 0 && (
+        <div className="d-flex justify-content-end mb-2">
+          <Button
+            variant="outline-secondary"
+            size="sm"
+            onClick={onResetFilters}
+            className="d-inline-flex align-items-center gap-1 rounded-3"
+            disabled={!company}
+          >
+            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
+          </Button>
+        </div>
+      )}
     </>
   );
 }

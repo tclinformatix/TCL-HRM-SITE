@@ -51,7 +51,7 @@ export default function GLReconciliationPage() {
       tabKey="tab"
       defaultTab="preview"
       preserveParams={['company_id', 'company']}
-      bodyClassName="p-0"
+      bodyClassName="pt-2 px-0 pb-0"
     />
   );
 }

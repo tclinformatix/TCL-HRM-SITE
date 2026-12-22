@@ -1,28 +1,34 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Alert, Card, CardBody, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Card, CardBody, Form, Table } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AppBadge,
   AppButton,
-  GlobalDropdown,
+  CrudFilterPanel,
   IconifyIcon,
   showToast,
   useCompanySolver,
 } from '@/core';
-import FilterContainer from '@/components/ui/FilterContainer';
 import { glReconciliationApi } from '../utils/glReconciliationApi';
 import { useChartTheme } from '../../warehouse-management/components/dashboard/dashboardHelpers';
+
+const CONTROL_ACCOUNTS_FILTER_CONFIG = {
+  filterKeys: [],
+};
 
 export function ControlAccountsTab({ can = {} } = {}) {
   const { cardBg, borderColor } = useChartTheme();
   const queryClient = useQueryClient();
-  const { companyId, handleCompanyChange } = useCompanySolver(glReconciliationApi.getUtils, {
-    autoSelectFirst: true,
-    syncUrl: true,
-    urlKey: 'company_id',
-  });
+  const { companies, companyId, handleCompanyChange } = useCompanySolver(
+    glReconciliationApi.getUtils,
+    {
+      autoSelectFirst: true,
+      syncUrl: true,
+      urlKey: 'company_id',
+    }
+  );
 
   const [busyId, setBusyId] = useState(null);
   const [seeding, setSeeding] = useState(false);
@@ -97,36 +103,29 @@ export function ControlAccountsTab({ can = {} } = {}) {
   };
 
   return (
-    <div className="px-3 pb-3">
-      <FilterContainer activeFilterCount={0} appliedFilters={[]} onRemoveFilter={() => {}}>
-        <Row className="g-2 align-items-end">
-          <Col xs={12} sm={6} md={4} className="d-flex">
-            <GlobalDropdown
-              className="w-100"
-              type="company"
-              utilsApi={glReconciliationApi.getUtils}
-              value={companyId}
-              onChange={(e) => handleCompanyChange(e.target.value)}
-              label="Company"
-              placeholder="Select company…"
-            />
-          </Col>
+    <div className="pb-3">
+      <CrudFilterPanel
+        config={CONTROL_ACCOUNTS_FILTER_CONFIG}
+        company={companyId}
+        companyOptions={companies}
+        onCompanyChange={handleCompanyChange}
+        utilsApi={glReconciliationApi.getUtils}
+      />
 
-          {can?.create && (
-            <Col xs={12} sm={6} md={4}>
-              <AppButton
-                variant="soft-primary"
-                className="rounded-3 w-100"
-                onClick={seed}
-                disabled={!companyId || loading}
-              >
-                <IconifyIcon icon="solar:magic-stick-3-broken" className="fs-16 me-1" />
-                Discover from configuration &amp; history
-              </AppButton>
-            </Col>
-          )}
-        </Row>
-      </FilterContainer>
+      {can?.create && (
+        <div className="d-flex justify-content-end mb-3">
+          <AppButton
+            variant="soft-primary"
+            size="sm"
+            className="rounded-pill"
+            onClick={seed}
+            disabled={!companyId || loading}
+          >
+            <IconifyIcon icon="solar:magic-stick-3-broken" className="fs-16 me-1" />
+            Discover from configuration &amp; history
+          </AppButton>
+        </div>
+      )}
 
       {!companyId ? (
         <div className="text-center py-5 text-muted">

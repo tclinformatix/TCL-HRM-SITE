@@ -1,12 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Col, Form, Row } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AppButton,
-  GlobalDropdown,
+  CrudFilterPanel,
   IconifyIcon,
   UniversalDatePicker,
   handleFormError,
@@ -14,26 +13,53 @@ import {
   useCompanySolver,
   useModal,
 } from '@/core';
-import FilterContainer from '@/components/ui/FilterContainer';
 import { glReconciliationApi } from '../utils/glReconciliationApi';
 import { GL_RECONCILIATION_CONFIG } from '../config/module.config';
 import CreateReconciliationModal from './CreateReconciliationModal';
 import ThreeWayBridge from './ThreeWayBridge';
 import VarianceWaterfall from './VarianceWaterfall';
 
+const PREVIEW_FILTER_CONFIG = {
+  filterKeys: ['erp_inv_adj_warehouse'],
+};
+
 export function PreviewTab({ can = {} } = {}) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { companyId, handleCompanyChange } = useCompanySolver(glReconciliationApi.getUtils, {
-    autoSelectFirst: true,
-    syncUrl: true,
-    urlKey: 'company_id',
-  });
+  const { companies, companyId, handleCompanyChange } = useCompanySolver(
+    glReconciliationApi.getUtils,
+    {
+      autoSelectFirst: true,
+      syncUrl: true,
+      urlKey: 'company_id',
+    }
+  );
 
   const [asOf, setAsOf] = useState('');
   const [warehouse, setWarehouse] = useState('');
   const [creating, setCreating] = useState(false);
   const createModal = useModal();
+
+  const filterValues = useMemo(
+    () => ({
+      erp_inv_adj_warehouse: warehouse,
+      as_of: asOf,
+    }),
+    [warehouse, asOf]
+  );
+
+  const handleFilterChange = useCallback((key, value) => {
+    if (key === 'erp_inv_adj_warehouse' || key === 'warehouse') {
+      setWarehouse(value || '');
+    } else if (key === 'as_of') {
+      setAsOf(value || '');
+    }
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setAsOf('');
+    setWarehouse('');
+  }, []);
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['gl-recon-preview', companyId, asOf, warehouse],
@@ -70,61 +96,63 @@ export function PreviewTab({ can = {} } = {}) {
   };
 
   return (
-    <div className="px-3 pb-3">
-      <FilterContainer activeFilterCount={0} appliedFilters={[]} onRemoveFilter={() => {}}>
-        <Row className="g-2 align-items-end">
-          <Col xs={12} sm={6} md={4} className="d-flex">
-            <GlobalDropdown
-              className="w-100"
-              type="company"
-              utilsApi={glReconciliationApi.getUtils}
-              value={companyId}
-              onChange={(e) => {
-                setWarehouse('');
-                handleCompanyChange(e.target.value);
-              }}
-              label="Company"
-              placeholder="Select company…"
-            />
-          </Col>
+    <div className="pb-3">
+      <CrudFilterPanel
+        config={PREVIEW_FILTER_CONFIG}
+        company={companyId}
+        companyOptions={companies}
+        onCompanyChange={(val) => {
+          setWarehouse('');
+          handleCompanyChange(val);
+        }}
+        filterValues={filterValues}
+        onFilterChange={handleFilterChange}
+        onResetFilters={handleResetFilters}
+        utilsApi={glReconciliationApi.getUtils}
+        extraFilters={
+          <UniversalDatePicker
+            label="Cut-off date"
+            value={asOf}
+            onChange={(e) => setAsOf(e?.target?.value ?? e ?? '')}
+            disabled={!companyId}
+          />
+        }
+      />
 
-          <Col xs={12} sm={6} md={3}>
-            <Form.Label className="fs-13 fw-semibold">Cut-off date</Form.Label>
-            <UniversalDatePicker
-              type="date"
-              value={asOf}
-              onChange={(e) => setAsOf(e.target.value)}
-              disabled={!companyId}
-            />
-          </Col>
-
-          <Col xs={12} sm={6} md={3}>
-            <GlobalDropdown
-              className="w-100"
-              type="erp_inv_adj_warehouse"
-              utilsApi={glReconciliationApi.getUtils}
-              companyId={companyId}
-              value={warehouse}
-              label="Warehouse"
-              onChange={(e) => setWarehouse(e.target.value)}
-              placeholder="All warehouses"
-              disabled={!companyId}
-            />
-          </Col>
-
-          <Col xs={12} sm={6} md={2} className="d-flex gap-2">
-            <AppButton
-              variant="soft-secondary"
-              className="rounded-3 w-100"
-              onClick={() => refetch()}
-              disabled={!companyId || isFetching}
-            >
-              <IconifyIcon icon="solar:refresh-broken" className="fs-16 me-1" />
-              Refresh
-            </AppButton>
-          </Col>
-        </Row>
-      </FilterContainer>
+      <div className="d-flex justify-content-end gap-2 mb-3 flex-wrap">
+        {(asOf || warehouse) && (
+          <AppButton
+            variant="outline-secondary"
+            size="sm"
+            className="rounded-pill"
+            onClick={handleResetFilters}
+          >
+            <IconifyIcon icon="solar:restart-broken" className="fs-16 me-1" />
+            Reset
+          </AppButton>
+        )}
+        <AppButton
+          variant="soft-secondary"
+          size="sm"
+          className="rounded-pill"
+          onClick={() => refetch()}
+          disabled={!companyId || isFetching}
+        >
+          <IconifyIcon icon="solar:refresh-broken" className="fs-16 me-1" />
+          Refresh
+        </AppButton>
+        {can?.create && (
+          <AppButton
+            variant="primary"
+            size="sm"
+            className="rounded-pill"
+            onClick={createModal.show}
+          >
+            <IconifyIcon icon="solar:scale-broken" className="fs-16 me-1" />
+            Open a period reconciliation
+          </AppButton>
+        )}
+      </div>
 
       {!companyId ? (
         <div className="text-center py-5 text-muted">
@@ -137,15 +165,6 @@ export function PreviewTab({ can = {} } = {}) {
       ) : data ? (
         <div className="d-flex flex-column gap-3">
           <ThreeWayBridge figures={data.figures} />
-
-          {can?.create && (
-            <div className="d-flex justify-content-end">
-              <AppButton variant="primary" className="rounded-3" onClick={createModal.show}>
-                <IconifyIcon icon="solar:scale-broken" className="fs-16 me-1" />
-                Open a period reconciliation
-              </AppButton>
-            </div>
-          )}
 
           <VarianceWaterfall
             buckets={data.buckets}
