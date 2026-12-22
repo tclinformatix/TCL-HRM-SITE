@@ -1,11 +1,68 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
+import { useQuery } from '@tanstack/react-query'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import DateInput from '@/components/ui/DateInput'
+
+const RemoteReportSelect = ({
+  filter,
+  companyId,
+  parent,
+  locked,
+  parentValue,
+  reportApi,
+  value,
+  initialLabel,
+  onChange,
+}) => {
+  const extraParams = useMemo(
+    () => (filter.dependsOnParam && parentValue ? { [filter.dependsOnParam]: parentValue } : {}),
+    [filter.dependsOnParam, parentValue]
+  )
+
+  const canFetch = Boolean(!locked && companyId && reportApi?.lookup && filter.lookupPath)
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['report-filter-lookup', filter.lookupPath, companyId, extraParams],
+    queryFn: () => reportApi.lookup(filter.lookupPath, { company_id: companyId, ...extraParams }, '', 1),
+    enabled: canFetch,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const eagerOptions = useMemo(
+    () => data?.results || (Array.isArray(data) ? data : []),
+    [data]
+  )
+
+  const fetchOptions = useCallback(
+    (search, page) => reportApi.lookup(filter.lookupPath, { company_id: companyId, ...extraParams }, search, page),
+    [reportApi, filter.lookupPath, companyId, extraParams]
+  )
+
+  return (
+    <UniversalSearchableDropdown
+      className="w-100"
+      valueKey="id"
+      labelKey="label"
+      options={eagerOptions}
+      loading={isLoading}
+      hasMore={Boolean(data?.next)}
+      nextUrl={data?.next || null}
+      fetchOptions={canFetch ? fetchOptions : undefined}
+      value={value}
+      initialLabel={initialLabel}
+      label={filter.label}
+      onChange={onChange}
+      placeholder={locked ? `Select ${parent.label} first` : (filter.placeholder || 'Search…')}
+      disabled={locked || !companyId}
+      showIcon={false}
+    />
+  )
+}
 
 /**
  * ReportFilterPanel — renders whatever filters the backend registry declares for
@@ -105,26 +162,23 @@ const ReportFilterPanel = ({
     }
     if (filter.type === 'select' && filter.remote) {
       const parent = filter.dependsOn && filters.find((entry) => entry.key === filter.dependsOn)
-      const locked = Boolean(parent) && !values[filter.dependsOn]
-      const extraParams = filter.dependsOnParam ? { [filter.dependsOnParam]: values[filter.dependsOn] } : {}
+      const parentValue = filter.dependsOn ? values[filter.dependsOn] : ''
+      const locked = Boolean(parent) && !parentValue
       return (
-        <UniversalSearchableDropdown
-          key={`${filter.key}-${companyId}-${values[filter.dependsOn] || ''}`}
-          className="w-100"
-          valueKey="id"
-          labelKey="label"
-          fetchOptions={locked ? undefined : (search, page) =>
-            reportApi.lookup(filter.lookupPath, { company_id: companyId, ...extraParams }, search, page)}
+        <RemoteReportSelect
+          key={`${filter.key}-${companyId}-${parentValue || ''}`}
+          filter={filter}
+          companyId={companyId}
+          parent={parent}
+          locked={locked}
+          parentValue={parentValue}
+          reportApi={reportApi}
           value={values[filter.key] || ''}
           initialLabel={pickedLabels[filter.key]}
-          label={filter.label}
           onChange={(e, picked) => {
             setPickedLabels((prev) => ({ ...prev, [filter.key]: picked?.label || '' }))
             changeValue(filter.key, e.target.value)
           }}
-          placeholder={locked ? `Select ${parent.label} first` : (filter.placeholder || 'Search…')}
-          disabled={locked || !companyId}
-          showIcon={false}
         />
       )
     }
