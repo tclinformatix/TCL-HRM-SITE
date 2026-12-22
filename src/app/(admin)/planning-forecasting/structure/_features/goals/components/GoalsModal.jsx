@@ -193,11 +193,6 @@ const GoalsModal = ({ show, onHide, record = null, onSuccess = () => {} }) => {
               <GlobalDropdown
                 type="portfolio"
                 utilsApi={strategicGoalApi.utils}
-                apiKey="portfolio"
-                responseKey="portfolios"
-                searchParam="portfolio_search"
-                pageParam="portfolios_page"
-                requiresCompany
                 companyId={companyId}
                 enabled={show}
                 value={field.value}
@@ -208,8 +203,6 @@ const GoalsModal = ({ show, onHide, record = null, onSuccess = () => {} }) => {
                   (record?.portfolio ? `Portfolio (ID: ${record.portfolio})` : '')
                 }
                 placeholder="Select portfolio to associate (optional)"
-                valueKey="id"
-                labelKey={(p) => (p?.code ? `${p.name} (${p.code})` : p?.name || '')}
                 disabled={submitting}
               />
             )}

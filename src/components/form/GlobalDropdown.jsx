@@ -71,6 +71,7 @@ export default function GlobalDropdown({
 
   const {
     options: fetchedOptions,
+    rawData,
     hasMore,
     nextUrl,
     totalCount,
@@ -257,6 +258,7 @@ export default function GlobalDropdown({
         nextUrl={resolvedNextUrl}
         totalCount={totalCount}
         fetchOptions={resolvedFetchOptions}
+        skipInitialFetch={rawData !== undefined && !isLoading}
         {...rest}
       />
 

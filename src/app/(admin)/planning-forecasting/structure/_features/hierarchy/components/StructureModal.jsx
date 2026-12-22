@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { Controller, useForm } from 'react-hook-form'
+import { useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
   CrudModal,
@@ -50,6 +51,7 @@ const StructureModal = ({
 }) => {
   const isPortfolio = type === 'portfolio'
   const isEdit = Boolean(record)
+  const queryClient = useQueryClient()
   const [submitting, setSubmitting] = useState(false)
 
   const schema = useMemo(() => buildStructureSchema(isPortfolio), [isPortfolio])
@@ -119,6 +121,7 @@ const StructureModal = ({
 
       const entityName = isPortfolio ? 'Portfolio' : 'Program'
       showToast(`${entityName} ${isEdit ? 'updated' : 'created'}.`, 'success')
+      queryClient.invalidateQueries({ queryKey: ['utils'] })
       onSuccess(res?.data || res)
       onHide()
     } catch (err) {
@@ -240,11 +243,6 @@ const StructureModal = ({
                   <GlobalDropdown
                     type="portfolio"
                     utilsApi={programApi.utils}
-                    apiKey="portfolio"
-                    responseKey="portfolios"
-                    searchParam="portfolio_search"
-                    pageParam="portfolios_page"
-                    requiresCompany
                     companyId={companyId}
                     enabled={show && !isPortfolio}
                     initialLabel={
@@ -256,8 +254,6 @@ const StructureModal = ({
                     label="Portfolio"
                     onChange={(e) => field.onChange(readEventValue(e))}
                     placeholder="Unassigned"
-                    valueKey="id"
-                    labelKey={(p) => (p?.code ? `${p.name} (${p.code})` : p?.name || '')}
                     disabled={submitting}
                   />
                 )}

@@ -46,6 +46,7 @@ const UniversalSearchableDropdown = ({
   loadingMore = false,
   onLoadMore = null,
   fetchOptions = null,
+  skipInitialFetch = false,
   initialOption = null,
   initialLabel = null,
   nextUrl = null,
@@ -220,6 +221,7 @@ const UniversalSearchableDropdown = ({
   useEffect(() => {
     if (isOpen && fetchOptions) {
       if (!hasLoadedRef.current) {
+        if (loading) return
         hasLoadedRef.current = true
         if (typeof totalCount === 'number') {
           setLocalTotalCount(totalCount)
@@ -229,15 +231,18 @@ const UniversalSearchableDropdown = ({
           setLocalHasMore(Boolean(hasMore))
           setLocalNextUrl(nextUrl || null)
           setLocalPage(1)
-        } else {
+        } else if (!skipInitialFetch) {
           loadData('', 1)
         }
       } else if (!searchTerm && mappedOptions.length > 0 && localPage === 1) {
+        if (localOptions.length === 0) {
+          setLocalOptions(mappedOptions)
+        }
         setLocalHasMore(Boolean(hasMore))
         if (nextUrl) setLocalNextUrl(nextUrl)
       }
     }
-  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl, searchTerm, localPage, totalCount])
+  }, [isOpen, fetchOptions, skipInitialFetch, loading, loadData, mappedOptions, localOptions.length, hasMore, nextUrl, searchTerm, localPage, totalCount])
 
   // Reset local state when dropdown is closed
   useEffect(() => {

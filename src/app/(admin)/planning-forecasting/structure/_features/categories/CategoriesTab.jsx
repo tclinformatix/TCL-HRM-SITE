@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Alert } from 'react-bootstrap';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   AppButton,
   ModelHistoryButton,
@@ -19,6 +20,7 @@ import { useCategoriesTableConfig } from './hooks/useCategoriesTableConfig';
 
 export default function CategoriesTab() {
   const { companyId, can } = useWorkspaceScope();
+  const queryClient = useQueryClient();
 
   const {
     rows,
@@ -55,7 +57,10 @@ export default function CategoriesTab() {
     deleteApiFn: categoryApi.remove,
     historyApiFn: categoryApi.history,
     modelHistoryApiFn: categoryApi.modelHistory,
-    onDeleteSuccess: () => load(),
+    onDeleteSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['utils'] });
+      load();
+    },
     recordLabel: (r) => r.name || `#${r.id}`,
   });
 

@@ -127,11 +127,8 @@ const TemplateItemModal = ({
               <GlobalDropdown
                 type="item_type"
                 utilsApi={templateApi.utils}
-                responseKey="item_type"
-                isStatic
                 enabled={show}
                 value={field.value}
-                label="Item Type"
                 onChange={(e) => field.onChange(readEventValue(e))}
                 hidePlaceholderOption
                 isClearable={false}

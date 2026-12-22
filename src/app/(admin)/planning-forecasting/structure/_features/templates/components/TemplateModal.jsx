@@ -121,11 +121,8 @@ const TemplateModal = ({ show, onHide, record = null, onSuccess = () => {} }) =>
               <GlobalDropdown
                 type="template_type"
                 utilsApi={templateApi.utils}
-                responseKey="template_type"
-                isStatic
                 enabled={show}
                 value={field.value}
-                label="Template Type"
                 onChange={(e) => field.onChange(readEventValue(e))}
                 hidePlaceholderOption
                 isClearable={false}
@@ -144,22 +141,17 @@ const TemplateModal = ({ show, onHide, record = null, onSuccess = () => {} }) =>
                 type="project_category"
                 utilsApi={templateApi.utils}
                 apiKey="category"
-                responseKey="project_categories"
                 searchParam="category_search"
                 pageParam="categories_page"
-                requiresCompany
                 companyId={companyId}
                 enabled={show}
                 value={field.value}
-                label="Category"
                 onChange={(e) => field.onChange(readEventValue(e))}
                 initialLabel={
                   record?.category_name ||
                   (record?.category ? `Category (ID: ${record.category})` : '')
                 }
                 placeholder="Select category (optional)"
-                valueKey="id"
-                labelKey={(c) => (c?.code ? `${c.name} (${c.code})` : c?.name || '')}
                 disabled={submitting}
               />
             )}

@@ -7,6 +7,61 @@ import { todayDhaka } from '@/utils/dhakaDate';
  */
 
 export const DROPDOWN_REGISTRY = {
+  // ─── Planning & Forecasting Lookups ──────────────────────────────────────────
+  template_type: {
+    isStatic: true,
+    responseKey: 'template_type',
+    label: 'Template Type',
+    placeholder: 'Select Template Type...',
+    queryParamKey: 'template_type',
+  },
+  item_type: {
+    isStatic: true,
+    responseKey: 'item_type',
+    label: 'Item Type',
+    placeholder: 'Select Item Type...',
+    queryParamKey: 'item_type',
+  },
+  portfolio: {
+    apiKey: 'portfolio',
+    responseKey: 'portfolios',
+    queryParamKey: 'portfolio',
+    searchParam: 'portfolio_search',
+    pageParam: 'portfolios_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (p) => (p?.code ? `${p.name} (${p.code})` : p?.name || ''),
+    humanize: false,
+    label: 'Portfolio',
+    placeholder: 'Select Portfolio...',
+  },
+  project_category: {
+    apiKey: 'project_category',
+    responseKey: 'project_categories',
+    queryParamKey: 'project_category',
+    searchParam: 'project_category_search',
+    pageParam: 'project_categories_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (c) => (c?.code ? `${c.name} (${c.code})` : c?.name || ''),
+    humanize: false,
+    label: 'Category',
+    placeholder: 'Select Category...',
+  },
+  project: {
+    apiKey: 'project',
+    responseKey: 'projects',
+    queryParamKey: 'project_code',
+    searchParam: 'project_search',
+    pageParam: 'projects_page',
+    requiresCompany: true,
+    valueKey: 'project_code',
+    labelKey: (p) => (p?.project_code ? `${p.project_name} (${p.project_code})` : p?.project_name || ''),
+    humanize: false,
+    label: 'Project',
+    placeholder: 'Select Project...',
+  },
+
   // ─── Static Lookups ──────────────────────────────────────────────────────────
   status: {
     isStatic: true,

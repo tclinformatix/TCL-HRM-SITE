@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Col, Form, Row } from 'react-bootstrap';
 import {
@@ -36,6 +37,7 @@ const EMPTY = {
 const CategoryModal = ({ show, onHide, record = null, onSuccess = () => {} }) => {
   const isEdit = Boolean(record);
   const { companyId } = useWorkspaceScope();
+  const queryClient = useQueryClient();
   const [submitting, setSubmitting] = useState(false);
 
   const form = useForm({
@@ -71,6 +73,7 @@ const CategoryModal = ({ show, onHide, record = null, onSuccess = () => {} }) =>
             ...body,
           });
       showToast(`Category ${isEdit ? 'updated' : 'created'}.`, 'success');
+      queryClient.invalidateQueries({ queryKey: ['utils'] });
       onSuccess(res?.data || res);
       onHide();
     } catch (err) {
@@ -124,11 +127,6 @@ const CategoryModal = ({ show, onHide, record = null, onSuccess = () => {} }) =>
               <GlobalDropdown
                 type="project_category"
                 utilsApi={categoryApi.utils}
-                apiKey="project_category"
-                responseKey="project_categories"
-                searchParam="project_category_search"
-                pageParam="project_categories_page"
-                requiresCompany
                 companyId={companyId}
                 enabled={show}
                 value={field.value}
@@ -139,8 +137,6 @@ const CategoryModal = ({ show, onHide, record = null, onSuccess = () => {} }) =>
                   (record?.parent_category ? `Parent Category (ID: ${record.parent_category})` : '')
                 }
                 placeholder="None (top-level category)"
-                valueKey="id"
-                labelKey={(c) => (c?.code ? `${c.name} (${c.code})` : c?.name || '')}
                 disabled={submitting}
               />
             )}
