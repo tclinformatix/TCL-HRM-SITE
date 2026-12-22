@@ -144,7 +144,7 @@ export function buildItemCategoryFormConfig({
         name: 'company',
         label: 'Company',
         type: 'company',
-        col: 6,
+        col: 12,
         editDisabled: true,
         disabled: lockCompany,
         companyName: (record) => record?.company_name || record?.company?.company_name,
@@ -188,7 +188,7 @@ export function buildItemCategoryFormConfig({
         type: 'dropdown',
         registryType: 'erp_inv_account',
         placeholder: 'Select inventory account…',
-        col: 4,
+        col: 6,
       },
       {
         name: 'cogs_account',
@@ -220,7 +220,7 @@ export function buildItemCategoryFormConfig({
         type: 'dropdown',
         registryType: 'erp_inv_account',
         placeholder: 'Select direct cost account…',
-        col: 4,
+        col: 6,
       },
       {
         name: 'category_priority',
@@ -228,7 +228,7 @@ export function buildItemCategoryFormConfig({
         type: 'number',
         min: 0,
         step: 1,
-        col: 4,
+        col: 6,
         helpText: 'Lower number = higher priority during cost allocation.',
       },
       {

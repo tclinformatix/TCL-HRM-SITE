@@ -37,10 +37,8 @@ export default function ItemsPage() {
   const bulkActivateConfirm = useModal();
   const bulkDeactivateConfirm = useModal();
 
-  const selection = useRowSelection({
-    rows: crud.dataList || [],
-    getId: (row) => row.id,
-  });
+  const selection = useRowSelection(crud.records);
+  const selectedCount = selection.validIds.length;
 
   const handleToggleSelectionMode = useCallback(() => {
     setIsSelectionMode((prev) => !prev);
@@ -97,11 +95,11 @@ export default function ItemsPage() {
   );
 
   const handleBulkActivate = useCallback(async () => {
-    if (selection.selectedIds.length === 0) return;
+    if (selection.validIds.length === 0) return;
     setActionSubmitting(true);
     try {
-      await itemApi.bulkActivate(selection.selectedIds);
-      showToast(`${selection.selectedIds.length} item(s) activated.`, 'success');
+      await itemApi.bulkActivate(selection.validIds);
+      showToast(`${selection.validIds.length} item(s) activated.`, 'success');
       bulkActivateConfirm.hide();
       selection.clear();
       setIsSelectionMode(false);
@@ -114,11 +112,11 @@ export default function ItemsPage() {
   }, [selection, bulkActivateConfirm, invalidateItems]);
 
   const handleBulkDeactivate = useCallback(async () => {
-    if (selection.selectedIds.length === 0) return;
+    if (selection.validIds.length === 0) return;
     setActionSubmitting(true);
     try {
-      await itemApi.bulkDeactivate(selection.selectedIds);
-      showToast(`${selection.selectedIds.length} item(s) deactivated.`, 'success');
+      await itemApi.bulkDeactivate(selection.validIds);
+      showToast(`${selection.validIds.length} item(s) deactivated.`, 'success');
       bulkDeactivateConfirm.hide();
       selection.clear();
       setIsSelectionMode(false);
@@ -199,7 +197,7 @@ export default function ItemsPage() {
           </div>
         }
         extraActions={
-          isSelectionMode && selection.count > 0 && canBulkToggle ? (
+          isSelectionMode && selectedCount > 0 && canBulkToggle ? (
             <div className="d-inline-flex align-items-center gap-2">
               <AppButton
                 variant="soft-success"
@@ -208,7 +206,7 @@ export default function ItemsPage() {
                 className="d-inline-flex align-items-center gap-1"
               >
                 <IconifyIcon icon="solar:check-circle-broken" className="fs-15" />
-                Activate ({selection.count})
+                Activate ({selectedCount})
               </AppButton>
               <AppButton
                 variant="soft-danger"
@@ -217,7 +215,7 @@ export default function ItemsPage() {
                 className="d-inline-flex align-items-center gap-1"
               >
                 <IconifyIcon icon="solar:close-circle-broken" className="fs-15" />
-                Deactivate ({selection.count})
+                Deactivate ({selectedCount})
               </AppButton>
             </div>
           ) : null
@@ -255,7 +253,7 @@ export default function ItemsPage() {
         actionName="Activate Items"
         variant="success"
         icon="solar:check-circle-broken"
-        message={`Activate ${selection.count} selected item(s)?`}
+        message={`Activate ${selectedCount} selected item(s)?`}
         submitting={actionSubmitting}
       />
 
@@ -266,7 +264,7 @@ export default function ItemsPage() {
         actionName="Deactivate Items"
         variant="danger"
         icon="solar:close-circle-broken"
-        message={`Deactivate ${selection.count} selected item(s)?`}
+        message={`Deactivate ${selectedCount} selected item(s)?`}
         submitting={actionSubmitting}
       />
     </>

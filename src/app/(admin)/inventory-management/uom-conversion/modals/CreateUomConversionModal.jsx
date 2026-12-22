@@ -200,13 +200,13 @@ export default function CreateUomConversionModal({
           <>
             <RHFCompanyField
               name="company"
-              col={4}
+              col={12}
               isEdit={true}
               record={record}
               companyName={record?.company_name || record?.company?.company_name}
               utilsApi={uomConversionApi.getUtils}
             />
-            <Col md={4}>
+            <Col md={6}>
               <Form.Group>
                 <Form.Label>From UOM</Form.Label>
                 <Form.Control
@@ -217,7 +217,7 @@ export default function CreateUomConversionModal({
                 />
               </Form.Group>
             </Col>
-            <Col md={4}>
+            <Col md={6}>
               <Form.Group>
                 <Form.Label>To UOM</Form.Label>
                 <Form.Control
@@ -233,13 +233,13 @@ export default function CreateUomConversionModal({
           <>
             <RHFCompanyField
               name="company"
-              col={4}
+              col={12}
               utilsApi={uomConversionApi.getUtils}
               required
               disabled={submitting || Boolean(resolvedCompanyId)}
               resetFieldsOnChange={['from_uom', 'to_uom']}
             />
-            <Col md={4}>
+            <Col md={6}>
               <RHFDropdown
                 name="from_uom"
                 type="erp_inv_from_uom"
@@ -251,7 +251,7 @@ export default function CreateUomConversionModal({
                 onValueChange={(_, opt) => setFromUomLabel(opt?.label || '')}
               />
             </Col>
-            <Col md={4}>
+            <Col md={6}>
               <RHFDropdown
                 name="to_uom"
                 type="erp_inv_to_uom"
