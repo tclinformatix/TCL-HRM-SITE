@@ -62,6 +62,13 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Project...',
   },
 
+  month: {
+    isStatic: true,
+    responseKey: 'month',
+    label: 'Month',
+    placeholder: 'Select Month...',
+    queryParamKey: 'month',
+  },
   // ─── Static Lookups ──────────────────────────────────────────────────────────
   status: {
     isStatic: true,
