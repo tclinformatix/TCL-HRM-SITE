@@ -162,7 +162,7 @@ Nexora replaces fragmented spreadsheets and disconnected HR/Finance/Site/Warehou
 | 10 | `Accounting` Part 1 (Config, Payroll Bridge, COA, Vouchers) | `day-10-accounting-core-gl.md` | ✅ 463/463 (18 files incl. `useCompanySolver` & `crudWorkspaceHub`) | ✅ 29-file `5f5a4a955` (1 maj + 4 min fixed) + 9-file uncommitted recheck (0 remaining) | ✅ `accounting-core-gl` 8/8 (incl. setup; 0 404s/warnings, P0 loop & `payrollMapApi` fixed) · `Tax` 2/2 | ✅ Shipped / Ready |
 | 11 | `Accounting` Part 2 (Payments, Receipts, Bank, Recon, Cheques, Reports) | `day-11-accounting-treasury-reports.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
 | 12 | `Vendor Management` + `Inventory` Masters & Warehouses | `day-12-vendors-inventory-masters.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
-| 13 | `Requisition Management` + `Procurement` Sourcing (RFQ/Quote/CS) | `day-13-requisition-procurement-sourcing.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
+| 13 | `Requisition Management` + `Procurement` Sourcing (RFQ/Quote/CS) | `day-13-requisition-procurement-sourcing.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
 | 14 | `Procurement` (PO/Bills) + `Inventory` (Opening/GRN/QC/Debit Note) | `day-14-procurement-po-bills-receiving-qc.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 15 | `Inventory` (Issue/Transfer/Adjustment/Count/Stock Hub/GL Recon) | `day-15-inventory-operations-gl-recon.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 16 | `Sales Management` (Full O2C, Collections, AR, Revenue, Intercompany) | `day-16-sales-management.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
