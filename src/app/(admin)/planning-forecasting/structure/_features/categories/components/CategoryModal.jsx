@@ -140,7 +140,7 @@ const CategoryModal = ({ show, onHide, record = null, onSuccess = () => {} }) =>
                 }
                 placeholder="None (top-level category)"
                 valueKey="id"
-                labelKey="{name} ({code})"
+                labelKey={(c) => (c?.code ? `${c.name} (${c.code})` : c?.name || '')}
                 disabled={submitting}
               />
             )}

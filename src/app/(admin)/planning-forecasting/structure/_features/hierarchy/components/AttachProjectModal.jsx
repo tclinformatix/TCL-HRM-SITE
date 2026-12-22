@@ -81,7 +81,9 @@ const AttachProjectModal = ({ show, onHide, program, companyId, onSuccess = () =
             placeholder="Select a project"
             required
             valueKey="project_code"
-            labelKey="{project_name} ({project_code})"
+            labelKey={(p) =>
+              p?.project_code ? `${p.project_name} (${p.project_code})` : p?.project_name || ''
+            }
             isInvalid={Boolean(fieldState.error)}
             errorMessage={fieldState.error?.message}
             disabled={submitting}

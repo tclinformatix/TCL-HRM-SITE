@@ -209,7 +209,7 @@ const GoalsModal = ({ show, onHide, record = null, onSuccess = () => {} }) => {
                 }
                 placeholder="Select portfolio to associate (optional)"
                 valueKey="id"
-                labelKey="{name} ({code})"
+                labelKey={(p) => (p?.code ? `${p.name} (${p.code})` : p?.name || '')}
                 disabled={submitting}
               />
             )}

@@ -129,7 +129,11 @@ const BusinessUnitModal = ({ show, onHide, record = null, onSuccess = () => {} }
                 }
                 placeholder="Select Head of Business Unit (optional)"
                 valueKey="employee_id"
-                labelKey="{employee_full_name} ({employee_id})"
+                labelKey={(emp) =>
+                  emp?.employee_full_name
+                    ? `${emp.employee_full_name} (${emp.employee_id})`
+                    : emp?.employee_id || ''
+                }
                 disabled={submitting}
               />
             )}

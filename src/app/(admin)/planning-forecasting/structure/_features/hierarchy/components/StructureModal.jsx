@@ -178,7 +178,11 @@ const StructureModal = ({
                 required
                 initialLabel={isPortfolio ? record?.owner_name : record?.manager_name}
                 valueKey="employee_id"
-                labelKey="{employee_full_name} ({employee_id})"
+                labelKey={(emp) =>
+                  emp?.employee_full_name
+                    ? `${emp.employee_full_name} (${emp.employee_id})`
+                    : emp?.employee_id || ''
+                }
                 isInvalid={Boolean(fieldState.error)}
                 errorMessage={fieldState.error?.message}
                 disabled={submitting}
@@ -253,7 +257,7 @@ const StructureModal = ({
                     onChange={(e) => field.onChange(readEventValue(e))}
                     placeholder="Unassigned"
                     valueKey="id"
-                    labelKey="{name} ({code})"
+                    labelKey={(p) => (p?.code ? `${p.name} (${p.code})` : p?.name || '')}
                     disabled={submitting}
                   />
                 )}
