@@ -36,6 +36,10 @@ export const ExportPayrollDataModal = ({
     const [selectedCompareRuns, setSelectedCompareRuns] = useState([]);
     const [exporting, setExporting] = useState(false);
     const [error, setError] = useState('');
+    // Payroll Report over several locations: asked after Export whether to print one table
+    // per location ('location') or every selected employee in one table ('none').
+    const [showLayoutChoice, setShowLayoutChoice] = useState(false);
+    const [layoutChoice, setLayoutChoice] = useState('location');
 
     useEffect(() => {
         if (show) {
@@ -49,6 +53,8 @@ export const ExportPayrollDataModal = ({
             setEmployeeOverrides({});
             setSelectedCompareRuns([]);
             setError('');
+            setShowLayoutChoice(false);
+            setLayoutChoice('location');
         }
     }, [show]);
 
@@ -158,8 +164,20 @@ export const ExportPayrollDataModal = ({
         setExportLocations([]);
     };
 
-    const handleExport = async (e) => {
+    const handleExport = (e) => {
         if (e && e.preventDefault) e.preventDefault();
+        if (!initialData) return;
+
+        // With one location the two layouts are the same, so only ask when there are several.
+        if (exportType === 'basic_export' && exportLocations.length > 1) {
+            setLayoutChoice('location');
+            setShowLayoutChoice(true);
+            return;
+        }
+        runExport();
+    };
+
+    const runExport = async (groupBy = 'location') => {
         if (!initialData) return;
 
         setExporting(true);
@@ -216,6 +234,10 @@ export const ExportPayrollDataModal = ({
                     } else {
                         params.exclude_employee_ids = unselectedIds.join(',');
                     }
+                }
+
+                if (exportType === 'basic_export' && groupBy === 'none') {
+                    params.group_by = 'none';
                 }
 
                 if (exportType === 'tax_report') {
@@ -275,6 +297,7 @@ export const ExportPayrollDataModal = ({
                 }
 
                 showToast('Export completed successfully', 'success');
+                setShowLayoutChoice(false);
                 onHide();
             } else {
                 const errorData = await response.json().catch(() => ({}));
@@ -297,8 +320,11 @@ export const ExportPayrollDataModal = ({
         (exportType === 'compare_payroll' && selectedCompareRuns.length === 0);
 
     return (
+        <>
+        {/* Hidden, not closed, while the layout question is open: its picks stay, and
+            Cancel there brings it back. */}
         <AppModal
-            show={show}
+            show={show && !showLayoutChoice}
             onHide={onHide}
             title={
                 <span className="d-flex align-items-center gap-2">
@@ -644,5 +670,57 @@ export const ExportPayrollDataModal = ({
                 )}
             </Row>
         </AppModal>
+
+        <AppModal
+            show={showLayoutChoice}
+            onHide={() => { if (!exporting) setShowLayoutChoice(false); }}
+            title={
+                <span className="d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:widget-broken" />
+                    <span>Employee Table Layout</span>
+                </span>
+            }
+            centered={true}
+            onSubmit={() => runExport(layoutChoice)}
+            submitLabel={exportFormat === 'excel' ? 'Export Excel' : 'Export PDF'}
+            submitting={exporting}
+            submitDisabled={exporting}
+        >
+            <p className="text-muted fs-13 mb-3">
+                The summary comes first either way. How should the selected employees be laid out after it?
+            </p>
+            {[
+                {
+                    value: 'location',
+                    label: 'Separate tables by location',
+                    help: exportFormat === 'excel'
+                        ? 'One sheet per location, each with its own totals.'
+                        : 'One table per location, each on its own page with its own totals.',
+                },
+                {
+                    value: 'none',
+                    label: 'All employees in one table',
+                    help: `Every selected employee in a single table titled ${initialData?.company_name || 'with the company name'}, with a Location column.`,
+                },
+            ].map(option => (
+                <Form.Check
+                    key={option.value}
+                    type="radio"
+                    id={`export-layout-${option.value}`}
+                    name="export-layout"
+                    className="mb-2"
+                    checked={layoutChoice === option.value}
+                    onChange={() => setLayoutChoice(option.value)}
+                    disabled={exporting}
+                    label={
+                        <span>
+                            <span className="fw-semibold text-dark d-block">{option.label}</span>
+                            <span className="text-muted fs-12">{option.help}</span>
+                        </span>
+                    }
+                />
+            ))}
+        </AppModal>
+        </>
     );
 };
