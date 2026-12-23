@@ -166,7 +166,7 @@ Nexora replaces fragmented spreadsheets and disconnected HR/Finance/Site/Warehou
 | 14 | `Procurement` (PO/Bills) + `Inventory` (Opening/GRN/QC/Debit Note) | `day-14-procurement-po-bills-receiving-qc.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
 | 15 | `Inventory` (Issue/Transfer/Adjustment/Count/Stock Hub/GL Recon) | `day-15-inventory-operations-gl-recon.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
 | 16 | `Sales Management` (Full O2C, Collections, AR, Revenue, Intercompany) | `day-16-sales-management.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
-| 17 | `Production Management` (BOM, Routing, MRP, Execution, Costing, Overhead) | `day-17-production-management.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
-| 18 | `Project Management` + `Asset Management` | `day-18-projects-assets.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
+| 17 | `Production Management` (BOM, Routing, MRP, Execution, Costing, Overhead) | `day-17-production-management.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
+| 18 | `Project Management` + `Asset Management` | `day-18-projects-assets.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
 | 19 | `Planning & Forecasting` (Portfolio, 11-Tab Workspace, Resources, Construction & WIP) | `day-19-planning-forecasting-construction-wip.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 20 | `Dashboards` (11 Analytics) + 4 Golden Paths + Full Release Gate | `day-20-dashboards-golden-paths-release.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |

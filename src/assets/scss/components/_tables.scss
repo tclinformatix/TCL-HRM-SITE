@@ -476,6 +476,41 @@ html[data-bs-theme='dark'] {
         scrollbar-width: thin;
         scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
       }
+
+      &.smart-table-grouped-scroll {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        overscroll-behavior: contain;
+
+        > * {
+          flex-shrink: 0 !important;
+        }
+
+        .table-responsive {
+          overflow-y: visible !important;
+          overflow-x: auto !important;
+          overscroll-behavior: auto !important;
+          overscroll-behavior-y: auto !important;
+          overscroll-behavior-x: contain !important;
+        }
+
+        &::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        &::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        &::-webkit-scrollbar-thumb {
+          background: rgba(148, 163, 184, 0.4);
+          border-radius: 4px;
+        }
+        &::-webkit-scrollbar-thumb:hover {
+          background: rgba(148, 163, 184, 0.7);
+        }
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+      }
     }
 
     // Sticky table header row inside the viewport card
