@@ -94,7 +94,17 @@ export default function CrudSubTable({
   const resolvedColumns = columns && columns.length > 0 ? columns : (tableConfig?.columns || []);
   const resolvedSearchKeys = searchKeys && searchKeys.length > 0 ? searchKeys : (tableConfig?.searchKeys || []);
   const resolvedSearchPlaceholder = searchPlaceholder || tableConfig?.searchPlaceholder || 'Search records...';
-  const resolvedRowActions = rowActions !== undefined ? rowActions : (tableConfig?.rowActions || []);
+  const resolvedRowActions = React.useMemo(() => {
+    const raw = rowActions !== undefined ? rowActions : (tableConfig?.rowActions || []);
+    if (!Array.isArray(raw) || raw.length <= 1) return raw;
+    return [...raw].sort((a, b) => {
+      if (a?.key === 'history' && b?.key !== 'history') return 1;
+      if (b?.key === 'history' && a?.key !== 'history') return -1;
+      if (a?.key === 'delete' && b?.key !== 'delete') return 1;
+      if (b?.key === 'delete' && a?.key !== 'delete') return -1;
+      return 0;
+    });
+  }, [rowActions, tableConfig?.rowActions]);
   const resolvedPagination = pagination !== undefined ? pagination : (tableConfig?.pagination ?? true);
   const resolvedDefaultPageSize = defaultPageSize || tableConfig?.defaultPageSize || 10;
   const resolvedPageSizeOptions = pageSizeOptions || tableConfig?.pageSizeOptions || [5, 10, 20, 50, 100];
@@ -235,7 +245,7 @@ export default function CrudSubTable({
 
                     {/* Row Actions Header */}
                     {resolvedRowActions && resolvedRowActions.length > 0 && (
-                      <th style={{ width: '80px' }} className="text-center">
+                      <th style={{ width: '80px' }} className="text-start">
                         Actions
                       </th>
                     )}
@@ -289,8 +299,8 @@ export default function CrudSubTable({
 
                           {/* Row Action Buttons */}
                           {resolvedRowActions && resolvedRowActions.length > 0 && (
-                            <td className="text-center text-nowrap" onClick={(e) => e.stopPropagation()}>
-                              <div className="d-flex align-items-center justify-content-center gap-1">
+                            <td className="text-start text-nowrap" onClick={(e) => e.stopPropagation()}>
+                              <div className="d-flex align-items-center justify-content-start gap-1">
                                 {resolvedRowActions.map((action) => {
                                   const isHidden = typeof action.hidden === 'function' ? action.hidden(row) : action.hidden;
                                   if (isHidden) return null;
