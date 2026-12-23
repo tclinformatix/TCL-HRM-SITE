@@ -80,6 +80,9 @@ export function useDropdownSource(type, {
     if (requiredDependenciesOverride !== undefined) {
       merged.requiredDependencies = requiredDependenciesOverride;
     }
+    if (!merged.isStatic && !merged.responseKey && merged.apiKey) {
+      merged.responseKey = merged.apiKey;
+    }
     return merged;
   }, [
     baseConfig,

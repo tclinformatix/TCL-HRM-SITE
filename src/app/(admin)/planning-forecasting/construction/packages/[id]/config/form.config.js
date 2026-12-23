@@ -50,7 +50,7 @@ export const packageLineSchema = z.object({
   amount: optStr,
 });
 
-const optNum = (v) => (v === '' || v == null ? null : Number(v));
+const pctOrZero = (v) => (v === '' || v == null ? 0 : Number(v));
 
 export const buildPackageUpdatePayload = (vals) => {
   const isSubcontract = vals.execution_mode === 'subcontract';
@@ -60,9 +60,9 @@ export const buildPackageUpdatePayload = (vals) => {
     title: vals.title,
     package_value: Number(vals.package_value),
     currency: vals.currency || null,
-    retention_pct: optNum(vals.retention_pct),
-    advance_pct: optNum(vals.advance_pct),
-    advance_recovery_pct: optNum(vals.advance_recovery_pct),
+    retention_pct: pctOrZero(vals.retention_pct),
+    advance_pct: pctOrZero(vals.advance_pct),
+    advance_recovery_pct: pctOrZero(vals.advance_recovery_pct),
     is_back_to_back: Boolean(vals.is_back_to_back),
   };
 };

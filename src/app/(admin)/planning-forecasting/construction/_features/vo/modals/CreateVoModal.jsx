@@ -119,15 +119,10 @@ const CreateVoModal = ({ show, onHide, onSaved }) => {
         <Col md={6}>
           <RHFDropdown
             name="project"
-            type="construction_vo_project"
+            type="project"
             label="Project"
             utilsApi={variationOrderApi.getUtils}
             companyId={modalCompanyId}
-            requiresCompany
-            apiKey="project"
-            responseKey="projects"
-            valueKey="project_code"
-            labelKey={(p) => `${p.project_name} (${p.project_code})`}
             placeholder="Select project"
             showIcon={false}
             onValueChange={() => {
@@ -140,17 +135,12 @@ const CreateVoModal = ({ show, onHide, onSaved }) => {
         <Col md={6}>
           <RHFDropdown
             name="contract"
-            type="construction_vo_contract"
+            type="contract"
             label="Contract"
             utilsApi={variationOrderApi.getUtils}
             companyId={modalCompanyId}
-            requiresCompany
-            apiKey="contract"
-            responseKey="contract"
             dependencies={{ project_code: selectedProject }}
             requiredDependencies={['project_code']}
-            valueKey="id"
-            labelKey={(c) => `${c.contract_no} — ${c.title}`}
             placeholder="Select contract"
             disabledPlaceholder="Select a project first"
             showIcon={false}
@@ -196,17 +186,12 @@ const CreateVoModal = ({ show, onHide, onSaved }) => {
         <Col md={12}>
           <RHFDropdown
             name="scope_change_request"
-            type="construction_vo_scope_cr"
+            type="scope_change_request"
             label="Scope Change Request"
             utilsApi={variationOrderApi.getUtils}
             companyId={modalCompanyId}
-            requiresCompany
-            apiKey="scope_change_request"
-            responseKey="scope_change_request"
             dependencies={{ project_code: selectedProject }}
             requiredDependencies={['project_code']}
-            valueKey="id"
-            labelKey={(cr) => `${cr.cr_number} — ${cr.title}`}
             placeholder="Select Scope Change Request (optional)"
             disabledPlaceholder="Select a project first"
             showIcon={false}

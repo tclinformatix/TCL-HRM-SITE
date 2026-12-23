@@ -60,7 +60,7 @@ const EMPTY = {
   is_back_to_back: false,
 };
 
-const num = (v) => (v === '' || v == null ? null : Number(v));
+const pctOrZero = (v) => (v === '' || v == null ? 0 : Number(v));
 
 const CreatePackageModal = ({ show, onHide, onSaved }) => {
   const { companyId } = useWorkspaceScope();
@@ -92,9 +92,9 @@ const CreatePackageModal = ({ show, onHide, onSaved }) => {
         subcontractor: isSubcontract ? values.subcontractor : null,
         title: values.title.trim(),
         package_value: Number(values.package_value),
-        retention_pct: num(values.retention_pct),
-        advance_pct: num(values.advance_pct),
-        advance_recovery_pct: num(values.advance_recovery_pct),
+        retention_pct: pctOrZero(values.retention_pct),
+        advance_pct: pctOrZero(values.advance_pct),
+        advance_recovery_pct: pctOrZero(values.advance_recovery_pct),
         is_back_to_back: Boolean(values.is_back_to_back),
       });
       showToast('Package created.', 'success');
