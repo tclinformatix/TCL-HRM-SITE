@@ -163,7 +163,7 @@ Nexora replaces fragmented spreadsheets and disconnected HR/Finance/Site/Warehou
 | 11 | `Accounting` Part 2 (Payments, Receipts, Bank, Recon, Cheques, Reports) | `day-11-accounting-treasury-reports.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
 | 12 | `Vendor Management` + `Inventory` Masters & Warehouses | `day-12-vendors-inventory-masters.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
 | 13 | `Requisition Management` + `Procurement` Sourcing (RFQ/Quote/CS) | `day-13-requisition-procurement-sourcing.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
-| 14 | `Procurement` (PO/Bills) + `Inventory` (Opening/GRN/QC/Debit Note) | `day-14-procurement-po-bills-receiving-qc.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
+| 14 | `Procurement` (PO/Bills) + `Inventory` (Opening/GRN/QC/Debit Note) | `day-14-procurement-po-bills-receiving-qc.md` | ⬜ | ⬜ | ⬜ | 📋 Plan Ready |
 | 15 | `Inventory` (Issue/Transfer/Adjustment/Count/Stock Hub/GL Recon) | `day-15-inventory-operations-gl-recon.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 16 | `Sales Management` (Full O2C, Collections, AR, Revenue, Intercompany) | `day-16-sales-management.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |
 | 17 | `Production Management` (BOM, Routing, MRP, Execution, Costing, Overhead) | `day-17-production-management.md` | ⬜ | ⬜ | ⬜ | ⬜ Pending |

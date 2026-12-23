@@ -125,6 +125,62 @@ describe('ERP Company Label & Payload Parsing (DROPDOWN_REGISTRY & parseDropdown
     const html = renderToStaticMarkup(<EditHarness />);
     expect(html).toContain('Nexora ERP Industries');
   });
+
+  it('construction dropdown labelKey formatters omit trailing or leading separators when code or title is empty', () => {
+    expect(
+      parseDropdownOptions(
+        {
+          contract: [
+            { id: 'c1', contract_no: 'CON-001', title: 'Tower A' },
+            { id: 'c2', contract_no: 'CON-002', title: '' },
+            { id: 'c3', contract_no: 'CON-003', title: '   ' },
+            { id: 'c4', contract_no: '', title: 'Only Title' },
+          ],
+        },
+        DROPDOWN_REGISTRY.contract
+      ).map((o) => o.label)
+    ).toEqual(['CON-001 — Tower A', 'CON-002', 'CON-003', 'Only Title']);
+
+    expect(
+      parseDropdownOptions(
+        {
+          scope_change_request: [
+            { id: 's1', cr_number: 'CR-001', title: 'Facade' },
+            { id: 's2', cr_number: 'CR-002', title: '' },
+            { id: 's3', cr_number: 'CR-003', title: null },
+            { id: 's4', cr_number: '', title: 'Only CR Title' },
+          ],
+        },
+        DROPDOWN_REGISTRY.scope_change_request
+      ).map((o) => o.label)
+    ).toEqual(['CR-001 — Facade', 'CR-002', 'CR-003', 'Only CR Title']);
+
+    expect(
+      parseDropdownOptions(
+        {
+          subcontractor_package: [
+            { id: 'p1', package_no: 'PKG-001', title: 'MEP' },
+            { id: 'p2', package_no: 'PKG-002', title: '' },
+            { id: 'p3', package_no: '', title: 'Civil' },
+          ],
+        },
+        DROPDOWN_REGISTRY.subcontractor_package
+      ).map((o) => o.label)
+    ).toEqual(['PKG-001 — MEP', 'PKG-002', 'Civil']);
+
+    expect(
+      parseDropdownOptions(
+        {
+          schedule_task: [
+            { id: 't1', wbs_code: '1.1', task_name: 'Excavation' },
+            { id: 't2', wbs_code: '1.2', task_name: '' },
+            { id: 't3', wbs_code: '', task_name: 'Mobilization' },
+          ],
+        },
+        DROPDOWN_REGISTRY.schedule_task
+      ).map((o) => o.label)
+    ).toEqual(['1.1 - Excavation', '1.2', 'Mobilization']);
+  });
 });
 
 describe('useDropdownSource: MetadataBuilder Overrides & System B Lookup Protocol', () => {
