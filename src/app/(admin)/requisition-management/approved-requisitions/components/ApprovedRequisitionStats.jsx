@@ -54,7 +54,6 @@ const ApprovedRequisitionStats = ({
   }
 
   if (!stats) return null
-  if (isControlled && !isOpen) return null
 
   const {
     total_count = 0,
@@ -261,31 +260,33 @@ const ApprovedRequisitionStats = ({
 
   if (isControlled) {
     return (
-      <Card className="mb-4 shadow-sm border">
-        <Card.Header className="d-flex justify-content-between align-items-center py-2 px-3 bg-transparent border-bottom">
-          <div className="d-flex align-items-center gap-2">
-            <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
-            <h5 className="mb-0 fs-15 fw-semibold">
-              Requisition Analytics Summary
-            </h5>
-          </div>
-          {onClose && (
-            <AppButton
-              variant="link"
-              size="sm"
-              className="p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
-              onClick={onClose}
-              title="Close Analytics"
-            >
-              <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
-            </AppButton>
-          )}
-        </Card.Header>
-        <Card.Body className="p-3">
-          {content}
-        </Card.Body>
-        {dashboardStyles}
-      </Card>
+      <SmoothCollapse in={isOpen}>
+        <Card className="mb-4 shadow-sm border">
+          <Card.Header className="d-flex justify-content-between align-items-center py-2 px-3 bg-transparent border-bottom">
+            <div className="d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
+              <h5 className="mb-0 fs-15 fw-semibold">
+                Requisition Analytics Summary
+              </h5>
+            </div>
+            {onClose && (
+              <AppButton
+                variant="link"
+                size="sm"
+                className="p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
+                onClick={onClose}
+                title="Close Analytics"
+              >
+                <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+              </AppButton>
+            )}
+          </Card.Header>
+          <Card.Body className="p-3">
+            {content}
+          </Card.Body>
+          {dashboardStyles}
+        </Card>
+      </SmoothCollapse>
     )
   }
 
