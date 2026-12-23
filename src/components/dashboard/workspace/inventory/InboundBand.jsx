@@ -69,24 +69,24 @@ const InboundBand = ({ query, widget, exportFilters, companyId, grants, onAction
                         emptyHint="Every approved purchase order has been received.">
           <>
             <Row className="g-2 mb-2">
-              <Col xs={6} md={3}>
+              <Col xs={6}>
                 <StatTile compact label="On order" value={fmtCompact(amount(open.pending_value) || 0)}
                           sub={`${fmtInt(open.orders || 0)} orders`} icon="solar:cart-large-broken"
                           variant="info" href={purchaseOrdersLink(companyId, { status: 'APPROVED' })} />
               </Col>
-              <Col xs={6} md={3}>
+              <Col xs={6}>
                 <StatTile compact label="Overdue" value={fmtInt(open.overdue_orders || 0)}
                           sub={`${fmtCompact(amount(open.overdue_value) || 0)} late`} icon="solar:truck-broken"
                           variant={open.overdue_orders > 0 ? 'danger' : 'success'}
                           href={purchaseOrdersLink(companyId, { status: 'APPROVED' })} />
               </Col>
-              <Col xs={6} md={3}>
+              <Col xs={6}>
                 <StatTile compact label={`Due ${open.due_soon_days || 7} days`} value={fmtInt(open.due_soon_orders || 0)}
                           sub={`${fmtCompact(amount(open.due_soon_value) || 0)} expected`} icon="solar:calendar-mark-broken"
                           variant={open.due_soon_orders > 0 ? 'warning' : 'secondary'}
                           href={purchaseOrdersLink(companyId, { status: 'APPROVED' })} />
               </Col>
-              <Col xs={6} md={3}>
+              <Col xs={6}>
                 <StatTile compact label="At the dock" value={fmtInt(waiting)}
                           sub={`${fmtInt(receipts.drafts || 0)} draft receipts`} icon="solar:shield-check-broken"
                           variant={waiting > 0 ? 'warning' : 'success'}

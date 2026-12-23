@@ -75,7 +75,7 @@ test.describe('Every figure goes somewhere, carrying its filters', () => {
   test.beforeEach(async ({ page }) => openInventory(page));
 
   test('every inventory link in the KPI rail names the company', async ({ page }) => {
-    const hrefs = await page.locator('a[href*="/inventory-management/"]').evaluateAll(
+    const hrefs = await page.locator('.page-content a[href*="/inventory-management/"]').evaluateAll(
       (links) => links.map((link) => link.getAttribute('href')));
     expect(hrefs.length).toBeGreaterThan(0);
     for (const href of hrefs) {
