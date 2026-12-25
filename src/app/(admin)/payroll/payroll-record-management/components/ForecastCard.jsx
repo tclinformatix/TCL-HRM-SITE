@@ -45,7 +45,7 @@ export default function ForecastCard({ companyId, employeeId }) {
 
   return (
     <Card className="border mb-3" data-testid="forecast-card" style={{ borderStyle: 'dashed' }}>
-      <CardBody className="py-3">
+      <CardBody className="py-2">
         <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div>
             <div className="d-flex align-items-center gap-2">
@@ -70,6 +70,12 @@ export default function ForecastCard({ companyId, employeeId }) {
                   : 'The estimate could not be loaded. The history below is not affected.'}
               </div>
             )}
+            {data?.has_forecast &&
+              notes.map((note, index) => (
+                <div key={`${note.code}-${index}`} className="text-muted fs-13 mt-1">
+                  {noteText(note)}
+                </div>
+              ))}
             {data && !data.has_forecast && (
               <div className="text-muted fs-13 mt-1">
                 {NOTHING_TO_ESTIMATE[data.scenario] || NOTHING_TO_ESTIMATE.ERROR}
@@ -102,14 +108,6 @@ export default function ForecastCard({ companyId, employeeId }) {
             </div>
           )}
         </div>
-
-        {data?.has_forecast && notes.length > 0 && (
-          <ul className="text-muted fs-13 mb-0 mt-2 ps-3">
-            {notes.map((note, index) => (
-              <li key={`${note.code}-${index}`}>{noteText(note)}</li>
-            ))}
-          </ul>
-        )}
 
         {data?.has_forecast && (
           <Collapse in={open} mountOnEnter>

@@ -19,6 +19,19 @@ const money = (key, label, className = '') =>
     ),
   });
 
+const RunName = ({ run }) => (
+  <div className="d-flex align-items-center gap-1 mt-1" style={{ maxWidth: 250 }}>
+    <small className="text-muted text-truncate" title={run.run_name}>
+      {run.run_name}
+    </small>
+    <StatusBadge
+      value={run.status.toLowerCase()}
+      status_display={run.status_display}
+      className="fw-semibold flex-shrink-0"
+    />
+  </div>
+);
+
 /**
  * Columns for a list of payroll records.
  *
@@ -34,9 +47,9 @@ export const useRecordColumns = ({ mode, syncIssues = null }) =>
               key: 'pay_period',
               label: 'Pay Period',
               render: (_value, row) => (
-                <div style={{ maxWidth: 260, whiteSpace: 'normal' }}>
+                <div>
                   <div className="fw-semibold text-body">{row.run.pay_period.period_name}</div>
-                  <small className="text-muted">{row.run.run_name}</small>
+                  <RunName run={row.run} />
                 </div>
               ),
             }),
@@ -84,13 +97,9 @@ export const useRecordColumns = ({ mode, syncIssues = null }) =>
               key: 'location',
               label: mode === 'period' ? 'Location / Run' : 'Location',
               render: (value, row) => (
-                <div style={{ maxWidth: 200 }}>
+                <div>
                   <div>{value || '—'}</div>
-                  {mode === 'period' && (
-                    <small className="text-muted d-block text-truncate" title={row.run.run_name}>
-                      {row.run.run_name}
-                    </small>
-                  )}
+                  {mode === 'period' && <RunName run={row.run} />}
                 </div>
               ),
             }),
@@ -116,20 +125,6 @@ export const useRecordColumns = ({ mode, syncIssues = null }) =>
           </div>
         ),
       }),
-      ...(mode === 'run'
-        ? []
-        : [
-            defineColumn({
-              key: 'run_status',
-              label: 'Run Status',
-              render: (_value, row) => (
-                <StatusBadge
-                  value={row.run.status.toLowerCase()}
-                  status_display={row.run.status_display}
-                />
-              ),
-            }),
-          ]),
     ];
   }, [mode, syncIssues]);
 

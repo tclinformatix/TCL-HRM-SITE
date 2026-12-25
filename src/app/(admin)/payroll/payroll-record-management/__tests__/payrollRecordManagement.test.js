@@ -218,7 +218,7 @@ describe('By Pay Period', () => {
     await until(() => expect(text()).toContain('Test Person'));
     expect(calls(`${BROWSE}/`)[0][1].params).toMatchObject({ company_id: '3', pay_period_id: '5' });
     expect(text()).toContain('৳44,000.00');
-    expect(text()).not.toContain('can still change');
+    expect(text()).not.toContain('Not final');
   });
 
   it('says how much is not final', async () => {
@@ -227,7 +227,16 @@ describe('By Pay Period', () => {
       subject: {},
     });
     await show(PayPeriodTab);
-    await until(() => expect(text()).toContain('can still change'));
+    await until(() => expect(text()).toContain('Not final yet'));
+    await cleanup();
+    responses[`${BROWSE}/`].totals = {
+      ...totals,
+      records: 3,
+      not_final_records: 1,
+      not_final_net: '44000.00',
+    };
+    await show(PayPeriodTab);
+    await until(() => expect(text()).toContain('৳44,000.00 not final'));
   });
 
   it('offers downloads only with the export permission', async () => {

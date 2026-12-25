@@ -10,7 +10,6 @@ import { REPORT } from '../utils/payrollRecordApi';
 import { canDisburse, disburseLink } from '../utils/disburse';
 import { PAYMENT_STATUS_OPTIONS } from '../utils/recordFormat';
 import RecordsView from './RecordsView';
-import SubjectBar from './SubjectBar';
 
 const FIELDS = [
   { key: 'location_id', type: 'location', label: 'Location', placeholder: 'All locations' },
@@ -42,24 +41,10 @@ export default function RunRecords({ companyId, runId, can, onBack, onViewHistor
     const run = data?.subject?.run;
     return (
       <>
-        <SubjectBar
-          aside={
-            canDisburse(run, disbursement.markAsPay) ? (
-              <AppButton
-                variant="primary"
-                size="sm"
-                icon="solar:card-send-broken"
-                onClick={() => router.push(disburseLink(run))}
-              >
-                Disburse
-              </AppButton>
-            ) : null
-          }
-        >
+        <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
           <AppButton
-            variant="link"
+            variant="outline-secondary"
             size="sm"
-            className="p-0 mb-1"
             icon="solar:arrow-left-broken"
             onClick={onBack}
           >
@@ -67,17 +52,26 @@ export default function RunRecords({ companyId, runId, can, onBack, onViewHistor
           </AppButton>
           {run && (
             <>
-              <div className="d-flex flex-wrap align-items-center gap-2">
-                <h5 className="mb-0">{run.run_name}</h5>
-                <StatusBadge value={run.status.toLowerCase()} status_display={run.status_display} />
-              </div>
-              <div className="text-muted fs-13">
+              <h5 className="mb-0 ms-1">{run.run_name}</h5>
+              <StatusBadge value={run.status.toLowerCase()} status_display={run.status_display} />
+              <span className="text-muted fs-13">
                 {run.pay_period.period_name} ({formatDateText(run.pay_period.start_date)} to{' '}
                 {formatDateText(run.pay_period.end_date)})
-              </div>
+              </span>
             </>
           )}
-        </SubjectBar>
+          {canDisburse(run, disbursement.markAsPay) && (
+            <AppButton
+              variant="primary"
+              size="sm"
+              className="ms-auto"
+              icon="solar:card-send-broken"
+              onClick={() => router.push(disburseLink(run))}
+            >
+              Disburse
+            </AppButton>
+          )}
+        </div>
         {run && (
           <>
             <PayrollSyncIssuesBanner

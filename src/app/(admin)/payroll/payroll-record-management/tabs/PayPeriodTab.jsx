@@ -6,8 +6,8 @@ import { Spinner } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import { GlobalDropdown, useUrlFilter } from '@/core';
 import EmptySubject from '../components/EmptySubject';
+import RecordToolbar from '../components/RecordToolbar';
 import RecordsView from '../components/RecordsView';
-import SubjectBar from '../components/SubjectBar';
 import { PAYROLL_RECORD_MANAGEMENT_CONFIG } from '../config/module.config';
 import { REPORT, payrollRecordApi } from '../utils/payrollRecordApi';
 import { PAYMENT_STATUS_OPTIONS } from '../utils/recordFormat';
@@ -64,33 +64,41 @@ export default function PayPeriodTab({ companyId, can, navigateTab }) {
     [navigateTab]
   );
 
+  const picker = (
+    <GlobalDropdown
+      type="pay_period"
+      utilsApi={payrollRecordApi.getUtils}
+      companyId={companyId}
+      label={false}
+      value={periodId}
+      isClearable={false}
+      onChange={(value) =>
+        patchUrl({ pay_period_id: String(value || '') }, ['payroll_run_id', 'search', 'page'])
+      }
+    />
+  );
+
+  if (periodId) {
+    return (
+      <RecordsView
+        key={`${companyId}-${periodId}`}
+        mode="period"
+        companyId={companyId}
+        can={can}
+        picker={picker}
+        pickerLabel="Pay period"
+        subject={{ pay_period_id: periodId }}
+        fields={fields}
+        getReport={getReport}
+        onViewHistory={viewHistory}
+      />
+    );
+  }
+
   return (
     <>
-      <SubjectBar>
-        <GlobalDropdown
-          type="pay_period"
-          utilsApi={payrollRecordApi.getUtils}
-          companyId={companyId}
-          value={periodId}
-          isClearable={false}
-          onChange={(value) =>
-            patchUrl({ pay_period_id: String(value || '') }, ['payroll_run_id', 'search', 'page'])
-          }
-        />
-      </SubjectBar>
-
-      {periodId ? (
-        <RecordsView
-          key={`${companyId}-${periodId}`}
-          mode="period"
-          companyId={companyId}
-          can={can}
-          subject={{ pay_period_id: periodId }}
-          fields={fields}
-          getReport={getReport}
-          onViewHistory={viewHistory}
-        />
-      ) : latest.isLoading ? (
+      <RecordToolbar label="Pay period" picker={picker} />
+      {latest.isLoading ? (
         <div className="text-center py-5">
           <Spinner animation="border" variant="primary" role="status" aria-label="Loading" />
         </div>

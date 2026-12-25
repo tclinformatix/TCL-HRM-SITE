@@ -5,8 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import { GlobalDropdown, StatusBadge, useUrlFilter } from '@/core';
 import EmptySubject from '../components/EmptySubject';
 import ForecastCard from '../components/ForecastCard';
+import RecordToolbar from '../components/RecordToolbar';
 import RecordsView from '../components/RecordsView';
-import SubjectBar from '../components/SubjectBar';
 import { REPORT, payrollRecordApi } from '../utils/payrollRecordApi';
 import { PAYMENT_STATUS_OPTIONS } from '../utils/recordFormat';
 
@@ -54,45 +54,44 @@ export default function EmployeeHistoryTab({ companyId, can }) {
     [employeeId]
   );
 
+  const picker = (
+    <GlobalDropdown
+      type="employee"
+      utilsApi={payrollRecordApi.getUtils}
+      companyId={companyId}
+      extraParams={pickerParams}
+      label={false}
+      placeholder="Search employee by name or ID..."
+      value={employeeId}
+      onChange={(value) => patchUrl({ employee_id: String(value || '') }, ['search', 'page'])}
+    />
+  );
+
   return (
     <>
-      <SubjectBar>
-        <GlobalDropdown
-          type="employee"
-          utilsApi={payrollRecordApi.getUtils}
-          companyId={companyId}
-          extraParams={pickerParams}
-          label="Employee"
-          placeholder="Search by name or ID..."
-          value={employeeId}
-          onChange={(value) => patchUrl({ employee_id: String(value || '') }, ['search', 'page'])}
-        />
-      </SubjectBar>
-
       {employeeId ? (
+        <RecordsView
+          key={`${companyId}-${employeeId}`}
+          mode="employee"
+          companyId={companyId}
+          can={can}
+          picker={picker}
+          pickerLabel="Employee"
+          subject={{ employee_id: employeeId }}
+          fields={FIELDS}
+          getReport={getReport}
+          renderHeader={renderEmployee}
+          belowTotals={<ForecastCard companyId={companyId} employeeId={employeeId} />}
+        />
+      ) : (
         <>
-          <ForecastCard
-            key={`forecast-${companyId}-${employeeId}`}
-            companyId={companyId}
-            employeeId={employeeId}
-          />
-          <RecordsView
-            key={`${companyId}-${employeeId}`}
-            mode="employee"
-            companyId={companyId}
-            can={can}
-            subject={{ employee_id: employeeId }}
-            fields={FIELDS}
-            getReport={getReport}
-            renderHeader={renderEmployee}
+          <RecordToolbar label="Employee" picker={picker} />
+          <EmptySubject
+            icon="solar:user-id-broken"
+            title="Choose an employee"
+            message="Their payroll history appears here, one row for each pay period."
           />
         </>
-      ) : (
-        <EmptySubject
-          icon="solar:user-id-broken"
-          title="Choose an employee"
-          message="Their payroll history appears here, one row for each pay period."
-        />
       )}
     </>
   );

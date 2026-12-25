@@ -11,16 +11,28 @@ import { payrollRecordApi } from '../utils/payrollRecordApi';
 import { taka } from '../utils/recordFormat';
 import RecordDownloads from './RecordDownloads';
 import RecordFilters from './RecordFilters';
+import RecordToolbar from './RecordToolbar';
+
+const notFinal = ({ records, not_final_records, not_final_net }) => {
+  if (!not_final_records) return undefined;
+  return not_final_records === records ? 'Not final yet' : `${taka(not_final_net)} not final`;
+};
 
 const kpiItems = (totals, mode) => [
   mode === 'employee'
-    ? { key: 'records', label: 'Pay Periods', value: totals.records, icon: 'solar:calendar-mark-broken', variant: 'secondary' }
-    : { key: 'employees', label: 'Employees', value: totals.employees, icon: 'solar:users-group-rounded-broken', variant: 'secondary' },
-  { key: 'monthly', label: 'Total Monthly Salary', value: taka(totals.monthly_total), icon: 'solar:wallet-money-broken', variant: 'primary' },
-  { key: 'deductions', label: 'Total Deductions', value: taka(totals.deductions_total), icon: 'solar:minus-circle-broken', variant: 'danger' },
-  { key: 'net', label: 'Net Payable', value: taka(totals.net_payable), icon: 'solar:hand-money-broken', variant: 'success' },
-  { key: 'paid', label: 'Paid', value: taka(totals.paid), icon: 'solar:check-circle-broken', variant: 'info' },
-  { key: 'due', label: 'Still Due', value: taka(totals.outstanding), icon: 'solar:clock-circle-broken', variant: 'warning' },
+    ? { key: 'records', label: 'Pay Periods', value: totals.records, variant: 'secondary' }
+    : { key: 'employees', label: 'Employees', value: totals.employees, variant: 'secondary' },
+  { key: 'monthly', label: 'Total Monthly Salary', value: taka(totals.monthly_total), variant: 'primary' },
+  { key: 'deductions', label: 'Total Deductions', value: taka(totals.deductions_total), variant: 'danger' },
+  {
+    key: 'net',
+    label: 'Net Payable',
+    value: taka(totals.net_payable),
+    sub: notFinal(totals),
+    variant: 'success',
+  },
+  { key: 'paid', label: 'Paid', value: taka(totals.paid), variant: 'info' },
+  { key: 'due', label: 'Still Due', value: taka(totals.outstanding), variant: 'warning' },
 ];
 
 /**
@@ -32,7 +44,9 @@ const kpiItems = (totals, mode) => [
  * @param {object} props.subject - the parameter that names it, e.g. `{ payroll_run_id }`
  * @param {Array} props.fields - filters, see `RecordFilters`
  * @param {(filters: object) => {slug, name, filters}} props.getReport
- * @param {(data: object) => React.ReactNode} [props.renderHeader] - shown above the totals
+ * @param {(data: object) => React.ReactNode} [props.renderHeader] - shown above the filters
+ * @param {React.ReactNode} [props.picker] - chooses the subject; sits beside the filters
+ * @param {React.ReactNode} [props.belowTotals] - shown even when the records cannot be
  */
 export default function RecordsView({
   companyId,
@@ -42,6 +56,9 @@ export default function RecordsView({
   fields,
   getReport,
   renderHeader,
+  picker = null,
+  pickerLabel = '',
+  belowTotals = null,
   syncIssues = null,
   onViewHistory = null,
 }) {
@@ -108,9 +125,11 @@ export default function RecordsView({
     return (
       <>
         {renderHeader?.(null)}
+        <RecordToolbar label={pickerLabel} picker={picker} />
         <Alert variant={apiError.status === 404 ? 'warning' : 'danger'}>
           {apiError.message || 'Failed to load payroll records.'}
         </Alert>
+        {belowTotals}
       </>
     );
   }
@@ -119,19 +138,14 @@ export default function RecordsView({
     <>
       {renderHeader?.(rawData)}
 
-      <RecordFilters companyId={companyId} fields={fields} list={list} />
+      <RecordToolbar label={pickerLabel} picker={picker}>
+        <RecordFilters companyId={companyId} fields={fields} list={list} />
+      </RecordToolbar>
 
-      {totals && <KpiStrip className="mt-3" minWidth={264} items={kpiItems(totals, mode)} />}
+      {/* Six amounts in one row down to a 1366px screen. */}
+      {totals && <KpiStrip minWidth={168} items={kpiItems(totals, mode)} />}
 
-      {totals?.not_final_records > 0 && (
-        <Alert variant="warning" className="mt-3 mb-0 py-2 fs-13">
-          {taka(totals.not_final_net)} of this net payable is from{' '}
-          {totals.not_final_records === 1
-            ? '1 record in a run that is'
-            : `${totals.not_final_records} records in runs that are`}{' '}
-          calculated but not finalized, so it can still change.
-        </Alert>
-      )}
+      {belowTotals && <div className="mt-3">{belowTotals}</div>}
 
       <div className="mt-3">
         <SmartTableSection
@@ -156,7 +170,7 @@ export default function RecordsView({
           onRowClick={setOpenRecord}
           isNavigation={false}
           emptyText="No payroll records match these filters."
-          headerActions={
+          searchActions={
             can.export && rows.length > 0 ? (
               <RecordDownloads
                 companyId={companyId}
