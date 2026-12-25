@@ -7,6 +7,7 @@ import {
   menuItem,
 } from '@/assets/data/menuBuilder';
 import { PUBLIC_FEATURES } from '@/assets/data/publicFeatures';
+import { QUICK_LINKS } from '@/components/dashboard/workspace/payroll/payrollLinks';
 import { FEATURES_REGISTRY, FEATURE_KEYS } from '@/config/featuresRegistry';
 import { GET as getMenuInitialize } from '@/app/api/menu-initialize/route';
 
@@ -102,6 +103,44 @@ describe('Menu & Features Registry Single-Source-of-Truth Guard', () => {
       url: '/planning-forecasting/structure?tab=hierarchy',
       hideInMenu: true,
     });
+  });
+
+  // HRM checks these names and roles hold them, but no menu page declares them. Without a
+  // hidden entry, `reconcile_permissions` cannot create them on a new database.
+  it('declares every permission HRM checks that has no page of its own, hidden and without a URL', () => {
+    const byKey = new Map(nonTitleNodes.map(({ node }) => [node.key, node]));
+    const expected = {
+      'employee-list': 'employees',
+      'employee-salary-management': 'employees',
+      'employee-loan-request': 'employees',
+      'employee-salary-advance-request': 'employees',
+      'employee-investment': 'employees',
+      'overtime-types': 'attendance',
+      'overtime-records': 'attendance',
+      'signatory-layers': 'leave-management',
+      'hr-leave-requests': 'leave-management',
+      'mess-fooding-collection': 'mess-fooding',
+      'mess-fooding-disbursement': 'mess-fooding',
+      'payment-method-management': 'payroll',
+      'payroll-signatory': 'payroll',
+      'payroll-approval': 'payroll',
+      'salary-allowance-deduction': 'salary',
+      'salary-increment-approval': 'salary-appraisal',
+      'investment-signatory': 'investment-management',
+      'loan-analytics': 'loan',
+    };
+
+    for (const [key, parentKey] of Object.entries(expected)) {
+      expect(byKey.get(key), key).toMatchObject({ parentKey, hideInMenu: true });
+      expect(byKey.get(key).url, key).toBeUndefined();
+    }
+  });
+
+  it('gates the dashboard quick links with features the menu shows', () => {
+    const visible = new Set(
+      nonTitleNodes.filter(({ node }) => !node.hideInMenu).map(({ node }) => node.key)
+    );
+    expect(QUICK_LINKS.map((link) => link.feature).filter((key) => !visible.has(key))).toEqual([]);
   });
 
   it('self-tests menuBuilder guards against unknown feature keys and duplicate keys', () => {
