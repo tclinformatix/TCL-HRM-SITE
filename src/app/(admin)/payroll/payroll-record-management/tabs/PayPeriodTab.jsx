@@ -48,17 +48,13 @@ export default function PayPeriodTab({ companyId, can, navigateTab }) {
 
   // The period report covers every run in it, so one run is downloaded as its own register.
   const getReport = useCallback(
-    ({ payroll_run_id, location_id, department_id }) =>
-      payroll_run_id
-        ? {
-            slug: REPORT.RUN,
-            name: 'Payroll register',
-            filters: { payroll_run_id, location_id, department_id },
-          }
+    (filters) =>
+      filters.payroll_run_id
+        ? { slug: REPORT.RUN, name: 'Payroll register', filters }
         : {
             slug: REPORT.PERIOD,
             name: 'Pay period summary',
-            filters: { pay_period_id: periodId, location_id, department_id },
+            filters: { ...filters, pay_period_id: periodId },
           },
     [periodId]
   );

@@ -115,9 +115,6 @@ export default function RecordsView({
     );
   }
 
-  // The reports take the tab's own filters, but not the search box or payment status.
-  const ignored = activeFilters.search || activeFilters.payment_status;
-
   return (
     <>
       {renderHeader?.(rawData)}
@@ -165,7 +162,6 @@ export default function RecordsView({
                 companyId={companyId}
                 report={getReport(activeFilters)}
                 run={run}
-                note={ignored ? 'Ignores the search and payment status' : ''}
               />
             ) : null
           }

@@ -46,10 +46,10 @@ export default function EmployeeHistoryTab({ companyId, can }) {
   const pickerParams = useMemo(() => ({ selected_employee: linkedId }), [linkedId]);
 
   const getReport = useCallback(
-    ({ date_from, date_to }) => ({
+    (filters) => ({
       slug: REPORT.EMPLOYEE,
       name: 'Payroll history',
-      filters: { employee_id: employeeId, date_from, date_to },
+      filters: { ...filters, employee_id: employeeId },
     }),
     [employeeId]
   );

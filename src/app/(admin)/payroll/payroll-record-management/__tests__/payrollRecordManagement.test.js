@@ -266,6 +266,35 @@ describe('By Payroll Run', () => {
     expect(text()).toContain('All payslips (PDF)');
   });
 
+  it('downloads what the filters and search leave', async () => {
+    responses[`${BROWSE}/`] = page([record()], { totals, subject: { run: run() } });
+    authenticatedFetch.mockImplementation(async () => ({
+      ok: true,
+      status: 202,
+      json: async () => ({ detail: 'Queued' }),
+    }));
+    await show(PayrollRunTab, {
+      search: 'payroll_run_id=7&location_id=2&payment_status=UNPAID&search=rahim',
+    });
+    await until(() => expect(button('Download')).toBeTruthy());
+    const item = (label) =>
+      [...document.querySelectorAll('.dropdown-item')].find((el) => el.textContent.includes(label));
+
+    for (const label of ['Payroll register (Excel)', 'Payroll sheet (Excel)', 'All payslips (PDF)']) {
+      authenticatedFetch.mockClear();
+      if (!item(label)) await click(button('Download'));
+      await until(() => expect(item(label)?.textContent).toContain('Only the records your filters show'));
+      await click(item(label));
+      await until(() => expect(authenticatedFetch).toHaveBeenCalled());
+      const { searchParams } = new URL(authenticatedFetch.mock.calls[0][0], 'http://host');
+      expect(Object.fromEntries(searchParams)).toMatchObject({
+        location_id: '2',
+        payment_status: 'UNPAID',
+        search: 'rahim',
+      });
+    }
+  });
+
   it('reports a run the reader may not see and still offers the way back', async () => {
     responses[`${BROWSE}/`] = Object.assign(new Error('Payroll run not found.'), { status: 404 });
     await show(PayrollRunTab, { search: 'payroll_run_id=99' });

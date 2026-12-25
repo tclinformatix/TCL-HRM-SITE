@@ -35,6 +35,10 @@ const downloadRunDocument = async (path, params, fallbackName) => {
 const fileName = (kind, name, extension) =>
   `${kind}_${String(name).replace(/[^a-zA-Z0-9_-]+/g, '_')}_${todayDhaka()}.${extension}`;
 
+/** Part of a run must not be saved under the name of the whole. */
+const documentName = (run, filters) =>
+  Object.keys(filters).length ? `${run.run_name}_filtered` : run.run_name;
+
 export const payrollRecordApi = {
   /** Dropdown lists. The company picker asks with `static`, which this endpoint calls `company`. */
   getUtils: ({ static: isStatic, ...params } = {}) =>
@@ -65,23 +69,24 @@ export const payrollRecordApi = {
   },
 
   /** The official payroll sheet for one run. `format` is `excel` or `pdf`. */
-  downloadPayrollSheet: ({ companyId, run, format }) =>
+  downloadPayrollSheet: ({ companyId, run, format, filters = {} }) =>
     downloadRunDocument(
       'export-payroll',
-      { company: companyId, payroll_run: run.id, type: format },
-      fileName('payroll_sheet', run.run_name, format === 'excel' ? 'xlsx' : 'pdf')
+      { ...filters, company: companyId, payroll_run: run.id, type: format },
+      fileName('payroll_sheet', documentName(run, filters), format === 'excel' ? 'xlsx' : 'pdf')
     ),
 
-  /** Payslips for a whole run, or for one employee in it. */
-  downloadPayslips: ({ companyId, run, employeeId = '' }) =>
+  /** Payslips for a whole run, for the records `filters` leave, or for one employee in it. */
+  downloadPayslips: ({ companyId, run, employeeId = '', filters = {} }) =>
     downloadRunDocument(
       'export-payroll-batch-doc',
       {
+        ...filters,
         company: companyId,
         payroll_run_id: run.id,
         ...(employeeId ? { employee_id: employeeId } : {}),
       },
-      fileName('payslip', `${run.run_name}${employeeId ? `_${employeeId}` : ''}`, 'pdf')
+      fileName('payslip', `${documentName(run, filters)}${employeeId ? `_${employeeId}` : ''}`, 'pdf')
     ),
 };
 

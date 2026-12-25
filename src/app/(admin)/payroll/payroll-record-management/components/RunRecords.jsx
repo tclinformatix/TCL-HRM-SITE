@@ -30,10 +30,10 @@ export default function RunRecords({ companyId, runId, can, onBack, onViewHistor
   const [syncIssues, setSyncIssues] = useState(null);
 
   const getReport = useCallback(
-    ({ location_id, department_id }) => ({
+    (filters) => ({
       slug: REPORT.RUN,
       name: 'Payroll register',
-      filters: { payroll_run_id: runId, location_id, department_id },
+      filters: { ...filters, payroll_run_id: runId },
     }),
     [runId]
   );
