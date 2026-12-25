@@ -372,10 +372,10 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
     }
   });
 
-  test('8. Payroll Records — pay period, run and employee tabs', async () => {
+  test('8. Payroll Records — pay period, run, employee and compare tabs; My Payroll', async () => {
     await page.goto('/payroll/payroll-record-management', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
-    for (const name of [/By Pay Period/i, /By Payroll Run/i, /By Employee/i]) {
+    for (const name of [/By Pay Period/i, /By Payroll Run/i, /Compare Periods/i, /By Employee/i]) {
       const tab = page.getByRole('tab', { name }).first();
       await tab.click();
       await expect(tab).toHaveAttribute('aria-selected', 'true');
@@ -398,6 +398,14 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
       await modal.getByRole('button', { name: /Close/i }).first().click();
       await expect(modal).toBeHidden({ timeout: 5000 });
     }
+
+    // My Payroll lists the reader's own payslips, or says why there are none.
+    await page.goto('/salary/my-payroll', { waitUntil: 'networkidle' });
+    await waitForPageReady(page);
+    await expect(
+      visibleText(page, /Payroll History|not linked to an employee/i)
+    ).toBeVisible();
+    await assertNoHorizontalOverflow(page, 'My Payroll');
   });
 
   test('9. Payroll Run Management — pipeline strip, modals, [id] details, and records sheet', async () => {
