@@ -28,11 +28,11 @@ describe('report preview totals', () => {
     expect(footer({
       page: 1, total_pages: 4, total_count: 7, page_size: 2,
       sections: [section({ resolved_totals: { amount: '71.75' } })],
-    })).toBe('71.750')
+    })).toBe('Total71.750')
   })
 
   it('adds up the rows when all of them are here', () => {
-    expect(footer({ sections: [section()] })).toBe('20.500')
+    expect(footer({ sections: [section()] })).toBe('Total20.500')
   })
 
   it('has no total row when the report has no totals', () => {
