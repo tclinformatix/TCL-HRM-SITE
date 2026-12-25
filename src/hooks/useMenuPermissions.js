@@ -205,6 +205,21 @@ export const useMenuPermissions = () => {
             return;
         }
 
+        const grantEveryMenuItem = () => {
+            const allPermissions = { ...basePermissions };
+            const addKeys = (items) => {
+                items.forEach((item) => {
+                    if (item.isTitle) return;
+                    allPermissions[item.key] = true;
+                    if (item.children?.length) addKeys(item.children);
+                });
+            };
+            addKeys(MENU_ITEMS);
+            applyPermissionMap(allPermissions);
+            loadedRef.current = true;
+            setInitialized(true);
+        };
+
         // Only the first load shows "Loading menu...". Hydrate optimistically from
         // sessionStorage when available so hard reloads show the menu at once
         // while the authoritative fetch still verifies grants in the background.
@@ -230,27 +245,21 @@ export const useMenuPermissions = () => {
 
             // Superusers see every item; the flag comes from the signed token.
             if (authManager.isSuperUser()) {
-                const allPermissions = { ...basePermissions };
-                const extractAllKeys = (items) => {
-                    items.forEach(item => {
-                        if (!item.isTitle) {
-                            allPermissions[item.key] = true;
-                            if (item.children && item.children.length > 0) {
-                                extractAllKeys(item.children);
-                            }
-                        }
-                    });
-                };
-                extractAllKeys(MENU_ITEMS);
-                applyPermissionMap(allPermissions);
-                loadedRef.current = true;
-                setInitialized(true);
+                grantEveryMenuItem();
                 return;
             }
 
             const accessToken = await authManager.getValidAccessToken();
             if (!accessToken) {
                 // getValidAccessToken has already ended the session.
+                return;
+            }
+
+            // A new tab holds no token until the line above fetches one, so the check
+            // before it could not tell. Asking HRM instead would list only the
+            // superuser's explicit grants, usually a handful of items.
+            if (authManager.isSuperUser()) {
+                grantEveryMenuItem();
                 return;
             }
 

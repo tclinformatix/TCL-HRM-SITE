@@ -153,8 +153,10 @@ export const usePermissions = () => {
             return denyAll(actionNames);
         }
 
-        const { userId, companyId: defaultCompanyId, super_user } = getUserData();
+        // Read after the token: a new tab has none until this fetches it, and a
+        // superuser is only recognisable from the token.
         const accessToken = await authManager.getValidAccessToken();
+        const { userId, companyId: defaultCompanyId, super_user } = getUserData();
 
         if (!userId || !accessToken) {
             // getValidAccessToken has already ended the session when there is none.
@@ -281,8 +283,10 @@ export const usePermissions = () => {
 
     // ✅ NEW: checkBulkPermissions using bulk-check API for multiple features at once
     const checkBulkPermissions = useCallback(async (featuresConfig, companyId = null) => {
-        const { userId, companyId: defaultCompanyId, super_user } = getUserData();
+        // Read after the token: a new tab has none until this fetches it, and a
+        // superuser is only recognisable from the token.
         const accessToken = isAuthRoute() ? null : await authManager.getValidAccessToken();
+        const { userId, companyId: defaultCompanyId, super_user } = getUserData();
 
         if (!userId || !accessToken) {
             // No session (already ended by getValidAccessToken), or an auth page.
