@@ -261,6 +261,7 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
     await page.goto('/payroll/payroll-reports', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
     await expect(page.getByRole('heading', { name: /Report Catalogue/i })).toBeVisible();
+    await expect(visibleText(page, /Employee Payroll History/i)).toBeVisible();
     await assertNoHorizontalOverflow(page, 'Payroll Reports');
   });
 
@@ -371,18 +372,29 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
     }
   });
 
-  test('8. Payroll Record Management — runs grid and fullscreen records modal', async () => {
+  test('8. Payroll Records — pay period, run and employee tabs', async () => {
     await page.goto('/payroll/payroll-record-management', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
-    await expect(page.locator('.page-content table').first()).toBeVisible();
-    await assertNoHorizontalOverflow(page, 'Payroll Record Management');
+    for (const name of [/By Pay Period/i, /By Payroll Run/i, /By Employee/i]) {
+      const tab = page.getByRole('tab', { name }).first();
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      await page.waitForLoadState('networkidle');
+      await assertNoHorizontalOverflow(page, `Payroll Records ${name}`);
+    }
+    await expect(visibleText(page, /Choose an employee/i)).toBeVisible();
 
-    const viewBtn = page.getByRole('button', { name: /^View$/i }).first();
-    if (await viewBtn.isVisible().catch(() => false)) {
-      await viewBtn.click();
+    // Opening a run shows its records in the tab, and the payslip in a modal.
+    await page.getByRole('tab', { name: /By Payroll Run/i }).first().click();
+    await page.waitForLoadState('networkidle');
+    const firstRun = page.locator('.page-content tbody tr.entity-list-row').first();
+    if (await firstRun.isVisible().catch(() => false)) {
+      await firstRun.click();
+      await expect(page).toHaveURL(/payroll_run_id=/);
+      await page.waitForLoadState('networkidle');
+      await page.locator('.page-content tbody tr.entity-list-row').first().click();
       const modal = page.locator('.modal.show').first();
       await expect(modal).toBeVisible({ timeout: 8000 });
-      await expect(modal.getByText(/Payroll Records/i).first()).toBeVisible();
       await modal.getByRole('button', { name: /Close/i }).first().click();
       await expect(modal).toBeHidden({ timeout: 5000 });
     }

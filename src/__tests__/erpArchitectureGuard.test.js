@@ -267,6 +267,9 @@ export const VERIFIED_MODULES = [
   // Phase 6.5 — Arch E (Wave 5): Planning 11-Tab Project Workspace & 10 Nested Detail Routes
   { path: 'planning-forecasting/projects/[code]', arch: 'E' },
 
+  // HRM — Arch E: Payroll Records (by pay period, by run, by employee)
+  { path: 'payroll/payroll-record-management', arch: 'E' },
+
   // Phase 7.1 — Arch H (Batch 1): Sales & Requisition Specialized Workbenches
   { path: 'sales-management/collections', arch: 'H' },
   { path: 'requisition-management/requisition-summarizer', arch: 'H' },
@@ -1392,8 +1395,8 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       const hrmViolations = [];
       for (const modRel of hrmPhase1Modules) {
         const pageSrc = fs.readFileSync(path.join(ROOT, modRel, 'page.jsx'), 'utf8');
-        expect(pageSrc, `${modRel}/page.jsx must use ModuleGuard or CrudListPage`).toMatch(
-          /\b(ModuleGuard|CrudListPage)\b/
+        expect(pageSrc, `${modRel}/page.jsx must use ModuleGuard, CrudListPage or CrudWorkspaceHub`).toMatch(
+          /\b(ModuleGuard|CrudListPage|CrudWorkspaceHub)\b/
         );
 
         const modFiles = walkFiles(path.join(ROOT, modRel)).filter((f) =>

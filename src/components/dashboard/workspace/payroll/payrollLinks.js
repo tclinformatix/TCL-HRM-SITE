@@ -51,13 +51,13 @@ export const runLink = (runId) =>
 /**
  * The record sheet, narrowed as far as the page's own filters allow.
  *
- * The record page takes a pay period and a company; it has no location or
- * department parameter, so a location-filtered reader lands on a wider list than
- * the tile they clicked. Callers say so rather than implying the two match.
+ * Only the pay period and company are passed on, so a location-filtered reader
+ * lands on a wider list than the tile they clicked. Callers say so rather than
+ * implying the two match.
  */
 export const recordLink = ({ payPeriod, company } = {}) => {
   const params = new URLSearchParams()
-  if (payPeriod) params.set('pay_period', String(payPeriod))
+  if (payPeriod) params.set('pay_period_id', String(payPeriod))
   if (company) params.set('company', String(company))
   const query = params.toString()
   return query ? `${RECORD_PAGE}?${query}` : RECORD_PAGE

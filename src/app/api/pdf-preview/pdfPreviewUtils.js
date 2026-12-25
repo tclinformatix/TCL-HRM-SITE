@@ -43,6 +43,8 @@ const HRM_PATH_PREFIXES = [
   // Payroll's own report hub. Without this entry every payroll PDF preview is
   // refused with a 400 by the proxy before it ever reaches HRM.
   '/api/service_payroll/payroll/reports/',
+  // The Payroll Records menu serves the same reports, limited to the reader's locations.
+  '/api/service_payroll/payroll-records/reports/',
   // Single-record application documents, rendered by report_engine's
   // document renderer rather than by a section report.
   '/api/service_payroll/application-templates/',
