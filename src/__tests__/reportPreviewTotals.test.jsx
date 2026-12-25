@@ -42,6 +42,21 @@ describe('report preview totals', () => {
   })
 })
 
+describe('report preview decimals', () => {
+  it('prints as many as the service says, in rows and totals', () => {
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(
+      <ReportPreview preview={{ decimals: { money: 2, number: 2 }, sections: [section()] }} />)
+    expect(host.querySelector('tbody').textContent).toContain('10.25')
+    expect(host.querySelector('tbody').textContent).not.toContain('10.250')
+    expect(host.querySelector('tfoot').textContent).toBe('Total20.50')
+  })
+
+  it('keeps three for a service that says nothing', () => {
+    expect(footer({ sections: [section()] })).toBe('Total20.500')
+  })
+})
+
 describe('report preview row numbers', () => {
   const serials = (preview) => {
     const host = document.createElement('div')
