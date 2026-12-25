@@ -8,15 +8,10 @@ import { useDownload } from '../hooks/useDownload';
 import { useRecordColumns } from '../hooks/useRecordColumns';
 import PayslipModal from '../modals/PayslipModal';
 import { payrollRecordApi } from '../utils/payrollRecordApi';
-import { taka } from '../utils/recordFormat';
+import { amountKpis } from '../utils/recordFormat';
 import RecordDownloads from './RecordDownloads';
 import RecordFilters from './RecordFilters';
 import RecordToolbar from './RecordToolbar';
-
-const notFinal = ({ records, not_final_records, not_final_net }) => {
-  if (!not_final_records) return undefined;
-  return not_final_records === records ? 'Not final yet' : `${taka(not_final_net)} not final`;
-};
 
 /** `unusual` shows only the flagged records, or everyone again. */
 const kpiItems = (totals, mode, unusual) => [
@@ -33,17 +28,7 @@ const kpiItems = (totals, mode, unusual) => [
         }
       : {}),
   },
-  { key: 'monthly', label: 'Total Monthly Salary', value: taka(totals.monthly_total), variant: 'primary' },
-  { key: 'deductions', label: 'Total Deductions', value: taka(totals.deductions_total), variant: 'danger' },
-  {
-    key: 'net',
-    label: 'Net Payable',
-    value: taka(totals.net_payable),
-    sub: notFinal(totals),
-    variant: 'success',
-  },
-  { key: 'paid', label: 'Paid', value: taka(totals.paid), variant: 'info' },
-  { key: 'due', label: 'Still Due', value: taka(totals.outstanding), variant: 'warning' },
+  ...amountKpis(totals),
 ];
 
 /**

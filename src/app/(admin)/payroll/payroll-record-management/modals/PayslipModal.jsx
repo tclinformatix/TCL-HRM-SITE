@@ -52,16 +52,34 @@ function Payments({ payments }) {
   );
 }
 
-/** One employee's payslip: earnings, deductions, attendance, payments and any hold. */
-export default function PayslipModal({ record, companyId, canExport, onHide }) {
+/**
+ * One employee's payslip: earnings, deductions, attendance, payments and any hold.
+ *
+ * My Payroll shows it from the employee's own endpoints: it passes its own `queryKey` and
+ * `loadPayslip`, and `openPayslip` to open the PDF instead of downloading HR's copy.
+ */
+export default function PayslipModal({
+  record,
+  companyId,
+  canExport,
+  onHide,
+  queryKey = PAYROLL_RECORD_MANAGEMENT_CONFIG.queryKey,
+  loadPayslip = payrollRecordApi.payslip,
+  openPayslip = null,
+}) {
   const { downloading, download } = useDownload();
   const { data, isLoading, error } = useQuery({
-    queryKey: [PAYROLL_RECORD_MANAGEMENT_CONFIG.queryKey, 'payslip', record?.id],
-    queryFn: () => payrollRecordApi.payslip(record.id),
+    queryKey: [queryKey, 'payslip', record?.id],
+    queryFn: () => loadPayslip(record.id),
     enabled: Boolean(record?.id),
     staleTime: 30 * 1000,
   });
   const run = record?.run;
+
+  const downloadPayslip = () =>
+    download(() =>
+      payrollRecordApi.downloadPayslips({ companyId, run, employeeId: record.employee_id })
+    );
 
   return (
     <AppModal
@@ -78,17 +96,9 @@ export default function PayslipModal({ record, companyId, canExport, onHide }) {
             variant="outline-primary"
             icon="solar:download-broken"
             loading={downloading}
-            onClick={() =>
-              download(() =>
-                payrollRecordApi.downloadPayslips({
-                  companyId,
-                  run,
-                  employeeId: record.employee_id,
-                })
-              )
-            }
+            onClick={openPayslip ? () => openPayslip(record) : downloadPayslip}
           >
-            Download payslip
+            {openPayslip ? 'Payslip PDF' : 'Download payslip'}
           </AppButton>
         ) : null
       }
@@ -122,7 +132,15 @@ export default function PayslipModal({ record, companyId, canExport, onHide }) {
           )}
           {data.hold && (
             <Alert variant="danger" className="py-2 fs-13">
-              <strong>On hold: {data.hold.category}.</strong> {data.hold.reason}
+              {data.hold.category ? (
+                <>
+                  <strong>On hold: {data.hold.category}.</strong> {data.hold.reason}
+                </>
+              ) : (
+                <>
+                  <strong>This salary is on hold.</strong> Please ask HR about it.
+                </>
+              )}
               {data.hold.held_by && (
                 <span className="text-muted ms-1">
                   Held by {data.hold.held_by} on {formatDateText(data.hold.held_at)}.

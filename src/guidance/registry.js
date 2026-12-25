@@ -120,6 +120,7 @@ export const GUIDE_PATHS = {
   'employee-investment-management': 'content/investment/employee-investment-management.guide.js',
   'employee-investment-management/detail': 'content/investment/employee-investment-management.detail.guide.js',
   'salary-advance-settings': 'content/salary-advance/salary-advance-settings.guide.js',
+  'my-payroll': 'content/salary-advance/my-payroll.guide.js',
   'my-advances': 'content/salary-advance/my-advances.guide.js',
   'my-advances/detail': 'content/salary-advance/my-advances.detail.guide.js',
   'salary-advance-management': 'content/salary-advance/salary-advance-management.guide.js',

@@ -177,6 +177,7 @@ export const BOOK = {
         'loan-repayments',
         'loan-reports',
         'salary-advance-settings',
+        'my-payroll',
         'my-advances',
         'my-advances/detail',
         'salary-advance-management',

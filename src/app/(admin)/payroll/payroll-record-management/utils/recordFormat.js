@@ -10,6 +10,26 @@ export const signedTaka = (amount) => {
   return `${value > 0 ? '+' : '−'}${taka(Math.abs(value))}`;
 };
 
+const notFinal = ({ records, not_final_records, not_final_net }) => {
+  if (!not_final_records) return undefined;
+  return not_final_records === records ? 'Not final yet' : `${taka(not_final_net)} not final`;
+};
+
+/** The five amounts of a list's totals row. */
+export const amountKpis = (totals) => [
+  { key: 'monthly', label: 'Total Monthly Salary', value: taka(totals.monthly_total), variant: 'primary' },
+  { key: 'deductions', label: 'Total Deductions', value: taka(totals.deductions_total), variant: 'danger' },
+  {
+    key: 'net',
+    label: 'Net Payable',
+    value: taka(totals.net_payable),
+    sub: notFinal(totals),
+    variant: 'success',
+  },
+  { key: 'paid', label: 'Paid', value: taka(totals.paid), variant: 'info' },
+  { key: 'due', label: 'Still Due', value: taka(totals.outstanding), variant: 'warning' },
+];
+
 export const PAYMENT_STATUS_OPTIONS = [
   { value: 'UNPAID', label: 'Unpaid' },
   { value: 'PARTIAL', label: 'Part paid' },

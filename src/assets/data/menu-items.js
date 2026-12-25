@@ -175,6 +175,7 @@ export const MENU_ITEMS = buildMenuTree([
   // ─── Salary Advance ─────────────────────────────────────────────────────────
   menuGroup('salary-advance', 'Salary Advance', 'ri:hand-coin-line', [
     menuItem(FEATURE_KEYS.SALARY_ADVANCE_MANAGEMENT),
+    menuItem(FEATURE_KEYS.MY_PAYROLL),
     menuItem(FEATURE_KEYS.MY_ADVANCES),
     menuItem(FEATURE_KEYS.SALARY_ADVANCE_REPORTS),
     menuItem(FEATURE_KEYS.SALARY_ADVANCE_SETTINGS),

@@ -43,6 +43,7 @@ export const FEATURE_KEYS = {
 
   // ─── Salary Advance Group (HRM) ─────────────────────────────────────────────
   SALARY_ADVANCE_MANAGEMENT: 'salary-advance-management',
+  MY_PAYROLL: 'my-payroll',
   MY_ADVANCES: 'my-advances',
   SALARY_ADVANCE_REPORTS: 'salary-advance-reports',
   SALARY_ADVANCE_SETTINGS: 'salary-advance-settings',
@@ -617,6 +618,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:money-bag-broken',
     keywords: ['salary advance', 'advance management', 'borrowing', 'disbursement', 'installments', 'recovery'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'disburse', 'export'],
+  },
+  [FEATURE_KEYS.MY_PAYROLL]: {
+    key: FEATURE_KEYS.MY_PAYROLL,
+    label: 'My Payroll',
+    url: '/salary/my-payroll',
+    category: 'Salary Advance',
+    parentKey: 'salary-advance',
+    icon: 'solar:document-text-broken',
+    keywords: ['my payroll', 'my payslips', 'payslip', 'my salary', 'salary history'],
+    actions: ['view', 'export'],
   },
   [FEATURE_KEYS.MY_ADVANCES]: {
     key: FEATURE_KEYS.MY_ADVANCES,
