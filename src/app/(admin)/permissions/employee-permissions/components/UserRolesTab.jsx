@@ -1,14 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Badge, Card, CardBody, CardHeader, Spinner } from 'react-bootstrap'
 
-import AppButton from '@/components/ui/AppButton'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
+import {
+  ActionConfirmModal,
+  AppButton,
+  IconifyIcon,
+  UniversalMultiSelectDropdown,
+  showToast,
+  useFeaturePermissions,
+} from '@/core'
 
 import { roleApi, userRoleApi } from '../../utils/permissionApi'
 
@@ -20,39 +23,47 @@ import { roleApi, userRoleApi } from '../../utils/permissionApi'
  * what unlocks editing here.
  */
 const UserRolesTab = ({ userId, userName }) => {
-  const { can } = useModulePermissions('employee-role-assign', ['create'])
+  const { can } = useFeaturePermissions('employee-role-assign', ['create'])
   const canAssign = Boolean(can?.create)
-  const [roles, setRoles] = useState([])
   const [originalIds, setOriginalIds] = useState([])
   const [selectedIds, setSelectedIds] = useState([])
-  const [loading, setLoading] = useState(true)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
+  const {
+    data: userRolesBundle,
+    isLoading: loading,
+    error: queryError,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['permission-user-roles', userId],
+    queryFn: async () => {
       const [roleData, assignment] = await Promise.all([
         roleApi.getAll(),
         userRoleApi.getByUser(userId).catch(() => []),
       ])
-
-      setRoles(Array.isArray(roleData) ? roleData : (roleData?.results ?? []))
-
+      const roleList = Array.isArray(roleData) ? roleData : (roleData?.results ?? [])
       const rows = Array.isArray(assignment) ? assignment : (assignment?.results ?? [])
       const current = rows.flatMap((row) => (row.roles_detail || []).map((r) => String(r.id)))
-      setOriginalIds(current)
-      setSelectedIds(current)
-    } catch (err) {
-      showToast(err.message || 'Failed to load roles.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [userId])
+      return { roles: roleList, current }
+    },
+    enabled: Boolean(userId),
+  })
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (queryError) {
+      showToast(queryError.message || 'Failed to load roles.', 'danger')
+    }
+  }, [queryError])
+
+  useEffect(() => {
+    if (userRolesBundle?.current) {
+      setOriginalIds(userRolesBundle.current)
+      setSelectedIds(userRolesBundle.current)
+    }
+  }, [userRolesBundle])
+
+  const roles = useMemo(() => userRolesBundle?.roles || [], [userRolesBundle])
 
   const items = useMemo(
     () =>
@@ -146,27 +157,14 @@ const UserRolesTab = ({ userId, userName }) => {
             Roles are the normal way to grant access. Use Direct Overrides only for exceptions that
             do not fit any role.
           </p>
-          <SearchableCheckboxList
+          <UniversalMultiSelectDropdown
             items={items}
             selectedIds={selectedIds}
-            onToggle={(id) =>
-              setSelectedIds((prev) =>
-                prev.includes(String(id))
-                  ? prev.filter((x) => x !== String(id))
-                  : [...prev, String(id)],
-              )
-            }
-            onSelectAll={(ids, select) =>
-              setSelectedIds((prev) => {
-                const set = new Set(prev)
-                ids.forEach((id) => (select ? set.add(id) : set.delete(id)))
-                return Array.from(set)
-              })
-            }
-            placeholder="Search roles…"
+            onChange={(nextIds) => setSelectedIds((Array.isArray(nextIds) ? nextIds : []).map(String))}
+            placeholder="Select roles…"
+            searchPlaceholder="Search roles…"
             emptyText="No active roles available."
             disabled={!canAssign}
-            showIdBadge={false}
             maxHeight="380px"
           />
         </CardBody>

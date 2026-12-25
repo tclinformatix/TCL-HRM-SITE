@@ -1,155 +1,152 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Modal, Form, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { vendorApi } from '../utils/vendorApi'
+import { useEffect, useMemo, useState } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import {
+  CrudModal,
+  RHFSearchableDropdown,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import DynamicAttributesFields, {
+  validateDynamicAttributes,
+} from '../components/DynamicAttributesFields';
+import { vendorCrudApi, vendorTypeApi } from '../utils/vendorApi';
+import { assignTypeSchema } from '../config/form.config';
 
 /**
  * Assign a vendor type (or edit an existing assignment's dynamic attributes).
  * `assign-type` is an upsert on the backend, so one modal covers both.
  */
-const TypeAssignModal = ({ show, onHide, vendorId, companyId, assignment, onSaved }) => {
-  const isEdit = Boolean(assignment)
+const TypeAssignModal = ({
+  show = false,
+  onHide,
+  vendorId,
+  companyId = '',
+  assignment = null,
+  onSaved,
+  guideId = 'vendors/detail.assign-type',
+}) => {
+  const isEdit = Boolean(assignment);
 
-  const [typeOptions, setTypeOptions] = useState([])
-  const [typeId, setTypeId] = useState('')
-  const [attributes, setAttributes] = useState([])
-  const [values, setValues] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+  const [values, setValues] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(assignTypeSchema),
+    defaultValues: { vendor_type: '' },
+  });
+
+  const selectedTypeId = form.watch('vendor_type');
+
+  const { data: typeOptions = [] } = useQuery({
+    queryKey: ['vendor-type-assign-dropdown', companyId],
+    enabled: Boolean(show && companyId),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const types = await vendorTypeApi.dropdown(companyId);
+      return Array.isArray(types) ? types : [];
+    },
+  });
+
+  const { data: fetchedTypeDetail } = useQuery({
+    queryKey: ['vendor-type-detail-attrs', selectedTypeId, companyId],
+    enabled: Boolean(show && !isEdit && selectedTypeId && companyId),
+    staleTime: 60_000,
+    queryFn: () => vendorTypeApi.getById(selectedTypeId, { company_id: companyId }),
+  });
 
   useEffect(() => {
-    if (!show || !companyId) return
-    ;(async () => {
-      try {
-        const types = await vendorApi.types.dropdown(companyId)
-        setTypeOptions(Array.isArray(types) ? types : [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load vendor types', 'danger')
-      }
-    })()
-  }, [show, companyId])
-
-  useEffect(() => {
-    if (!show) return
-    if (isEdit) {
-      setTypeId(String(assignment.vendor_type))
-      setAttributes(assignment.attributes || [])
-      setValues(assignment.values || {})
+    if (!show) return;
+    if (isEdit && assignment) {
+      form.reset({ vendor_type: String(assignment.vendor_type) });
+      setValues(assignment.values || {});
     } else {
-      setTypeId(''); setAttributes([]); setValues({})
+      form.reset({ vendor_type: '' });
+      setValues({});
     }
-  }, [show, isEdit, assignment])
+  }, [show, isEdit, assignment, form]);
 
-  const onSelectType = useCallback(async (id) => {
-    setTypeId(id)
-    setValues({})
-    setAttributes([])
-    if (!id) return
-    try {
-      const detail = await vendorApi.types.detail(id, companyId)
-      setAttributes(detail?.attributes || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load attributes', 'danger')
+  useEffect(() => {
+    if (show && !isEdit) {
+      setValues({});
     }
-  }, [companyId])
+  }, [show, isEdit, selectedTypeId]);
+
+  const attributes = useMemo(
+    () => (isEdit ? assignment?.attributes || [] : fetchedTypeDetail?.attributes || []),
+    [isEdit, assignment?.attributes, fetchedTypeDetail?.attributes]
+  );
 
   const typeOpts = useMemo(
     () => typeOptions.map((t) => ({ value: String(t.id), label: `${t.name} (${t.code})` })),
-    [typeOptions],
-  )
+    [typeOptions]
+  );
 
-  const setVal = (key, v) => setValues((s) => ({ ...s, [key]: v }))
+  const setVal = (key, v) => setValues((prev) => ({ ...prev, [key]: v }));
 
-  const renderAttr = (attr) => {
-    const value = values[attr.key] ?? ''
-    if (attr.data_type === 'BOOLEAN') {
-      return <Form.Check checked={!!values[attr.key]} onChange={(e) => setVal(attr.key, e.target.checked)} />
+  const handleValidSubmit = async (formData) => {
+    const errMsg = validateDynamicAttributes([{ attributes, values }]);
+    if (errMsg) {
+      showToast(errMsg, 'warning');
+      return;
     }
-    if (attr.data_type === 'SELECT' || attr.data_type === 'MULTISELECT') {
-      const opts = (attr.options || []).map((o) => ({ value: o, label: String(o) }))
-      return (
-        <UniversalSearchableDropdown
-          options={opts}
-          value={value}
-          isMulti={attr.data_type === 'MULTISELECT'}
-          onChange={(e) => setVal(attr.key, e.target.value)}
-          placeholder="Select..."
-          showIcon={false}
-        />
-      )
-    }
-    const type = attr.data_type === 'NUMBER' ? 'number' : attr.data_type === 'DATE' ? 'date' : 'text'
-    return <Form.Control type={type} value={value} onChange={(e) => setVal(attr.key, e.target.value)} />
-  }
 
-  const onSubmit = async (e) => {
-    e.preventDefault()
-    if (!typeId) return showToast('Select a vendor type', 'warning')
-    for (const attr of attributes) {
-      const v = values[attr.key]
-      if (attr.is_required && (v === undefined || v === '' || v === null)) {
-        return showToast(`"${attr.label}" is required`, 'warning')
-      }
-    }
-    setSubmitting(true)
+    setSubmitting(true);
     try {
-      await vendorApi.vendors.assignType(vendorId, companyId, { vendor_type: typeId, values })
-      showToast(isEdit ? 'Attributes updated' : 'Vendor type assigned', 'success')
-      onSaved?.()
+      await vendorCrudApi.assignType(vendorId, companyId, {
+        vendor_type: formData.vendor_type,
+        values,
+      });
+      showToast(isEdit ? 'Attributes updated' : 'Vendor type assigned', 'success');
+      onSaved?.();
     } catch (err) {
-      showToast(err.message || 'Save failed', 'danger')
+      handleFormError(err, form, 'Failed to save vendor type assignment.');
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg">
-      <Form onSubmit={onSubmit}>
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-16">{isEdit ? 'Edit Type Attributes' : 'Assign Vendor Type'}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                label="Vendor Type"
-                required
-                options={typeOpts}
-                value={typeId}
-                onChange={(e) => onSelectType(e.target.value)}
-                placeholder="Select a vendor type..."
-                disabled={isEdit}
-                icon="solar:tag-broken"
-              />
-            </Col>
-            {attributes.map((attr) => (
-              <Col md={6} key={attr.id}>
-                <Form.Label className="fs-12">
-                  {attr.label}{attr.is_required && <span className="text-danger"> *</span>}
-                </Form.Label>
-                {renderAttr(attr)}
-              </Col>
-            ))}
-            {typeId && attributes.length === 0 && (
-              <Col md={12}>
-                <div className="text-muted fs-12">This type has no additional attributes.</div>
-              </Col>
-            )}
-          </Row>
-        </Modal.Body>
-        <Modal.Footer>
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-          <AppButton variant="primary" type="submit" loading={submitting}>
-            {isEdit ? 'Save' : 'Assign'}
-          </AppButton>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Type Attributes' : 'Assign Vendor Type'}
+      size="lg"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save' : 'Assign'}
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFSearchableDropdown
+            name="vendor_type"
+            label="Vendor Type"
+            options={typeOpts}
+            placeholder="Select a vendor type..."
+            disabled={isEdit}
+            required
+          />
+        </Col>
+        <DynamicAttributesFields
+          attributes={attributes}
+          values={values}
+          onChange={setVal}
+          colMd={6}
+        />
+        {selectedTypeId && attributes.length === 0 && (
+          <Col md={12}>
+            <div className="text-muted fs-12">This type has no additional attributes.</div>
+          </Col>
+        )}
+      </Row>
+    </CrudModal>
+  );
+};
 
-export default TypeAssignModal
+export default TypeAssignModal;

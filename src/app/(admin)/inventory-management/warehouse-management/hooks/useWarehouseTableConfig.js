@@ -1,43 +1,56 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import CopyButton from '@/components/ui/CopyButton'
+import { useMemo } from 'react';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeStatusColumn,
+} from '@/core';
+import CopyButton from '@/components/ui/CopyButton';
 
-export const useWarehouseTableConfig = ({ onView, onDelete, onHistory }) => {
+export const useWarehouseTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'code',
         label: 'Warehouse Code',
         width: 120,
         copyable: true,
-        render: (value, record) => (
-          <div className="text-wrap text-secondary cursor-pointer font-monospace fs-14" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+        render: (_, record) => (
+          <div
+            className="text-wrap text-secondary font-monospace fs-13 fw-semibold"
+            style={{ whiteSpace: 'normal', minWidth: '100px' }}
+          >
             {record.code || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'name',
         label: 'Warehouse Name',
         underlineOnHover: true,
         width: 180,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div
+            className="text-wrap fw-semibold text-dark fs-13"
+            style={{ whiteSpace: 'normal', minWidth: '180px' }}
+          >
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'warehouse_type_display',
         label: 'Warehouse Type',
         width: 140,
-        render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
-            {value || '—'}
+        render: (value, row) => (
+          <div
+            className="text-wrap text-muted"
+            style={{ whiteSpace: 'normal', minWidth: '140px' }}
+          >
+            {value || row.warehouse_type || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_name',
         label: 'Project',
         width: 180,
@@ -52,65 +65,55 @@ export const useWarehouseTableConfig = ({ onView, onDelete, onHistory }) => {
             </small>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'cost_center_name',
         label: 'Cost Center',
-        width: 180,
+        width: 170,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div
+            className="text-wrap text-muted"
+            style={{ whiteSpace: 'normal', minWidth: '160px' }}
+          >
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'address',
         label: 'Address',
         width: 180,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div
+            className="text-wrap text-muted"
+            style={{ whiteSpace: 'normal', minWidth: '160px' }}
+          >
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'bin_count',
         label: 'Bins',
         align: 'center',
         width: 90,
-        render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
-            {value ?? 0}
-          </Badge>
-        ),
-      },
-      {
+        variant: 'light',
+        badgeClassName: 'text-dark border font-monospace',
+        getValue: (row) => row?.bin_count ?? 0,
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
-        width: 80,
-      },
+        width: 90,
+        displayKey: null,
+        getValue: (row) => (row?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onDelete, onHistory],
-  )
+  return { columns };
+};
 
-  return { columns, actions, searchPlaceholder: 'search by name, code...' }
-}
+export default useWarehouseTableConfig;

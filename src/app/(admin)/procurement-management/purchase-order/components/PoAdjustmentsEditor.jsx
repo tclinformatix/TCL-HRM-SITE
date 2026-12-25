@@ -1,8 +1,6 @@
 'use client'
 
 import { Form } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
 import {
   ADJUSTMENT_ADD,
   ADJUSTMENT_DEDUCT,
@@ -10,6 +8,7 @@ import {
   grandTotalFrom,
   isInItemCost,
 } from '../utils/poCalculations'
+import { AppButton, IconifyIcon, formatAmount } from '@/core'
 
 /**
  * PO-level adjustments: any number of named charges or deductions, each applied once to the
@@ -102,18 +101,19 @@ const DirectionToggle = ({ value, onChange, disabled }) => (
     ].map((opt) => {
       const active = value === opt.v
       return (
-        <button
+        <AppButton
           key={opt.v}
-          type="button"
+          size="sm"
           role="radio"
           aria-checked={active}
-          className={`btn ${active ? opt.on : 'btn-outline-secondary'} d-inline-flex align-items-center gap-1`}
+          variant={active ? (opt.v === ADJUSTMENT_ADD ? 'success' : 'danger') : 'outline-secondary'}
+          className="d-inline-flex align-items-center gap-1"
           onClick={() => onChange(opt.v)}
           disabled={disabled}
         >
           <span className="fw-bold font-monospace">{opt.sign}</span>
           {opt.label}
-        </button>
+        </AppButton>
       )
     })}
   </div>
@@ -218,16 +218,15 @@ const PoAdjustmentsEditor = ({ rows, onChange, linesTotal = null, currency = '',
                       disabled={disabled}
                       isDeduct={isDeduct}
                     />
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-soft-danger"
+                    <AppButton
+                      size="sm"
+                      variant="soft-danger"
+                      icon="solar:trash-bin-minimalistic-broken"
                       onClick={() => remove(row.key)}
                       disabled={disabled}
                       aria-label={`Remove adjustment ${idx + 1}`}
                       title="Remove"
-                    >
-                      <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                    </button>
+                    />
                   </div>
                   {(problems.name || problems.amount) && (row.name !== '' || row.amount !== '') && (
                     <div className="text-danger mt-1" style={{ fontSize: '0.68rem' }}>
@@ -244,10 +243,12 @@ const PoAdjustmentsEditor = ({ rows, onChange, linesTotal = null, currency = '',
       <div className="d-flex flex-wrap align-items-center gap-1 px-3 pt-2 pb-3">
         <span className="text-muted me-1" style={{ fontSize: '0.72rem' }}>Add:</span>
         {PRESETS.map((preset) => (
-          <button
+          <AppButton
             key={preset.name}
-            type="button"
-            className={`btn btn-sm py-0 px-2 rounded-pill ${preset.direction === ADJUSTMENT_DEDUCT ? 'btn-outline-danger' : 'btn-outline-success'}`}
+            size="sm"
+            pill
+            variant={preset.direction === ADJUSTMENT_DEDUCT ? 'outline-danger' : 'outline-success'}
+            className="py-0 px-2"
             style={{ fontSize: '0.72rem' }}
             onClick={() => add(preset)}
             disabled={disabled || usedNames.has(preset.name.toLowerCase())}
@@ -255,18 +256,20 @@ const PoAdjustmentsEditor = ({ rows, onChange, linesTotal = null, currency = '',
           >
             <IconifyIcon icon={preset.icon} className="me-1" />
             {preset.direction === ADJUSTMENT_DEDUCT ? '−' : '+'} {preset.name}
-          </button>
+          </AppButton>
         ))}
-        <button
-          type="button"
-          className="btn btn-sm btn-soft-primary py-0 px-2 rounded-pill"
+        <AppButton
+          size="sm"
+          pill
+          variant="soft-primary"
+          className="py-0 px-2"
           style={{ fontSize: '0.72rem' }}
           onClick={() => add()}
           disabled={disabled}
         >
           <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
           Custom
-        </button>
+        </AppButton>
       </div>
 
       {linesTotal != null && (

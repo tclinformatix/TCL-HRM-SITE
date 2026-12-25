@@ -49,7 +49,8 @@ const splashScreenStyles = `
 }
 
 #splash-screen.remove {
-  animation: fadeout 0.7s forwards;
+  animation: fadeout 0.12s forwards;
+  pointer-events: none;
   z-index: 0;
 }
 
@@ -66,7 +67,7 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
         <style suppressHydrationWarning>{splashScreenStyles}</style>
         {/* ApexCharts 3.53 crashes when legend hover tries to highlight a
             numeric pie/donut series. Its global config is merged into every

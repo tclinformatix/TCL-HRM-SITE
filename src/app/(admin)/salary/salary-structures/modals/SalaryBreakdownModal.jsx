@@ -1,11 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Row, Col, Table, Badge, Form, InputGroup, Spinner, Alert } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
+import React, { useState, useEffect } from 'react';
+import { Row, Col, Table, Form, InputGroup, Spinner, Alert } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
+import { AppButton, AppModal, IconifyIcon, formatCurrency, showToast } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const SalaryBreakdownModal = ({
@@ -14,37 +12,35 @@ const SalaryBreakdownModal = ({
     structureId,
     initialStructure = null,
 }) => {
-    const [loading, setLoading] = useState(false);
-    const [breakdownData, setBreakdownData] = useState(null);
     const [customBaseSalary, setCustomBaseSalary] = useState('');
     const [customHourlyRate, setCustomHourlyRate] = useState('');
-    const [activeTab, setActiveTab] = useState('structure'); // structure or simulation
+    const [appliedParams, setAppliedParams] = useState({});
 
-    const fetchBreakdown = useCallback(
-        async (customParams = {}) => {
-            if (!structureId) return;
-            setLoading(true);
-            try {
-                const res = await salaryStructureApi.getBreakdown(structureId, customParams);
-                setBreakdownData(res);
-            } catch (err) {
-                showToast(err.message || 'Failed to calculate salary breakdown.', 'danger');
-            } finally {
-                setLoading(false);
-            }
-        },
-        [structureId]
-    );
+    const {
+        data: breakdownData = null,
+        isFetching: loading,
+        error: loadError,
+        refetch,
+    } = useQuery({
+        queryKey: ['salary-structure-breakdown', structureId, appliedParams],
+        queryFn: () => salaryStructureApi.getBreakdown(structureId, appliedParams),
+        enabled: Boolean(show && structureId),
+        retry: false,
+    });
+
+    useEffect(() => {
+        if (loadError) {
+            showToast(loadError.message || 'Failed to calculate salary breakdown.', 'danger');
+        }
+    }, [loadError]);
 
     useEffect(() => {
         if (show && structureId) {
             setCustomBaseSalary(initialStructure?.base_salary || '');
             setCustomHourlyRate(initialStructure?.hourly_rate || '');
-            fetchBreakdown();
-        } else {
-            setBreakdownData(null);
+            setAppliedParams({});
         }
-    }, [show, structureId, initialStructure, fetchBreakdown]);
+    }, [show, structureId, initialStructure]);
 
     const handleApplySimulation = (e) => {
         if (e?.preventDefault) e.preventDefault();
@@ -55,13 +51,21 @@ const SalaryBreakdownModal = ({
         if (customHourlyRate && !isNaN(Number(customHourlyRate))) {
             params.hourly_rate = String(Number(customHourlyRate));
         }
-        fetchBreakdown(params);
+        if (JSON.stringify(params) === JSON.stringify(appliedParams)) {
+            refetch();
+        } else {
+            setAppliedParams(params);
+        }
     };
 
     const handleResetSimulation = () => {
         setCustomBaseSalary(initialStructure?.base_salary || '');
         setCustomHourlyRate(initialStructure?.hourly_rate || '');
-        fetchBreakdown();
+        if (Object.keys(appliedParams).length === 0) {
+            refetch();
+        } else {
+            setAppliedParams({});
+        }
     };
 
     const bData = breakdownData?.breakdown || {};
@@ -82,11 +86,11 @@ const SalaryBreakdownModal = ({
             submitLabel="Refresh Breakdown"
             submitIcon="solar:refresh-broken"
             submitVariant="outline-primary"
-            onSubmit={() => fetchBreakdown()}
+            onSubmit={() => refetch()}
             submitting={loading}
         >
             {/* Top Interactive Simulation Bar */}
-            <div className="bg-light p-3 rounded border mb-3">
+            <div className="bg-body-tertiary p-3 rounded border mb-3">
                 <Row className="g-2 align-items-end">
                     <Col xs={12} sm={6} md={3}>
                         <Form.Label className="fs-11 fw-medium text-muted mb-1 d-flex align-items-center gap-1" style={{ minHeight: '17px' }}>
@@ -94,7 +98,7 @@ const SalaryBreakdownModal = ({
                             Calculation Base
                         </Form.Label>
                         <div
-                            className="form-control form-control-sm bg-white d-flex align-items-center justify-content-between"
+                            className="form-control form-control-sm bg-body d-flex align-items-center justify-content-between"
                             style={{ height: '31px' }}
                         >
                             <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-10 px-2 py-0.5 text-uppercase">
@@ -145,25 +149,27 @@ const SalaryBreakdownModal = ({
                             Action
                         </Form.Label>
                         <div className="d-flex align-items-center gap-1" style={{ height: '31px' }}>
-                            <button
-                                type="button"
-                                className="btn btn-sm btn-primary flex-fill d-flex align-items-center justify-content-center gap-1 h-100"
+                            <AppButton
+                                variant="primary"
+                                size="sm"
+                                icon="solar:play-circle-broken"
+                                className="flex-fill h-100"
+                                style={{ height: 'auto' }}
                                 onClick={handleApplySimulation}
                                 disabled={loading}
                             >
-                                <IconifyIcon icon="solar:play-circle-broken" className="fs-14" />
                                 <span>Simulate</span>
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center h-100 px-2"
+                            </AppButton>
+                            <AppButton
+                                variant="outline-secondary"
+                                size="sm"
+                                icon="solar:restart-broken"
+                                className="h-100 px-2"
                                 onClick={handleResetSimulation}
                                 disabled={loading}
                                 title="Reset to structure standard"
-                                style={{ width: '31px' }}
-                            >
-                                <IconifyIcon icon="solar:restart-broken" className="fs-14" />
-                            </button>
+                                style={{ width: '31px', height: 'auto' }}
+                            />
                         </div>
                     </Col>
                 </Row>
@@ -179,11 +185,11 @@ const SalaryBreakdownModal = ({
                     {/* Key Metrics Strip */}
                     <Row className="g-3 mb-3">
                         <Col xs={6} md={3}>
-                            <div className="p-3 rounded border bg-light-subtle text-center h-100 d-flex flex-column justify-content-center">
+                            <div className="p-3 rounded border bg-body-tertiary text-center h-100 d-flex flex-column justify-content-center">
                                 <div className="text-muted fs-11 text-uppercase fw-semibold mb-1">
                                     {isHourly ? 'Hourly Rate' : 'Monthly Base Salary'}
                                 </div>
-                                <div className="fs-16 fw-bold text-dark font-monospace">
+                                <div className="fs-16 fw-bold text-body-emphasis font-monospace">
                                     {formatCurrency(isHourly ? bData.hourly_rate : bData.monthly_salary || bData.base_salary)}
                                     {isHourly && <span className="fs-11 text-muted fw-normal"> / hr</span>}
                                 </div>
@@ -228,9 +234,9 @@ const SalaryBreakdownModal = ({
                     <Row className="g-3">
                         {/* Allowances Table */}
                         <Col md={6}>
-                            <div className="border rounded h-100 bg-white d-flex flex-column">
-                                <div className="p-2 border-bottom bg-light d-flex align-items-center justify-content-between">
-                                    <span className="fw-semibold text-dark fs-13 d-flex align-items-center gap-2">
+                            <div className="border rounded h-100 bg-body d-flex flex-column">
+                                <div className="p-2 border-bottom bg-body-tertiary d-flex align-items-center justify-content-between">
+                                    <span className="fw-semibold text-body-emphasis fs-13 d-flex align-items-center gap-2">
                                         <IconifyIcon icon="solar:wallet-money-broken" className="text-success fs-16" />
                                         Earnings & Allowances ({allowances.length})
                                     </span>
@@ -241,7 +247,7 @@ const SalaryBreakdownModal = ({
 
                                 <div className="table-responsive flex-grow-1">
                                     <Table hover className="table-sm fs-12 mb-0 align-middle">
-                                        <thead className="table-light">
+                                        <thead className="bg-body-tertiary">
                                             <tr>
                                                 <th style={{ width: '45%' }}>Component</th>
                                                 <th style={{ width: '15%' }}>Type</th>
@@ -254,7 +260,7 @@ const SalaryBreakdownModal = ({
                                                 allowances.map((item, idx) => (
                                                     <tr key={item.type_id || idx} style={{ minHeight: '44px' }}>
                                                         <td>
-                                                            <div className="fw-medium text-dark">{item.name}</div>
+                                                            <div className="fw-medium text-body-emphasis">{item.name}</div>
                                                             {item.code && (
                                                                 <small className="text-muted font-monospace fs-10">
                                                                     {item.code}
@@ -262,7 +268,7 @@ const SalaryBreakdownModal = ({
                                                             )}
                                                         </td>
                                                         <td>
-                                                            <span className="badge bg-light text-dark border fs-10 px-1 py-0.5 font-monospace">
+                                                            <span className="badge bg-body-tertiary text-body-emphasis border fs-10 px-1 py-0.5 font-monospace">
                                                                 {item.calculation_type}
                                                             </span>
                                                         </td>
@@ -287,11 +293,11 @@ const SalaryBreakdownModal = ({
                                     </Table>
                                 </div>
 
-                                <div className="p-2 border-top bg-light mt-auto d-flex align-items-center justify-content-between">
-                                    <span className="fw-semibold text-dark fs-12">
+                                <div className="p-2 border-top bg-body-tertiary mt-auto d-flex align-items-center justify-content-between">
+                                    <span className="fw-semibold text-body-emphasis fs-12">
                                         Total Gross Earnings (Base + Allowances)
                                     </span>
-                                    <span className="font-monospace fw-bold text-dark fs-13">
+                                    <span className="font-monospace fw-bold text-body-emphasis fs-13">
                                         {formatCurrency(totals.gross_salary)}
                                     </span>
                                 </div>
@@ -300,9 +306,9 @@ const SalaryBreakdownModal = ({
 
                         {/* Deductions Table */}
                         <Col md={6}>
-                            <div className="border rounded h-100 bg-white d-flex flex-column">
-                                <div className="p-2 border-bottom bg-light d-flex align-items-center justify-content-between">
-                                    <span className="fw-semibold text-dark fs-13 d-flex align-items-center gap-2">
+                            <div className="border rounded h-100 bg-body d-flex flex-column">
+                                <div className="p-2 border-bottom bg-body-tertiary d-flex align-items-center justify-content-between">
+                                    <span className="fw-semibold text-body-emphasis fs-13 d-flex align-items-center gap-2">
                                         <IconifyIcon icon="solar:hand-money-broken" className="text-danger fs-16" />
                                         Configured Deductions ({deductions.length})
                                     </span>
@@ -313,7 +319,7 @@ const SalaryBreakdownModal = ({
 
                                 <div className="table-responsive flex-grow-1">
                                     <Table hover className="table-sm fs-12 mb-0 align-middle">
-                                        <thead className="table-light">
+                                        <thead className="bg-body-tertiary">
                                             <tr>
                                                 <th style={{ width: '45%' }}>Component</th>
                                                 <th style={{ width: '15%' }}>Category</th>
@@ -326,7 +332,7 @@ const SalaryBreakdownModal = ({
                                                 deductions.map((item, idx) => (
                                                     <tr key={item.type_id || idx} style={{ minHeight: '44px' }}>
                                                         <td>
-                                                            <div className="fw-medium text-dark">{item.name}</div>
+                                                            <div className="fw-medium text-body-emphasis">{item.name}</div>
                                                             {item.code && (
                                                                 <small className="text-muted font-monospace fs-10">
                                                                     {item.code}
@@ -359,8 +365,8 @@ const SalaryBreakdownModal = ({
                                     </Table>
                                 </div>
 
-                                <div className="p-2 border-top bg-light mt-auto d-flex align-items-center justify-content-between">
-                                    <span className="fw-semibold text-dark fs-12">
+                                <div className="p-2 border-top bg-body-tertiary mt-auto d-flex align-items-center justify-content-between">
+                                    <span className="fw-semibold text-body-emphasis fs-12">
                                         Net Take-Home Pay (Gross - Deductions)
                                     </span>
                                     <span className="font-monospace fw-bold text-primary fs-13">

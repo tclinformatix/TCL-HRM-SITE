@@ -1,22 +1,48 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Row, Col, Form, InputGroup, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
+import React, { useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Row, Col, Alert } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import {
+  AppButton,
+  CrudModal,
+  RHFTextInput,
+  RHFSearchableDropdown,
+  RHFRadioGroup,
+  RHFCurrencyInput,
+  RHFSwitch,
+  RHFTextarea,
+  RHFMultiSelectDropdown,
+  IconifyIcon,
+  formatCurrency,
+  zodResolver,
+} from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
+import { editSalaryStructureSchema } from '../config/form.config';
 
-const EditSalaryStructureModal = ({
-    show,
-    onHide,
-    onSubmit,
-    record = null,
-    submitting = false,
-}) => {
-    const [formData, setFormData] = useState({
+const SALARY_TYPE_OPTIONS = [
+  { value: 'BASE_SALARY', label: 'Base Salary (Monthly)' },
+  { value: 'HOURLY', label: 'Hourly Rate' },
+];
+
+export default function EditSalaryStructureModal({
+  show,
+  onHide,
+  onSubmit,
+  record = null,
+  submitting = false,
+  guideId,
+}) {
+  const companyId = useMemo(
+    () => record?.company_details?.id || record?.company || record?.company_id,
+    [record]
+  );
+
+  const defaultValues = useMemo(() => {
+    if (!record) {
+      return {
+        company: '',
         structure_name: '',
         salary_grade: '',
         salary_type: 'BASE_SALARY',
@@ -26,333 +52,337 @@ const EditSalaryStructureModal = ({
         deductions: [],
         is_active: true,
         description: '',
-    });
+      };
+    }
 
-    const [utilsLoading, setUtilsLoading] = useState(false);
-    const [salaryGrades, setSalaryGrades] = useState([]);
+    const rawAllowances = Array.isArray(record.allowances)
+      ? record.allowances.map((a) => (typeof a === 'object' ? Number(a.id) : Number(a)))
+      : [];
+    const rawDeductions = Array.isArray(record.deductions)
+      ? record.deductions.map((d) => (typeof d === 'object' ? Number(d.id) : Number(d)))
+      : [];
 
-    const companyId = useMemo(
-        () => record?.company_details?.id || record?.company || record?.company_id,
-        [record]
-    );
+    const isHourly =
+      record.salary_type === 'HOURLY' ||
+      record.salary_type === 'HOURLY_RATE' ||
+      (!record.base_salary && Boolean(record.hourly_rate));
 
-    // Fetch cascading dropdown dependencies for this record's company
-    const loadCompanyUtils = useCallback(async (cId) => {
-        if (!cId) return;
+    return {
+      company: companyId ? String(companyId) : '',
+      structure_name: record.structure_name || '',
+      salary_grade: record.salary_grade_details?.id
+        ? String(record.salary_grade_details.id)
+        : record.salary_grade
+        ? String(record.salary_grade)
+        : '',
+      salary_type: isHourly ? 'HOURLY' : 'BASE_SALARY',
+      base_salary:
+        record.base_salary !== null && record.base_salary !== undefined
+          ? String(record.base_salary)
+          : '',
+      hourly_rate:
+        record.hourly_rate !== null && record.hourly_rate !== undefined
+          ? String(record.hourly_rate)
+          : '',
+      allowances: rawAllowances,
+      deductions: rawDeductions,
+      is_active: record.is_active !== undefined ? Boolean(record.is_active) : true,
+      description: record.description || '',
+    };
+  }, [record, companyId]);
 
-        setUtilsLoading(true);
-        try {
-            const gradeRes = await salaryStructureApi.getUtils({ company_id: cId, salary_grade: 'true' });
+  const form = useForm({
+    resolver: zodResolver(editSalaryStructureSchema),
+    defaultValues,
+  });
 
-            const grades =
-                gradeRes?.salary_grade?.results ||
-                gradeRes?.salary_grades?.results ||
-                (Array.isArray(gradeRes?.salary_grade) ? gradeRes.salary_grade : []);
+  const { reset, control } = form;
 
-            setSalaryGrades(grades);
-        } catch (err) {
-            console.error('Failed to load salary structure dependencies for editing:', err);
-        } finally {
-            setUtilsLoading(false);
-        }
-    }, []);
+  const watchedSalaryType = useWatch({ control, name: 'salary_type' });
+  const watchedSalaryGrade = useWatch({ control, name: 'salary_grade' });
 
-    // Synchronize form state from incoming record
-    useEffect(() => {
-        if (show && record) {
-            const rawAllowances = Array.isArray(record.allowances)
-                ? record.allowances.map((a) => (typeof a === 'object' ? Number(a.id) : Number(a)))
-                : [];
-            const rawDeductions = Array.isArray(record.deductions)
-                ? record.deductions.map((d) => (typeof d === 'object' ? Number(d.id) : Number(d)))
-                : [];
+  // Fetch cascading dropdown dependencies for this record's company
+  const targetCompany = companyId ? String(companyId) : '';
 
-            const isHourly = record.salary_type === 'HOURLY' || (!record.base_salary && Boolean(record.hourly_rate));
+  const {
+    data: utilsData,
+    isLoading: utilsLoading,
+    error: utilsQueryError,
+    refetch: refetchUtils,
+  } = useQuery({
+    queryKey: ['salary-structure-utils', targetCompany],
+    queryFn: async () => {
+      const [gradeRes, allowRes, deductRes] = await Promise.all([
+        salaryStructureApi.getUtils({ company_id: targetCompany, salary_grade: 'true' }),
+        salaryStructureApi.getUtils({ company_id: targetCompany, allowance_type: 'true' }),
+        salaryStructureApi.getUtils({ company_id: targetCompany, deduction_type: 'true' }),
+      ]);
 
-            setFormData({
-                structure_name: record.structure_name || '',
-                salary_grade: record.salary_grade_details?.id || record.salary_grade || '',
-                salary_type: isHourly ? 'HOURLY' : 'BASE_SALARY',
-                base_salary:
-                    record.base_salary !== null && record.base_salary !== undefined
-                        ? String(record.base_salary)
-                        : '',
-                hourly_rate:
-                    record.hourly_rate !== null && record.hourly_rate !== undefined
-                        ? String(record.hourly_rate)
-                        : '',
-                allowances: rawAllowances,
-                deductions: rawDeductions,
-                is_active: record.is_active !== undefined ? Boolean(record.is_active) : true,
-                description: record.description || '',
-            });
+      return {
+        salaryGrades:
+          gradeRes?.salary_grade?.results ||
+          gradeRes?.salary_grades?.results ||
+          (Array.isArray(gradeRes?.salary_grade) ? gradeRes.salary_grade : []),
+        allowanceTypes:
+          allowRes?.allowance_type?.results ||
+          allowRes?.allowance_types?.results ||
+          (Array.isArray(allowRes?.allowance_type) ? allowRes.allowance_type : []),
+        deductionTypes:
+          deductRes?.deduction_type?.results ||
+          deductRes?.deduction_types?.results ||
+          deductRes?.allowance_type?.results ||
+          (Array.isArray(deductRes?.deduction_type) ? deductRes.deduction_type : []),
+      };
+    },
+    enabled: Boolean(show && record && targetCompany),
+  });
 
-            if (companyId) {
-                loadCompanyUtils(companyId);
-            }
-        }
-    }, [show, record, companyId, loadCompanyUtils]);
+  const salaryGrades = useMemo(() => utilsData?.salaryGrades || [], [utilsData]);
+  const allowanceTypes = useMemo(() => utilsData?.allowanceTypes || [], [utilsData]);
+  const deductionTypes = useMemo(() => utilsData?.deductionTypes || [], [utilsData]);
+  const utilsError = utilsQueryError
+    ? utilsQueryError?.detail ||
+      utilsQueryError?.message ||
+      'Failed to load salary grades and components for this company.'
+    : null;
 
-    const handleFieldChange = (field, value) => {
-        setFormData((prev) => {
-            const updated = { ...prev, [field]: value };
-            if (field === 'salary_type') {
-                if (value === 'BASE_SALARY') {
-                    updated.hourly_rate = '';
-                } else {
-                    updated.base_salary = '';
-                }
-            }
-            return updated;
-        });
+  // Synchronize form state from incoming record
+  useEffect(() => {
+    if (show && record) {
+      reset(defaultValues);
+    }
+  }, [show, record, defaultValues, reset]);
+
+  // Salary grade options mapped for RHFSearchableDropdown
+  const gradeOptions = useMemo(
+    () =>
+      salaryGrades.map((g) => ({
+        value: String(g.id),
+        label: `${g.grade_name || g.name} (${formatCurrency(g.min_salary)} - ${formatCurrency(g.max_salary)})`,
+        raw: g,
+      })),
+    [salaryGrades]
+  );
+
+  // Selected grade object for min/max helper text
+  const selectedGrade = useMemo(() => {
+    if (!watchedSalaryGrade) return null;
+    return salaryGrades.find((g) => String(g.id) === String(watchedSalaryGrade));
+  }, [watchedSalaryGrade, salaryGrades]);
+
+  // Allowance items for multi-selector
+  const allowanceItems = useMemo(
+    () =>
+      allowanceTypes.map((a) => ({
+        id: String(a.id),
+        name: a.allowance_name || a.name || `Allowance #${a.id}`,
+        subtitle: a.allowance_code || a.code || '',
+      })),
+    [allowanceTypes]
+  );
+
+  // Deduction items for multi-selector
+  const deductionItems = useMemo(
+    () =>
+      deductionTypes.map((d) => ({
+        id: String(d.id),
+        name: d.deduction_name || d.name || `Deduction #${d.id}`,
+        subtitle: d.deduction_code || d.code || '',
+      })),
+    [deductionTypes]
+  );
+
+
+
+  const handleFormSubmit = (data) => {
+    const payload = {
+      structure_name: data.structure_name.trim(),
+      salary_grade: Number(data.salary_grade),
+      base_salary:
+        data.salary_type === 'BASE_SALARY'
+          ? String(Number(data.base_salary))
+          : null,
+      hourly_rate:
+        data.salary_type === 'HOURLY' || data.salary_type === 'HOURLY_RATE'
+          ? String(Number(data.hourly_rate))
+          : null,
+      allowances: (data.allowances || []).map(Number),
+      deductions: (data.deductions || []).map(Number),
+      is_active: Boolean(data.is_active),
+      description: data.description ? data.description.trim() : '',
     };
 
-    // Salary grade options mapped for UniversalSearchableDropdown
-    const gradeOptions = useMemo(
-        () =>
-            salaryGrades.map((g) => ({
-                value: String(g.id),
-                label: g.grade_code ? `${g.grade_name} (${g.grade_code})` : g.grade_name,
-                min_salary: g.min_salary,
-                max_salary: g.max_salary,
-            })),
-        [salaryGrades]
-    );
+    onSubmit?.(payload, form);
+  };
 
-    // Selected grade object for min/max helper text
-    const selectedGrade = useMemo(
-        () => salaryGrades.find((g) => String(g.id) === String(formData.salary_grade)),
-        [salaryGrades, formData.salary_grade]
-    );
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={`Edit Salary Structure: ${record?.structure_name || ''}`}
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Save Changes"
+      submitIcon="solar:check-circle-broken"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        {utilsError && (
+          <Col md={12}>
+            <Alert
+              variant="danger"
+              className="mb-0 py-2 px-3 fs-12 d-flex align-items-center justify-content-between gap-2"
+            >
+              <div className="d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+                <span>{utilsError}</span>
+              </div>
+              <AppButton
+                variant="outline-danger"
+                size="sm"
+                icon="solar:refresh-broken"
+                className="flex-shrink-0"
+                onClick={() => refetchUtils()}
+                disabled={utilsLoading}
+              >
+                Retry
+              </AppButton>
+            </Alert>
+          </Col>
+        )}
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
+        {/* 1. Structure Name */}
+        <Col md={12}>
+          <RHFTextInput
+            name="structure_name"
+            label="Structure Name"
+            placeholder="Structure Name"
+            required
+            autoFocus
+          />
+        </Col>
 
-        if (!formData.structure_name.trim()) {
-            showToast('Structure Name is required.', 'danger');
-            return;
-        }
-
-        if (!formData.salary_grade) {
-            showToast('Please select a salary grade.', 'danger');
-            return;
-        }
-
-        if (formData.salary_type === 'BASE_SALARY') {
-            const amt = Number(formData.base_salary);
-            if (!formData.base_salary || isNaN(amt) || amt <= 0) {
-                showToast('Base salary must be a valid amount greater than zero.', 'danger');
-                return;
+        {/* 3. Salary Grade Dropdown (Cascading) */}
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="salary_grade"
+            label="Salary Grade"
+            options={gradeOptions}
+            placeholder={
+              utilsLoading
+                ? 'Loading grades...'
+                : utilsError
+                ? 'Failed to load grades'
+                : 'Select Salary Grade'
             }
-        } else {
-            const rate = Number(formData.hourly_rate);
-            if (!formData.hourly_rate || isNaN(rate) || rate <= 0) {
-                showToast('Hourly rate must be a valid amount greater than zero.', 'danger');
-                return;
+            disabled={utilsLoading || Boolean(utilsError) || submitting}
+            required
+          />
+          {selectedGrade && (
+            <div className="fs-11 text-muted mt-1 d-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-13" />
+              <span>
+                Grade Range: {formatCurrency(selectedGrade.min_salary)} – {formatCurrency(selectedGrade.max_salary)}
+              </span>
+            </div>
+          )}
+        </Col>
+
+        {/* 4. Salary Type Selector */}
+        <Col md={6}>
+          <RHFRadioGroup
+            name="salary_type"
+            label="Salary Type"
+            options={SALARY_TYPE_OPTIONS}
+            inline
+            required
+          />
+        </Col>
+
+        {/* 5. Compensation Amount */}
+        <Col md={6}>
+          {watchedSalaryType === 'BASE_SALARY' ? (
+            <RHFCurrencyInput
+              name="base_salary"
+              label="Base Salary"
+              placeholder="0.00"
+              suffixText="/ month"
+              required
+            />
+          ) : (
+            <RHFCurrencyInput
+              name="hourly_rate"
+              label="Hourly Rate"
+              placeholder="0.00"
+              suffixText="/ hr"
+              required
+            />
+          )}
+        </Col>
+
+        {/* 6. Active Status Switch */}
+        <Col md={6}>
+          <div className="pt-3">
+            <RHFSwitch
+              name="is_active"
+              label="Record Status"
+              description="Enable this structure for active salary allocations"
+            />
+          </div>
+        </Col>
+
+        {/* 7. Allowances Multi-Select */}
+        <Col md={6}>
+          <RHFMultiSelectDropdown
+            name="allowances"
+            label="Applicable Allowances"
+            items={allowanceItems}
+            placeholder={
+              utilsLoading
+                ? 'Loading allowances...'
+                : utilsError
+                ? 'Failed to load allowances'
+                : 'Search and select allowances...'
             }
-        }
+            emptyText="No allowance types found"
+            disabled={submitting || utilsLoading || Boolean(utilsError)}
+            loading={utilsLoading}
+            maxHeight="250px"
+          />
+        </Col>
 
-        const payload = {
-            structure_name: formData.structure_name.trim(),
-            salary_grade: Number(formData.salary_grade),
-            base_salary:
-                formData.salary_type === 'BASE_SALARY'
-                    ? String(Number(formData.base_salary))
-                    : null,
-            hourly_rate:
-                formData.salary_type === 'HOURLY'
-                    ? String(Number(formData.hourly_rate))
-                    : null,
-            allowances: formData.allowances,
-            deductions: formData.deductions,
-            is_active: Boolean(formData.is_active),
-            description: formData.description.trim(),
-        };
+        {/* 8. Deductions Multi-Select */}
+        <Col md={6}>
+          <RHFMultiSelectDropdown
+            name="deductions"
+            label="Applicable Deductions"
+            items={deductionItems}
+            placeholder={
+              utilsLoading
+                ? 'Loading deductions...'
+                : utilsError
+                ? 'Failed to load deductions'
+                : 'Search and select deductions...'
+            }
+            emptyText="No deduction types found"
+            disabled={submitting || utilsLoading || Boolean(utilsError)}
+            loading={utilsLoading}
+            maxHeight="250px"
+          />
+        </Col>
 
-        onSubmit(payload);
-    };
-
-    const isSubmitDisabled =
-        !formData.structure_name.trim() ||
-        !formData.salary_grade ||
-        (formData.salary_type === 'BASE_SALARY' && !formData.base_salary) ||
-        (formData.salary_type === 'HOURLY' && !formData.hourly_rate) ||
-        submitting ||
-        utilsLoading;
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title={`Edit Salary Structure: ${record?.structure_name || ''}`}
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Save Changes"
-            submitIcon="solar:check-circle-broken"
-            submitVariant="primary"
-            submitting={submitting}
-            submitDisabled={isSubmitDisabled}
-        >
-            <Form onSubmit={handleSubmit}>
-                <Row className="g-3">
-                    {/* 1. Read-only Company Info */}
-                    <Col md={6}>
-                        <Form.Label className="fs-12 fw-medium text-dark">Company</Form.Label>
-                        <Form.Control
-                            type="text"
-                            value={record?.company_details?.name || 'Company'}
-                            disabled
-                            className="bg-light"
-                        />
-                    </Col>
-
-                    {/* 2. Structure Name */}
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fs-12 fw-medium text-dark">
-                                Structure Name <span className="text-danger">*</span>
-                            </Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={formData.structure_name}
-                                onChange={(e) => handleFieldChange('structure_name', e.target.value)}
-                                placeholder="Structure Name"
-                                disabled={submitting}
-                                autoFocus
-                            />
-                        </Form.Group>
-                    </Col>
-
-                    {/* 3. Salary Grade Dropdown */}
-                    <Col md={6}>
-                        <UniversalSearchableDropdown
-                            label="Salary Grade"
-                            required
-                            options={gradeOptions}
-                            value={String(formData.salary_grade || '')}
-                            onChange={(e) => handleFieldChange('salary_grade', e.target.value)}
-                            placeholder={utilsLoading ? 'Loading grades...' : 'Select Salary Grade'}
-                            showIcon={false}
-                            disabled={utilsLoading || submitting}
-                        />
-                        {selectedGrade && (
-                            <div className="fs-11 text-muted mt-1 d-flex align-items-center gap-1">
-                                <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-13" />
-                                <span>
-                                    Grade Range: {formatCurrency(selectedGrade.min_salary)} –{' '}
-                                    {formatCurrency(selectedGrade.max_salary)}
-                                </span>
-                            </div>
-                        )}
-                    </Col>
-
-                    {/* 4. Salary Type Selector */}
-                    <Col md={6}>
-                        <Form.Label className="fs-12 fw-medium text-dark">
-                            Salary Type <span className="text-danger">*</span>
-                        </Form.Label>
-                        <div className="d-flex align-items-center gap-3 pt-2">
-                            <Form.Check
-                                type="radio"
-                                id="edit-type-base"
-                                name="salary_type"
-                                label="Base Salary (Monthly)"
-                                checked={formData.salary_type === 'BASE_SALARY'}
-                                onChange={() => handleFieldChange('salary_type', 'BASE_SALARY')}
-                                disabled={submitting}
-                            />
-                            <Form.Check
-                                type="radio"
-                                id="edit-type-hourly"
-                                name="salary_type"
-                                label="Hourly Rate"
-                                checked={formData.salary_type === 'HOURLY'}
-                                onChange={() => handleFieldChange('salary_type', 'HOURLY')}
-                                disabled={submitting}
-                            />
-                        </div>
-                    </Col>
-
-                    {/* 5. Compensation Amount */}
-                    <Col md={6}>
-                        {formData.salary_type === 'BASE_SALARY' ? (
-                            <Form.Group>
-                                <Form.Label className="fs-12 fw-medium text-dark">
-                                    Base Salary <span className="text-danger">*</span>
-                                </Form.Label>
-                                <InputGroup>
-                                    <InputGroup.Text className="bg-light text-muted">৳</InputGroup.Text>
-                                    <Form.Control
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        value={formData.base_salary}
-                                        onChange={(e) => handleFieldChange('base_salary', e.target.value)}
-                                        placeholder="0.00"
-                                        disabled={submitting}
-                                    />
-                                    <InputGroup.Text className="bg-light text-muted fs-12">/ month</InputGroup.Text>
-                                </InputGroup>
-                            </Form.Group>
-                        ) : (
-                            <Form.Group>
-                                <Form.Label className="fs-12 fw-medium text-dark">
-                                    Hourly Rate <span className="text-danger">*</span>
-                                </Form.Label>
-                                <InputGroup>
-                                    <InputGroup.Text className="bg-light text-muted">৳</InputGroup.Text>
-                                    <Form.Control
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        value={formData.hourly_rate}
-                                        onChange={(e) => handleFieldChange('hourly_rate', e.target.value)}
-                                        placeholder="0.00"
-                                        disabled={submitting}
-                                    />
-                                    <InputGroup.Text className="bg-light text-muted fs-12">/ hr</InputGroup.Text>
-                                </InputGroup>
-                            </Form.Group>
-                        )}
-                    </Col>
-
-                    {/* 6. Active Status Switch */}
-                    <Col md={6}>
-                        <Form.Label className="fs-12 fw-medium text-dark d-block">
-                            Record Status
-                        </Form.Label>
-                        <div className="pt-2">
-                            <Form.Check
-                                type="switch"
-                                id="edit-is-active-switch"
-                                label={formData.is_active ? 'Active' : 'Inactive'}
-                                checked={formData.is_active}
-                                onChange={(e) => handleFieldChange('is_active', e.target.checked)}
-                                disabled={submitting}
-                            />
-                        </div>
-                    </Col>
-
-                    {/* 7. Description */}
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label className="fs-12 fw-medium text-dark">
-                                Description / Notes
-                            </Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={2}
-                                value={formData.description}
-                                onChange={(e) => handleFieldChange('description', e.target.value)}
-                                placeholder="Enter optional notes or terms regarding this structure..."
-                                disabled={submitting}
-                            />
-                        </Form.Group>
-                    </Col>
-                </Row>
-            </Form>
-        </AppModal>
-    );
-};
-
-export default EditSalaryStructureModal;
+        {/* 9. Description */}
+        <Col md={12}>
+          <RHFTextarea
+            name="description"
+            label="Description / Notes"
+            placeholder="Enter optional notes or terms regarding this structure..."
+            rows={2}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

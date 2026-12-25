@@ -1,165 +1,89 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect, useMemo } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { messFoodingApi } from '../utils/messFoodingApi'
+import React, { useMemo, useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
 
-const INITIAL_FORM = {
-  company: '',
-  location: '',
-}
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDropdown,
+  zodResolver,
+} from '@/core';
+import { messFoodingApi } from '../utils/messFoodingApi';
+import { messFoodingSchema } from '../config/form.config';
 
-const CreateMessFoodingModal = ({
+export default function CreateMessFoodingModal({
   show,
   onHide,
   onSubmit,
-  companies = [],
-  preselectedCompany = '',
   submitting = false,
-}) => {
-  const [formData, setFormData] = useState(INITIAL_FORM)
-  const [validated, setValidated] = useState(false)
-
-  // Dependency dropdown configuration for paginated & searchable location
-  const dropdownConfig = useMemo(
+  guideId,
+}) {
+  const defaultValues = useMemo(
     () => ({
-      company: {
-        value: formData.company,
-        queryParamKey: 'company_id',
-      },
-      location: {
-        dependsOn: 'company',
-        apiKey: 'location',
-        queryParamKey: 'location_id',
-        responseKey: 'locations',
-        searchParam: 'location_search',
-        pageParam: 'locations_page',
-        label: 'Location',
-        valueKey: 'id',
-        labelKey: (item) => (item.location_code ? `${item.location_code} - ${item.name}` : item.name),
-      },
+      company: '',
+      location: '',
     }),
-    [formData.company],
-  )
+    []
+  );
 
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-  } = useDependencyDropdowns(messFoodingApi.getUtils, dropdownConfig, {
-    syncUrl: false,
-    defaultPageSize: 20,
-  })
+  const form = useForm({
+    resolver: zodResolver(messFoodingSchema),
+    defaultValues,
+  });
 
-  const locationField = fields.find((f) => f.queryParamKey === 'location_id')
+  const { reset, watch } = form;
+  const watchedCompany = watch('company');
 
+  // Reset form when modal opens
   useEffect(() => {
     if (show) {
-      setFormData({
-        company: preselectedCompany ? String(preselectedCompany) : '',
-        location: '',
-      })
-      setValidated(false)
-      handleClearFilters()
+      reset(defaultValues);
     }
-  }, [show, preselectedCompany, handleClearFilters])
+  }, [show, reset, defaultValues]);
 
-  const handleCompanyChange = (newCompany) => {
-    setFormData({ company: newCompany, location: '' })
-    handleFilterChange('location_id', '')
-  }
-
-  const handleSubmit = (e) => {
-    if (e?.preventDefault) e.preventDefault()
-    setValidated(true)
-
-    const companyId = formData.company || preselectedCompany
-    const locationId = formData.location
-
-    if (!companyId || !locationId) return
-
-    onSubmit({
-      company: Number(companyId),
-      location: Number(locationId),
-    })
-  }
+  const handleSubmit = (values) => {
+    onSubmit?.(values, form);
+  };
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
-      title={
-        <div className="d-flex align-items-center gap-2">
-          <div
-            className="d-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 flex-shrink-0"
-            style={{ width: '38px', height: '38px' }}
-          >
-            <IconifyIcon icon="solar:tuning-square-2-bold-duotone" className="fs-20" />
-          </div>
-          <div>
-            <h6 className="mb-0 fw-bold fs-15">Create Mess Fooding Config</h6>
-            <div className="fs-12 text-muted fw-normal">
-              Assign location to mess fooding configuration
-            </div>
-          </div>
-        </div>
-      }
-      size="md"
-      centered
-      cancelLabel="Cancel"
-      cancelVariant="outline-secondary"
+      title="Create Mess Fooding Config"
+      form={form}
       onSubmit={handleSubmit}
-      submitLabel="Create Record"
       submitting={submitting}
-      submitDisabled={!formData.company || !formData.location}
+      submitLabel="Create Config"
       submitIcon="solar:add-circle-broken"
+      guideId={guideId}
     >
-      <Form noValidate validated={validated} onSubmit={handleSubmit}>
-        <Row className="g-3">
-          <Col md={12}>
-            <CompanyFilter
-              label="Company"
-              options={companies}
-              value={formData.company}
-              onChange={(e) => handleCompanyChange(e.target.value)}
-              valueKey="id"
-              labelKey="name"
-              placeholder="Select Company"
-              disabled={Boolean(preselectedCompany)}
-              required
-            />
-          </Col>
+      <Row className="g-3">
+        {/* Company Selector (autonomously handled via RHFCompanyField) */}
+        <RHFCompanyField
+          name="company"
+          label="Company"
+          placeholder="Select Company"
+          utilsApi={messFoodingApi.getUtils}
+          resetFieldsOnChange={['location']}
+          required
+        />
 
-          <Col md={12}>
-            <UniversalSearchableDropdown
-              label="Location"
-              required
-              options={locationField?.options || []}
-              fetchOptions={locationField?.fetchOptions}
-              value={formData.location}
-              onChange={(e, payload) => {
-                const val = e.target.value
-                setFormData((prev) => ({ ...prev, location: val }))
-                handleFilterChange('location_id', val, payload)
-              }}
-              placeholder={locationField?.placeholder || (!formData.company ? 'Select company first' : 'Select Location')}
-              disabled={!formData.company || locationField?.disabled}
-              valueKey="value"
-              labelKey="label"
-              hasMore={locationField?.hasMore}
-              nextUrl={locationField?.nextUrl}
-              showIcon={false}
-            />
-          </Col>
-        </Row>
-      </Form>
-    </AppModal>
-  )
+        {/* Location Dropdown */}
+        <Col md={12}>
+          <RHFDropdown
+            name="location"
+            type="location"
+            label="Location"
+            companyId={watchedCompany}
+            utilsApi={messFoodingApi.getUtils}
+            required
+            autoFetch
+            disabled={!watchedCompany}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
-
-export default React.memo(CreateMessFoodingModal)

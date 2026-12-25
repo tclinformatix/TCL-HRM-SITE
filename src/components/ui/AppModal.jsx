@@ -10,6 +10,9 @@ const AppModal = ({
   show,
   onHide,
   title,
+  titleClassName = 'text-primary',
+  headerClassName = '',
+  footerClassName = '',
   size = 'md',
   /** react-bootstrap's `fullscreen`, e.g. `'md-down'` for a modal that needs a phone's whole screen. */
   fullscreen = undefined,
@@ -28,10 +31,12 @@ const AppModal = ({
   showSubmit = true,
   showCancel = true,
   children,
+  footer = null,
   extraFooterContent,
   extraRight = null,
   className = '',
   bodyClassName = '',
+  bodyStyle = {},
   dialogClassName = '',
   scrollable = true,
   animation = true,
@@ -53,9 +58,9 @@ const AppModal = ({
       }
       if (isSubmittingRef.current) return
       isSubmittingRef.current = true
-      setTimeout(() => {
+      queueMicrotask(() => {
         isSubmittingRef.current = false
-      }, 400)
+      })
 
       if (typeof onSubmit === 'function') {
         onSubmit(e)
@@ -96,7 +101,11 @@ const AppModal = ({
   )
 
   const modalBody = (
-    <Modal.Body className={bodyClassName} {...guideAnchor(guideId)}>
+    <Modal.Body
+      className={['app-modal-body', bodyClassName].filter(Boolean).join(' ')}
+      style={{ overflowY: 'auto', ...bodyStyle }}
+      {...guideAnchor(guideId)}
+    >
       {loading ? (
         <div className="d-flex flex-column align-items-center justify-content-center py-5 my-3 text-center">
           <div
@@ -114,27 +123,32 @@ const AppModal = ({
     </Modal.Body>
   )
 
-  const modalFooter = showFooter && (
-    <ModalFooter
-      onCancel={onHide}
-      onSubmit={handleFormSubmit}
-      submitLabel={submitLabel}
-      cancelLabel={cancelLabel}
-      submitting={submitting}
-      submitDisabled={submitDisabled || loading}
-      submitVariant={submitVariant}
-      cancelVariant={cancelVariant}
-      submitIcon={submitIcon}
-      cancelIcon={cancelIcon}
-      showSubmit={showSubmit && !loading}
-      showCancel={showCancel}
-      extraRight={extraRight}
-      submitType="submit"
-      guideId={guideId}
-    >
-      {extraFooterContent}
-    </ModalFooter>
-  )
+  const modalFooter =
+    showFooter &&
+    (footer ? (
+      <Modal.Footer className={footerClassName}>{footer}</Modal.Footer>
+    ) : (
+      <ModalFooter
+        onCancel={onHide}
+        onSubmit={onSubmit ? undefined : handleFormSubmit}
+        submitLabel={submitLabel}
+        cancelLabel={cancelLabel}
+        submitting={submitting}
+        submitDisabled={submitDisabled || loading}
+        submitVariant={submitVariant}
+        cancelVariant={cancelVariant}
+        submitIcon={submitIcon}
+        cancelIcon={cancelIcon}
+        showSubmit={showSubmit && !loading}
+        showCancel={showCancel}
+        extraRight={extraRight}
+        submitType="submit"
+        guideId={guideId}
+        className={footerClassName}
+      >
+        {extraFooterContent}
+      </ModalFooter>
+    ))
 
   return (
     <Modal
@@ -147,12 +161,11 @@ const AppModal = ({
       backdrop={submitting ? 'static' : backdrop}
       className={['app-modal', className].filter(Boolean).join(' ')}
       dialogClassName={dialogClassName}
-      scrollbarPadding={false}
       scrollable={scrollable}
       enforceFocus={false}
     >
-      <Modal.Header closeButton={!submitting}>
-        <Modal.Title className="fs-16 fw-semibold text-primary d-flex align-items-center">
+      <Modal.Header closeButton={!submitting} className={headerClassName}>
+        <Modal.Title className={['fs-16 fw-semibold d-flex align-items-center flex-wrap gap-1 min-w-0 text-break', titleClassName].filter(Boolean).join(' ')}>
           {title}
           {onRefresh && (
             <button
@@ -173,12 +186,20 @@ const AppModal = ({
         </Modal.Title>
       </Modal.Header>
       {onSubmit ? (
-        <Form onSubmit={handleFormSubmit} onKeyDown={handleKeyDown}>
+        <Form
+          onSubmit={handleFormSubmit}
+          onKeyDown={handleKeyDown}
+          noValidate
+          className="app-modal-wrapper d-flex flex-column flex-grow-1 overflow-hidden"
+        >
           {modalBody}
           {modalFooter}
         </Form>
       ) : (
-        <div className="app-modal-wrapper" onKeyDown={handleKeyDown}>
+        <div
+          onKeyDown={handleKeyDown}
+          className="app-modal-wrapper d-flex flex-column flex-grow-1 overflow-hidden"
+        >
           {modalBody}
           {modalFooter}
         </div>

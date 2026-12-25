@@ -1,11 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Row, Col, Spinner, Badge } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import { showToast } from '@/utils/toast';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { AppModal, UniversalMultiSelectDropdown, showToast, IconifyIcon } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 /**
@@ -59,7 +56,7 @@ const ManageStructureComponentsModal = ({
         return (availableOptions || []).filter((opt) => !assignedIds.includes(Number(opt.id)));
     }, [availableOptions, assignedIds]);
 
-    // Format options for SearchableCheckboxList
+    // Format options for UniversalMultiSelectDropdown
     const checkboxItems = useMemo(() => {
         return unassignedOptions.map((opt) => {
             const id = Number(opt.id);
@@ -79,20 +76,7 @@ const ManageStructureComponentsModal = ({
         });
     }, [unassignedOptions, isAllowance]);
 
-    const handleToggle = useCallback((id) => {
-        const idNum = Number(id);
-        setSelectedIds((prev) =>
-            prev.includes(idNum) ? prev.filter((item) => item !== idNum) : [...prev, idNum]
-        );
-    }, []);
 
-    const handleSelectAll = useCallback(() => {
-        if (selectedIds.length === checkboxItems.length && checkboxItems.length > 0) {
-            setSelectedIds([]);
-        } else {
-            setSelectedIds(checkboxItems.map((item) => item.id));
-        }
-    }, [selectedIds, checkboxItems]);
 
     const handleSave = async () => {
         if (!structure?.id) return;
@@ -127,7 +111,6 @@ const ManageStructureComponentsModal = ({
             onHide();
             if (onSuccess) await onSuccess();
         } catch (err) {
-            console.error(`Failed to add ${type}:`, err);
             showToast(err.message || `Failed to add ${type}.`, 'danger');
         } finally {
             setSubmitting(false);
@@ -143,10 +126,8 @@ const ManageStructureComponentsModal = ({
             submitLabel={`Add Selected (${selectedIds.length})`}
             onSubmit={handleSave}
             submitting={submitting}
-            submitButtonProps={{
-                variant: isAllowance ? 'success' : 'warning',
-                disabled: selectedIds.length === 0,
-            }}
+            submitVariant={isAllowance ? 'success' : 'warning'}
+            submitDisabled={selectedIds.length === 0}
         >
             <div className="mb-3 text-center">
                 <div
@@ -159,7 +140,7 @@ const ManageStructureComponentsModal = ({
                 <h5 className="fs-15 mb-1">{title}</h5>
                 <p className="text-muted fs-12 mb-0">
                     Structure: <strong>{structure?.structure_name || '—'}</strong>
-                    <span className="ms-2 badge bg-light text-dark border font-monospace">
+                    <span className="ms-2 badge bg-body-tertiary text-body-emphasis border font-monospace">
                         Selected: {selectedIds.length} of {checkboxItems.length} available
                     </span>
                 </p>
@@ -167,14 +148,17 @@ const ManageStructureComponentsModal = ({
 
             <Row className="g-3">
                 <Col md={12}>
-                    <SearchableCheckboxList
+                    <UniversalMultiSelectDropdown
                         label={`Select ${itemName}s to Add`}
-                        items={checkboxItems}
-                        selectedIds={selectedIds}
-                        onToggle={handleToggle}
-                        onSelectAll={handleSelectAll}
+                        items={checkboxItems.map((item) => ({
+                            ...item,
+                            id: String(item.id),
+                        }))}
+                        value={selectedIds.map(String)}
+                        onChange={(newIds) => setSelectedIds(newIds.map(Number))}
                         loading={optionsLoading}
-                        placeholder={`Search ${itemName.toLowerCase()} by name or code...`}
+                        placeholder={`Select ${itemName.toLowerCase()}s...`}
+                        searchPlaceholder={`Search ${itemName.toLowerCase()} by name or code...`}
                         emptyText={
                             (availableOptions || []).length > 0 && unassignedOptions.length === 0
                                 ? `All available ${itemName.toLowerCase()} types are already added to this structure.`

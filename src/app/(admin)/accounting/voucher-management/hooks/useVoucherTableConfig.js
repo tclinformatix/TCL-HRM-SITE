@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { defineColumn, makeTextColumn } from '@/core'
 import { fmt, statusVariant } from '../utils/helper'
 
 export const useVoucherTableConfig = ({
@@ -11,53 +12,56 @@ export const useVoucherTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'doc_no',
         label: 'Voucher No',
         underlineOnHover: true,
         copyable: true,
         render: (v) => <span className="font-monospace text-secondary">{v || '--'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         // JournalEntry.date is the voucher date — the date the entry hits the
         // ledger and the month its voucher number is issued in.
         key: 'date',
         label: 'Voucher Date',
         align: 'center',
         render: (v) => (v ? new Date(v).toLocaleDateString('en-GB') : '—'),
-      },
-      {
+      }),
+      defineColumn({
         // When the voucher was keyed in; kept for audit and never edited.
         key: 'created_at',
         label: 'Created Date',
         align: 'center',
         render: (v) => (v ? new Date(v).toLocaleDateString('en-GB') : '—'),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'journal_name',
         label: 'Voucher Type',
         align: 'center',
-        render: (v, r) => <small className="text-muted">{v || r.journal_code || '—'}</small>,
-      },
-      {
+        tone: 'muted',
+        size: '12',
+        fallbackKeys: ['journal_code'],
+      }),
+      makeTextColumn({
         key: 'period_name',
         label: 'Period',
         align: 'center',
-        render: (v) => <small className="text-muted">{v || '—'}</small>,
-      },
-      {
+        tone: 'muted',
+        size: '12',
+      }),
+      defineColumn({
         key: 'total_debit',
         label: 'Debit',
         align: 'end',
         render: (v) => <span className="font-monospace">{fmt(v)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_credit',
         label: 'Credit',
         align: 'end',
         render: (v) => <span className="font-monospace">{fmt(v)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         // Rendered here rather than left to the shared StatusBadge, which paints SUBMITTED
         // and POSTED the same green — the one distinction this page exists to show.
         key: 'status',
@@ -72,8 +76,8 @@ export const useVoucherTableConfig = ({
             </span>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         // Where a voucher came from. The backend has flagged machine-raised vouchers since
         // the GRN posting service landed, and the detail page shows it — the list did not,
         // so a page of payroll vouchers was indistinguishable from hand-keyed ones.
@@ -91,7 +95,7 @@ export const useVoucherTableConfig = ({
           ) : (
             <small className="text-muted">Manual</small>
           ),
-      },
+      }),
     ],
     [],
   )

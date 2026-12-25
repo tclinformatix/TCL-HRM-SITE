@@ -1,28 +1,27 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { keepSameCompanyData } from '../shared/normalize'
 import { InputGroup, Form, Col, Row, Alert, Card, CardHeader, CardBody } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/table/TableView'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import CompanyFilter from '@/components/ui/CompanyFilter'
+import {
+  ActionConfirmModal,
+  AppButton as Button,
+  HistoryViewModal,
+  IconifyIcon,
+  PaginationBar,
+  RecordHistoryModal,
+  TableView,
+  UniversalSearchableDropdown,
+  handleFormError,
+  readEventValue,
+} from '@/core'
 import { fxRateApi, currencyApi } from '../utils/accountingConfigApi'
 import FxRateModal from '../modals/FxRateModal'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useFxRateTableConfig } from '../hooks/useFxRateTableConfig'
-import PaginationBar from '@/components/table/PaginationBar'
 import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
-
-const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
+const FxRateTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
   // State Management
-  const [loading, setLoading] = useState(true)
-  const [fxRates, setFxRates] = useState([])
-  const [filteredFxRates, setFilteredFxRates] = useState([])
-  const [currencies, setCurrencies] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
   const [filterCurrency, setFilterCurrency] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -31,7 +30,6 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
   // Pagination State
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
 
   // Modal States
   const [showModal, setShowModal] = useState(false)
@@ -46,37 +44,37 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false)
 
-  // Fetch currencies for dropdown
-  const fetchCurrencies = async () => {
-    if (!companyId) return
+  const { data: currenciesData } = useQuery({
+    queryKey: ['accounting-config-fx-currencies', companyId],
+    queryFn: () => currencyApi.getAll(companyId, 100, 1),
+    enabled: Boolean(uiPermissions.canView && companyId),
+  })
 
-    try {
-      const data = await currencyApi.getAll(companyId, 100, 1)
-      setCurrencies(data?.results || [])
-    } catch (error) {
-      console.error('Failed to fetch currencies:', error)
+  const {
+    data: fxRatesData,
+    isLoading: loading,
+    error: queryError,
+    refetch: refetchFxRates,
+  } = useQuery({
+    queryKey: ['accounting-config-fx-rates', companyId, page, pageSize],
+    queryFn: () => fxRateApi.getAll(companyId, pageSize, page),
+    enabled: Boolean(uiPermissions.canView && companyId),
+    placeholderData: keepSameCompanyData(companyId),
+  })
+
+  useEffect(() => {
+    if (queryError) {
+      showAlert(`Failed to load FX rates: ${queryError.message}`, 'danger')
     }
-  }
+  }, [queryError, showAlert])
 
-  // Fetch FX rates
-  const fetchFxRates = async () => {
-    if (!companyId) return
-
-    try {
-      setLoading(true)
-      const data = await fxRateApi.getAll(companyId, pageSize, page)
-      setFxRates(data?.results || [])
-      setPagination({
-        currentPage: data?.current_page || 1,
-        totalPage: data?.total_pages || 1,
-        totalRecords: data?.count || 0
-      })
-    } catch (error) {
-      showAlert(`Failed to load FX rates: ${error.message}`, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const currencies = useMemo(() => currenciesData?.results || [], [currenciesData])
+  const fxRates = useMemo(() => fxRatesData?.results || [], [fxRatesData])
+  const pagination = useMemo(() => ({
+    currentPage: fxRatesData?.current_page || 1,
+    totalPage: fxRatesData?.total_pages || 1,
+    totalRecords: fxRatesData?.count || 0,
+  }), [fxRatesData])
 
   const fetchHistory = async (historyId = null) => {
     return historyId ? await fxRateApi.getHistory(historyId) : await fxRateApi.getHistory()
@@ -86,15 +84,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
     setPage(1)
   }, [companyId])
 
-  useEffect(() => {
-    if (uiPermissions.canView && companyId) {
-      fetchCurrencies()
-      fetchFxRates()
-    }
-  }, [uiPermissions.canView, companyId, pageSize, page])
-
-  // Filter FX rates
-  useEffect(() => {
+  const filteredFxRates = useMemo(() => {
     let filtered = fxRates
 
     // Filter by currency
@@ -114,7 +104,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
       )
     }
 
-    setFilteredFxRates(filtered)
+    return filtered
   }, [fxRates, searchTerm, filterCurrency])
 
   // Modal Handlers
@@ -159,7 +149,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
     setModalError('')
   }
 
-  const handleSave = async (formData) => {
+  const handleSave = async (formData, form) => {
     try {
       setSubmitting(true)
       setModalError('')
@@ -177,10 +167,11 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
         await fxRateApi.update(selectedFxRate.id, dataWithCompany)
         showAlert('FX rate updated successfully', 'success')
       }
-      await fetchFxRates()
+      await refetchFxRates()
+      onChanged?.()
       handleCloseModal()
     } catch (error) {
-      setModalError(error.message)
+      handleFormError(error, form, 'Failed to save FX rate')
     } finally {
       setSubmitting(false)
     }
@@ -206,7 +197,8 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
       setSubmitting(true)
       await fxRateApi.delete(fxRateToDelete.id)
       showAlert('FX rate deleted successfully', 'success')
-      await fetchFxRates()
+      await refetchFxRates()
+      onChanged?.()
       handleCloseDeleteModal()
     } catch (error) {
       showAlert(`Failed to delete FX rate: ${error.message}`, 'danger')
@@ -272,14 +264,6 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
         onClearFilters={handleResetFilters}
       >
         <Row className="g-2 align-items-stretch">
-          {/* Company */}
-          <Col xs={12} sm={6} md={4} className="d-flex">
-            <CompanyFilter
-              options={companyOptions}
-              value={companyId}
-              onChange={(e) => onCompanyChange(e.target.value)}
-            />
-          </Col>
           {/* Currency */}
           <Col xs={12} sm={6} md={4} className="d-flex">
             <UniversalSearchableDropdown
@@ -287,7 +271,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
               options={currencyOptions}
               value={filterCurrency}
               label="Currency"
-              onChange={(e) => setFilterCurrency(e.target.value)}
+              onChange={(e) => setFilterCurrency(readEventValue(e))}
               placeholder="All Currencies"
               showIcon={false}
               disabled={!companyId}
@@ -408,10 +392,14 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
       />
 
       {/* Delete Confirmation Modal */}
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={showDeleteModal}
         onHide={handleCloseDeleteModal}
         onConfirm={handleConfirmDelete}
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         title="Delete FX Rate"
         message="Are you sure you want to delete this FX rate?"
         itemName={fxRateToDelete ? `${fxRateToDelete.from_currency_code}/${fxRateToDelete.to_currency_code}` : ''}

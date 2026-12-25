@@ -1,73 +1,108 @@
-import { useState, useEffect } from 'react';
-import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
-import Button from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AccountPicker from '@/components/form/AccountPicker';
-import { ASSET_GL_FIELDS } from '../../utils/moduleGLApi';
+'use client';
 
-const AssetGLConfigModal = ({ show, config, companyId, onHide, onSave, submitting, error = '' }) => {
-    const [form, setForm] = useState({});
-    const [fieldErr, setFieldErr] = useState('');
+import React, { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import { CrudModal, IconifyIcon, RHFDropdown, zodResolver } from '@/core';
+import { ASSET_GL_FIELDS, assetGLConfigApi } from '../../utils/moduleGLApi';
 
-    useEffect(() => {
-        if (!show) return;
-        const next = {};
-        ASSET_GL_FIELDS.forEach(([k]) => { next[k] = config?.[k] || ''; });
-        setForm(next);
-        setFieldErr('');
-    }, [show, config]);
+const optionalAccountSchema = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional();
 
-    const submit = (e) => {
-        e.preventDefault();
-        if (!form.asset_account) { setFieldErr('Asset / PPE account is required.'); return; }
-        const payload = {};
-        ASSET_GL_FIELDS.forEach(([k]) => { payload[k] = form[k] || null; });
-        onSave(payload);
-    };
+const optionalAccountShape = Object.fromEntries(
+  ASSET_GL_FIELDS.filter(([key]) => key !== 'asset_account').map(([key]) => [
+    key,
+    optionalAccountSchema,
+  ])
+);
 
-    return (
-        <Modal show={show} onHide={onHide} size="lg" centered>
-            <Modal.Header closeButton>
-                <Modal.Title>
-                    <IconifyIcon icon="solar:buildings-3-broken" className="me-2" />
-                    GL Accounts — {config?.category_name || 'Category'}
-                </Modal.Title>
-            </Modal.Header>
-            <Form onSubmit={submit}>
-                <Modal.Body>
-                    {error && <Alert variant="danger">{error}</Alert>}
-                    {fieldErr && <Alert variant="danger">{fieldErr}</Alert>}
-                    <Row>
-                        {ASSET_GL_FIELDS.map(([key, label, required]) => (
-                            <Col md={6} key={key}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="small">
-                                        {label}{required && <span className="text-danger"> *</span>}
-                                    </Form.Label>
-                                    <AccountPicker
-                                        companyId={companyId}
-                                        value={form[key]}
-                                        onChange={(id) => setForm((p) => ({ ...p, [key]: id }))}
-                                        initialCode={config?.[`${key}_code`]}
-                                        initialName={config?.[`${key}_name`]}
-                                        placeholder={required ? 'Select account…' : '— none —'}
-                                        required={required}
-                                    />
-                                </Form.Group>
-                            </Col>
-                        ))}
-                    </Row>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-                    <Button variant="primary" type="submit" disabled={submitting}>
-                        {submitting ? <><Spinner animation="border" size="sm" className="" />Saving…</>
-                            : <><IconifyIcon icon="solar:check-circle-broken" className="" />Save</>}
-                    </Button>
-                </Modal.Footer>
-            </Form>
-        </Modal>
-    );
+export const assetGLConfigSchema = z.object({
+  asset_account: z
+    .union([z.string(), z.number()])
+    .refine((v) => v !== '' && v !== null && v !== undefined, 'Asset / PPE account is required.'),
+  ...optionalAccountShape,
+});
+
+const buildEmpty = () =>
+  Object.fromEntries(ASSET_GL_FIELDS.map(([key]) => [key, '']));
+
+const AssetGLConfigModal = ({
+  show,
+  config,
+  companyId,
+  onHide,
+  onSave,
+  submitting = false,
+}) => {
+  const form = useForm({
+    resolver: zodResolver(assetGLConfigSchema),
+    defaultValues: buildEmpty(),
+  });
+
+  const { reset, watch } = form;
+
+  useEffect(() => {
+    if (!show) return;
+    const next = {};
+    ASSET_GL_FIELDS.forEach(([key]) => {
+      next[key] = config?.[key] || '';
+    });
+    reset(next);
+  }, [show, config, reset]);
+
+  const handleValidatedSubmit = async (values) => {
+    const payload = {};
+    ASSET_GL_FIELDS.forEach(([key]) => {
+      payload[key] = values[key] || null;
+    });
+    await onSave(payload, form);
+  };
+
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={submitting}
+      submitLabel="Save"
+      submitIcon={<IconifyIcon icon="solar:check-circle-broken" className="me-1" />}
+      title={
+        <span className="d-inline-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:buildings-3-broken" />
+          GL Accounts — {config?.category_name || 'Category'}
+        </span>
+      }
+    >
+      <Row className="g-3">
+        {ASSET_GL_FIELDS.map(([key, label, required]) => (
+          <Col md={6} key={key}>
+            <RHFDropdown
+              name={key}
+              type="erp_acc_gl_account"
+              label={label}
+              utilsApi={assetGLConfigApi.getUtils}
+              companyId={companyId}
+              initialOption={
+                watch(key) && (config?.[`${key}_code`] || config?.[`${key}_name`])
+                  ? {
+                      value: String(watch(key)),
+                      label: `${config?.[`${key}_code`] ? `${config[`${key}_code`]} — ` : ''}${
+                        config?.[`${key}_name`] || ''
+                      }`.trim(),
+                    }
+                  : null
+              }
+              placeholder={required ? 'Select account…' : '— none —'}
+              emptyPlaceholder="No posting accounts found."
+              required={required}
+            />
+          </Col>
+        ))}
+      </Row>
+    </CrudModal>
+  );
 };
 
 export default AssetGLConfigModal;

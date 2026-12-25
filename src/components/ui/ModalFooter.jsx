@@ -26,7 +26,7 @@ const ModalFooter = ({
 }) => {
   return (
     <Modal.Footer className={`gap-2 ${className}`}>
-      <div className={`d-flex align-items-center gap-2 w-100 justify-content-${align === 'between' ? 'between' : align === 'start' ? 'start' : 'end'}`}>
+      <div className={`d-flex align-items-center flex-wrap gap-2 w-100 justify-content-${align === 'between' ? 'between' : align === 'start' ? 'start' : 'end'}`}>
         {children && <div className="me-auto">{children}</div>}
         {onCancel && showCancel && (
           <AppButton

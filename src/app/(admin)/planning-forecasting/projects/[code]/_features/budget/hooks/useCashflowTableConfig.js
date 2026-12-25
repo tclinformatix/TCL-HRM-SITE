@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatMoney } from '@/utils/numberFormatter'
+import { defineColumn, formatMoney } from '@/core'
 
 export const useCashflowTableConfig = ({
   can,
@@ -8,31 +8,30 @@ export const useCashflowTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'bucket_date',
         label: 'Date',
-        underlineOnHover:true,
-        
-      },
-      {
+        underlineOnHover: true,
+      }),
+      defineColumn({
         key: 'inflow_amount',
         label: 'Inflow',
         align: 'end',
         render: (val) => formatMoney(val || 0),
-      },
-      {
+      }),
+      defineColumn({
         key: 'outflow_amount',
         label: 'Outflow',
         align: 'end',
         render: (val) => formatMoney(val || 0),
-      },
-      {
+      }),
+      defineColumn({
         key: 'net_amount',
         label: 'Net',
         align: 'end',
         render: (val) => formatMoney(val || 0),
-      },
-      {
+      }),
+      defineColumn({
         // The running net position, not a running total of outflows. Inflow and
         // Net sit beside it because without them a negative cumulative next to a
         // positive outflow reads as a sign bug rather than as "nothing has been
@@ -41,7 +40,7 @@ export const useCashflowTableConfig = ({
         label: 'Cumulative net',
         align: 'end',
         render: (val) => formatMoney(val || 0),
-      },
+      }),
     ],
     []
   )

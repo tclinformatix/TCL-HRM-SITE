@@ -18,6 +18,7 @@ bun.lockb
 !vitest.config.mjs
 *.config.ts
 config.js
+!src/**/*.config.js
 .next/
 .idea/
 .vscode/

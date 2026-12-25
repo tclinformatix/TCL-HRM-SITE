@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatMoney } from '@/utils/numberFormatter'
+import { defineColumn, formatMoney } from '@/core'
 
 export const useForecastTableConfig = ({
   can,
@@ -8,40 +8,40 @@ export const useForecastTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'as_of_date',
         label: 'As of',
-        underlineOnHover:true
-      },
-      {
+        underlineOnHover: true,
+      }),
+      defineColumn({
         key: 'method',
         label: 'Method',
         render: (val) => <span className="text-uppercase small">{val}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'bac_base',
         label: 'BAC',
         align: 'end',
         render: (val) => formatMoney(val || 0),
-      },
-      {
+      }),
+      defineColumn({
         key: 'eac_base',
         label: 'EAC',
         align: 'end',
         render: (val) => formatMoney(val || 0),
-      },
-      {
+      }),
+      defineColumn({
         key: 'etc_base',
         label: 'ETC',
         align: 'end',
         render: (val) => formatMoney(val || 0),
-      },
-      {
+      }),
+      defineColumn({
         key: 'cpi',
         label: 'CPI',
         align: 'end',
         render: (val) => val ?? '—',
-      },
+      }),
     ],
     []
   )

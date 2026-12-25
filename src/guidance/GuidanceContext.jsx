@@ -16,6 +16,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { MENU_ITEMS } from '@/assets/data/menu-items'
+import { findMenuItemByExactURL } from '@/helpers/Menu'
 import { hasGuide, loadGuide } from './registry'
 
 const GuidanceContext = createContext(null)
@@ -40,22 +41,11 @@ const writeSeen = (key, version) => {
   }
 }
 
-// Exact URL match only. getMenuItemFromURL also matches by prefix, which would
-// show the list page's guide on its detail pages; those pass guideKey instead.
-const findKeyForPath = (items, path) => {
-  for (const item of items || []) {
-    if (item.url && (item.url.replace(/\/+$/, '') || '/') === path) return item.key
-    const found = findKeyForPath(item.children, path)
-    if (found) return found
-  }
-  return null
-}
-
 export const loadGuideLayer = () => import('./components/GuideLayer')
 
 export function GuidanceProvider({ children }) {
   const pathname = usePathname()
-  const routeKey = useMemo(() => findKeyForPath(MENU_ITEMS, (pathname || '').replace(/\/+$/, '') || '/'), [pathname])
+  const routeKey = useMemo(() => findMenuItemByExactURL(MENU_ITEMS, pathname)?.key || null, [pathname])
 
   const [activeKey, setActiveKey] = useState(null)
   const [entry, setEntry] = useState({ key: null, status: 'idle', guide: null, seenVersion: 0 })

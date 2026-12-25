@@ -1,14 +1,17 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
+import { useMemo } from 'react';
+import {
+  defineColumn,
+  makeAuditColumn,
+  makeBadgeColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
+import { truncateText } from '@/utils/text';
 
-export const useRfqTableConfig = ({
-  recordHistory,
-  onView,
-}) => {
+export const useRfqTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'rfq_no',
         label: 'RFQ No',
         underlineOnHover: true,
@@ -18,82 +21,60 @@ export const useRfqTableConfig = ({
             {value ?? '—'}
           </span>
         ),
-      },
-      {
+      }),
+      makeAuditColumn({
         key: 'created_by_name',
         label: 'Created By',
-        render: (value, row) => (
-          <div className="d-flex flex-column">
-            <span className="text-dark fw-medium">{truncateText(value || '—', 20)}</span>
-            {row.created_by && <small className="text-muted">{row.created_by}</small>}
-          </div>
-        ),
-      },
-      {
+        getValue: (row) => truncateText(row?.created_by_name || '—', 20),
+      }),
+      makeDateColumn({
         key: 'deadline',
         label: 'Deadline',
         align: 'center',
-        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{new Date(value).toLocaleDateString('en-GB')}</span> : '—'),
-      },
-      {
+        tone: 'emphasis',
+      }),
+      defineColumn({
         key: 'delivery_location',
         label: 'Delivery Location',
         render: (value) => truncateText(value || '—', 25),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'supplier_count',
         label: 'Suppliers',
         align: 'center',
-        render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
-            {value ?? 0}
-          </Badge>
-        ),
-      },
-      {
+        variant: 'light',
+        pill: true,
+        badgeClassName: 'text-dark border border-light-subtle px-2.5 py-1 font-monospace fs-12 fw-semibold',
+        getValue: (row) => row?.supplier_count ?? 0,
+      }),
+      makeBadgeColumn({
         key: 'line_items_count',
         label: 'Line Items',
         align: 'center',
-        render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
-            {value ?? 0}
-          </Badge>
-        ),
-      },
-      {
+        variant: 'light',
+        pill: true,
+        badgeClassName: 'text-dark border border-light-subtle px-2.5 py-1 font-monospace fs-12 fw-semibold',
+        getValue: (row) => row?.line_items_count ?? 0,
+      }),
+      makeBadgeColumn({
         key: 'quotation_count',
         label: 'Quotations',
         align: 'center',
-        render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
-            {value ?? 0}
-          </Badge>
-        ),
-      },
-      {
+        variant: 'light',
+        pill: true,
+        badgeClassName: 'text-dark border border-light-subtle px-2.5 py-1 font-monospace fs-12 fw-semibold',
+        getValue: (row) => row?.quotation_count ?? 0,
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
-      },
+      }),
     ],
     []
-  )
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'history',
-        onClick: (record) => {
-          recordHistory.show(record)
-        },
-      },
-    ],
-    [recordHistory, onView]
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default useRfqTableConfig;

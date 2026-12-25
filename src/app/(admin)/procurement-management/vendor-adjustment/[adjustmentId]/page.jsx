@@ -1,47 +1,49 @@
-'use client'
+'use client';
 
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { useCallback } from 'react'
-import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import { useModulePermissions } from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
-import AdjustmentDetail from '../components/AdjustmentDetail'
+import React, { useCallback } from 'react';
+import { Alert } from 'react-bootstrap';
+import { CrudDetailsPage } from '@/core';
+import { VENDOR_ADJUSTMENT_CONFIG } from '../config/module.config';
+import { VENDOR_ADJUSTMENT_DETAIL_CONFIG } from '../config/detail.config';
+import { vendorAdjustmentApi } from '../utils/vendorAdjustmentApi';
+import AdjustmentModal from '../modals/AdjustmentModal';
+import { VendorAdjustmentLinesAndHistory } from '../components/detailRenderers';
 
-const FEATURE_NAME = 'vendor-adjustment'
+export default function VendorAdjustmentDetailPage() {
+  const detailTitle = useCallback(
+    (rec) =>
+      rec?.is_system_suggested
+        ? `${rec?.adjustment_no || 'Vendor Adjustment'} (Suggested by system)`
+        : rec?.adjustment_no || 'Vendor Adjustment',
+    []
+  );
 
-const VendorAdjustmentDetailPage = () => {
-  const { adjustmentId } = useParams()
-  const searchParams = useSearchParams()
-  const company = searchParams.get('company') || searchParams.get('company_id') || ''
-  const router = useRouter()
-  const { loading, can } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'submit', 'approve', 'reject', 'cancel', 'post', 'reverse', 'audit-view',
-  ])
-
-  const handleBack = useCallback(() => {
-    router.push(`/procurement-management/vendor-adjustment${company ? `?company=${company}` : ''}`)
-  }, [router, company])
-
-  if (loading) return <LoadingComponent subName="Procurement" title="Vendor Adjustment" message="Checking permissions..." />
+  const detailSubtitle = useCallback(
+    (rec) =>
+      rec?.supplier_name
+        ? `Supplier: ${rec.supplier_name} · Procurement Management`
+        : 'Procurement Management',
+    []
+  );
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <PageTitle title="Vendor Adjustment" />
-      <Row>
-        <Col xl={12}>
-          <Card>
-            <CardBody className="p-0">
-              <AdjustmentDetail adjustmentId={adjustmentId} companyId={company} can={can}
-                showAlert={showToast} onBack={handleBack} />
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
-    </PageAccessGuard>
-  )
+    <CrudDetailsPage
+      config={VENDOR_ADJUSTMENT_CONFIG}
+      api={vendorAdjustmentApi}
+      detailsConfig={VENDOR_ADJUSTMENT_DETAIL_CONFIG}
+      title={detailTitle}
+      subtitle={detailSubtitle}
+      EditModal={AdjustmentModal}
+      beforeSections={({ record }) =>
+        record?.rejection_reason && record?.status === 'DRAFT' ? (
+          <Alert variant="warning" className="mb-3">
+            Sent back: {record.rejection_reason}
+          </Alert>
+        ) : null
+      }
+      afterSections={({ record }) => (
+        <VendorAdjustmentLinesAndHistory record={record} />
+      )}
+    />
+  );
 }
-
-export default VendorAdjustmentDetailPage

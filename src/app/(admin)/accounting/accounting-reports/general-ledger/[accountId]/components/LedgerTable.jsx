@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import TableView from '@/components/table/TableView'
 import { fmt } from '../../../utils/helper'
 import { useLedgerTableConfig } from '../../../explorer/hooks/useLedgerTableConfig'
+import { TableView } from '@/core'
 
 /**
  * Running-balance ledger for a single leaf account.

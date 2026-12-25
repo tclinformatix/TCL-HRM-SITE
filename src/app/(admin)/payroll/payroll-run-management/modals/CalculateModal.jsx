@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Form, Row, Col, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import { AppModal, UniversalMultiSelectDropdown } from '@/core';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import RecoveryPreviewPanel from '../components/RecoveryPreviewPanel';
 
@@ -21,12 +21,6 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
         skip_loan_for_employee: false,
         skip_loans_for_employees: [],
     });
-
-    const [preview, setPreview] = useState(null);
-    const [previewLoading, setPreviewLoading] = useState(false);
-    const [previewError, setPreviewError] = useState('');
-    const [rebateEmployees, setRebateEmployees] = useState([]);
-    const [loadingRebateEmployees, setLoadingRebateEmployees] = useState(false);
 
     useEffect(() => {
         if (show && initialData) {
@@ -51,26 +45,23 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                     || initialData.skip_loan_for_employee_list
                     || []).map((emp) => String(emp?.employee_id || emp?.id || emp)),
             });
-            setRebateEmployees([]);
         }
     }, [show, initialData]);
 
     // What the run will recover, from the calculation's own selection. Loaded once per
     // opening; toggling a switch or a skip only changes what is counted, not what is due.
-    const loadPreview = useCallback(() => {
-        if (!initialData?.id) return;
-        setPreviewLoading(true);
-        setPreviewError('');
-        payrollRunApi.fetchRecoveryPreview(initialData.id)
-            .then(setPreview)
-            .catch((err) => setPreviewError(err.message || 'Unknown error'))
-            .finally(() => setPreviewLoading(false));
-    }, [initialData?.id]);
+    const {
+        data: preview = null,
+        isLoading: previewLoading,
+        error: previewQueryError,
+        refetch: refetchPreview,
+    } = useQuery({
+        queryKey: ['payroll-calculate-recovery-preview', initialData?.id],
+        queryFn: () => payrollRunApi.fetchRecoveryPreview(initialData.id),
+        enabled: Boolean(show && initialData?.id),
+    });
 
-    useEffect(() => {
-        if (show) loadPreview();
-        else setPreview(null);
-    }, [show, loadPreview]);
+    const previewError = previewQueryError ? (previewQueryError.message || 'Unknown error') : '';
 
     const toggleSkip = (employeeId) => {
         setConfig((prev) => {
@@ -81,26 +72,18 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
         });
     };
 
-    useEffect(() => {
-        if (show && config.override_rebate_requirement && initialData?.id && rebateEmployees.length === 0) {
-            setLoadingRebateEmployees(true);
-            payrollRunApi.fetchPayrollEmployees(initialData.id)
-                .then(data => {
-                    const list = Object.entries(data || {}).map(([employeeId, info]) => ({
-                        id: String(employeeId),
-                        name: info.employee_full_name || '',
-                        subtitle: `${info.employee_designation || ''}${info.employee_department ? ` (${info.employee_department})` : ''}`,
-                    }));
-                    setRebateEmployees(list);
-                })
-                .catch(err => {
-                    console.error('Failed to load employees for rebate', err);
-                })
-                .finally(() => {
-                    setLoadingRebateEmployees(false);
-                });
-        }
-    }, [show, config.override_rebate_requirement, initialData?.id, rebateEmployees.length]);
+    const { data: rebateEmployees = [], isLoading: loadingRebateEmployees } = useQuery({
+        queryKey: ['payroll-calculate-rebate-employees', initialData?.id],
+        queryFn: async () => {
+            const data = await payrollRunApi.fetchPayrollEmployees(initialData.id);
+            return Object.entries(data || {}).map(([employeeId, info]) => ({
+                id: String(employeeId),
+                name: info.employee_full_name || '',
+                subtitle: `${info.employee_designation || ''}${info.employee_department ? ` (${info.employee_department})` : ''}`,
+            }));
+        },
+        enabled: Boolean(show && config.override_rebate_requirement && initialData?.id),
+    });
 
 
     useEffect(() => {
@@ -199,12 +182,12 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                 {config.override_rebate_requirement && (
                     <Col md={12} className="mt-2">
                         {loadingRebateEmployees ? (
-                            <div className="d-flex align-items-center gap-2 py-3 border rounded bg-light bg-opacity-25 px-3">
+                            <div className="d-flex align-items-center gap-2 py-3 border rounded bg-body-tertiary bg-opacity-25 px-3">
                                 <Spinner animation="border" size="sm" variant="primary" />
                                 <small className="text-muted">Loading employees for rebate...</small>
                             </div>
                         ) : (
-                            <SearchableCheckboxList
+                            <UniversalMultiSelectDropdown
                                 label="Select Employees to Apply Rebate"
                                 items={rebateEmployees}
                                 selectedIds={config.apply_rebate_for_employees?.map(String) || []}
@@ -237,10 +220,10 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                                         }
                                     });
                                 }}
-                                placeholder="Search employees..."
+                                placeholder="Select employees to apply rebate..."
+                                searchPlaceholder="Search employees..."
                                 maxHeight="280px"
                                 disabled={submitting}
-                                showIdBadge={true}
                                 emptyText="No employees found for verification."
                             />
                         )}
@@ -251,7 +234,7 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                         preview={preview}
                         loading={previewLoading}
                         error={previewError}
-                        onRetry={loadPreview}
+                        onRetry={() => refetchPreview()}
                         includeLoans={config.include_loans}
                         includeAdvances={config.include_advances}
                         onToggleLoans={(v) => handleChange('include_loans', v)}

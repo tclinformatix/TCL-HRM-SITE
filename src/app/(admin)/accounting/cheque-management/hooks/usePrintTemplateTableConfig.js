@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn, makeStatusColumn, makeTextColumn } from '@/core'
 
 export const usePrintTemplateTableConfig = ({
   canUpdate,
@@ -15,12 +16,12 @@ export const usePrintTemplateTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      { key: 'name', label: 'Template', underlineOnHover: true, render: (v, r) => <strong>{r.name}</strong> },
-      { key: 'bank_name', label: 'Bank', render: (v, r) => r.bank_name || <span className="text-muted">Company-wide</span> },
-      { key: 'size', label: 'Size (mm)', render: (v, r) => `${r.page_width_mm} × ${r.page_height_mm}` },
-      { key: 'cal', label: 'Calibration', render: (v, r) => `${r.calibration_offset_x}, ${r.calibration_offset_y}` },
-      { key: 'is_default', label: 'Default', align: 'center', render: (v, r) => r.is_default ? <Badge bg="success">Default</Badge> : '—' },
-      { key: 'is_active', label: 'Status', align: 'center' },
+      makeTextColumn({ key: 'name', label: 'Template', weight: 'bold', tone: 'emphasis', underlineOnHover: true }),
+      defineColumn({ key: 'bank_name', label: 'Bank', render: (v, r) => r.bank_name || <span className="text-muted">Company-wide</span> }),
+      defineColumn({ key: 'size', label: 'Size (mm)', render: (v, r) => `${r.page_width_mm} × ${r.page_height_mm}` }),
+      defineColumn({ key: 'cal', label: 'Calibration', render: (v, r) => `${r.calibration_offset_x}, ${r.calibration_offset_y}` }),
+      defineColumn({ key: 'is_default', label: 'Default', align: 'center', render: (v, r) => r.is_default ? <Badge bg="success">Default</Badge> : '—' }),
+      makeStatusColumn({ key: 'is_active', label: 'Status', align: 'center', displayKey: null, getValue: (r) => (r.is_active ? 'active' : 'inactive') }),
     ],
     []
   )

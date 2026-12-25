@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { IconifyIcon, AppModal } from '@/core';
 
 export const OutstandingItemsModal = ({
     show,
@@ -42,7 +41,7 @@ export const OutstandingItemsModal = ({
                         <tbody>
                             {outstandingItems.map((item, index) => (
                                 <tr key={index}>
-                                    <td style={{ padding: '10px 14px' }} className="fw-semibold text-dark">{item.employee_name}</td>
+                                    <td style={{ padding: '10px 14px' }} className="fw-semibold text-body">{item.employee_name}</td>
                                     <td style={{ padding: '10px 14px' }}>{item.employee_working_location}</td>
                                     <td style={{ padding: '10px 14px' }} className="font-monospace">{item.payroll_run}</td>
                                     <td style={{ padding: '10px 14px', textAlign: 'right' }}>

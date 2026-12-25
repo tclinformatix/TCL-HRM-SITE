@@ -2,12 +2,11 @@
 
 import React, { useMemo } from 'react'
 import { Form, OverlayTrigger, Tooltip } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import {
-  defaultStatusOptions,
+  DEFAULT_STATUS_OPTIONS as defaultStatusOptions,
   bumpCheckOutIfSameAsCheckIn,
-} from '../../manual-attendance/hooks/useManualAttendanceTableConfig'
+} from '../../manual-attendance/config/form.config'
+import { IconifyIcon, UniversalSearchableDropdown, defineColumn } from '@/core'
 
 // Statuses that carry no check-in / check-out, same rule as the manual page.
 export const NO_TIME_STATUSES = ['absent', 'holiday', 'on_leave']
@@ -111,12 +110,11 @@ export const useEditableDetailedAttendanceColumns = ({
     }
 
     return baseColumns.map((col) => {
-      if (col.key === 'clock_in') return { ...col, render: (val, record) => renderTimeCell('check_in', 'clock_in', val, record) }
-      if (col.key === 'clock_out') return { ...col, render: (val, record) => renderTimeCell('check_out', 'clock_out', val, record) }
+      if (col.key === 'clock_in') return defineColumn(col, { render: (val, record) => renderTimeCell('check_in', 'clock_in', val, record) })
+      if (col.key === 'clock_out') return defineColumn(col, { render: (val, record) => renderTimeCell('check_out', 'clock_out', val, record) })
 
       if (col.key === 'status') {
-        return {
-          ...col,
+        return defineColumn(col, {
           minWidth: '190px',
           render: (val, record) => {
             if (!canEditRow(record)) {
@@ -168,12 +166,11 @@ export const useEditableDetailedAttendanceColumns = ({
               </div>
             )
           },
-        }
+        })
       }
 
       if (col.key === 'notes') {
-        return {
-          ...col,
+        return defineColumn(col, {
           minWidth: '200px',
           render: (val, record) => {
             const error = rowErrors[record.date]
@@ -193,7 +190,7 @@ export const useEditableDetailedAttendanceColumns = ({
               </div>
             )
           },
-        }
+        })
       }
 
       return col

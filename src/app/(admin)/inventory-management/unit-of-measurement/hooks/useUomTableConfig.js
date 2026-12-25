@@ -1,60 +1,33 @@
-import { useMemo } from 'react'
+import { useMemo } from 'react';
+import { defineColumn, makeBadgeColumn } from '@/core';
 
-export const useUomTableConfig = ({ onView, onDelete, onHistory }) => {
+export const useUomTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'UOM Name',
         underlineOnHover: true,
-        width: 180,
+        width: 220,
         render: (value) => (
           <div className="text-wrap fw-semibold text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'symbol',
         label: 'Symbol',
-        width: 120,
-        render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
-            {value || '—'}
-          </div>
-        ),
-      },
-      // {
-      //   key: 'company_name',
-      //   label: 'Company',
-      //   width: 200,
-      //   render: (value) => (
-      //     <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-      //       {value || '—'}
-      //     </div>
-      //   ),
-      // },
+        align: 'start',
+        width: 140,
+        variant: 'secondary',
+        badgeClassName: 'font-monospace',
+      }),
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onDelete, onHistory],
-  )
+  return { columns };
+};
 
-  return { columns, actions, searchPlaceholder: 'search by name, symbol...' }
-}
+export default useUomTableConfig;

@@ -1,45 +1,53 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Form } from 'react-bootstrap';
+import { CrudModal, RHFDatePicker, todayDhaka, zodResolver } from '@/core';
 
-import React, { useState } from 'react'
-import { Modal, Form } from 'react-bootstrap'
-import ModalFooter from '@/components/ui/ModalFooter'
+export const syncActualsSchema = z.object({
+  as_of: z.string().trim().min(1, 'As Of date is required.'),
+});
 
 export default function SyncActualsModal({ show, onHide, onConfirm, loading }) {
-  const [asOf, setAsOf] = useState(() => new Date().toISOString().split('T')[0])
+  const form = useForm({
+    resolver: zodResolver(syncActualsSchema),
+    defaultValues: { as_of: todayDhaka() },
+    mode: 'onBlur',
+  });
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    onConfirm({ as_of: asOf })
-  }
+  const { reset } = form;
+
+  const initRef = useRef(false);
+  useEffect(() => {
+    if (!show) {
+      initRef.current = false;
+      return;
+    }
+    if (initRef.current) return;
+    initRef.current = true;
+    reset({ as_of: todayDhaka() });
+  }, [show, reset]);
+
+  const onValidSubmit = (data) => {
+    onConfirm?.({ as_of: data.as_of });
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered>
-      <Modal.Header closeButton className="py-2">
-        <Modal.Title className="fs-15 fw-semibold">Sync Actuals</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body className="py-3">
-          <Form.Group>
-            <Form.Label className="fs-12 text-muted mb-1">As Of Date</Form.Label>
-            <UniversalDatePicker
-              type="date"
-              value={asOf}
-              onChange={(e) => setAsOf(e.target.value)}
-              required
-            />
-            <Form.Text className="text-muted fs-11 mt-1 d-block">
-              Synchronize committed and actual cost values up to the selected date.
-            </Form.Text>
-          </Form.Group>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Sync"
-          submitting={loading}
-        />
-      </Form>
-    </Modal>
-  )
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Sync Actuals"
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel="Sync"
+      submitting={Boolean(loading)}
+    >
+      <RHFDatePicker name="as_of" label="As Of Date" required />
+      <Form.Text className="text-muted fs-11 mt-1 d-block">
+        Synchronize committed and actual cost values up to the selected date.
+      </Form.Text>
+    </CrudModal>
+  );
 }

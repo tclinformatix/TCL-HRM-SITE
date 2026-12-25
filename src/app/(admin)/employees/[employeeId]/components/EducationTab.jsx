@@ -2,17 +2,19 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { DetailsField } from '@/components/details/DetailsCard';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import {
+  DetailsField,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  UniversalSearchableDropdown,
+  HistoryViewModal,
+  RecordHistoryModal,
+  useFeaturePermissions,
+} from '@/core';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const CertificateUploadItem = ({
@@ -251,7 +253,7 @@ const EducationTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditingEducation, setIsEditingEducation] = useState(false);
     const [submittingEducation, setSubmittingEducation] = useState(false);
@@ -437,7 +439,7 @@ const EducationTab = ({ employee, onRefresh }) => {
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Highest Degree *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Highest Degree *</Form.Label>
                             <UniversalSearchableDropdown
                                 options={degreeOptions}
                                 value={educationForm.employee_highest_achieved_degree}
@@ -453,7 +455,7 @@ const EducationTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Institution Name *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Institution Name *</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Institution Name"
@@ -521,7 +523,11 @@ const EducationTab = ({ employee, onRefresh }) => {
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:square-academic-cap-broken" className="fs-17 text-secondary" />
@@ -576,11 +582,17 @@ const EducationTab = ({ employee, onRefresh }) => {
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 style={{
-                                                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                                                    padding: '5px 12px', borderRadius: '8px',
+                                                    display: 'inline-flex',
+alignItems: 'center',
+gap: 6,
+                                                    padding: '5px 12px',
+borderRadius: '8px',
                                                     background: isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5',
-                                                    color: '#10b981', border: isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0',
-                                                    fontSize: '0.75rem', fontWeight: 700, textDecoration: 'none'
+                                                    color: '#10b981',
+border: isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0',
+                                                    fontSize: '0.75rem',
+fontWeight: 700,
+textDecoration: 'none'
                                                 }}
                                             >
                                                 <IconifyIcon icon="solar:document-bold-duotone" style={{ fontSize: '0.9rem' }} />

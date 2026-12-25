@@ -1,135 +1,65 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { createCrudApi } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL;
+export const PROJECT_SIGNATORY_BASE_PATH =
+  '/api/project-management/project-signatory-layers';
+export const PROJECT_SIGNATORY_UTILS_URL =
+  '/api/project-management/project-signatory-layers/utils/';
 
-/**
- * Get authorization headers
- */
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
-};
+export const projectSignatoryApi = createCrudApi(PROJECT_SIGNATORY_BASE_PATH, {
+  service: 'erp',
+  listPath: '/fetch-project-signatory-layers/',
+  detailPath: '/get-project-signatory-layer/',
+  createPath: '/create-project-signatory-layer/',
+  updatePath: '/update-project-signatory-layer/',
+  deletePath: '/delete-project-signatory-layer/',
+  updateMethod: 'patch',
+  historyPath: '/get-project-signatory-layer-history/',
+  modelHistoryPath: '/get-project-signatory-layer-model-history/',
+  utilsUrl: PROJECT_SIGNATORY_UTILS_URL,
+  defaultPageSize: 20,
+  custom: ({ base, http }) => ({
+    get: (paramsOrProject = {}, page = 1, pageSize = 20, search = '') => {
+      let projectPk = '';
+      let query = {};
 
-/**
- * Handle API errors
- */
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        console.error(error);
-        throw new Error(error.error || error.detail || 'API request failed');
-    }
-    
-    if (response.status === 204 || response.headers.get('content-length') === '0') {
-        return null;
-    }
-    
-    return response.json();
-};
+      if (typeof paramsOrProject === 'object' && paramsOrProject !== null) {
+        const { filters = {}, ...top } = paramsOrProject;
+        const merged = { ...filters, ...top };
+        projectPk = merged.project_pk || merged.project || merged.projectCode || '';
+        query = {
+          project_pk: projectPk,
+          page: merged.page ?? 1,
+          page_size: merged.page_size ?? merged.pageSize ?? 20,
+          ...(merged.search ? { search: String(merged.search).trim() } : {}),
+        };
+      } else {
+        projectPk = paramsOrProject || '';
+        query = {
+          project_pk: projectPk,
+          page,
+          page_size: pageSize,
+          ...(search ? { search: String(search).trim() } : {}),
+        };
+      }
 
-export const projectSignatoryApi = {
-    /**
-     * Fetch signatory layers for a project.
-     */
-    getLayers: async (projectPk, page = 1, pageSize = 20, search = "") => {
-        let url = `${API_BASE_URL}/api/project-management/project-signatory-layers/fetch-project-signatory-layers/?project_pk=${projectPk}&page=${page}&page_size=${pageSize}`;
-        if (search) {
-            url += `&search=${encodeURIComponent(search)}`;
-        }
-        const response = await fetch(url, {
-            headers: getHeaders(),
+      if (!projectPk) {
+        return Promise.resolve({
+          results: [],
+          count: 0,
+          current_page: 1,
+          total_pages: 1,
+          next: null,
+          previous: null,
         });
-        return handleApiError(response);
-    },
+      }
 
-    /**
-     * Get details of a single layer by id.
-     */
-    getDetailsById: async (id) => {
-        // Wait, the prompt lists:
-        // /api/project-management/project-signatory-layers/{pk}/update-project-signatory-layer/
-        // /api/project-management/project-signatory-layers/{pk}/delete-project-signatory-layer/
-        // /api/project-management/project-signatory-layers/{pk}/get-project-signatory-layer-history/
-        // Is there a retrieve endpoint? Usually, there is a GET endpoint like:
-        // /api/project-management/project-signatory-layers/{pk}/get-project-signatory-layer/
-        // Let's implement it just in case we need it, or we can use it to view details.
-        const response = await fetch(`${API_BASE_URL}/api/project-management/project-signatory-layers/${id}/get-project-signatory-layer/`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
+      return http.get(`${base}/fetch-project-signatory-layers/`, { params: query });
     },
+    addSignatories: (id, signatories) =>
+      http.post(`${base}/${id}/add-signatories/`, { signatories }),
+    removeSignatories: (id, signatories) =>
+      http.post(`${base}/${id}/remove-signatories/`, { signatories }),
+  }),
+});
 
-    /**
-     * Record History
-     */
-    getHistory: async (id = null) => {
-        const url = id
-            ? `${API_BASE_URL}/api/project-management/project-signatory-layers/${id}/get-project-signatory-layer-history/`
-            : `${API_BASE_URL}/api/project-management/project-signatory-layers/get-project-signatory-layer-model-history/`;
-        const response = await fetch(url, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
-
-    /**
-     * Get Utils
-     */
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        if (params && typeof params === 'object') {
-            Object.entries(params).forEach(([key, val]) => {
-                if (val !== undefined && val !== null && val !== '') {
-                    queryParams.append(key, val);
-                }
-            });
-        } else if (typeof params === 'string') {
-            queryParams.append('company_id', params);
-        }
-        
-        const url = `${API_BASE_URL}/api/project-management/project-signatory-layers/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
-        const response = await fetch(url, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
-
-    /**
-     * Create signatory layer
-     */
-    create: async (data) => {
-        const response = await fetch(`${API_BASE_URL}/api/project-management/project-signatory-layers/create-project-signatory-layer/`, {
-            method: 'POST',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
-
-    /**
-     * Update signatory layer
-     */
-    update: async (id, data) => {
-        const response = await fetch(`${API_BASE_URL}/api/project-management/project-signatory-layers/${id}/update-project-signatory-layer/`, {
-            method: 'PUT',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
-
-    /**
-     * Delete signatory layer
-     */
-    delete: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/project-management/project-signatory-layers/${id}/delete-project-signatory-layer/`, {
-            method: 'DELETE',
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
-};
+export default projectSignatoryApi;

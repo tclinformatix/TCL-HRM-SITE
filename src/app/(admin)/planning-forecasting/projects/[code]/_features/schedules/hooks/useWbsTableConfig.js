@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { defineColumn, IconifyIcon } from '@/core'
 
 export const useWbsTableConfig = ({
   isLocked,
@@ -15,12 +15,12 @@ export const useWbsTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'wbs_code',
         label: 'WBS',
         render: (val) => <span className="font-monospace small">{val}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'task_name',
         label: 'Task',
         underlineOnHover: true,
@@ -33,24 +33,24 @@ export const useWbsTableConfig = ({
             <span className={t.task_type === 'summary' ? 'fw-semibold' : ''}>{val}</span>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'planned_start',
         label: 'Start',
         render: (val) => <span className="small">{val ? formatDate(val) : '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'planned_end',
         label: 'End',
         render: (val) => <span className="small">{val ? formatDate(val) : '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'planned_duration_days',
         label: 'Dur',
         align: 'end',
         render: (val) => <span className="small">{val ?? '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'progress_percentage',
         label: 'Progress',
         render: (val) => (
@@ -61,11 +61,11 @@ export const useWbsTableConfig = ({
             <small className="text-muted">{Number(val) || 0}%</small>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
-      },
+      }),
     ],
     [formatDate]
   )

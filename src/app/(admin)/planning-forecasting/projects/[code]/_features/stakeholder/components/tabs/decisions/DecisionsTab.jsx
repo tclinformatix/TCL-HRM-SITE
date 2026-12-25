@@ -1,20 +1,21 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
+import {
+  ActionConfirmModal,
+  AppButton,
+  HistoryViewModal,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  SmartTableSection,
+  showToast,
+  useActionConfirm,
+  useModal,
+  useWorkspaceList,
+} from '@/core'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { decisionApi, meetingApi, stakeholderApi } from '../../../utils/stakeholderApi'
 import DecisionModal from '../../modals/DecisionModal'
 import useDecisionTableConfig from '../../../hooks/useDecisionTableConfig'
@@ -89,40 +90,23 @@ const DecisionsTab = ({ projectCode, can }) => {
   }, [modelHistoryModal, recordHistoryModal])
 
   const {
-    pageNo: page,
-    pageSize,
-    patchUrl
-  } = useModuleFilters({
-    filterKeys: [],
-    defaultPageSize: 20
-  })
-
-  const fetchDecisions = useCallback(
-    (_, size, pageNum) => {
-      return decisionApi.list(projectCode, {
-        page: pageNum,
-        page_size: size
-      })
-    },
-    [projectCode]
-  )
-
-  const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
-    fetchList
-  } = useFetchList(fetchDecisions)
-
-  const loadDecisions = useCallback(() => {
-    if (projectCode) {
-      fetchList(projectCode, page, pageSize)
-    }
-  }, [fetchList, projectCode, page, pageSize])
-
-  useEffect(() => {
-    loadDecisions()
-  }, [loadDecisions])
+    reload: loadDecisions,
+    pageSize,
+    patchUrl,
+  } = useWorkspaceList({
+    queryKey: ['pf-stakeholder-decisions', projectCode],
+    queryFn: ({ page, pageSize: size }) =>
+      decisionApi.list(projectCode, {
+        page,
+        page_size: size,
+      }),
+    enabled: Boolean(projectCode),
+    defaultPageSize: 20,
+    errorMessage: 'Failed to load decisions.',
+  })
 
   const remove = async (r) => {
     try {

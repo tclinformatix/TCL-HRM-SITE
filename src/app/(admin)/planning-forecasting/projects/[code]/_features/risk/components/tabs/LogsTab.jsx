@@ -1,26 +1,24 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import TableView from '@/components/table/TableView'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import { useModal } from '@/hooks/useModalView'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { showToast } from '@/utils/toast'
+import {
+ useActionConfirm, useModal,
+  AppButton,
+  TableView,
+  RecordHistoryModal,
+  HistoryViewModal,
+  ActionConfirmModal,
+  showToast,
+  ModelHistoryButton,
+} from '@/core'
 import { assumptionApi, constraintApi } from '../../utils/riskApi'
 import ScopedLogModal from '../modals/ScopedLogModal'
 import useAssumptionTableConfig from '../../hooks/useAssumptionTableConfig'
 import useConstraintTableConfig from '../../hooks/useConstraintTableConfig'
 
 export default function LogsTab({ projectCode, can }) {
-  const [assumptions, setAssumptions] = useState([])
-  const [constraints, setConstraints] = useState([])
-  const [loadingA, setLoadingA] = useState(false)
-  const [loadingC, setLoadingC] = useState(false)
   const [selectedRecord, setSelectedRecord] = useState(null)
   const [modalKind, setModalKind] = useState('assumption')
 
@@ -43,34 +41,39 @@ export default function LogsTab({ projectCode, can }) {
     }
   }, [modelHistoryModal, recordHistoryModal])
 
-  const loadA = useCallback(async () => {
-    setLoadingA(true)
-    try {
-      const d = await assumptionApi.list(projectCode)
-      setAssumptions(d?.results || d || [])
-    } catch {
-      /* ignore */
-    } finally {
-      setLoadingA(false)
-    }
-  }, [projectCode])
+  const {
+    data: assumptions = [],
+    isLoading: loadingA,
+    refetch: loadA,
+  } = useQuery({
+    queryKey: ['project-assumptions', projectCode],
+    queryFn: async () => {
+      try {
+        const d = await assumptionApi.list(projectCode)
+        return d?.results || d || []
+      } catch {
+        return []
+      }
+    },
+    enabled: Boolean(projectCode),
+  })
 
-  const loadC = useCallback(async () => {
-    setLoadingC(true)
-    try {
-      const d = await constraintApi.list(projectCode)
-      setConstraints(d?.results || d || [])
-    } catch {
-      /* ignore */
-    } finally {
-      setLoadingC(false)
-    }
-  }, [projectCode])
-
-  useEffect(() => {
-    loadA()
-    loadC()
-  }, [loadA, loadC])
+  const {
+    data: constraints = [],
+    isLoading: loadingC,
+    refetch: loadC,
+  } = useQuery({
+    queryKey: ['project-constraints', projectCode],
+    queryFn: async () => {
+      try {
+        const d = await constraintApi.list(projectCode)
+        return d?.results || d || []
+      } catch {
+        return []
+      }
+    },
+    enabled: Boolean(projectCode),
+  })
 
   // Assumptions Config Hooks
   const { columns: aColumns, actions: aActions } = useAssumptionTableConfig({

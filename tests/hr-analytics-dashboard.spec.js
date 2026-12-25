@@ -22,7 +22,7 @@ async function openHR(page) {
   await page.goto(HR);
   await page.waitForLoadState('networkidle');
   // The first load after a deploy builds the manifest cold; allow for it.
-  await expect(page.getByText('HR Analytics').first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText('HR Analytics').filter({ visible: true }).first()).toBeVisible({ timeout: 45_000 });
 }
 
 test.describe('HR Analytics — the page loads and says who is looking', () => {
@@ -78,7 +78,7 @@ test.describe('The scope bar belongs to HR Analytics only', () => {
     // page -- a second control detached from the section that already owns one.
     await page.goto(WORKSPACE);
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText('Employee Workspace').first()).toBeVisible();
+    await expect(page.getByText('Employee Workspace').filter({ visible: true }).first()).toBeVisible();
 
     await expect(page.locator('[data-name="location"]')).toHaveCount(0);
     await expect(page.locator('[data-name="granularity"]')).toHaveCount(0);
@@ -224,7 +224,7 @@ async function openHRForOneCompany(page) {
   test.skip(!company, 'This user sees no company with payroll.');
   await page.goto(`${HR}?company=${company.id}`);
   await page.waitForLoadState('networkidle');
-  await expect(page.getByText('HR Analytics').first()).toBeVisible();
+  await expect(page.getByText('HR Analytics').filter({ visible: true }).first()).toBeVisible();
 }
 
 test.describe('What the workforce costs', () => {

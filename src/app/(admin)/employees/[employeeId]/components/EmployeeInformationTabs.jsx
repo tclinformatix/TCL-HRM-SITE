@@ -2,11 +2,14 @@
 
 import React, { useState, useEffect } from 'react';
 import { Card, CardBody, Dropdown, Alert } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import {
+ useFeaturePermissions,
+  IconifyIcon,
+  AppButton,
+  RichActionDropdown,
+  guideAnchor,
+} from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 // Import subcomponents
@@ -16,7 +19,6 @@ import EducationTab from './EducationTab';
 import ExperienceTab from './ExperienceTab';
 import NationalityTab from './NationalityTab';
 import BankInfoTab from './BankInfoTab';
-import { guideAnchor } from '@/guidance/anchor';
 
 // Literal strings so the guide anchor check can find them in the source.
 const TAB_ANCHORS = {
@@ -40,6 +42,9 @@ const EmployeeInformationTabs = ({
     employee,
     salaryStructureData,
     salaryStructureLoading,
+    sectionLoading = false,
+    sectionError = null,
+    onRetrySection,
     workScheduleData,
     hasSchedule,
     onRefresh,
@@ -52,7 +57,7 @@ const EmployeeInformationTabs = ({
     const searchParams = useSearchParams();
     const tabParam = searchParams.get('tab');
 
-    const { loading: tabsPermissionsLoading, can } = useModulePermissions('employee', ['view']);
+    const { loading: tabsPermissionsLoading, can } = useFeaturePermissions('employee', ['view']);
 
     const canViewTabs = tabsPermissionsLoading ? true : (can.view || uiPermissions?.canView !== false);
 
@@ -235,7 +240,7 @@ const EmployeeInformationTabs = ({
                 <div className="d-flex align-items-center min-w-0 gap-2">
                     <IconifyIcon icon={activeTabObj?.icon || 'solar:user-id-broken'} className="fs-18 text-primary" />
                     <span
-                        className="text-truncate fw-bold text-dark fs-14"
+                        className="text-truncate fw-bold text-body fs-14"
                     >
                         {activeTabObj?.label || 'Information'}
                     </span>
@@ -267,10 +272,33 @@ const EmployeeInformationTabs = ({
             </div>
             <div className="p-3 p-md-4 flex-grow-1 d-flex flex-column">
                 <div className="flex-grow-1" {...guideAnchor(TAB_ANCHORS[activeTab])} style={{ maxHeight: '650px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
-                    {activeTabObj ? activeTabObj.content() : (
+                    {!activeTabObj ? (
                         <Alert variant="warning" className="mb-0">
                             You do not have permission to view any details of this employee.
                         </Alert>
+                    ) : sectionLoading && activeTab !== 'reporting' ? (
+                        <div className="d-flex flex-column align-items-center justify-content-center py-5 text-muted">
+                            <div className="spinner-border spinner-border-sm me-2 text-primary mb-2" role="status" />
+                            <span className="fs-13">Loading {activeTabObj.label}...</span>
+                        </div>
+                    ) : sectionError && activeTab !== 'reporting' ? (
+                        <Alert variant="danger" className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-0">
+                            <div>
+                                <strong>Failed to load {activeTabObj.label}:</strong> {sectionError}
+                            </div>
+                            {typeof onRetrySection === 'function' && (
+                                <AppButton
+                                    size="sm"
+                                    variant="outline-danger"
+                                    icon="solar:refresh-broken"
+                                    onClick={onRetrySection}
+                                >
+                                    Retry
+                                </AppButton>
+                            )}
+                        </Alert>
+                    ) : (
+                        activeTabObj.content()
                     )}
                 </div>
             </div>

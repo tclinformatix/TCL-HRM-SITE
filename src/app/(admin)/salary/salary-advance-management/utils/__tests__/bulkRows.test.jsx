@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { RowLabel } from '@/components/accounting/BulkDisburseModal'
+import { RowLabel } from '@/components/accounting/DisburseModal'
 import { toBulkDisburseRows } from '../bulkRows'
 
 const advance = (id, employee, period, amount = '5000.00') => ({

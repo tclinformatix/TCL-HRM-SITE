@@ -1,71 +1,50 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useState } from 'react'
-import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import InfoAlert from '@/components/ui/InfoAlert'
-import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
-import StatusBadge from '@/components/planning/StatusBadge'
-import WipPositionSection from './components/sections/WipPositionSection'
-import ApprovalSummary from '@/components/planning/ApprovalSummary'
-import { contractApi } from '../../../../construction/utils/constructionApi'
-import { wipApi } from '../../../../construction/utils/wipApi'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap';
+import {
+ IconifyIcon, showToast, useWorkspaceScope,
+  formatAmount,
+} from '@/core';
+import InfoAlert from '@/components/ui/InfoAlert';
+import StatusBadge from '@/components/planning/StatusBadge';
+import ApprovalSummary from '@/components/planning/ApprovalSummary';
+import { contractApi } from '../../../../construction/utils/constructionApi';
+import { wipApi } from '../../../../construction/utils/wipApi';
+import WipPositionSection from './components/sections/WipPositionSection';
 
-/**
- * ConstructionTab — the project's contract snapshot inside the Project Workspace
- * (frontend doc tier5 §Where it lives). Surfaces the active contract + WIP position and deep-links
- * to the full Construction & WIP page for the heavy workflows.
- */
-const ConstructionTab = ({ projectCode }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-contract', [
-    'view',
-    'create',
-    'update',
-    'delete',
-  ])
+const ConstructionTab = ({ projectCode: propProjectCode }) => {
+  const { projectCode: scopeProjectCode } = useWorkspaceScope();
+  const projectCode = propProjectCode || scopeProjectCode;
 
-  const [contracts, setContracts] = useState([])
-  const [wip, setWip] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  const load = useCallback(async () => {
-    if (!can.view) return
-    setLoading(true)
-    try {
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['project-construction-tab', projectCode],
+    queryFn: async () => {
       const [c, w] = await Promise.all([
         contractApi.list({ project_code: projectCode }).catch(() => null),
         wipApi.report({ project_code: projectCode }).catch(() => null),
-      ])
-      setContracts(c?.results || [])
-      setWip(w?.data || w)
-    } catch (err) {
-      showToast(err.message || 'Failed to load construction.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [projectCode, can.view])
+      ]);
+      return {
+        contracts: c?.results || [],
+        wip: w?.data || w,
+      };
+    },
+    enabled: Boolean(projectCode),
+  });
 
   useEffect(() => {
-    if (can.view) {
-      load()
+    if (queryError) {
+      showToast(queryError.message || 'Failed to load construction.', 'danger');
     }
-  }, [load, can.view])
+  }, [queryError]);
 
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-5 text-muted">
-        <Spinner animation="border" size="sm" className="me-2" />
-        Checking permissions…
-      </div>
-    )
-  }
-
-  if (!can.view) {
-    return <AccessDeniedView tabName="Construction" />
-  }
+  const contracts = data?.contracts || [];
+  const wip = data?.wip ?? null;
 
   if (loading) {
     return (
@@ -73,7 +52,7 @@ const ConstructionTab = ({ projectCode }) => {
         <Spinner animation="border" size="sm" className="me-2" />
         Loading construction…
       </div>
-    )
+    );
   }
 
   return (
@@ -90,7 +69,8 @@ const ConstructionTab = ({ projectCode }) => {
 
       {contracts.length === 0 ? (
         <InfoAlert variant="info">
-          No contract on this project yet. Create one in <strong>Construction &amp; WIP ▸ Contracts</strong>.
+          No contract on this project yet. Create one in{' '}
+          <strong>Construction &amp; WIP ▸ Contracts</strong>.
         </InfoAlert>
       ) : (
         <Row className="g-3 mb-3">
@@ -109,7 +89,10 @@ const ConstructionTab = ({ projectCode }) => {
                   </div>
                   <Row>
                     <Col xs={6}>
-                      <div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>
+                      <div
+                        className="text-muted text-uppercase fw-semibold"
+                        style={{ fontSize: '0.6rem' }}
+                      >
                         Contract Value
                       </div>
                       <div className="fw-semibold">
@@ -117,7 +100,10 @@ const ConstructionTab = ({ projectCode }) => {
                       </div>
                     </Col>
                     <Col xs={6}>
-                      <div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>
+                      <div
+                        className="text-muted text-uppercase fw-semibold"
+                        style={{ fontSize: '0.6rem' }}
+                      >
                         Type
                       </div>
                       <div>{c.contract_type_display || c.contract_type}</div>
@@ -135,7 +121,7 @@ const ConstructionTab = ({ projectCode }) => {
 
       <WipPositionSection wip={wip} />
     </>
-  )
-}
+  );
+};
 
-export default ConstructionTab
+export default ConstructionTab;

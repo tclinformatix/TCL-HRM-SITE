@@ -2,24 +2,26 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { DetailsField } from '@/components/details/DetailsCard';
+import {
+  DetailsField,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  UniversalSearchableDropdown,
+  HistoryViewModal,
+  RecordHistoryModal,
+  useFeaturePermissions,
+} from '@/core';
 import CardEditActions from '@/components/ui/CardEditActions';
-import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 
 const BankInfoTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditingBank, setIsEditingBank] = useState(false);
     const [submittingBank, setSubmittingBank] = useState(false);
@@ -201,7 +203,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">
+                            <Form.Label className="fw-semibold text-body fs-13">
                                 Bank Name <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
@@ -223,7 +225,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">
+                            <Form.Label className="fw-semibold text-body fs-13">
                                 Branch Name <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
@@ -245,7 +247,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">
+                            <Form.Label className="fw-semibold text-body fs-13">
                                 Account Number <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
@@ -267,7 +269,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Account Type</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Account Type</Form.Label>
                             <UniversalSearchableDropdown
                                 options={accountTypeOptions}
                                 value={bankForm.account_type}
@@ -287,7 +289,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">
+                            <Form.Label className="fw-semibold text-body fs-13">
                                 Account Holder Name <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
@@ -312,7 +314,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Bank Address</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Bank Address</Form.Label>
                             <Form.Control
                                 as="textarea"
                                 rows={2}
@@ -346,7 +348,11 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:card-broken" className="fs-17 text-secondary" />
@@ -402,7 +408,9 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                                     {f.label}
                                 </div>
                                 <div style={{
-                                    fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b',
+                                    fontSize: '0.85rem',
+fontWeight: 700,
+color: isDark ? '#f8fafc' : '#1e293b',
                                     fontFamily: f.mono ? 'monospace' : 'inherit'
                                 }}>
                                     {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}

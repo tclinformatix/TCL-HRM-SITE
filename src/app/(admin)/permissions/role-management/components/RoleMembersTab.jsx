@@ -1,14 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Card, CardBody, CardHeader, Badge, Spinner } from 'react-bootstrap'
 
-import AppButton from '@/components/ui/AppButton'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
+import {
+  ActionConfirmModal,
+  AppButton,
+  IconifyIcon,
+  UniversalMultiSelectDropdown,
+  showToast,
+  useFeaturePermissions,
+} from '@/core'
 
 import { directoryApi, userRoleApi } from '../../utils/permissionApi'
 
@@ -31,37 +34,38 @@ const membersOf = (employees, roleId) =>
 const RoleMembersTab = ({ roleId, roleName, onChanged }) => {
   // Membership is saved through user-role/bulk-assign, guarded by
   // employee-role-assign:create — the capability that unlocks editing here.
-  const { can } = useModulePermissions('employee-role-assign', ['create'])
+  const { can } = useFeaturePermissions('employee-role-assign', ['create'])
   const canAssign = Boolean(can?.create)
 
-  const [employees, setEmployees] = useState(() => directoryApi.peekPermissionDirectory()?.employees ?? [])
-  const [originalIds, setOriginalIds] = useState(() => membersOf(employees, roleId))
-  const [loading, setLoading] = useState(() => !directoryApi.peekPermissionDirectory())
-  const [selectedIds, setSelectedIds] = useState(originalIds)
+  const {
+    data: directoryData,
+    isLoading: loading,
+    error: queryError,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['permission-directory-members'],
+    queryFn: () => directoryApi.getPermissionDirectory(),
+    initialData: () => directoryApi.peekPermissionDirectory() ?? undefined,
+  })
+
+  const employees = useMemo(() => directoryData?.employees ?? [], [directoryData])
+  const currentMembers = useMemo(() => membersOf(employees, roleId), [employees, roleId])
+
+  const [originalIds, setOriginalIds] = useState(currentMembers)
+  const [selectedIds, setSelectedIds] = useState(currentMembers)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
-  const load = useCallback(async () => {
-    try {
-      const directory = await directoryApi.getPermissionDirectory()
-      const list = directory?.employees ?? []
-      setEmployees(list)
-
-      // Current members become the initial selection, so the picker itself is
-      // the diff surface: tick to add, untick to remove.
-      const current = membersOf(list, roleId)
-      setOriginalIds(current)
-      setSelectedIds(current)
-    } catch (err) {
-      showToast(err.message || 'Failed to load members.', 'danger')
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    if (queryError) {
+      showToast(queryError.message || 'Failed to load members.', 'danger')
     }
-  }, [roleId])
+  }, [queryError])
 
   useEffect(() => {
-    load()
-  }, [load])
+    setOriginalIds(currentMembers)
+    setSelectedIds(currentMembers)
+  }, [currentMembers])
 
   const items = useMemo(
     () =>
@@ -85,18 +89,6 @@ const RoleMembersTab = ({ roleId, roleName, onChanged }) => {
     [selectedIds, originalIds],
   )
   const changeCount = toAdd.length + toRemove.length
-
-  const toggle = (id) =>
-    setSelectedIds((prev) =>
-      prev.includes(String(id)) ? prev.filter((x) => x !== String(id)) : [...prev, String(id)],
-    )
-
-  const selectAll = (ids, select) =>
-    setSelectedIds((prev) => {
-      const set = new Set(prev)
-      ids.forEach((id) => (select ? set.add(id) : set.delete(id)))
-      return Array.from(set)
-    })
 
   const apply = async () => {
     setSubmitting(true)
@@ -163,16 +155,15 @@ const RoleMembersTab = ({ roleId, roleName, onChanged }) => {
           </div>
         </CardHeader>
         <CardBody>
-          <SearchableCheckboxList
+          <UniversalMultiSelectDropdown
             items={items}
             selectedIds={selectedIds}
-            onToggle={toggle}
-            onSelectAll={selectAll}
-            placeholder="Search employees by name, ID or department…"
+            onChange={(nextIds) => setSelectedIds((Array.isArray(nextIds) ? nextIds : []).map(String))}
+            placeholder="Select employees…"
+            searchPlaceholder="Search employees by name, ID or department…"
             emptyText="No employees found."
             disabled={!canAssign}
             maxHeight="440px"
-            labelText={`${selectedIds.length} selected`}
           />
         </CardBody>
       </Card>

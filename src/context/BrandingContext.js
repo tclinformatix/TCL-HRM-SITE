@@ -2,8 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { fetchWithTimeout } from '@/utils/fetchWithTimeout';
+import { authManager, authenticatedFetch } from '@/utils/secureTokenManager';
 
 const BrandingContext = createContext();
 
@@ -13,20 +12,22 @@ export const BrandingProvider = ({ children }) => {
     const [error, setError] = useState(null);
 
     const fetchBranding = useCallback(async () => {
-        const token = secureTokenManager.getToken('access_token');
-        if (!token) {
-            setLoading(false);
-            return;
-        }
-
         try {
             setLoading(true);
-            const response = await fetchWithTimeout(`${BaseURL}/api/system_manager/common-properties/common-properties/`, {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Accept': 'application/json',
-                },
-            });
+            const token = await authManager.getValidAccessToken();
+            if (!token) {
+                setLoading(false);
+                return;
+            }
+
+            const response = await authenticatedFetch(
+                `${BaseURL}/api/system_manager/common-properties/common-properties/`,
+                {
+                    headers: {
+                        'Accept': 'application/json',
+                    },
+                }
+            );
 
             if (!response.ok) {
                 throw new Error('Failed to fetch branding details');

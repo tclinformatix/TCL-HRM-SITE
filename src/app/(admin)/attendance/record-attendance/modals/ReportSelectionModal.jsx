@@ -1,12 +1,14 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Card, CardBody } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
-import { todayDhaka } from '@/utils/dhakaDate'
+import { parseLocalDate } from '../config/form.config'
+import {
+ IconifyIcon,
+  AppModal,
+  UniversalDatePicker,
+  todayDhaka,
+} from '@/core'
 const ReportSelectionModal = ({
   show,
   onHide,
@@ -18,8 +20,15 @@ const ReportSelectionModal = ({
 }) => {
   const todayStr = todayDhaka()
   const [reportDate, setReportDate] = useState(selectedDate || todayStr)
+  const [activeOption, setActiveOption] = useState(null)
   const prevEmployeeRef = React.useRef(selectedEmployeeForReport)
   const prevSelectedDateRef = React.useRef(selectedDate)
+
+  useEffect(() => {
+    if (!show) {
+      setActiveOption(null)
+    }
+  }, [show])
 
   useEffect(() => {
     // If the modal was completely closed and reopened for a different employee or base date, reset
@@ -51,9 +60,7 @@ const ReportSelectionModal = ({
 
   const emp = getEmployeeDetails()
 
-  const safeDateObj = reportDate ? new Date(reportDate) : new Date()
-  const isValidDate = !isNaN(safeDateObj.getTime())
-  const validDateObj = isValidDate ? safeDateObj : new Date()
+  const validDateObj = parseLocalDate(reportDate) || new Date()
 
   const formattedDateShort = validDateObj.toLocaleDateString('en-US', {
     month: 'short',
@@ -77,6 +84,41 @@ const ReportSelectionModal = ({
     onSelectReportType?.(type, activeDate)
   }
 
+  const reportOptions = [
+    {
+      type: 'daily',
+      title: 'Daily Report',
+      description: `View details for ${formattedDateLong}`,
+      icon: 'solar:calendar-broken',
+      accent: 'primary',
+      shadow: '0 8px 24px rgba(13, 110, 253, 0.12)',
+    },
+    {
+      type: 'weekly',
+      title: 'Weekly Report',
+      description: `Weekly summary containing ${formattedDateShort}`,
+      icon: 'solar:calendar-linear',
+      accent: 'success',
+      shadow: '0 8px 24px rgba(25, 135, 84, 0.12)',
+    },
+    {
+      type: 'monthly',
+      title: 'Monthly Report',
+      description: `Monthly report for ${formattedMonthYear}`,
+      icon: 'solar:document-text-broken',
+      accent: 'warning',
+      shadow: '0 8px 24px rgba(255, 193, 7, 0.12)',
+    },
+    {
+      type: 'custom_range',
+      title: 'Custom Range',
+      description: 'Export custom range with PDF/Excel options',
+      icon: 'solar:calendar-search-broken',
+      accent: 'info',
+      shadow: '0 8px 24px rgba(13, 202, 240, 0.12)',
+    },
+  ]
+
   return (
     <AppModal
       guideId="record-attendance.report"
@@ -87,26 +129,26 @@ const ReportSelectionModal = ({
       showSubmit={false}
       cancelLabel="Close"
     >
-      <div className="d-flex align-items-center justify-content-between p-3 bg-light rounded-3 mb-3 border border-opacity-10 flex-wrap gap-3">
-        <div className="d-flex align-items-center gap-3">
+      <div className="d-flex align-items-center justify-content-between p-3 bg-body-tertiary rounded-3 mb-3 border border-opacity-10 flex-wrap gap-3">
+        <div className="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
           <div className="avatar-md bg-soft-primary text-primary rounded-circle d-flex align-items-center justify-content-center p-2 flex-shrink-0" style={{ width: '56px', height: '56px' }}>
             <IconifyIcon icon="solar:user-circle-broken" className="fs-32" />
           </div>
-          <div className="text-start">
-            <h5 className="fw-bold mb-1 text-dark">{emp.name}</h5>
+          <div className="text-start min-w-0">
+            <h5 className="fw-bold mb-1 text-body text-break">{emp.name}</h5>
             <div className="d-flex flex-wrap gap-2 align-items-center">
               <span className="badge bg-soft-secondary text-secondary fw-semibold fs-11">ID: {emp.code}</span>
               <span className="text-muted fs-12">•</span>
-              <span className="text-secondary fw-medium fs-12">{emp.designation}</span>
+              <span className="text-secondary fw-medium fs-12 text-break">{emp.designation}</span>
               <span className="text-muted fs-12">•</span>
-              <span className="text-muted fs-12">{emp.department}</span>
+              <span className="text-muted fs-12 text-break">{emp.department}</span>
             </div>
           </div>
         </div>
 
         {/* Universal Date Picker - Only shown in Employee details page */}
         {showDatePicker && (
-          <div style={{ minWidth: '180px', maxWidth: '220px' }}>
+          <div className="w-100 w-sm-auto" style={{ minWidth: '180px' }}>
             <UniversalDatePicker
               name="report_target_date"
               label="Target Date"
@@ -125,141 +167,43 @@ const ReportSelectionModal = ({
       </div>
 
       <div className="row g-3">
-        {/* Daily Report Card */}
-        <div className="col-md-3">
-          <Card
-            className="h-100 cursor-pointer border-2 hover-card border-light shadow-sm"
-            onClick={() => handleCardClick('daily')}
-            style={{ 
-              cursor: 'pointer', 
-              transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.classList.remove('border-light')
-              e.currentTarget.classList.add('border-primary')
-              e.currentTarget.style.transform = 'translateY(-4px)'
-              e.currentTarget.style.boxShadow = '0 8px 24px rgba(13, 110, 253, 0.12)'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.classList.remove('border-primary')
-              e.currentTarget.classList.add('border-light')
-              e.currentTarget.style.transform = 'none'
-              e.currentTarget.style.boxShadow = 'none'
-            }}
-          >
-            <CardBody className="text-center p-3 d-flex flex-column align-items-center">
-              <div className="avatar-md bg-soft-primary text-primary rounded-circle d-flex align-items-center justify-content-center mb-3" style={{ width: '50px', height: '50px' }}>
-                <IconifyIcon icon="solar:calendar-broken" className="fs-24" />
-              </div>
-              <h6 className="mb-2 fw-bold text-dark">Daily Report</h6>
-              <p className="text-muted small mb-0 flex-grow-1" style={{ fontSize: '11px', lineHeight: '1.4' }}>
-                View details for {formattedDateLong}
-              </p>
-            </CardBody>
-          </Card>
-        </div>
-
-        {/* Weekly Report Card */}
-        <div className="col-md-3">
-          <Card
-            className="h-100 cursor-pointer border-2 hover-card border-light shadow-sm"
-            onClick={() => handleCardClick('weekly')}
-            style={{ 
-              cursor: 'pointer', 
-              transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.classList.remove('border-light')
-              e.currentTarget.classList.add('border-success')
-              e.currentTarget.style.transform = 'translateY(-4px)'
-              e.currentTarget.style.boxShadow = '0 8px 24px rgba(25, 135, 84, 0.12)'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.classList.remove('border-success')
-              e.currentTarget.classList.add('border-light')
-              e.currentTarget.style.transform = 'none'
-              e.currentTarget.style.boxShadow = 'none'
-            }}
-          >
-            <CardBody className="text-center p-3 d-flex flex-column align-items-center">
-              <div className="avatar-md bg-soft-success text-success rounded-circle d-flex align-items-center justify-content-center mb-3" style={{ width: '50px', height: '50px' }}>
-                <IconifyIcon icon="solar:calendar-linear" className="fs-24" />
-              </div>
-              <h6 className="mb-2 fw-bold text-dark">Weekly Report</h6>
-              <p className="text-muted small mb-0 flex-grow-1" style={{ fontSize: '11px', lineHeight: '1.4' }}>
-                Weekly summary containing {formattedDateShort}
-              </p>
-            </CardBody>
-          </Card>
-        </div>
-
-        {/* Monthly Report Card */}
-        <div className="col-md-3">
-          <Card
-            className="h-100 cursor-pointer border-2 hover-card border-light shadow-sm"
-            onClick={() => handleCardClick('monthly')}
-            style={{ 
-              cursor: 'pointer', 
-              transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.classList.remove('border-light')
-              e.currentTarget.classList.add('border-warning')
-              e.currentTarget.style.transform = 'translateY(-4px)'
-              e.currentTarget.style.boxShadow = '0 8px 24px rgba(255, 193, 7, 0.12)'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.classList.remove('border-warning')
-              e.currentTarget.classList.add('border-light')
-              e.currentTarget.style.transform = 'none'
-              e.currentTarget.style.boxShadow = 'none'
-            }}
-          >
-            <CardBody className="text-center p-3 d-flex flex-column align-items-center">
-              <div className="avatar-md bg-soft-warning text-warning rounded-circle d-flex align-items-center justify-content-center mb-3" style={{ width: '50px', height: '50px' }}>
-                <IconifyIcon icon="solar:document-text-broken" className="fs-24" />
-              </div>
-              <h6 className="mb-2 fw-bold text-dark">Monthly Report</h6>
-              <p className="text-muted small mb-0 flex-grow-1" style={{ fontSize: '11px', lineHeight: '1.4' }}>
-                Monthly report for {formattedMonthYear}
-              </p>
-            </CardBody>
-          </Card>
-        </div>
-
-        {/* Custom Range Card */}
-        <div className="col-md-3">
-          <Card
-            className="h-100 cursor-pointer border-2 hover-card border-light shadow-sm"
-            onClick={() => handleCardClick('custom_range')}
-            style={{ 
-              cursor: 'pointer', 
-              transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.classList.remove('border-light')
-              e.currentTarget.classList.add('border-info')
-              e.currentTarget.style.transform = 'translateY(-4px)'
-              e.currentTarget.style.boxShadow = '0 8px 24px rgba(13, 202, 240, 0.12)'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.classList.remove('border-info')
-              e.currentTarget.classList.add('border-light')
-              e.currentTarget.style.transform = 'none'
-              e.currentTarget.style.boxShadow = 'none'
-            }}
-          >
-            <CardBody className="text-center p-3 d-flex flex-column align-items-center">
-              <div className="avatar-md bg-soft-info text-info rounded-circle d-flex align-items-center justify-content-center mb-3" style={{ width: '50px', height: '50px' }}>
-                <IconifyIcon icon="solar:calendar-search-broken" className="fs-24" />
-              </div>
-              <h6 className="mb-2 fw-bold text-dark">Custom Range</h6>
-              <p className="text-muted small mb-0 flex-grow-1" style={{ fontSize: '11px', lineHeight: '1.4' }}>
-                Export custom range with PDF/Excel options
-              </p>
-            </CardBody>
-          </Card>
-        </div>
+        {reportOptions.map((option) => {
+          const isActive = activeOption === option.type
+          return (
+            <div className="col-12 col-sm-6 col-lg-3" key={option.type}>
+              <button
+                type="button"
+                className={`card w-100 h-100 p-0 text-center border-2 hover-card shadow-sm focus-ring focus-ring-${option.accent} ${
+                  isActive ? `border-${option.accent}` : 'border-secondary-subtle'
+                }`}
+                onClick={() => handleCardClick(option.type)}
+                onMouseEnter={() => setActiveOption(option.type)}
+                onMouseLeave={() => setActiveOption((prev) => (prev === option.type ? null : prev))}
+                onFocus={() => setActiveOption(option.type)}
+                onBlur={() => setActiveOption((prev) => (prev === option.type ? null : prev))}
+                style={{
+                  cursor: 'pointer',
+                  transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transform: isActive ? 'translateY(-4px)' : 'none',
+                  boxShadow: isActive ? option.shadow : undefined,
+                }}
+              >
+                <span className="card-body w-100 text-center p-3 d-flex flex-column align-items-center">
+                  <span
+                    className={`avatar-md bg-soft-${option.accent} text-${option.accent} rounded-circle d-flex align-items-center justify-content-center mb-3`}
+                    style={{ width: '50px', height: '50px' }}
+                  >
+                    <IconifyIcon icon={option.icon} className="fs-24" />
+                  </span>
+                  <span className="h6 mb-2 fw-bold text-body d-block">{option.title}</span>
+                  <span className="text-muted small mb-0 flex-grow-1 d-block" style={{ fontSize: '11px', lineHeight: '1.4' }}>
+                    {option.description}
+                  </span>
+                </span>
+              </button>
+            </div>
+          )
+        })}
       </div>
     </AppModal>
   )

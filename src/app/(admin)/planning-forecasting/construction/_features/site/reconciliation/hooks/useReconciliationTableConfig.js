@@ -1,6 +1,10 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { formatMoney } from '@/utils/numberFormatter'
+import {
+  defineColumn,
+  makeCurrencyColumn,
+  makeQuantityColumn,
+} from '@/core'
 
 export const useReconciliationTableConfig = ({
   onEdit,
@@ -10,38 +14,42 @@ export const useReconciliationTableConfig = ({
   optionMaps,
 }) => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'item_ref',
       label: 'Item / BOQ Line',
       underlineOnHover: true,
       whiteSpace: 'normal',
       render: (v, r) => optionMaps.item?.[v] || r.item_display || r.boq_code || v || '—',
-    },
-    {
+    }),
+    makeQuantityColumn({
       key: 'theoretical_qty',
       label: 'Theoretical',
-      align: 'end',
-      render: (v) => (v != null ? Number(v).toFixed(3) : '0.000'),
-    },
-    {
+      decimals: 3,
+      nullDisplay: '0.000',
+      weight: 'normal',
+    }),
+    makeQuantityColumn({
       key: 'issued_qty',
       label: 'Issued',
-      align: 'end',
-      render: (v) => (v != null ? Number(v).toFixed(3) : '0.000'),
-    },
-    {
+      decimals: 3,
+      nullDisplay: '0.000',
+      weight: 'normal',
+    }),
+    makeQuantityColumn({
       key: 'consumed_qty',
       label: 'Consumed',
-      align: 'end',
-      render: (v) => (v != null ? Number(v).toFixed(3) : '0.000'),
-    },
-    {
+      decimals: 3,
+      nullDisplay: '0.000',
+      weight: 'normal',
+    }),
+    makeQuantityColumn({
       key: 'wastage_qty',
       label: 'Wastage',
-      align: 'end',
-      render: (v) => (v != null ? Number(v).toFixed(3) : '0.000'),
-    },
-    {
+      decimals: 3,
+      nullDisplay: '0.000',
+      weight: 'normal',
+    }),
+    defineColumn({
       key: 'wastage_pct',
       label: 'Wastage %',
       align: 'center',
@@ -61,13 +69,14 @@ export const useReconciliationTableConfig = ({
           </Badge>
         )
       },
-    },
-    {
+    }),
+    makeCurrencyColumn({
       key: 'wastage_value',
       label: 'Wastage Value',
-      align: 'end',
-      render: (val) => (val != null ? formatMoney(val) : '—'),
-    },
+      symbol: '',
+      allowNegative: true,
+      weight: 'normal',
+    }),
   ], [optionMaps])
 
   const actions = useMemo(() => [

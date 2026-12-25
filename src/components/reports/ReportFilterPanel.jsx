@@ -1,12 +1,68 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
+import { useQuery } from '@tanstack/react-query'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
+import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
-import CompanyFilter from '@/components/ui/CompanyFilter'
 import DateInput from '@/components/ui/DateInput'
+
+const RemoteReportSelect = ({
+  filter,
+  companyId,
+  parent,
+  locked,
+  parentValue,
+  reportApi,
+  value,
+  initialLabel,
+  onChange,
+}) => {
+  const extraParams = useMemo(
+    () => (filter.dependsOnParam && parentValue ? { [filter.dependsOnParam]: parentValue } : {}),
+    [filter.dependsOnParam, parentValue]
+  )
+
+  const canFetch = Boolean(!locked && companyId && reportApi?.lookup && filter.lookupPath)
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['report-filter-lookup', filter.lookupPath, companyId, extraParams],
+    queryFn: () => reportApi.lookup(filter.lookupPath, { company_id: companyId, ...extraParams }, '', 1),
+    enabled: canFetch,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const eagerOptions = useMemo(
+    () => data?.results || (Array.isArray(data) ? data : []),
+    [data]
+  )
+
+  const fetchOptions = useCallback(
+    (search, page) => reportApi.lookup(filter.lookupPath, { company_id: companyId, ...extraParams }, search, page),
+    [reportApi, filter.lookupPath, companyId, extraParams]
+  )
+
+  return (
+    <UniversalSearchableDropdown
+      className="w-100"
+      valueKey="id"
+      labelKey="label"
+      options={eagerOptions}
+      loading={isLoading}
+      hasMore={Boolean(data?.next)}
+      nextUrl={data?.next || null}
+      fetchOptions={canFetch ? fetchOptions : undefined}
+      value={value}
+      initialLabel={initialLabel}
+      label={filter.label}
+      onChange={onChange}
+      placeholder={locked ? `Select ${parent.label} first` : (filter.placeholder || 'Search…')}
+      disabled={locked || !companyId}
+      showIcon={false}
+    />
+  )
+}
 
 /**
  * ReportFilterPanel — renders whatever filters the backend registry declares for
@@ -41,6 +97,10 @@ const ReportFilterPanel = ({
   // chip label can't be looked up from one — remember the label picked for
   // each, same idiom as MaterialIssueFilters' `pickedLabels`.
   const [pickedLabels, setPickedLabels] = useState({})
+
+  useEffect(() => {
+    setPickedLabels({})
+  }, [report?.slug, companyId])
 
   const applied = filters
     .filter((filter) => values[filter.key] !== undefined && values[filter.key] !== '' && values[filter.key] !== false)
@@ -81,17 +141,6 @@ const ReportFilterPanel = ({
     changeValue(key, filter?.type === 'boolean' ? false : '')
   }
 
-  // A multiselect's value travels as a comma-separated id list, which is what
-  // `buildReportQuery` puts on the wire and what the backend splits on. Keeping it a
-  // string rather than an array means the URL, the chip and the query all agree.
-  const toggleMulti = (filter, id) => {
-    const picked = String(values[filter.key] || '').split(',').filter(Boolean)
-    const next = picked.includes(id)
-      ? picked.filter((entry) => entry !== id)
-      : [...picked, id]
-    changeValue(filter.key, next.join(','))
-  }
-
   const renderFilter = (filter) => {
     if (filter.type === 'multiselect') {
       const picked = String(values[filter.key] || '').split(',').filter(Boolean)
@@ -99,42 +148,37 @@ const ReportFilterPanel = ({
         id: option.value, name: option.label,
       }))
       return (
-        <SearchableCheckboxList
+        <UniversalMultiSelectDropdown
           items={items}
           selectedIds={picked}
-          onToggle={(id) => toggleMulti(filter, id)}
-          onSelectAll={(ids, select) =>
-            changeValue(filter.key, select ? ids.join(',') : '')}
+          onChange={(nextIds) => changeValue(filter.key, nextIds.join(','))}
           label={filter.label}
-          placeholder={filter.placeholder || 'Search…'}
+          placeholder={filter.placeholder || 'All'}
+          searchPlaceholder="Search…"
           emptyText="No options available"
-          showIdBadge={false}
           className="w-100"
         />
       )
     }
     if (filter.type === 'select' && filter.remote) {
       const parent = filter.dependsOn && filters.find((entry) => entry.key === filter.dependsOn)
-      const locked = Boolean(parent) && !values[filter.dependsOn]
-      const extraParams = filter.dependsOnParam ? { [filter.dependsOnParam]: values[filter.dependsOn] } : {}
+      const parentValue = filter.dependsOn ? values[filter.dependsOn] : ''
+      const locked = Boolean(parent) && !parentValue
       return (
-        <UniversalSearchableDropdown
-          key={`${filter.key}-${companyId}-${values[filter.dependsOn] || ''}`}
-          className="w-100"
-          valueKey="id"
-          labelKey="label"
-          fetchOptions={locked ? undefined : (search, page) =>
-            reportApi.lookup(filter.lookupPath, { company_id: companyId, ...extraParams }, search, page)}
+        <RemoteReportSelect
+          key={`${filter.key}-${companyId}-${parentValue || ''}`}
+          filter={filter}
+          companyId={companyId}
+          parent={parent}
+          locked={locked}
+          parentValue={parentValue}
+          reportApi={reportApi}
           value={values[filter.key] || ''}
           initialLabel={pickedLabels[filter.key]}
-          label={filter.label}
           onChange={(e, picked) => {
             setPickedLabels((prev) => ({ ...prev, [filter.key]: picked?.label || '' }))
             changeValue(filter.key, e.target.value)
           }}
-          placeholder={locked ? `Select ${parent.label} first` : (filter.placeholder || 'Search…')}
-          disabled={locked || !companyId}
-          showIcon={false}
         />
       )
     }
@@ -171,7 +215,7 @@ const ReportFilterPanel = ({
         <Form.Check
           type="switch"
           id={`report-filter-${filter.key}`}
-          className="mt-4"
+          className="mt-2 mt-sm-4"
           label={filter.label}
           checked={Boolean(values[filter.key])}
           onChange={(e) => changeValue(filter.key, e.target.checked)}
@@ -192,6 +236,8 @@ const ReportFilterPanel = ({
     )
   }
 
+  const isCompanyFilterVisible = companyOptions && companyOptions.length > 1;
+
   return (
     <FilterContainer
       sticky={false}
@@ -199,15 +245,20 @@ const ReportFilterPanel = ({
       appliedFilters={applied}
       onRemoveFilter={clearFilter}>
       <Row className="g-2 align-items-end">
-        <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
-          <CompanyFilter
-            className="w-100"
-            options={companyOptions}
-            value={companyId}
-            onChange={(e) => onCompanyChange(e.target.value)}
-            placeholder="Select company…"
-          />
-        </Col>
+        {isCompanyFilterVisible && (
+          <Col xs={12} sm={6} md={4} lg={3}>
+            <UniversalSearchableDropdown
+              className="w-100"
+              options={companyOptions}
+              value={companyId}
+              label="Company"
+              placeholder="Select company…"
+              onChange={(e) => onCompanyChange(e.target.value)}
+              showIcon={false}
+              isClearable={false}
+            />
+          </Col>
+        )}
         {filters.map((filter) => (
           <Col key={filter.key} xs={12} sm={6} md={4} lg={3}>
             {renderFilter(filter)}

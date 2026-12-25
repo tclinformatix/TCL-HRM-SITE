@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { IconifyIcon } from '@/core';
 
 export const PayrollSummaryMetrics = ({
     summaryTotals,

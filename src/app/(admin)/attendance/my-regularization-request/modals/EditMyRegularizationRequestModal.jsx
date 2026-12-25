@@ -1,229 +1,207 @@
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
+'use client';
+
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Row, Col } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
-import AppModal from '@/components/ui/AppModal';
+import { useForm, useWatch } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import {
+  CrudModal,
+  RHFDropdown,
+  RHFTimePicker,
+  RHFTextarea,
+  zodResolver,
+  guideAnchor,
+} from '@/core';
 import { myRegularizationRequestApi } from '../utils/myRegularizationRequestApi';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import { guideAnchor } from '@/guidance/anchor';
+import {
+  editRegularizationRequestSchema,
+  buildEditRegularizationPayload,
+  extractTimeValue,
+} from '../config/form.config';
 
-const EditMyRegularizationRequestModal = ({
-    show,
-    onHide,
-    onSubmit,
-    record = null,
-    submitting = false,
-}) => {
-    const searchParams = useSearchParams();
-    const [formData, setFormData] = useState({
-        requested_status: '',
-        leave_type: '',
-        check_in_time: '',
-        check_out_time: '',
-        reason: '',
-    });
+const EXCLUDED_SELF_SERVICE_STATUSES = ['on_leave', 'half_day'];
 
-    const [attendanceChoices, setAttendanceChoices] = useState([]);
-    const [leaveTypes, setLeaveTypes] = useState([]);
-    const [loadingUtils, setLoadingUtils] = useState(false);
+/**
+ * EditMyRegularizationRequestModal
+ * Built with @/core CrudModal + RHF suite.
+ */
+export default function EditMyRegularizationRequestModal({
+  show,
+  onHide,
+  onSubmit,
+  record = null,
+  submitting = false,
+  guideId = 'attendance-regularization-request/detail.edit',
+}) {
+  const searchParams = useSearchParams();
 
-    // Fetch static choices
-    useEffect(() => {
-        if (show) {
-            setLoadingUtils(true);
-            myRegularizationRequestApi.getUtils({ static: 'true' })
-                .then((res) => {
-                    if (res && res.attendance_choices) {
-                        setAttendanceChoices(
-                            res.attendance_choices.filter(
-                                (choice) => !['on_leave', 'half_day'].includes(choice.value)
-                            )
-                        );
-                    }
-                })
-                .catch((err) => {
-                    console.error('Failed to fetch attendance choices', err);
-                })
-                .finally(() => {
-                    setLoadingUtils(false);
-                });
-        }
-    }, [show]);
+  const companyId =
+    searchParams?.get('company_id') ||
+    searchParams?.get('company') ||
+    record?.employee_details?.company_id ||
+    record?.company_id ||
+    record?.company ||
+    '';
 
-    // Fetch leave types when record and company are available
-    useEffect(() => {
-        const companyId = searchParams.get('company_id') || searchParams.get('company') || record?.employee_details?.company_id || record?.company_id || record?.company;
-        if (show && companyId) {
-            myRegularizationRequestApi.getUtils({ companyId, leave: 'true' })
-                .then((res) => {
-                    if (res && res.leave && res.leave.results) {
-                        setLeaveTypes(res.leave.results);
-                    }
-                })
-                .catch((err) => {
-                    console.error('Failed to fetch leave types', err);
-                });
-        }
-    }, [show, record, searchParams]);
+  const wasOpenRef = useRef(false);
+  const lastRecordIdRef = useRef(null);
 
-    // Pre-fill form when record changes
-    useEffect(() => {
-        if (show && record) {
-            const reg = record.regularization_details || {};
-            
-            const extractTime = (timeStr) => {
-                if (!timeStr) return '';
-                if (timeStr.includes(' ')) {
-                    return timeStr.split(' ')[1].substring(0, 5); // "HH:MM"
-                }
-                if (timeStr.includes('T')) {
-                    return timeStr.split('T')[1].substring(0, 5);
-                }
-                return timeStr.substring(0, 5);
-            };
+  const form = useForm({
+    resolver: zodResolver(editRegularizationRequestSchema),
+    defaultValues: {
+      requested_status: '',
+      leave_type: '',
+      check_in_time: '',
+      check_out_time: '',
+      reason: '',
+    },
+  });
 
-            setFormData({
-                requested_status: reg.requested_status || record.requested_status || '',
-                leave_type: reg.requested_leave_type?.id || '',
-                check_in_time: extractTime(reg.requested_check_in_time) || '09:00',
-                check_out_time: extractTime(reg.requested_check_out_time) || '18:00',
-                reason: reg.reason || record.reason || '',
-            });
-        }
-    }, [show, record]);
+  const { reset, setValue, clearErrors, control } = form;
+  const watchedStatus = useWatch({ control, name: 'requested_status' });
 
-    const handleChange = (field, val) => {
-        setFormData((prev) => ({
-            ...prev,
-            [field]: val,
-            ...(field === 'requested_status' && val !== 'on_leave' ? { leave_type: '' } : {}),
-            ...(field === 'requested_status' && val === 'on_leave' ? { check_in_time: '', check_out_time: '' } : {}),
-        }));
-    };
+  const { data: staticUtils } = useQuery({
+    queryKey: ['utils', 'my-regularization-request', 'static'],
+    queryFn: () => myRegularizationRequestApi.getUtils({ static: 'true' }),
+    enabled: Boolean(show),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!record) return;
+  const currentRecordStatus =
+    record?.regularization_details?.requested_status || record?.requested_status || '';
 
-        const dateVal = record.regularization_details?.date || record.attendance_details?.date;
-
-        const payload = {
-            reason: formData.reason,
-            requested_status: formData.requested_status,
-        };
-
-        if (formData.requested_status === 'on_leave') {
-            payload.leave_type = formData.leave_type;
-            payload.requested_check_in_time = null;
-            payload.requested_check_out_time = null;
-        } else {
-            payload.leave_type = null;
-            if (formData.check_in_time) {
-                payload.requested_check_in_time = `${dateVal} ${formData.check_in_time}:00`;
-            } else {
-                payload.requested_check_in_time = null;
-            }
-            if (formData.check_out_time) {
-                payload.requested_check_out_time = `${dateVal} ${formData.check_out_time}:00`;
-            } else {
-                payload.requested_check_out_time = null;
-            }
-        }
-
-        onSubmit(record.id, payload);
-    };
-
-    const isFormValid = () => {
-        if (!formData.requested_status) return false;
-        if (formData.requested_status === 'on_leave' && !formData.leave_type) return false;
-        if (formData.requested_status !== 'on_leave' && !formData.check_in_time && !formData.check_out_time) return false;
-        if (!formData.reason || !formData.reason.trim()) return false;
-        return true;
-    };
-
-    return (
-        <AppModal
-            guideId="attendance-regularization-request/detail.edit"
-            show={show}
-            onHide={onHide}
-            title="Edit Regularization Request"
-            size="md"
-            onSubmit={handleSubmit}
-            submitLabel="Save Changes"
-            submitting={submitting}
-            submitDisabled={!isFormValid()}
-        >
-            <Row className="g-3">
-                <Col md={12} {...guideAnchor('attendance-regularization-request/detail.edit.field.requested_status')}>
-                    <UniversalSearchableDropdown
-                        label="Requested Status"
-                        options={attendanceChoices}
-                        value={formData.requested_status}
-                        onChange={(e) => handleChange('requested_status', e.target.value)}
-                        placeholder="Select Status"
-                        showIcon={false}
-                        required
-                        isClearable={false}
-                        valueKey="value"
-                        labelKey="label"
-                    />
-                </Col>
-
-                {formData.requested_status === 'on_leave' ? (
-                    <Col md={12} {...guideAnchor('attendance-regularization-request/detail.edit.field.leave_type')}>
-                        <UniversalSearchableDropdown
-                            label="Leave Type"
-                            options={leaveTypes}
-                            value={formData.leave_type}
-                            onChange={(e) => handleChange('leave_type', e.target.value)}
-                            placeholder="Select Leave Type"
-                            showIcon={false}
-                            required
-                            isClearable={false}
-                            valueKey="id"
-                            labelKey="leave_type"
-                        />
-                    </Col>
-                ) : (
-                    <>
-                        <Col md={6} {...guideAnchor('attendance-regularization-request/detail.edit.field.check_in_time')}>
-                            <Form.Group>
-                                <Form.Label>Requested Check-in Time</Form.Label>
-                                <Form.Control
-                                    type="time"
-                                    value={formData.check_in_time}
-                                    onChange={(e) => handleChange('check_in_time', e.target.value)}
-                                />
-                            </Form.Group>
-                        </Col>
-                        <Col md={6} {...guideAnchor('attendance-regularization-request/detail.edit.field.check_out_time')}>
-                            <Form.Group>
-                                <Form.Label>Requested Check-out Time</Form.Label>
-                                <Form.Control
-                                    type="time"
-                                    value={formData.check_out_time}
-                                    onChange={(e) => handleChange('check_out_time', e.target.value)}
-                                />
-                            </Form.Group>
-                        </Col>
-                    </>
-                )}
-
-                <Col md={12} {...guideAnchor('attendance-regularization-request/detail.edit.field.reason')}>
-                    <Form.Group>
-                        <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={3}
-                            placeholder="Enter reason for regularization"
-                            value={formData.reason}
-                            onChange={(e) => handleChange('reason', e.target.value)}
-                            required
-                        />
-                    </Form.Group>
-                </Col>
-            </Row>
-        </AppModal>
+  const attendanceChoices = useMemo(() => {
+    const raw = staticUtils?.attendance_choices || [];
+    return raw.filter(
+      (choice) =>
+        !EXCLUDED_SELF_SERVICE_STATUSES.includes(choice.value) ||
+        choice.value === currentRecordStatus
     );
-};
+  }, [staticUtils, currentRecordStatus]);
 
-export default EditMyRegularizationRequestModal;
+  useEffect(() => {
+    if (!show) {
+      wasOpenRef.current = false;
+      lastRecordIdRef.current = null;
+      return;
+    }
+
+    const recordKey = record?.id ?? null;
+    if (record && (!wasOpenRef.current || lastRecordIdRef.current !== recordKey)) {
+      const reg = record.regularization_details || {};
+      reset({
+        requested_status: reg.requested_status || record.requested_status || '',
+        leave_type: reg.requested_leave_type?.id ? String(reg.requested_leave_type.id) : '',
+        check_in_time: extractTimeValue(reg.requested_check_in_time, ''),
+        check_out_time: extractTimeValue(reg.requested_check_out_time, ''),
+        reason: reg.reason || record.reason || '',
+      });
+      wasOpenRef.current = true;
+      lastRecordIdRef.current = recordKey;
+    }
+  }, [show, record, reset]);
+
+  const handleStatusChange = (val) => {
+    clearErrors(['check_in_time', 'check_out_time', 'leave_type']);
+    if (val === 'on_leave') {
+      setValue('check_in_time', '');
+      setValue('check_out_time', '');
+    } else {
+      setValue('leave_type', '');
+    }
+  };
+
+  const handleFormSubmit = (values) => {
+    if (!record) return;
+    const dateVal = record.regularization_details?.date || record.attendance_details?.date;
+    onSubmit?.(buildEditRegularizationPayload(values, dateVal), form);
+  };
+
+  return (
+    <CrudModal
+      guideId={guideId}
+      show={show}
+      onHide={onHide}
+      title="Edit Regularization Request"
+      size="md"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Save Changes"
+    >
+      <Row className="g-3">
+        <Col
+          md={12}
+          {...guideAnchor('attendance-regularization-request/detail.edit.field.requested_status')}
+        >
+          <RHFDropdown
+            name="requested_status"
+            type="requested_status"
+            label="Requested Status"
+            placeholder="Select Status"
+            options={attendanceChoices}
+            onValueChange={handleStatusChange}
+            isClearable={false}
+            required
+          />
+        </Col>
+
+        {watchedStatus === 'on_leave' ? (
+          <Col
+            md={12}
+            {...guideAnchor('attendance-regularization-request/detail.edit.field.leave_type')}
+          >
+            <RHFDropdown
+              name="leave_type"
+              type="leave_policy"
+              label="Leave Type"
+              placeholder="Select Leave Type"
+              companyId={companyId}
+              utilsApi={myRegularizationRequestApi.getUtils}
+              isClearable={false}
+              required
+            />
+          </Col>
+        ) : (
+          <>
+            <Col
+              md={6}
+              {...guideAnchor('attendance-regularization-request/detail.edit.field.check_in_time')}
+            >
+              <RHFTimePicker
+                name="check_in_time"
+                label="Requested Check-in Time"
+                className="mb-0"
+              />
+            </Col>
+            <Col
+              md={6}
+              {...guideAnchor('attendance-regularization-request/detail.edit.field.check_out_time')}
+            >
+              <RHFTimePicker
+                name="check_out_time"
+                label="Requested Check-out Time"
+                className="mb-0"
+              />
+            </Col>
+          </>
+        )}
+
+        <Col
+          md={12}
+          {...guideAnchor('attendance-regularization-request/detail.edit.field.reason')}
+        >
+          <RHFTextarea
+            name="reason"
+            label="Reason"
+            rows={3}
+            placeholder="Enter reason for regularization"
+            required
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

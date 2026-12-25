@@ -1,35 +1,39 @@
-import { useEffect, useState } from 'react'
-import { grnApi } from '../utils/grnApi'
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { FEATURE_KEYS } from '@/core';
+import { grnApi } from '../utils/grnApi';
 
 /**
- * Read-only GRN transport exchange rate for (currency, receive date). The server derives
- * it from Accounting → FX Rates and saves its own value; this only shows it, and surfaces
- * a missing rate before the user submits.
+ * Read-only GRN transport exchange rate for (currency, receive date) fetched from
+ * Accounting -> FX Rates. Cached cleanly by TanStack Query.
  */
-const useTransportRate = (companyId, currencyId, receiveDate) => {
-  const [state, setState] = useState({ rate: null, asOf: null, error: '', loading: false })
+export function useTransportRate(companyId, currencyId, receiveDate) {
+  const enabled = Boolean(companyId && currencyId);
 
-  useEffect(() => {
-    if (!companyId || !currencyId) {
-      setState({ rate: null, asOf: null, error: '', loading: false })
-      return undefined
-    }
-    let cancelled = false
-    setState((prev) => ({ ...prev, error: '', loading: true }))
-    grnApi
-      .getTransportRate(companyId, currencyId, receiveDate)
-      .then((data) => {
-        if (!cancelled) setState({ rate: data?.rate ?? null, asOf: data?.as_of ?? null, error: '', loading: false })
-      })
-      .catch((err) => {
-        if (!cancelled) setState({ rate: null, asOf: null, error: err.message || 'Exchange rate unavailable.', loading: false })
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [companyId, currencyId, receiveDate])
+  const { data, isFetching, error } = useQuery({
+    queryKey: [
+      FEATURE_KEYS.MANAGE_METERIALS_RECEIVED,
+      'transport-rate',
+      companyId,
+      currencyId,
+      receiveDate || '',
+    ],
+    queryFn: () => grnApi.getTransportRate(companyId, currencyId, receiveDate),
+    enabled,
+    retry: false,
+  });
 
-  return state
+  if (!enabled) {
+    return { rate: null, asOf: null, error: '', loading: false };
+  }
+
+  return {
+    rate: data?.rate ?? null,
+    asOf: data?.as_of ?? null,
+    error: error?.message || '',
+    loading: isFetching,
+  };
 }
 
-export default useTransportRate
+export default useTransportRate;

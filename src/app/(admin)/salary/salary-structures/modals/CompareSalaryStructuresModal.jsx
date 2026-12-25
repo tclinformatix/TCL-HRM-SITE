@@ -1,25 +1,53 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Row, Col, Table, Badge, Form, InputGroup, Spinner, Alert, Card } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Row, Col, Table, Form, InputGroup, Spinner, Alert } from 'react-bootstrap';
+import { AppButton, AppModal, UniversalMultiSelectDropdown, formatCurrency, showToast, IconifyIcon } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
+
+const EMPTY_STRUCTURES = [];
+const EMPTY_SELECTED_IDS = [];
 
 const CompareSalaryStructuresModal = ({
     show,
     onHide,
-    availableStructures = [],
-    initialSelectedIds = [],
+    availableStructures = EMPTY_STRUCTURES,
+    initialSelectedIds = EMPTY_SELECTED_IDS,
     prefillBaseSalary = '',
 }) => {
     const [selectedIds, setSelectedIds] = useState([]);
     const [baseSalaryInput, setBaseSalaryInput] = useState('');
     const [loading, setLoading] = useState(false);
     const [compareResult, setCompareResult] = useState(null);
+    const compareRequestIdRef = useRef(0);
+
+    const runComparison = useCallback(async (idsToCompare, customBase) => {
+        if (!Array.isArray(idsToCompare) || idsToCompare.length < 2) {
+            showToast('Please select at least 2 structures to compare.', 'warning');
+            return;
+        }
+
+        const requestId = ++compareRequestIdRef.current;
+        setLoading(true);
+        try {
+            const payload = {
+                structures: idsToCompare,
+            };
+            if (customBase && !isNaN(Number(customBase))) {
+                payload.base_salary = String(Number(customBase));
+            }
+            const res = await salaryStructureApi.compare(payload);
+            if (compareRequestIdRef.current !== requestId) return;
+            setCompareResult(res);
+        } catch (err) {
+            if (compareRequestIdRef.current !== requestId) return;
+            showToast(err.message || 'Failed to compare salary structures.', 'danger');
+        } finally {
+            if (compareRequestIdRef.current === requestId) {
+                setLoading(false);
+            }
+        }
+    }, []);
 
     // Initialize or reset when modal opens
     useEffect(() => {
@@ -33,36 +61,21 @@ const CompareSalaryStructuresModal = ({
 
             if (initialIds.length >= 2) {
                 runComparison(initialIds, prefillBaseSalary || '');
+            } else {
+                compareRequestIdRef.current += 1;
+                setLoading(false);
             }
         } else {
+            compareRequestIdRef.current += 1;
+            setLoading(false);
             setCompareResult(null);
-            setSelectedIds([]);
+            setSelectedIds((prev) => (prev.length === 0 ? prev : []));
             setBaseSalaryInput('');
         }
-    }, [show, initialSelectedIds, availableStructures, prefillBaseSalary]);
-
-    const runComparison = async (idsToCompare, customBase) => {
-        if (!Array.isArray(idsToCompare) || idsToCompare.length < 2) {
-            showToast('Please select at least 2 structures to compare.', 'warning');
-            return;
-        }
-
-        setLoading(true);
-        try {
-            const payload = {
-                structures: idsToCompare,
-            };
-            if (customBase && !isNaN(Number(customBase))) {
-                payload.base_salary = String(Number(customBase));
-            }
-            const res = await salaryStructureApi.compare(payload);
-            setCompareResult(res);
-        } catch (err) {
-            showToast(err.message || 'Failed to compare salary structures.', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
+        return () => {
+            compareRequestIdRef.current += 1;
+        };
+    }, [show, initialSelectedIds, availableStructures, prefillBaseSalary, runComparison]);
 
     const handleApplyCompare = (e) => {
         if (e?.preventDefault) e.preventDefault();
@@ -74,48 +87,26 @@ const CompareSalaryStructuresModal = ({
             id: String(s.id),
             name: s.structure_name,
             subtitle: s.salary_grade_details?.grade_name || (s.salary_type === 'HOURLY' ? 'Hourly' : 'Monthly Base'),
+            pills: s.salary_type ? [{ text: s.salary_type, variant: 'secondary' }] : undefined,
             badgeText: s.salary_type || undefined,
-            badgeVariant: 'light',
+            badgeVariant: 'secondary',
         }));
     }, [availableStructures]);
 
-    const handleToggleStructure = (toggledId) => {
-        const idNum = Number(toggledId);
-        let nextIds;
-        if (selectedIds.includes(idNum)) {
-            nextIds = selectedIds.filter((id) => id !== idNum);
-        } else {
-            if (selectedIds.length >= 4) {
-                showToast('You can compare a maximum of 4 structures simultaneously.', 'warning');
-                return;
+    const handleStructuresChange = (newIds) => {
+        const numeric = newIds.map(Number);
+        if (numeric.length > 4) {
+            showToast('You can compare a maximum of 4 structures simultaneously. Capping at 4.', 'warning');
+            const capped = numeric.slice(0, 4);
+            setSelectedIds(capped);
+            if (capped.length >= 2) {
+                runComparison(capped, baseSalaryInput);
             }
-            nextIds = [...selectedIds, idNum];
-        }
-        setSelectedIds(nextIds);
-        if (nextIds.length >= 2) {
-            runComparison(nextIds, baseSalaryInput);
-        }
-    };
-
-    const handleSelectAll = (ids, select) => {
-        if (!select) {
-            // Deselect All: clear all selected IDs
-            setSelectedIds([]);
             return;
         }
-
-        // Select All: select up to 4 structures
-        const numericIds = (ids || []).map(Number);
-        const combined = Array.from(new Set([...selectedIds, ...numericIds]));
-        const capped = combined.slice(0, 4);
-
-        if (combined.length > 4) {
-            showToast('You can compare a maximum of 4 structures simultaneously. Selected first 4.', 'warning');
-        }
-
-        setSelectedIds(capped);
-        if (capped.length >= 2) {
-            runComparison(capped, baseSalaryInput);
+        setSelectedIds(numeric);
+        if (numeric.length >= 2) {
+            runComparison(numeric, baseSalaryInput);
         }
     };
 
@@ -160,7 +151,6 @@ const CompareSalaryStructuresModal = ({
             show={show}
             onHide={onHide}
             title="Compare Salary Structures"
-            titleIcon="solar:scale-broken"
             size="xl"
             cancelLabel="Close"
             submitLabel="Re-compare"
@@ -170,9 +160,9 @@ const CompareSalaryStructuresModal = ({
             submitting={loading}
         >
             {/* Top Interactive Configuration Strip */}
-            <div className="bg-light p-3 rounded border mb-3">
+            <div className="bg-body-tertiary p-3 rounded border mb-3">
                 <Row className="g-2 align-items-end">
-                    {/* Structure Selector via SearchableCheckboxList */}
+                    {/* Structure Selector via UniversalMultiSelectDropdown */}
                     <Col xs={12} md={7}>
                         <Form.Label className="fs-11 fw-medium text-muted mb-1 d-flex align-items-center justify-content-between">
                             <span className="d-flex align-items-center gap-1">
@@ -183,16 +173,14 @@ const CompareSalaryStructuresModal = ({
                                 {selectedIds.length} selected
                             </span>
                         </Form.Label>
-                        <SearchableCheckboxList
+                        <UniversalMultiSelectDropdown
                             items={checkboxItems}
-                            selectedIds={selectedIds.map(String)}
-                            onToggle={handleToggleStructure}
-                            onSelectAll={handleSelectAll}
-                            placeholder="Search salary structures..."
+                            value={selectedIds.map(String)}
+                            onChange={handleStructuresChange}
+                            placeholder="Select salary structures to compare..."
+                            searchPlaceholder="Search salary structures..."
                             emptyText="No salary structures found"
                             disabled={loading || availableStructures.length === 0}
-                            dropdown={true}
-                            showIdBadge={false}
                             maxHeight="250px"
                         />
                     </Col>
@@ -220,16 +208,17 @@ const CompareSalaryStructuresModal = ({
                         <Form.Label className="fs-11 fw-medium text-muted mb-1 d-block opacity-0" style={{ minHeight: '17px' }}>
                             Action
                         </Form.Label>
-                        <button
-                            type="button"
-                            className="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-1"
+                        <AppButton
+                            variant="primary"
+                            size={undefined}
+                            className="w-100"
+                            icon="solar:scale-bold"
                             onClick={handleApplyCompare}
                             disabled={loading || selectedIds.length < 2}
                             style={{ height: '42px', borderRadius: '8px' }}
                         >
-                            <IconifyIcon icon="solar:scale-bold" className="fs-16" />
                             <span>Compare</span>
-                        </button>
+                        </AppButton>
                     </Col>
                 </Row>
             </div>
@@ -244,9 +233,9 @@ const CompareSalaryStructuresModal = ({
                     {/* Summary Strip */}
                     <Row className="g-2 mb-3">
                         <Col xs={6} md={3}>
-                            <div className="py-2 px-2 rounded border bg-light-subtle text-center">
+                            <div className="py-2 px-2 rounded border bg-body-tertiary text-center">
                                 <div className="text-muted fs-11 text-uppercase fw-semibold mb-0.5">Base Salary Used</div>
-                                <div className="fs-15 fw-bold text-dark font-monospace">
+                                <div className="fs-15 fw-bold text-body-emphasis font-monospace">
                                     {compareResult.base_salary_used === 'structure'
                                         ? 'Structure Base'
                                         : !isNaN(Number(compareResult.base_salary_used)) && compareResult.base_salary_used !== null && compareResult.base_salary_used !== ''
@@ -284,7 +273,7 @@ const CompareSalaryStructuresModal = ({
                     {/* Symmetrical Side-by-Side Comparison Matrix */}
                     <div className="table-responsive border rounded overflow-hidden">
                         <Table hover className="table-sm fs-12 mb-0 align-middle">
-                            <thead className="bg-light-subtle">
+                            <thead className="bg-body-tertiary">
                                 <tr>
                                     <th style={{ width: '28%' }} className="ps-3 py-2 text-muted fw-semibold">
                                         Component / Metric
@@ -325,7 +314,7 @@ const CompareSalaryStructuresModal = ({
                                 </tr>
 
                                 {/* Allowance Header Category */}
-                                <tr className="bg-light-subtle border-top border-bottom">
+                                <tr className="bg-body-tertiary border-top border-bottom">
                                     <td colSpan={comparisonList.length + 1} className="ps-3 py-1.5 fw-bold fs-11 text-uppercase text-success">
                                         <IconifyIcon icon="solar:wallet-money-broken" className="me-1 fs-14" />
                                         Earnings & Allowances
@@ -380,7 +369,7 @@ const CompareSalaryStructuresModal = ({
                                 </tr>
 
                                 {/* Deductions Header Category */}
-                                <tr className="bg-light-subtle border-top border-bottom">
+                                <tr className="bg-body-tertiary border-top border-bottom">
                                     <td colSpan={comparisonList.length + 1} className="ps-3 py-1.5 fw-bold fs-11 text-uppercase text-danger">
                                         <IconifyIcon icon="solar:hand-money-broken" className="me-1 fs-14" />
                                         Configured Deductions
@@ -461,7 +450,7 @@ const CompareSalaryStructuresModal = ({
                                             <td
                                                 key={struct.structure_id}
                                                 className={`text-end pe-3 font-monospace fw-bolder fs-14 py-2.5 ${
-                                                    isHighest ? 'text-primary' : 'text-light-emphasis'
+                                                    isHighest ? 'text-primary' : 'text-body-emphasis'
                                                 }`}
                                             >
                                                 {formatCurrency(struct.breakdown?.totals?.net_salary)}

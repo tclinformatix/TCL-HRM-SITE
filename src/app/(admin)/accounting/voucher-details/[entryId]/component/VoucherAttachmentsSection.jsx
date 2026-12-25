@@ -1,12 +1,16 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Col, Form, Modal, ProgressBar, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import DetailsCard from '@/components/details/DetailsCard'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { voucherAttachmentApi } from '../../../voucher-management/utils/voucherAttachmentApi'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Badge, Col, Form, ProgressBar, Spinner } from 'react-bootstrap';
+import {
+  ActionConfirmModal,
+  AppButton,
+  AppModal,
+  DetailsCard,
+  IconifyIcon,
+} from '@/core';
+import { voucherAttachmentApi } from '../../../voucher-management/utils/voucherAttachmentApi';
 
 // Defaults until the server answers with its own limits.
 const DEFAULT_LIMITS = {
@@ -39,9 +43,6 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle
  * downloadable or previewable by anyone who can view the voucher.
  */
 const VoucherAttachmentsSection = ({ entryId, voucherStatus, can = {}, showAlert }) => {
-  const [items, setItems] = useState([])
-  const [limits, setLimits] = useState(DEFAULT_LIMITS)
-  const [loading, setLoading] = useState(true)
   const [staged, setStaged] = useState([]) // [{ file, error }]
   const [description, setDescription] = useState('')
   const [progress, setProgress] = useState(null)
@@ -52,27 +53,34 @@ const VoucherAttachmentsSection = ({ entryId, voucherStatus, can = {}, showAlert
   const [note, setNote] = useState('')
   const inputRef = useRef(null)
 
+  const {
+    data: attachmentsData,
+    isLoading: loading,
+    error: queryError,
+    refetch: refetchAttachments,
+  } = useQuery({
+    queryKey: ['voucher-attachments', entryId],
+    queryFn: () => voucherAttachmentApi.list(entryId),
+    enabled: Boolean(entryId),
+  })
+
+  useEffect(() => {
+    if (queryError) {
+      showAlert?.(`Could not load attachments: ${queryError.message}`, 'danger')
+    }
+  }, [queryError, showAlert])
+
+  const items = useMemo(() => attachmentsData?.results || [], [attachmentsData])
+  const limits = useMemo(() => ({
+    max_attachments: attachmentsData?.max_attachments ?? DEFAULT_LIMITS.max_attachments,
+    max_file_size: attachmentsData?.max_file_size ?? DEFAULT_LIMITS.max_file_size,
+    allowed_extensions: attachmentsData?.allowed_extensions ?? DEFAULT_LIMITS.allowed_extensions,
+  }), [attachmentsData])
+
   const closed = CLOSED_STATUSES.includes(voucherStatus)
   const canUpload = (can.create || can.update) && !closed
   const room = limits.max_attachments - items.length
 
-  const load = useCallback(async () => {
-    try {
-      const data = await voucherAttachmentApi.list(entryId)
-      setItems(data.results || [])
-      setLimits({
-        max_attachments: data.max_attachments ?? DEFAULT_LIMITS.max_attachments,
-        max_file_size: data.max_file_size ?? DEFAULT_LIMITS.max_file_size,
-        allowed_extensions: data.allowed_extensions ?? DEFAULT_LIMITS.allowed_extensions,
-      })
-    } catch (e) {
-      showAlert?.(`Could not load attachments: ${e.message}`, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [entryId, showAlert])
-
-  useEffect(() => { load() }, [load])
   useEffect(() => () => { if (preview?.url) URL.revokeObjectURL(preview.url) }, [preview])
 
   // ── staging with the same rules the server applies ─────────────────────
@@ -110,7 +118,7 @@ const VoucherAttachmentsSection = ({ entryId, voucherStatus, can = {}, showAlert
       showAlert?.(`${validStaged.length} file${validStaged.length === 1 ? '' : 's'} attached — awaiting review.`, 'success')
       setStaged([])
       setDescription('')
-      await load()
+      await refetchAttachments()
     } catch (e) {
       showAlert?.(e.message, 'danger')
     } finally {
@@ -151,7 +159,7 @@ const VoucherAttachmentsSection = ({ entryId, voucherStatus, can = {}, showAlert
       showAlert?.(`"${item.original_name}" ${kind === 'delete' ? 'deleted' : `${kind}d`}.`, 'success')
       setConfirm(null)
       setNote('')
-      await load()
+      await refetchAttachments()
     })
   }
 
@@ -365,21 +373,33 @@ const VoucherAttachmentsSection = ({ entryId, voucherStatus, can = {}, showAlert
       )}
 
       {/* ── Preview ───────────────────────────────────────────── */}
-      <Modal show={!!preview} onHide={() => setPreview(null)} size="xl" centered>
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-15 text-truncate">{preview?.name}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="p-0 bg-light text-center" style={{ height: '78vh' }}>
-          {preview?.kind === 'image' && (
-            // A local blob: URL of an authenticated download — next/image cannot optimise it.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview.url} alt={preview.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
-          )}
-          {preview?.kind === 'pdf' && (
-            <iframe src={preview.url} title={preview.name} style={{ width: '100%', height: '100%', border: 0 }} />
-          )}
-        </Modal.Body>
-      </Modal>
+      <AppModal
+        show={!!preview}
+        onHide={() => setPreview(null)}
+        title={preview?.name || 'Document Preview'}
+        size="xl"
+        showSubmit={false}
+        cancelLabel="Close"
+        bodyClassName="p-0 bg-light text-center"
+        bodyStyle={{ height: '78vh' }}
+      >
+        {preview?.kind === 'image' && (
+          // A local blob: URL of an authenticated download — next/image cannot optimise it.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={preview.url}
+            alt={preview.name}
+            style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+          />
+        )}
+        {preview?.kind === 'pdf' && (
+          <iframe
+            src={preview.url}
+            title={preview.name}
+            style={{ width: '100%', height: '100%', border: 0 }}
+          />
+        )}
+      </AppModal>
     </DetailsCard>
   )
 }

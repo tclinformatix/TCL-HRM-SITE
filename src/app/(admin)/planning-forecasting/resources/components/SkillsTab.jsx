@@ -1,16 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import { useCallback, useState } from 'react'
+import {
+  AppButton,
+  ModelHistoryButton,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceList,
+  useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
+} from '@/core'
 import { useSkillTableConfig } from '../hooks/useSkillTableConfig'
 import { skillApi } from '../utils/resourceApi'
 import SkillModal from './modals/SkillModal'
@@ -18,53 +19,32 @@ import SkillDetailsModal from './modals/SkillDetailsModal'
 
 const PAGE_SIZE = 10
 
-const SkillsTab = ({ companyId, can }) => {
-  const { can: moduleCan } = useModulePermissions('resource-skill')
-  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+const SkillsTab = () => {
+  const { companyId, can: activeCan } = useWorkspaceScope()
 
   const [detail, setDetail] = useState(null)
 
-  // 1. Fetch Paginated List
   const {
-    dataList: skills,
+    rows: skills,
     pagination,
     loading: tableLoading,
-    fetchList: fetchSkills,
-  } = useFetchList(
-    (compId, size, pageNum, activeFilters) => {
-      return skillApi.list(compId, {
-        page: pageNum,
-        page_size: size,
-        search: activeFilters.search || undefined,
-      })
-    },
-    {
-      errorMessage: 'Failed to fetch skills.',
-    }
-  )
-
-  // 2. Sync Filters and Pagination with URL
-  const {
-    pageNo,
+    reload: reloadSkills,
     pageSize,
     searchText,
     setSearchText,
     patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
-    filterKeys: [],
-    urlCompanyKey: 'company_id',
+  } = useWorkspaceList({
+    queryKey: ['pf-skills', companyId],
+    queryFn: ({ page, pageSize: size, search }) =>
+      skillApi.list(companyId, {
+        page,
+        page_size: size,
+        search: search || undefined,
+      }),
+    enabled: Boolean(companyId),
     defaultPageSize: PAGE_SIZE,
+    errorMessage: 'Failed to fetch skills.',
   })
-
-  // 3. Fetch list when parameters change
-  useEffect(() => {
-    if (companyId) {
-      fetchSkills(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchSkills])
 
   const editModal = useModal()
   const detailsModal = useModal()
@@ -80,7 +60,7 @@ const SkillsTab = ({ companyId, can }) => {
     onDeleteSuccess: () => {
       setDetail(null)
       detailsModal.hide()
-      fetchSkills(companyId, pageNo, pageSize, activeFilters)
+      reloadSkills()
     },
   })
 
@@ -117,8 +97,6 @@ const SkillsTab = ({ companyId, can }) => {
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
   })
-
-  if (!activeCan.view) return <AccessDeniedView />
 
   return (
     <>
@@ -183,9 +161,8 @@ const SkillsTab = ({ companyId, can }) => {
           editModal.hide()
           recordActions.setSelectedRecord(null)
         }}
-        companyId={companyId}
         record={recordActions.selectedRecord}
-        onSuccess={() => fetchSkills(companyId, pageNo, pageSize, activeFilters)}
+        onSuccess={() => reloadSkills()}
       />
 
       {/* Global Action Modals */}

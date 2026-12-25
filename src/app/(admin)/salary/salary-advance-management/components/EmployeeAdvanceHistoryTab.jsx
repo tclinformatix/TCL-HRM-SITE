@@ -1,70 +1,105 @@
-'use client'
+'use client';
 
-import { Badge, Col, ProgressBar, Row, Table } from 'react-bootstrap'
-import { useRouter } from 'next/navigation'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import StatusBadge from '@/components/ui/StatusBadge'
-import { formatCurrency } from '@/utils/numberFormatter'
-import formatDate from '@/utils/formatDate'
-import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
+import React from 'react';
+import { Alert, Col, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import {
+ AppButton, formatCurrency,
+  IconifyIcon,
+  TableView,
+} from '@/core';
+import useEmployeeAdvanceHistoryTableConfig from '../hooks/useEmployeeAdvanceHistoryTableConfig';
+import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
+import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 
-/**
- * EmployeeAdvanceHistoryTab — every *other* salary advance this employee holds.
- *
- * The loan module's EmployeeLoanHistoryTab, in advance vocabulary. Excludes the
- * advance being viewed (the backend does that), and covers advances raised after
- * it as well as before: the endpoint used to filter to earlier ones only, which
- * could show an employee as having no history while they held two other open
- * advances.
- *
- * Rows link to their own details page, so the tab is a way into the rest of the
- * employee's borrowing rather than a dead end.
- *
- * The self-service portal (/salary/my-advances) reuses this — see
- * EmployeeLoanHistoryTab for why the heading, caption and row click are
- * overridable.
- */
-
-const HistoryTile = ({ label, value, variant = 'dark', icon }) => (
-  <div className="rounded-3 p-3 border h-100" style={{ background: 'var(--bs-tertiary-bg)' }}>
+const HistoryTile = ({ label, value, variant = 'body-emphasis', icon }) => (
+  <div className="rounded-3 p-3 border h-100 bg-body-tertiary">
     <div className="d-flex align-items-center justify-content-between gap-2">
-      <span className="text-muted fs-11 fw-semibold text-uppercase" style={{ letterSpacing: '0.05em' }}>
+      <span
+        className="text-muted fs-11 fw-semibold text-uppercase"
+        style={{ letterSpacing: '0.05em' }}
+      >
         {label}
       </span>
       {icon && <IconifyIcon icon={icon} className={`text-${variant} fs-18`} />}
     </div>
     <h4 className={`mb-0 mt-1 fw-bold font-monospace fs-18 text-${variant}`}>{value}</h4>
   </div>
-)
+);
 
+/**
+ * EmployeeAdvanceHistoryTab — every other salary advance this employee holds.
+ *
+ * Works both autonomously inside CrudDetailsPage (querying employee-statistics)
+ * and with explicit props (`advances`, `summary`, `loading`) inside MyAdvancesPage.
+ */
 const EmployeeAdvanceHistoryTab = ({
-  advances = [],
-  summary,
-  companyId,
-  loading = false,
+  record = null,
+  advances: propAdvances,
+  summary: propSummary,
+  companyId: propCompanyId = null,
+  loading: propLoading = false,
   title = 'Employee Advance History',
   caption = 'Excludes the advance shown above',
   emptyMessage = 'This is the employee’s only salary advance on record.',
   onRowClick,
+  getRowUrl,
 }) => {
-  const router = useRouter()
+  const router = useRouter();
+  const requestId = record?.id;
+  const companyId = propCompanyId || record?.company_id || record?.company || null;
 
-  const openAdvance = (id) => {
-    if (onRowClick) {
-      onRowClick(id)
-      return
-    }
-    const query = companyId ? `?company_id=${companyId}` : ''
-    router.push(`/salary/salary-advance-management/${id}${query}`)
-  }
+  const {
+    data: employeeStats,
+    isLoading: queryLoading,
+    isError: queryIsError,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: [SALARY_ADVANCE_MANAGEMENT_CONFIG.queryKey, 'employee-stats', requestId],
+    queryFn: () => salaryAdvanceApi.getEmployeeStatistics(requestId),
+    enabled: Boolean(requestId && !propAdvances),
+  });
+
+  const loading = propLoading || (queryLoading && !propAdvances);
+  const advances = propAdvances || employeeStats?.other_advances || [];
+  const summary = propSummary || employeeStats?.summary;
+
+  const { columns, resolveAdvanceUrl } = useEmployeeAdvanceHistoryTableConfig({
+    companyId,
+    getRowUrl,
+  });
 
   if (loading) {
     return (
       <div className="text-center py-5 text-muted">
         <div className="spinner-border spinner-border-sm me-2" /> Loading advance history…
       </div>
-    )
+    );
   }
+
+  if (!propAdvances && queryIsError) {
+    return (
+      <Alert variant="danger" className="d-flex align-items-center justify-content-between mb-0">
+        <div className="d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+          <span>{queryError?.message || 'Failed to load employee advance history.'}</span>
+        </div>
+        <AppButton variant="outline-danger" size="sm" icon="solar:refresh-broken" onClick={refetch}>
+          Retry
+        </AppButton>
+      </Alert>
+    );
+  }
+
+  const handleRowClick = (rowRecord, e) => {
+    if (onRowClick) {
+      onRowClick(rowRecord.id, rowRecord, e);
+    } else {
+      router.push(resolveAdvanceUrl(rowRecord));
+    }
+  };
 
   return (
     <>
@@ -108,86 +143,22 @@ const EmployeeAdvanceHistoryTab = ({
           {caption && <span className="text-muted fs-12 ms-auto">{caption}</span>}
         </div>
 
-        {advances.length === 0 ? (
-          <div className="text-center py-5 text-muted fs-13">
-            <IconifyIcon icon="solar:check-circle-broken" className="fs-32 text-success d-block mx-auto mb-2" />
-            {emptyMessage}
-          </div>
-        ) : (
-          <div className="table-responsive">
-            <Table hover className="mb-0 align-middle fs-13">
-              <thead className="table-light">
-                <tr>
-                  <th style={{ width: '56px' }}>#</th>
-                  <th>Advance</th>
-                  <th>Advance Date</th>
-                  <th className="text-end">Amount</th>
-                  <th className="text-end">Recovered</th>
-                  <th className="text-end">Outstanding</th>
-                  <th style={{ width: '150px' }}>Progress</th>
-                  <th style={{ width: '130px' }}>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {advances.map((advance, index) => {
-                  const progress = Number(advance.recovered_percentage) || 0
-                  const outstanding = parseFloat(advance.remaining_balance) || 0
-                  return (
-                    <tr
-                      key={advance.id}
-                      role="button"
-                      className="cursor-pointer"
-                      title="Open this advance"
-                      onClick={() => openAdvance(advance.id)}>
-                      <td className="text-muted">{index + 1}</td>
-                      <td>
-                        <span className="text-primary fw-medium text-decoration-underline">
-                          Salary Advance #{advance.id}
-                        </span>
-                        <small className="text-muted d-block">
-                          {isSinglePeriod(advance)
-                            ? 'Single period'
-                            : `${advance.recovery_installments} × ${formatCurrency(advance.installment_amount)}`}
-                        </small>
-                      </td>
-                      <td>{formatDate(advance.advance_date, '—')}</td>
-                      <td className="text-end font-monospace fw-semibold">
-                        {formatCurrency(advance.advance_amount)}
-                      </td>
-                      <td className="text-end font-monospace text-success">
-                        {formatCurrency(advance.recovered_amount)}
-                      </td>
-                      <td className={`text-end font-monospace ${outstanding > 0 ? 'text-danger fw-semibold' : 'text-muted'}`}>
-                        {formatCurrency(outstanding)}
-                      </td>
-                      <td>
-                        <ProgressBar
-                          now={progress}
-                          style={{ height: '6px' }}
-                          variant={advance.is_settled ? 'success' : 'info'}
-                        />
-                        <small className="text-muted">{progress.toFixed(0)}% recovered</small>
-                      </td>
-                      <td>
-                        {advance.is_settled ? (
-                          <Badge bg="success-subtle" className="text-success fw-semibold">
-                            <IconifyIcon icon="solar:check-circle-bold" className="me-1" />
-                            Cleared
-                          </Badge>
-                        ) : (
-                          <StatusBadge value={advance.status} status_display={advance.status_display} />
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </Table>
-          </div>
-        )}
+        <div className="table-responsive">
+          <TableView
+            data={advances}
+            columns={columns}
+            loading={false}
+            showSerial={true}
+            emptyText={emptyMessage}
+            onRowClick={handleRowClick}
+            getRowUrl={resolveAdvanceUrl}
+            bordered={false}
+            striped={false}
+          />
+        </div>
       </div>
     </>
-  )
-}
+  );
+};
 
-export default EmployeeAdvanceHistoryTab
+export default EmployeeAdvanceHistoryTab;

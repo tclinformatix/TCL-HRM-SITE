@@ -1,17 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useState, useMemo } from 'react'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { useModal } from '@/hooks/useModalView'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import { showToast } from '@/utils/toast'
+import { useCallback, useState, useMemo } from 'react'
+import {
+  ActionConfirmModal,
+  AppButton,
+  HistoryViewModal,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  SmartTableSection,
+  showToast,
+  useActionConfirm,
+  useModal,
+  useWorkspaceList,
+} from '@/core'
 import { issueApi } from '../../utils/riskApi'
 import IssueModal from '../modals/IssueModal'
 import useIssueTableConfig from '../../hooks/useIssueTableConfig'
@@ -37,40 +38,23 @@ export default function IssuesTab({ projectCode, can }) {
   }, [modelHistoryModal, recordHistoryModal])
 
   const {
-    pageNo: page,
-    pageSize,
-    patchUrl,
-  } = useModuleFilters({
-    filterKeys: [],
-    defaultPageSize: 20,
-  })
-
-  const fetchIssues = useCallback(
-    (cId, size, pageNum) => {
-      return issueApi.list(projectCode, {
-        page: pageNum,
-        page_size: size,
-      })
-    },
-    [projectCode]
-  )
-
-  const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
-    fetchList,
-  } = useFetchList(fetchIssues)
-
-  const loadIssues = useCallback(() => {
-    if (projectCode) {
-      fetchList(projectCode, page, pageSize)
-    }
-  }, [fetchList, projectCode, page, pageSize])
-
-  useEffect(() => {
-    loadIssues()
-  }, [loadIssues])
+    reload: loadIssues,
+    pageSize,
+    patchUrl,
+  } = useWorkspaceList({
+    queryKey: ['pf-risk-issues', projectCode],
+    queryFn: ({ page, pageSize: size }) =>
+      issueApi.list(projectCode, {
+        page,
+        page_size: size,
+      }),
+    enabled: Boolean(projectCode),
+    defaultPageSize: 20,
+    errorMessage: 'Failed to load issues.',
+  })
 
   const { columns, actions } = useIssueTableConfig({
     can,

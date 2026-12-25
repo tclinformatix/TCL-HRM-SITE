@@ -1,117 +1,51 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo } from 'react'
-import useOpt from '@/hooks/useOpt'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import { stockManagementApi } from '../utils/stock-managementApi'
-import StockBalanceFilters from './StockBalanceFilters'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { useStockBalanceTableConfig } from '../hooks/useStockBalanceTableConfig'
+import { useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { CrudListPage, useCrudList } from '@/core';
+import { stockBalanceApi } from '../utils/stock-managementApi';
+import { STOCK_BALANCE_CONFIG } from '../config/module.config';
+import { useStockBalanceTableConfig } from '../hooks/useStockBalanceTableConfig';
 
-const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onItemSelect }) => {
-  // Utility options using declaratively configured hook
-  const {
-    statuses,
-    warehouses,
-    items,
-  } = useModuleUtils(stockManagementApi.getBalanceUtils, {
-    statuses: { default: {}, key: 'stock_statuses', deps: [companyId] },
-    warehouses: { default: [], deps: [companyId] },
-    items: { default: [], deps: [companyId] },
-  }, {
-    skipMount: true,
-    companyId,
-    setCompanyId: onCompanyChange,
-    errorMessage: 'Failed to load stock balance options.',
-  })
+export function StockBalanceTab() {
+  const router = useRouter();
+  const crud = useCrudList(STOCK_BALANCE_CONFIG, stockBalanceApi);
+  const { columns } = useStockBalanceTableConfig();
 
-  // Data List, Pagination, Loading & Fetch using global hook
-  const {
-    dataList: balanceList,
-    pagination,
-    loading: tableLoading,
-    fetchList,
-  } = useFetchList(stockManagementApi.fetchBalance, {
-    errorMessage: 'Failed to fetch stock balance records.',
-  })
+  const handleRowSelectToLedger = useCallback(
+    (row) => {
+      if (!row) return;
+      const params = new URLSearchParams();
+      params.set('tab', 'ledger');
+      if (crud.company) params.set('company_id', String(crud.company));
+      const itemId = row.item || row.item_id;
+      const whId = row.warehouse || row.warehouse_id;
+      if (itemId) params.set('item', String(itemId));
+      if (whId) params.set('warehouse', String(whId));
+      if (row.stock_status) params.set('stock_status', String(row.stock_status));
+      router.push(`/inventory-management/stock-management?${params.toString()}`);
+    },
+    [crud.company, router]
+  );
 
-  // Filters and URL state using global hook
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-    handleFilterChange,
-    handleClearFilters,
-    handleCompanyChange,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: onCompanyChange,
-    filterKeys: ['item', 'warehouse', 'stock_status', 'has_stock'],
-  })
-
-  // Merge active filters with default stock status filter
-  const filters = useMemo(() => ({
-    ...activeFilters,
-    stock_status: activeFilters.stock_status || 'AVAILABLE',
-  }), [activeFilters])
-
-  // Fetch data list when parameters/filters change
-  useEffect(() => {
-    if (companyId) {
-      fetchList(companyId, pageNo, pageSize, filters)
-    }
-  }, [companyId, pageNo, pageSize, filters, fetchList])
-
-  // Mapping options for dropdown components
-  const statusOptions = useOpt(statuses)
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const itemOptions = useOpt(items, 'id', (i) => i.sku ? `${i.sku} - ${i.name}` : i.name)
-
-  const { columns, actions, searchPlaceholder } = useStockBalanceTableConfig()
+  const actions = useMemo(() => [{ key: 'history' }], []);
 
   return (
-    <div className="px-3 pt-2 pb-3">
-      <StockBalanceFilters
-        companyOptions={companyOptions}
-        company={companyId}
-        onCompanyChange={handleCompanyChange}
-        warehouseOptions={warehouseOptions}
-        itemOptions={itemOptions}
-        statusOptions={statusOptions}
-        filters={filters}
-        onFilterChange={handleFilterChange}
-        onClearFilters={handleClearFilters}
-      />
-
-      <SmartTableSection
-        data={balanceList}
-        columns={columns}
-        actions={actions}
-        searchPlaceholder={searchPlaceholder}
-        searchText={searchText}
-        onSearchChange={setSearchText}
-        pagination={pagination}
-        tableLoading={tableLoading}
-        pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-        onPageChange={(p) => patchUrl({ page: String(p) })}
-        company={companyId}
-        onRowClick={(row) => {
-          if (onItemSelect) {
-            onItemSelect(row)
-          }
-        }}
-        emptyText="No stock balances found."
-        selectCompanyText="Select a company to load warehouse stock balances."
-      />
-    </div>
-  )
+    <CrudListPage
+      title={false}
+      config={STOCK_BALANCE_CONFIG}
+      crud={crud}
+      columns={columns}
+      actions={actions}
+      titleIcon="solar:box-minimalistic-broken"
+      tableTitle="Warehouse Stock Balances"
+      tableProps={{
+        rowClassName: 'entity-list-row cursor-pointer',
+        onRowClick: handleRowSelectToLedger,
+        selectCompanyText: 'Select a company to load warehouse stock balances.',
+      }}
+    />
+  );
 }
 
-export default StockBalanceTab
-
+export default StockBalanceTab;

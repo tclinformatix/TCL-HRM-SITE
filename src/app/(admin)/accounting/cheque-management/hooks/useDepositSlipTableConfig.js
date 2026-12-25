@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn, makeTextColumn } from '@/core'
 
 export const useDepositSlipTableConfig = ({
   canUpdate,
@@ -9,28 +10,28 @@ export const useDepositSlipTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'slip_number',
         label: 'Slip No',
+        weight: 'bold',
+        tone: 'emphasis',
         underlineOnHover: true,
-        render: (v, r) => <strong>{r.slip_number}</strong>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'deposit_date',
         label: 'Deposit Date',
         align: 'center',
-      },
-      {
+      }),
+      defineColumn({
         key: 'cheques',
         label: 'Cheques',
         align: 'center',
         render: (v, r) => <Badge bg="info">{(r.cheques || []).length}</Badge>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'remarks',
         label: 'Remarks',
-        render: (v, r) => r.remarks || '—',
-      },
+      }),
     ],
     [],
   )

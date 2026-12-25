@@ -1,11 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Card, CardBody, Col, Form, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  AppButton,
+  IconifyIcon,
+  UniversalSearchableDropdown,
+  showToast,
+} from '@/core'
 import { payrollPaymentSources, PAYMENT_METHODS } from '@/utils/paymentSourceApi'
 import payrollDisbursementSettingsApi from '@/utils/payrollDisbursementSettingsApi'
 import { bankAdviceTemplateApi } from '@/utils/bankAdviceApi'
@@ -36,39 +39,85 @@ const FIELDS = [
 ]
 
 const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
-  const [settings, setSettings] = useState(null)
+  const queryClient = useQueryClient()
   const [form, setForm] = useState({})
-  const [templates, setTemplates] = useState([])
-  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [isDirty, setIsDirty] = useState(false)
+  const lastHydratedCompanyRef = useRef(null)
 
-  const load = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
+  const queryKey = ['payroll-disbursement-settings', companyId]
+
+  const {
+    data: loadedData,
+    isLoading: loading,
+    error: loadError,
+  } = useQuery({
+    queryKey,
+    queryFn: async () => {
       const [data, templateList] = await Promise.all([
         payrollDisbursementSettingsApi.get(companyId),
         // A missing layout list is not a reason to block the rest of the form.
         bankAdviceTemplateApi.list(companyId).catch(() => []),
       ])
-      setSettings(data)
-      setTemplates(Array.isArray(templateList) ? templateList : [])
-      setForm(FIELDS.reduce((accumulator, key) => ({
-        ...accumulator, [key]: data?.[key] ?? '',
-      }), {}))
-    } catch (err) {
-      showToast(err.message || 'Failed to load the disbursement defaults.', 'danger')
-    } finally {
-      setLoading(false)
+      return {
+        settings: data,
+        templates: Array.isArray(templateList) ? templateList : [],
+      }
+    },
+    enabled: Boolean(companyId),
+    refetchOnWindowFocus: false,
+    retry: false,
+  })
+
+  const settings = loadedData?.settings ?? null
+  const templates = loadedData?.templates ?? []
+
+  useEffect(() => {
+    if (loadError) {
+      showToast(loadError.message || 'Failed to load the disbursement defaults.', 'danger')
     }
-  }, [companyId])
+  }, [loadError])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (!loadedData?.settings) return
+    const companyChanged = lastHydratedCompanyRef.current !== companyId
+    if (!companyChanged && isDirty) return
+    lastHydratedCompanyRef.current = companyId
+    setForm(
+      FIELDS.reduce(
+        (accumulator, key) => ({
+          ...accumulator,
+          [key]: loadedData.settings?.[key] ?? '',
+        }),
+        {}
+      )
+    )
+    setIsDirty(false)
+  }, [loadedData?.settings, companyId, isDirty])
 
-  const set = (patch) => setForm((current) => ({ ...current, ...patch }))
+  const set = (patch) => {
+    setIsDirty(true)
+    setForm((current) => ({ ...current, ...patch }))
+  }
 
   const dirty = settings && FIELDS.some(
     (key) => String(settings[key] ?? '') !== String(form[key] ?? ''))
+
+  const { data: bankAccountsData, isLoading: bankAccountsLoading } = useQuery({
+    queryKey: ['payroll-bank-accounts', companyId],
+    queryFn: () => payrollPaymentSources.bankAccounts(companyId),
+    enabled: Boolean(companyId),
+    staleTime: 5 * 60 * 1000,
+  })
+  const bankAccountOptions = useMemo(() => bankAccountsData?.results || [], [bankAccountsData])
+
+  const { data: cashAccountsData, isLoading: cashAccountsLoading } = useQuery({
+    queryKey: ['payroll-cash-accounts', companyId],
+    queryFn: () => payrollPaymentSources.cashAccounts(companyId),
+    enabled: Boolean(companyId),
+    staleTime: 5 * 60 * 1000,
+  })
+  const cashAccountOptions = useMemo(() => cashAccountsData?.results || [], [cashAccountsData])
 
   const fetchBankAccounts = useCallback(
     (search) => payrollPaymentSources.bankAccounts(companyId, search), [companyId])
@@ -84,7 +133,11 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
         // A blank select posts '' where the FK wants null.
         default_advice_template: form.default_advice_template || null,
       })
-      setSettings(saved)
+      queryClient.setQueryData(queryKey, (prev) => ({
+        ...(prev || {}),
+        settings: saved,
+      }))
+      setIsDirty(false)
       showToast('Disbursement defaults saved.', 'success')
     } catch (err) {
       showToast(err.message || 'Failed to save the defaults.', 'danger')
@@ -148,6 +201,8 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
               label="Default Bank Account" name="default_erp_bank_account_id"
               value={form.default_erp_bank_account_id || ''}
               valueKey="id" labelKey="label"
+              options={bankAccountOptions}
+              loading={bankAccountsLoading}
               fetchOptions={fetchBankAccounts}
               onChange={(event) => set({ default_erp_bank_account_id: event.target.value })}
               disabled={!canUpdate}
@@ -166,6 +221,8 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
               label="Default Cash Account" name="default_cash_account_id"
               value={form.default_cash_account_id || ''}
               valueKey="id" labelKey="label"
+              options={cashAccountOptions}
+              loading={cashAccountsLoading}
               fetchOptions={fetchCashAccounts}
               onChange={(event) => set({ default_cash_account_id: event.target.value })}
               disabled={!canUpdate}

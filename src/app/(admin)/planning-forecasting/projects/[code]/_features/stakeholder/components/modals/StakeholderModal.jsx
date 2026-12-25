@@ -1,9 +1,57 @@
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import ModalFooter from '@/components/ui/ModalFooter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { stakeholderApi } from '../../utils/stakeholderApi'
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  RHFTextInput,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { stakeholderApi } from '../../utils/stakeholderApi';
+
+const optStr = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v == null ? '' : String(v).trim()));
+
+export const stakeholderSchema = z
+  .object({
+    stakeholder_kind: z.string().optional().default('internal'),
+    employee: optStr,
+    external_name: z.string().optional().default(''),
+    external_org: z.string().optional().default(''),
+    external_email: z.string().optional().default(''),
+    external_phone: z.string().optional().default(''),
+    role: z.string().optional().default('other'),
+    influence: z.string().optional().default('low'),
+    interest: z.string().optional().default('low'),
+    engagement_current: z.string().optional().default('neutral'),
+    engagement_desired: z.string().optional().default('supportive'),
+    sentiment: z.string().optional().default('neutral'),
+    notes: z.string().optional().default(''),
+  })
+  .superRefine((data, ctx) => {
+    if (data.stakeholder_kind === 'internal' && !data.employee) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['employee'],
+        message: 'Employee is required for internal stakeholders.',
+      });
+    }
+    if (data.stakeholder_kind !== 'internal' && !data.external_name?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['external_name'],
+        message: 'Name is required for external stakeholders.',
+      });
+    }
+  });
 
 const StakeholderModal = ({
   show,
@@ -17,17 +65,50 @@ const StakeholderModal = ({
   interestOptions = [],
   engagementOptions = [],
   sentimentOptions = [],
-  employeeOptions = []
+  employeeOptions = [],
 }) => {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+  const isEdit = Boolean(record?.id);
 
+  const form = useForm({
+    resolver: zodResolver(stakeholderSchema),
+    defaultValues: {
+      stakeholder_kind: 'internal',
+      employee: '',
+      external_name: '',
+      external_org: '',
+      external_email: '',
+      external_phone: '',
+      role: 'other',
+      influence: 'low',
+      interest: 'low',
+      engagement_current: 'neutral',
+      engagement_desired: 'supportive',
+      sentiment: 'neutral',
+      notes: '',
+    },
+    mode: 'onBlur',
+  });
+
+  const {
+    control,
+    reset,
+    formState: { isSubmitting },
+  } = form;
+
+  const isInternal = (useWatch({ control, name: 'stakeholder_kind' }) || 'internal') === 'internal';
+
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (!show) return
-    setForm({
+    if (!show) {
+      initKeyRef.current = null;
+      return;
+    }
+    const key = record?.id ? `edit:${record.id}` : 'create';
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
+    reset({
       stakeholder_kind: record?.stakeholder_kind || 'internal',
-      employee: record?.employee || '',
+      employee: record?.employee ? String(record.employee) : '',
       external_name: record?.external_name || '',
       external_org: record?.external_org || '',
       external_email: record?.external_email || '',
@@ -38,215 +119,151 @@ const StakeholderModal = ({
       engagement_current: record?.engagement_current || 'neutral',
       engagement_desired: record?.engagement_desired || 'supportive',
       sentiment: record?.sentiment || 'neutral',
-      notes: record?.notes || ''
-    })
-  }, [show, record])
+      notes: record?.notes || '',
+    });
+  }, [show, record, reset]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-
-    const isInternal = form.stakeholder_kind === 'internal'
-    if (isInternal && !form.employee) {
-      return showToast('Employee is required for internal stakeholders.', 'danger')
-    }
-    if (!isInternal && !form.external_name?.trim()) {
-      return showToast('Name is required for external stakeholders.', 'danger')
-    }
-
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
+      const internal = data.stakeholder_kind === 'internal';
       const body = {
         level: 'project',
         project: projectCode,
-        stakeholder_kind: form.stakeholder_kind,
-        role: form.role,
-        influence: form.influence,
-        interest: form.interest,
-        engagement_current: form.engagement_current,
-        engagement_desired: form.engagement_desired,
-        sentiment: form.sentiment,
-        notes: form.notes
-      }
-
-      if (isInternal) {
-        body.employee = form.employee
-        body.external_name = null
-        body.external_org = null
-        body.external_email = null
-        body.external_phone = null
-      } else {
-        body.employee = null
-        body.external_name = form.external_name.trim()
-        body.external_org = form.external_org
-        body.external_email = form.external_email
-        body.external_phone = form.external_phone
-      }
-
+        stakeholder_kind: data.stakeholder_kind,
+        role: data.role,
+        influence: data.influence,
+        interest: data.interest,
+        engagement_current: data.engagement_current,
+        engagement_desired: data.engagement_desired,
+        sentiment: data.sentiment,
+        notes: data.notes,
+        employee: internal ? data.employee : null,
+        external_name: internal ? null : data.external_name.trim(),
+        external_org: internal ? null : data.external_org,
+        external_email: internal ? null : data.external_email,
+        external_phone: internal ? null : data.external_phone,
+      };
       if (isEdit) {
-        await stakeholderApi.update(record.id, body)
+        await stakeholderApi.update(record.id, body);
       } else {
-        await stakeholderApi.create(body)
+        await stakeholderApi.create(body);
       }
-      showToast(`Stakeholder ${isEdit ? 'updated' : 'created'}.`, 'success')
-      onSuccess()
-      onHide()
+      showToast(`Stakeholder ${isEdit ? 'updated' : 'created'}.`, 'success');
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to save.' });
     }
-  }
-
-  const isInternal = form.stakeholder_kind === 'internal'
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {isEdit ? 'Edit Stakeholder' : 'New Stakeholder'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={kindOptions}
-                value={form.stakeholder_kind ?? ''}
-                label="Kind"
-                onChange={(e) => set('stakeholder_kind', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      title={isEdit ? 'Edit Stakeholder' : 'New Stakeholder'}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel={isEdit ? 'Save' : 'Create'}
+      submitting={isSubmitting}
+    >
+      <Row className="g-3">
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="stakeholder_kind"
+            label="Kind"
+            options={kindOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        {isInternal ? (
+          <Col md={8}>
+            <RHFSearchableDropdown
+              name="employee"
+              label="Employee"
+              options={employeeOptions}
+              placeholder="Select Employee"
+              required
+              showIcon={false}
+            />
+          </Col>
+        ) : (
+          <>
+            <Col md={8}>
+              <RHFTextInput name="external_name" label="Name" required autoFocus />
             </Col>
+            <Col md={6}>
+              <RHFTextInput name="external_org" label="Organisation" />
+            </Col>
+            <Col md={6}>
+              <RHFTextInput name="external_email" label="Email" type="email" />
+            </Col>
+            <Col md={6}>
+              <RHFTextInput name="external_phone" label="Phone" />
+            </Col>
+          </>
+        )}
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="role"
+            label="Role"
+            options={roleOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="influence"
+            label="Influence"
+            options={influenceOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="interest"
+            label="Interest"
+            options={interestOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="engagement_current"
+            label="Engagement (now)"
+            options={engagementOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="engagement_desired"
+            label="Engagement (target)"
+            options={engagementOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="sentiment"
+            label="Sentiment"
+            options={sentimentOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={12}>
+          <RHFTextarea name="notes" label="Notes" rows={2} />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
 
-            {isInternal ? (
-              <Col md={8}>
-                <UniversalSearchableDropdown
-                  options={employeeOptions}
-                  value={form.employee ?? ''}
-                  label="Employee *"
-                  placeholder="Select Employee"
-                  onChange={(e) => set('employee', e.target.value)}
-                  showIcon={false}
-                />
-              </Col>
-            ) : (
-              <>
-                <Col md={8}>
-                  <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-                  <Form.Control
-                    value={form.external_name ?? ''}
-                    onChange={(e) => set('external_name', e.target.value)}
-                    autoFocus
-                  />
-                </Col>
-                <Col md={6}>
-                  <Form.Label>Organisation</Form.Label>
-                  <Form.Control
-                    value={form.external_org ?? ''}
-                    onChange={(e) => set('external_org', e.target.value)}
-                  />
-                </Col>
-                <Col md={6}>
-                  <Form.Label>Email</Form.Label>
-                  <Form.Control
-                    type="email"
-                    value={form.external_email ?? ''}
-                    onChange={(e) => set('external_email', e.target.value)}
-                  />
-                </Col>
-                <Col md={6}>
-                  <Form.Label>Phone</Form.Label>
-                  <Form.Control
-                    value={form.external_phone ?? ''}
-                    onChange={(e) => set('external_phone', e.target.value)}
-                  />
-                </Col>
-              </>
-            )}
-
-            <Col md={isInternal ? 6 : 6}>
-              <UniversalSearchableDropdown
-                options={roleOptions}
-                value={form.role ?? ''}
-                label="Role"
-                onChange={(e) => set('role', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={influenceOptions}
-                value={form.influence ?? ''}
-                label="Influence"
-                onChange={(e) => set('influence', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={interestOptions}
-                value={form.interest ?? ''}
-                label="Interest"
-                onChange={(e) => set('interest', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={engagementOptions}
-                value={form.engagement_current ?? ''}
-                label="Engagement (now)"
-                onChange={(e) => set('engagement_current', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={engagementOptions}
-                value={form.engagement_desired ?? ''}
-                label="Engagement (target)"
-                onChange={(e) => set('engagement_desired', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={sentimentOptions}
-                value={form.sentiment ?? ''}
-                label="Sentiment"
-                onChange={(e) => set('sentiment', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={12}>
-              <Form.Label>Notes</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.notes ?? ''}
-                onChange={(e) => set('notes', e.target.value)}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel={isEdit ? 'Save' : 'Create'}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
-}
-
-export default StakeholderModal
+export default StakeholderModal;

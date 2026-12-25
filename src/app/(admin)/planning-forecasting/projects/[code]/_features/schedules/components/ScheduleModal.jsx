@@ -1,107 +1,148 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFSearchableDropdown,
+  RHFTextInput,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { schedulesApi } from '../utils/schedulesApi';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import ModalFooter from '@/components/ui/ModalFooter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { schedulesApi } from '../utils/schedulesApi'
+const optStr = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v == null ? '' : String(v).trim()));
 
-const ScheduleModal = ({ show, onHide, projectCode, calendarOptions, programOptions, onSuccess }) => {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (!show) return
-    setForm({ title: '', calendar: '', planning_start_date: '', planning_end_date: '', program: '' })
-  }, [show])
-
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.title?.trim()) return showToast('Title is required.', 'danger')
-    if (!form.calendar) return showToast('A calendar is required (drives date math).', 'danger')
-    // Both dates are non-null on ProjectSchedule; the form used to send null and
-    // let the serializer reject it.
-    if (!form.planning_start_date) return showToast('Planning Start is required.', 'danger')
-    if (!form.planning_end_date) return showToast('Planning End is required.', 'danger')
-    if (form.planning_end_date < form.planning_start_date) {
-      return showToast('Planning End cannot fall before Planning Start.', 'danger')
+export const projectScheduleSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Title is required.'),
+    calendar: z
+      .union([z.string(), z.number(), z.null(), z.undefined()])
+      .transform((v) => (v == null ? '' : String(v).trim()))
+      .refine((v) => v.length > 0, 'A calendar is required (drives date math).'),
+    planning_start_date: z.string().trim().min(1, 'Planning Start is required.'),
+    planning_end_date: z.string().trim().min(1, 'Planning End is required.'),
+    program: optStr,
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.planning_start_date &&
+      data.planning_end_date &&
+      data.planning_end_date < data.planning_start_date
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['planning_end_date'],
+        message: 'Planning End cannot fall before Planning Start.',
+      });
     }
-    setSubmitting(true)
+  });
+
+const EMPTY = {
+  title: '',
+  calendar: '',
+  planning_start_date: '',
+  planning_end_date: '',
+  program: '',
+};
+
+const ScheduleModal = ({
+  show,
+  onHide,
+  projectCode,
+  calendarOptions = [],
+  programOptions = [],
+  onSuccess,
+}) => {
+  const form = useForm({
+    resolver: zodResolver(projectScheduleSchema),
+    defaultValues: EMPTY,
+    mode: 'onBlur',
+  });
+
+  const {
+    reset,
+    formState: { isSubmitting },
+  } = form;
+
+  const initRef = useRef(false);
+  useEffect(() => {
+    if (!show) {
+      initRef.current = false;
+      return;
+    }
+    if (initRef.current) return;
+    initRef.current = true;
+    reset(EMPTY);
+  }, [show, reset]);
+
+  const onValidSubmit = async (data) => {
     try {
       const res = await schedulesApi.create({
         project: projectCode,
-        title: form.title.trim(),
-        calendar: form.calendar,
-        planning_start_date: form.planning_start_date,
-        planning_end_date: form.planning_end_date,
-        program: form.program || null,
-      })
-      showToast('Schedule created.', 'success')
-      onSuccess(res?.data || res)
-      onHide()
+        title: data.title.trim(),
+        calendar: data.calendar,
+        planning_start_date: data.planning_start_date,
+        planning_end_date: data.planning_end_date,
+        program: data.program || null,
+      });
+      showToast('Schedule created.', 'success');
+      onSuccess?.(res?.data || res);
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to create schedule.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to create schedule.' });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Create Schedule</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-            <Form.Control value={form.title || ''} onChange={(e) => set('title', e.target.value)} autoFocus />
-          </div>
-          <div className="mb-3">
-            <UniversalSearchableDropdown
-              options={calendarOptions}
-              value={form.calendar ?? ''}
-              label="Calendar"
-              onChange={(e) => set('calendar', e.target.value)}
-              placeholder="Select calendar"
-              required
-              showIcon={false}
-            />
-          </div>
-          <Row className="g-3">
-            <Col md={6}>
-              <Form.Label>Planning Start <span className="text-danger">*</span></Form.Label>
-              <UniversalDatePicker type="date" value={form.planning_start_date || ''} onChange={(e) => set('planning_start_date', e.target.value)} />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Planning End <span className="text-danger">*</span></Form.Label>
-              <UniversalDatePicker type="date" value={form.planning_end_date || ''} onChange={(e) => set('planning_end_date', e.target.value)} />
-            </Col>
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                options={programOptions}
-                value={form.program ?? ''}
-                label="Program"
-                onChange={(e) => set('program', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Create"
-          submitting={submitting}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Schedule"
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel="Create"
+      submitting={isSubmitting}
+    >
+      <div className="mb-3">
+        <RHFTextInput name="title" label="Title" required autoFocus />
+      </div>
+      <div className="mb-3">
+        <RHFSearchableDropdown
+          name="calendar"
+          label="Calendar"
+          options={calendarOptions}
+          placeholder="Select calendar"
+          required
+          showIcon={false}
         />
-      </Form>
-    </Modal>
-  )
-}
+      </div>
+      <Row className="g-3">
+        <Col md={6}>
+          <RHFDatePicker name="planning_start_date" label="Planning Start" required />
+        </Col>
+        <Col md={6}>
+          <RHFDatePicker name="planning_end_date" label="Planning End" required />
+        </Col>
+        <Col md={12}>
+          <RHFSearchableDropdown
+            name="program"
+            label="Program"
+            options={programOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
 
-export default ScheduleModal
+export default ScheduleModal;

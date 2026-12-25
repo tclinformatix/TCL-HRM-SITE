@@ -1,76 +1,126 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { Modal, Form, Row, Col } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { ceilTo3Decimals } from '@/utils/numberFormatter'
-import { versionApi } from '../../utils/budgetApi'
-import ModalFooter from '@/components/ui/ModalFooter'
+import { useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFTextarea,
+  ceilTo3Decimals,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { versionApi } from '../../utils/budgetApi';
 
-export default function VersionModal({ show, onHide, budgetId, versionTypeOptions, onSuccess }) {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+export const budgetVersionSchema = z.object({
+  version_type: z.string().optional().default('revised'),
+  contingency_amount: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .optional()
+    .transform((v) => (v == null ? '' : String(v).trim())),
+  description: z.string().optional().default(''),
+});
 
+const EMPTY = { version_type: 'revised', contingency_amount: '', description: '' };
+
+export default function VersionModal({
+  show,
+  onHide,
+  budgetId,
+  record = null,
+  versionTypeOptions = [],
+  onSuccess,
+}) {
+  const isEdit = Boolean(record?.id);
+
+  const form = useForm({
+    resolver: zodResolver(budgetVersionSchema),
+    defaultValues: EMPTY,
+    mode: 'onBlur',
+  });
+
+  const {
+    reset,
+    formState: { isSubmitting },
+  } = form;
+
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (show) {
-      setForm({
-        version_type: 'revised',
-        description: '',
-        contingency_amount: '',
-      })
+    if (!show) {
+      initKeyRef.current = null;
+      return;
     }
-  }, [show])
+    const key = record?.id ? `edit:${record.id}:${record.updated_at || ''}` : 'create';
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
+    if (record?.id) {
+      reset({
+        version_type: record.version_type || 'revised',
+        contingency_amount:
+          record.contingency_amount != null ? String(record.contingency_amount) : '',
+        description: record.description || '',
+      });
+    } else {
+      reset(EMPTY);
+    }
+  }, [show, record, reset]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
-      const r = await versionApi.create({
-        budget: budgetId,
-        version_type: form.version_type,
-        description: form.description,
-        contingency_amount: form.contingency_amount === '' ? null : ceilTo3Decimals(form.contingency_amount),
-      })
-      showToast('Version created.', 'success')
-      onSuccess(r?.data || r)
-      onHide()
+      const payload = {
+        budget: record?.budget || budgetId,
+        version_type: data.version_type,
+        description: data.description,
+        contingency_amount:
+          data.contingency_amount === '' ? null : ceilTo3Decimals(data.contingency_amount),
+      };
+      const r = isEdit
+        ? await versionApi.update(record.id, payload)
+        : await versionApi.create(payload);
+      showToast(
+        isEdit ? 'Version updated successfully.' : 'Version created.',
+        'success'
+      );
+      onSuccess?.(r?.data || r);
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to create version.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, {
+        fallback: isEdit ? 'Failed to update version.' : 'Failed to create version.',
+      });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">New Budget Version</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <UniversalSearchableDropdown options={versionTypeOptions} value={form.version_type ?? ''} label="Version Type" onChange={(e) => set('version_type', e.target.value)} showIcon={false} hidePlaceholderOption />
-          </div>
-          <Row className="g-3">
-            <Col md={6}>
-              <Form.Label>Contingency</Form.Label>
-              <Form.Control type="number" value={form.contingency_amount ?? ''} onChange={(e) => set('contingency_amount', e.target.value)} />
-            </Col>
-            <Col md={12}>
-              <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Create"
-          submitting={submitting}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Budget Version' : 'New Budget Version'}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel={isEdit ? 'Save Changes' : 'Create'}
+      submitting={isSubmitting}
+    >
+      <div className="mb-3">
+        <RHFSearchableDropdown
+          name="version_type"
+          label="Version Type"
+          options={versionTypeOptions}
+          showIcon={false}
+          hidePlaceholderOption
         />
-      </Form>
-    </Modal>
-  )
+      </div>
+      <Row className="g-3">
+        <Col md={6}>
+          <RHFNumberInput name="contingency_amount" label="Contingency" />
+        </Col>
+        <Col md={12}>
+          <RHFTextarea name="description" label="Description" rows={2} />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }

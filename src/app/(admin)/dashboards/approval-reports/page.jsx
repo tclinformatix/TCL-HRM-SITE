@@ -1,26 +1,21 @@
-'use client'
+'use client';
 
-import ReportHub from '@/components/reports/ReportHub'
-import { approvalReportApi } from './utils/approvalReportApi'
+import React from 'react';
+import { ReportHubPage } from '@/core';
+import { APPROVAL_REPORTS_CONFIG } from './config/module.config';
+import { approvalReportApi } from './utils/approvalReportApi';
 
 /**
- * Approval Reports hub.
+ * Approval Reports hub (Archetype C: Report Hub).
  *
  * The Approval Center panel answers "what is waiting on me". This answers the management
- * question beside it: who the organisation is waiting on. Both read the same declarative
- * workflow registry and ask each approval model its own "can this person act now"
- * question, so a name on the workload report is somebody whose personal queue holds that
- * item today.
+ * question beside it: who the organisation is waiting on.
  */
-const ApprovalReportsPage = () => (
-  <ReportHub
-    reportApi={approvalReportApi}
-    featureName="approval-reports"
-    title="Approval Reports"
-    subName="Dashboards"
-    companyNameKey="name"
-    catalogueBlurb="Pick a report to set its filters, review it on screen, then open the PDF or download the Excel workbook. One approval can be waiting on several people at once, so the per-approver figures add up to more than the pending total — both are shown."
-  />
-)
-
-export default ApprovalReportsPage
+export default function ApprovalReportsPage() {
+  return (
+    <ReportHubPage
+      config={APPROVAL_REPORTS_CONFIG}
+      reportApi={approvalReportApi}
+    />
+  );
+}

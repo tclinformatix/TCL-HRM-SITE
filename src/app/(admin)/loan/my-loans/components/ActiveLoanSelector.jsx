@@ -1,9 +1,7 @@
 'use client'
 
 import { Badge, ProgressBar } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatCurrency } from '@/utils/numberFormatter'
-import formatDate from '@/utils/formatDate'
+import { IconifyIcon, formatCurrency, formatDate } from '@/core'
 
 /**
  * The picker above the repayment schedule.
@@ -29,10 +27,12 @@ const ActiveLoanSelector = ({ items = [], selectedId, onSelect, getLabel = defau
           <button
             key={item.id}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onSelect?.(item.id)}
             className={`btn text-start p-2 rounded-3 border ${isActive ? 'border-primary' : ''}`}
             style={{
-              minWidth: '210px',
+              flex: '1 1 200px',
+              maxWidth: '100%',
               background: isActive ? 'var(--bs-primary-bg-subtle)' : 'var(--bs-tertiary-bg)',
             }}>
             <div className="d-flex align-items-center gap-2 mb-1">

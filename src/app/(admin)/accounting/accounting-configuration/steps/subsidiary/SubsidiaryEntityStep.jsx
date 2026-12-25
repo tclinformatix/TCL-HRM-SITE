@@ -1,38 +1,28 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Badge } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { useModal } from '@/hooks/useModalView';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  ActionConfirmModal,
+  AppButton,
+  HistoryViewModal,
+  IconifyIcon,
+  ModelHistoryButton,
+  SmartTableSection,
+  handleFormError,
+  useModal,
+} from '@/core';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
-import StatusBadge from '@/components/ui/StatusBadge';
+import { useSubsidiaryEntityTableConfig } from '../../hooks/useSubsidiaryEntityTableConfig';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
 import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
-import { toArray } from '../../shared/normalize';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-
-const TYPE_BADGE = {
-    SUPPLIER: 'primary',
-    CUSTOMER: 'success',
-    EMPLOYEE: 'info',
-    PROJECT: 'warning',
-    EQUIPMENT: 'secondary',
-    FIXED_ASSET: 'dark',
-};
+import { keepSameCompanyData, normalizeChoices, toArray } from '../../shared/normalize';
 
 const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
-    const [loading, setLoading] = useState(true);
-    const [items, setItems] = useState([]);
-    const [entityTypes, setEntityTypes] = useState([]);
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 });
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
@@ -45,41 +35,50 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
     const historyModal = useModal();
 
-    const fetchData = async () => {
-        if (!companyId) return;
-        try {
-            setLoading(true);
-            const [entitiesRes, types] = await Promise.all([
-                subsidiaryEntityApi.getAll(companyId, pageSize, page),
-                subsidiaryEntityApi.getEntityTypes().catch(() => []),
-            ]);
-            const entities = entitiesRes?.results || [];
-            setItems(toArray(entities));
-            setPagination({
-                currentPage: entitiesRes?.pagination?.current_page || 1,
-                totalPage: entitiesRes?.pagination?.total_pages || 1,
-                previousPage: entitiesRes?.pagination?.has_previous ? page - 1 : null,
-                nextPage: entitiesRes?.pagination?.has_next ? page + 1 : null,
-                totalRecords: entitiesRes?.pagination?.total_count || 0,
-            });
-            setEntityTypes(toArray(types));
-        } catch (e) {
-            showAlert(`Failed to load subsidiary entities: ${e.message}`, 'danger');
-        } finally {
-            setLoading(false);
+    const {
+        data: entitiesRes,
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchEntities,
+    } = useQuery({
+        queryKey: ['accounting-config-subsidiary-entities', companyId, page, pageSize],
+        queryFn: () => subsidiaryEntityApi.getAll(companyId, pageSize, page),
+        enabled: Boolean(uiPermissions.canView && companyId),
+        placeholderData: keepSameCompanyData(companyId),
+    });
+
+    const { data: entityTypesData } = useQuery({
+        queryKey: ['accounting-config-subsidiary-entity-types'],
+        queryFn: () => subsidiaryEntityApi.getUtils({ static: 'true' }).catch(() => null),
+        enabled: Boolean(uiPermissions.canView && companyId),
+        staleTime: 5 * 60 * 1000,
+    });
+
+    useEffect(() => {
+        if (queryError) {
+            showAlert(`Failed to load subsidiary entities: ${queryError.message}`, 'danger');
         }
-    };
+    }, [queryError, showAlert]);
+
+    const items = useMemo(() => toArray(entitiesRes?.results || []), [entitiesRes]);
+    const entityTypes = useMemo(
+        () => normalizeChoices(entityTypesData?.entity_types, toArray(entityTypesData)),
+        [entityTypesData]
+    );
+    const pagination = useMemo(() => {
+        const currentPage = Number(entitiesRes?.pagination?.current_page) || 1;
+        return {
+            currentPage,
+            totalPage: entitiesRes?.pagination?.total_pages || 1,
+            previousPage: entitiesRes?.pagination?.has_previous ? currentPage - 1 : null,
+            nextPage: entitiesRes?.pagination?.has_next ? currentPage + 1 : null,
+            totalRecords: entitiesRes?.pagination?.total_count || 0,
+        };
+    }, [entitiesRes]);
 
     useEffect(() => {
         setPage(1);
     }, [companyId]);
-
-    useEffect(() => {
-        if (uiPermissions.canView && companyId) fetchData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uiPermissions.canView, companyId, pageSize, page]);
-
-    const typeLabel = (val) => entityTypes.find((t) => t.value === val)?.label || val;
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -98,7 +97,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
         setModalMode('edit'); setSelected(row); setModalError(''); setShowModal(true);
     };
 
-    const handleSave = async (data) => {
+    const handleSave = async (data, form) => {
         try {
             setSubmitting(true); setModalError('');
             const payload = { ...data, company: companyId };
@@ -110,10 +109,10 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
                 showAlert('Subsidiary entity updated successfully', 'success');
             }
             setShowModal(false);
-            await fetchData();
+            await refetchEntities();
             onChanged?.();
         } catch (e) {
-            setModalError(e.message);
+            handleFormError(e, form, 'Failed to save subsidiary entity');
         } finally {
             setSubmitting(false);
         }
@@ -125,7 +124,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
             await subsidiaryEntityApi.deactivate(toDelete.id, companyId);
             showAlert('Subsidiary entity deactivated', 'success');
             setShowDelete(false); setToDelete(null);
-            await fetchData();
+            await refetchEntities();
             onChanged?.();
         } catch (e) {
             setDeleteError(e.message);
@@ -143,46 +142,15 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
         auditViewModel: uiPermissions.canAuditViewModel,
     };
 
-    const columns = [
-        {
-            key: 'entity_type',
-            label: 'Type',
-            render: (_, r) => {
-                const bg = TYPE_BADGE[r.entity_type] || 'secondary';
-                return (
-                    <Badge className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}>
-                        {r.entity_type_display || typeLabel(r.entity_type)}
-                    </Badge>
-                );
-            },
-        },
-        { key: 'code', label: 'Code', render: (_, r) => <span className="font-monospace text-secondary">{r.code}</span> },
-        { key: 'display_name', label: 'Name', render: (_, r) => <span className="fw-semibold text-dark">{r.display_name}</span> },
-        {
-            key: 'is_active',
-            label: 'Status',
-            render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
-        },
-    ];
+    const handleRequestDelete = useCallback((r) => {
+        setToDelete(r);
+        setDeleteError('');
+        setShowDelete(true);
+    }, []);
 
-    const actions = [
-        {
-            key: 'edit',
-            label: 'Edit',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-primary',
-            onClick: openEdit,
-        },
-        {
-            key: 'delete',
-            label: 'Deactivate',
-            title: 'Deactivate',
-            icon: 'solar:trash-bin-trash-broken',
-            variant: 'soft-danger',
-            visibleWhen: (r) => !!r.is_active,
-            onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
-        },
-    ];
+    const { columns, actions } = useSubsidiaryEntityTableConfig({
+        entityTypes,
+    });
 
     return (
         <>
@@ -197,11 +165,13 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
             <SmartTableSection
                 label="Subsidiary Entities"
-                titleIcon="solar:users-group-rounded-broken"
+                hideTitle
                 company={companyId}
                 data={filtered}
                 columns={columns}
                 actions={actions}
+                onEdit={openEdit}
+                onDelete={handleRequestDelete}
                 can={can}
                 tableLoading={loading}
                 searchText={search}
@@ -226,10 +196,14 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
                 error={modalError}
             />
 
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDelete}
                 onHide={() => { setShowDelete(false); setToDelete(null); setDeleteError(''); }}
                 onConfirm={confirmDelete}
+                actionName="Deactivate"
+                actionTimeName="Deactivating..."
+                variant="danger"
+                icon="solar:close-circle-broken"
                 title="Deactivate Entity"
                 message="Deactivate this subsidiary entity? It can no longer be used to tag new postings."
                 itemName={toDelete ? `${toDelete.code} - ${toDelete.display_name}` : ''}

@@ -16,7 +16,10 @@ const ExportDropdown = ({
   pill = true,
   className,
 }) => {
-  if (!can?.export && !can?.excel_export) return null
+  const hasExport = Boolean(can?.export)
+  const hasExcel = Boolean(can?.excel_export)
+
+  if (!hasExport && !hasExcel) return null
 
   return (
     <>
@@ -75,7 +78,7 @@ const ExportDropdown = ({
           size={size}
           pill={pill}
           className={clsx('arrow-none d-inline-flex align-items-center gap-1', className)}
-          disabled={disabled}
+          disabled={disabled || Boolean(exportFormat)}
           loading={!!exportFormat}
         >
           <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
@@ -84,7 +87,7 @@ const ExportDropdown = ({
         </Dropdown.Toggle>
         <Dropdown.Menu>
           {/* PDF Option */}
-          {can.export && (
+          {hasExport && (
             hasEmployeeList ? (
               <>
                 <Dropdown.Item onClick={() => onExport('pdf', false)} disabled={!!exportFormat}>
@@ -105,14 +108,14 @@ const ExportDropdown = ({
           )}
 
           {/* Divider if both exist */}
-          {can.export && can.excel_export && <Dropdown.Divider className="my-1" />}
+          {hasExport && hasExcel && <Dropdown.Divider className="my-1" />}
 
           {/* Excel Option */}
-          {can.excel_export && (
+          {hasExcel && (
             hasEmployeeList ? (
               <>
                 <Dropdown.Item onClick={() => onExport('excel', false)} disabled={!!exportFormat}>
-                  <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1 text-success" />
+                  <IconifyIcon icon="solar:file-spreadsheet-broken" className="me-1 text-success" />
                   Excel (Summary Only)
                 </Dropdown.Item>
                 <Dropdown.Item onClick={() => onExport('excel', true)} disabled={!!exportFormat}>
@@ -122,7 +125,7 @@ const ExportDropdown = ({
               </>
             ) : (
               <Dropdown.Item onClick={() => onExport('excel')} disabled={!!exportFormat}>
-                <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1 text-success" />
+                <IconifyIcon icon="solar:file-spreadsheet-broken" className="me-1 text-success" />
                 Export Excel
               </Dropdown.Item>
             )

@@ -1,502 +1,419 @@
+'use client';
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, InputGroup, Alert, Card } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from 'react';
+import { Row, Col, Card, Alert } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDropdown,
+  RHFCurrencyInput,
+  RHFDatePicker,
+  RHFNumberInput,
+  RHFPercentInput,
+  RHFTextarea,
+  formatCurrency,
+  todayDhaka,
+  applyServerErrors,
+  zodResolver,
+} from '@/core';
+import { loanSchema } from '../config/form.config';
 import { loanApi } from '../utils/loanApi';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import { formatCurrency } from '@/utils/numberFormatter';
 
+const formatPolicyLimit = (info) =>
+  info?.max_loan_calculation_type === 'PERCENTAGE'
+    ? `${Number(info.max_loan_percentage || 0)}% of salary`
+    : formatCurrency(info?.max_loan_amount);
 
-const CreateLoanModal = ({
-    show,
-    onHide,
-    onSubmit,
-    companies = [],
-    preselectedCompany = '',
-    submitting = false,
-    formErrors = {},
-    // Optional seed values, e.g. from the loan calculator's eligibility result:
-    // { employee, loan_type, loan_amount, total_installments, interest_rate }.
-    // Merged over the blank form when the modal opens; everything else — the
-    // ceilings, the suggestive recovery date, submission — behaves as if the
-    // fields had been typed.
-    initialValues = null,
-}) => {
-    const [formData, setFormData] = useState({
+export default function CreateLoanModal({
+  show,
+  onHide,
+  onSubmit,
+  submitting = false,
+  formErrors = {},
+  initialValues = null,
+  guideId,
+}) {
+  const fieldIdPrefix = useId();
+  const loanAmountCeilingErrorId = `${fieldIdPrefix}-loan-amount-ceiling-error`;
+  const installmentsCeilingErrorId = `${fieldIdPrefix}-installments-ceiling-error`;
+  const [selectedCompany, setSelectedCompany] = useState('');
+  const [selectedLoanTypeInfo, setSelectedLoanTypeInfo] = useState(null);
+
+  const defaultValues = useMemo(
+    () => ({
+      company: '',
+      employee: '',
+      loan_type: '',
+      loan_amount: '',
+      loan_date: todayDhaka(),
+      total_installments: '',
+      interest_rate: 0,
+      reason: '',
+      remarks: '',
+      repayment_start_date: '',
+      ...(initialValues || {}),
+    }),
+    [initialValues]
+  );
+
+  const form = useForm({
+    resolver: zodResolver(loanSchema),
+    defaultValues,
+  });
+
+  const {
+    setValue,
+    reset,
+    setError,
+    clearErrors,
+    control,
+    formState: { errors },
+  } = form;
+
+  const watchedCompany = useWatch({ control, name: 'company' });
+  const watchedEmployee = useWatch({ control, name: 'employee' });
+  const watchedLoanType = useWatch({ control, name: 'loan_type' });
+  const watchedLoanAmount = useWatch({ control, name: 'loan_amount' });
+  const watchedInstallments = useWatch({ control, name: 'total_installments' });
+  const watchedInterestRate = useWatch({ control, name: 'interest_rate' });
+
+  const activeCompany = watchedCompany || selectedCompany;
+
+  // Reset form on open
+  useEffect(() => {
+    if (show) {
+      setSelectedLoanTypeInfo(null);
+      reset({
+        company: '',
         employee: '',
         loan_type: '',
         loan_amount: '',
-        loan_date: new Date().toISOString().split('T')[0],
+        loan_date: todayDhaka(),
         total_installments: '',
         interest_rate: 0,
-        reason: '',
         remarks: '',
-        repayment_start_date: ''
-    });
+        repayment_start_date: '',
+        ...(initialValues || {}),
+      });
+    }
+  }, [show, reset, initialValues]);
 
-    const [selectedLoanTypeInfo, setSelectedLoanTypeInfo] = useState(null);
-    const [showValidationErrors, setShowValidationErrors] = useState(false);
+  // Apply server errors from prop
+  useEffect(() => {
+    if (formErrors && Object.keys(formErrors).length > 0) {
+      applyServerErrors(formErrors, setError);
+    }
+  }, [formErrors, setError]);
 
-    const constraintErrors = useMemo(() => {
-        const errors = {};
-        if (selectedLoanTypeInfo) {
-            if (formData.loan_amount) {
-                const amt = parseFloat(formData.loan_amount);
-                const maxAmt = parseFloat(selectedLoanTypeInfo.max_loan_amount);
-                if (!isNaN(amt) && !isNaN(maxAmt) && amt > maxAmt) {
-                    errors.loan_amount = `Loan amount cannot exceed the maximum allowed: ${formatCurrency(maxAmt)}`;
-                }
-            }
-            if (formData.total_installments) {
-                const inst = parseInt(formData.total_installments);
-                const maxMonths = parseInt(selectedLoanTypeInfo.max_repayment_period_months);
-                if (!isNaN(inst) && !isNaN(maxMonths) && inst > maxMonths) {
-                    errors.total_installments = `Total installments cannot exceed maximum allowed: ${maxMonths} months`;
-                }
-            }
+  const recoveryRequestIdRef = useRef(0);
+
+  // Fetch suggestive recovery date when employee and loan type are chosen
+  const fetchSuggestiveRecovery = useCallback(async (typeId, empId, requestId) => {
+    if (!typeId || !empId) return;
+    try {
+      const res = await loanApi.getSuggestiveRecovery(typeId, empId);
+      if (requestId !== recoveryRequestIdRef.current) return;
+      const targetDate =
+        res?.suggestive_recovery_start_date ||
+        res?.repayment_start_date ||
+        res?.suggested_repayment_start_date ||
+        res?.date ||
+        res?.suggested_date;
+      if (targetDate) {
+        setValue('repayment_start_date', targetDate.split('T')[0], {
+          shouldValidate: true,
+        });
+      }
+      } catch {
+        // Suggestive recovery date is advisory; leave field editable on failure
+      }
+  }, [setValue]);
+
+  useEffect(() => {
+    const requestId = ++recoveryRequestIdRef.current;
+    if (show && watchedLoanType && watchedEmployee) {
+      fetchSuggestiveRecovery(watchedLoanType, watchedEmployee, requestId);
+    }
+    return () => {
+      recoveryRequestIdRef.current += 1;
+    };
+  }, [show, watchedLoanType, watchedEmployee, fetchSuggestiveRecovery]);
+
+  // Handle loan type selection and meta info
+  const handleLoanTypeChange = (val, opt) => {
+    setValue('loan_type', val, { shouldValidate: true });
+    const raw = opt?.raw || null;
+    setSelectedLoanTypeInfo(raw);
+
+    const rate = raw?.interest_rate !== undefined ? Number(raw.interest_rate) : 0;
+    setValue('interest_rate', rate, { shouldValidate: true });
+  };
+
+  const handleLoanTypeResolved = useCallback((opt) => {
+    if (opt?.raw) {
+      setSelectedLoanTypeInfo((prev) => (prev?.id === opt.raw.id ? prev : opt.raw));
+    }
+  }, []);
+
+  // Ceiling validations based on loan type limits
+  const ceilingErrors = useMemo(() => {
+    const errs = {};
+    if (selectedLoanTypeInfo) {
+      if (
+        watchedLoanAmount &&
+        selectedLoanTypeInfo.max_loan_calculation_type !== 'PERCENTAGE'
+      ) {
+        const amt = parseFloat(watchedLoanAmount);
+        const maxAmt = parseFloat(selectedLoanTypeInfo.max_loan_amount);
+        if (!isNaN(amt) && !isNaN(maxAmt) && amt > maxAmt) {
+          errs.loan_amount = `Loan amount cannot exceed the maximum allowed: ${formatCurrency(maxAmt)}`;
         }
-        if (formData.repayment_start_date && formData.loan_date) {
-            if (new Date(formData.repayment_start_date) < new Date(formData.loan_date)) {
-                errors.repayment_start_date = 'Repayment start date cannot be before loan date.';
-            }
+      }
+      if (watchedInstallments) {
+        const inst = parseInt(watchedInstallments, 10);
+        const maxMonths = parseInt(selectedLoanTypeInfo.max_repayment_period_months, 10);
+        if (!isNaN(inst) && !isNaN(maxMonths) && inst > maxMonths) {
+          errs.total_installments = `Total installments cannot exceed maximum allowed: ${maxMonths} months`;
         }
-        return errors;
-    }, [formData.loan_amount, formData.total_installments, formData.repayment_start_date, formData.loan_date, selectedLoanTypeInfo]);
+      }
+    }
+    return errs;
+  }, [selectedLoanTypeInfo, watchedLoanAmount, watchedInstallments]);
 
-    const requiredErrors = useMemo(() => {
-        const errors = {};
-        if (!formData.employee) errors.employee = 'Employee is required.';
-        if (!formData.loan_type) errors.loan_type = 'Loan type is required.';
-        if (!formData.loan_amount) errors.loan_amount = 'Loan amount is required.';
-        if (!formData.total_installments) errors.total_installments = 'Total installments is required.';
-        if (!formData.repayment_start_date) errors.repayment_start_date = 'Repayment start date is required.';
-        if (!String(formData.reason || '').trim()) errors.reason = 'Reason is required.';
-        return errors;
-    }, [formData.employee, formData.loan_type, formData.loan_amount, formData.total_installments, formData.repayment_start_date, formData.reason]);
+  // Estimate monthly installment
+  const estimatedInstallment = useMemo(() => {
+    const amt = parseFloat(watchedLoanAmount);
+    const inst = parseInt(watchedInstallments, 10);
+    const rate = parseFloat(watchedInterestRate) || 0;
+    if (!isNaN(amt) && !isNaN(inst) && inst > 0 && amt > 0) {
+      const totalAmt = amt * (1 + rate / 100);
+      return (totalAmt / inst).toFixed(2);
+    }
+    return null;
+  }, [watchedLoanAmount, watchedInstallments, watchedInterestRate]);
 
-    const validationErrors = useMemo(() => {
-        return { ...requiredErrors, ...constraintErrors };
-    }, [requiredErrors, constraintErrors]);
+  const handleSubmit = (values) => {
+    if (ceilingErrors.loan_amount) {
+      setError('loan_amount', { message: ceilingErrors.loan_amount });
+      return;
+    }
+    if (ceilingErrors.total_installments) {
+      setError('total_installments', { message: ceilingErrors.total_installments });
+      return;
+    }
 
-    const {
-        fields,
-        handleFilterChange,
-        handleClearFilters,
-    } = useDependencyDropdowns(
-        loanApi.getUtils,
-        {
-            company: { value: preselectedCompany, queryParamKey: 'company_id' },
-            employee: {
-                dependsOn: 'company',
-                apiKey: 'employee',
-                queryParamKey: 'employee_id',
-                responseKey: 'employees',
-                searchParam: 'employee_search',
-                pageParam: 'employees_page',
-                label: 'Employee',
-                valueKey: 'employee_id',
-                labelKey: (emp) => [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') + ' (' + emp.employee_id + ')',
-            },
-            loan_type: {
-                dependsOn: 'company',
-                apiKey: 'loan_type',
-                queryParamKey: 'loan_type_id',
-                responseKey: 'loan_types',
-                label: 'Loan Type',
-                valueKey: 'id',
-                labelKey: (type) => `${type.loan_name} (${type.loan_code})`,
-            }
-        },
-        { syncUrl: false }
-    );
+    const payload = {
+      ...(values.company ? { company: Number(values.company) } : {}),
+      employee: values.employee,
+      loan_type: Number(values.loan_type),
+      loan_amount: String(values.loan_amount),
+      loan_date: values.loan_date,
+      total_installments: Number(values.total_installments),
+      interest_rate: Number(values.interest_rate || 0),
+      reason: String(values.reason || '').trim(),
+      remarks: values.remarks || '',
+      repayment_start_date: values.repayment_start_date || null,
+    };
 
-    const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
-    const loanTypeField = fields.find((f) => f.queryParamKey === 'loan_type_id');
+    onSubmit(payload, form);
+  };
 
-    useEffect(() => {
-        if (show) {
-            handleClearFilters();
-            setFormData({
-                employee: '',
-                loan_type: '',
-                loan_amount: '',
-                loan_date: new Date().toISOString().split('T')[0],
-                total_installments: '',
-                interest_rate: 0,
-                reason: '',
-                remarks: '',
-                repayment_start_date: '',
-                ...(initialValues || {}),
-            });
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Loan Request"
+      size="lg"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={submitting}
+      submitLabel="Create Loan"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        {/* Company Selector */}
+        <RHFCompanyField
+          name="company"
+          utilsApi={loanApi.getUtils}
+          required
+          onValueChange={(comp) => {
+            setSelectedCompany(comp);
+            setValue('employee', '');
+            setValue('loan_type', '');
             setSelectedLoanTypeInfo(null);
-            setShowValidationErrors(false);
-            // The dependency dropdowns need telling too, or the employee/loan
-            // type selects render blank over a form that does hold values.
-            if (initialValues?.employee) handleFilterChange('employee_id', initialValues.employee);
-            if (initialValues?.loan_type) handleFilterChange('loan_type_id', initialValues.loan_type);
-        }
-        // `initialValues` is intentionally not a dependency: it is a seed read
-        // once at open, and re-running on a new object identity would discard
-        // whatever the user has typed since.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [show, handleClearFilters]);
+          }}
+        />
 
-    // Resolve the seeded loan type once its options have loaded, so the ceiling
-    // warnings and the reference-parameters card work on a prefilled form.
-    useEffect(() => {
-        if (!show || selectedLoanTypeInfo || !formData.loan_type) return;
-        const match = (loanTypeField?.options || [])
-            .find((o) => String(o.value) === String(formData.loan_type));
-        if (match) setSelectedLoanTypeInfo(match);
-    }, [show, selectedLoanTypeInfo, formData.loan_type, loanTypeField?.options]);
+        {/* Employee Dropdown */}
+        <Col md={12}>
+          <RHFDropdown
+            name="employee"
+            label="Employee"
+            type="employee"
+            utilsApi={loanApi.getUtils}
+            companyId={activeCompany}
+            placeholder="Search & Select Employee..."
+            required
+            disabled={!activeCompany}
+          />
+        </Col>
 
-    useEffect(() => {
-        const fetchSuggestiveRecovery = async () => {
-            if (formData.employee && formData.loan_type) {
-                try {
-                    const res = await loanApi.getSuggestiveRecovery(formData.loan_type, formData.employee);
-                    const targetDate = res?.suggestive_recovery_start_date || res?.repayment_start_date || res?.suggested_repayment_start_date || res?.date || res?.suggested_date;
-                    if (targetDate) {
-                        setFormData(prev => ({
-                            ...prev,
-                            repayment_start_date: targetDate.split('T')[0]
-                        }));
-                    }
-                } catch (err) {
-                    console.error('Failed to fetch suggestive recovery start date:', err);
-                }
-            }
-        };
-        fetchSuggestiveRecovery();
-    }, [formData.employee, formData.loan_type]);
+        {/* Loan Type Dropdown */}
+        <Col md={12}>
+          <RHFDropdown
+            name="loan_type"
+            label="Loan Type"
+            type="loan_type"
+            utilsApi={loanApi.getUtils}
+            companyId={activeCompany}
+            placeholder="Select Loan Type..."
+            required
+            disabled={!activeCompany}
+            onValueChange={handleLoanTypeChange}
+            onOptionResolved={handleLoanTypeResolved}
+          />
+        </Col>
 
-    const handleFormChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-    };
-
-    const handleEmployeeChange = (e) => {
-        setFormData(prev => ({
-            ...prev,
-            employee: e.target.value
-        }));
-        handleFilterChange('employee_id', e.target.value);
-    };
-
-    const handleLoanTypeChange = (e) => {
-        const val = e.target.value;
-        const opts = loanTypeField?.options || [];
-        const typeInfo = opts.find(o => String(o.value) === String(val));
-
-        setSelectedLoanTypeInfo(typeInfo || null);
-        setFormData(prev => ({
-            ...prev,
-            loan_type: val,
-            interest_rate: typeInfo ? (typeInfo.interest_rate ?? 0) : 0
-        }));
-        handleFilterChange('loan_type_id', val);
-    };
-
-
-
-    const calculateInstallmentAmount = () => {
-        if (formData.loan_amount && formData.total_installments) {
-            const amt = parseFloat(formData.loan_amount);
-            const inst = parseInt(formData.total_installments);
-            const rate = parseFloat(formData.interest_rate) || 0;
-            if (!isNaN(amt) && !isNaN(inst) && inst > 0) {
-                const totalAmt = amt * (1 + (rate / 100));
-                return (totalAmt / inst).toFixed(2);
-            }
-        }
-        return '0.00';
-    };
-
-    const handleSubmit = (e) => {
-        if (e && e.preventDefault) e.preventDefault();
-        setShowValidationErrors(true);
-        if (Object.keys(validationErrors).length > 0) return;
-        onSubmit(formData);
-    };
-
-    const isSubmitDisabled = submitting;
-
-    const amountError = constraintErrors.loan_amount || (showValidationErrors ? requiredErrors.loan_amount : null);
-    const installmentsError = constraintErrors.total_installments || (showValidationErrors ? requiredErrors.total_installments : null);
-    const repaymentStartDateError = constraintErrors.repayment_start_date || (showValidationErrors ? requiredErrors.repayment_start_date : null);
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Create Loan Request"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel={submitting ? "Creating..." : "Create Loan"}
-            submitting={submitting}
-            submitDisabled={isSubmitDisabled}
-        >
-            <Form onSubmit={handleSubmit}>
-                <Row className="g-3">
-                    {companies.length > 0 && (
-                        <Col md={12}>
-                            <CompanyFilter
-                                options={companies}
-                                value={preselectedCompany}
-                                onChange={() => { }}
-                                valueKey="id"
-                                labelKey="name"
-                                disabled
-                            />
-                        </Col>
-                    )}
-
-                    <Col md={12}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                            <UniversalSearchableDropdown
-                                options={employeeField?.options || []}
-                                fetchOptions={employeeField?.fetchOptions}
-                                value={formData.employee}
-                                onChange={handleEmployeeChange}
-                                placeholder="Search & Select Employee..."
-                                name="employee"
-                                showIcon={false}
-                                isInvalid={!!formErrors.employee || (showValidationErrors && !!validationErrors.employee)}
-                                hasMore={employeeField?.hasMore}
-                                nextUrl={employeeField?.nextUrl}
-                            />
-                            {showValidationErrors && validationErrors.employee && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.employee}
-                                </div>
-                            )}
-                            {formErrors.employee && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {formErrors.employee}
-                                </div>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={12}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Loan Type <span className="text-danger">*</span></Form.Label>
-                            <UniversalSearchableDropdown
-                                options={loanTypeField?.options || []}
-                                value={formData.loan_type}
-                                onChange={handleLoanTypeChange}
-                                placeholder={loanTypeField?.loading ? "Loading Loan Types..." : "Select Loan Type"}
-                                name="loan_type"
-                                showIcon={false}
-                                disabled={loanTypeField?.loading}
-                                isInvalid={!!formErrors.loan_type || (showValidationErrors && !!validationErrors.loan_type)}
-                            />
-                            {showValidationErrors && validationErrors.loan_type && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.loan_type}
-                                </div>
-                            )}
-                            {formErrors.loan_type && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.loan_type[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {selectedLoanTypeInfo && (
-                        <Col md={12}>
-                            <Card className="border border-info bg-light bg-opacity-25 mb-1">
-                                <Card.Body className="py-2 px-3">
-                                    <h6 className="text-info fw-bold mb-1 fs-12 uppercase">Loan Type Reference Parameters:</h6>
-                                    <Row className="g-2 text-dark fs-12">
-                                        <Col md={3}>
-                                            <strong>Max Loan Amount:</strong><br />
-                                            {formatCurrency(selectedLoanTypeInfo.max_loan_amount)}
-                                        </Col>
-                                        <Col md={3}>
-                                            <strong>Max Period:</strong><br />
-                                            {selectedLoanTypeInfo.max_repayment_period_months} months
-                                        </Col>
-                                        <Col md={3}>
-                                            <strong>Interest Rate:</strong><br />
-                                            {selectedLoanTypeInfo.interest_rate}%
-                                        </Col>
-                                        <Col md={3}>
-                                            <strong>Repayment Type:</strong><br />
-                                            {selectedLoanTypeInfo.repayment_type}
-                                        </Col>
-                                    </Row>
-                                </Card.Body>
-                            </Card>
-                        </Col>
-                    )}
-
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Loan Amount <span className="text-danger">*</span></Form.Label>
-                            <InputGroup>
-                                <InputGroup.Text>৳</InputGroup.Text>
-                                <Form.Control
-                                    type="number"
-                                    step="0.01"
-                                    name="loan_amount"
-                                    value={formData.loan_amount}
-                                    onChange={handleFormChange}
-                                    required
-                                    isInvalid={!!formErrors.loan_amount || !!amountError}
-                                />
-                            </InputGroup>
-                            {amountError && (
-                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
-                                    {amountError}
-                                </Form.Control.Feedback>
-                            )}
-                            {formErrors.loan_amount && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.loan_amount[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Loan Date <span className="text-danger">*</span></Form.Label>
-                            <UniversalDatePicker
-                                type="date"
-                                name="loan_date"
-                                value={formData.loan_date}
-                                onChange={handleFormChange}
-                                required
-                                isInvalid={!!formErrors.loan_date}
-                            />
-                            {formErrors.loan_date && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.loan_date[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Total Installments <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="number"
-                                min="1"
-                                name="total_installments"
-                                value={formData.total_installments}
-                                onChange={handleFormChange}
-                                required
-                                isInvalid={!!formErrors.total_installments || !!installmentsError}
-                            />
-                            {formData.loan_amount && formData.total_installments && !validationErrors.total_installments && (
-                                <Form.Text className="text-muted fw-bold">
-                                    Estimated Installment: ৳{calculateInstallmentAmount()} / month
-                                </Form.Text>
-                            )}
-                            {installmentsError && (
-                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
-                                    {installmentsError}
-                                </Form.Control.Feedback>
-                            )}
-                            {formErrors.total_installments && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.total_installments[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Repayment Start Date <span className="text-danger">*</span></Form.Label>
-                            <UniversalDatePicker
-                                type="date"
-                                name="repayment_start_date"
-                                value={formData.repayment_start_date}
-                                onChange={handleFormChange}
-                                required
-                                isInvalid={!!formErrors.repayment_start_date || !!repaymentStartDateError}
-                            />
-                            {repaymentStartDateError && (
-                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
-                                    {repaymentStartDateError}
-                                </Form.Control.Feedback>
-                            )}
-                            {formErrors.repayment_start_date && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.repayment_start_date[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Interest Rate (%)</Form.Label>
-                            <Form.Control
-                                type="number"
-                                name="interest_rate"
-                                value={formData.interest_rate}
-                                disabled
-                            />
-                            <Form.Text className="text-muted">
-                                Pre-configured by selected loan type
-                            </Form.Text>
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                name="reason"
-                                value={formData.reason}
-                                onChange={handleFormChange}
-                                placeholder="Why is this loan being requested?"
-                                isInvalid={!!formErrors.reason || (showValidationErrors && !!requiredErrors.reason)}
-                            />
-                            {showValidationErrors && requiredErrors.reason && (
-                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
-                                    {requiredErrors.reason}
-                                </Form.Control.Feedback>
-                            )}
-                            {formErrors.reason && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.reason[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label>Remarks</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                name="remarks"
-                                value={formData.remarks}
-                                onChange={handleFormChange}
-                                placeholder="Add notes..."
-                            />
-                        </Form.Group>
-                    </Col>
+        {/* Loan Type Details Preview Card */}
+        {selectedLoanTypeInfo && (
+          <Col md={12}>
+            <Card className="border bg-body-tertiary shadow-none mb-0">
+              <Card.Body className="p-3">
+                <h6 className="fw-semibold text-primary mb-2">Loan Type Policy Limits</h6>
+                <Row className="g-2 fs-13">
+                  <Col xs={6} md={4}>
+                    <span className="text-muted">Max Amount:</span>{' '}
+                    <strong className="text-body-emphasis">
+                      {formatPolicyLimit(selectedLoanTypeInfo)}
+                    </strong>
+                  </Col>
+                  <Col xs={6} md={4}>
+                    <span className="text-muted">Default Interest:</span>{' '}
+                    <strong className="text-body-emphasis">
+                      {selectedLoanTypeInfo.interest_rate !== undefined ? `${selectedLoanTypeInfo.interest_rate}%` : '0%'}
+                    </strong>
+                  </Col>
+                  <Col xs={12} md={4}>
+                    <span className="text-muted">Max Repayment:</span>{' '}
+                    <strong className="text-body-emphasis">
+                      {selectedLoanTypeInfo.max_repayment_period_months} months
+                    </strong>
+                  </Col>
                 </Row>
-            </Form>
-        </AppModal>
-    );
-};
+              </Card.Body>
+            </Card>
+          </Col>
+        )}
 
-export default CreateLoanModal;
+        {/* Loan Amount Input */}
+        <Col md={6}>
+          <RHFCurrencyInput
+            name="loan_amount"
+            label="Loan Amount"
+            placeholder="Enter requested amount..."
+            required
+            currency="৳"
+            isInvalid={Boolean(errors.loan_amount || ceilingErrors.loan_amount)}
+            aria-invalid={Boolean(errors.loan_amount || ceilingErrors.loan_amount) || undefined}
+            aria-describedby={ceilingErrors.loan_amount ? loanAmountCeilingErrorId : undefined}
+          />
+          {ceilingErrors.loan_amount && (
+            <div id={loanAmountCeilingErrorId} role="alert" className="text-danger fs-12 mt-1">
+              {ceilingErrors.loan_amount}
+            </div>
+          )}
+        </Col>
+
+        {/* Loan Date Picker */}
+        <Col md={6}>
+          <RHFDatePicker
+            name="loan_date"
+            label="Loan Date"
+            required
+          />
+        </Col>
+
+        {/* Total Installments */}
+        <Col md={6}>
+          <RHFNumberInput
+            name="total_installments"
+            label="Total Installments (Months)"
+            placeholder="e.g. 12"
+            min={1}
+            max={360}
+            required
+            isInvalid={Boolean(errors.total_installments || ceilingErrors.total_installments)}
+            aria-invalid={
+              Boolean(errors.total_installments || ceilingErrors.total_installments) || undefined
+            }
+            aria-describedby={
+              ceilingErrors.total_installments ? installmentsCeilingErrorId : undefined
+            }
+          />
+          {ceilingErrors.total_installments && (
+            <div id={installmentsCeilingErrorId} role="alert" className="text-danger fs-12 mt-1">
+              {ceilingErrors.total_installments}
+            </div>
+          )}
+        </Col>
+
+        {/* Interest Rate */}
+        <Col md={6}>
+          <RHFPercentInput
+            name="interest_rate"
+            label="Interest Rate (%)"
+            min={0}
+            max={100}
+            step={0.1}
+          />
+        </Col>
+
+        {/* Estimated Monthly Installment Display */}
+        {estimatedInstallment && (
+          <Col md={12}>
+            <Alert variant="info" className="py-2 px-3 mb-0 fs-13">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>Estimated Monthly Installment (Principal + Interest):</span>
+                <span className="fw-bold font-monospace fs-14">
+                  {formatCurrency(estimatedInstallment)} / month
+                </span>
+              </div>
+            </Alert>
+          </Col>
+        )}
+
+        {/* Repayment Start Date */}
+        <Col md={12}>
+          <RHFDatePicker
+            name="repayment_start_date"
+            label="Repayment Start Date"
+            required
+          />
+        </Col>
+
+        {/* Reason */}
+        <Col md={12}>
+          <RHFTextarea
+            name="reason"
+            label="Reason"
+            placeholder="Why is this loan being requested?"
+            rows={3}
+            required
+          />
+        </Col>
+
+        {/* Remarks / Justification */}
+        <Col md={12}>
+          <RHFTextarea
+            name="remarks"
+            label="Remarks / Justification"
+            placeholder="Add notes..."
+            rows={3}
+            maxLength={500}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

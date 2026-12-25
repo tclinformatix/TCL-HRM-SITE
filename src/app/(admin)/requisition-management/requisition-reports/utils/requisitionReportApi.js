@@ -1,4 +1,4 @@
-import { createReportApi } from '@/utils/reportApi'
+import { createReportApi } from '@/core'
 
 /**
  * requisitionReportApi — the requisition reports hub's single import surface.

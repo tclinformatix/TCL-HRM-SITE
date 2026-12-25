@@ -1,10 +1,13 @@
 'use client'
 
 import React, { useEffect, useState, useMemo } from 'react'
-import AppModal from '@/components/ui/AppModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { Alert } from 'react-bootstrap'
 import { useLayoutContext } from '@/context/useLayoutContext'
 import { attendanceRecordApi } from '../utils/attendanceRecordApi'
+import {
+ IconifyIcon,
+  AppModal,
+} from '@/core'
 
 /**
  * Last-resort parser for the punch block when it only exists as prose.
@@ -15,7 +18,7 @@ import { attendanceRecordApi } from '../utils/attendanceRecordApi'
  * `4 punch(es) (3 in, 1 out) ... All punches: 09 Mar 09:00:00 AM, ...`. Matching only
  * the first is what left this modal reporting "Total Punches: 0" with an empty log.
  */
-const parseBioTimeNotes = (rawNotes) => {
+export const parseBioTimeNotes = (rawNotes) => {
   if (!rawNotes || typeof rawNotes !== 'string') {
     return {
       isBioTime: false,
@@ -87,13 +90,6 @@ const parseBioTimeNotes = (rawNotes) => {
     }
   }
 
-  if (!firstCheckIn && punches.length > 0) {
-    firstCheckIn = punches[0]
-  }
-  if (!lastCheckOut && punches.length > 1) {
-    lastCheckOut = punches[punches.length - 1]
-  }
-
   return {
     isBioTime,
     totalPunches: totalPunches || punches.length,
@@ -106,13 +102,26 @@ const parseBioTimeNotes = (rawNotes) => {
 }
 
 /**
+ * Resolves explicit punch direction ('IN' | 'OUT' | null) from a recorded BioTime punch_state.
+ * Never infers direction from array order so duplicate check-ins or single check-outs are not mislabeled.
+ */
+export const resolvePunchDirection = (state) => {
+  if (!state || typeof state !== 'string') return null
+  const normalized = state.trim()
+  if (!normalized) return null
+  if (/^(?:check|clock|overtime)?[\s_-]*in$/i.test(normalized)) return 'IN'
+  if (/^(?:check|clock|overtime)?[\s_-]*out$/i.test(normalized)) return 'OUT'
+  return null
+}
+
+/**
  * The punch view, preferring the structured payload over the note text.
  *
  * `detailData.punches` is the authoritative list — it is read from stored punches
  * using the shift that owns them, so an overnight shift's early-morning exit belongs
  * to the shift that started the previous evening rather than to the next day.
  */
-const buildPunchView = (detailData, rawNotes) => {
+export const buildPunchView = (detailData, rawNotes) => {
   if (detailData && Array.isArray(detailData.punches)) {
     const punches = detailData.punches.map((punch, idx) => ({
       key: punch.sequence ?? idx + 1,
@@ -177,6 +186,7 @@ const NotesModal = ({
 }) => {
   const [detailData, setDetailData] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [detailError, setDetailError] = useState('')
 
   const { theme } = useLayoutContext()
   const isDark = theme === 'dark'
@@ -188,6 +198,8 @@ const NotesModal = ({
     let isMounted = true
 
     if (show && recordId) {
+      setDetailData(null)
+      setDetailError('')
       setLoading(true)
       attendanceRecordApi
         .getDetail(recordId)
@@ -197,13 +209,17 @@ const NotesModal = ({
           }
         })
         .catch((err) => {
-          console.error('Failed to fetch attendance record detail:', err)
+          if (isMounted) {
+            setDetailError(err?.message || 'Unable to load latest device punch logs; showing summary notes.')
+          }
         })
         .finally(() => {
           if (isMounted) setLoading(false)
         })
     } else {
       setDetailData(null)
+      setDetailError('')
+      setLoading(false)
     }
 
     return () => {
@@ -273,6 +289,11 @@ const NotesModal = ({
           </div>
         ) : (
           <>
+            {detailError && (
+              <Alert variant="warning" className="py-2 px-3 fs-12 mb-3">
+                {detailError}
+              </Alert>
+            )}
             {/* Attendance Summary Card */}
             {punchView.hasPunchData && (
               <div
@@ -283,7 +304,7 @@ const NotesModal = ({
                 }}
               >
                 {/* Header */}
-                <div className="d-flex align-items-center justify-content-between mb-3">
+                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
                   <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:widget-2-bold" className="text-primary fs-18" />
                     <h6
@@ -443,7 +464,7 @@ const NotesModal = ({
                 }}
               >
                 {/* Header */}
-                <div className="d-flex align-items-center justify-content-between mb-3">
+                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
                   <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:history-linear" className="text-primary fs-18" />
                     <h6
@@ -459,25 +480,25 @@ const NotesModal = ({
                 {punchView.punches.length > 0 ? (
                   <div className="d-flex flex-wrap pt-1" style={{ gap: '8px 10px' }}>
                     {punchView.punches.map((punch, idx) => {
-                      const isFirst = idx === 0
-                      const isLast = idx === punchView.punches.length - 1 && punchView.punches.length > 1
-                      const edge = isFirst
-                        ? {
-                            background: isDark ? 'rgba(34, 197, 94, 0.2)' : '#eafaf1',
-                            border: isDark ? '1.5px solid rgba(34, 197, 94, 0.5)' : '1.5px solid #a3e6cd',
-                            text: 'text-success',
-                            badge: '#198754',
-                            label: 'IN',
-                          }
-                        : isLast
+                      const direction = resolvePunchDirection(punch.state)
+                      const edge =
+                        direction === 'IN'
                           ? {
-                              background: isDark ? 'rgba(239, 68, 68, 0.2)' : '#fef2f2',
-                              border: isDark ? '1.5px solid rgba(239, 68, 68, 0.5)' : '1.5px solid #fecaca',
-                              text: 'text-danger',
-                              badge: '#dc3545',
-                              label: 'OUT',
+                              background: isDark ? 'rgba(34, 197, 94, 0.2)' : '#eafaf1',
+                              border: isDark ? '1.5px solid rgba(34, 197, 94, 0.5)' : '1.5px solid #a3e6cd',
+                              text: 'text-success',
+                              badge: '#198754',
+                              label: 'IN',
                             }
-                          : null
+                          : direction === 'OUT'
+                            ? {
+                                background: isDark ? 'rgba(239, 68, 68, 0.2)' : '#fef2f2',
+                                border: isDark ? '1.5px solid rgba(239, 68, 68, 0.5)' : '1.5px solid #fecaca',
+                                text: 'text-danger',
+                                badge: '#dc3545',
+                                label: 'OUT',
+                              }
+                            : null
 
                       return (
                         <span

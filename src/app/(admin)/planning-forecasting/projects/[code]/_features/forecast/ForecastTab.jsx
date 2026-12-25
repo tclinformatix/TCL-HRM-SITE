@@ -1,19 +1,21 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Card, CardBody, Spinner } from 'react-bootstrap'
+import {
+  ActionConfirmModal,
+  CardTabs,
+  UniversalSearchableDropdown,
+  showToast,
+  useActionConfirm,
+  useWorkspaceScope,
+} from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import CardTabs from '@/components/ui/CardTabs'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import { showToast } from '@/utils/toast'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useRouter, useSearchParams } from 'next/navigation'
-import useTabState from '@/hooks/useTabState'
+import useWorkspaceSubTab from '../../_shared/useWorkspaceSubTab'
 
 import { schedulesApi } from '../schedules/utils/schedulesApi'
 import { forecastScheduleApi } from './utils/forecastApi'
@@ -36,28 +38,16 @@ const SUB_TABS = [
 // default instead of rendering an empty card with nothing selected.
 const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
 
-export default function ForecastTab({ projectCode }) {
+export default function ForecastTab({ projectCode: propProjectCode }) {
   const router = useRouter()
   const searchParams = useSearchParams()
-
-  const { loading: permissionsLoading, can } = useModulePermissions('schedule-forecast', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'reschedule',
-    'simulate',
-    'audit-view',
-    'audit-view-model',
-  ])
+  const { projectCode: scopeProjectCode, can } = useWorkspaceScope()
+  const projectCode = propProjectCode || scopeProjectCode
 
   const urlScheduleId = searchParams.get('scheduleId')
-  const [activeTab, setActiveTab] = useTabState('sub_tab', 'evm', { validTabs: SUB_TABS_KEYS })
-  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'evm'
+  const [validTab, setActiveTab] = useWorkspaceSubTab(SUB_TABS_KEYS, 'evm')
 
-  const [schedules, setSchedules] = useState([])
   const [scheduleId, setScheduleId] = useState(null)
-  const [loadingSched, setLoadingSched] = useState(false)
 
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
@@ -78,16 +68,21 @@ export default function ForecastTab({ projectCode }) {
   const periodOptions = useOpt(period)
 
   // Fetch list of schedules
+  const {
+    data: schedules = [],
+    isLoading: loadingSched,
+    error: schedError,
+  } = useQuery({
+    queryKey: ['project-forecast-schedules', projectCode],
+    queryFn: async () => (await schedulesApi.list(projectCode))?.results || [],
+    enabled: Boolean(projectCode),
+  })
+
   useEffect(() => {
-    setLoadingSched(true)
-    schedulesApi.list(projectCode)
-      .then((d) => {
-        const rows = d?.results || []
-        setSchedules(rows)
-      })
-      .catch((err) => showToast(err.message || 'Failed to load schedules.', 'danger'))
-      .finally(() => setLoadingSched(false))
-  }, [projectCode])
+    if (schedError) {
+      showToast(schedError.message || 'Failed to load schedules.', 'danger')
+    }
+  }, [schedError])
 
   // Sync and auto-select latest schedule version
   useEffect(() => {
@@ -134,8 +129,6 @@ export default function ForecastTab({ projectCode }) {
     }))
   }, [schedules])
 
-  if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
-  if (!can.view) return <AccessDeniedView tabName="Forecast" />
   if (loadingSched || utilsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading forecast data…</div>
   if (!scheduleId) return <InfoAlert variant="info">Build a schedule (Schedule tab) before running forecasts.</InfoAlert>
 

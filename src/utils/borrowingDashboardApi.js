@@ -1,5 +1,4 @@
-import BaseURL from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { http } from '@/utils/httpClient'
 
 /**
  * borrowingDashboardApi — the one call behind the loan and salary-advance
@@ -20,19 +19,7 @@ export const DASHBOARD_PATHS = {
 export const getCompanySummary = async (module, companyId) => {
   const path = DASHBOARD_PATHS[module]
   if (!path || !companyId) return null
-  const response = await fetch(`${BaseURL}${path}?company_id=${companyId}`, {
-    headers: {
-      Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-      'Content-Type': 'application/json',
-    },
-  })
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    const error = new Error(body.error || body.detail || 'Failed to load the dashboard.')
-    error.status = response.status
-    throw error
-  }
-  return response.json()
+  return http.get(path, { params: { company_id: companyId } })
 }
 
 export default { getCompanySummary }

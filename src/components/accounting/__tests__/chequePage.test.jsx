@@ -2,7 +2,6 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import BulkDisburseModal from '../BulkDisburseModal'
 import DisburseModal from '../DisburseModal'
 
 const captured = vi.hoisted(() => ({}))
@@ -64,7 +63,7 @@ describe('BulkDisburseModal', () => {
   ]
   const open = async (props) => {
     const onDisburseBatch = vi.fn().mockResolvedValue({})
-    await render(<BulkDisburseModal show onHide={() => {}} rows={rows}
+    await render(<DisburseModal show onHide={() => {}} rows={rows}
       onDisburseBatch={onDisburseBatch} {...props} />)
     return onDisburseBatch
   }

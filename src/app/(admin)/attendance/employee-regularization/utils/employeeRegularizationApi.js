@@ -1,115 +1,56 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { createCrudApi } from '@/core';
 
-const API_BASE_URL = BaseURL;
-
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
+const normalizeChoiceMap = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  const out = { ...data };
+  if (out.attendance_choices && !Array.isArray(out.attendance_choices)) {
+    out.attendance_choices = Object.entries(out.attendance_choices).map(([val, name]) => ({
+      value: val,
+      label: name,
+    }));
+  }
+  if (out.status && !Array.isArray(out.status)) {
+    out.status = Object.entries(out.status).map(([val, name]) => ({
+      value: val,
+      label: name,
+    }));
+  }
+  return out;
 };
 
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        const message = error.error || error.detail || error.message || 'API request failed';
-        throw new Error(message);
-    }
-
-    if (response.status === 204 || response.headers.get('content-length') === '0') {
-        return null;
-    }
-
-    return response.json();
+const normalizeDetailRecord = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  const hasExplicitEditFlags =
+    data.can_edit !== undefined || data.can_hr_edit !== undefined;
+  return {
+    ...data,
+    status: data.status ?? data.regularization_details?.status,
+    ...(hasExplicitEditFlags
+      ? { can_edit: Boolean(data.can_edit || data.can_hr_edit) }
+      : {}),
+  };
 };
+
+const baseApi = createCrudApi('/api/service_attendance/employee-regularization', {
+  listPath: '/fetch-all/',
+  detailPath: '/details/',
+});
+
+const fetchDetail = async (id, params = {}) => {
+  const data = await baseApi.getById(id, params);
+  return normalizeDetailRecord(data);
+};
+
+const { create: _unusedCreate, ...apiWithoutCreate } = baseApi;
 
 export const employeeRegularizationApi = {
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                const apiKey = key === 'companyId' ? 'company_id' : key;
-                queryParams.append(apiKey, val);
-            }
-        });
-        const url = `${API_BASE_URL}/api/service_attendance/employee-regularization/utils/${
-            queryParams.toString() ? '?' + queryParams.toString() : ''
-        }`;
-        const response = await fetch(url, { headers: getHeaders() });
-        const data = await handleApiError(response);
-        if (data) {
-            if (data.attendance_choices && !Array.isArray(data.attendance_choices)) {
-                data.attendance_choices = Object.entries(data.attendance_choices).map(([val, name]) => ({
-                    value: val,
-                    label: name,
-                }));
-            }
-            if (data.status && !Array.isArray(data.status)) {
-                data.status = Object.entries(data.status).map(([val, name]) => ({
-                    value: val,
-                    label: name,
-                }));
-            }
-        }
-        return data;
-    },
-
-    get: async ({ companyId, page, pageSize, search, ...filters } = {}) => {
-        const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
-        if (page) queryParams.append('page', page);
-        if (pageSize) queryParams.append('page_size', pageSize);
-        if (search) queryParams.append('search', search);
-
-        Object.entries(filters).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                const apiKey = key === 'companyId' ? 'company_id' : key;
-                queryParams.append(apiKey, val);
-            }
-        });
-
-        const url = `${API_BASE_URL}/api/service_attendance/employee-regularization/fetch-all/${
-            queryParams.toString() ? '?' + queryParams.toString() : ''
-        }`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
-
-    getDetail: async (id) => {
-        const url = `${API_BASE_URL}/api/service_attendance/employee-regularization/${id}/details/`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
-
-    update: async (id, payload) => {
-        const url = `${API_BASE_URL}/api/service_attendance/employee-regularization/${id}/update/`;
-        const response = await fetch(url, {
-            method: 'PATCH',
-            headers: getHeaders(),
-            body: JSON.stringify(payload),
-        });
-        return handleApiError(response);
-    },
-
-    delete: async (id) => {
-        const url = `${API_BASE_URL}/api/service_attendance/employee-regularization/${id}/delete/`;
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
-
-    getHistory: async (id = null) => {
-        let url;
-        if (id) {
-            url = `${API_BASE_URL}/api/service_attendance/employee-regularization/${id}/history/`;
-        } else {
-            url = `${API_BASE_URL}/api/service_attendance/employee-regularization/model-history/`;
-        }
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
+  ...apiWithoutCreate,
+  getUtils: async (params = {}) => {
+    const data = await baseApi.getUtils(params);
+    return normalizeChoiceMap(data);
+  },
+  getById: fetchDetail,
+  getDetail: fetchDetail,
 };
+
+export default employeeRegularizationApi;

@@ -1,21 +1,24 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Card, Row, Col, InputGroup, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import { useSearchParams, useRouter } from 'next/navigation'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import {
+  ActionConfirmModal,
+ useUrlFilter,
+  AppButton,
+  IconifyIcon,
+  RecordHistoryModal,
+  HistoryViewModal,
+  makeSelectionColumn,
+  UniversalSearchableDropdown,
+  useRowSelection,
+} from '@/core'
 import { revalidateDashboard } from '@/hooks/useDashboardQuery'
-import useRowSelection from '@/hooks/useRowSelection'
-import { makeSelectionColumn } from '@/components/table/SelectionColumn'
 import DailySiteReportTable, { buildTotalsFooter } from './DailySiteReportTable'
 import BorderedTable from './BorderedTable'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CreateLineItemModal from '../modals/CreateLineItemModal'
 import ExportStudioModal from '../modals/ExportStudioModal'
 import { summarizerApi, SUMMARIZER_ANALYTICS_ENDPOINT } from '../utils/summarizerApi'
+import { unwrapMetadataPage } from '../../requisition-list/utils/requisitionApi'
 import { formatTaka } from '../utils/formatters'
 import { useDailySiteTableConfig } from '../hooks/useDailySiteTableConfig'
 import BulkDeleteBar from './BulkDeleteBar'
@@ -162,13 +165,17 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     )
   }
 
-  // Load lookup options for filters
+  // Load lookup options for filters via MetadataBuilder flags
   const loadFiltersData = useCallback(async () => {
     if (!companyId) return
     try {
-      const data = await summarizerApi.getLineItemUtils(companyId)
-      setLocalProjects(data.projects || [])
-      setHeaderTypeChoices(data.header_type || {})
+      const data = await summarizerApi.getLineItemUtils({
+        company_id: companyId,
+        static: 'true',
+        projects: 'true',
+      })
+      setLocalProjects(unwrapMetadataPage(data?.projects))
+      setHeaderTypeChoices(data?.header_type || {})
     } catch (err) {
       console.error('Failed to load filter choices:', err)
     }
@@ -653,8 +660,12 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         />
       )}
 
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={showBulkDelete}
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         onHide={() => {
           if (bulkDeleting) return
           setShowBulkDelete(false)
@@ -691,8 +702,12 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       />
 
       {/* DELETE MODAL */}
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={showDeleteModal}
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         onHide={() => {
           setShowDeleteModal(false)
           setDeletingItem(null)

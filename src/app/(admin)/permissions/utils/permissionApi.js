@@ -1,18 +1,11 @@
 import BaseURL from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { authenticatedFetch } from '@/utils/secureTokenManager'
 import { cachedRequest, invalidatePermissionCache, peekCache } from './permissionCache'
 
 const API_BASE_URL = `${BaseURL}/api/service_permission`
 
-/**
- * Build request headers for authenticated JSON API calls.
- */
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
+const JSON_HEADERS = {
+  'Content-Type': 'application/json',
 }
 
 const STATUS_MESSAGES = {
@@ -77,10 +70,10 @@ const handleApiError = async (response) => {
   return body
 }
 
-/** `fetch` that reports a dropped connection as a sentence instead of "Failed to fetch". */
+/** `authenticatedFetch` (with silent JWT refresh) reporting network errors cleanly. */
 const request = async (url, init) => {
   try {
-    return await fetch(url, init)
+    return await authenticatedFetch(url, init)
   } catch (cause) {
     if (cause?.name === 'AbortError') throw cause
     const error = new Error('Could not reach the server. Check your connection and try again.')
@@ -105,7 +98,7 @@ const qs = (params = {}) => {
   return str ? `?${str}` : ''
 }
 
-const fetchJson = (url) => request(url, { headers: getHeaders() }).then(handleApiError)
+const fetchJson = (url) => request(url, { headers: JSON_HEADERS }).then(handleApiError)
 
 /** Cached GET. Pass `{ cache: false }` for feeds that must always be live. */
 const get = (path, params, { cache = true } = {}) => {
@@ -119,7 +112,7 @@ const peek = (path, params) => peekCache(`${API_BASE_URL}${path}${qs(params)}`)
 const send = async (method, path, body) => {
   const response = await request(`${API_BASE_URL}${path}`, {
     method,
-    headers: getHeaders(),
+    headers: JSON_HEADERS,
     ...(body === undefined ? {} : { body: JSON.stringify(body ?? {}) }),
   })
   const data = await handleApiError(response)

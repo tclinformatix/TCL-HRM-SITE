@@ -1,215 +1,388 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useState } from 'react'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { Badge, Card, CardBody, Col, Row, Table } from 'react-bootstrap'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import AppButton from '@/components/ui/AppButton'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import { ReasonModal } from '@/components/sales/DocumentParts'
-import ReceiptModal from '@/components/production/ReceiptModal'
-import { productionOrderApi, productionReceiptApi } from '@/components/production/productionApi'
-import { OUTPUT_ROLES, QC_STATES, RECEIPT_STATUSES, labelOf, money } from '@/components/production/productionHelpers'
-import { useModal } from '@/hooks/useModalView'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
+import React, { useCallback, useMemo } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Badge, Col, Row } from 'react-bootstrap';
+import {
+  AccountingTraceCard,
+  CrudDetailsPage,
+  CrudDocumentLinesSection,
+  StatusBadge,
+  VoucherLink,
+  formatAmount,
+  handleFormError,
+  showToast,
+  sumMoney,
+} from '@/core';
+import {
+  productionOrderApi,
+  productionReceiptApi,
+} from '@/components/production/productionApi';
+import {
+  ISSUE_STATUSES,
+  OUTPUT_ROLES,
+  QC_STATES,
+  RECEIPT_STATUSES,
+  labelOf,
+} from '@/components/production/productionHelpers';
+import ProductionReceiptModal from '../../../production-orders/modals/ProductionReceiptModal';
+import { PRODUCTION_EXECUTION_CONFIG } from '../../config/module.config';
+import {
+  PRODUCTION_RECEIPT_DETAIL_CONFIG,
+  buildReceiptActions,
+} from '../../config/detail.config';
 
-const ACTIONS = ['view', 'update', 'delete', 'submit', 'qc', 'cancel', 'audit-view']
-const qty = (v) => Number(v || 0).toFixed(3)
+const qty = (v) => Number(v || 0).toFixed(3);
 
-const STEPS = {
-  delete: { label: 'Delete', variant: 'danger', icon: 'solar:trash-bin-trash-broken', message: 'Delete this draft receipt?' },
-  submit: { label: 'Submit for Approval', variant: 'success', icon: 'solar:check-circle-broken', message: 'Send this receipt to its approvers? On approval the output goes into stock at standard cost and backflushed components are issued.' },
-  release: { label: 'QC Release', variant: 'success', icon: 'solar:shield-check-broken', message: 'Release everything awaiting QC into available stock?' },
-}
+export default function ProductionReceiptPage() {
+  const { id } = useParams();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const company = useSearchParams().get('company') || '';
 
-const ProductionReceiptPage = () => {
-  const { id } = useParams()
-  const router = useRouter()
-  const company = useSearchParams().get('company') || ''
-  const { loading: permissionsLoading, can } = useModulePermissions('production-execution', ACTIONS)
-  const [doc, setDoc] = useState(null)
-  const [order, setOrder] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [step, setStep] = useState(null)
-  const [reasonFor, setReasonFor] = useState(null)
-  const [busy, setBusy] = useState(false)
-  const editModal = useModal()
+  const { data: orderRes } = useQuery({
+    queryKey: ['prod-receipt-order', id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const receipt = (await productionReceiptApi.detail(id))?.data;
+      if (!receipt?.order) return null;
+      return (await productionOrderApi.detail(receipt.order))?.data || null;
+    },
+  });
 
-  const load = useCallback(async () => {
-    try {
-      const receipt = (await productionReceiptApi.detail(id))?.data || null
-      setDoc(receipt)
-      if (receipt) setOrder((await productionOrderApi.detail(receipt.order))?.data || null)
-    } catch (err) {
-      showToast(err.message || 'Failed to load the receipt', 'danger')
-    } finally {
-      setLoading(false)
+  const invalidateReceipt = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: [PRODUCTION_EXECUTION_CONFIG.queryKey],
+      }),
+      queryClient.invalidateQueries({ queryKey: ['prod-receipt-order', id] }),
+      queryClient.invalidateQueries({ queryKey: ['prod-receipt-detail', id] }),
+    ]);
+  }, [id, queryClient]);
+
+  const actions = useMemo(
+    () => buildReceiptActions({ hasOrder: Boolean(orderRes) }),
+    [orderRes]
+  );
+
+  const customHandlers = useMemo(
+    () => ({
+      submit: async () => {
+        try {
+          const res = await productionReceiptApi.submitApproval(id);
+          showToast(res?.message || 'Submitted for approval', 'success');
+          await invalidateReceipt();
+        } catch (err) {
+          showToast(err?.message || 'Action failed', 'danger');
+          throw err;
+        }
+      },
+      qc_release: async () => {
+        try {
+          const res = await productionReceiptApi.postAction(id, 'qc-release');
+          showToast(res?.message || 'QC released', 'success');
+          await invalidateReceipt();
+        } catch (err) {
+          showToast(err?.message || 'Action failed', 'danger');
+          throw err;
+        }
+      },
+      qc_reject: async (values, form) => {
+        try {
+          const res = await productionReceiptApi.postAction(id, 'qc-reject', {
+            reason: values.reason,
+          });
+          showToast(res?.message || 'QC rejected', 'success');
+          await invalidateReceipt();
+        } catch (err) {
+          handleFormError(err, form, 'Failed to reject QC.');
+          throw err;
+        }
+      },
+      cancel: async (values, form) => {
+        try {
+          const res = await productionReceiptApi.postAction(id, 'cancel', {
+            reason: values.reason,
+          });
+          showToast(res?.message || 'Receipt cancelled', 'success');
+          await invalidateReceipt();
+        } catch (err) {
+          handleFormError(err, form, 'Failed to cancel receipt.');
+          throw err;
+        }
+      },
+    }),
+    [id, invalidateReceipt]
+  );
+
+  const handleDeleteSuccess = useCallback(() => {
+    const targetCompany = company || orderRes?.company || '';
+    if (orderRes?.id) {
+      router.push(
+        targetCompany
+          ? `/production-management/production-orders/${orderRes.id}?company=${targetCompany}`
+          : `/production-management/production-orders/${orderRes.id}`
+      );
+      return;
     }
-  }, [id])
-  useEffect(() => { load() }, [load])
-
-  const orderPath = () => `/production-management/production-orders/${doc.order}?company=${company || doc.company}`
-
-  const run = async () => {
-    setBusy(true)
-    try {
-      if (step === 'delete') {
-        await productionReceiptApi.remove(id)
-        showToast('Receipt deleted', 'success')
-        router.push(orderPath())
-        return
-      }
-      const res = step === 'submit' ? await productionReceiptApi.submit(id) : await productionReceiptApi.action(id, 'qc-release')
-      showToast(res?.message || 'Done', 'success')
-      setStep(null)
-      load()
-    } catch (err) {
-      showToast(err.message || 'Action failed', 'danger')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const withReason = async ({ reason }) => {
-    try {
-      const res = await productionReceiptApi.action(id, reasonFor === 'reject' ? 'qc-reject' : 'cancel', { reason })
-      showToast(res?.message || 'Done', 'success')
-      setReasonFor(null)
-      load()
-    } catch (err) {
-      showToast(err.message || 'Action failed', 'danger')
-    }
-  }
-
-  if (permissionsLoading || loading) return <LoadingComponent subName="Production Management" title="Production Receipt" message="Loading..." />
-  if (!doc) return <div className="p-4 text-muted">Receipt not found.</div>
-
-  // QC state is set when the receipt posts; before that only the header flag means anything.
-  const posted = doc.status === 'POSTED' || doc.status === 'CANCELLED'
-  const awaitingQc = doc.status === 'POSTED' && doc.lines.some((l) => l.qc_state === 'PENDING')
-  const buttons = [
-    doc.status === 'DRAFT' && can.delete && 'delete',
-    awaitingQc && can.qc && 'release',
-    doc.is_editable && can.submit && 'submit',
-  ].filter(Boolean)
-  const cancellable = ['DRAFT', 'REJECTED', 'POSTED'].includes(doc.status) && can.cancel
+    router.push(
+      targetCompany
+        ? `/production-management/production-execution?company=${targetCompany}`
+        : '/production-management/production-execution'
+    );
+  }, [company, orderRes?.company, orderRes?.id, router]);
 
   return (
-    <PageAccessGuard featureName="production-execution" requiredAction="view">
-      <PageTitle title="Production Receipt" subName="Production Management" />
-      <DetailsPageHeader
-        record={{ id: doc.id, status: doc.status, status_display: labelOf(RECEIPT_STATUSES, doc.status) }}
-        can={{ update: can.update, auditView: can.auditView }}
-        modelName="Production Receipt"
-        title={<span className="font-monospace">{doc.receipt_no}</span>}
-        subTitle={`Output of ${doc.order_no} · ${doc.order_item}`}
-        onBack={() => router.push(orderPath())}
-        actions={['history']}
-        canHistory={can.auditView}
-        showDelete={false}
-        historyFetchData={() => productionReceiptApi.history(id)}
-        historyModelName={`Production receipt ${doc.receipt_no}`}
-        signatory_details={doc.signatory_details ?? {}}
-        signatory_history={doc.signatory_history ?? {}}
-        signatoryModelName="productionreceipt"
-        signatoryObjectId={doc.id}
-        signatoryStatus={doc.status}
-        onSignatorySuccess={load}
-        extraActions={
-          <>
-            {cancellable && (
-              <AppButton variant="soft-danger" size="sm" icon="solar:close-circle-broken" onClick={() => setReasonFor('cancel')}><span>Cancel Receipt</span></AppButton>
-            )}
-            {awaitingQc && can.qc && (
-              <AppButton variant="soft-danger" size="sm" icon="solar:shield-cross-broken" onClick={() => setReasonFor('reject')}><span>QC Reject</span></AppButton>
-            )}
-            {doc.is_editable && can.update && order && (
-              <AppButton variant="soft-warning" size="sm" icon="solar:pen-2-broken" onClick={editModal.show}><span>Edit</span></AppButton>
-            )}
-            {buttons.map((key) => (
-              <AppButton key={key} variant={`soft-${STEPS[key].variant}`} size="sm" icon={STEPS[key].icon} onClick={() => setStep(key)}>
-                <span>{STEPS[key].label}</span>
-              </AppButton>
-            ))}
-          </>
-        }
-      />
-      <Row className="gy-3">
-        <Col lg={7}>
-          <DetailsCard title="Receipt" className="h-100">
-            <DetailsField label="Production Order" value={<span className="cursor-pointer text-primary" onClick={() => router.push(orderPath())}>{doc.order_no}</span>} xl={6} lg={6} />
-            <DetailsField label="Date" value={doc.receipt_date} xl={6} lg={6} />
-            <DetailsField label="Store" value={doc.warehouse_name} xl={6} lg={6} />
-            <DetailsField label="Quality Check" value={doc.qc_required ? 'Required — output waits in quarantine' : 'Not required'} xl={6} lg={6} />
-            <DetailsField label="Value at Standard" value={money(doc.total_value)} xl={6} lg={6} />
-            <DetailsField label="Voucher" value={doc.voucher?.doc_no || '—'} xl={6} lg={6} />
-            {doc.rejection_reason && <DetailsField label="Rejection Reason" value={doc.rejection_reason} xl={12} lg={12} />}
-            {doc.cancel_reason && <DetailsField label="Cancel Reason" value={doc.cancel_reason} xl={12} lg={12} />}
-            {doc.remarks && <DetailsField label="Remarks" value={doc.remarks} xl={12} lg={12} />}
-          </DetailsCard>
-        </Col>
-        <Col lg={5}>
-          <DetailsCard title="Backflushed Components" className="h-100">
-            {doc.backflush_issues.length ? (
-              <Table size="sm" className="fs-13 mb-0">
-                <tbody>
-                  {doc.backflush_issues.map((i) => (
-                    <tr key={i.id}><td className="font-monospace">{i.issue_no}</td><td className="text-end font-monospace">{money(i.total_value)}</td><td className="text-end">{i.status}</td></tr>
-                  ))}
-                </tbody>
-              </Table>
-            ) : <div className="text-muted fs-13">{doc.status === 'POSTED' ? 'Nothing was backflushed.' : 'Backflush components are issued when the receipt is approved.'}</div>}
-          </DetailsCard>
-        </Col>
-        <Col xs={12}>
-          <Card className="border-0 shadow-sm">
-            <CardBody className="p-3">
-              <h6 className="fw-bold mb-2">Output ({doc.lines.length})</h6>
-              <div className="table-responsive">
-                <Table bordered hover size="sm" className="align-middle fs-13 mb-0">
-                  <thead className="table-light"><tr><th>Item</th><th>Role</th><th className="text-end">Quantity</th><th className="text-end">Standard / unit</th><th className="text-end">Value</th><th>Batch</th><th className="text-center">QC</th></tr></thead>
-                  <tbody>
-                    {doc.lines.map((l) => (
-                      <tr key={l.id}>
-                        <td><span className="fw-semibold">{l.item_name}</span> <span className="text-muted fs-11">{l.item_sku}</span></td>
-                        <td>{labelOf(OUTPUT_ROLES, l.role)}</td>
-                        <td className="text-end font-monospace">{qty(l.quantity)} {l.uom_symbol}</td>
-                        <td className="text-end font-monospace">{posted ? money(l.unit_value) : '—'}</td>
-                        <td className="text-end font-monospace">{money(l.total_value)}</td>
-                        <td>{l.batch_number || '—'}{l.serial_numbers?.length > 0 && <div className="text-muted fs-11">{l.serial_numbers.join(', ')}</div>}</td>
-                        <td className="text-center">
-                          {posted ? <Badge bg={`soft-${QC_STATES[l.qc_state]?.variant}`} className={`text-${QC_STATES[l.qc_state]?.variant}`}>{QC_STATES[l.qc_state]?.label}</Badge>
-                            : <span className="text-muted fs-12">{doc.qc_required ? 'On approval' : '—'}</span>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </div>
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
-
-      {order && (
-        <ReceiptModal show={editModal.open} onHide={editModal.hide} order={order} receiptId={doc.id} onSaved={() => { editModal.hide(); load() }} />
+    <CrudDetailsPage
+      config={PRODUCTION_EXECUTION_CONFIG}
+      api={productionReceiptApi}
+      detailsConfig={PRODUCTION_RECEIPT_DETAIL_CONFIG}
+      actions={actions}
+      customHandlers={customHandlers}
+      onDeleteSuccess={handleDeleteSuccess}
+      recordId={id}
+      title={(doc) => (
+        <span className="font-monospace">
+          {doc?.receipt_no || 'Production Receipt'}
+        </span>
       )}
-      <ActionConfirmModal show={Boolean(step)} onHide={() => setStep(null)} onConfirm={run} actionName={step ? STEPS[step].label : ''}
-        variant={step ? STEPS[step].variant : 'primary'} icon={step ? STEPS[step].icon : undefined} message={step ? STEPS[step].message : ''}
-        itemName={doc.receipt_no} submitting={busy} />
-      <ReasonModal show={Boolean(reasonFor)} onHide={() => setReasonFor(null)} onSubmit={withReason}
-        title={reasonFor === 'reject' ? 'QC Reject' : 'Cancel Receipt'}
-        message={reasonFor === 'reject'
-          ? 'Everything awaiting QC leaves quarantine and is written off to the scrap loss account.'
-          : 'A posted receipt is reversed: the output leaves stock, its voucher and its backflush issues are reversed. Not possible once the output has been used.'}
-        submitLabel={reasonFor === 'reject' ? 'Reject' : 'Cancel It'} variant="danger" />
-    </PageAccessGuard>
-  )
-}
+      subtitle={(doc) =>
+        doc
+          ? `Output of ${doc.order_no} · ${doc.order_item}`
+          : 'Production Management'
+      }
+      status={(doc) => doc?.status}
+      status_display={(doc) => labelOf(RECEIPT_STATUSES, doc?.status)}
+      afterSections={({ record: doc }) => {
+        if (!doc) return null;
+        const posted = doc.status === 'POSTED' || doc.status === 'CANCELLED';
+        const backflush = doc.backflush_issues || [];
+        const lines = doc.lines || [];
+        const docCompany = company || doc.company || '';
 
-export default ProductionReceiptPage
+        const traceVouchers = [];
+        if (doc.voucher) {
+          traceVouchers.push({
+            key: 'receipt-voucher',
+            label: 'Receipt Voucher',
+            voucher: doc.voucher,
+          });
+        }
+        if (doc.reversal_voucher) {
+          traceVouchers.push({
+            key: 'reversal-voucher',
+            label: 'Reversal Voucher',
+            voucher: doc.reversal_voucher,
+          });
+        }
+        backflush.forEach((bf) => {
+          if (bf.voucher) {
+            traceVouchers.push({
+              key: `backflush-${bf.id}`,
+              label: `Backflush (${bf.issue_no})`,
+              voucher: bf.voucher,
+            });
+          }
+        });
+
+        const backflushColumns = [
+          {
+            key: 'issue_no',
+            label: 'Issue No.',
+            render: (v) => <span className="font-monospace">{v}</span>,
+          },
+          {
+            key: 'voucher',
+            label: 'Voucher',
+            render: (v) => (
+              <VoucherLink voucher={v} companyId={docCompany} />
+            ),
+          },
+          {
+            key: 'total_value',
+            label: 'Value',
+            align: 'end',
+            render: (v) => (
+              <span className="font-monospace">{formatAmount(v)}</span>
+            ),
+          },
+          {
+            key: 'status',
+            label: 'Status',
+            align: 'center',
+            render: (v) => (
+              <StatusBadge
+                value={v}
+                status_display={labelOf(ISSUE_STATUSES, v)}
+              />
+            ),
+          },
+        ];
+
+        const outputColumns = [
+          {
+            key: 'item_name',
+            label: 'Item',
+            render: (_, l) => (
+              <span>
+                <span className="fw-semibold text-body">{l.item_name}</span>{' '}
+                <span className="text-muted fs-11">{l.item_sku}</span>
+              </span>
+            ),
+          },
+          {
+            key: 'role',
+            label: 'Role',
+            render: (v) => labelOf(OUTPUT_ROLES, v),
+          },
+          {
+            key: 'quantity',
+            label: 'Quantity',
+            align: 'end',
+            render: (v, l) => (
+              <span className="font-monospace">
+                {qty(v)} {l.uom_symbol || ''}
+              </span>
+            ),
+          },
+          {
+            key: 'unit_value',
+            label: 'Standard / unit',
+            align: 'end',
+            render: (v) => (
+              <span className="font-monospace">
+                {posted ? formatAmount(v) : '—'}
+              </span>
+            ),
+          },
+          {
+            key: 'total_value',
+            label: 'Value',
+            align: 'end',
+            render: (v) => (
+              <span className="font-monospace fw-semibold">
+                {formatAmount(v)}
+              </span>
+            ),
+          },
+          {
+            key: 'batch_number',
+            label: 'Batch',
+            render: (v, l) => (
+              <>
+                {v || '—'}
+                {l.serial_numbers?.length > 0 && (
+                  <div className="text-muted fs-11">
+                    {l.serial_numbers.join(', ')}
+                  </div>
+                )}
+              </>
+            ),
+          },
+          {
+            key: 'qc_state',
+            label: 'QC',
+            align: 'center',
+            render: (v) =>
+              posted ? (
+                <Badge
+                  bg={`soft-${QC_STATES[v]?.variant || 'secondary'}`}
+                  className={`text-${QC_STATES[v]?.variant || 'secondary'}`}
+                >
+                  {QC_STATES[v]?.label || v || '—'}
+                </Badge>
+              ) : (
+                <span className="text-muted fs-12">
+                  {doc.qc_required ? 'On approval' : '—'}
+                </span>
+              ),
+          },
+        ];
+
+        const backflushTotal = sumMoney(backflush.map((i) => i.total_value));
+
+        return (
+          <Row className="gy-3">
+            {traceVouchers.length > 0 && (
+              <Col lg={5}>
+                <AccountingTraceCard
+                  title="Accounting & GL Trace"
+                  vouchers={traceVouchers}
+                  companyId={docCompany}
+                  className="mb-0 h-100"
+                />
+              </Col>
+            )}
+            <Col lg={traceVouchers.length > 0 ? 7 : 12}>
+              <CrudDocumentLinesSection
+                mode="modal"
+                title="Backflushed Components"
+                titleIcon="solar:box-minimalistic-broken"
+                lines={backflush}
+                columns={backflushColumns}
+                readOnly={true}
+                showSerial={false}
+                emptyText={
+                  doc.status === 'POSTED'
+                    ? 'Nothing was backflushed.'
+                    : 'Backflush components are issued when the receipt is approved.'
+                }
+                className="mb-0 h-100"
+              />
+            </Col>
+            <Col xs={12}>
+              <CrudDocumentLinesSection
+                mode="modal"
+                title="Output"
+                titleIcon="solar:box-broken"
+                lines={lines}
+                columns={outputColumns}
+                readOnly={true}
+                showSerial={false}
+                emptyText="No output lines recorded."
+                showTotals={lines.length > 0}
+                totals={{ grandTotal: doc.total_value ?? 0 }}
+                totalsProps={{
+                  rows: [
+                    {
+                      key: 'output_lines',
+                      label: 'Output Lines',
+                      display: String(lines.length),
+                    },
+                    ...(backflush.length > 0
+                      ? [
+                          {
+                            key: 'backflushed',
+                            label: 'Backflushed Components',
+                            value: backflushTotal,
+                          },
+                        ]
+                      : []),
+                  ],
+                  totalLabel: 'Value at Standard',
+                }}
+                className="mb-0"
+              />
+            </Col>
+          </Row>
+        );
+      }}
+      extraModals={({ record: doc, editModal, reload }) =>
+        orderRes && doc ? (
+          <ProductionReceiptModal
+            show={editModal.open}
+            onHide={editModal.hide}
+            order={orderRes}
+            receiptId={doc.id}
+            onSaved={async () => {
+              editModal.hide();
+              await invalidateReceipt();
+              await reload?.();
+            }}
+          />
+        ) : null
+      }
+    />
+  );
+}

@@ -1,81 +1,57 @@
-import React, { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+'use client';
 
-export const useVoucherTypeTableConfig = ({
-  selectedCompany,
-  onView,
-  onEdit,
-  onDelete,
-  onHistory,
-}) => {
+import React, { useMemo } from 'react';
+import { AppBadge, makeCodeColumn, makeTextColumn } from '@/core';
+
+export const useVoucherTypeTableConfig = ({ onTypeClick } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'code',
         label: 'Code',
         copyable: true,
-        render: (value) => <span className="font-monospace text-secondary">{value || '—'}</span>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'name',
         label: 'Name',
+        weight: 'semibold',
         underlineOnHover: true,
-        render: (value) => <span className="fw-semibold text-dark">{value || '—'}</span>,
-      },
+      }),
       {
         key: 'category',
         label: 'Type',
         align: 'center',
         render: (value, record) => (
-          <Badge
-            bg="primary"
-            className="bg-opacity-10 text-primary fw-semibold text-decoration-underline"
-            style={{ cursor: 'pointer' }}
-            onClick={(e) => {
-              e.stopPropagation()
-              window.open(`/accounting/voucher-management?company=${selectedCompany}&journal_id=${record.id}`, '_blank')
-            }}
+          <AppBadge
+            variant="primary"
+            size="sm"
+            className="text-decoration-underline cursor-pointer"
+            role="button"
             title="Filter vouchers by this type"
+            onClick={(e) => {
+              e.stopPropagation();
+              onTypeClick?.(record);
+            }}
           >
-            {value}
-          </Badge>
+            {value || record?.type || 'N/A'}
+          </AppBadge>
         ),
       },
-      {
+      makeTextColumn({
         key: 'company_name',
         label: 'Company',
-      },
+      }),
       {
         key: 'default_currency_name',
         label: 'Currency',
         align: 'center',
+        render: (value) => value || '—',
       },
     ],
-    [selectedCompany]
-  )
+    [onTypeClick]
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-        isNavigation: false
-      },
-      {
-        key: 'edit',
-        onClick: onEdit,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onEdit, onDelete, onHistory]
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default useVoucherTypeTableConfig;

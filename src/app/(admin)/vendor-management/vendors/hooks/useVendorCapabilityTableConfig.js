@@ -1,45 +1,49 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { capabilityTypeLabel } from '../utils/helper'
+import { useMemo } from 'react';
+import { IconifyIcon, defineColumn, makeBadgeColumn } from '@/core';
+import { capabilityTypeLabel } from '../utils/helper';
 
 /**
- * Capabilities tab: this is where the per-link metadata (price, lead time,
- * preferred, UoM) is actually edited — the vendor form only tags targets.
+ * Pure column schema for the Vendor Capabilities tab (`CrudSubTable`).
+ * Row actions are declared on `VendorCapabilitiesTab`.
  */
-export const useVendorCapabilityTableConfig = ({ can, onEdit, onDelete, onTogglePreferred }) => {
+export const useVendorCapabilityTableConfig = ({ canUpdate = false, onTogglePreferred } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeBadgeColumn({
         key: 'capability_type',
         label: 'Type',
-        width: 130,
-        render: (value) => (
-          <Badge bg="soft-primary" className="text-primary">{capabilityTypeLabel(value)}</Badge>
-        ),
-      },
-      {
+        align: 'start',
+        width: 140,
+        variant: 'primary',
+        getValue: (r) => capabilityTypeLabel(r?.capability_type),
+      }),
+      defineColumn({
         key: 'target_label',
         label: 'Delivers',
         width: 240,
         render: (value, record) => (
           <div>
             <div className="fw-semibold text-dark">{value || record.custom_label || '—'}</div>
-            {record.item_sku && <div className="text-muted fs-12 font-monospace">{record.item_sku}</div>}
+            {record.item_sku && (
+              <div className="text-muted fs-12 font-monospace">{record.item_sku}</div>
+            )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'is_preferred',
         label: 'Preferred',
         width: 90,
         align: 'center',
         render: (value, record) => (
           <div
-            onClick={(e) => { e.stopPropagation(); if (can.canUpdate) onTogglePreferred(record) }}
-            style={{ cursor: can.canUpdate ? 'pointer' : 'default' }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (canUpdate && onTogglePreferred) onTogglePreferred(record);
+            }}
+            style={{ cursor: canUpdate ? 'pointer' : 'default' }}
             title={value ? 'Preferred supplier' : 'Mark as preferred'}
           >
             <IconifyIcon
@@ -48,57 +52,43 @@ export const useVendorCapabilityTableConfig = ({ can, onEdit, onDelete, onToggle
             />
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'lead_time_days',
         label: 'Lead Time',
         width: 100,
         align: 'end',
-        render: (value) => (value ? `${value} d` : <span className="text-muted">—</span>),
-      },
-      {
+        render: (value) => (value !== null && value !== undefined && value !== '' ? `${value} d` : <span className="text-muted">—</span>),
+      }),
+      defineColumn({
         key: 'price',
         label: 'Price',
-        width: 120,
+        width: 130,
         align: 'end',
         render: (value, record) =>
-          value ? (
+          value !== null && value !== undefined && value !== '' ? (
             <span className="font-monospace">
               {value}
-              {record.uom_symbol && <span className="text-muted fs-12"> /{record.uom_symbol}</span>}
+              {record.uom_symbol && (
+                <span className="text-muted fs-12"> /{record.uom_symbol}</span>
+              )}
             </span>
           ) : (
             <span className="text-muted">—</span>
           ),
-      },
-      { key: 'notes', label: 'Notes', width: 180, whiteSpace: 'normal' },
+      }),
+      defineColumn({
+        key: 'notes',
+        label: 'Notes',
+        width: 180,
+        whiteSpace: 'normal',
+        render: (value) => value || <span className="text-muted">—</span>,
+      }),
     ],
-    [can.canUpdate, onTogglePreferred],
-  )
+    [canUpdate, onTogglePreferred]
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: () => can.canUpdate,
-        onClick: (record) => onEdit(record),
-      },
-      {
-        key: 'delete',
-        label: 'Remove',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.canDelete,
-        onClick: (record) => onDelete(record),
-      },
-    ],
-    [can.canUpdate, can.canDelete, onEdit, onDelete],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
-
-export default useVendorCapabilityTableConfig
+export default useVendorCapabilityTableConfig;

@@ -1,8 +1,7 @@
 'use client'
 
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
 import { useBudgetLinesTableConfig } from '../../hooks/useBudgetLinesTableConfig'
+import { SmartTableSection, AppButton } from '@/core'
 
 export default function BudgetLinesTable({
   lines,

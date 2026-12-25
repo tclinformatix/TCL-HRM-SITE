@@ -1,130 +1,94 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import { useMemo } from 'react';
+import {
+  AppBadge,
+  defineColumn,
+  formatCeil3Decimals,
+  makeDateColumn,
+  makeTextColumn,
+  smartHumanizeLabel,
+} from '@/core';
 
-export const useAssetFuelLogTableConfig = ({
-  assets = [],
-  fuelTypes = {},
-  router,
-  company = '',
-  onView,
-  onDelete,
-  onHistory,
-}) => {
-  const assetMap = useMemo(() => {
-    const map = new Map()
-    assets.forEach((asset) => {
-      map.set(asset.id, asset)
-    })
-    return map
-  }, [assets])
-
+export const useAssetFuelLogTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'asset',
         label: 'Asset Details',
         underlineOnHover: true,
-        render: (value, record) => {
-          return (
-            <div className="d-flex flex-column gap-1">
-              <span className="fw-semibold text-dark">
-                {record.asset_name || '—'}
-              </span>
-              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace align-self-start">
-                {record.asset_code ?? '—'}
-              </Badge>
-            </div>
-          )
-        },
-      },
-      {
+        render: (_, record) => (
+          <div className="d-flex flex-column gap-1">
+            <span className="fw-semibold text-dark">{record?.asset_name || '—'}</span>
+            <AppBadge variant="secondary" size="sm" className="font-monospace align-self-start">
+              {record?.asset_code ?? '—'}
+            </AppBadge>
+          </div>
+        ),
+      }),
+      makeDateColumn({
         key: 'fuel_date',
         label: 'Fuel Date',
         align: 'center',
-        render: (value) => {
-          if (!value) return '—'
-          const date = new Date(value)
-          return date.toLocaleDateString('en-GB')
-        },
-      },
-      {
+      }),
+      defineColumn({
         key: 'fuel_type',
         label: 'Fuel Type',
-        render: (value) => {
-          if (!value) return '—'
-          return (
-            fuelTypes[value] ||
-            String(value)
-              .replace(/_/g, ' ')
-              .toLowerCase()
-              .replace(/\b\w/g, (char) => char.toUpperCase())
-          )
-        },
-      },
-      {
+        render: (value) => (value ? smartHumanizeLabel(value) : '—'),
+      }),
+      defineColumn({
         key: 'quantity',
         label: 'Quantity',
         align: 'end',
         render: (value, record) => {
-          if (value === null || value === undefined || value === '') return '—'
-          const formattedQty = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
+          if (value === null || value === undefined || value === '') return '—';
           return (
             <span className="font-monospace text-dark">
-              {formattedQty} <small className="text-muted fw-normal">{record.unit || ''}</small>
+              {formatCeil3Decimals(value)}{' '}
+              <small className="text-muted fw-normal">{record?.unit || ''}</small>
             </span>
-          )
+          );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'rate_per_unit',
         label: 'Rate / Unit',
         align: 'end',
         render: (value) => {
-          if (value === null || value === undefined || value === '') return '—'
-          return (
-            <span className="font-monospace text-dark">
-              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)}
-            </span>
-          )
+          if (value === null || value === undefined || value === '') return '—';
+          return <span className="font-monospace text-dark">{formatCeil3Decimals(value)}</span>;
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_cost',
         label: 'Total Cost',
         align: 'end',
         render: (value) => {
-          if (value === null || value === undefined || value === '') return '—'
-          const formatted = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
-          return <span className="font-monospace text-dark fw-bold font-monospace">{formatted}</span>
+          if (value === null || value === undefined || value === '') return '—';
+          return (
+            <span className="font-monospace text-dark fw-bold">{formatCeil3Decimals(value)}</span>
+          );
         },
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'slip_no',
         label: 'Slip No',
-        render: (value) => value || '—',
-      },
+      }),
     ],
-    [assetMap, fuelTypes, router, company],
-  )
+    []
+  );
 
   const actions = useMemo(
     () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
+      { key: 'view' },
       {
         key: 'delete',
-        visibleWhen: (log) => log?.can_delete === true,
-        onClick: onDelete,
+        visibleWhen: (row) => row?.can_delete === true,
       },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
+      { key: 'history' },
     ],
-    [onView, onDelete, onHistory],
-  )
+    []
+  );
 
-  return { columns, actions }
-}
+  return { columns, actions };
+};
+
+export default useAssetFuelLogTableConfig;

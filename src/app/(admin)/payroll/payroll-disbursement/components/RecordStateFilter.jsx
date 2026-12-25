@@ -1,7 +1,6 @@
 'use client'
+import { AppButton, UniversalSearchableDropdown } from '@/core'
 
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 /** The three ways to look at who is still owed. Keys are the server's record states. */
 export const PAY_FILTERS = [
@@ -31,20 +30,22 @@ const RecordStateFilter = ({
         const active = value === filter.key
         const tone = filter.tone || 'primary'
         return (
-          <button
+          <AppButton
             key={filter.key}
-            type="button"
+            pill
+            size="sm"
+            variant={active ? tone : `soft-${tone === 'warning' ? 'warning' : 'secondary'}`}
+            icon={filter.icon}
             aria-pressed={active}
-            className={`btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 ${
-              active ? `btn-${tone}` : `btn-soft-${tone === 'warning' ? 'warning' : 'secondary'}`}`}
+            style={{ height: 'auto' }}
+            className="py-1"
             onClick={() => onChange(filter.key)}
           >
-            <IconifyIcon icon={filter.icon} />
             {filter.label}
-            <span className={`badge rounded-pill ${active ? 'bg-white text-dark' : 'bg-light text-muted'} ms-1`}>
+            <span className={`badge rounded-pill ${active ? 'bg-body text-body' : 'bg-body-tertiary text-muted'} ms-1`}>
               {counts[filter.key] ?? 0}
             </span>
-          </button>
+          </AppButton>
         )
       })}
     </div>

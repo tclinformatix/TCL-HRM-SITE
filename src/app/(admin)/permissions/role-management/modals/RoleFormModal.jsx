@@ -1,100 +1,107 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Form } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import { showToast } from '@/utils/toast'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+import {
+  CrudModal,
+  RHFSwitch,
+  RHFTextarea,
+  RHFTextInput,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core'
 import { roleApi } from '../../utils/permissionApi'
 
+const roleSchema = z.object({
+  name: z.string().trim().min(1, 'Role name is required.'),
+  description: z.string().optional().default(''),
+  is_active: z.boolean().default(true),
+})
+
 /**
- * Create / edit a role. One modal for both, following the house pattern of a
- * single form-state object plus a `set(key, value)` helper.
+ * Create / edit a role via standard CrudModal + RHF + Zod.
  */
 const RoleFormModal = ({ show, onHide, role, onSaved }) => {
   const isEdit = Boolean(role?.id)
-  const [form, setForm] = useState({ name: '', description: '', is_active: true })
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState('')
+
+  const form = useForm({
+    resolver: zodResolver(roleSchema),
+    defaultValues: {
+      name: '',
+      description: '',
+      is_active: true,
+    },
+  })
 
   useEffect(() => {
     if (!show) return
-    setForm({
+    form.reset({
       name: role?.name ?? '',
       description: role?.description ?? '',
       is_active: role?.is_active ?? true,
     })
-    setError('')
-  }, [show, role])
+  }, [show, role, form])
 
-  const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
-
-  const handleSubmit = async () => {
-    if (!form.name.trim()) {
-      setError('Role name is required.')
-      return
-    }
-    setSubmitting(true)
-    setError('')
+  const onSubmit = async (values) => {
     try {
+      const payload = {
+        name: values.name.trim(),
+        description: values.description ?? '',
+        is_active: Boolean(values.is_active),
+      }
       let saved
       if (isEdit) {
-        saved = await roleApi.update(role.id, form)
+        saved = await roleApi.update(role.id, payload)
         showToast('Role updated successfully.', 'success')
       } else {
-        saved = await roleApi.create(form)
+        saved = await roleApi.create(payload)
         showToast('Role created. Now choose what it can do.', 'success')
       }
       onSaved?.(saved, { created: !isEdit })
       onHide()
     } catch (err) {
-      setError(err.message || 'Failed to save role.')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form.setError, {
+        fallbackMessage: 'Failed to save role.',
+      })
     }
   }
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       title={isEdit ? `Edit Role — ${role?.name}` : 'Create Role'}
-      onSubmit={handleSubmit}
+      form={form}
+      onSubmit={onSubmit}
       submitLabel={isEdit ? 'Save Changes' : 'Create Role'}
-      submitting={submitting}
       size="md">
-      {error && <div className="alert alert-danger fs-13 py-2">{error}</div>}
-
-      <Form.Group className="mb-3">
-        <Form.Label className="fw-semibold fs-13">
-          Role Name <span className="text-danger">*</span>
-        </Form.Label>
-        <Form.Control
-          value={form.name}
-          onChange={(e) => set('name', e.target.value)}
+      <div className="mb-3">
+        <RHFTextInput
+          name="name"
+          label="Role Name"
+          required
           placeholder="e.g. Finance Manager"
           autoFocus
         />
-      </Form.Group>
+      </div>
 
-      <Form.Group className="mb-3">
-        <Form.Label className="fw-semibold fs-13">Description</Form.Label>
-        <Form.Control
-          as="textarea"
+      <div className="mb-3">
+        <RHFTextarea
+          name="description"
+          label="Description"
           rows={3}
-          value={form.description}
-          onChange={(e) => set('description', e.target.value)}
           placeholder="What is this role for? Who should have it?"
         />
-      </Form.Group>
+      </div>
 
-      <Form.Check
-        type="switch"
+      <RHFSwitch
+        name="is_active"
         id="role-is-active"
         label="Active"
-        checked={form.is_active}
-        onChange={(e) => set('is_active', e.target.checked)}
       />
-    </AppModal>
+    </CrudModal>
   )
 }
 

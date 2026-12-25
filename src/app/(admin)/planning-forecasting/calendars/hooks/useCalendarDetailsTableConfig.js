@@ -1,36 +1,35 @@
 import { useMemo } from 'react'
-import { Badge, Form } from 'react-bootstrap'
-import formatDate from '@/utils/formatDate'
+import { Form } from 'react-bootstrap'
+import {
+  AppBadge,
+  defineColumn,
+  makeDateColumn,
+  makeTextColumn,
+} from '@/core'
 import { WEEKDAYS, computeHours } from '../utils/calendarUtils'
 
-export const useCalendarDetailsTableConfig = ({
-  setWd,
-  deleteHoliday,
-  deleteShift,
-  can,
-  onHolidayHistory,
-  onShiftHistory,
-}) => {
+export const useCalendarDetailsTableConfig = ({ setWd, canUpdate = true } = {}) => {
   const weeklyColumns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'weekday',
         label: 'Weekday',
         render: (v) => <span className="fw-medium text-dark">{WEEKDAYS[v]}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'is_working',
         label: 'Working',
         align: 'center',
         render: (v, record) => (
           <Form.Check
             type="switch"
-            checked={v}
-            onChange={(e) => setWd(record.weekday, 'is_working', e.target.checked)}
+            checked={Boolean(v)}
+            disabled={!canUpdate}
+            onChange={(e) => setWd?.(record.weekday, 'is_working', e.target.checked)}
           />
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'work_start',
         label: 'Start',
         render: (v, record) => (
@@ -38,13 +37,13 @@ export const useCalendarDetailsTableConfig = ({
             size="sm"
             type="time"
             value={v || ''}
-            disabled={!record.is_working}
-            onChange={(e) => setWd(record.weekday, 'work_start', e.target.value)}
+            disabled={!canUpdate || !record.is_working}
+            onChange={(e) => setWd?.(record.weekday, 'work_start', e.target.value)}
             style={{ maxWidth: 130 }}
           />
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'work_end',
         label: 'End',
         render: (v, record) => (
@@ -52,13 +51,13 @@ export const useCalendarDetailsTableConfig = ({
             size="sm"
             type="time"
             value={v || ''}
-            disabled={!record.is_working}
-            onChange={(e) => setWd(record.weekday, 'work_end', e.target.value)}
+            disabled={!canUpdate || !record.is_working}
+            onChange={(e) => setWd?.(record.weekday, 'work_end', e.target.value)}
             style={{ maxWidth: 130 }}
           />
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'break_minutes',
         label: 'Break (min)',
         render: (v, record) => (
@@ -66,133 +65,95 @@ export const useCalendarDetailsTableConfig = ({
             size="sm"
             type="number"
             min="0"
-            value={v}
-            disabled={!record.is_working}
-            onChange={(e) => setWd(record.weekday, 'break_minutes', e.target.value)}
+            value={v ?? 0}
+            disabled={!canUpdate || !record.is_working}
+            onChange={(e) => setWd?.(record.weekday, 'break_minutes', e.target.value)}
             style={{ maxWidth: 110 }}
           />
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'hours',
         label: 'Hours',
         align: 'end',
         render: (_, record) => (
-          <span className="fw-semibold">
-            {record.is_working ? computeHours(record.work_start, record.work_end, record.break_minutes) : '—'}
+          <span className="fw-semibold font-monospace">
+            {record.is_working
+              ? computeHours(record.work_start, record.work_end, record.break_minutes)
+              : '—'}
           </span>
         ),
-      },
+      }),
     ],
-    [setWd]
+    [setWd, canUpdate]
   )
 
   const holidayColumns = useMemo(
     () => [
-      {
+      makeDateColumn({
         key: 'date',
         label: 'Date',
-        render: (v) => <span className="font-monospace text-dark">{formatDate(v)}</span>,
-      },
-      {
+        tone: 'emphasis',
+      }),
+      makeTextColumn({
         key: 'name',
         label: 'Name',
-        render: (v) => <span className="text-dark">{v || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'flags',
         label: 'Flags',
         render: (_, record) => (
-          <>
+          <div className="d-flex flex-wrap gap-1">
             {record.recurring && (
-              <Badge bg="info" className="me-1">
+              <AppBadge variant="info" size="sm">
                 Annual
-              </Badge>
+              </AppBadge>
             )}
-            {record.is_working_override && <Badge bg="warning">Forced working</Badge>}
-          </>
+            {record.is_working_override && (
+              <AppBadge variant="warning" size="sm">
+                Forced working
+              </AppBadge>
+            )}
+            {!record.recurring && !record.is_working_override && (
+              <span className="text-muted">—</span>
+            )}
+          </div>
         ),
-      },
+      }),
     ],
     []
-  )
-
-  const holidayActions = useMemo(
-    () => [
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
-        onClick: deleteHoliday,
-      },
-      {
-        key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
-        onClick: onHolidayHistory,
-      },
-    ],
-    [can.delete, can.auditView, deleteHoliday, onHolidayHistory]
   )
 
   const shiftColumns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'shift_name',
         label: 'Shift',
-        render: (v) => <span className="fw-medium text-dark">{v || '—'}</span>,
-      },
-      {
+        weight: 'medium',
+      }),
+      defineColumn({
         key: 'start_time',
         label: 'Start',
         render: (v) => <span className="font-monospace text-dark">{v || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'end_time',
         label: 'End',
         render: (v) => <span className="font-monospace text-dark">{v || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'hours',
         label: 'Hours',
-        render: (v) => <span className="text-dark">{v ?? '—'}</span>,
-      },
+        render: (v) => <span className="font-monospace text-dark">{v ?? '—'}</span>,
+      }),
     ],
     []
-  )
-
-  const shiftActions = useMemo(
-    () => [
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
-        onClick: deleteShift,
-      },
-      {
-        key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
-        onClick: onShiftHistory,
-      },
-    ],
-    [can.delete, can.auditView, deleteShift, onShiftHistory]
   )
 
   return {
     weeklyColumns,
     holidayColumns,
-    holidayActions,
     shiftColumns,
-    shiftActions,
   }
 }
 

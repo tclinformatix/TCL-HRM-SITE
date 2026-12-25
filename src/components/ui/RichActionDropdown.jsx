@@ -77,6 +77,7 @@ const RichActionDropdown = memo(({
   style,
   className,
   pill = false,
+  fullWidthMobile = false,
 }) => {
   const { theme } = useLayoutContext()
   const isDark = theme === 'dark'
@@ -91,11 +92,12 @@ const RichActionDropdown = memo(({
   const renderCircle = showIconCircle !== undefined ? showIconCircle : hasSubtitles
 
   const calculatedMenuWidth = menuWidth || (renderCircle ? '290px' : '230px')
+  const widthClass = fullWidthMobile ? 'w-100 w-sm-auto' : ''
 
   return (
     <Dropdown 
       title={title} 
-      className="w-100 w-sm-auto"
+      className={widthClass}
       show={isOpen}
       onToggle={(nextShow) => {
         setIsOpen(nextShow)
@@ -106,7 +108,7 @@ const RichActionDropdown = memo(({
         variant={variant}
         size={size}
         id={id}
-        className={`arrow-none d-inline-flex align-items-center justify-content-between text-nowrap gap-2 w-100 w-sm-auto fw-semibold ${pill ? 'rounded-pill px-3' : 'rounded-2'} ${className || ''}`}
+        className={`arrow-none d-inline-flex align-items-center justify-content-between text-nowrap gap-2 ${widthClass} fw-semibold ${pill ? 'rounded-pill px-3' : 'rounded-2'} ${className || ''}`.trim()}
         style={{
           padding: '6px 14px',
           height: pill ? '34px' : undefined,
@@ -144,6 +146,7 @@ const RichActionDropdown = memo(({
         align={align} 
         style={{ 
           minWidth: calculatedMenuWidth, 
+          maxWidth: 'calc(100vw - 24px)',
           zIndex: 1065,
           borderRadius: '12px',
           padding: '6px',

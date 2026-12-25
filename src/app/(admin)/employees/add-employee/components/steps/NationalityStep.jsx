@@ -1,43 +1,30 @@
 'use client';
 
 import React from 'react';
-import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
-import TextFormInput from '@/components/form/TextFormInput';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import {
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  guideAnchor,
+  useDropdownSource,
+} from '@/core';
 import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
 
 const NationalityStep = ({
   control,
-  errors = {},
   isActive = false,
   uiPermissions = {},
-  handleFileChange
+  handleFileChange,
 }) => {
   const {
-    options: dropdownOptions,
-    fetchers: dropdownFetchers,
-    hasMoreMap,
-    loadingMoreMap,
-    handleLoadMore,
-    nextUrlMap,
-    loading: dropdownLoading,
-  } = useDependencyDropdowns(
-    employeeDetailAPI.getNationalityDetailsUtils,
-    {
-      nationality: {
-        apiKey: 'static',
-        responseKey: 'nationality_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      }
-    },
-    { syncUrl: false }
-  );
-
-  const nationalityOptions = dropdownOptions.nationality || [];
+    options: nationalityOptions = [],
+    isLoading: dropdownLoading,
+  } = useDropdownSource('nationality_choice', {
+    utilsApi: employeeDetailAPI.getNationalityDetailsUtils,
+    isStatic: true,
+    responseKey: 'nationality_choice',
+  });
 
   if (isActive && dropdownLoading && nationalityOptions.length === 0) {
     return (
@@ -61,7 +48,7 @@ const NationalityStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_nationality')}>
         <div className="mb-2">
-          <label htmlFor="employee_nationality" className="form-label fw-semibold text-dark fs-13">Nationality *</label>
+          <label htmlFor="employee_nationality" className="form-label fw-semibold text-body fs-13">Nationality *</label>
           <Controller
             name="employee_nationality"
             control={control}
@@ -76,11 +63,6 @@ const NationalityStep = ({
                 name="employee_nationality"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
-                hasMore={hasMoreMap.nationality}
-                nextUrl={nextUrlMap?.nationality}
-                loadingMore={loadingMoreMap.nationality}
-                fetchOptions={dropdownFetchers?.nationality}
-                onLoadMore={() => handleLoadMore('nationality')}
               />
             )}
           />
@@ -88,49 +70,45 @@ const NationalityStep = ({
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_national_id')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_national_id"
             placeholder="National ID Number"
             label="National ID Number"
-            error={errors.employee_national_id?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_passport_number')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_passport_number"
             placeholder="Passport Number"
             label="Passport Number"
-            error={errors.employee_passport_number?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employe_ssn')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employe_ssn"
             placeholder="Social Security Number"
             label="SSN"
-            error={errors.employe_ssn?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6} {...guideAnchor('add-employee.field.employee_birth_certificate_number')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_birth_certificate_number"
             placeholder="Birth Certificate Number"
             label="Birth Certificate Number"
             maxLength={30}
-            error={errors.employee_birth_certificate_number?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -147,7 +125,7 @@ const NationalityStep = ({
 
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">National ID Scanned Copy</label>
+          <label className="form-label fw-semibold text-body fs-13">National ID Scanned Copy</label>
           <Form.Control
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
@@ -159,7 +137,7 @@ const NationalityStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">Passport Scanned Copy</label>
+          <label className="form-label fw-semibold text-body fs-13">Passport Scanned Copy</label>
           <Form.Control
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
@@ -171,7 +149,7 @@ const NationalityStep = ({
       </Col>
       <Col lg={12}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">Other Nationality Document</label>
+          <label className="form-label fw-semibold text-body fs-13">Other Nationality Document</label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"

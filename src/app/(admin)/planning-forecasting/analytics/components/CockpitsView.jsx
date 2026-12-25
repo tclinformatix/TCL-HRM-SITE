@@ -1,12 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
+import { IconifyIcon, AppButton, formatDate, showToast } from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import RagChip from '@/components/planning/RagChip'
 import KpiStat from '@/components/planning/KpiStat'
 import EntityLink from '@/components/planning/EntityLink'
@@ -20,30 +18,34 @@ import { dashboardApi } from '../utils/dashboardApi'
 const pct = (v) => (v == null || v === '' ? '—' : `${Number(v).toFixed(0)}%`)
 
 const CockpitsView = ({ companyId }) => {
-  const [portfolios, setPortfolios] = useState([])
   const [selected, setSelected] = useState(null)
   const [cockpit, setCockpit] = useState(null) // { data, computed_at, is_stale, grid }
-  const [loadingList, setLoadingList] = useState(false)
   const [loadingCockpit, setLoadingCockpit] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
-  const loadList = useCallback(async () => {
-    if (!companyId) return
-    setLoadingList(true)
+  const {
+    data: listRes,
+    isLoading: loadingList,
+    error: listError,
+  } = useQuery({
+    queryKey: ['pf-cockpits-list', companyId],
+    queryFn: () => dashboardApi.portfolioHealth(companyId),
+    enabled: Boolean(companyId),
+    staleTime: 60_000,
+  })
+
+  useEffect(() => {
     setSelected(null)
     setCockpit(null)
-    try {
-      const d = await dashboardApi.portfolioHealth(companyId)
-      setPortfolios(d?.portfolios || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load cockpits.', 'danger')
-      setPortfolios([])
-    } finally {
-      setLoadingList(false)
-    }
   }, [companyId])
 
-  useEffect(() => { loadList() }, [loadList])
+  useEffect(() => {
+    if (listError) {
+      showToast(listError.message || 'Failed to load cockpits.', 'danger')
+    }
+  }, [listError])
+
+  const portfolios = useMemo(() => listRes?.portfolios || [], [listRes])
 
   const openPortfolio = useCallback(async (pf, refresh = false) => {
     setSelected(pf)

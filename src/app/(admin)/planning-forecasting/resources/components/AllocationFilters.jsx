@@ -1,9 +1,11 @@
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
+import {
+ UniversalSearchableDropdown,
+  UniversalDatePicker,
+} from '@/core'
 
 const AllocationFilters = ({
   activeFilterCount,

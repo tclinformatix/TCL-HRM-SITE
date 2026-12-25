@@ -1,9 +1,11 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useLayoutEffect, useState, Suspense } from 'react';
 import { authUtils } from '@/utils/api';
 import FallbackLoading from '@/components/ui/FallbackLoading';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 const AuthProtectionWrapper = ({ children }) => {
   const { push } = useRouter();
@@ -11,8 +13,18 @@ const AuthProtectionWrapper = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  useEffect(() => {
+  // Use layout effect so a valid cached session renders before first paint (no FallbackLoading flash)
+  // while keeping initial SSR & first client hydration identical.
+  useIsomorphicLayoutEffect(() => {
     let mounted = true;
+
+    if (authUtils.isAuthenticated()) {
+      setIsAuthenticated(true);
+      setIsLoading(false);
+      return () => {
+        mounted = false;
+      };
+    }
 
     const checkAuthentication = async () => {
       try {

@@ -1,12 +1,11 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Card, CardBody, Button, ProgressBar } from 'react-bootstrap'
+import { Card, CardBody, ProgressBar } from 'react-bootstrap'
 import Link from 'next/link'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RagChip from '@/components/planning/RagChip'
-import StatusBadge from '@/components/planning/StatusBadge'
 import { indexTone, fmtIndex, fmtMoney } from '@/components/planning/planningFormat'
+import { AppButton, IconifyIcon, StatusBadge } from '@/core'
 
 
 const PortfolioCard = ({ portfolioItem, viewMode = 'grid', stretch = true }) => {
@@ -20,18 +19,22 @@ const PortfolioCard = ({ portfolioItem, viewMode = 'grid', stretch = true }) => 
   const milestonesDue = headline?.milestones_due
   const milestonesHit = headline?.milestones_hit
   const attention = [
-    Number(headline?.high_critical_risks) || 0,
-    Number(headline?.open_issues) || 0,
-    Number(headline?.open_defects) || 0,
+    Number(headline?.high_critical_risks ?? 0),
+    Number(headline?.open_issues ?? 0),
+    Number(headline?.open_defects ?? 0),
   ]
   const hasHeadline = [spi, cpi, vac, slip].some((v) => v !== null && v !== undefined)
   const ragVariant = { green: 'success', amber: 'warning', red: 'danger' }[health] || 'secondary'
 
-  const totalProjects = rag ? (rag.green || 0) + (rag.amber || 0) + (rag.red || 0) + (rag.unknown || 0) : 0
-  const greenPct = totalProjects > 0 ? ((rag?.green || 0) / totalProjects) * 100 : 0
-  const amberPct = totalProjects > 0 ? ((rag?.amber || 0) / totalProjects) * 100 : 0
-  const redPct = totalProjects > 0 ? ((rag?.red || 0) / totalProjects) * 100 : 0
-  const unknownPct = totalProjects > 0 ? ((rag?.unknown || 0) / totalProjects) * 100 : 100
+  const greenCount = rag?.green ?? 0
+  const amberCount = rag?.amber ?? 0
+  const redCount = rag?.red ?? 0
+  const unknownCount = rag?.unknown ?? 0
+  const totalProjects = rag ? greenCount + amberCount + redCount + unknownCount : 0
+  const greenPct = totalProjects > 0 ? (greenCount / totalProjects) * 100 : 0
+  const amberPct = totalProjects > 0 ? (amberCount / totalProjects) * 100 : 0
+  const redPct = totalProjects > 0 ? (redCount / totalProjects) * 100 : 0
+  const unknownPct = totalProjects > 0 ? (unknownCount / totalProjects) * 100 : 100
 
   // Land on the hierarchy tab with this portfolio preselected, rather than
   // the bare Structure page where the user has to find it again.
@@ -90,10 +93,10 @@ height: '40px'
               </div>
 
               <Link href={targetUrl} passHref>
-                <Button variant="outline-primary" size="sm" className="d-inline-flex align-items-center gap-1.5 py-1 px-3 rounded-2">
+                <AppButton variant="outline-primary" size="sm" className="gap-1.5 py-1 px-3 rounded-2" style={{ height: 'auto' }}>
                   <span className="fs-12 fw-semibold">View</span>
                   <IconifyIcon icon="solar:alt-arrow-right-linear" className="fs-13" />
-                </Button>
+                </AppButton>
               </Link>
             </div>
           </div>
@@ -269,10 +272,10 @@ letterSpacing: '0.04em'
 
             <div className="my-2">
               <ProgressBar className="rounded-pill" style={{ height: '5px' }}>
-                <ProgressBar variant="success" now={greenPct} key={1} title={`On Track: ${rag?.green || 0}`} />
-                <ProgressBar variant="warning" now={amberPct} key={2} title={`At Risk: ${rag?.amber || 0}`} />
-                <ProgressBar variant="danger" now={redPct} key={3} title={`Critical: ${rag?.red || 0}`} />
-                <ProgressBar variant="secondary" now={unknownPct} key={4} title={`Not planned: ${rag?.unknown || 0}`} />
+                <ProgressBar variant="success" now={greenPct} key={1} title={`On Track: ${greenCount}`} />
+                <ProgressBar variant="warning" now={amberPct} key={2} title={`At Risk: ${amberCount}`} />
+                <ProgressBar variant="danger" now={redPct} key={3} title={`Critical: ${redCount}`} />
+                <ProgressBar variant="secondary" now={unknownPct} key={4} title={`Not planned: ${unknownCount}`} />
               </ProgressBar>
             </div>
 
@@ -310,14 +313,15 @@ letterSpacing: '0.04em'
             )}
           </span>
           <Link href={targetUrl} passHref>
-            <Button
+            <AppButton
               variant="link"
               size="sm"
-              className="p-0 text-primary fw-semibold d-inline-flex align-items-center gap-1 text-decoration-none fs-12"
+              className="p-0 text-primary fw-semibold text-decoration-none fs-12"
+              style={{ height: 'auto' }}
             >
               <span>Explore</span>
               <IconifyIcon icon="solar:arrow-right-linear" className="fs-13" />
-            </Button>
+            </AppButton>
           </Link>
         </div>
       </CardBody>

@@ -3,7 +3,6 @@
 import { useMemo } from 'react'
 import { Col, Row, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import RangeControl from './RangeControl'
 
@@ -20,7 +19,7 @@ import RangeControl from './RangeControl'
  * ## The controls are the app's, not this file's
  *
  * These were four bare `<Form.Select>`s. Everywhere else in NEXORA a filter is a
- * `UniversalSearchableDropdown` (or `CompanyFilter`, which wraps it): searchable,
+ * `UniversalSearchableDropdown`: searchable,
  * clearable, keyboard-navigable, portal-rendered so the menu is never clipped by
  * a card, and themed with the rest of the app. The difference is not cosmetic
  * here -- this deployment has fifteen locations and over sixty department rows,
@@ -95,14 +94,14 @@ const ScopeBar = ({
       <Row className="g-2 align-items-center">
         {show.company && (
           <Col xs={12} sm={6} md={4} xl={2}>
-            <CompanyFilter
+            <UniversalSearchableDropdown
               {...SHARED}
+              name="company"
               options={companies}
               value={company}
-              label={null}
               placeholder="All companies"
+              showIcon={false}
               isClearable
-              required={false}
               // Changing company invalidates the chosen location AND department:
               // ids from the old company would silently scope every widget to
               // nothing, which reads as "this company has no data".

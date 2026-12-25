@@ -1,206 +1,56 @@
-import { useMemo } from 'react'
-import { Badge, Form } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { useMemo } from 'react';
+import {
+  makeBadgeColumn,
+  makeCodeColumn,
+  makeItemColumn,
+  makeStatusColumn,
+  smartHumanizeLabel,
+} from '@/core';
 
-export const useSerialTableConfig = ({
-  onDelete,
-  onHistory,
-  hideItemColumn = false,
-  statusOptions = [],
-  // Inline editing props
-  editingId,
-  setEditingId,
-  editingSerialNo,
-  setEditingSerialNo,
-  editingStatus,
-  setEditingStatus,
-  editingIsActive,
-  setEditingIsActive,
-  onSaveInline,
-  submittingInline,
-}) => {
-  const resolvedStatusOptions = useMemo(() => {
-    return statusOptions || []
-  }, [statusOptions])
-
+export const useSerialTableConfig = ({ hideItemColumn = false } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'serial_no',
         label: 'Serial Number',
-        underlineOnHover: true,
         width: 220,
-        render: (value, record) => {
-          if (editingId === record.id) {
-            return (
-              <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '200px' }}>
-                <Form.Control
-                  type="text"
-                  size="sm"
-                  className="bg-light-subtle font-monospace fw-semibold shadow-sm text-dark px-2 py-1 rounded"
-                  style={{
-                    fontSize: '12px',
-                    height: '34px',
-                    borderColor: '#a3b8cc',
-                    outline: 'none',
-                  }}
-                  value={editingSerialNo}
-                  onChange={(e) => setEditingSerialNo(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') onSaveInline(record.id)
-                    if (e.key === 'Escape') setEditingId(null)
-                  }}
-                  autoFocus
-                />
-              </div>
-            )
-          }
-          return (
-            <div className="fw-semibold text-dark fs-13 font-monospace">
-              {value || '—'}
-            </div>
-          )
-        },
-      },
+        asBadge: false,
+        copyable: false,
+      }),
       ...(!hideItemColumn
         ? [
-            {
+            makeItemColumn({
               key: 'item_name',
               label: 'Item',
-              width: 250,
-              render: (value, record) => (
-                <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-                  {record.item_code ? (
-                    <span className="fw-semibold text-dark d-block">{record.item_code}</span>
-                  ) : null}
-                  <span className="text-muted fs-12">{record.item_name || value || '—'}</span>
-                </div>
-              ),
-            },
+              codeKey: (r) => r.item_code || r.item_sku,
+              width: 240,
+              wrap: true,
+            }),
           ]
         : []),
-      {
+      makeBadgeColumn({
         key: 'status',
         label: 'Status',
-        width: 170,
-        render: (value, record) => {
-          if (editingId === record.id) {
-            return (
-              <div onClick={(e) => e.stopPropagation()} style={{ minWidth: '150px' }}>
-                <UniversalSearchableDropdown
-                  options={resolvedStatusOptions}
-                  value={editingStatus}
-                  onChange={(e) => setEditingStatus(e.target.value)}
-                  placeholder="Select Status"
-                  showIcon={false}
-                  compact={true}
-                  renderInPortal={true}
-                  style={{ height: '34px', minHeight: '34px', fontSize: '12px' }}
-                />
-              </div>
-            )
-          }
-          const displayLabel = resolvedStatusOptions.find((opt) => opt.value === value)?.label || value
-          return (
-            <Badge bg="soft-info" className="text-info fw-semibold font-monospace uppercase fs-11">
-              {displayLabel || '—'}
-            </Badge>
-          )
-        },
-      },
-      {
+        align: 'start',
+        width: 150,
+        variant: 'info',
+        badgeClassName: 'font-monospace',
+        displayKey: 'status_display',
+        getValue: (r) => (r?.status ? smartHumanizeLabel(String(r.status)) : r?.status),
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Active State',
         align: 'center',
         width: 120,
-        render: (value, record) => {
-          if (editingId === record.id) {
-            return (
-              <div onClick={(e) => e.stopPropagation()} className="d-flex align-items-center" style={{ height: '34px' }}>
-                <Form.Check
-                  type="switch"
-                  id={`edit-active-${record.id}`}
-                  checked={editingIsActive}
-                  onChange={(e) => setEditingIsActive(e.target.checked)}
-                  style={{ transform: 'scale(1.15)', cursor: 'pointer', marginLeft: '6px' }}
-                />
-              </div>
-            )
-          }
-          return (
-            <StatusBadge value={value} />
-          )
-        },
-      },
+        displayKey: null,
+        getValue: (r) => (r?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
-    [
-      hideItemColumn,
-      editingId,
-      editingSerialNo,
-      editingStatus,
-      editingIsActive,
-      setEditingSerialNo,
-      setEditingStatus,
-      setEditingIsActive,
-      setEditingId,
-      onSaveInline,
-      resolvedStatusOptions,
-    ],
-  )
+    [hideItemColumn]
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'save',
-        label: 'Save',
-        icon: 'solar:diskette-broken',
-        variant: 'soft-success',
-        visibleWhen: (record) => record.id === editingId,
-        onClick: (record) => onSaveInline(record.id),
-        disabled: () => submittingInline,
-      },
-      {
-        key: 'cancel',
-        label: 'Cancel',
-        icon: 'solar:close-circle-broken',
-        variant: 'soft-secondary',
-        visibleWhen: (record) => record.id === editingId,
-        onClick: () => setEditingId(null),
-      },
-      {
-        key: 'edit',
-        visibleWhen: (record) => record.id !== editingId,
-        onClick: (record) => {
-          setEditingId(record.id)
-          setEditingSerialNo(record.serial_no || '')
-          setEditingStatus(record.status || 'AVAILABLE')
-          setEditingIsActive(record.is_active !== false)
-        },
-      },
-      {
-        key: 'delete',
-        visibleWhen: (record) => record.id !== editingId,
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        visibleWhen: (record) => record.id !== editingId,
-        onClick: onHistory,
-      },
-    ],
-    [
-      editingId,
-      onSaveInline,
-      setEditingId,
-      setEditingSerialNo,
-      setEditingStatus,
-      setEditingIsActive,
-      onDelete,
-      onHistory,
-      submittingInline,
-    ],
-  )
+  return { columns };
+};
 
-  return { columns, actions, searchPlaceholder: 'search by status, item name, item sku' }
-}
+export default useSerialTableConfig;

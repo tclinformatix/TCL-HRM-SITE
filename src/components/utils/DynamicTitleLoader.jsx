@@ -2,20 +2,19 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { MENU_ITEMS } from '@/assets/data/menu-items';
 
-const findMenuItemByUrl = (items, pathname) => {
-  if (!items) return null;
-  for (const item of items) {
-    if (item.url === pathname) {
-      return item;
-    }
-    if (item.children) {
-      const found = findMenuItemByUrl(item.children, pathname);
-      if (found) return found;
-    }
+let menuHelpersPromise = null;
+const loadMenuHelpers = () => {
+  if (!menuHelpersPromise) {
+    menuHelpersPromise = Promise.all([
+      import('@/assets/data/menu-items'),
+      import('@/helpers/Menu'),
+    ]).then(([menuMod, helpersMod]) => ({
+      menuItems: menuMod.MENU_ITEMS,
+      findByExactUrl: helpersMod.findMenuItemByExactURL,
+    }));
   }
-  return null;
+  return menuHelpersPromise;
 };
 
 const getTitleFromPathname = (pathname) => {
@@ -46,21 +45,20 @@ const DynamicTitleLoader = () => {
     const targetEl = document.head || document.querySelector('head');
     if (!targetEl) return;
 
-    const enforceTitle = () => {
-      let expected = 'NEXORA';
-      
+    let cancelled = false;
+    let resolvedMenuTitle = null;
+
+    const computeExpectedTitle = () => {
       if (window.__customTitle) {
-        expected = window.__customTitle;
-      } else if (pathname) {
-        const matchedItem = findMenuItemByUrl(MENU_ITEMS, pathname);
-        let titleStr = '';
-        if (matchedItem) {
-          titleStr = matchedItem.label;
-        } else {
-          titleStr = getTitleFromPathname(pathname);
-        }
-        expected = titleStr ? `NEXORA | ${titleStr}` : 'NEXORA';
+        return window.__customTitle;
       }
+      if (!pathname) return 'NEXORA';
+      const titleStr = resolvedMenuTitle ?? getTitleFromPathname(pathname);
+      return titleStr ? `NEXORA | ${titleStr}` : 'NEXORA';
+    };
+
+    const enforceTitle = () => {
+      const expected = computeExpectedTitle();
 
       const titleEls = document.querySelectorAll('head title');
       let needsEnforce = false;
@@ -87,10 +85,24 @@ const DynamicTitleLoader = () => {
     const observer = new MutationObserver(enforceTitle);
     observer.observe(targetEl, { childList: true, characterData: true, subtree: true });
 
-    // Initial check
+    // Initial synchronous title enforcement before menu catalog finishes loading.
     enforceTitle();
 
+    if (pathname && !pathname.startsWith('/auth/') && !window.__customTitle) {
+      loadMenuHelpers()
+        .then(({ menuItems, findByExactUrl }) => {
+          if (cancelled) return;
+          const matchedItem = findByExactUrl(menuItems, pathname);
+          if (matchedItem?.label) {
+            resolvedMenuTitle = matchedItem.label;
+            enforceTitle();
+          }
+        })
+        .catch(() => {});
+    }
+
     return () => {
+      cancelled = true;
       observer.disconnect();
     };
   }, [pathname]);

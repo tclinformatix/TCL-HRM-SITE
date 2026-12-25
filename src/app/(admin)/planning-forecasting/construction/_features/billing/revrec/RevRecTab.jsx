@@ -1,104 +1,75 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { useModal } from '@/hooks/useModalView'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Alert } from 'react-bootstrap';
+import {
+ SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
+} from '@/core';
+import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../../_shared/useConstructionOptionMaps';
+import { revenueRecognitionApi } from '../../../utils/constructionApi';
+import useRevRecTableConfig from './hooks/useRevRecTableConfig';
+import RevRecModal from './modals/RevRecModal';
 
-// Feature components & hooks
-import RevRecFilters from './components/RevRecFilters'
-import useRevRecTableConfig from './hooks/useRevRecTableConfig'
-import RevRecModal from './modals/RevRecModal'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import { revenueRecognitionApi } from '../../../utils/constructionApi'
+const RevRecTab = () => {
+  const router = useRouter();
+  const { companyId, can } = useWorkspaceScope();
+  const createModal = useModal();
+  const [loadingViewId, setLoadingViewId] = useState(null);
 
-const RevRecTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-billing', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'post',
-    'audit-view',
-    'audit-view-model',
-  ])
-  const router = useRouter()
-  const createModal = useModal()
-  const [loadingViewId, setLoadingViewId] = useState(null)
-
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    optionMaps,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(revenueRecognitionApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    contract: {
-      dependsOn: 'company',
+  const REVREC_FILTERS = [
+    {
+      key: 'contract',
+      label: 'Contract',
       apiKey: 'contract',
-      queryParamKey: 'contract',
       valueKey: 'id',
       labelKey: (c) => `${c.contract_no} — ${c.title}`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
-  })
+  ];
+
+  const optionMaps = useStaticOptionMaps(revenueRecognitionApi.getUtils, 'revrec', {
+    status: 'status',
+  });
 
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchRuns,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return revenueRecognitionApi.list({
-        company_id: compId,
-        page: pageNum,
+    reload: load,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-revrec', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
+      revenueRecognitionApi.list({
+        company_id: companyId,
+        page,
         page_size: size,
-        contract: activeFlts.contract || undefined,
-        status: activeFlts.status || undefined,
-      })
-    },
-    {
-      companyId: companyId,
-      page: pageNo,
-      pageSize: pageSize,
-      filters: {
-        contract: activeFilters.contract || undefined,
-        status: activeFilters.status || undefined,
-      },
-      autoFetch: true,
-      passAsObject: false,
-      errorMessage: 'Failed to load revenue recognition runs.',
-    }
-  )
-
-  const load = () => {
-    fetchRuns(companyId, pageNo, pageSize, activeFilters)
-  }
+        contract: filters.contract || undefined,
+        status: filters.status || undefined,
+      }),
+    enabled: Boolean(companyId),
+    filterKeys: ['contract', 'status'],
+    errorMessage: 'Failed to load revenue recognition runs.',
+  });
 
   const recordActions = useRecordActions({
     modelName: 'RevenueRecognitionRun',
@@ -108,47 +79,40 @@ const RevRecTab = ({ companyId }) => {
     historyApiFn: revenueRecognitionApi.getHistory,
     modelHistoryApiFn: revenueRecognitionApi.getModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.run_no || `#${r.id}`,
-  })
+  });
 
   const handleView = (row) => {
-    setLoadingViewId(row.id)
-    router.push(`/planning-forecasting/construction/revrec/${row.id}`)
-  }
+    setLoadingViewId(row.id);
+    router.push(`/planning-forecasting/construction/revrec/${row.id}`);
+  };
 
   const { columns, actions } = useRevRecTableConfig({
-    onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
-    onView: handleView,
     loadingViewId,
-    can,
     optionMaps,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="POC Revenue" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="POC Revenue"
-      message={permissionsLoading ? 'Checking permissions…' : 'Processing action…'}
-    >
-      <RevRecFilters
-        fields={fields}
-        filterKeys={['contract', 'status']}
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load revenue recognition runs.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
+        utilsApi={revenueRecognitionApi.getUtils}
+        companyId={companyId}
+        filters={REVREC_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
         onCreate={createModal.show}
+        createLabel="New Run"
         createDisabled={!companyId}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
@@ -160,6 +124,9 @@ const RevRecTab = ({ companyId }) => {
           data={rows}
           columns={columns}
           actions={actions}
+          onView={handleView}
+          onDelete={recordActions.deleteConfirmModal.show}
+          onHistory={recordActions.recordHistoryModal.show}
           can={can}
           pagination={pagination}
           tableLoading={loading}
@@ -170,23 +137,16 @@ const RevRecTab = ({ companyId }) => {
           emptyText="No recognition runs recorded."
           selectCompanyText={!companyId ? 'Select a company first.' : 'No recognition runs found.'}
           onRowClick={(row) => {
-            handleView(row)
+            handleView(row);
           }}
         />
       </div>
 
-      <RevRecModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companyId={companyId}
-        onSaved={() => {
-          load()
-        }}
-      />
+      <RevRecModal show={createModal.open} onHide={createModal.hide} onSaved={load} />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export default RevRecTab
+export default RevRecTab;

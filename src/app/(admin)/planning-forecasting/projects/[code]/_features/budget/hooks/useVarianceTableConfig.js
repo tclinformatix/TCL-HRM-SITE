@@ -1,5 +1,9 @@
 import { useMemo } from 'react'
-import { formatMoney } from '@/utils/numberFormatter'
+import {
+  defineColumn,
+  formatMoney,
+  makePercentColumn,
+} from '@/core'
 
 export const useVarianceTableConfig = () => {
   const getRowLabel = (v) => {
@@ -17,31 +21,31 @@ export const useVarianceTableConfig = () => {
 
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'cost_category',
         label: 'Cost Category',
         underlineOnHover: true,
         render: (val, row) => <span className="text-capitalize">{getRowLabel(row)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'planned_base',
         label: 'Planned',
         align: 'end',
         render: (val) => formatMoney(val || 0),
-      },
-      {
+      }),
+      defineColumn({
         key: 'committed_base',
         label: 'Committed',
         align: 'end',
         render: (val) => formatMoney(val || 0),
-      },
-      {
+      }),
+      defineColumn({
         key: 'actual_base',
         label: 'Actual',
         align: 'end',
         render: (val) => formatMoney(val || 0),
-      },
-      {
+      }),
+      defineColumn({
         key: 'variance_base',
         label: 'Variance',
         align: 'end',
@@ -50,13 +54,13 @@ export const useVarianceTableConfig = () => {
             {formatMoney(val || 0)}
           </span>
         ),
-      },
-      {
+      }),
+      makePercentColumn({
         key: 'variance_pct',
         label: '%',
         align: 'end',
-        render: (val) => (val !== null && val !== undefined ? `${parseFloat(val).toFixed(2)}%` : '—'),
-      },
+        decimals: 2,
+      }),
     ],
     []
   )

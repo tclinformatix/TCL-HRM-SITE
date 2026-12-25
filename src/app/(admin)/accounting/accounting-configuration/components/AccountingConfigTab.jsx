@@ -1,20 +1,40 @@
 import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
-    Spinner, Col, Row, Badge, Card, CardHeader, CardBody, Alert
+    Spinner, Col, Row, Card, CardHeader, CardBody, Alert
 } from 'react-bootstrap';
-import Button from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+    ActionConfirmModal,
+    AppBadge,
+    AppButton as Button,
+    HistoryViewModal,
+    IconifyIcon,
+    ModelHistoryButton,
+    formatDate,
+} from '@/core';
+import { StepHeaderActions } from '../shared/ConfigPanel';
 import { accountingConfigApi } from '../utils/accountingConfigApi';
 import AccountingConfigModal from '../modals/AccountingConfigModal';
-import DeleteConfirmModal from '../../../../../components/modals/DeleteConfirmModal';
-import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import formatDate from '@/utils/formatDate';
 
-const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
+const DetailField = ({ label, children, col = { xs: 12, sm: 6 } }) => (
+    <Col {...col}>
+        <div className="text-muted fs-12 mb-1">{label}</div>
+        <div className="fw-medium text-body fs-13">{children}</div>
+    </Col>
+);
+
+const SectionCard = ({ icon, title, iconClass = 'text-primary', children }) => (
+    <Card className="border shadow-none h-100 mb-0">
+        <CardHeader className="py-2 px-3 border-bottom bg-transparent d-flex align-items-center gap-2">
+            <IconifyIcon icon={icon} className={`fs-16 ${iconClass}`} />
+            <h6 className="mb-0 fw-semibold fs-13 text-body">{title}</h6>
+        </CardHeader>
+        <CardBody className="p-3">{children}</CardBody>
+    </Card>
+);
+
+const AccountingConfigTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
-    const [loading, setLoading] = useState(true);
-    const [config, setConfig] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
     // Modal States
@@ -27,33 +47,32 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
 
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
-    
-    // Fetch accounting configuration
-    const fetchConfig = async () => {
-        if (!companyId) return;
 
-        try {
-            setLoading(true);
+    const {
+        data: config = null,
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchConfig,
+    } = useQuery({
+        queryKey: ['accounting-config-main', companyId],
+        queryFn: async () => {
             const data = await accountingConfigApi.getConfigs(companyId);
-            setConfig(data && data.length > 0 ? data[0] : null);
-        } catch (error) {
-            showAlert(`Failed to load accounting configuration: ${error.message}`, 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchHistory = async (historyId = null) => {
-        return (historyId) ? 
-            await accountingConfigApi.getHistory(historyId) :
-            await accountingConfigApi.getHistory();
-    }
+            return data && data.length > 0 ? data[0] : null;
+        },
+        enabled: Boolean(uiPermissions.canView && companyId),
+    });
 
     useEffect(() => {
-        if (uiPermissions.canView && companyId) {
-            fetchConfig();
+        if (queryError) {
+            showAlert(`Failed to load accounting configuration: ${queryError.message}`, 'danger');
         }
-    }, [uiPermissions.canView, companyId]);
+    }, [queryError, showAlert]);
+
+    const fetchHistory = async (historyId = null) => {
+        return (historyId) ?
+            await accountingConfigApi.getHistory(historyId) :
+            await accountingConfigApi.getHistory();
+    };
 
     // Modal Handlers
     const handleShowModal = (mode) => {
@@ -104,7 +123,8 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                 await accountingConfigApi.updateConfig(config.pk, dataWithCompany);
                 showAlert('Accounting configuration updated successfully', 'success');
             }
-            await fetchConfig();
+            await refetchConfig();
+            onChanged?.();
             handleCloseModal();
         } catch (error) {
             throw error;
@@ -132,7 +152,8 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
             setDeleteError(''); // Clear any previous errors
             await accountingConfigApi.deleteConfig(config.pk);
             showAlert('Accounting configuration deleted successfully', 'success');
-            await fetchConfig();
+            await refetchConfig();
+            onChanged?.();
             handleCloseDeleteModal();
         } catch (error) {
             setDeleteError(error.message); // Set error instead of showing alert
@@ -163,12 +184,11 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     {uiPermissions.canCreate && (
                         <Button
                             variant="primary"
+                            pill
                             onClick={() => handleShowModal('create')}
                             disabled={submitting}
-                            className="d-inline-flex align-items-center gap-1"
-                            style={{ height: 38 }}
+                            icon="solar:plus-broken"
                         >
-                            <IconifyIcon icon="solar:plus-broken" className="fs-16" />
                             Create Configuration
                         </Button>
                     )}
@@ -190,247 +210,165 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
     // Configuration exists - show details
     return (
         <>
-            <div className="p-4">
-                {/* Action buttons */}
-                <div className="d-flex justify-content-end mb-4 gap-2">
-                    {uiPermissions.canUpdate && (
-                        <Button
-                            variant="primary"
-                            onClick={() => handleShowModal('edit')}
-                            disabled={submitting}
-                            className="d-inline-flex align-items-center gap-1"
-                            style={{ height: 38 }}
-                        >
-                            <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                            Edit Configuration
-                        </Button>
-                    )}
-                    {uiPermissions.canDelete && (
-                        <Button
-                            variant="danger"
-                            onClick={handleDelete}
-                            disabled={submitting}
-                            className="d-inline-flex align-items-center gap-1"
-                            style={{ height: 38 }}
-                        >
-                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" />
-                            Delete
-                        </Button>
-                    )}
-                    <ModelHistoryButton
-                        show={uiPermissions.canAuditViewModel}
-                        onClick={handleShowHistoryModal}
+            <StepHeaderActions>
+                <ModelHistoryButton
+                    show={uiPermissions.canAuditViewModel}
+                    onClick={handleShowHistoryModal}
+                    disabled={submitting}
+                    size="sm"
+                    pill
+                />
+                {uiPermissions.canDelete && (
+                    <Button
+                        variant="soft-danger"
+                        size="sm"
+                        pill
+                        icon="solar:trash-bin-minimalistic-broken"
+                        onClick={handleDelete}
                         disabled={submitting}
-                        style={{ height: 38 }}
-                    />
-                </div>
+                    >
+                        Delete
+                    </Button>
+                )}
+                {uiPermissions.canUpdate && (
+                    <Button
+                        variant="primary"
+                        size="sm"
+                        pill
+                        icon="solar:pen-2-broken"
+                        onClick={() => handleShowModal('edit')}
+                        disabled={submitting}
+                    >
+                        Edit Configuration
+                    </Button>
+                )}
+            </StepHeaderActions>
 
-                <Row>
-                    {/* COA Setup Card */}
-                    <Col md={6} className="mb-4">
-                        <Card className="h-100">
-                            <CardHeader className="bg-light-subtle">
-                                <h6 className="mb-0 fw-semibold">
-                                    <IconifyIcon icon="solar:document-text-broken" className="me-2 text-primary" />
-                                    Chart of Accounts Setup
-                                </h6>
-                            </CardHeader>
-                            <CardBody>
-                                <div className="mb-3">
-                                    <small className="text-muted">COA Type</small>
-                                    <div>
-                                        <Badge bg={config.coa_type === 'SINGLE' ? 'success' : 'info'}>
-                                            {config.coa_type || 'Not set'}
-                                        </Badge>
-                                    </div>
-                                </div>
-                                {config.coa_type === 'MULTIPLE' && (
-                                    <>
-                                        <div className="mb-3">
-                                            <small className="text-muted">Entity Type</small>
-                                            <div>{config.coa_entity_type_display || 'N/A'}</div>
-                                        </div>
-                                        <div className="mb-3">
-                                            <small className="text-muted">Sync Depth</small>
-                                            <div>{config.sync_depth} levels</div>
-                                        </div>
-                                    </>
+            <Row className="g-3">
+                {/* Chart of Accounts & Coding */}
+                <Col lg={6}>
+                    <SectionCard
+                        icon="solar:document-text-broken"
+                        iconClass="text-primary"
+                        title="Chart of Accounts & Coding"
+                    >
+                        <Row className="g-3">
+                            <DetailField label="COA Type">
+                                <AppBadge
+                                    variant={config.coa_type === 'SINGLE' ? 'success' : 'info'}
+                                    size="sm"
+                                >
+                                    {config.coa_type || 'Not set'}
+                                </AppBadge>
+                            </DetailField>
+                            <DetailField label="Code Format">
+                                <AppBadge variant="info" size="sm">
+                                    {config.code_format || 'Not set'}
+                                </AppBadge>
+                            </DetailField>
+                            <DetailField label="Spacing Strategy">
+                                {config.get_spacicing_strategy_display || config.spacing_strategy || 'N/A'}
+                            </DetailField>
+                            <DetailField label="Max Hierarchy Depth">
+                                <span className="fw-semibold">{config.max_hierarchy_depth || 0}</span>{' '}
+                                <span className="text-muted">levels</span>
+                            </DetailField>
+                            {config.coa_type === 'MULTIPLE' && (
+                                <>
+                                    <DetailField label="Entity Type">
+                                        {config.coa_entity_type_display || 'N/A'}
+                                    </DetailField>
+                                    <DetailField label="Sync Depth">
+                                        {config.sync_depth} <span className="text-muted">levels</span>
+                                    </DetailField>
+                                </>
+                            )}
+                        </Row>
+                    </SectionCard>
+                </Col>
+
+                {/* Policy, Fiscal & Currency */}
+                <Col lg={6}>
+                    <SectionCard
+                        icon="solar:settings-broken"
+                        iconClass="text-success"
+                        title="Policy, Fiscal & Currency"
+                    >
+                        <Row className="g-3">
+                            <DetailField label="Allow Transactions on Header">
+                                <AppBadge
+                                    variant={config.allow_transactions_on_header ? 'success' : 'secondary'}
+                                    size="sm"
+                                >
+                                    {config.allow_transactions_on_header ? 'Yes' : 'No'}
+                                </AppBadge>
+                            </DetailField>
+                            <DetailField label="Enforce Parent Type Match">
+                                <AppBadge
+                                    variant={config.enforce_parent_type_match ? 'success' : 'secondary'}
+                                    size="sm"
+                                >
+                                    {config.enforce_parent_type_match ? 'Yes' : 'No'}
+                                </AppBadge>
+                            </DetailField>
+                            <DetailField label="Fiscal Year Start">
+                                <span className="fw-semibold font-monospace">
+                                    {config.fiscal_year_start_month || 'N/A'}/{config.fiscal_year_start_day || 'N/A'}
+                                </span>{' '}
+                                <span className="text-muted fs-12">(Month/Day)</span>
+                            </DetailField>
+                            <DetailField label="Base Currency">
+                                {config.currency_code ? (
+                                    <AppBadge variant="primary" size="sm">
+                                        {config.currency_code}
+                                    </AppBadge>
+                                ) : (
+                                    <span className="text-muted">Not set</span>
                                 )}
-                            </CardBody>
-                        </Card>
-                    </Col>
+                            </DetailField>
+                            <DetailField label="Multi-Currency Enabled">
+                                <AppBadge
+                                    variant={config.enable_multi_currency ? 'success' : 'secondary'}
+                                    size="sm"
+                                >
+                                    {config.enable_multi_currency ? 'Yes' : 'No'}
+                                </AppBadge>
+                            </DetailField>
+                        </Row>
+                    </SectionCard>
+                </Col>
 
-                    {/* Code Generation Card */}
-                    <Col md={6} className="mb-4">
-                        <Card className="h-100">
-                            <CardHeader className="bg-light-subtle">
-                                <h6 className="mb-0 fw-semibold">
-                                    <IconifyIcon icon="solar:code-broken" className="me-2 text-info" />
-                                    Code Generation Settings
-                                </h6>
-                            </CardHeader>
-                            <CardBody>
-                                <div className="mb-3">
-                                    <small className="text-muted">Code Format</small>
-                                    <div>
-                                        <Badge bg="info">
-                                            {config.code_format || 'Not set'}
-                                        </Badge>
-                                    </div>
-                                </div>
-                                <div className="mb-3">
-                                    <small className="text-muted">Spacing Strategy</small>
-                                    <div>{config.get_spacicing_strategy_display || config.spacing_strategy || 'N/A'}</div>
-                                </div>
-                                <div className="mb-0">
-                                    <small className="text-muted">Max Hierarchy Depth</small>
-                                    <div>
-                                        <strong>{config.max_hierarchy_depth || 0}</strong> levels
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
+                {/* System Information */}
+                <Col xs={12}>
+                    <SectionCard
+                        icon="solar:info-circle-broken"
+                        iconClass="text-muted"
+                        title="System Information"
+                    >
+                        <Row className="g-3">
+                            <DetailField label="Company" col={{ xs: 12, md: 4 }}>
+                                {config.company_name || 'N/A'}
+                            </DetailField>
+                            <DetailField label="Created At" col={{ xs: 12, md: 4 }}>
+                                <span className="font-monospace">{formatDate(config.created_at)}</span>
+                            </DetailField>
+                            <DetailField label="Last Updated" col={{ xs: 12, md: 4 }}>
+                                <span className="font-monospace">{formatDate(config.updated_at)}</span>
+                            </DetailField>
+                        </Row>
+                    </SectionCard>
+                </Col>
 
-                    {/* Account Settings Card */}
-                    <Col md={6} className="mb-4">
-                        <Card className="h-100">
-                            <CardHeader className="bg-light-subtle">
-                                <h6 className="mb-0 fw-semibold">
-                                    <IconifyIcon icon="solar:bill-list-broken" className="me-2 text-warning" />
-                                    Account Settings
-                                </h6>
-                            </CardHeader>
-                            <CardBody>
-                                <div className="mb-3">
-                                    <small className="text-muted">Allow Transactions on Header</small>
-                                    <div>
-                                        <Badge bg={config.allow_transactions_on_header ? 'success' : 'secondary'}>
-                                            {config.allow_transactions_on_header ? 'Yes' : 'No'}
-                                        </Badge>
-                                    </div>
-                                </div>
-                                <div className="mb-0">
-                                    <small className="text-muted">Enforce Parent Type Match</small>
-                                    <div>
-                                        <Badge bg={config.enforce_parent_type_match ? 'success' : 'secondary'}>
-                                            {config.enforce_parent_type_match ? 'Yes' : 'No'}
-                                        </Badge>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
+                {/* Industry Template Info */}
+                {config.industry_template && (
+                    <Col xs={12}>
+                        <Alert variant="info" className="mb-0 py-2 px-3 fs-13">
+                            <IconifyIcon icon="solar:folder-with-files-broken" className="me-2" />
+                            <strong>Industry Template:</strong> {config.industry_template}
+                        </Alert>
                     </Col>
-
-                    {/* Fiscal Year Settings Card */}
-                    <Col md={6} className="mb-4">
-                        <Card className="h-100">
-                            <CardHeader className="bg-light-subtle">
-                                <h6 className="mb-0 fw-semibold">
-                                    <IconifyIcon icon="solar:calendar-broken" className="me-2 text-success" />
-                                    Fiscal Year Settings
-                                </h6>
-                            </CardHeader>
-                            <CardBody>
-                                <div className="mb-0">
-                                    <small className="text-muted">Fiscal Year Start</small>
-                                    <div className="mt-1">
-                                        <strong>
-                                            {config.fiscal_year_start_month || 'N/A'}/{config.fiscal_year_start_day || 'N/A'}
-                                        </strong>
-                                        {' '}
-                                        <small className="text-muted">
-                                            (Month/Day)
-                                        </small>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-
-                    {/* Currency Settings Card */}
-                    <Col md={12} className="mb-4">
-                        <Card>
-                            <CardHeader className="bg-light-subtle">
-                                <h6 className="mb-0 fw-semibold">
-                                    <IconifyIcon icon="solar:dollar-broken" className="me-2 text-secondary" />
-                                    Currency Settings
-                                </h6>
-                            </CardHeader>
-                            <CardBody>
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <small className="text-muted">Base Currency</small>
-                                            <div>
-                                                {config.currency_code ? (
-                                                    <Badge bg="primary">{config.currency_code}</Badge>
-                                                ) : (
-                                                    <span className="text-muted">Not set</span>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <small className="text-muted">Multi-Currency Enabled</small>
-                                            <div>
-                                                <Badge bg={config.enable_multi_currency ? 'success' : 'secondary'}>
-                                                    {config.enable_multi_currency ? 'Yes' : 'No'}
-                                                </Badge>
-                                            </div>
-                                        </div>
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
-                    </Col>
-
-                    {/* System Information Card */}
-                    <Col md={12} className="mb-4">
-                        <Card>
-                            <CardHeader className="bg-light-subtle">
-                                <h6 className="mb-0 fw-semibold">
-                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2 text-dark" />
-                                    System Information
-                                </h6>
-                            </CardHeader>
-                            <CardBody>
-                                <Row>
-                                    <Col md={4}>
-                                        <div className="mb-2">
-                                            <small className="text-muted d-block">Company</small>
-                                            <span>{config.company_name || 'N/A'}</span>
-                                        </div>
-                                    </Col>
-                                    <Col md={4}>
-                                        <div className="mb-2">
-                                            <small className="text-muted d-block">Created At</small>
-                                            <span>{formatDate(config.created_at)}</span>
-                                        </div>
-                                    </Col>
-                                    <Col md={4}>
-                                        <div className="mb-2">
-                                            <small className="text-muted d-block">Last Updated</small>
-                                            <span>{formatDate(config.updated_at)}</span>
-                                        </div>
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
-                    </Col>
-
-                    {/* Industry Template Info */}
-                    {config.industry_template && (
-                        <Col md={12}>
-                            <Alert variant="info" className="mb-0">
-                                <IconifyIcon icon="solar:folder-with-files-broken" className="me-2" />
-                                <strong>Industry Template:</strong> {config.industry_template}
-                            </Alert>
-                        </Col>
-                    )}
-                </Row>
-            </div>
+                )}
+            </Row>
 
             {/* Modal */}
             <AccountingConfigModal
@@ -444,10 +382,14 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
             />
 
             {/* Delete Confirmation Modal */}
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDeleteModal}
                 onHide={handleCloseDeleteModal}
                 onConfirm={handleConfirmDelete}
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 title="Delete Accounting Configuration"
                 message="Are you sure you want to delete this accounting configuration? This action will remove all accounting settings for this company."
                 itemName={config.company_name}

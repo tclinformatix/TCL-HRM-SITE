@@ -28,10 +28,6 @@ const PAGE_SIZE = 25
 // interleave banner and subtotal markers with plain row dicts. A report that
 // never emits one renders exactly as before — every helper below degrades to
 // a no-op for a marker-free rows array.
-const GROUP_BG = ['#4E79A7', '#CFE2F3', '#F1F3F5']
-const GRAND_TOTAL_BG = '#B7C9E8'
-const SUBTOTAL_BG = '#D9E2F3'
-
 const isGroupRow = (row) => Boolean(row) && row.__kind__ === '__group__'
 const isSubtotalRow = (row) => Boolean(row) && row.__kind__ === '__subtotal__'
 const isMarkerRow = (row) => isGroupRow(row) || isSubtotalRow(row)
@@ -102,7 +98,11 @@ const formatCell = (value, fmt) => {
   }
   if (fmt === 'percent') return `${formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
   if (fmt === 'date') {
-    const parsed = new Date(value)
+    const str = String(value).trim()
+    const match = str.match(/^(\d{4})-(\d{2})-(\d{2})/)
+    const parsed = match
+      ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+      : new Date(str)
     return Number.isNaN(parsed.getTime()) ? String(value)
       : parsed.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
   }
@@ -207,11 +207,10 @@ const SectionTable = ({
             {visible.map(({ row, serial: rowSerial }, index) => {
               if (isGroupRow(row)) {
                 const level = row.__level__ || 0
-                const bg = GROUP_BG[Math.min(level, GROUP_BG.length - 1)]
                 const totalCols = (serial ? 1 : 0) + columns.length + (section.share_column ? 1 : 0)
                 return (
-                  <tr key={index} style={{ background: bg }}>
-                    <td colSpan={totalCols} className="fw-bold" style={{ color: level === 0 ? '#fff' : '#000' }}>
+                  <tr key={index} className="report-preview-group-row" data-level={level} style={level === 0 ? { background: '#4E79A7' } : undefined}>
+                    <td colSpan={totalCols} className="fw-bold" style={{ color: level === 0 ? '#fff' : undefined }}>
                       {groupLabelText(row)}
                     </td>
                   </tr>
@@ -219,8 +218,7 @@ const SectionTable = ({
               }
               if (isSubtotalRow(row)) {
                 return (
-                  <tr key={index} className="fw-bold"
-                    style={{ background: row.__grand__ ? GRAND_TOTAL_BG : SUBTOTAL_BG }}>
+                  <tr key={index} className={`fw-bold report-preview-subtotal-row ${row.__grand__ ? 'is-grand' : ''}`}>
                     <td colSpan={spanCount}>{row.__label__ || 'Total'}</td>
                     {remainingColumns.map((col) => (
                       <td key={col.key} className={alignClass(col.align)}>
@@ -254,11 +252,12 @@ const SectionTable = ({
           </tbody>
           {Object.keys(totals).length > 0 && (
             <tfoot>
-              <tr className="fw-bold" style={{ background: '#D9E2F3' }}>
-                {serial && <td />}
+              <tr className="fw-bold report-preview-total-row">
+                {serial && <td className="text-center fw-bold">Total</td>}
                 {columns.map((col, index) => (
                   <td key={col.key} className={alignClass(col.align)}>
-                    {index === 0 && !serial ? 'Total'
+                    {!serial && index === 0
+                      ? 'Total'
                       : col.key in totals ? <span className="font-monospace">{formatCell(totals[col.key], col.fmt)}</span>
                         : ''}
                   </td>
@@ -269,8 +268,89 @@ const SectionTable = ({
           )}
         </Table>
       </div>
+      <style>{`
+        /* Report Preview Table (Light Mode Defaults) */
+        .report-preview-table tfoot tr,
+        .report-preview-total-row {
+          background-color: #D9E2F3 !important;
+          color: #1e293b !important;
+          border-top: 2px solid #4E79A7 !important;
+        }
+        .report-preview-table tfoot td,
+        .report-preview-total-row td {
+          background-color: transparent !important;
+          color: inherit !important;
+        }
+
+        .report-preview-subtotal-row {
+          background-color: #D9E2F3 !important;
+          color: #1e293b !important;
+        }
+        .report-preview-subtotal-row.is-grand {
+          background-color: #B7C9E8 !important;
+        }
+        .report-preview-subtotal-row td {
+          background-color: transparent !important;
+          color: inherit !important;
+        }
+
+        .report-preview-group-row[data-level='1'] {
+          background-color: #CFE2F3 !important;
+          color: #1e293b !important;
+        }
+        .report-preview-group-row[data-level='2'] {
+          background-color: #F1F3F5 !important;
+          color: #1e293b !important;
+        }
+        .report-preview-group-row td {
+          color: inherit !important;
+        }
+
+        /* Report Preview Table (Dark Mode Overrides) */
+        html[data-bs-theme='dark'] .report-preview-table tfoot tr,
+        html[data-bs-theme='dark'] .report-preview-total-row {
+          background-color: rgba(78, 121, 167, 0.3) !important;
+          color: #f8fafc !important;
+          border-top: 2px solid #4E79A7 !important;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+        }
+        html[data-bs-theme='dark'] .report-preview-table tfoot td,
+        html[data-bs-theme='dark'] .report-preview-total-row td {
+          background-color: transparent !important;
+          color: #f8fafc !important;
+        }
+
+        html[data-bs-theme='dark'] .report-preview-subtotal-row {
+          background-color: rgba(78, 121, 167, 0.22) !important;
+          color: #f8fafc !important;
+        }
+        html[data-bs-theme='dark'] .report-preview-subtotal-row.is-grand {
+          background-color: rgba(78, 121, 167, 0.38) !important;
+          border-top: 1px solid #4E79A7 !important;
+        }
+        html[data-bs-theme='dark'] .report-preview-subtotal-row td {
+          background-color: transparent !important;
+          color: #f8fafc !important;
+        }
+
+        html[data-bs-theme='dark'] .report-preview-group-row[data-level='1'] {
+          background-color: rgba(78, 121, 167, 0.25) !important;
+          color: #f8fafc !important;
+        }
+        html[data-bs-theme='dark'] .report-preview-group-row[data-level='1'] td {
+          color: #f8fafc !important;
+        }
+
+        html[data-bs-theme='dark'] .report-preview-group-row[data-level='2'] {
+          background-color: rgba(78, 121, 167, 0.15) !important;
+          color: #e2e8f0 !important;
+        }
+        html[data-bs-theme='dark'] .report-preview-group-row[data-level='2'] td {
+          color: #e2e8f0 !important;
+        }
+      `}</style>
       {paginate && pageCount > 1 && (
-        <div className="d-flex align-items-center justify-content-between px-2 py-2 border-top">
+        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 px-2 py-2 border-top">
           <span className="text-muted fs-13">
             {pages ? (
               // Grouped tables paginate by whole top-level groups, so a flat row
@@ -283,11 +363,11 @@ const SectionTable = ({
             )}
           </span>
           <div className="d-flex gap-1">
-            <AppButton variant="light" size="sm" disabled={current === 1} onClick={() => setPage(current - 1)}>
+            <AppButton variant="outline-secondary" size="sm" disabled={current === 1} onClick={() => setPage(current - 1)}>
               <IconifyIcon icon="solar:alt-arrow-left-broken" />
             </AppButton>
             <span className="px-2 align-self-center fs-13">{current} / {pageCount}</span>
-            <AppButton variant="light" size="sm" disabled={current === pageCount} onClick={() => setPage(current + 1)}>
+            <AppButton variant="outline-secondary" size="sm" disabled={current === pageCount} onClick={() => setPage(current + 1)}>
               <IconifyIcon icon="solar:alt-arrow-right-broken" />
             </AppButton>
           </div>
@@ -320,19 +400,24 @@ const ReportPreview = ({ preview, onPageChange }) => {
     <div className="d-flex flex-column gap-3">
       {sections.map((section, index) => {
         if (section.kind === 'cards') {
+          const items = section.items || []
+          const isOdd = items.length % 2 === 1
           return (
-            // Flex, not a 12-column grid: a report with 5 cards would put 4 in the
-            // first row and leave the fifth alone beside three columns of white.
-            // `flex: 1 1 0` lets any number share the row evenly and wrap on narrow
-            // screens once each card is under its basis.
-            <div key={sectionKey(section, index)} className="d-flex flex-wrap gap-2">
-              {(section.items || []).map((item, i) => (
-                <div key={i} className="rounded-3 p-3 text-white"
-                  style={{ background: cardColor(item.color), flex: '1 1 0', minWidth: 180 }}>
-                  <div className="fs-12 opacity-75">{item.label}</div>
-                  <div className="fs-20 fw-bold font-monospace">{item.value}</div>
-                </div>
-              ))}
+            // Responsive 2-up CSS grid on mobile (with odd final tile spanning full row)
+            // and auto-fit balanced columns from sm upward.
+            <div key={sectionKey(section, index)} className="report-summary-grid">
+              {items.map((item, i) => {
+                const isOddLast = isOdd && i === items.length - 1
+                return (
+                  <div
+                    key={i}
+                    className={`rounded-3 p-2 p-sm-3 text-white min-w-0 d-flex flex-column justify-content-between ${isOddLast ? 'report-summary-tile-span-xs' : ''}`}
+                    style={{ background: cardColor(item.color) }}>
+                    <div className="fs-12 opacity-75 text-break">{item.label}</div>
+                    <div className="fw-bold font-monospace text-break mt-1" style={{ fontSize: 'clamp(0.95rem, 3.4vw, 1.25rem)' }}>{item.value}</div>
+                  </div>
+                )
+              })}
             </div>
           )
         }
@@ -340,17 +425,17 @@ const ReportPreview = ({ preview, onPageChange }) => {
         if (section.kind === 'info') {
           const entries = Object.entries(section.data || {})
           return (
-            <Card key={sectionKey(section, index)} className="border shadow-none">
-              <CardBody className="p-3">
-                <div className="fw-bold text-dark mb-2">{section.header}</div>
-                <Row className="g-2">
+            <Card key={sectionKey(section, index)} className="border shadow-none mb-0">
+              <CardBody className="p-2 p-sm-3">
+                <div className="fw-bold text-body mb-2">{section.header}</div>
+                <Row className="g-2 g-sm-3">
                   {entries.map(([key, value]) => (
-                    <Col key={key} xs={12} md={6} lg={4}>
-                      <div className="d-flex gap-2">
-                        <span className="text-muted text-capitalize" style={{ minWidth: 130 }}>
+                    <Col key={key} xs={6} sm={6} lg={4}>
+                      <div className="d-flex flex-column min-w-0">
+                        <span className="text-muted text-capitalize fs-11 fw-medium">
                           {key.replace(/_/g, ' ')}
                         </span>
-                        <span className="fw-semibold text-dark">{value ?? '—'}</span>
+                        <span className="fw-semibold text-body text-break fs-13">{value ?? '—'}</span>
                       </div>
                     </Col>
                   ))}
@@ -373,19 +458,19 @@ const ReportPreview = ({ preview, onPageChange }) => {
           const hasChart = Boolean(section.chart) && (section.rows || []).length > 0 && chartHasData
             && chartCanPlot(section)
           return (
-            <Card key={sectionKey(section, index)} className="border shadow-none">
-              <CardBody className="p-3">
-                <div className="fw-bold text-dark mb-2">{section.header}</div>
+            <Card key={sectionKey(section, index)} className="border shadow-none mb-0">
+              <CardBody className="p-2 p-sm-3">
+                <div className="fw-bold text-body mb-2">{section.header}</div>
                 {/* Top-aligned, not centred: a breakdown table runs far taller
                     than its chart, and centring left the chart floating in the
                     middle of a column of whitespace. */}
                 <Row className="g-3 align-items-start">
                   {hasChart && (
-                    <Col xs={12} lg={5}>
+                    <Col xs={12} lg={5} className="min-w-0">
                       <ReportSectionChart section={section} height={280} />
                     </Col>
                   )}
-                  <Col xs={12} lg={hasChart ? 7 : 12}>
+                  <Col xs={12} lg={hasChart ? 7 : 12} className="min-w-0">
                     <SectionTable section={section} />
                   </Col>
                 </Row>
@@ -399,9 +484,9 @@ const ReportPreview = ({ preview, onPageChange }) => {
           detailTableSeen = true
           const serverPaginate = isDetailTable && preview.page !== undefined
           return (
-            <Card key={sectionKey(section, index)} className="border shadow-none">
+            <Card key={sectionKey(section, index)} className="border shadow-none mb-0">
               <CardBody className="p-0">
-                <div className="fw-bold text-dark p-3 pb-2">{section.header}</div>
+                <div className="fw-bold text-body px-2 px-sm-3 pt-2 pt-sm-3 pb-2">{section.header}</div>
                 <SectionTable
                   section={section}
                   serial={section.serial !== false}
@@ -420,12 +505,12 @@ const ReportPreview = ({ preview, onPageChange }) => {
 
         if (section.kind === 'note') {
           return (
-            <div key={sectionKey(section, index)} className="alert alert-light border d-flex gap-2 mb-0">
-              <IconifyIcon icon="solar:info-circle-broken" className="fs-18 text-primary flex-shrink-0 mt-1" />
-              <div>
-                {section.header && <div className="fw-semibold text-dark">{section.header}</div>}
-                <div className="text-muted fs-13">{section.text}</div>
+            <div key={sectionKey(section, index)} className="bg-body-tertiary border rounded-3 p-2 p-sm-3 mb-0">
+              <div className="d-flex align-items-center gap-2 mb-1">
+                <IconifyIcon icon="solar:info-circle-broken" className="fs-18 text-primary flex-shrink-0" />
+                {section.header && <div className="fw-semibold text-body">{section.header}</div>}
               </div>
+              <div className="text-muted fs-13 text-break" style={{ lineHeight: 1.5 }}>{section.text}</div>
             </div>
           )
         }

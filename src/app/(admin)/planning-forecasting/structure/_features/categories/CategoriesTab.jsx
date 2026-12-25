@@ -1,60 +1,54 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import { useModal } from '@/hooks/useModalView'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { categoryApi } from '../../utils/structureApi'
-import CategoryModal from './components/CategoryModal'
-import CategoryDetailModal from './components/CategoryDetailModal'
-import { useCategoriesTableConfig } from './hooks/useCategoriesTableConfig'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import React, { useState } from 'react';
+import { Alert } from 'react-bootstrap';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  AppButton,
+  ModelHistoryButton,
+  SmartTableSection,
+  useModal,
+  useWorkspaceList,
+  useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
+} from '@/core';
+import { categoryApi } from '../../utils/structureApi';
+import CategoryModal from './components/CategoryModal';
+import CategoryDetailModal from './components/CategoryDetailModal';
+import { useCategoriesTableConfig } from './hooks/useCategoriesTableConfig';
 
-export default function CategoriesTab({ companyId }) {
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
+export default function CategoriesTab() {
+  const { companyId, can } = useWorkspaceScope();
+  const queryClient = useQueryClient();
 
   const {
-    page,
+    rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    reload: load,
     pageSize,
     searchText,
     setSearchText,
     handlePageChange,
     handlePageSizeChange,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    urlCompanyKey: 'company_id',
-  })
-
-  const {
-    dataList: rows,
-    pagination,
-    loading,
-    apiError,
-    setApiError,
-    fetchList: fetchCategories,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return categoryApi.list(compId, {
-        page: pageNum,
+  } = useWorkspaceList({
+    queryKey: ['pf-categories', companyId],
+    queryFn: ({ page, pageSize: size, search }) =>
+      categoryApi.list(companyId, {
+        page,
         page_size: size,
-        search: activeFlts.search || undefined,
-      })
-    },
-    {
-      errorMessage: 'Failed to load categories.',
-    }
-  )
+        search: search || undefined,
+      }),
+    enabled: Boolean(companyId),
+    errorMessage: 'Failed to load categories.',
+  });
 
-  const [selected, setSelected] = useState(null)
-  const editModal = useModal()
-  const detailModal = useModal()
+  const [selected, setSelected] = useState(null);
+  const editModal = useModal();
+  const detailModal = useModal();
 
   const recordActions = useRecordActions({
     modelName: 'Category',
@@ -64,58 +58,40 @@ export default function CategoriesTab({ companyId }) {
     historyApiFn: categoryApi.history,
     modelHistoryApiFn: categoryApi.modelHistory,
     onDeleteSuccess: () => {
-      load()
+      queryClient.invalidateQueries({ queryKey: ['utils'] });
+      load();
     },
     recordLabel: (r) => r.name || `#${r.id}`,
-  })
-
-  useEffect(() => {
-    if (companyId) {
-      fetchCategories(companyId, page, pageSize, activeFilters)
-    }
-  }, [
-    companyId,
-    page,
-    pageSize,
-    activeFilters,
-    fetchCategories,
-  ])
-
-  const load = () => fetchCategories(companyId, page, pageSize, activeFilters)
+  });
 
   const onCreate = () => {
-    setSelected(null)
-    editModal.show()
-  }
+    setSelected(null);
+    editModal.show();
+  };
   const onEdit = (row) => {
-    setSelected(row)
-    editModal.show()
-  }
+    setSelected(row);
+    editModal.show();
+  };
   const onViewDetails = (row) => {
-    setSelected(row)
-    detailModal.show()
-  }
+    setSelected(row);
+    detailModal.show();
+  };
 
   const { columns, actions } = useCategoriesTableConfig({
     onView: onViewDetails,
     onEdit,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Categories" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Categories"
-      message="Checking permissions…"
-    >
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || String(apiError)}
+        </Alert>
+      )}
+
       <div className="d-flex justify-content-end align-items-center gap-2 mb-2">
         {can.create && (
           <AppButton
@@ -160,7 +136,6 @@ export default function CategoriesTab({ companyId }) {
       <CategoryModal
         show={editModal.open}
         onHide={editModal.hide}
-        companyId={companyId}
         record={selected}
         onSuccess={load}
       />
@@ -172,6 +147,6 @@ export default function CategoriesTab({ companyId }) {
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
+    </>
+  );
 }

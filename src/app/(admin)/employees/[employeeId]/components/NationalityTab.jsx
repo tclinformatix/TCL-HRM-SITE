@@ -2,25 +2,27 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { DetailsField } from '@/components/details/DetailsCard';
+import {
+  DetailsField,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  UniversalSearchableDropdown,
+  HistoryViewModal,
+  RecordHistoryModal,
+  useFeaturePermissions,
+} from '@/core';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const NationalityTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditingNationality, setIsEditingNationality] = useState(false);
     const [submittingNationality, setSubmittingNationality] = useState(false);
@@ -245,7 +247,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Nationality *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Nationality *</Form.Label>
                             <UniversalSearchableDropdown
                                 options={nationalityOptions}
                                 value={nationalityForm.employee_nationality}
@@ -261,7 +263,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">National ID</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">National ID</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter National ID"
@@ -274,7 +276,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Passport Number</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Passport Number</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Passport Number"
@@ -287,7 +289,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">SSN</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">SSN</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter SSN"
@@ -300,7 +302,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Birth Certificate Number</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Birth Certificate Number</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Birth Certificate Number"
@@ -320,9 +322,9 @@ const NationalityTab = ({ employee, onRefresh }) => {
                             </h6>
                             <Row className="gy-2">
                                 <Col md={4}>
-                                    <div className="border rounded p-2 bg-light bg-opacity-50">
+                                    <div className="border rounded p-2 bg-body-tertiary bg-opacity-50">
                                         <div className="d-flex justify-content-between align-items-center mb-1">
-                                            <Form.Label className="fw-semibold text-dark fs-12 mb-0">
+                                            <Form.Label className="fw-semibold text-body fs-12 mb-0">
                                                 National ID Scanned Copy
                                             </Form.Label>
                                             {getDocumentLink('employee_national_id_scanned_copy')}
@@ -338,9 +340,9 @@ const NationalityTab = ({ employee, onRefresh }) => {
                                 </Col>
 
                                 <Col md={4}>
-                                    <div className="border rounded p-2 bg-light bg-opacity-50">
+                                    <div className="border rounded p-2 bg-body-tertiary bg-opacity-50">
                                         <div className="d-flex justify-content-between align-items-center mb-1">
-                                            <Form.Label className="fw-semibold text-dark fs-12 mb-0">
+                                            <Form.Label className="fw-semibold text-body fs-12 mb-0">
                                                 Passport Scanned Copy
                                             </Form.Label>
                                             {getDocumentLink('employee_passport_scanned_copy')}
@@ -356,9 +358,9 @@ const NationalityTab = ({ employee, onRefresh }) => {
                                 </Col>
 
                                 <Col md={4}>
-                                    <div className="border rounded p-2 bg-light bg-opacity-50">
+                                    <div className="border rounded p-2 bg-body-tertiary bg-opacity-50">
                                         <div className="d-flex justify-content-between align-items-center mb-1">
-                                            <Form.Label className="fw-semibold text-dark fs-12 mb-0">
+                                            <Form.Label className="fw-semibold text-body fs-12 mb-0">
                                                 Other Scanned Document
                                             </Form.Label>
                                             {getDocumentLink('employee_other_nationality_document')}
@@ -398,7 +400,11 @@ const NationalityTab = ({ employee, onRefresh }) => {
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:global-broken" className="fs-17 text-secondary" />
@@ -434,7 +440,9 @@ const NationalityTab = ({ employee, onRefresh }) => {
                                         {f.label}
                                     </div>
                                     <div style={{
-                                        fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b',
+                                        fontSize: '0.85rem',
+fontWeight: 700,
+color: isDark ? '#f8fafc' : '#1e293b',
                                         fontFamily: f.mono ? 'monospace' : 'inherit'
                                     }}>
                                         {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
@@ -469,11 +477,17 @@ const NationalityTab = ({ employee, onRefresh }) => {
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 style={{
-                                                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                                                    padding: '5px 12px', borderRadius: '8px',
+                                                    display: 'inline-flex',
+alignItems: 'center',
+gap: 6,
+                                                    padding: '5px 12px',
+borderRadius: '8px',
                                                     background: isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5',
-                                                    color: '#10b981', border: isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0',
-                                                    fontSize: '0.75rem', fontWeight: 700, textDecoration: 'none'
+                                                    color: '#10b981',
+border: isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0',
+                                                    fontSize: '0.75rem',
+fontWeight: 700,
+textDecoration: 'none'
                                                 }}
                                             >
                                                 <IconifyIcon icon={icon} style={{ fontSize: '0.9rem' }} />

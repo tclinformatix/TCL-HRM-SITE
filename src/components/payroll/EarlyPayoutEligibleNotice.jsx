@@ -18,6 +18,7 @@ import { formatCurrency } from '@/utils/numberFormatter'
 const EarlyPayoutEligibleNotice = ({
   periodName,
   href,
+  onActionClick,
   subject = 'You are',
   variant = 'alert',
   runName,
@@ -64,7 +65,11 @@ const EarlyPayoutEligibleNotice = ({
           )}
         </div>
         <div className="d-flex justify-content-end mt-3">
-          <Link href={href} className="btn btn-sm btn-warning d-inline-flex align-items-center gap-1">
+          <Link
+            href={href}
+            onClick={onActionClick}
+            className="btn btn-sm btn-warning d-inline-flex align-items-center gap-1"
+          >
             <IconifyIcon icon="solar:card-send-broken" />
             Request Early Payout
           </Link>
@@ -82,7 +87,11 @@ const EarlyPayoutEligibleNotice = ({
           salary advance can no longer be raised against it. {subject} eligible for an early payout instead.
         </div>
       </div>
-      <Link href={href} className="btn btn-sm btn-warning d-inline-flex align-items-center gap-1">
+      <Link
+        href={href}
+        onClick={onActionClick}
+        className="btn btn-sm btn-warning d-inline-flex align-items-center gap-1"
+      >
         <IconifyIcon icon="solar:card-send-broken" />
         Request Early Payout
       </Link>

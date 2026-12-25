@@ -1,12 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Form, Nav } from 'react-bootstrap'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Badge, Nav } from 'react-bootstrap'
 
-import AppModal from '@/components/ui/AppModal'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
+import { AppModal, IconifyIcon, UniversalMultiSelectDropdown, showToast } from '@/core'
 
 import { roleApi, userRoleApi } from '../../utils/permissionApi'
 
@@ -19,28 +17,32 @@ import { roleApi, userRoleApi } from '../../utils/permissionApi'
  * assignment was unreachable, and the endpoint it targeted did not exist.
  */
 const BulkAssignModal = ({ show, onHide, userIds = [], employeeNames = [], onDone }) => {
-  const [roles, setRoles] = useState([])
   const [selectedRoleIds, setSelectedRoleIds] = useState([])
   const [mode, setMode] = useState('add')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  const load = useCallback(async () => {
-    try {
+  const { data: roles = [], error: rolesError } = useQuery({
+    queryKey: ['permission-roles-all'],
+    queryFn: async () => {
       const data = await roleApi.getAll()
-      setRoles(Array.isArray(data) ? data : (data?.results ?? []))
-    } catch (err) {
-      setError(err.message || 'Failed to load roles.')
+      return Array.isArray(data) ? data : (data?.results ?? [])
+    },
+    enabled: Boolean(show),
+  })
+
+  useEffect(() => {
+    if (rolesError) {
+      setError(rolesError.message || 'Failed to load roles.')
     }
-  }, [])
+  }, [rolesError])
 
   useEffect(() => {
     if (!show) return
     setSelectedRoleIds([])
     setMode('add')
     setError('')
-    load()
-  }, [show, load])
+  }, [show])
 
   const items = useMemo(
     () =>
@@ -137,28 +139,15 @@ const BulkAssignModal = ({ show, onHide, userIds = [], employeeNames = [], onDon
         </div>
       </div>
 
-      <SearchableCheckboxList
+      <UniversalMultiSelectDropdown
         label={mode === 'add' ? 'Roles to assign' : 'Roles to remove'}
         required
         items={items}
         selectedIds={selectedRoleIds}
-        onToggle={(id) =>
-          setSelectedRoleIds((prev) =>
-            prev.includes(String(id))
-              ? prev.filter((x) => x !== String(id))
-              : [...prev, String(id)],
-          )
-        }
-        onSelectAll={(ids, select) =>
-          setSelectedRoleIds((prev) => {
-            const set = new Set(prev)
-            ids.forEach((id) => (select ? set.add(id) : set.delete(id)))
-            return Array.from(set)
-          })
-        }
-        placeholder="Search roles…"
+        onChange={(nextIds) => setSelectedRoleIds((Array.isArray(nextIds) ? nextIds : []).map(String))}
+        placeholder="Select roles…"
+        searchPlaceholder="Search roles…"
         emptyText="No active roles available."
-        showIdBadge={false}
         maxHeight="260px"
       />
 

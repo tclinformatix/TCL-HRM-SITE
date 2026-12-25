@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { Button } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import {
   dismissPrompt,
@@ -88,12 +88,12 @@ const WebPushPrompt = () => {
               Get approvals and updates even when this tab is closed.
             </p>
             <div className="d-flex gap-2">
-              <Button size="sm" variant="primary" onClick={enable} disabled={busy}>
+              <AppButton size="sm" variant="primary" onClick={enable} disabled={busy}>
                 {busy ? 'Enabling…' : 'Enable'}
-              </Button>
-              <Button size="sm" variant="light" onClick={later} disabled={busy}>
+              </AppButton>
+              <AppButton size="sm" variant="light" onClick={later} disabled={busy}>
                 Not now
-              </Button>
+              </AppButton>
             </div>
           </div>
         </div>

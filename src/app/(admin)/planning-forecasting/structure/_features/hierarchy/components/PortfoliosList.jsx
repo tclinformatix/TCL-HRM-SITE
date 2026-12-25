@@ -1,21 +1,15 @@
 'use client'
 
 import React from 'react'
+import { PaginationBar } from '@/core'
 import PortfolioCard from './PortfolioCard'
-import PaginationBar from '@/components/table/PaginationBar'
 
 const PortfoliosList = ({
   portfolios,
   portfolioPagination,
   pageSize,
   patchUrl,
-  expandedPortfolios,
-  onTogglePortfolio,
-  portfolioPrograms = {},
-  onLoadMorePrograms,
-  expandedPrograms,
-  onToggleProgram,
-  programDetails,
+  tree,
   can,
   onViewPortfolio,
   onViewHealth,
@@ -33,15 +27,7 @@ const PortfoliosList = ({
         <PortfolioCard
           key={pf.id}
           portfolio={pf}
-          expanded={expandedPortfolios}
-          onToggle={onTogglePortfolio}
-          programs={portfolioPrograms[String(pf.id)]?.programs || []}
-          programsLoading={portfolioPrograms[String(pf.id)]?.loading || false}
-          programsHasMore={portfolioPrograms[String(pf.id)]?.hasMore || false}
-          onLoadMorePrograms={() => onLoadMorePrograms(pf.id)}
-          expandedPrograms={expandedPrograms}
-          onToggleProgram={onToggleProgram}
-          programDetails={programDetails}
+          tree={tree}
           can={can}
           onViewPortfolio={onViewPortfolio}
           onViewHealth={onViewHealth}

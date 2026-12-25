@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Badge, Card, CardBody, Col, Dropdown, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { showToast } from '@/utils/toast'
 import { openPdfPreview } from '@/utils/openPdfPreview'
 
@@ -231,13 +231,17 @@ const TemplateCardGrid = ({
         ))}
       </Row>
 
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={Boolean(toDelete)}
         onHide={() => {
           setToDelete(null)
           setDeleteError('')
         }}
         onConfirm={confirmDelete}
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         title={deleteTitle}
         message={deleteMessage}
         itemName={toDelete?.name || ''}

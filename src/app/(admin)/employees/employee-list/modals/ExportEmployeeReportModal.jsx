@@ -3,16 +3,19 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Row, Col, Form, Dropdown, Button, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import {
+    AppModal,
+    IconifyIcon,
+    UniversalSearchableDropdown,
+    UniversalMultiSelectDropdown,
+    UniversalDatePicker,
+    showToast,
+    guideAnchor,
+    todayDhaka,
+} from '@/core';
 import CustomColumnPicker from './CustomColumnPicker';
 import { employeeApi } from '../utils/employeeApi';
 import { downloadBlobResponse } from '@/utils/downloadBlob';
-import { showToast } from '@/utils/toast';
-import { guideAnchor } from '@/guidance/anchor';
 
 const CUSTOM_REPORT_TYPE = 'employee_custom';
 
@@ -213,7 +216,7 @@ const ExportEmployeeReportModal = ({
 
             const response = await employeeApi.exportReport(params);
 
-            const timestamp = new Date().toISOString().split('T')[0];
+            const timestamp = todayDhaka();
             const fallbackExt = format === 'excel' ? 'xlsx' : 'pdf';
             const fallbackName = `${reportType}_${timestamp}.${fallbackExt}`;
 
@@ -225,23 +228,6 @@ const ExportEmployeeReportModal = ({
             showToast(msg, 'danger');
         } finally {
             setSubmitting(false);
-        }
-    };
-
-    // Helper to toggle checkbox list IDs
-    const handleToggle = (setter) => (id) => {
-        setter((prev) => {
-            const idStr = String(id);
-            return prev.includes(idStr) ? prev.filter((x) => x !== idStr) : [...prev, idStr];
-        });
-    };
-
-    // Helper to select all / deselect all
-    const handleSelectAll = (setter) => (ids, select) => {
-        if (select) {
-            setter(ids.map(String));
-        } else {
-            setter([]);
         }
     };
 
@@ -330,7 +316,7 @@ const ExportEmployeeReportModal = ({
                     {/* Report Type */}
                     <Col xs={12} {...guideAnchor('employee.export.field.report_type')}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13 mb-1">
+                            <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Report Type <span className="text-danger">*</span>
                             </Form.Label>
                             <UniversalSearchableDropdown
@@ -364,18 +350,18 @@ const ExportEmployeeReportModal = ({
                     {/* Locations */}
                     <Col xs={12} md={6} {...guideAnchor('employee.export.field.locations')}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13 mb-1">
+                            <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Locations <span className="text-muted fw-normal">(Optional)</span>
                             </Form.Label>
-                            <SearchableCheckboxList
+                            <UniversalMultiSelectDropdown
                                 items={locations}
                                 selectedIds={selectedLocations}
-                                onToggle={handleToggle(setSelectedLocations)}
-                                onSelectAll={handleSelectAll(setSelectedLocations)}
-                                placeholder="Search locations..."
+                                onChange={(nextIds) => setSelectedLocations(nextIds.map(String))}
+                                placeholder="All locations (optional)"
+                                searchPlaceholder="Search locations..."
                                 maxHeight="200px"
-                                showIdBadge={false}
                                 emptyText="No locations found"
+                                disabled={submitting}
                             />
                             <Form.Text className="text-muted fs-11 mt-1 d-block">
                                 {selectedLocations.length === 0
@@ -388,18 +374,18 @@ const ExportEmployeeReportModal = ({
                     {/* Departments */}
                     <Col xs={12} md={6} {...guideAnchor('employee.export.field.departments')}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13 mb-1">
+                            <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Departments <span className="text-muted fw-normal">(Optional)</span>
                             </Form.Label>
-                            <SearchableCheckboxList
+                            <UniversalMultiSelectDropdown
                                 items={departments}
                                 selectedIds={selectedDepartments}
-                                onToggle={handleToggle(setSelectedDepartments)}
-                                onSelectAll={handleSelectAll(setSelectedDepartments)}
-                                placeholder="Search departments..."
+                                onChange={(nextIds) => setSelectedDepartments(nextIds.map(String))}
+                                placeholder="All departments (optional)"
+                                searchPlaceholder="Search departments..."
                                 maxHeight="200px"
-                                showIdBadge={false}
                                 emptyText="No departments found"
+                                disabled={submitting}
                             />
                             <Form.Text className="text-muted fs-11 mt-1 d-block">
                                 {selectedDepartments.length === 0
@@ -412,18 +398,18 @@ const ExportEmployeeReportModal = ({
                     {/* Statuses (Static with frontend search) */}
                     <Col xs={12} {...guideAnchor('employee.export.field.statuses')}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13 mb-1">
+                            <Form.Label className="fw-semibold text-body fs-13 mb-1">
                                 Statuses <span className="text-muted fw-normal">(Optional)</span>
                             </Form.Label>
-                            <SearchableCheckboxList
+                            <UniversalMultiSelectDropdown
                                 items={statuses}
                                 selectedIds={selectedStatuses}
-                                onToggle={handleToggle(setSelectedStatuses)}
-                                onSelectAll={handleSelectAll(setSelectedStatuses)}
-                                placeholder="Search statuses (e.g. Active, Inactive, Retired)..."
+                                onChange={(nextIds) => setSelectedStatuses(nextIds.map(String))}
+                                placeholder="All statuses (optional)"
+                                searchPlaceholder="Search statuses (e.g. Active, Inactive, Retired)..."
                                 maxHeight="160px"
-                                showIdBadge={false}
                                 emptyText="No statuses found"
+                                disabled={submitting}
                             />
                             <Form.Text className="text-muted fs-11 mt-1 d-block">
                                 {selectedStatuses.length === 0
@@ -457,7 +443,7 @@ const ExportEmployeeReportModal = ({
                     {/* Export Details info note */}
                     <Col xs={12}>
                         <div
-                            className="rounded-3 p-3 bg-light border fs-12"
+                            className="rounded-3 p-3 bg-body-tertiary border fs-12"
                             style={{
                                 backgroundColor: 'var(--bs-tertiary-bg, rgba(var(--bs-primary-rgb), 0.04))',
                                 borderColor: 'var(--bs-border-color)',
@@ -466,7 +452,7 @@ const ExportEmployeeReportModal = ({
                             <div className="d-flex align-items-start gap-2.5">
                                 <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-18 mt-0.5 flex-shrink-0" />
                                 <div>
-                                    <div className="fw-semibold text-dark mb-1">Export Details:</div>
+                                    <div className="fw-semibold text-body mb-1">Export Details:</div>
                                     <div className="text-muted fs-12 lh-sm">
                                         The exported file will contain employee records filtered by the configured criteria. If no locations, departments, or statuses are selected, all matching records will be exported.
                                     </div>

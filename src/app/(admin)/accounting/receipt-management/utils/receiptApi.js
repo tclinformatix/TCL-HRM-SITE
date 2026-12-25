@@ -1,94 +1,207 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { createCrudApi, erpHttp, normalizeCompanies, normalizeParams } from '@/core';
+import { RECEIPT_BASE_PATH } from '../config/module.config';
+import { unwrapUtilsList } from '../../_shared/accountingApiUtils';
 
-const API_BASE_URL = ERP_BASE_URL;
-const ACC = `${API_BASE_URL}/api/accounting`;
+export const receiptCrudApi = createCrudApi(RECEIPT_BASE_PATH, {
+  client: erpHttp,
+  companyParamKey: 'company',
+  listPath: '/fetch/',
+  detailPath: '/get/',
+  createPath: '/create/',
+  historyPath: '/get-history/',
+  modelHistoryPath: '/get-model-history/',
+  includeUpdate: false,
+  includeDelete: false,
+  includeUtils: false,
+});
 
-/** Authenticated JSON headers (shared accounting pattern). */
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
-};
+receiptCrudApi.getUtils = () => receiptApi.lookups.companies();
+receiptCrudApi.submit = (id) => receiptApi.receipts.submit(id);
+receiptCrudApi.approve = (id) => receiptApi.receipts.approve(id);
+receiptCrudApi.post = (id) => receiptApi.receipts.post(id);
+receiptCrudApi.reject = (id, reasonOrPayload) =>
+  receiptApi.receipts.reject(
+    id,
+    typeof reasonOrPayload === 'string'
+      ? reasonOrPayload
+      : reasonOrPayload?.rejection_reason ?? reasonOrPayload?.reason ?? ''
+  );
+receiptCrudApi.cancel = (id, reasonOrPayload) =>
+  receiptApi.receipts.cancel(
+    id,
+    typeof reasonOrPayload === 'string' ? reasonOrPayload : reasonOrPayload?.reason ?? ''
+  );
+receiptCrudApi.reverse = (id, payload) => receiptApi.receipts.reverse(id, payload);
+receiptCrudApi.allocate = (id, data) => receiptApi.receipts.allocate(id, data);
 
-/** Normalize responses; throw a readable error (preserving HTTP status) on non-2xx. */
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        const err = new Error(error.error || error.detail || 'API request failed');
-        err.status = response.status;
-        throw err;
-    }
-    return response.json();
-};
-
-/** Drop empty params so we never send `param=undefined`. */
-const buildQuery = (params = {}) => {
-    const qs = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && v !== '') qs.append(k, v);
-    });
-    return qs.toString();
-};
-
-const get = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError);
-const post = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
-
-// ====================================================================
-// Receipt Management API — a self-contained AR (collection) surface,
-// mirroring the Payment (AP) module. Endpoints from
-// accounting/receipt_management/views/receipt_viewset.py (mounted at
-// /api/accounting/receipt/). Receipt approval is maker-checker driven by
-// ReceiptService (submitter must differ from approver) — NOT the dynamic
-// signatory engine used by payments — so approve/reject are plain actions.
-// ====================================================================
 export const receiptApi = {
-    // ---- Receipts -----------------------------------------------------
-    receipts: {
-        fetch: ({ company, status, receiptType, bankAccount, dateFrom, dateTo, page, pageSize } = {}) =>
-            get(`${ACC}/receipt/fetch/?${buildQuery({
-                company,
-status,
-receipt_type: receiptType,
-bank_account: bankAccount,
-                date_from: dateFrom,
-date_to: dateTo,
-page,
-page_size: pageSize,
-            })}`),
-        get: (id) => get(`${ACC}/receipt/${id}/get/`),
-        create: (data) => post(`${ACC}/receipt/create/`, data),
+  receipts: {
+    fetch: ({
+      company,
+      company_id,
+      status,
+      receiptType,
+      receipt_type,
+      bankAccount,
+      bank_account,
+      dateFrom,
+      date_from,
+      dateTo,
+      date_to,
+      page,
+      pageSize,
+      page_size,
+    } = {}) =>
+      receiptCrudApi.get({
+        company: company || company_id,
+        status,
+        receipt_type: receipt_type || receiptType,
+        bank_account: bank_account || bankAccount,
+        date_from: date_from ?? dateFrom,
+        date_to: date_to ?? dateTo,
+        page,
+        page_size: page_size ?? pageSize,
+      }),
+    get: (id) => receiptCrudApi.getById(id),
+    create: (data) => receiptCrudApi.create(data),
 
-        // add a single allocation to a DRAFT/SUBMITTED receipt
-        allocate: (id, data) => post(`${ACC}/receipt/${id}/allocate/`, data),
+    allocate: (id, data) =>
+      erpHttp.post(`${RECEIPT_BASE_PATH}/${id}/allocate/`, data),
 
-        // lifecycle transitions
-        submit: (id) => post(`${ACC}/receipt/${id}/submit/`),
-        approve: (id) => post(`${ACC}/receipt/${id}/approve/`),          // maker-checker
-        post: (id) => post(`${ACC}/receipt/${id}/post/`),
-        reject: (id, rejection_reason) => post(`${ACC}/receipt/${id}/reject/`, { rejection_reason }),
-        cancel: (id, reason) => post(`${ACC}/receipt/${id}/cancel/`, { reason }),
-        reverse: (id, { reversal_date, reason } = {}) =>
-            post(`${ACC}/receipt/${id}/reverse/`, { reversal_date, reason }),
+    submit: (id) => erpHttp.post(`${RECEIPT_BASE_PATH}/${id}/submit/`, {}),
+    approve: (id) => erpHttp.post(`${RECEIPT_BASE_PATH}/${id}/approve/`, {}),
+    post: (id) => erpHttp.post(`${RECEIPT_BASE_PATH}/${id}/post/`, {}),
+    reject: (id, rejection_reason) =>
+      erpHttp.post(`${RECEIPT_BASE_PATH}/${id}/reject/`, { rejection_reason }),
+    cancel: (id, reason) =>
+      erpHttp.post(`${RECEIPT_BASE_PATH}/${id}/cancel/`, { reason }),
+    reverse: (id, { reversal_date, reason } = {}) =>
+      erpHttp.post(`${RECEIPT_BASE_PATH}/${id}/reverse/`, {
+        reversal_date,
+        reason,
+      }),
 
-        // audit history (record-level when id is set, model-level otherwise)
-        getHistory: (id = null) =>
-            get(id ? `${ACC}/receipt/${id}/get-history/` : `${ACC}/receipt/get-model-history/`),
+    getHistory: (id = null) =>
+      id ? receiptCrudApi.getHistory(id) : receiptCrudApi.getModelHistory(),
+  },
+
+  lookups: {
+    getUtils: async (params = {}) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
+        params: normalizeParams(params),
+      });
+      if (res?.accounts && Array.isArray(res.accounts.results)) {
+        return {
+          ...res,
+          accounts: {
+            ...res.accounts,
+            results: res.accounts.results.filter((a) => String(a?.id ?? '') !== '-1'),
+          },
+        };
+      }
+      return res;
     },
 
-    // ---- Lookups (dropdown sources) — same accounting endpoints paymentApi uses
-    lookups: {
-        companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
-        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
-        // Flat, searchable {id, label} lists (the same lookups the payment form uses).
-        accounts: (company, search) => get(`${ACC}/payment/lookups/accounts/?${buildQuery({ company_id: company, search })}`),
-        costCenters: (company, search) => get(`${ACC}/payment/lookups/cost-centers/?${buildQuery({ company_id: company, search })}`),
-        subsidiaryEntities: (company) => get(`${ACC}/subsidiary-entity/fetch-entities/?${buildQuery({ company_id: company, page_size: 200, is_active: true })}`),
-        // Incoming cheques deposited by customers (two-stage cheque receipts).
-        cheques: (company) => get(`${ACC}/cheque/fetch/?${buildQuery({ company, direction: 'RECEIVED', page_size: 200 })}`),
+    companies: async () => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
+        params: { static: 'true' },
+      });
+      return {
+        ...res,
+        companies: normalizeCompanies(res),
+      };
     },
 
-    _http: { get, post, buildQuery, getHeaders, ACC, API_BASE_URL },
+    bankAccounts: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          bank_accounts: 'true',
+          company_id: company,
+          ...(search ? { bank_accounts_search: search } : {}),
+          ...(page && page > 1 ? { bank_accounts_page: page } : {}),
+        }),
+      });
+      return unwrapUtilsList(res?.bank_accounts);
+    },
+
+    accounts: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          accounts: 'true',
+          company_id: company,
+          ...(search ? { accounts_search: search } : {}),
+          ...(page && page > 1 ? { accounts_page: page } : {}),
+        }),
+      });
+      const payload = res?.accounts;
+      return {
+        results: unwrapUtilsList(payload)
+          .filter((a) => String(a?.id ?? '') !== '-1')
+          .map((a) => ({
+            ...a,
+            label:
+              a?.label ||
+              [a?.code || a?.account_code, a?.name || a?.account_name]
+                .filter(Boolean)
+                .join(' — ') ||
+              a?.title ||
+              String(a?.id ?? ''),
+          })),
+        next: payload?.next ?? null,
+        count: typeof payload?.count === 'number' ? payload.count : undefined,
+      };
+    },
+
+    costCenters: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          cost_centers: 'true',
+          company_id: company,
+          ...(search ? { cost_centers_search: search } : {}),
+          ...(page && page > 1 ? { cost_centers_page: page } : {}),
+        }),
+      });
+      const payload = res?.cost_centers;
+      return {
+        results: unwrapUtilsList(payload).map((c) => ({
+          ...c,
+          label:
+            c?.label ||
+            [c?.short_name || c?.code, c?.cost_center_name || c?.name]
+              .filter(Boolean)
+              .join(' — ') ||
+            c?.title ||
+            String(c?.id ?? ''),
+        })),
+        next: payload?.next ?? null,
+        count: typeof payload?.count === 'number' ? payload.count : undefined,
+      };
+    },
+
+    subsidiaryEntities: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          subsidiary_entities: 'true',
+          company_id: company,
+          ...(search ? { subsidiary_entities_search: search } : {}),
+          ...(page && page > 1 ? { subsidiary_entities_page: page } : {}),
+        }),
+      });
+      return unwrapUtilsList(res?.subsidiary_entities);
+    },
+
+    cheques: async (company, search = '', page = 1) => {
+      const res = await erpHttp.get(`${RECEIPT_BASE_PATH}/utils/`, {
+        params: normalizeParams({
+          cheques: 'true',
+          company_id: company,
+          ...(search ? { cheques_search: search } : {}),
+          ...(page && page > 1 ? { cheques_page: page } : {}),
+        }),
+      });
+      return unwrapUtilsList(res?.cheques);
+    },
+  },
 };
+
+export default receiptApi;

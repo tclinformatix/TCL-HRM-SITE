@@ -1,127 +1,86 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createCrudApi, erpHttp, normalizeParams } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const TERMS_AND_CONDITIONS_BASE_PATH = '/api/procurement/terms-and-conditions';
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
-
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    let message = error.error || error.detail
-
-    if (!message && typeof error === 'object' && error !== null) {
-      const messages = []
-      Object.entries(error).forEach(([key, val]) => {
-        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-        if (Array.isArray(val)) {
-          messages.push(`${fieldName}: ${val.join(', ')}`)
-        } else if (typeof val === 'string') {
-          messages.push(`${fieldName}: ${val}`)
-        } else {
-          messages.push(`${fieldName}: ${JSON.stringify(val)}`)
-        }
-      })
-      if (messages.length > 0) {
-        message = messages.join(' | ')
-      }
-    }
-
-    if (!message) {
-      message = 'API request failed'
-    }
-
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-  }
-
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
-
-  return response.json()
-}
-
-export const termsAndConditionsApi = {
-  getUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const response = await fetch(`${API_BASE_URL}/api/procurement/terms-and-conditions/utility-informations/${params.toString() ? `?${params.toString()}` : ''}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  list: async (companyId, pageSize = 20, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
+/**
+ * Fetches all paginated suppliers from the MetadataBuilder utils endpoint.
+ * Note: `terms-and-conditions/utility-informations/?suppliers=true&company_id=X`
+ * pages 20 items per page via `suppliers_page`.
+ */
+export async function fetchAllTermsSuppliers(companyId) {
+  if (!companyId) return [];
+  const all = [];
+  let page = 1;
+  while (page <= 50) {
+    const res = await termsAndConditionsApi.getUtils({
+      suppliers: 'true',
       company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-
-    const response = await fetch(`${API_BASE_URL}/api/procurement/terms-and-conditions/list/?${params.toString()}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/terms-and-conditions/create/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  delete: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/terms-and-conditions/${pk}/delete/`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getDetails: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/terms-and-conditions/${pk}/details/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  update: async (pk, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/terms-and-conditions/${pk}/update/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  getHistory: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/terms-and-conditions/${pk}/history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getModelHistory: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/terms-and-conditions/model-history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
+      suppliers_page: page,
+    });
+    const block = res?.suppliers;
+    if (Array.isArray(block)) {
+      all.push(...block);
+      break;
+    }
+    const results = Array.isArray(block?.results) ? block.results : [];
+    all.push(...results);
+    if (!block?.next || results.length === 0) break;
+    page += 1;
+  }
+  return all;
 }
+
+export const termsAndConditionsApi = createCrudApi(TERMS_AND_CONDITIONS_BASE_PATH, {
+  client: erpHttp,
+  listPath: '/list/',
+  detailPath: '/details/',
+  utilsPath: '/utility-informations/',
+  createPath: '/create/',
+  updatePath: '/update/',
+  deletePath: '/delete/',
+  historyPath: '/history/',
+  modelHistoryPath: '/model-history/',
+  updateMethod: 'patch',
+  custom: ({ base, http }) => ({
+    /**
+     * MetadataBuilder utils endpoint supporting both `@/core` object params
+     * (`{ static: 'true' }`, `{ suppliers: 'true', company_id, suppliers_page, suppliers_search }`)
+     * and legacy positional string `getUtils(companyId)` returning `{ suppliers: [...] }`.
+     */
+    getUtils: async (params = {}) => {
+      if (typeof params === 'string') {
+        const companyId = params;
+        if (!companyId) {
+          return http.get(`${base}/utility-informations/`, {
+            params: { static: 'true' },
+          });
+        }
+        const suppliers = await fetchAllTermsSuppliers(companyId);
+        return { suppliers };
+      }
+      const query = { ...(params || {}) };
+      if (query.companyId && !query.company_id) {
+        query.company_id = query.companyId;
+        delete query.companyId;
+      }
+      if (!Object.keys(query).length) {
+        query.static = 'true';
+      }
+      return http.get(`${base}/utility-informations/`, {
+        params: normalizeParams(query),
+      });
+    },
+    getDetails: (pk) => http.get(`${base}/${pk}/details/`),
+    list: (companyId, pageSize = 20, page = 1, filters = {}) =>
+      http.get(`${base}/list/`, {
+        params: normalizeParams({
+          company_id: companyId,
+          page_size: pageSize,
+          page,
+          ...(filters || {}),
+        }),
+      }),
+  }),
+});
+
+export default termsAndConditionsApi;

@@ -1,19 +1,13 @@
-import { useMemo } from 'react'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { useMemo } from 'react';
+import { defineColumn, StatusBadge } from '@/core';
 
 /**
- * Columns for the attendance pay rules table.
- *
- * The table has to answer one question at a glance — "what does a day of this status
- * cost?" — so the `summary` the API already renders is the widest column, and the raw
- * mode parameters sit beside it for anyone checking the arithmetic. Scope comes first
- * after the status because a narrower rule is meaningless without knowing what it
- * narrows.
+ * Column definitions for the Attendance Pay Rules table.
  */
-export const useAttendancePayRuleTableConfig = ({ onEdit, onDelete, onHistory }) => {
+export const useAttendancePayRuleTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'status_display',
         label: 'Attendance Status',
         underlineOnHover: true,
@@ -23,34 +17,37 @@ export const useAttendancePayRuleTableConfig = ({ onEdit, onDelete, onHistory })
             <StatusBadge value={row?.status} status_display={value} />
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'scope_label',
         label: 'Applies To',
         width: 190,
         render: (value) => (
-          <span className="text-wrap fw-semibold text-dark" style={{ whiteSpace: 'normal' }}>
+          <span className="text-wrap fw-semibold text-body" style={{ whiteSpace: 'normal' }}>
             {value || 'Company-wide'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'mode_display',
         label: 'Rule Type',
         width: 190,
         render: (value) => <span className="text-muted fs-13">{value || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'summary',
         label: 'What It Costs',
         width: 320,
         render: (value) => (
-          <span className="text-wrap text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '260px' }}>
+          <span
+            className="text-wrap text-body fs-13"
+            style={{ whiteSpace: 'normal', minWidth: '260px' }}
+          >
             {value || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'pay_percentage',
         label: 'Paid %',
         width: 90,
@@ -61,20 +58,20 @@ export const useAttendancePayRuleTableConfig = ({ onEdit, onDelete, onHistory })
           ) : (
             <span className="text-muted">—</span>
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'occurrence_threshold',
         label: 'Every N Days',
         width: 110,
         align: 'center',
         render: (value, row) =>
           row?.mode === 'THRESHOLD' ? (
-            <span className="font-monospace fw-semibold text-dark">{value ?? '—'}</span>
+            <span className="font-monospace fw-semibold text-body">{value ?? '—'}</span>
           ) : (
             <span className="text-muted">—</span>
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'penalty_percentage',
         label: 'Penalty',
         width: 140,
@@ -87,46 +84,33 @@ export const useAttendancePayRuleTableConfig = ({ onEdit, onDelete, onHistory })
           ) : (
             <span className="text-muted">—</span>
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'effective_from',
         label: 'Effective From',
         width: 130,
         render: (value) => <span className="text-muted font-monospace">{value || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'effective_to',
         label: 'Effective To',
         width: 130,
         render: (value) => (
           <span className="text-muted font-monospace">{value || 'Open-ended'}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'is_active',
         label: 'Status',
         width: 100,
         align: 'center',
         render: (value) => <StatusBadge value={value} />,
-      },
+      }),
     ],
     []
-  )
+  );
 
-  const actions = useMemo(
-    () => [
-      { key: 'edit', onClick: onEdit },
-      { key: 'delete', onClick: onDelete },
-      { key: 'history', onClick: onHistory },
-    ],
-    [onEdit, onDelete, onHistory]
-  )
+  return { columns };
+};
 
-  return {
-    columns,
-    actions,
-    searchPlaceholder: 'search by status, scope or rule type',
-  }
-}
-
-export default useAttendancePayRuleTableConfig
+export default useAttendancePayRuleTableConfig;

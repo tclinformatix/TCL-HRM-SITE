@@ -133,8 +133,23 @@ const UniversalDatePicker = ({
       const dateOnly = str.split('T')[0].split(' ')[0]
       const parts = dateOnly.split('-').map(Number)
       if (parts.length === 3 && !parts.some(isNaN)) {
-        const [y, m, d] = parts
-        return new Date(y, m - 1, d)
+        if (parts[0] > 1000) {
+          const [y, m, d] = parts
+          return new Date(y, m - 1, d)
+        } else if (parts[2] > 1000) {
+          const [d, m, y] = parts
+          return new Date(y, m - 1, d)
+        }
+      }
+      const slashParts = dateOnly.split('/').map(Number)
+      if (slashParts.length === 3 && !slashParts.some(isNaN)) {
+        if (slashParts[2] > 1000) {
+          const [d, m, y] = slashParts
+          return new Date(y, m - 1, d)
+        } else if (slashParts[0] > 1000) {
+          const [y, m, d] = slashParts
+          return new Date(y, m - 1, d)
+        }
       }
       const fallbackDate = new Date(str)
       return isNaN(fallbackDate.getTime()) ? null : fallbackDate
@@ -536,9 +551,9 @@ const UniversalDatePicker = ({
         hr = hr % 12
         hr = hr ? hr : 12
         const formattedHour = String(hr).padStart(2, '0')
-        return `${d}/${m}/${y} ${formattedHour}:${min} ${ampm}`
+        return `${d}-${m}-${y} ${formattedHour}:${min} ${ampm}`
       }
-      return `${d}/${m}/${y}`
+      return `${d}-${m}-${y}`
     }
 
     if (typeof cleanVal === 'number') {
@@ -562,20 +577,35 @@ const UniversalDatePicker = ({
       hr = hr % 12
       hr = hr ? hr : 12
       const formattedHour = String(hr).padStart(2, '0')
-      return `${d}/${m}/${y} ${formattedHour}:${min} ${ampm}`
+      return `${d}-${m}-${y} ${formattedHour}:${min} ${ampm}`
     } else {
       const dateOnly = str.split('T')[0].split(' ')[0]
       const parts = dateOnly.split('-')
       if (parts.length === 3 && parts.every(p => p.trim() !== '' && !isNaN(Number(p)))) {
-        const [y, m, d] = parts
-        return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}` // DD/MM/YYYY
+        const [p1, p2, p3] = parts
+        if (Number(p1) > 1000) {
+          // YYYY-MM-DD -> DD-MM-YYYY
+          return `${String(p3).padStart(2, '0')}-${String(p2).padStart(2, '0')}-${p1}`
+        } else {
+          // DD-MM-YYYY
+          return `${String(p1).padStart(2, '0')}-${String(p2).padStart(2, '0')}-${p3}`
+        }
+      }
+      const slashParts = dateOnly.split('/')
+      if (slashParts.length === 3 && slashParts.every(p => p.trim() !== '' && !isNaN(Number(p)))) {
+        const [p1, p2, p3] = slashParts
+        if (Number(p1) > 1000) {
+          return `${String(p3).padStart(2, '0')}-${String(p2).padStart(2, '0')}-${p1}`
+        } else {
+          return `${String(p1).padStart(2, '0')}-${String(p2).padStart(2, '0')}-${p3}`
+        }
       }
       const parsed = new Date(str)
       if (!isNaN(parsed.getTime())) {
         const d = String(parsed.getDate()).padStart(2, '0')
         const m = String(parsed.getMonth() + 1).padStart(2, '0')
         const y = parsed.getFullYear()
-        return `${d}/${m}/${y}`
+        return `${d}-${m}-${y}`
       }
       return str
     }
@@ -623,7 +653,7 @@ const UniversalDatePicker = ({
           {normalizedValue ? (
             <span style={{ color: 'inherit' }}>{formatDateForDisplay(normalizedValue)}</span>
           ) : (
-            <span className="text-muted">{type === 'datetime-local' ? 'dd/mm/yyyy --:-- --' : 'dd/mm/yyyy'}</span>
+            <span className="text-muted">{type === 'datetime-local' ? 'dd-mm-yyyy --:-- --' : 'dd-mm-yyyy'}</span>
           )}
 
           {/* Hidden input to support standard form behaviors and refs */}

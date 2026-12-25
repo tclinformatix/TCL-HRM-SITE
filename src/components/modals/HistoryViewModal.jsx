@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
+import { Alert, Spinner, Badge } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryFilterCard from './history/HistoryFilterCard'
 import HistoryTree from './history/HistoryTree'
 import PaginationBar from '@/components/table/PaginationBar'
 import { usePagePermissions } from '@/hooks/usePermissions'
+import { runWithHistoryParams } from '@/utils/historyQueryScope'
 
 // Helper to extract the core history root from response data
 const getHistoryRoot = (data) => {
@@ -37,6 +39,17 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
   )
 
   const isInitialMount = useRef(true)
+  // Serialize history tree requests so concurrent clicks never cross-contaminate scoped params.
+  const requestQueueRef = useRef(Promise.resolve())
+
+  const runSerializedFetch = useCallback((params) => {
+    const task = requestQueueRef.current.then(
+      () => runWithHistoryParams(params, () => fetchData()),
+      () => runWithHistoryParams(params, () => fetchData())
+    )
+    requestQueueRef.current = task.catch(() => {})
+    return task
+  }, [fetchData])
 
   // Lazy loading states
   const [lazyTreeData, setLazyTreeData] = useState({
@@ -74,42 +87,14 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
         const targetPage = fsPage !== undefined ? fsPage : currentPage
         const targetExpand = fsExpand !== undefined ? fsExpand : isExpandedMode
 
-        const originalFetch = window.fetch
-        window.fetch = async (input, init) => {
-          let url = typeof input === 'string' ? input : input?.url
-          const isHistoryUrl = url && (
-            url.toLowerCase().includes('history') ||
-            url.toLowerCase().includes('audit')
-          )
-          if (isHistoryUrl) {
-            const urlObj = new URL(url, window.location.origin)
-            if (targetStart) {
-              urlObj.searchParams.set('start_date', targetStart)
-            }
-            if (targetEnd) {
-              urlObj.searchParams.set('end_date', targetEnd)
-            }
-            if (targetSearch) {
-              urlObj.searchParams.set('search', targetSearch)
-            }
-            if (targetPage) {
-              urlObj.searchParams.set('page', String(targetPage))
-            }
-            if (targetExpand) {
-              urlObj.searchParams.set('expand_all', 'true')
-            }
-            url = urlObj.toString()
-            if (typeof input === 'string') {
-              input = url
-            } else if (input) {
-              input = new Request(url, input)
-            }
-          }
-          return originalFetch(input, init)
-        }
-
         try {
-          const data = await fetchData()
+          const data = await runSerializedFetch({
+            start_date: targetStart || undefined,
+            end_date: targetEnd || undefined,
+            search: targetSearch || undefined,
+            page: targetPage || undefined,
+            expand_all: targetExpand ? 'true' : undefined,
+          })
           setHistoryData(data)
           const root = getHistoryRoot(data)
           if (root && (root.level === 'year' || 'years' in root) && !targetExpand) {
@@ -127,51 +112,26 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
         } catch (err) {
           setError(err.message || 'Failed to load history data')
         } finally {
-          window.fetch = originalFetch
           setLoading(false)
         }
       },
-      [fetchData, startDate, endDate, searchQuery, currentPage, isExpandedMode, modelName, hasPermission]
+      [runSerializedFetch, startDate, endDate, searchQuery, currentPage, isExpandedMode, modelName, hasPermission]
     )
 
-  // Sub-data fetch helper with dynamic url parameters interception
+  // Sub-data fetch helper with serialized scoped query parameter injection
   const fetchHistorySubData = useCallback(
     async ({ year, month, date }) => {
-      const originalFetch = window.fetch
-      window.fetch = async (input, init) => {
-        let url = typeof input === 'string' ? input : input?.url
-        const isHistoryUrl = url && (
-          url.toLowerCase().includes('history') ||
-          url.toLowerCase().includes('audit')
-        )
-        if (isHistoryUrl) {
-          const urlObj = new URL(url, window.location.origin)
-          if (startDate) urlObj.searchParams.set('start_date', startDate)
-          if (endDate) urlObj.searchParams.set('end_date', endDate)
-          if (searchQuery) urlObj.searchParams.set('search', searchQuery)
-          if (currentPage) urlObj.searchParams.set('page', String(currentPage))
-
-          if (year !== undefined) urlObj.searchParams.set('year', String(year))
-          if (month !== undefined) urlObj.searchParams.set('month', String(month))
-          if (date !== undefined) urlObj.searchParams.set('date', String(date))
-
-          url = urlObj.toString()
-          if (typeof input === 'string') {
-            input = url
-          } else if (input) {
-            input = new Request(url, input)
-          }
-        }
-        return originalFetch(input, init)
-      }
-
-      try {
-        return await fetchData()
-      } finally {
-        window.fetch = originalFetch
-      }
+      return runSerializedFetch({
+        start_date: startDate || undefined,
+        end_date: endDate || undefined,
+        search: searchQuery || undefined,
+        page: currentPage || undefined,
+        year,
+        month,
+        date,
+      })
     },
-    [fetchData, startDate, endDate, searchQuery, currentPage]
+    [runSerializedFetch, startDate, endDate, searchQuery, currentPage]
   )
 
   const toggleExpand = (key) => {
@@ -605,22 +565,24 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       {!loading && !permissionLoading && !error && (
         <>
           <div className="d-flex justify-content-end align-items-center gap-1.5 mb-2.5">
-            <Button
+            <AppButton
               variant="outline-secondary"
               size="sm"
-              className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+              icon="solar:alt-arrow-down-bold"
+              className="fs-12 px-2.5 py-1"
+              style={{ height: 'auto' }}
               onClick={handleExpandAll}>
-              <IconifyIcon icon="solar:alt-arrow-down-bold" className="fs-12" />
               Expand All
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="outline-secondary"
               size="sm"
-              className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+              icon="solar:alt-arrow-up-bold"
+              className="fs-12 px-2.5 py-1"
+              style={{ height: 'auto' }}
               onClick={handleCollapseAll}>
-              <IconifyIcon icon="solar:alt-arrow-up-bold" className="fs-12" />
               Collapse All
-            </Button>
+            </AppButton>
           </div>
           <HistoryTree
             isLazy={isLazy}

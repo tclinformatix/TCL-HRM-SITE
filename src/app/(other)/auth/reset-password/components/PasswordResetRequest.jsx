@@ -2,23 +2,25 @@
 
 import logoDark from '@/assets/images/logo-dark.png';
 import LogoLight from '@/assets/images/logo-light.png';
-import TextFormInput from '@/components/form/TextFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { yupResolver } from '@hookform/resolvers/yup';
+import { IconifyIcon, RHFTextInput, showToast, zodResolver } from '@/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import * as yup from 'yup';
-import { apiEndpoints, authUtils } from '@/utils/api';
+import { z } from 'zod';
+import { authUtils } from '@/utils/api';
+import { authApi } from '../../_shared/authApi';
+
+const resetRequestSchema = z.object({
+    identifier: z.string().trim().min(1, 'Please enter your Employee ID or Email')
+});
 
 const PasswordResetRequest = () => {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [apiResponse, setApiResponse] = useState(null);
-    const [apiError, setApiError] = useState(null);
 
     useEffect(() => {
         document.body.classList.add('authentication-bg');
@@ -34,20 +36,12 @@ const PasswordResetRequest = () => {
         };
     }, [router]);
 
-    const resetRequestSchema = yup.object({
-        identifier: yup
-            .string()
-            .required('Please enter your Employee ID or Email')
-            .min(1, 'Employee ID or Email is required')
-    });
-
     const {
         handleSubmit,
         control,
-        formState: { errors },
         reset
     } = useForm({
-        resolver: yupResolver(resetRequestSchema),
+        resolver: zodResolver(resetRequestSchema),
         defaultValues: {
             identifier: ''
         }
@@ -55,23 +49,14 @@ const PasswordResetRequest = () => {
 
     const onSubmit = async (data) => {
         setLoading(true);
-        setApiError(null);
         setApiResponse(null);
 
         try {
-            const response = await fetch(apiEndpoints.auth.passwordResetRequest, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    identifier: data.identifier
-                }),
+            const { ok, data: result } = await authApi.requestPasswordReset({
+                identifier: data.identifier
             });
 
-            const result = await response.json();
-
-            if (response.ok) {
+            if (ok) {
                 // Success response (200)
                 setApiResponse({
                     type: 'success',
@@ -93,23 +78,17 @@ const PasswordResetRequest = () => {
             } else {
                 // Error response
                 if (result.error) {
-                    setApiError({
-                        type: 'general',
-                        message: result.error
-                    });
+                    showToast(result.error, 'danger');
                 } else {
-                    setApiError({
-                        type: 'validation',
-                        errors: result
-                    });
+                    const firstKey = Object.keys(result || {})[0];
+                    const firstVal = firstKey ? result[firstKey] : null;
+                    const fallbackMsg = Array.isArray(firstVal) ? firstVal[0] : firstVal;
+                    showToast(typeof fallbackMsg === 'string' ? fallbackMsg : 'Failed to send reset code.', 'danger');
                 }
             }
         } catch (error) {
             // console.error('Password reset request error:', error);
-            setApiError({
-                type: 'network',
-                message: 'Network error. Please check your connection and try again.'
-            });
+            showToast('Network error. Please check your connection and try again.', 'danger');
         } finally {
             setLoading(false);
         }
@@ -127,17 +106,6 @@ const PasswordResetRequest = () => {
                                 Redirecting to verification page...
                             </small>
                         </div>
-                    </div>
-                </Alert>
-            );
-        }
-
-        if (apiError) {
-            return (
-                <Alert variant="danger" className="mb-3">
-                    <div className="d-flex align-items-center">
-                        <IconifyIcon icon="solar:danger-circle-bold" className="me-2" />
-                        {apiError.message}
                     </div>
                 </Alert>
             );
@@ -179,11 +147,11 @@ const PasswordResetRequest = () => {
 
                                     <form onSubmit={handleSubmit(onSubmit)} className="authentication-form">
                                         <div className="mb-3 auth-fade-in auth-delay-2">
-                                            <TextFormInput
+                                            <RHFTextInput
                                                 control={control}
                                                 name="identifier"
                                                 placeholder="Enter Employee ID or Email"
-                                                className="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
+                                                inputClassName="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
                                                 label="Employee ID or Email"
                                                 labelClassName="form-label"
                                                 disabled={loading}

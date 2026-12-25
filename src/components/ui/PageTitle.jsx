@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+'use client';
+
+import React, { useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import GuideButton from '@/guidance/components/GuideButton';
 
@@ -24,6 +26,7 @@ const PageTitle = ({
   titleExtra = null,
   subtitle = null,
   actions = null,
+  showHeading = false,
   guideKey,
 }) => {
   useEffect(() => {
@@ -32,47 +35,61 @@ const PageTitle = ({
       if (typeof window !== 'undefined') {
         window.__customTitle = expectedTitle;
         document.title = expectedTitle;
+        window.dispatchEvent(new CustomEvent('page-title-update', { detail: { title, subtitle } }));
       }
       return () => {
         if (typeof window !== 'undefined') {
           window.__customTitle = null;
+          window.dispatchEvent(new CustomEvent('page-title-update', { detail: { title: null, subtitle: null } }));
         }
       };
     }
-  }, [title]);
+  }, [title, subtitle]);
 
   const isHeader = Boolean(leading || titleExtra || subtitle || actions);
+  const isMobileOnly = !isHeader && !showHeading;
 
   return (
-    <Row>
-      <Col xs={12}>
-        {isHeader ? (
-          <div className="page-title-box align-items-start">
-            <div className="d-flex align-items-start gap-3 min-w-0" style={{ flex: '1 1 280px' }}>
-              {leading && <div className="flex-shrink-0">{leading}</div>}
-              <div className="min-w-0 flex-grow-1">
-                <div className="d-flex align-items-center flex-wrap gap-2">
-                  <h4 className="mb-0 fw-semibold text-break">{title}</h4>
-                  <GuideButton guideKey={guideKey} />
-                  {titleExtra}
+    <>
+      <Row className={isMobileOnly ? 'd-md-none' : ''}>
+        <Col xs={12}>
+          {isHeader ? (
+            <div className="page-title-box details-header-box">
+              <div className={`details-header-inner ${leading ? '' : 'details-header-no-back'}`.trim()}>
+                <div className="details-header-left">
+                  {leading && <div className="details-header-back">{leading}</div>}
+                  <div className="details-header-main">
+                    <div className="details-header-title-row">
+                      <h4 className="details-header-title mb-0 fw-semibold">{title}</h4>
+                      <div className="details-header-meta">
+                        <GuideButton guideKey={guideKey} />
+                        {titleExtra}
+                      </div>
+                    </div>
+                    {subtitle && (
+                      <div className="details-header-subtitle text-muted fs-13 mt-1">{subtitle}</div>
+                    )}
+                  </div>
                 </div>
-                {subtitle && <div className="text-muted fs-13 mt-1">{subtitle}</div>}
+                {actions && <div className="details-header-actions">{actions}</div>}
               </div>
             </div>
-            {actions && (
-              <div className="d-flex align-items-center flex-wrap gap-2 flex-shrink-1">{actions}</div>
-            )}
-          </div>
-        ) : (
-          <div className="page-title-box">
-            <div className="page-title-heading">
-              <h4 className="mb-0 fw-semibold">{title}</h4>
-              <GuideButton guideKey={guideKey} />
+          ) : (
+            <div className="page-title-box py-2">
+              <div className="page-title-heading d-flex align-items-center gap-2 min-w-0 flex-wrap">
+                <h5 className="mb-0 fw-semibold fs-16 text-break">{title}</h5>
+                <GuideButton guideKey={guideKey} />
+              </div>
             </div>
-          </div>
-        )}
-      </Col>
-    </Row>
+          )}
+        </Col>
+      </Row>
+
+      {/* When title is in the topbar on desktop, maintain a clean 18px gap from the topbar */}
+      {isMobileOnly && (
+        <div className="d-none d-md-block" style={{ height: '18px' }} aria-hidden="true" />
+      )}
+    </>
   );
 };
 export default PageTitle;

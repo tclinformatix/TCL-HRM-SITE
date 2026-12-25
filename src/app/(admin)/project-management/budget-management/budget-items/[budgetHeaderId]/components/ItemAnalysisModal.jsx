@@ -1,40 +1,26 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Modal, Spinner, Row, Col, Alert } from 'react-bootstrap';
-import { boqBudgetingApi } from '../../../utils/budgetApi';
-import AppButton from '@/components/ui/AppButton';
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Spinner, Row, Col, Alert } from 'react-bootstrap';
+import { AppButton, AppModal, IconifyIcon, showToast } from '@/core';
+import { budgetApi } from '../../../utils/budgetApi';
 import ComposedAnalysisChart from './ComposedAnalysisChart';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
-    const [data, setData] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+    const { data, isLoading: loading, error: queryError } = useQuery({
+        queryKey: ['budget-item-analysis', budgetHeaderId, itemName],
+        queryFn: () =>
+            budgetApi.getAnalysis(budgetHeaderId, {
+                item_name: itemName,
+            }),
+        enabled: Boolean(show && itemName && budgetHeaderId),
+        staleTime: 30 * 1000,
+    });
 
-    useEffect(() => {
-        if (!show || !itemName || !budgetHeaderId) return;
+    const error = queryError?.message || null;
 
-        const fetchItemAnalysis = async () => {
-            try {
-                setLoading(true);
-                setError(null);
-                const response = await boqBudgetingApi.getAnalysis(budgetHeaderId, {
-                    item_name: itemName
-                });
-                setData(response);
-            } catch (err) {
-                console.error('Error fetching item analysis:', err);
-                setError(err.message || 'Failed to load chart data.');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchItemAnalysis();
-    }, [show, itemName, budgetHeaderId]);
-
-    const chartData = React.useMemo(() => {
+    const chartData = useMemo(() => {
         if (!data || !data.versions || !data.item_types) return { qtyData: [], costData: [] };
 
         // Find the specific item we queried for
@@ -126,26 +112,38 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
                 link.click();
             }
         } catch (err) {
-            console.error('Error exporting combined charts image:', err);
+            showToast(err?.message || 'Failed to export combined chart image.', 'danger');
         }
     };
 
     return (
-        <Modal
+        <AppModal
             show={show}
             onHide={onHide}
             size="xl"
-            centered
-            backdrop="static"
-            contentClassName="border-0 shadow"
-        >
-            <Modal.Header closeButton className="bg-light py-3">
-                <Modal.Title className="fs-15 fw-bold text-dark">
+            title={
+                <span className="fs-15 fw-bold text-dark">
                     Budget Analysis: <span className="text-primary">{itemName}</span>
-                </Modal.Title>
-            </Modal.Header>
-            <Modal.Body className="bg-light p-4">
-                <style>{`
+                </span>
+            }
+            headerClassName="bg-light py-3"
+            bodyClassName="bg-light p-4"
+            footerClassName="bg-light py-2"
+            showSubmit={false}
+            cancelLabel="Close"
+            extraFooterContent={
+                <AppButton
+                    variant="primary"
+                    size="sm"
+                    onClick={handleDownloadAll}
+                    disabled={loading || error || !data}
+                >
+                    <IconifyIcon icon="solar:download-broken" className="fs-14" />
+                    Download Charts (PNG)
+                </AppButton>
+            }
+        >
+            <style>{`
                     .apexcharts-tooltip.apexcharts-theme-dark {
                         background: #1e293b !important;
                         border: 1px solid #334155 !important;
@@ -192,21 +190,7 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
                         </Col>
                     </Row>
                 )}
-            </Modal.Body>
-            <Modal.Footer className="bg-light py-2 d-flex justify-content-end gap-2">
-                <AppButton
-                    variant="primary"
-                    onClick={handleDownloadAll}
-                    disabled={loading || error || !data}
-                >
-                    <IconifyIcon icon="solar:download-broken" className="fs-14" />
-                    Download Charts (PNG)
-                </AppButton>
-                <AppButton variant="outline-secondary" onClick={onHide}>
-                    Close
-                </AppButton>
-            </Modal.Footer>
-        </Modal>
+        </AppModal>
     );
 };
 

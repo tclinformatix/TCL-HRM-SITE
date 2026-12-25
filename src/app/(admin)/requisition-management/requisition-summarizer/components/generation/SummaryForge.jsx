@@ -1,8 +1,8 @@
 'use client'
 
 import { memo, useEffect, useMemo, useState } from 'react'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatDuration } from '../../utils/formatters'
+import { IconifyIcon } from '@/core'
 
 const RING_RADIUS = 52
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn, makeTextColumn } from '@/core'
 
 export const useMilestonesTableConfig = ({
   can = {},
@@ -12,27 +13,27 @@ export const useMilestonesTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'name',
         label: 'Name',
+        weight: 'medium',
         underlineOnHover: true,
-        render: (val) => <span className="fw-medium text-dark">{val}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'milestone_type',
         label: 'Type',
         render: (val) => <span className="text-capitalize text-dark">{val}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'target_date',
         label: 'Target',
         render: (val) => <span>{val ? formatDate(val) : '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
-      },
-      {
+      }),
+      defineColumn({
         key: 'flags',
         label: 'Flags',
         render: (_, m) => (
@@ -45,7 +46,7 @@ export const useMilestonesTableConfig = ({
             {m.requires_sign_off && <Badge bg="warning">Sign-off</Badge>}
           </>
         ),
-      },
+      }),
     ],
     [formatDate]
   )

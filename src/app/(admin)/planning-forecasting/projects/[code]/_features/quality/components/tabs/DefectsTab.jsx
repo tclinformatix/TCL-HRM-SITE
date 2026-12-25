@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Badge, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import InfoAlert from '@/components/ui/InfoAlert'
 import KanbanBoard from '@/components/planning/KanbanBoard'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
+import {
+  ActionConfirmModal,
+  AppButton,
+  RecordHistoryModal,
+  HistoryViewModal,
+  showToast,
+  formatDate,
+  ModelHistoryButton,
+  useModal,
+} from '@/core'
 import { defectApi } from '../../qualityApi'
 import DefectModal from '../modals/DefectModal'
 import DefectDetailModal from '../modals/DefectDetailModal'
@@ -46,8 +49,8 @@ const sevColor = (s) => {
 }
 
 const DefectsTab = ({ projectCode, can }) => {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
+  const queryClient = useQueryClient()
+  const defectsQueryKey = ['pf-quality-defects', projectCode]
   const modal = useModal()
   const historyModal = useModal()
   const modelHistoryModal = useModal()
@@ -68,25 +71,25 @@ const DefectsTab = ({ projectCode, can }) => {
     return defectApi.modelHistory(projectCode)
   }, [projectCode])
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
+  const { data: rows = [], isFetching: loading, error: loadError, refetch: load } = useQuery({
+    queryKey: defectsQueryKey,
+    queryFn: async () => {
       const d = await defectApi.list(projectCode)
-      setRows(Array.isArray(d) ? d : d?.results || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [projectCode])
+      return Array.isArray(d) ? d : d?.results || []
+    },
+    enabled: Boolean(projectCode),
+    retry: false,
+  })
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (loadError) {
+      showToast(loadError.message, 'danger')
+    }
+  }, [loadError])
 
   const move = async (defect, toStatus) => {
     const originalRows = [...rows]
-    setRows((prev) =>
+    queryClient.setQueryData(defectsQueryKey, (prev = []) =>
       prev.map((item) => (item.id === defect.id ? { ...item, status: toStatus } : item))
     )
 
@@ -95,7 +98,7 @@ const DefectsTab = ({ projectCode, can }) => {
       showToast(`Moved to ${toStatus.replace(/_/g, ' ')}.`, 'success')
     } catch (err) {
       showToast(err.message || 'Transition not allowed.', 'danger')
-      setRows(originalRows)
+      queryClient.setQueryData(defectsQueryKey, originalRows)
     }
   }
 
@@ -200,7 +203,11 @@ const DefectsTab = ({ projectCode, can }) => {
         onHide={modelHistoryModal.hide}
         fetchData={fetchModelHistory}
       />
-      <DeleteConfirmModal
+      <ActionConfirmModal
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         show={deleteModal.open}
         onHide={deleteModal.hide}
         onConfirm={handleConfirmDelete}

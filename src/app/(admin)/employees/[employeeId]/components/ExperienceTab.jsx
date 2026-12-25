@@ -2,25 +2,27 @@
 
 import React, { useState } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { DetailsField } from '@/components/details/DetailsCard';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import {
+  DetailsField,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  HistoryViewModal,
+  RecordHistoryModal,
+  UniversalDatePicker,
+  useFeaturePermissions,
+} from '@/core';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const ExperienceTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditingExperience, setIsEditingExperience] = useState(false);
     const [submittingExperience, setSubmittingExperience] = useState(false);
@@ -174,7 +176,7 @@ const ExperienceTab = ({ employee, onRefresh }) => {
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Previous Organization Name</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Previous Organization Name</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Organization Name"
@@ -187,7 +189,7 @@ const ExperienceTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Previous Designation</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Previous Designation</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Designation"
@@ -200,7 +202,7 @@ const ExperienceTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Joining Date</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Joining Date</Form.Label>
                             <UniversalDatePicker
                                 value={experienceForm.employee_previous_organization_joining_date}
                                 onChange={(e) => setExperienceForm(prev => ({ ...prev, employee_previous_organization_joining_date: e.target.value }))}
@@ -211,7 +213,7 @@ const ExperienceTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Leaving Date</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Leaving Date</Form.Label>
                             <UniversalDatePicker
                                 value={experienceForm.employee_previous_organization_leaving_date}
                                 onChange={(e) => setExperienceForm(prev => ({ ...prev, employee_previous_organization_leaving_date: e.target.value }))}
@@ -221,9 +223,9 @@ const ExperienceTab = ({ employee, onRefresh }) => {
                     </Col>
 
                     <Col md={12}>
-                        <div className="border rounded p-2 bg-light bg-opacity-50">
+                        <div className="border rounded p-2 bg-body-tertiary bg-opacity-50">
                             <div className="d-flex justify-content-between align-items-center mb-1">
-                                <Form.Label className="fw-semibold text-dark fs-13 mb-0">
+                                <Form.Label className="fw-semibold text-body fs-13 mb-0">
                                     Experience Certificate
                                 </Form.Label>
                                 {getCertificateLink()}
@@ -258,7 +260,11 @@ const ExperienceTab = ({ employee, onRefresh }) => {
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:case-round-minimalistic-broken" className="fs-17 text-secondary" />
@@ -311,11 +317,17 @@ const ExperienceTab = ({ employee, onRefresh }) => {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         style={{
-                                            display: 'inline-flex', alignItems: 'center', gap: 6,
-                                            padding: '5px 12px', borderRadius: '8px',
+                                            display: 'inline-flex',
+alignItems: 'center',
+gap: 6,
+                                            padding: '5px 12px',
+borderRadius: '8px',
                                             background: isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5',
-                                            color: '#10b981', border: isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0',
-                                            fontSize: '0.75rem', fontWeight: 700, textDecoration: 'none'
+                                            color: '#10b981',
+border: isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0',
+                                            fontSize: '0.75rem',
+fontWeight: 700,
+textDecoration: 'none'
                                         }}
                                     >
                                         <IconifyIcon icon="solar:document-bold-duotone" style={{ fontSize: '0.9rem' }} />

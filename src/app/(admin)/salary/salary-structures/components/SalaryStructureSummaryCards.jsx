@@ -1,40 +1,28 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Row, Col, Card, CardBody, Spinner } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { useQuery } from '@tanstack/react-query';
+import { IconifyIcon, formatCurrency } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const SalaryStructureSummaryCards = ({ companyId, summaryData: preloadedSummaryData = null, loading: preloadedLoading = null }) => {
-    const [internalLoading, setInternalLoading] = useState(false);
-    const [internalSummaryData, setInternalSummaryData] = useState(null);
-    const [error, setError] = useState(null);
-
     const isControlled = preloadedSummaryData !== null || preloadedLoading !== null;
+
+    const {
+        data: internalSummaryData = null,
+        isFetching: internalLoading,
+        error,
+    } = useQuery({
+        queryKey: ['salary-structure-summary', companyId],
+        queryFn: () => salaryStructureApi.getSummary({ company_id: companyId, include_inactive: 'true' }),
+        enabled: Boolean(companyId && !isControlled),
+        staleTime: 60_000,
+        retry: false,
+    });
+
     const loading = isControlled ? Boolean(preloadedLoading) : internalLoading;
     const summaryData = isControlled ? preloadedSummaryData : internalSummaryData;
-
-    const loadSummary = useCallback(async () => {
-        if (!companyId || isControlled) return;
-        setInternalLoading(true);
-        setError(null);
-        try {
-            const res = await salaryStructureApi.getSummary({ company_id: companyId, include_inactive: 'true' });
-            setInternalSummaryData(res);
-        } catch (err) {
-            console.error('Failed to load salary structures summary:', err);
-            setError(err.message || 'Unable to load summary statistics.');
-        } finally {
-            setInternalLoading(false);
-        }
-    }, [companyId, isControlled]);
-
-    useEffect(() => {
-        if (!isControlled) {
-            loadSummary();
-        }
-    }, [loadSummary, isControlled]);
 
     const stats = summaryData?.statistics || {};
     const structures = summaryData?.structures || [];
@@ -54,7 +42,7 @@ const SalaryStructureSummaryCards = ({ companyId, summaryData: preloadedSummaryD
     if (loading && !summaryData) {
         return (
             <div className="mb-3 pb-1">
-                <Card className="border shadow-none bg-light-subtle" style={{ minHeight: '74px' }}>
+                <Card className="border shadow-none bg-body-tertiary" style={{ minHeight: '74px' }}>
                     <CardBody className="py-3 d-flex align-items-center justify-content-center text-muted fs-12">
                         <Spinner size="sm" animation="border" className="me-2 text-primary" />
                         Loading salary structures summary statistics...
@@ -74,7 +62,7 @@ const SalaryStructureSummaryCards = ({ companyId, summaryData: preloadedSummaryD
                 {/* 1. Total Structures */}
             <Col xs={6} sm={4} md={2}>
                 <div
-                    className="py-2 px-2 rounded border bg-light-subtle text-center h-100 d-flex flex-column justify-content-center"
+                    className="py-2 px-2 rounded border bg-body-tertiary text-center h-100 d-flex flex-column justify-content-center"
                     style={{ minHeight: '74px' }}
                 >
                     <div className="d-flex align-items-center justify-content-center gap-1 text-muted fs-11 text-uppercase fw-semibold mb-0.5">

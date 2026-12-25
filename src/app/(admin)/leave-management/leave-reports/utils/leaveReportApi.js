@@ -1,5 +1,6 @@
-import BaseURL from '@/components/utils/BaseURL'
-import { createReportApi } from '@/utils/reportApi'
+import BaseURL from '@/components/utils/BaseURL';
+import { createReportApi } from '@/core';
+import { LEAVE_REPORTS_CONFIG } from '../config/module.config';
 
 /**
  * leaveReportApi — the leave reports hub's single import surface.
@@ -7,6 +8,8 @@ import { createReportApi } from '@/utils/reportApi'
  * Mounted under the same `reports/` prefix as the module's older summary and
  * PDF-download endpoints; no path collides and both keep working.
  */
-export const REPORTS_BASE_PATH = '/api/service_leave_management/reports'
+export const REPORTS_BASE_PATH = LEAVE_REPORTS_CONFIG.apiBasePath;
 
-export const leaveReportApi = createReportApi(REPORTS_BASE_PATH, { baseUrl: BaseURL })
+export const leaveReportApi = createReportApi(REPORTS_BASE_PATH, { baseUrl: BaseURL });
+
+export default leaveReportApi;

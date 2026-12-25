@@ -1,9 +1,9 @@
 'use client'
 
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/ui/StatusBadge'
-import { fmt } from '../utils/helper'
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import { defineColumn, makeStatusColumn, makeTextColumn } from '@/core';
+import { fmt } from '../utils/helper';
 
 /**
  * Column + row-action config for the receipt register (SmartTableSection).
@@ -11,43 +11,43 @@ import { fmt } from '../utils/helper'
  */
 export const useReceiptTableConfig = ({ onHistory } = {}) => {
   const columns = useMemo(() => [
-    {
+    makeTextColumn({
       key: 'receipt_no',
       label: 'Receipt No',
+      weight: 'semibold',
+      tone: 'emphasis',
       copyable: true,
       underlineOnHover: true,
-      render: (v) => <span className="fw-semibold">{v || '—'}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'receipt_type',
       label: 'Type',
       render: (v, r) => <Badge bg="light" className="text-dark">{r.receipt_type_display || v || '—'}</Badge>,
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'payer_name',
       label: 'Payer',
-      render: (v, r) => r.payer_display || v || '—',
-    },
-    {
+      fallbackKeys: ['payer_display'],
+    }),
+    makeTextColumn({
       key: 'bank_account_number',
       label: 'Bank A/C',
-      render: (v) => v || '—',
-    },
-    {
+    }),
+    defineColumn({
       key: 'amount',
       label: 'Amount',
       align: 'end',
       render: (v) => <span className="fw-semibold">{fmt(v)}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'receipt_date',
       label: 'Date',
-    },
-    {
+    }),
+    makeStatusColumn({
       key: 'status',
       label: 'Status',
-      render: (v, r) => <StatusBadge value={v} status_display={r.status_display} />,
-    },
+      align: 'start',
+    }),
   ], [])
 
   const actions = useMemo(() => [

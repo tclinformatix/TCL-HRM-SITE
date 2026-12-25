@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import React, { useState, useRef } from 'react'
 import { Card, CardBody, CardHeader, Badge, Collapse } from 'react-bootstrap'
 import { usePathname } from 'next/navigation'
-import useUrlFilter from '@/hooks/useUrlFilter'
+import useUrlFilter from '@/core/hooks/useUrlFilter'
 import TableView from '@/components/table/TableView'
 import TableSearch from '@/components/table/TableSearch'
 import { guideAnchor, subAnchor } from '@/guidance/anchor'
@@ -11,40 +11,9 @@ import PaginationBar from '@/components/table/PaginationBar'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import { MENU_ITEMS } from '@/assets/data/menu-items'
+import { getMenuItemFromURL } from '@/helpers/Menu'
 
 import { scrollTableToTop } from '@/utils/scrollUtils'
-
-const findMenuItemByUrl = (items, path) => {
-  if (!items || !path) return null
-  const cleanPath = path.replace(/\/$/, '')
-
-  // Try exact match first
-  for (const item of items) {
-    if (item.url && item.url.replace(/\/$/, '') === cleanPath) {
-      return item
-    }
-    if (item.children) {
-      const found = findMenuItemByUrl(item.children, path)
-      if (found) return found
-    }
-  }
-
-  // Try prefix match (only if cleanPath starts with item.url and item.url is longer than just a single segment)
-  for (const item of items) {
-    if (item.url) {
-      const itemPath = item.url.replace(/\/$/, '')
-      if (itemPath && itemPath !== '/' && cleanPath.startsWith(itemPath)) {
-        return item
-      }
-    }
-    if (item.children) {
-      const found = findMenuItemByUrl(item.children, path)
-      if (found) return found
-    }
-  }
-
-  return null
-}
 
 const SmartTableSection = ({
   data = [],
@@ -62,6 +31,10 @@ const SmartTableSection = ({
   company,
   requireCompany,
   onRowClick = null,
+  getRowUrl = null,
+  rowUrl = null,
+  getRowHref = null,
+  rowHref = null,
   rowLoading = null,
   rowClassName = 'entity-list-row',
   emptyText = 'No records found.',
@@ -83,16 +56,33 @@ const SmartTableSection = ({
   collapsible = false,
   defaultCollapsed = true,
   hideSubHeader = false,
+  hideTitle = false,
   can = null, // ← pass can object for standard permission checking
+  actionHandlers = null,
+  onView = null,
+  onEdit = null,
+  onDelete = null,
+  onHistory = null,
+  onClone = null,
   isNavigation = true,
   asDropdown = true,
   actionsDropdownIcon,
   actionsDropdownVariant,
   className = '',
   guideId, // page-guide anchors: <guideId>, .search, .pagination (src/guidance/anchor.js)
+  viewportLocked = false,
+  showRowSpinner = true,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
+
+  const resolvedGetRowUrl =
+    getRowUrl ||
+    getRowHref ||
+    (typeof rowUrl === 'function' ? rowUrl : null) ||
+    (typeof rowHref === 'function' ? rowHref : null) ||
+    (typeof rowUrl === 'string' ? () => rowUrl : null) ||
+    (typeof rowHref === 'string' ? () => rowHref : null)
   const patchUrl = useUrlFilter()
   const sectionRef = useRef(null)
 
@@ -122,7 +112,7 @@ const SmartTableSection = ({
 
   const defaultLabel = (() => {
     // 1. Try to find the label from MENU_ITEMS matching the current pathname
-    const menuItem = findMenuItemByUrl(MENU_ITEMS, pathname)
+    const menuItem = getMenuItemFromURL(MENU_ITEMS, pathname)
     if (menuItem && menuItem.label) {
       const labelText = menuItem.label
       if (labelText.endsWith('List') || labelText.endsWith('Management')) {
@@ -160,7 +150,7 @@ const SmartTableSection = ({
   })()
 
   const displayLabel = label || title || defaultLabel
-  const displayedRecordCount = recordCount ?? pagination?.totalRecords ?? data.length
+  const displayedRecordCount = recordCount ?? pagination?.totalRecords ?? pagination?.count ?? data.length
 
   // The top header only takes over as the collapsible control when there are
   // headerActions to show alongside the arrow. Otherwise the sub-header row
@@ -192,10 +182,10 @@ const SmartTableSection = ({
   )
 
   const titleBlock = (
-    <span className="fw-semibold text-body-emphasis fs-14 d-flex align-items-center gap-2">
-      {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
-      {displayLabel}
-      <Badge bg="primary" className="badge-soft-primary border border-primary border-opacity-25 fs-12 fw-normal">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
+    <span className="fw-semibold text-body-emphasis fs-14 d-flex align-items-center flex-wrap gap-2 min-w-0">
+      {!hideTitle && titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary flex-shrink-0" />}
+      {!hideTitle && <span className="text-break">{displayLabel}</span>}
+      <Badge bg="primary" className="badge-soft-primary border border-primary border-opacity-25 fs-12 fw-normal flex-shrink-0">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
       {titleBadge}
     </span>
   )
@@ -205,7 +195,9 @@ const SmartTableSection = ({
   // them also passed `requireCompany`, so in every other place the guidance was
   // dead and an unselected filter reported "No records found." instead of
   // saying what to do. Callers that never mention `company` are unaffected.
-  const companyGates = requireCompany === undefined ? company !== undefined : requireCompany
+  const companyGates = requireCompany === undefined
+    ? (company !== undefined && company !== '' && company !== null)
+    : Boolean(requireCompany)
   const isCompanyReady = companyGates ? Boolean(company) : true
 
   const subHeader = !hideSubHeader && (
@@ -214,9 +206,9 @@ const SmartTableSection = ({
       onClick={subHeaderIsCollapsible ? toggleCollapsed : undefined}
     >
       <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-        <div className="d-flex align-items-center gap-3 flex-wrap">
+        <div className="d-flex align-items-center gap-2 gap-sm-3 flex-wrap min-w-0">
           {subHeaderIsCollapsible && arrowButton}
-          {isCompanyReady && titleBlock}
+          {titleBlock}
           {bulkActionsSection}
         </div>
 
@@ -245,8 +237,8 @@ const SmartTableSection = ({
   )
 
   const cardBody = (
-    <CardBody className="p-2 p-sm-3">
-      <div className="w-100 overflow-hidden">
+    <CardBody className={`p-2 p-sm-3 ${viewportLocked ? 'smart-table-card-body' : ''}`.trim()}>
+      <div className={`w-100 overflow-hidden ${viewportLocked ? 'smart-table-scroll-container' : ''}`.trim()}>
         <TableView
           data={data}
           columns={columns}
@@ -255,14 +247,22 @@ const SmartTableSection = ({
           emptyText={companyGates && !company ? selectCompanyText : emptyText}
           emptyAction={emptyAction}
           onRowClick={onRowClick}
+          getRowUrl={resolvedGetRowUrl}
           rowLoading={rowLoading}
           rowClassName={rowClassName}
-          srStartsFrom={pagination ? (Number(pagination.currentPage || 1) - 1) * Number(pageSize || 0) : 0}
+          srStartsFrom={pagination ? (Number(pagination.currentPage ?? pagination.current_page ?? 1) - 1) * Number(pageSize || 0) : 0}
           showSerial={showSerial}
+          showRowSpinner={showRowSpinner}
           striped={striped}
           bordered={bordered}
           footerCells={footerCells}
           can={can}
+          actionHandlers={actionHandlers}
+          onView={onView}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onHistory={onHistory}
+          onClone={onClone}
           isNavigation={isNavigation}
           asDropdown={asDropdown}
           actionsDropdownIcon={actionsDropdownIcon}
@@ -270,13 +270,13 @@ const SmartTableSection = ({
         />
       </div>
 
-      {isCompanyReady && pagination && !tableLoading && data.length > 0 && (
-        <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2" {...subAnchor(guideId, 'pagination')}>
-          <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
+      {pagination && !tableLoading && data.length > 0 && (
+        <div className={`mt-1 pt-1 mt-sm-2 pt-sm-2 d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap gap-2 ${viewportLocked ? 'smart-table-pagination-row' : ''}`.trim()} {...subAnchor(guideId, 'pagination')}>
+          <div className="d-none d-sm-inline-flex bg-body-tertiary border rounded-pill px-3 py-1 text-muted fs-12 align-items-center gap-1 flex-shrink-0">
             <span>Page</span>
-            <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage}</span>
+            <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage ?? pagination?.current_page ?? 1}</span>
             <span className="text-muted">of</span>
-            <span className="fw-semibold text-dark font-monospace">{pagination?.totalPage}</span>
+            <span className="fw-semibold text-body font-monospace">{pagination?.totalPage ?? pagination?.total_pages ?? 1}</span>
           </div>
           <PaginationBar
             info={pagination}
@@ -290,7 +290,7 @@ const SmartTableSection = ({
   )
 
   return (
-    <Card ref={sectionRef} className={`mb-3 border-0 shadow-sm smart-table-section-animate ${className}`.trim()} {...guideAnchor(guideId)}>
+    <Card ref={sectionRef} className={`mb-3 border-0 shadow-sm smart-table-section-animate ${viewportLocked ? 'smart-table-viewport-card' : ''} ${className}`.trim()} {...guideAnchor(guideId)}>
       {headerActions && (
         <CardHeader
           className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${topHeaderIsCollapsible ? 'cursor-pointer select-none' : ''}`}
@@ -300,15 +300,20 @@ const SmartTableSection = ({
             <div className="d-flex align-items-center gap-2">
               {topHeaderIsCollapsible && isCollapsed && titleBlock}
             </div>
-            <div className="d-flex align-items-center gap-2">
-              <div className="d-flex gap-2" onClick={(e) => e.stopPropagation()}>{headerActions}</div>
+            <div className="d-flex align-items-center flex-wrap gap-2">
+              <div className="d-flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>{headerActions}</div>
               {topHeaderIsCollapsible && arrowButton}
             </div>
           </div>
         </CardHeader>
       )}
 
-      {subHeaderIsCollapsible ? (
+      {!collapsible ? (
+        <>
+          {subHeader}
+          {cardBody}
+        </>
+      ) : subHeaderIsCollapsible ? (
         <>
           {subHeader}
           <Collapse in={!isCollapsed}>

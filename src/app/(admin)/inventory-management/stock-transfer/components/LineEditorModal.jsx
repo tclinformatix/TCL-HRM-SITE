@@ -1,348 +1,274 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect, useMemo } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { stockTransferApi } from '../utils/stockTransferApi'
-import { showToast } from '@/utils/toast'
-import useOpt from '@/hooks/useOpt'
-import ModalActions from '@/components/modals/ModalActions'
+import { useEffect, useMemo, useState } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFDropdown,
+  RHFNumberInput,
+  RHFTextarea,
+  zodResolver,
+} from '@/core';
+import { stockTransferApi } from '../utils/stockTransferApi';
+import {
+  createStockTransferLineSchema,
+  getStockTransferLineDefaultValues,
+} from '../config/form.config';
 
-const LineEditorModal = ({
+export function LineEditorModal({
   show,
   onHide,
   onSubmit,
-  companyId,
-  sourceWarehouseId,
-  destinationWarehouseId,
+  companyId = '',
+  sourceWarehouseId = '',
+  destinationWarehouseId = '',
   requisitionId = '',
   lineItem = null,
   submitting = false,
-}) => {
-  const [items, setItems] = useState([])
-  const [sourceBins, setSourceBins] = useState([])
-  const [destinationBins, setDestinationBins] = useState([])
-  const [batches, setBatches] = useState([])
-  const [uoms, setUoms] = useState([])
+}) {
+  const isEdit = Boolean(lineItem);
+  const [selectedItemMeta, setSelectedItemMeta] = useState(null);
 
-  const [itemId, setItemId] = useState('')
-  const [quantity, setQuantity] = useState('')
-  const [sourceBinId, setSourceBinId] = useState('')
-  const [destinationBinId, setDestinationBinId] = useState('')
-  const [batchId, setBatchId] = useState('')
-  const [enteredUomId, setEnteredUomId] = useState('')
-  const [remarks, setRemarks] = useState('')
+  const defaultValues = useMemo(
+    () => getStockTransferLineDefaultValues(lineItem, requisitionId),
+    [lineItem, requisitionId]
+  );
 
-  // Fetch items, source bins, and UOMs when modal opens or sourceWarehouseId changes.
-  // For a requisition-governed transfer, the item picker is scoped to the requisition's
-  // lines (with remaining transfer qty) instead of the whole source-warehouse stock.
-  useEffect(() => {
-    if (!show || !companyId || !sourceWarehouseId) return
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(companyId, sourceWarehouseId, '',
-          requisitionId ? { requisitionId } : {})
-        setSourceBins(utils?.bin_location || utils?.bin_locations || utils?.bins || [])
-        setUoms(utils?.uom || utils?.uoms || [])
-        if (requisitionId) {
-          const reqLines = utils?.requisition_lines || []
-          setItems(reqLines.map((l) => ({
-            id: l.requisition_line_id,           // option value = requisition line
-            item_id: l.item_id,
-            name: l.item_name,
-            sku: l.item_sku,
-            available_to_promise: l.pending_transfer,
-            base_uom_symbol: l.base_uom_symbol,
-            base_uom_id: l.base_uom_id,
-          })))
-        } else {
-          setItems(utils?.items || [])
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load source options.', 'danger')
-      }
-    })()
-  }, [show, companyId, sourceWarehouseId, requisitionId])
-
-  // Fetch destination bins when modal opens or destinationWarehouseId changes
-  useEffect(() => {
-    if (!show || !companyId || !destinationWarehouseId) return
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(companyId, destinationWarehouseId)
-        setDestinationBins(utils?.bin_location || utils?.bin_locations || utils?.bins || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load destination bins.', 'danger')
-      }
-    })()
-  }, [show, companyId, destinationWarehouseId])
-
-  // Fetch batches dynamically when the selected item changes. When requisition-scoped the
-  // dropdown value is a requisition_line_id, so resolve the real item id for the lookup.
-  useEffect(() => {
-    if (!show || !companyId || !itemId) {
-      setBatches([])
-      return
+  const maxAtp = useMemo(() => {
+    if (selectedItemMeta?.available_to_promise !== undefined) {
+      return Number(selectedItemMeta.available_to_promise || 0);
     }
-    const realItemId = requisitionId
-      ? (items.find((it) => String(it.id) === String(itemId))?.item_id || '')
-      : itemId
-    if (!realItemId) {
-      setBatches([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(companyId, '', realItemId)
-        const batchList = utils?.batch || utils?.batches || []
-        setBatches(batchList)
-        if (batchId && !batchList.some((b) => String(b.id) === String(batchId))) {
-          setBatchId('')
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load batches for the selected item.', 'danger')
-      }
-    })()
-  }, [show, companyId, itemId, requisitionId, items])
+    return undefined;
+  }, [selectedItemMeta]);
 
-  // Reset form when modal opens or lineItem changes
+  const schema = useMemo(() => createStockTransferLineSchema({ maxAtp }), [maxAtp]);
+
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues,
+  });
+
+  const { reset, setValue, watch } = form;
+  const watchedItemId = watch('item_id');
+  const watchedQty = watch('quantity');
+
+  // Requisition-governed transfers pick items strictly from the requisition's pending lines.
+  const { data: reqLinesData } = useQuery({
+    queryKey: ['stock-transfer-req-lines', companyId, sourceWarehouseId, requisitionId],
+    queryFn: () =>
+      stockTransferApi.getUtils(companyId, sourceWarehouseId, '', { requisitionId }),
+    enabled: Boolean(show && companyId && sourceWarehouseId && requisitionId),
+  });
+
+  const reqItemOptions = useMemo(() => {
+    if (!requisitionId) return [];
+    const reqLines = reqLinesData?.requisition_lines || [];
+    return reqLines.map((l) => ({
+      value: String(l.requisition_line_id),
+      label: `${l.item_name} (${l.item_sku || '—'}) — Avail: ${l.pending_transfer ?? 0}`,
+      raw: {
+        id: l.requisition_line_id,
+        item_id: l.item_id,
+        name: l.item_name,
+        sku: l.item_sku,
+        available_to_promise: l.pending_transfer,
+        base_uom_symbol: l.base_uom_symbol,
+        base_uom_id: l.base_uom_id,
+      },
+    }));
+  }, [requisitionId, reqLinesData]);
+
+  const sourceDeps = useMemo(
+    () => (sourceWarehouseId ? { warehouse_id: sourceWarehouseId } : {}),
+    [sourceWarehouseId]
+  );
+  const destDeps = useMemo(
+    () => (destinationWarehouseId ? { warehouse_id: destinationWarehouseId } : {}),
+    [destinationWarehouseId]
+  );
+  const realItemId = requisitionId
+    ? selectedItemMeta?.item_id || lineItem?.item_id || lineItem?.item || ''
+    : watchedItemId;
+  const batchDeps = useMemo(
+    () => (realItemId ? { item_id: realItemId } : {}),
+    [realItemId]
+  );
+
   useEffect(() => {
     if (show) {
-      if (lineItem) {
-        setItemId(lineItem.item_id || lineItem.item || '')
-        setQuantity(lineItem.entered_quantity || lineItem.quantity || '')
-        setSourceBinId(lineItem.source_bin_id || lineItem.source_bin || '')
-        setDestinationBinId(lineItem.destination_bin_id || lineItem.destination_bin || '')
-        setBatchId(lineItem.batch_id || lineItem.batch || '')
-        setEnteredUomId(lineItem.entered_uom_id || lineItem.entered_uom || '')
-        setRemarks(lineItem.remarks || '')
-      } else {
-        setItemId('')
-        setQuantity('')
-        setSourceBinId('')
-        setDestinationBinId('')
-        setBatchId('')
-        setEnteredUomId('')
-        setRemarks('')
-      }
+      reset(getStockTransferLineDefaultValues(lineItem, requisitionId));
+      setSelectedItemMeta(null);
     }
-  }, [show, lineItem])
+  }, [show, lineItem, requisitionId, reset]);
 
-  // Find selected item metadata
-  const selectedItemData = useMemo(() => {
-    return items.find((item) => String(item.id) === String(itemId))
-  }, [items, itemId])
+  const hasAtpData = selectedItemMeta?.available_to_promise !== undefined;
+  const atpAmount = hasAtpData ? Number(selectedItemMeta.available_to_promise || 0) : 0;
+  const remainingAfter = hasAtpData ? atpAmount - (Number(watchedQty) || 0) : null;
 
-  // Determine if stock data (ATP) is present in the response
-  const hasAtpData = useMemo(() => {
-    if (!selectedItemData) return false
-    return selectedItemData.available_to_promise !== undefined
-  }, [selectedItemData])
-
-  // Determine ATP limits
-  const atpLimit = useMemo(() => {
-    if (!selectedItemData || !hasAtpData) return 999999
-    return Number(selectedItemData.available_to_promise || 0)
-  }, [selectedItemData, hasAtpData])
-
-  // Live projection: how much stays in the source warehouse after this transfer.
-  const remainingAfter = useMemo(() => {
-    if (!hasAtpData) return null
-    return atpLimit - (Number(quantity) || 0)
-  }, [hasAtpData, atpLimit, quantity])
-
-  // Auto-fill the entered UoM to the item's base (ledger) UoM — a transfer moves stock in
-  // the base unit. Only in add mode; on edit the line's captured UoM is preserved.
-  useEffect(() => {
-    if (!lineItem && selectedItemData?.base_uom_id) {
-      setEnteredUomId(String(selectedItemData.base_uom_id))
-    }
-  }, [selectedItemData, lineItem])
-
-  // Map options
-  const itemOptions = useOpt(items, 'id', (item) => {
-    const itemName = item.name || item.item_name || ''
-    const itemSku = item.sku || item.item_sku || ''
-    if (item.available_to_promise !== undefined) {
-      const atp = item.available_to_promise || 0
-      return `${itemName} (${itemSku}) - Avail: ${atp}`
-    }
-    return `${itemName} (${itemSku})`
-  })
-  const sourceBinOptions = useOpt(sourceBins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const destinationBinOptions = useOpt(destinationBins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const batchOptions = useOpt(batches, 'id', 'batch_number')
-  const uomOptions = useOpt(uoms, 'id', 'symbol')
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-
-    if (!itemId) {
-      showToast('Please select an item.', 'warning')
-      return
-    }
-
-    const qty = Number(quantity)
-    if (isNaN(qty) || qty <= 0) {
-      showToast('Please enter a valid quantity greater than 0.', 'warning')
-      return
-    }
-
-    // Check ATP limit
-    if (qty > atpLimit) {
-      showToast(`Entered quantity (${qty}) exceeds the available stock (${atpLimit}).`, 'warning')
-      return
-    }
+  const handleFormSubmit = async (values) => {
+    const qty = Number(values.quantity);
+    const parsedUom =
+      values.entered_uom_id && values.entered_uom_id !== ''
+        ? Number.isNaN(Number(values.entered_uom_id))
+          ? values.entered_uom_id
+          : Number(values.entered_uom_id)
+        : undefined;
 
     const payload = {
-      // Requisition-scoped: the dropdown value is the requisition_line_id, so send the real
-      // item_id from the selected row plus requisition_line_id for the backend fulfilment guard.
-      item_id: requisitionId ? (selectedItemData?.item_id || itemId) : itemId,
+      item_id: requisitionId ? selectedItemMeta?.item_id || lineItem?.item || values.item_id : values.item_id,
       quantity: qty,
       entered_quantity: qty,
-      entered_uom_id: enteredUomId ? (isNaN(Number(enteredUomId)) ? enteredUomId : Number(enteredUomId)) : undefined,
-      source_bin_id: sourceBinId ? sourceBinId : undefined,
-      destination_bin_id: destinationBinId ? destinationBinId : undefined,
-      batch_id: batchId ? batchId : undefined,
-      remarks: remarks.trim() || undefined,
-    }
-    if (requisitionId) payload.requisition_line_id = itemId
+      entered_uom_id: parsedUom,
+      source_bin_id: values.source_bin_id || undefined,
+      destination_bin_id: values.destination_bin_id || undefined,
+      batch_id: values.batch_id || undefined,
+      remarks: values.remarks?.trim() || undefined,
+      ...(requisitionId ? { requisition_line_id: values.item_id } : {}),
+    };
 
-    onSubmit(payload)
-  }
+    await onSubmit(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered>
-      <Modal.Header closeButton={!submitting}>
-        <Modal.Title className="fs-16 fw-semibold">
-          {lineItem ? 'Edit Line Item' : 'Add Line Item'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body className="py-3">
-          <Row className="gy-3">
-            <Col xs={12}>
-              <UniversalSearchableDropdown
-                label="Item"
-                required
-                options={itemOptions}
-                value={itemId}
-                onChange={(e) => setItemId(e.target.value)}
-                placeholder="Select Item"
-                showIcon={false}
-                disabled={!!lineItem} // Lock item on edit
-              />
-            </Col>
-
-            {selectedItemData && hasAtpData && (
-              <Col xs={12}>
-                <div className="bg-light p-2 rounded small text-dark">
-                  <div className="d-flex justify-content-between align-items-center">
-                    <span>Available in source:</span>
-                    <strong className="font-monospace text-primary">
-                      {selectedItemData.available_to_promise || '0.000'}{' '}
-                      {selectedItemData.base_uom_symbol || ''}
-                    </strong>
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center mt-1">
-                    <span>Remaining after transfer:</span>
-                    <strong className={`font-monospace ${remainingAfter < 0 ? 'text-danger' : 'text-dark'}`}>
-                      {(remainingAfter ?? 0).toFixed(3)}{' '}
-                      {selectedItemData.base_uom_symbol || ''}
-                    </strong>
-                  </div>
-                </div>
-              </Col>
-            )}
-
-            <Col xs={6}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">
-                  Quantity <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  min="0.001"
-                  max={atpLimit}
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col xs={6}>
-              <UniversalSearchableDropdown
-                label="Entered UoM"
-                options={uomOptions}
-                value={enteredUomId}
-                onChange={(e) => setEnteredUomId(e.target.value)}
-                placeholder="Select UOM"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col xs={6}>
-              <UniversalSearchableDropdown
-                label="Source Bin Location"
-                options={sourceBinOptions}
-                value={sourceBinId}
-                onChange={(e) => setSourceBinId(e.target.value)}
-                placeholder="Select Source Bin"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col xs={6}>
-              <UniversalSearchableDropdown
-                label="Destination Bin Location"
-                options={destinationBinOptions}
-                value={destinationBinId}
-                onChange={(e) => setDestinationBinId(e.target.value)}
-                placeholder="Select Dest Bin"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col xs={12}>
-              <UniversalSearchableDropdown
-                label="Batch"
-                options={batchOptions}
-                value={batchId}
-                onChange={(e) => setBatchId(e.target.value)}
-                placeholder="Select Batch"
-                showIcon={false}
-                disabled={!itemId}
-              />
-            </Col>
-
-            <Col xs={12}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Remarks</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Enter comments/remarks"
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="py-2">
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel={submitting ? 'Saving...' : 'Save'}
-            primaryDisabled={submitting || !itemId || !quantity}
+    <CrudModal
+      show={show}
+      onHide={() => !submitting && onHide?.()}
+      title={isEdit ? 'Edit Line Item' : 'Add Line Item'}
+      size="md"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Save'}
+      submittingLabel="Saving…"
+    >
+      <Row className="gy-3">
+        <Col xs={12}>
+          <RHFDropdown
+            name="item_id"
+            type="erp_inv_transfer_item"
+            utilsApi={requisitionId ? undefined : stockTransferApi.getUtils}
+            options={requisitionId ? reqItemOptions : undefined}
+            companyId={companyId}
+            dependencies={requisitionId ? undefined : sourceDeps}
+            label="Item"
+            required
+            disabled={isEdit || !companyId || !sourceWarehouseId}
+            resetFieldsOnChange={isEdit ? [] : ['batch_id']}
+            initialLabel={
+              lineItem?.item_name
+                ? lineItem?.item_sku
+                  ? `${lineItem.item_name} (${lineItem.item_sku})`
+                  : lineItem.item_name
+                : ''
+            }
+            onValueChange={(_, opt) => {
+              const raw = opt?.raw || null;
+              setSelectedItemMeta(raw);
+              if (!isEdit && raw?.base_uom_id) {
+                setValue('entered_uom_id', String(raw.base_uom_id), { shouldValidate: true });
+              }
+            }}
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+        </Col>
+
+        {selectedItemMeta && hasAtpData && (
+          <Col xs={12}>
+            <div className="bg-light p-2 rounded small text-dark">
+              <div className="d-flex justify-content-between align-items-center">
+                <span>Available in source:</span>
+                <strong className="font-monospace text-primary">
+                  {selectedItemMeta.available_to_promise || '0.000'}{' '}
+                  {selectedItemMeta.base_uom_symbol || ''}
+                </strong>
+              </div>
+              <div className="d-flex justify-content-between align-items-center mt-1">
+                <span>Remaining after transfer:</span>
+                <strong
+                  className={`font-monospace ${remainingAfter < 0 ? 'text-danger' : 'text-dark'}`}
+                >
+                  {(remainingAfter ?? 0).toFixed(3)} {selectedItemMeta.base_uom_symbol || ''}
+                </strong>
+              </div>
+            </div>
+          </Col>
+        )}
+
+        <Col xs={6}>
+          <RHFNumberInput
+            name="quantity"
+            label="Quantity"
+            required
+            step="0.001"
+            min={0.001}
+            max={maxAtp}
+            placeholder="0.000"
+          />
+        </Col>
+
+        <Col xs={6}>
+          <RHFDropdown
+            name="entered_uom_id"
+            type="erp_inv_uom"
+            utilsApi={stockTransferApi.getUtils}
+            companyId={companyId}
+            label="Entered UoM"
+            disabled={!companyId}
+            initialLabel={lineItem?.entered_uom_symbol || ''}
+          />
+        </Col>
+
+        <Col xs={6}>
+          <RHFDropdown
+            name="source_bin_id"
+            type="erp_inv_adj_bin"
+            utilsApi={stockTransferApi.getUtils}
+            companyId={companyId}
+            dependencies={sourceDeps}
+            label="Source Bin Location"
+            disabled={!companyId || !sourceWarehouseId}
+            initialLabel={lineItem?.source_bin_code || ''}
+          />
+        </Col>
+
+        <Col xs={6}>
+          <RHFDropdown
+            name="destination_bin_id"
+            type="erp_inv_adj_bin"
+            utilsApi={stockTransferApi.getUtils}
+            companyId={companyId}
+            dependencies={destDeps}
+            label="Destination Bin Location"
+            disabled={!companyId || !destinationWarehouseId}
+            initialLabel={lineItem?.destination_bin_code || ''}
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFDropdown
+            name="batch_id"
+            type="erp_inv_batch"
+            utilsApi={stockTransferApi.getUtils}
+            companyId={companyId}
+            dependencies={batchDeps}
+            label="Batch"
+            disabled={!companyId || !realItemId || isEdit}
+            initialLabel={lineItem?.batch_number || ''}
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFTextarea
+            name="remarks"
+            label="Remarks"
+            rows={2}
+            placeholder="Enter comments or remarks"
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
 
-export default LineEditorModal
+export default LineEditorModal;

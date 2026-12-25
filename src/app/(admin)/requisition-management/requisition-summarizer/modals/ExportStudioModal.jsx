@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { openPdfPreview } from '@/utils/openPdfPreview'
-import { showToast } from '@/utils/toast'
 import { saveBlob } from '@/utils/downloadBlob'
-import formatDate from '@/utils/formatDate'
 import { summarizerApi } from '../utils/summarizerApi'
+import {
+ AppButton, IconifyIcon, showToast, formatDate,
+  AppModal,
+  openPdfPreview,
+} from '@/core'
 
 const EXPORT_PATHS = {
   'top-sheet': '/api/requisition-management/daily-site-requisition-top-sheet-export/pdf/',
@@ -214,6 +213,7 @@ const ExportStudioModal = ({ show, onHide, kind, date, projectCode, title, permi
                   </div>
                 </div>
                 {format.key === 'image' && thumbnail && (
+                  /* eslint-disable-next-line @next/next/no-img-element -- blob: object URL preview */
                   <img src={thumbnail} alt="Image export thumbnail" className="rs-format-card__thumb" />
                 )}
                 <AppButton

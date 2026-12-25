@@ -1,20 +1,23 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Row, Col, Form, Card, CardBody, Badge, Spinner, Collapse } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import {
+  ActionConfirmModal,
+ useFeaturePermissions,
+  IconifyIcon,
+  AppButton,
+  UniversalSearchableDropdown,
+  showToast,
+  HistoryViewModal,
+  RecordHistoryModal,
+  AppModal,
+} from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const isValidPhoneNumber = (value) => {
@@ -28,7 +31,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     // ==========================================
     // CONTACT INFORMATION STATE
@@ -54,9 +57,34 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
     // EMERGENCY CONTACT INFORMATION STATE
     // ==========================================
     const [isEmergencyOpen, setIsEmergencyOpen] = useState(false);
-    const [emergencyContacts, setEmergencyContacts] = useState([]);
-    const [loadingEmergencyContacts, setLoadingEmergencyContacts] = useState(false);
-    const [relationshipChoices, setRelationshipChoices] = useState([]);
+
+    const {
+        data: emergencyContacts = [],
+        isLoading: loadingEmergencyContacts,
+        refetch: refetchEmergencyContacts,
+    } = useQuery({
+        queryKey: ['employee-emergency-contacts', employee?.employee_id],
+        queryFn: async () => {
+            const contacts = await employeeDetailAPI.getEmergencyContactsList(employee.employee_id);
+            return Array.isArray(contacts) ? contacts : (contacts?.results || []);
+        },
+        enabled: Boolean(employee?.employee_id),
+    });
+
+    const { data: relationshipChoices = [] } = useQuery({
+        queryKey: ['employee-emergency-contact-utils'],
+        queryFn: async () => {
+            const data = await employeeDetailAPI.getEmergencyContactUtils();
+            if (data?.emergency_contact_relationship_choice) {
+                return Object.entries(data.emergency_contact_relationship_choice).map(([k, v]) => ({
+                    value: k,
+                    label: v,
+                }));
+            }
+            return [];
+        },
+        enabled: Boolean(employee?.employee_id),
+    });
 
     const [showEmergencyModal, setShowEmergencyModal] = useState(false);
     const [editingEmergencyContact, setEditingEmergencyContact] = useState(null);
@@ -75,45 +103,6 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
     const [showEmergencyRecordHistoryModal, setShowEmergencyRecordHistoryModal] = useState(false);
     const [showEmergencyModelHistoryModal, setShowEmergencyModelHistoryModal] = useState(false);
-
-    // Fetch Emergency Contacts
-    const fetchEmergencyContacts = useCallback(async () => {
-        if (!employee?.employee_id) return;
-        try {
-            setLoadingEmergencyContacts(true);
-            const contacts = await employeeDetailAPI.getEmergencyContactsList(employee.employee_id);
-            setEmergencyContacts(Array.isArray(contacts) ? contacts : (contacts?.results || []));
-        } catch (err) {
-            console.error('[ContactInfoTab] Failed to fetch emergency contacts:', err);
-            setEmergencyContacts([]);
-        } finally {
-            setLoadingEmergencyContacts(false);
-        }
-    }, [employee?.employee_id]);
-
-    // Fetch Utils (relationship choices from backend)
-    const fetchEmergencyUtils = useCallback(async () => {
-        try {
-            const data = await employeeDetailAPI.getEmergencyContactUtils();
-            if (data?.emergency_contact_relationship_choice) {
-                const options = Object.entries(data.emergency_contact_relationship_choice).map(([k, v]) => ({
-                    value: k,
-                    label: v
-                }));
-                setRelationshipChoices(options);
-            }
-        } catch (err) {
-            console.error('[ContactInfoTab] Failed to fetch emergency contact utils from backend:', err);
-            setRelationshipChoices([]);
-        }
-    }, []);
-
-    useEffect(() => {
-        if (employee?.employee_id) {
-            fetchEmergencyContacts();
-            fetchEmergencyUtils();
-        }
-    }, [employee?.employee_id, fetchEmergencyContacts, fetchEmergencyUtils]);
 
     if (!employee) return null;
 
@@ -285,7 +274,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
             }
 
             setShowEmergencyModal(false);
-            fetchEmergencyContacts();
+            refetchEmergencyContacts();
             if (onRefresh) {
                 onRefresh();
             }
@@ -311,7 +300,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
             showToast('Emergency contact deleted successfully', 'success');
             setShowDeleteEmergencyModal(false);
             setContactToDelete(null);
-            fetchEmergencyContacts();
+            refetchEmergencyContacts();
             if (onRefresh) {
                 onRefresh();
             }
@@ -380,7 +369,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                     <Row className="gy-3 mb-4">
                         <Col md={4}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Personal Contact *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Personal Contact *</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="e.g. +8801712345678"
@@ -394,7 +383,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                         
                         <Col md={4}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Alternative Contact</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Alternative Contact</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="e.g. +8801812345678"
@@ -407,7 +396,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
                         <Col md={4}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Office Contact</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Office Contact</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="e.g. +88029876543"
@@ -426,7 +415,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                     <Row className="gy-3 mb-4">
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Personal Email *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Personal Email *</Form.Label>
                                 <Form.Control
                                     type="email"
                                     placeholder="e.g. personal@example.com"
@@ -440,7 +429,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Office Email</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Office Email</Form.Label>
                                 <Form.Control
                                     type="email"
                                     placeholder="e.g. office@company.com"
@@ -459,7 +448,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                     <Row className="gy-3">
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Present Address *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Present Address *</Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={2}
@@ -485,7 +474,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                 />
                             </Form.Group>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Permanent Address *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Permanent Address *</Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={2}
@@ -721,7 +710,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                             >
                                 <IconifyIcon icon="solar:shield-user-broken" className="fs-22 text-muted" />
                             </div>
-                            <h6 className="fw-semibold text-dark fs-13 mb-1">No Emergency Contacts Registered</h6>
+                            <h6 className="fw-semibold text-body fs-13 mb-1">No Emergency Contacts Registered</h6>
                             <p className="text-muted fs-12 mb-3" style={{ maxWidth: 360 }}>
                                 Add primary and secondary emergency contacts who can be reached in urgent situations.
                             </p>
@@ -751,7 +740,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                         <div className="d-flex justify-content-between align-items-start mb-2 gap-2">
                                             <div>
                                                 <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                                                    <h6 className="fw-bold text-dark fs-14 mb-0">
+                                                    <h6 className="fw-bold text-body fs-14 mb-0">
                                                         {contact.employee_emergency_contact_name || 'Unnamed Contact'}
                                                     </h6>
                                                     <Badge 
@@ -766,26 +755,28 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                             {(can.update || can.delete) && (
                                                 <div className="d-flex align-items-center gap-1">
                                                     {can.update && (
-                                                        <button
-                                                            type="button"
+                                                        <AppButton
+                                                            size="sm"
+                                                            variant="soft-primary"
                                                             onClick={() => handleOpenEditEmergency(contact)}
-                                                            className="btn btn-sm btn-icon btn-ghost-secondary p-1"
+                                                            className="btn-icon p-1"
                                                             title="Edit Contact"
                                                             style={{ lineHeight: 1 }}
                                                         >
-                                                            <IconifyIcon icon="solar:pen-2-broken" className="fs-15 text-primary" />
-                                                        </button>
+                                                            <IconifyIcon icon="solar:pen-2-broken" className="fs-15" />
+                                                        </AppButton>
                                                     )}
                                                     {can.delete && (
-                                                        <button
-                                                            type="button"
+                                                        <AppButton
+                                                            size="sm"
+                                                            variant="soft-danger"
                                                             onClick={() => handlePromptDeleteEmergency(contact)}
-                                                            className="btn btn-sm btn-icon btn-ghost-danger p-1"
+                                                            className="btn-icon p-1"
                                                             title="Delete Contact"
                                                             style={{ lineHeight: 1 }}
                                                         >
-                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-15 text-danger" />
-                                                        </button>
+                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-15" />
+                                                        </AppButton>
                                                     )}
                                                 </div>
                                             )}
@@ -796,7 +787,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                                 <IconifyIcon icon="solar:phone-calling-broken" className="fs-15 text-muted flex-shrink-0" />
                                                 <span className="text-muted fs-12 fw-medium">Contact No:</span>
                                                 {contact.employee_emergency_contact_no ? (
-                                                    <span className="fw-semibold text-dark fs-12">
+                                                    <span className="fw-semibold text-body fs-12">
                                                         {contact.employee_emergency_contact_no}
                                                     </span>
                                                 ) : (
@@ -807,7 +798,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                             <div className="d-flex align-items-start gap-2">
                                                 <IconifyIcon icon="solar:map-point-broken" className="fs-15 text-muted flex-shrink-0 mt-0.5" />
                                                 <span className="text-muted fs-12 fw-medium">Address:</span>
-                                                <span className="text-dark fs-12 fw-normal flex-grow-1">
+                                                <span className="text-body fs-12 fw-normal flex-grow-1">
                                                     {contact.employee_emergency_contact_address || <span className="text-muted">Not Provided</span>}
                                                 </span>
                                             </div>
@@ -831,7 +822,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                 title={
                     <div className="d-flex align-items-center gap-2">
                         <IconifyIcon icon="solar:users-group-rounded-broken" className="text-primary fs-18" />
-                        <span className="fw-bold fs-15 text-dark">
+                        <span className="fw-bold fs-15 text-body">
                             {editingEmergencyContact ? 'Edit Emergency Contact' : 'Add Emergency Contact'}
                         </span>
                     </div>
@@ -847,7 +838,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                     <Row className="gy-3">
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Contact Name *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Contact Name *</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="Enter full name of emergency contact"
@@ -861,7 +852,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Relationship *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Relationship *</Form.Label>
                                 <UniversalSearchableDropdown
                                     options={relationshipChoices}
                                     valueKey="value"
@@ -878,7 +869,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Contact Number *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Contact Number *</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="e.g. +8801712345678"
@@ -892,7 +883,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
 
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Address</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Address</Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={2}
@@ -908,7 +899,11 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
             </AppModal>
 
             {/* Emergency Contact Delete Confirmation Modal */}
-            <DeleteConfirmModal
+            <ActionConfirmModal
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 show={showDeleteEmergencyModal}
                 onHide={() => !deletingEmergency && setShowDeleteEmergencyModal(false)}
                 onConfirm={handleConfirmDeleteEmergency}

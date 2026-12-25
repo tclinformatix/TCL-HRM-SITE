@@ -1,6 +1,6 @@
 'use client'
 
-import { Form } from 'react-bootstrap'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { PRESETS, iso } from './useRangeFilter'
@@ -44,18 +44,21 @@ const RangeControl = ({ preset, isCustom, from, to, setPreset, setCustom, refres
 
       {/* Below `sm`: one select. The pills need ~400px and the narrowest
           phone header is 343px, so they cannot simply wrap. */}
-      <Form.Select
-        size="sm"
-        className="d-sm-none"
-        aria-label="Date range"
-        value={isCustom ? 'custom' : preset}
-        style={{ fontSize: '0.75rem', maxWidth: 160 }}
-        onChange={(event) => setPreset(event.target.value)}>
-        {PRESETS.map((entry) => (
-          <option key={entry.key} value={entry.key}>{entry.label}</option>
-        ))}
-        <option value="custom">Custom…</option>
-      </Form.Select>
+      <div className="d-sm-none" style={{ minWidth: 135, maxWidth: 165 }}>
+        <GlobalDropdown
+          options={[
+            ...PRESETS.map((entry) => ({ value: entry.key, label: entry.label })),
+            { value: 'custom', label: 'Custom…' },
+          ]}
+          value={isCustom ? 'custom' : preset}
+          aria-label="Date range"
+          onChange={(val) => val && setPreset(val)}
+          showLabel={false}
+          isClearable={false}
+          searchable={false}
+          size="sm"
+        />
+      </div>
 
       <div className="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="Date range">
         {PRESETS.map((entry) => (

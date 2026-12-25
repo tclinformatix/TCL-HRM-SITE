@@ -1,438 +1,364 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, Badge } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import StatusBadge from '@/components/ui/StatusBadge';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
-import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
+import React, { useEffect, useMemo } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
 import {
-    DESIGNATION_DROPDOWN_CONFIG,
-    SALARY_STRUCTURE_DROPDOWN_CONFIG,
-    LOCATION_DROPDOWN_CONFIG,
-    DEPARTMENT_DROPDOWN_CONFIG,
-} from '../utils/dropdownConfigs';
+  CrudModal,
+  zodResolver,
+  AppBadge,
+  StatusBadge,
+  IconifyIcon,
+  RHFDropdown,
+  RHFPercentInput,
+  RHFCurrencyInput,
+  RHFDatePicker,
+  RHFTextarea,
+  formatCurrency,
+} from '@/core';
+import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
+import { editSalaryIncrementSchema } from '../config/form.config';
 
-const EditSalaryIncrementModal = ({
-    show,
-    onHide,
-    onSubmit,
-    record = null,
-    companyId = '',
-    submitting = false,
-}) => {
-    const effectiveCompanyId = companyId || record?.company_id || record?.company || '1';
+export default function EditSalaryIncrementModal({
+  show,
+  onHide,
+  onSubmit,
+  record = null,
+  companyId = '',
+  submitting = false,
+  guideId,
+}) {
+  const effectiveCompanyId = companyId || record?.company_id || record?.company || undefined;
+  const baseSalary = useMemo(() => {
+    return parseFloat(record?.current_salary || 0);
+  }, [record?.current_salary]);
 
-    const [formData, setFormData] = useState({
-        increment_percentage: '',
-        final_designation: '',
-        final_salary_structure: '',
-        final_working_location: '',
-        final_department: '',
-        effective_from: '',
-        effective_to: '',
-        remarks: '',
-    });
+  const form = useForm({
+    resolver: zodResolver(editSalaryIncrementSchema),
+    defaultValues: {
+      increment_percentage: '',
+      final_amount: '',
+      final_designation: '',
+      final_salary_structure: '',
+      final_working_location: '',
+      final_department: '',
+      effective_from: '',
+      effective_to: '',
+      remarks: '',
+    },
+  });
 
-    const today = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const { reset, setValue, watch } = form;
+  const watchedFinalAmount = watch('final_amount');
+  const watchedIncrementPct = watch('increment_percentage');
+  const selectedLocation = watch('final_working_location');
+  const watchedEffectiveFrom = watch('effective_from');
 
-    useEffect(() => {
-        if (show && record) {
-            setFormData({
-                increment_percentage: record.increment_percentage ? String(record.increment_percentage) : '',
-                final_designation: record.final_designation ? String(record.final_designation) : (record.final_designation_details?.id ? String(record.final_designation_details.id) : ''),
-                final_salary_structure: record.final_salary_structure ? String(record.final_salary_structure) : (record.final_salary_structure_details?.id ? String(record.final_salary_structure_details.id) : ''),
-                final_working_location: record.final_working_location ? String(record.final_working_location) : (record.final_working_location_details?.id ? String(record.final_working_location_details.id) : ''),
-                final_department: record.final_department ? String(record.final_department) : (record.final_department_details?.id ? String(record.final_department_details.id) : ''),
-                effective_from: record.effective_from || '',
-                effective_to: record.effective_to || '',
-                remarks: record.remarks || '',
-            });
-        }
-    }, [show, record]);
+  // Synchronize form values when modal opens or record changes
+  useEffect(() => {
+    if (show && record) {
+      const base = parseFloat(record?.current_salary || 0);
+      const pct = record?.increment_percentage ? parseFloat(record.increment_percentage) : 0;
+      const computedFinal =
+        base > 0 && pct > 0
+          ? (base * (1 + pct / 100)).toFixed(2)
+          : record?.final_salary
+          ? String(parseFloat(record.final_salary))
+          : '';
 
-    // Cascading dropdowns via useDependencyDropdowns
-    const dropdownConfig = useMemo(
-        () => ({
-            company: {
-                value: effectiveCompanyId,
-                queryParamKey: 'company_id',
-            },
-            designation: {
-                ...DESIGNATION_DROPDOWN_CONFIG,
-                value: formData.final_designation,
-                dependsOn: 'company',
-            },
-            salary_structure: {
-                ...SALARY_STRUCTURE_DROPDOWN_CONFIG,
-                value: formData.final_salary_structure,
-                dependsOn: 'company',
-            },
-            location: {
-                ...LOCATION_DROPDOWN_CONFIG,
-                value: formData.final_working_location,
-                dependsOn: 'company',
-            },
-            department: {
-                ...DEPARTMENT_DROPDOWN_CONFIG,
-                value: formData.final_department,
-                dependsOn: 'company',
-            },
-        }),
-        [effectiveCompanyId, formData.final_designation, formData.final_salary_structure, formData.final_working_location, formData.final_department]
-    );
+      reset({
+        increment_percentage: record?.increment_percentage ? String(record.increment_percentage) : '',
+        final_amount: computedFinal,
+        final_designation: record?.final_designation
+          ? Number(record.final_designation)
+          : record?.final_designation_details?.id
+          ? Number(record.final_designation_details.id)
+          : '',
+        final_salary_structure: record?.final_salary_structure
+          ? Number(record.final_salary_structure)
+          : record?.final_salary_structure_details?.id
+          ? Number(record.final_salary_structure_details.id)
+          : '',
+        final_working_location: record?.final_working_location
+          ? Number(record.final_working_location)
+          : record?.final_working_location_details?.id
+          ? Number(record.final_working_location_details.id)
+          : '',
+        final_department: record?.final_department
+          ? Number(record.final_department)
+          : record?.final_department_details?.id
+          ? Number(record.final_department_details.id)
+          : '',
+        effective_from: record?.effective_from || '',
+        effective_to: record?.effective_to || '',
+        remarks: record?.remarks || '',
+      });
+    }
+  }, [show, record, reset]);
 
-    const {
-        fields,
-        handleFilterChange,
-    } = useDependencyDropdowns(salaryIncrementManagementApi.getUtils, dropdownConfig, {
-        syncUrl: false,
-    });
+  // Bi-directional calculation: Final Amount change -> Percentage
+  const handleFinalAmountChange = (val) => {
+    setValue('final_amount', val, { shouldValidate: true });
+    const parsed = parseFloat(val);
+    if (baseSalary > 0 && !isNaN(parsed) && parsed > baseSalary) {
+      const pct = (((parsed - baseSalary) / baseSalary) * 100).toFixed(2);
+      setValue('increment_percentage', pct, { shouldValidate: true });
+    } else if (isNaN(parsed) || parsed <= baseSalary) {
+      setValue('increment_percentage', '', { shouldValidate: false });
+    }
+  };
 
-    const designationField = fields.find((f) => f.queryParamKey === 'final_designation');
-    const salaryStructureField = fields.find((f) => f.queryParamKey === 'final_salary_structure');
-    const locationField = fields.find((f) => f.queryParamKey === 'final_working_location');
-    const departmentField = fields.find((f) => f.queryParamKey === 'final_department');
+  // Bi-directional calculation: Percentage change -> Final Amount
+  const handlePercentageChange = (val) => {
+    setValue('increment_percentage', val, { shouldValidate: true });
+    const pct = parseFloat(val);
+    if (baseSalary > 0 && !isNaN(pct) && pct > 0) {
+      const finalAmt = (baseSalary * (1 + pct / 100)).toFixed(2);
+      setValue('final_amount', finalAmt, { shouldValidate: true });
+    } else if (isNaN(pct) || pct <= 0) {
+      setValue('final_amount', '', { shouldValidate: false });
+    }
+  };
 
-    // Live calculation based on current salary and increment %
-    const calculation = useMemo(() => {
-        const base = parseFloat(record?.current_salary || 0);
-        const pct = parseFloat(formData.increment_percentage);
+  // Live calculation breakdown
+  const calculation = useMemo(() => {
+    const parsedFinal = parseFloat(watchedFinalAmount);
+    const pct = parseFloat(watchedIncrementPct);
 
-        if (isNaN(pct) || pct < 0 || isNaN(base) || base <= 0) {
-            return {
-                baseSalary: base,
-                incrementAmount: 0,
-                finalSalary: base,
-                isValidPct: !isNaN(pct) && pct >= 0,
-            };
-        }
+    if (isNaN(parsedFinal) || parsedFinal <= baseSalary || isNaN(pct) || pct <= 0 || baseSalary <= 0) {
+      return {
+        baseSalary,
+        incrementAmount: 0,
+        finalSalary: baseSalary,
+      };
+    }
 
-        const incAmount = (base * pct) / 100;
-        const total = base + incAmount;
-        return {
-            baseSalary: base,
-            incrementAmount: incAmount,
-            finalSalary: total,
-            isValidPct: true,
-        };
-    }, [record?.current_salary, formData.increment_percentage]);
-
-    const validate = () => {
-        if (
-            formData.increment_percentage === '' ||
-            isNaN(formData.increment_percentage) ||
-            Number(formData.increment_percentage) < 0
-        ) {
-            showToast('Please enter a valid increment percentage (>= 0)', 'warning');
-            return false;
-        }
-        if (!formData.final_designation) {
-            showToast('Please select a designation', 'warning');
-            return false;
-        }
-        if (!formData.final_salary_structure) {
-            showToast('Please select a salary structure', 'warning');
-            return false;
-        }
-        if (!formData.final_working_location) {
-            showToast('Please select a working location', 'warning');
-            return false;
-        }
-        if (!formData.final_department) {
-            showToast('Please select a department', 'warning');
-            return false;
-        }
-        if (!formData.effective_from) {
-            showToast('Please select an effective start date', 'warning');
-            return false;
-        }
-        return true;
+    return {
+      baseSalary,
+      incrementAmount: parsedFinal - baseSalary,
+      finalSalary: parsedFinal,
     };
+  }, [baseSalary, watchedFinalAmount, watchedIncrementPct]);
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!validate()) return;
-
-        onSubmit({
-            increment_percentage: String(parseFloat(formData.increment_percentage).toFixed(2)),
-            final_designation: Number(formData.final_designation),
-            final_salary_structure: Number(formData.final_salary_structure),
-            final_working_location: Number(formData.final_working_location),
-            final_department: Number(formData.final_department),
-            effective_from: formData.effective_from,
-            effective_to: formData.effective_to || null,
-            remarks: formData.remarks || '',
-        });
+  const handleFormSubmit = (data) => {
+    const payload = {
+      increment_percentage: String(parseFloat(data.increment_percentage).toFixed(2)),
+      final_designation: Number(data.final_designation),
+      final_salary_structure: Number(data.final_salary_structure),
+      final_working_location: Number(data.final_working_location),
+      final_department: Number(data.final_department),
+      effective_from: data.effective_from,
+      effective_to: data.effective_to ? data.effective_to : null,
+      remarks: data.remarks || '',
     };
+    onSubmit?.(payload, form);
+  };
 
-    const emp = record?.employee_details || {};
+  const emp = record?.employee_details || {};
 
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Edit Salary Increment Request"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Save Changes"
-            submitting={submitting}
-            submitDisabled={submitting}
-        >
-            <Row className="g-3">
-                {/* 1. Fixed Employee Profile Header */}
-                <Col md={12}>
-                    <div className="p-3 border rounded-2 bg-light-subtle">
-                        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
-                            <div className="d-flex align-items-center gap-2">
-                                <IconifyIcon
-                                    icon="solar:user-circle-bold"
-                                    className="text-primary fs-22"
-                                />
-                                <div>
-                                    <span className="fw-semibold text-dark fs-14 d-block">
-                                        {emp.employee_full_name || emp.name || 'Employee'}
-                                    </span>
-                                    <span className="text-muted fs-11 font-monospace">
-                                        ID: {emp.employee_id || '—'}
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="d-flex align-items-center gap-2">
-                                <StatusBadge value={emp.employee_status || 'Active'} />
-                                <StatusBadge value={record?.status_display || record?.status || 'Draft'} />
-                            </div>
-                        </div>
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Edit Salary Increment Request"
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Save Changes"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        {/* 1. Employee Profile Header */}
+        <Col md={12}>
+          <div className="p-3 border rounded-2 bg-body-tertiary">
+            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
+              <div className="d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
+                <div>
+                  <span className="fw-semibold text-body-emphasis fs-14 d-block">
+                    {emp.employee_full_name || 'Employee'}
+                  </span>
+                  {emp.employee_id && (
+                    <span className="text-muted fs-11 font-monospace">
+                      ID: {emp.employee_id}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="d-flex align-items-center gap-2">
+                {emp.employee_status && <StatusBadge value={emp.employee_status} />}
+                <StatusBadge value={record?.status_display || record?.status} />
+              </div>
+            </div>
 
-                        {/* Live Increment Metric Bar */}
-                        <div className="p-2 border rounded bg-body d-flex align-items-center justify-content-between flex-wrap gap-2">
-                            <div>
-                                <span className="text-muted fs-11 d-block">Current Salary</span>
-                                <span className="fw-bold text-dark fs-13 font-monospace">
-                                    {formatCurrency(calculation.baseSalary)}
-                                </span>
-                            </div>
-                            <div className="text-center">
-                                <span className="text-muted fs-11 d-block">Increment Percentage</span>
-                                <Badge bg="primary" className="badge-soft-primary fs-12 fw-semibold px-2">
-                                    {formData.increment_percentage ? `+${formData.increment_percentage}%` : '0.00%'}
-                                </Badge>
-                            </div>
-                            <div className="text-center">
-                                <span className="text-muted fs-11 d-block">Increment Amount</span>
-                                <span className="fw-semibold text-primary fs-13 font-monospace">
-                                    +{formatCurrency(calculation.incrementAmount)}
-                                </span>
-                            </div>
-                            <div className="text-end">
-                                <span className="text-muted fs-11 d-block">Final Proposed Salary</span>
-                                <span className="fw-bold text-success fs-14 font-monospace">
-                                    {formatCurrency(calculation.finalSalary)}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </Col>
+            {/* Live Increment Metric Bar */}
+            <div className="p-2 border rounded bg-body d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <div>
+                <span className="text-muted fs-11 d-block">Current Salary</span>
+                <span className="fw-bold text-body-emphasis fs-13 font-monospace">
+                  {formatCurrency(calculation.baseSalary)}
+                </span>
+              </div>
+              <div className="text-center">
+                <span className="text-muted fs-11 d-block">Increment Percentage</span>
+                <AppBadge variant="primary" size="sm" className="px-2">
+                  {watchedIncrementPct ? `+${watchedIncrementPct}%` : '0.00%'}
+                </AppBadge>
+              </div>
+              <div className="text-center">
+                <span className="text-muted fs-11 d-block">Increment Amount</span>
+                <span className="fw-semibold text-primary fs-13 font-monospace">
+                  +{formatCurrency(calculation.incrementAmount)}
+                </span>
+              </div>
+              <div className="text-end">
+                <span className="text-muted fs-11 d-block">Final Proposed Salary</span>
+                <span className="fw-bold text-success fs-14 font-monospace">
+                  {formatCurrency(calculation.finalSalary)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </Col>
 
-                {/* 2. Increment Percentage Input */}
-                <Col md={6}>
-                    <Form.Group>
-                        <Form.Label>
-                            Increment Percentage (%) <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            placeholder="e.g. 10.00"
-                            value={formData.increment_percentage}
-                            onChange={(e) =>
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    increment_percentage: e.target.value,
-                                }))
-                            }
-                            required
-                        />
-                    </Form.Group>
-                </Col>
+        {/* 2. Increment Percentage & Final Amount */}
+        <Col md={6}>
+          <RHFPercentInput
+            name="increment_percentage"
+            label="Increment Percentage"
+            placeholder="e.g. 10.00"
+            max={500}
+            onChangeCapture={(e) => handlePercentageChange(e.target.value)}
+            required
+          />
+        </Col>
 
-                {/* 3. Proposed Designation Dropdown */}
-                <Col md={6}>
-                    {designationField && (
-                        <UniversalSearchableDropdown
-                            label={designationField.label}
-                            required
-                            options={designationField.options}
-                            fetchOptions={designationField.fetchOptions}
-                            value={formData.final_designation}
-                            initialOption={
-                                record?.final_designation_details
-                                    ? {
-                                          value: String(record.final_designation_details.id),
-                                          label: record.final_designation_details.title,
-                                      }
-                                    : null
-                            }
-                            onChange={(e) => {
-                                const val = e?.target?.value ?? e;
-                                setFormData((prev) => ({ ...prev, final_designation: val }));
-                                handleFilterChange('final_designation', val);
-                            }}
-                            placeholder="Select Proposed Designation..."
-                            showIcon={false}
-                            valueKey="value"
-                            labelKey="label"
-                            hasMore={designationField.hasMore}
-                            nextUrl={designationField.nextUrl}
-                        />
-                    )}
-                </Col>
+        <Col md={6}>
+          <RHFCurrencyInput
+            name="final_amount"
+            label="Proposed Final Salary"
+            placeholder={baseSalary > 0 ? `e.g. ${baseSalary + 5000}` : 'Enter final amount'}
+            onChangeCapture={(e) => handleFinalAmountChange(e.target.value)}
+          />
+        </Col>
 
-                {/* 4. Proposed Salary Structure Dropdown */}
-                <Col md={6}>
-                    {salaryStructureField && (
-                        <UniversalSearchableDropdown
-                            label={salaryStructureField.label}
-                            required
-                            options={salaryStructureField.options}
-                            fetchOptions={salaryStructureField.fetchOptions}
-                            value={formData.final_salary_structure}
-                            initialOption={
-                                record?.final_salary_structure_details
-                                    ? {
-                                          value: String(record.final_salary_structure_details.id),
-                                          label: record.final_salary_structure_details.structure_name,
-                                      }
-                                    : null
-                            }
-                            onChange={(e) => {
-                                const val = e?.target?.value ?? e;
-                                setFormData((prev) => ({ ...prev, final_salary_structure: val }));
-                                handleFilterChange('final_salary_structure', val);
-                            }}
-                            placeholder="Select Proposed Structure..."
-                            showIcon={false}
-                            valueKey="value"
-                            labelKey="label"
-                            hasMore={salaryStructureField.hasMore}
-                            nextUrl={salaryStructureField.nextUrl}
-                        />
-                    )}
-                </Col>
+        {/* 3. Proposed Assignment Fields (Abstracted via Dropdown Registry) */}
+        <Col md={6}>
+          <RHFDropdown
+            name="final_designation"
+            type="designation"
+            utilsApi={salaryIncrementManagementApi.getUtils}
+            companyId={effectiveCompanyId}
+            initialOption={
+              record?.final_designation_details
+                ? {
+                    value: String(record.final_designation_details.id),
+                    label: record.final_designation_details.title,
+                  }
+                : undefined
+            }
+            label="Proposed Designation"
+            placeholder="Select Designation..."
+            required
+          />
+        </Col>
 
-                {/* 5. Proposed Location Dropdown */}
-                <Col md={6}>
-                    {locationField && (
-                        <UniversalSearchableDropdown
-                            label={locationField.label}
-                            required
-                            options={locationField.options}
-                            fetchOptions={locationField.fetchOptions}
-                            value={formData.final_working_location}
-                            initialOption={
-                                record?.final_working_location_details
-                                    ? {
-                                          value: String(record.final_working_location_details.id),
-                                          label: record.final_working_location_details.name,
-                                      }
-                                    : null
-                            }
-                            onChange={(e) => {
-                                const val = e?.target?.value ?? e;
-                                setFormData((prev) => ({ ...prev, final_working_location: val }));
-                                handleFilterChange('final_working_location', val);
-                            }}
-                            placeholder="Select Proposed Location..."
-                            showIcon={false}
-                            valueKey="value"
-                            labelKey="label"
-                            hasMore={locationField.hasMore}
-                            nextUrl={locationField.nextUrl}
-                        />
-                    )}
-                </Col>
+        <Col md={6}>
+          <RHFDropdown
+            name="final_salary_structure"
+            type="salary_structure"
+            utilsApi={salaryIncrementManagementApi.getUtils}
+            companyId={effectiveCompanyId}
+            initialOption={
+              record?.final_salary_structure_details
+                ? {
+                    value: String(record.final_salary_structure_details.id),
+                    label: record.final_salary_structure_details.structure_name,
+                  }
+                : undefined
+            }
+            label="Proposed Salary Structure"
+            placeholder="Select Salary Structure..."
+            required
+          />
+        </Col>
 
-                {/* 6. Proposed Department Dropdown */}
-                <Col md={6}>
-                    {departmentField && (
-                        <UniversalSearchableDropdown
-                            label={departmentField.label}
-                            required
-                            options={departmentField.options}
-                            fetchOptions={departmentField.fetchOptions}
-                            value={formData.final_department}
-                            initialOption={
-                                record?.final_department_details
-                                    ? {
-                                          value: String(record.final_department_details.id),
-                                          label: record.final_department_details.name,
-                                      }
-                                    : null
-                            }
-                            onChange={(e) => {
-                                const val = e?.target?.value ?? e;
-                                setFormData((prev) => ({ ...prev, final_department: val }));
-                                handleFilterChange('final_department', val);
-                            }}
-                            placeholder="Select Proposed Department..."
-                            showIcon={false}
-                            valueKey="value"
-                            labelKey="label"
-                            hasMore={departmentField.hasMore}
-                            nextUrl={departmentField.nextUrl}
-                        />
-                    )}
-                </Col>
+        <Col md={6}>
+          <RHFDropdown
+            name="final_working_location"
+            type="location"
+            utilsApi={salaryIncrementManagementApi.getUtils}
+            companyId={effectiveCompanyId}
+            resetFieldsOnChange={['final_department']}
+            initialOption={
+              record?.final_working_location_details
+                ? {
+                    value: String(record.final_working_location_details.id),
+                    label: record.final_working_location_details.name,
+                  }
+                : undefined
+            }
+            label="Proposed Working Location"
+            placeholder="Select Location..."
+            required
+          />
+        </Col>
 
-                {/* 7. Effective From Date Picker */}
-                <Col md={6}>
-                    <UniversalDatePicker
-                        label="Effective From"
-                        required
-                        min={today}
-                        value={formData.effective_from}
-                        onChange={(e) =>
-                            setFormData((prev) => ({ ...prev, effective_from: e.target.value }))
-                        }
-                    />
-                </Col>
+        <Col md={6}>
+          <RHFDropdown
+            name="final_department"
+            type="department"
+            utilsApi={salaryIncrementManagementApi.getUtils}
+            companyId={effectiveCompanyId}
+            dependencies={{ locationId: selectedLocation }}
+            disabled={!selectedLocation}
+            disabledPlaceholder="Select Location first..."
+            initialOption={
+              record?.final_department_details &&
+              String(selectedLocation) ===
+                String(record?.final_working_location_details?.id ?? record?.final_working_location ?? '')
+                ? {
+                    value: String(record.final_department_details.id),
+                    label: record.final_department_details.name,
+                  }
+                : undefined
+            }
+            label="Proposed Department"
+            placeholder="Select Department..."
+            required
+          />
+        </Col>
 
-                {/* 8. Effective To Date Picker */}
-                <Col md={6}>
-                    <UniversalDatePicker
-                        label="Effective To (Optional)"
-                        min={formData.effective_from || today}
-                        value={formData.effective_to}
-                        onChange={(e) =>
-                            setFormData((prev) => ({ ...prev, effective_to: e.target.value }))
-                        }
-                    />
-                </Col>
+        {/* 4. Effective Dates */}
+        <Col md={6}>
+          <RHFDatePicker
+            name="effective_from"
+            label="Effective From Date"
+            placeholder="Select effective start date..."
+            required
+          />
+        </Col>
 
-                {/* 9. Remarks */}
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label>Remarks</Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={2}
-                            placeholder="Add any relevant remarks or appraisal notes..."
-                            value={formData.remarks}
-                            onChange={(e) =>
-                                setFormData((prev) => ({ ...prev, remarks: e.target.value }))
-                            }
-                        />
-                    </Form.Group>
-                </Col>
-            </Row>
-        </AppModal>
-    );
-};
+        <Col md={6}>
+          <RHFDatePicker
+            name="effective_to"
+            label="Effective To Date (Optional)"
+            placeholder="Select effective end date..."
+            min={watchedEffectiveFrom || undefined}
+          />
+        </Col>
 
-export default EditSalaryIncrementModal;
+        {/* 5. Remarks */}
+        <Col md={12}>
+          <RHFTextarea
+            name="remarks"
+            label="Justification & Remarks"
+            placeholder="Provide context or performance highlights for this increment request..."
+            rows={3}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

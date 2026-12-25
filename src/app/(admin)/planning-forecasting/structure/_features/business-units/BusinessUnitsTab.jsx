@@ -1,60 +1,52 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import { useModal } from '@/hooks/useModalView'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { businessUnitApi } from '../../utils/structureApi'
-import BusinessUnitModal from './components/BusinessUnitModal'
-import BusinessUnitDetailModal from './components/BusinessUnitDetailModal'
-import { useBusinessUnitsTableConfig } from './hooks/useBusinessUnitsTableConfig'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import React, { useState } from 'react';
+import { Alert } from 'react-bootstrap';
+import {
+  AppButton,
+  ModelHistoryButton,
+  SmartTableSection,
+  useModal,
+  useWorkspaceList,
+  useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
+} from '@/core';
+import { businessUnitApi } from '../../utils/structureApi';
+import BusinessUnitModal from './components/BusinessUnitModal';
+import BusinessUnitDetailModal from './components/BusinessUnitDetailModal';
+import { useBusinessUnitsTableConfig } from './hooks/useBusinessUnitsTableConfig';
 
-export default function BusinessUnitsTab({ companyId }) {
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
+export default function BusinessUnitsTab() {
+  const { companyId, can } = useWorkspaceScope();
 
   const {
-    page,
+    rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    reload: load,
     pageSize,
     searchText,
     setSearchText,
     handlePageChange,
     handlePageSizeChange,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    urlCompanyKey: 'company_id',
-  })
-
-  const {
-    dataList: rows,
-    pagination,
-    loading,
-    apiError,
-    setApiError,
-    fetchList: fetchBusinessUnits,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return businessUnitApi.list(compId, {
-        page: pageNum,
+  } = useWorkspaceList({
+    queryKey: ['pf-business-units', companyId],
+    queryFn: ({ page, pageSize: size, search }) =>
+      businessUnitApi.list(companyId, {
+        page,
         page_size: size,
-        search: activeFlts.search || undefined,
-      })
-    },
-    {
-      errorMessage: 'Failed to load business units.',
-    }
-  )
+        search: search || undefined,
+      }),
+    enabled: Boolean(companyId),
+    errorMessage: 'Failed to load business units.',
+  });
 
-  const [selected, setSelected] = useState(null)
-  const editModal = useModal()
-  const detailModal = useModal()
+  const [selected, setSelected] = useState(null);
+  const editModal = useModal();
+  const detailModal = useModal();
 
   const recordActions = useRecordActions({
     modelName: 'Business Unit',
@@ -63,59 +55,38 @@ export default function BusinessUnitsTab({ companyId }) {
     deleteApiFn: businessUnitApi.remove,
     historyApiFn: businessUnitApi.history,
     modelHistoryApiFn: businessUnitApi.modelHistory,
-    onDeleteSuccess: () => {
-      load()
-    },
+    onDeleteSuccess: () => load(),
     recordLabel: (r) => r.name || `#${r.id}`,
-  })
-
-  useEffect(() => {
-    if (companyId) {
-      fetchBusinessUnits(companyId, page, pageSize, activeFilters)
-    }
-  }, [
-    companyId,
-    page,
-    pageSize,
-    activeFilters,
-    fetchBusinessUnits,
-  ])
-
-  const load = () => fetchBusinessUnits(companyId, page, pageSize, activeFilters)
+  });
 
   const onCreate = () => {
-    setSelected(null)
-    editModal.show()
-  }
+    setSelected(null);
+    editModal.show();
+  };
   const onEdit = (row) => {
-    setSelected(row)
-    editModal.show()
-  }
+    setSelected(row);
+    editModal.show();
+  };
   const onViewDetails = (row) => {
-    setSelected(row)
-    detailModal.show()
-  }
+    setSelected(row);
+    detailModal.show();
+  };
 
   const { columns, actions } = useBusinessUnitsTableConfig({
     onView: onViewDetails,
     onEdit,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Business Units" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Business Units"
-      message="Checking permissions…"
-    >
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || String(apiError)}
+        </Alert>
+      )}
+
       <div className="d-flex justify-content-end align-items-center gap-2 mb-2">
         {can.create && (
           <AppButton
@@ -160,7 +131,6 @@ export default function BusinessUnitsTab({ companyId }) {
       <BusinessUnitModal
         show={editModal.open}
         onHide={editModal.hide}
-        companyId={companyId}
         record={selected}
         onSuccess={load}
       />
@@ -172,6 +142,6 @@ export default function BusinessUnitsTab({ companyId }) {
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
+    </>
+  );
 }

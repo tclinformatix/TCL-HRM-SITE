@@ -1,11 +1,12 @@
 'use client'
 
 import React from 'react'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import TableView from '@/components/table/TableView'
 import { useMilestonesTableConfig } from '../hooks/useMilestonesTableConfig'
 import MilestoneTimeline from './MilestoneTimeline'
+import {
+ AppButton, TableView,
+  ModelHistoryButton,
+} from '@/core'
 
 const MilestonesTab = ({
   can,

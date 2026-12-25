@@ -1,14 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Alert } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import SmartTableSection from '@/components/table/SmartTableSection';
+import { useQuery } from '@tanstack/react-query';
+import { IconifyIcon, SmartTableSection, handleFormError } from '@/core';
+import { useAssetGLConfigTableConfig } from '../../hooks/useAssetGLConfigTableConfig';
 import AssetGLConfigModal from './AssetGLConfigModal';
 import { assetGLConfigApi } from '../../utils/moduleGLApi';
 import { toArray } from '../../shared/normalize';
 
 const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) => {
-    const [loading, setLoading] = useState(true);
-    const [items, setItems] = useState([]);
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -16,20 +15,19 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
     const [selected, setSelected] = useState(null);
     const [modalError, setModalError] = useState('');
 
-    const load = async () => {
-        if (!companyId) return;
-        try {
-            setLoading(true);
-            const res = await assetGLConfigApi.getConfigs(companyId);
-            setItems(toArray(res));
-        } catch (e) {
-            showAlert(`Failed to load asset GL configs: ${e.message}`, 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
+    const { data: items = [], isFetching: loading, error: loadError, refetch: load } = useQuery({
+        queryKey: ['accounting-config-asset-gl', companyId],
+        queryFn: async () => toArray(await assetGLConfigApi.getConfigs(companyId)),
+        enabled: Boolean(companyId),
+        staleTime: 60_000,
+        retry: false,
+    });
 
-    useEffect(() => { load(); }, [companyId]);
+    useEffect(() => {
+        if (loadError) {
+            showAlert(`Failed to load asset GL configs: ${loadError.message}`, 'danger');
+        }
+    }, [loadError, showAlert]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -42,7 +40,7 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
         setSelected(row); setModalError(''); setShowModal(true);
     };
 
-    const handleSave = async (payload) => {
+    const handleSave = async (payload, form) => {
         try {
             setSubmitting(true); setModalError('');
             await assetGLConfigApi.update(selected.id, payload, companyId);
@@ -51,7 +49,7 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
             await load();
             onChanged?.();
         } catch (e) {
-            setModalError(e.message);
+            handleFormError(e, form, 'Failed to update asset GL config');
         } finally {
             setSubmitting(false);
         }
@@ -66,14 +64,7 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) 
         auditViewModel: uiPermissions.canAuditViewModel,
     };
 
-    const columns = [
-        { key: 'category_name', label: 'Asset Category', render: (_, r) => <span className="fw-medium">{r.category_name || r.category}</span> },
-        { key: 'asset_account_name', label: 'Asset Account', render: (_, r) => r.asset_account_name || '—' },
-    ];
-
-    const actions = [
-        { key: 'edit', title: 'Edit GL accounts', onClick: openEdit },
-    ];
+    const { columns, actions } = useAssetGLConfigTableConfig({ onEdit: openEdit });
 
     return (
         <div className="p-3">

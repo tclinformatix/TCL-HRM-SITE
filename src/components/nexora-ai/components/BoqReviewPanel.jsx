@@ -34,6 +34,7 @@
 import { useMemo, useState } from 'react';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { missingWorkBreakdowns, withWorkBreakdowns } from '@/utils/nexoraAiHelpers';
 
 const FLAG_LABEL = {
@@ -395,48 +396,47 @@ const BoqReviewPanel = ({
           that read the document is minutes old, and a model recalling an ERP
           id is a model inventing one. Both lists are ERP's own, scoped
           server-side. */}
-      <label className="nexora-ai-boq-target">
+      <div className="nexora-ai-boq-target">
         <span>Project</span>
-        <select
-          className="form-select form-select-sm"
-          value={project || ''}
-          onChange={(event) => onChooseProject?.(event.target.value)}
+        <UniversalSearchableDropdown
+          name="project"
+          options={(projects || []).map((entry) => ({
+            value: String(entry.code),
+            label: entry.name,
+          }))}
+          value={project ? String(project) : ''}
+          placeholder={projects ? 'Choose a project…' : 'Loading…'}
           disabled={committing || !projects}
-        >
-          <option value="">
-            {projects ? 'Choose a project…' : 'Loading…'}
-          </option>
-          {(projects || []).map((entry) => (
-            <option key={entry.code} value={entry.code}>
-              {entry.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          showIcon={false}
+          isClearable={false}
+          onChange={(e) => onChooseProject?.(e.target.value)}
+        />
+      </div>
 
-      <label className="nexora-ai-boq-target">
+      <div className="nexora-ai-boq-target">
         <span>Work</span>
-        <select
-          className="form-select form-select-sm"
-          value={work || ''}
-          onChange={(event) => onChooseWork?.(event.target.value)}
-          disabled={committing || !project || worksLoading}
-        >
-          <option value="">
-            {!project
-              ? 'Choose a project first'
-              : worksLoading ? 'Loading…' : 'Choose a work…'}
-          </option>
-          {(works || []).map((entry) => (
-            <option key={entry.id} value={entry.id}>
-              {entry.name}
-              {entry.boq
+        <UniversalSearchableDropdown
+          name="work"
+          options={(works || []).map((entry) => ({
+            value: String(entry.id),
+            label: `${entry.name}${
+              entry.boq
                 ? ` — ${entry.boq.code}${entry.boq.open ? '' : ' (closed)'}`
-                : ' — no BOQ yet'}
-            </option>
-          ))}
-        </select>
-      </label>
+                : ' — no BOQ yet'
+            }`,
+          }))}
+          value={work ? String(work) : ''}
+          placeholder={
+            !project
+              ? 'Choose a project first'
+              : worksLoading ? 'Loading…' : 'Choose a work…'
+          }
+          disabled={committing || !project || worksLoading}
+          showIcon={false}
+          isClearable={false}
+          onChange={(e) => onChooseWork?.(e.target.value)}
+        />
+      </div>
 
       {/* A new BOQ needs a name, and the person is the only one who can give
           it a good one. Prefilled from the work so the field is an edit

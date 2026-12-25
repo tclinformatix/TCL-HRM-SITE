@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, CardHeader, Spinner, Row, Col } from 'react-bootstrap'
 
-import AppButton from '@/components/ui/AppButton'
+import {
+  ActionConfirmModal,
+  AppButton,
+  IconifyIcon,
+  UniversalMultiSelectDropdown,
+  showToast,
+} from '@/core'
 import InfoAlert from '@/components/ui/InfoAlert'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
 
 import { directoryApi } from '../utils/permissionApi'
 
@@ -230,23 +232,10 @@ const ScopeEditor = ({
     }
   }
 
-  const handleCompanyToggle = (id) => {
-    const strId = String(id)
-    const nextSelected = selectedCompanyIds.includes(strId)
-      ? selectedCompanyIds.filter((x) => x !== strId)
-      : [...selectedCompanyIds, strId]
-    setSelectedCompanyIds(nextSelected)
-    fetchLocationsForCompanies(nextSelected)
-  }
-
-  const handleCompanySelectAll = (ids, select) => {
-    setSelectedCompanyIds((prev) => {
-      const set = new Set(prev)
-      ids.forEach((id) => (select ? set.add(String(id)) : set.delete(String(id))))
-      const nextSelected = Array.from(set)
-      fetchLocationsForCompanies(nextSelected)
-      return nextSelected
-    })
+  const handleCompaniesChange = (nextIds) => {
+    const normalized = (Array.isArray(nextIds) ? nextIds : []).map(String)
+    setSelectedCompanyIds(normalized)
+    fetchLocationsForCompanies(normalized)
   }
 
   // The loaded page plus any selected entry it does not contain, so the "Selected" group
@@ -350,18 +339,6 @@ const ScopeEditor = ({
     }
   }
 
-  const toggle = (setter) => (id) =>
-    setter((prev) =>
-      prev.includes(String(id)) ? prev.filter((x) => x !== String(id)) : [...prev, String(id)],
-    )
-
-  const selectAll = (setter) => (ids, select) =>
-    setter((prev) => {
-      const set = new Set(prev)
-      ids.forEach((id) => (select ? set.add(id) : set.delete(id)))
-      return Array.from(set)
-    })
-
   if (loading) {
     return (
       <div className="text-center py-5">
@@ -428,41 +405,39 @@ const ScopeEditor = ({
 
           <Row className="g-3">
             <Col md={6}>
-              <SearchableCheckboxList
+              <UniversalMultiSelectDropdown
                 label="Companies"
                 items={companyItems}
                 selectedIds={selectedCompanyIds}
-                onToggle={handleCompanyToggle}
-                onSelectAll={handleCompanySelectAll}
+                onChange={handleCompaniesChange}
                 onSearchChange={handleCompanySearch}
                 hasMore={companyHasMore}
                 onLoadMore={handleLoadMoreCompanies}
-                loadingMore={companyLoadingMore}
+                loadMoreLoading={companyLoadingMore}
                 loading={companySearching}
-                placeholder="Search companies…"
+                placeholder="Select companies…"
+                searchPlaceholder="Search companies…"
                 emptyText="No companies found."
                 disabled={!canEdit}
-                showIdBadge={false}
                 maxHeight="220px"
               />
             </Col>
 
             <Col md={6}>
-              <SearchableCheckboxList
+              <UniversalMultiSelectDropdown
                 label={hasCompaniesSelected ? 'Locations in the selected companies' : 'Locations'}
                 items={locationItems}
                 selectedIds={selectedLocationIds}
-                onToggle={toggle(setSelectedLocationIds)}
-                onSelectAll={selectAll(setSelectedLocationIds)}
+                onChange={(nextIds) => setSelectedLocationIds((Array.isArray(nextIds) ? nextIds : []).map(String))}
                 onSearchChange={handleLocationSearch}
                 hasMore={locationHasMore}
                 onLoadMore={handleLoadMoreLocations}
-                loadingMore={locationLoadingMore}
+                loadMoreLoading={locationLoadingMore}
                 loading={locationSearching}
-                placeholder={hasCompaniesSelected ? 'Search locations…' : 'Select a company first…'}
+                placeholder={hasCompaniesSelected ? 'Select locations…' : 'Select a company first…'}
+                searchPlaceholder="Search locations…"
                 emptyText={hasCompaniesSelected ? 'No locations found for selected company.' : 'Please select at least one company to view locations.'}
                 disabled={!canEdit || !hasCompaniesSelected}
-                showIdBadge={false}
                 maxHeight="260px"
               />
             </Col>

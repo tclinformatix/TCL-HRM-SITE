@@ -4,17 +4,24 @@ import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react'
 import { Card, CardBody, Spinner, Dropdown, Form } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import {
+  FEATURE_KEYS,
+  useFeaturePermissions,
+  useModal,
+  AppButton,
+  formatCurrency,
+  IconifyIcon,
+  UniversalSearchableDropdown,
+  BackButton,
+  AppModal,
+  TableSearch,
+  RichActionDropdown,
+  BulkUploadModal,
+  BulkJobHistoryModal,
+  dismissToast,
+  showToast,
+} from '@/core';
 import { payrollRecordBulkApi, payrollRunApi } from '../utils/payrollRunApi';
-import { showToast } from '@/utils/toast';
-import { toast } from 'react-hot-toast';
-import AppButton from '@/components/ui/AppButton';
-import { formatCurrency } from '@/utils/numberFormatter';
-import BackButton from '@/components/ui/BackButton';
-import AppModal from '@/components/ui/AppModal';
-import { useModal } from '@/hooks/useModalView';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableSearch from '@/components/table/TableSearch';
 import { fuzzyFilter } from '@/utils/fuzzySearch';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
 import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
@@ -24,7 +31,6 @@ import { buildDynamicKeys } from '../utils/recordDynamicKeys';
 import { BreakdownModal } from '../modals/BreakdownModal';
 import LineItemsModal from '../modals/LineItemsModal';
 import OutstandingItemsModal from '../modals/OutstandingItemsModal';
-import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import { preselectKey } from '../../payroll-disbursement/utils/payrollDisbursementApi';
 import AddEmployeesModal from '../modals/AddEmployeesModal';
@@ -32,10 +38,7 @@ import PayrollSummaryMetrics from './PayrollSummaryMetrics';
 import PayrollSummaryBreakdown from './PayrollSummaryBreakdown';
 import { buildSummaryBreakdown } from '../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
-import BulkUploadModal from '@/components/bulk/BulkUploadModal';
-import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import PayrollGroupFilter, { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter';
+import PayrollGroupFilter, { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter.jsx';
 import { filterRecordsByGroups } from '@/components/payroll/groups/payrollGroupFilter';
 import { MONEY_FIELDS, roundIfMoney, roundTaka } from '../utils/roundTaka';
 import { EDITABLE_UNPAID, isEarnedBasis, recomputeEarnedPay, repricesUnpaid } from '../utils/earnedPay';
@@ -120,17 +123,19 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
     const requestId = params?.id;
     const companyIdParam = searchParams.get('company_id') || '';
 
-    const FEATURE_NAME = 'payroll-run-management';
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view',
-        'update',
-        'edit-monthly-salary',
-        'export',
-        'bulk-upload',
-        'bulk-upload-excel',
-        'bulk-upload-csv',
-        'bulk-upload-json',
-    ]);
+    const { loading: permissionsLoading, can } = useFeaturePermissions(
+        FEATURE_KEYS.PAYROLL_RUN_MANAGEMENT,
+        [
+            'view',
+            'update',
+            'edit-monthly-salary',
+            'export',
+            'bulk-upload',
+            'bulk-upload-excel',
+            'bulk-upload-csv',
+            'bulk-upload-json',
+        ]
+    );
     // Paying is gated as it is on the server — `mark-as-pay` on this feature or on
     // `payroll-disbursement` — not merely on the run being approved.
     const { can: disbursementCan } = usePayrollDisbursementPermissions();
@@ -280,7 +285,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
 
     // The close-on-scroll/close-on-click-outside effect and `handleLocationToggle` that
     // used to live here are gone. They drove a hand-rolled `.custom-excel-filter-dropdown`
-    // that was replaced by a plain <Form.Select>; the state they set —
+    // that was replaced by a standard select; the state they set —
     // `locationDropdownOpen`, `locationSearchQuery` — was deleted with it, so both were
     // calling setters that no longer existed. The listeners were attached on every mount of
     // this page, in capture phase, on document scroll.
@@ -1978,7 +1983,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                 }
             }
             // Dismiss active syncing toast if only invalid changes exist
-            toast.dismiss('payroll-sync');
+            dismissToast('payroll-sync');
             return false;
         }
 
@@ -2018,7 +2023,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
             }
 
             // Dismiss the warning/syncing toast first to prevent color/icon persistence
-            toast.dismiss('payroll-sync');
+            dismissToast('payroll-sync');
 
             if (invalidChangedRows.length > 0) {
                 showToast('Valid changes saved. Please fix remaining validation errors.', 'warning');
@@ -2097,7 +2102,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
 
         if (!hasValidChanges) {
             // Dismiss any active syncing toast if no valid changes are pending
-            toast.dismiss('payroll-sync');
+            dismissToast('payroll-sync');
             return;
         }
 
@@ -3162,24 +3167,24 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                         control's position independent of its neighbours' widths. */}
                     <div className="d-flex align-items-center flex-wrap gap-2 ms-auto responsive-actions-container">
                         <div className="d-flex align-items-center gap-1 me-1">
-                            <button
-                                type="button"
-                                className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                            <AppButton
+                                variant="outline-secondary"
+                                size="sm"
+                                icon="solar:undo-left-round-broken"
+                                className="p-1.5"
                                 onClick={handleUndo}
                                 disabled={isReadOnly || historyIndex <= 0}
                                 title="Undo (Ctrl+Z)"
-                            >
-                                <IconifyIcon icon="solar:undo-left-round-broken" className="fs-16" />
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                            />
+                            <AppButton
+                                variant="outline-secondary"
+                                size="sm"
+                                icon="solar:undo-right-round-broken"
+                                className="p-1.5"
                                 onClick={handleRedo}
                                 disabled={isReadOnly || historyIndex >= history.length - 1}
                                 title="Redo (Ctrl+Y)"
-                            >
-                                <IconifyIcon icon="solar:undo-right-round-broken" className="fs-16" />
-                            </button>
+                            />
                         </div>
                         <TableSearch
                             placeholder="Search employee, ID..."
@@ -3630,7 +3635,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                     })
                                 ) : (
                                     <tr style={{ height: '250px' }}>
-                                        <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-light bg-opacity-10">
+                                        <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-body-tertiary bg-opacity-10">
                                             {isCalculating ? (
                                                 <div className="d-flex flex-column align-items-center justify-content-center gap-2">
                                                     <Spinner animation="border" size="md" variant="warning" className="mb-2" />
@@ -3711,7 +3716,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
                         <IconifyIcon icon="solar:danger-triangle-broken" width="32" height="32" />
                     </div>
-                    <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
+                    <h5 className="fw-bold text-body mb-2">Discard Unsaved Changes?</h5>
                     <p className="text-muted fs-13 mb-0 px-2">
                         You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
                     </p>
@@ -3737,7 +3742,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(13, 110, 253, 0.1)', color: '#0d6efd' }}>
                         <IconifyIcon icon="solar:restart-broken" width="32" height="32" />
                     </div>
-                    <h5 className="fw-bold text-dark mb-2">Recalculate Employee Record?</h5>
+                    <h5 className="fw-bold text-body mb-2">Recalculate Employee Record?</h5>
                     <p className="text-muted fs-13 mb-0 px-2">
                         Are you sure you want to recalculate the payroll record for <strong>{recordToRecalculate?.employee_name}</strong> ({recordToRecalculate?.employee_id_display || recordToRecalculate?.employee})? This will recompute all salary components, deductions, and tax values for this employee.
                     </p>
@@ -3763,7 +3768,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
                         <IconifyIcon icon="solar:trash-bin-trash-broken" width="32" height="32" />
                     </div>
-                    <h5 className="fw-bold text-dark mb-2">Delete Employee Record?</h5>
+                    <h5 className="fw-bold text-body mb-2">Delete Employee Record?</h5>
                     <p className="text-muted fs-13 mb-0 px-2">
                         Are you sure you want to delete the payroll record for <strong>{recordToDelete?.employee_name}</strong> ({recordToDelete?.employee_id_display || recordToDelete?.employee})? This action is permanent and cannot be undone.
                     </p>

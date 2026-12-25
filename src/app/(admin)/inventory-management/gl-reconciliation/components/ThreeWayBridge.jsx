@@ -1,9 +1,9 @@
 'use client'
 
 import { Card, CardBody, Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useChartTheme } from '../../warehouse-management/components/dashboard/dashboardHelpers'
 import { fmtMoney, isMaterial, reconSeverity, SEVERITY_COPY } from './reconHelpers'
+import { IconifyIcon } from '@/core'
 
 /**
  * ThreeWayBridge — the tie-out, drawn as it actually works:

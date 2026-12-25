@@ -1,103 +1,112 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
+import { useMemo } from 'react';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
+import { truncateText } from '@/utils/text';
 
-
-
-export const useMyAssetRequestTableConfig = ({ onDelete, onView, onHistory }) => {
+export const useMyAssetRequestTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
-        key: 'category_name',
+      defineColumn({
+        key: 'category',
         label: 'Category',
         underlineOnHover: true,
         render: (value, row) => (
           <div className="d-flex flex-column">
-            <span className="fw-semibold text-dark">
-              {truncateText(row.category?.category_name || row.category?.name || value, 25)}
+            <span className="text-dark fw-semibold">
+              {truncateText(
+                row?.category?.category_name || row?.category?.name || row?.category_name || value,
+                25
+              )}
             </span>
-            <small className="text-muted">{truncateText(row.sub_category_name || row.sub_category || '—', 20)}</small>
+            <small className="text-muted">
+              {truncateText(
+                row?.sub_category_name || row?.sub_category?.name || row?.sub_category,
+                22
+              )}
+            </small>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'description',
         label: 'Description',
         render: (value) => (
-          <div className="fs-13 text-dark" style={{ minWidth: '80px', whiteSpace: 'normal' }}>
-            {truncateText(value || '—', 25)}
+          <div className="fs-13 text-dark" style={{ minWidth: '90px', whiteSpace: 'normal' }}>
+            {truncateText(value, 25)}
           </div>
         ),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Date',
-        align: 'center',
-        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
-      },
-      {
+        tone: 'default',
+      }),
+      makeBadgeColumn({
         key: 'request_type',
         label: 'Type',
         align: 'center',
-        render: (value) => (
-          <Badge bg={value?.toLowerCase() === 'project' ? 'info' : 'primary'} className="bg-opacity-25 text-dark text-capitalize fw-semibold">
-            {value?.toLowerCase() ?? '—'}
-          </Badge>
-        ),
-      },
-      {
+        variant: (value) => (String(value || '').toUpperCase() === 'PROJECT' ? 'info' : 'primary'),
+        getValue: (row) =>
+          row?.request_type
+            ? String(row.request_type).charAt(0).toUpperCase() +
+              String(row.request_type).slice(1).toLowerCase()
+            : row?.request_type,
+      }),
+      defineColumn({
         key: 'project',
         label: 'Project',
-        render: (value) => truncateText(value || '—', 10),
-      },
-      {
+        render: (value) =>
+          truncateText(
+            typeof value === 'object' ? value?.project_name || value?.project_code : value,
+            16
+          ),
+      }),
+      makeBadgeColumn({
         key: 'quantity',
         label: 'Qty',
         align: 'center',
-        render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
-            {value ?? 1}
-          </Badge>
-        ),
-      },
-      {
+        variant: 'secondary',
+        badgeClassName: 'font-monospace',
+        getValue: (row) => row?.quantity ?? 1,
+      }),
+      makeDateColumn({
         key: 'required_date',
         label: 'Required By',
-        align: 'center',
-        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
-      },
-      {
+        tone: 'default',
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'asset_assignment_status',
         label: 'Asset Assignment',
         align: 'center',
-      },
+        displayKey: null,
+        defaultValue: 'Pending',
+      }),
     ],
-    [],
-  )
+    []
+  );
 
   const actions = useMemo(
     () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
+      { key: 'view' },
       {
         key: 'delete',
-        visibleWhen: (row) => row.status?.toUpperCase() === 'DRAFT',
-        onClick: onDelete,
+        visibleWhen: (row) => String(row?.status || '').toUpperCase() === 'DRAFT',
       },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
+      { key: 'history' },
     ],
-    [onDelete, onView, onHistory],
-  )
+    []
+  );
 
-  return { columns, actions }
-}
+  return { columns, actions };
+};
+
+export default useMyAssetRequestTableConfig;

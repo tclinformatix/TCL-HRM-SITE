@@ -1,29 +1,35 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { keepSameCompanyData } from '../shared/normalize';
 import {
     InputGroup, Form, Col, Row, Card, CardHeader, CardBody
 } from 'react-bootstrap';
-import Button from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableView from '@/components/table/TableView';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import formatDate from '@/utils/formatDate';
+import {
+    ActionConfirmModal,
+    AppButton as Button,
+    HistoryViewModal,
+    IconifyIcon,
+    PaginationBar,
+    RecordHistoryModal,
+    TableView,
+    UniversalSearchableDropdown,
+    handleFormError,
+    readEventValue,
+  formatDate,
+} from '@/core';
 import { fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { useFiscalYearTableConfig } from '../hooks/useFiscalYearTableConfig';
-import PaginationBar from '@/components/table/PaginationBar';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
-const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
+const STATUS_OPTIONS = [
+    { value: 'active', label: 'Active' },
+    { value: 'closed', label: 'Closed' },
+];
+
+const FiscalYearTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
-    const [loading, setLoading] = useState(true);
-    const [fiscalYears, setFiscalYears] = useState([]);
-    const [filteredFiscalYears, setFilteredFiscalYears] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState(''); // '', 'active', 'closed'
     const [submitting, setSubmitting] = useState(false);
@@ -32,7 +38,6 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -46,46 +51,43 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
-    
-    // Fetch fiscal years
-    const fetchFiscalYears = async () => {
-        if (!companyId) return;
 
-        try {
-            setLoading(true);
-            const data = await fiscalYearApi.getAll(companyId, pageSize, page);
-            const list = data?.results || [];
-            setFiscalYears(list);
-            setPagination({
-                currentPage: data?.current_page || 1,
-                totalPage: data?.total_pages || 1,
-                totalRecords: data?.count || 0
-            });
-        } catch (error) {
-            showAlert(`Failed to load fiscal years: ${error.message}`, 'danger');
-        } finally {
-            setLoading(false);
+    const {
+        data: fiscalYearsData,
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchFiscalYears,
+    } = useQuery({
+        queryKey: ['accounting-config-fiscal-years', companyId, page, pageSize],
+        queryFn: () => fiscalYearApi.getAll(companyId, pageSize, page),
+        enabled: Boolean(uiPermissions.canView && companyId),
+        placeholderData: keepSameCompanyData(companyId),
+    });
+
+    useEffect(() => {
+        if (queryError) {
+            showAlert(`Failed to load fiscal years: ${queryError.message}`, 'danger');
         }
-    };
+    }, [queryError, showAlert]);
+
+    const fiscalYears = useMemo(() => fiscalYearsData?.results || [], [fiscalYearsData]);
+    const pagination = useMemo(() => ({
+        currentPage: fiscalYearsData?.current_page || 1,
+        totalPage: fiscalYearsData?.total_pages || 1,
+        totalRecords: fiscalYearsData?.count || 0,
+    }), [fiscalYearsData]);
 
     const fetchHistory = async (id = null) => {
-        return (id) ? 
+        return (id) ?
             await fiscalYearApi.getHistory(id) :
             await fiscalYearApi.getHistory();
-    }
+    };
 
     useEffect(() => {
         setPage(1);
     }, [companyId]);
 
-    useEffect(() => {
-        if (uiPermissions.canView && companyId) {
-            fetchFiscalYears();
-        }
-    }, [uiPermissions.canView, companyId, pageSize, page]);
-
-    // Filter fiscal years
-    useEffect(() => {
+    const filteredFiscalYears = useMemo(() => {
         let filtered = fiscalYears;
 
         // Filter by status
@@ -105,7 +107,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
             );
         }
 
-        setFilteredFiscalYears(filtered);
+        return filtered;
     }, [fiscalYears, searchTerm, filterStatus]);
 
     // Modal Handlers
@@ -150,7 +152,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
         setModalError('');
     };
 
-    const handleSave = async (formData) => {
+    const handleSave = async (formData, form) => {
         try {
             setSubmitting(true);
             setModalError('');
@@ -168,10 +170,11 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                 await fiscalYearApi.update(selectedFiscalYear.id, dataWithCompany);
                 showAlert('Fiscal year updated successfully', 'success');
             }
-            await fetchFiscalYears();
+            await refetchFiscalYears();
+            onChanged?.();
             handleCloseModal();
         } catch (error) {
-            setModalError(error.message);
+            handleFormError(error, form, 'Failed to save fiscal year');
         } finally {
             setSubmitting(false);
         }
@@ -205,7 +208,8 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
             setModalError('');
             await fiscalYearApi.delete(fiscalYearToDelete.id);
             showAlert('Fiscal year deleted successfully', 'success');
-            await fetchFiscalYears();
+            await refetchFiscalYears();
+            onChanged?.();
             handleCloseDeleteModal();
         } catch (error) {
             setModalError(`${error.message}`);
@@ -233,15 +237,10 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
         auditViewModel: uiPermissions.canAuditViewModel,
     };
 
-    const statusOptions = [
-        { value: 'active', label: 'Active' },
-        { value: 'closed', label: 'Closed' }
-    ];
-
     const appliedFilters = useMemo(() => {
         const list = [];
         if (filterStatus) {
-            const statusLabel = statusOptions.find(o => o.value === filterStatus)?.label || filterStatus;
+            const statusLabel = STATUS_OPTIONS.find(o => o.value === filterStatus)?.label || filterStatus;
             list.push({ key: 'status', label: 'Status', value: statusLabel });
         }
         return list;
@@ -271,22 +270,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                 onClearFilters={handleResetFilters}
             >
                 <Row className="g-2 align-items-stretch">
-                    {/* Company */}
-                    <Col xs={12} sm={6} md={4} className="d-flex">
-                        <CompanyFilter
-                            options={companyOptions}
-                            value={companyId}
-                            onChange={(e) => onCompanyChange(e.target.value)}
-                        />
-                    </Col>
                     {/* Status */}
                     <Col xs={12} sm={6} md={4} className="d-flex">
                         <UniversalSearchableDropdown
                             className="h-100 w-100 d-flex flex-column"
-                            options={statusOptions}
+                            options={STATUS_OPTIONS}
                             value={filterStatus}
                             label="Status"
-                            onChange={(e) => setFilterStatus(e.target.value)}
+                            onChange={(e) => setFilterStatus(readEventValue(e))}
                             placeholder="All Status"
                             showIcon={false}
                             disabled={!companyId}
@@ -397,10 +388,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
             />
 
             {/* Delete Confirmation Modal */}
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDeleteModal}
                 onHide={handleCloseDeleteModal}
                 onConfirm={handleConfirmDelete}
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 title="Delete Fiscal Year"
                 message="Are you sure you want to delete this fiscal year?"
                 itemName={fiscalYearToDelete ? `${formatDate(fiscalYearToDelete.start_date)} to ${formatDate(fiscalYearToDelete.end_date)}` : ''}

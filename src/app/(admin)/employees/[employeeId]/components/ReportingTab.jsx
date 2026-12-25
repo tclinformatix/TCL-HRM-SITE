@@ -1,14 +1,23 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Alert, Badge, Card, CardBody, CardHeader, CardTitle, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Card, CardBody, CardHeader, CardTitle, Col, Row, Table } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import OrgChart from '@/components/orgchart/OrgChart';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import {
+    AppButton,
+    IconifyIcon,
+    UniversalSearchableDropdown,
+    useFeaturePermissions,
+} from '@/core';
 import { useHierarchyGraph } from '@/app/(admin)/employees/employee-hierarchy/hooks/useHierarchyGraph';
+
+const DIRECTION_OPTIONS = [
+    { value: 'both', label: 'Managers and reports' },
+    { value: 'up', label: 'Managers only' },
+    { value: 'down', label: 'Reports only' },
+];
 
 /**
  * "Who manages this employee, and who do they manage."
@@ -22,7 +31,7 @@ const ReportingTab = ({ employee }) => {
     const router = useRouter();
     const [direction, setDirection] = useState('both');
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee-hierarchy', [
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee-hierarchy', [
         'view', 'update',
     ]);
 
@@ -73,24 +82,25 @@ const ReportingTab = ({ employee }) => {
                         <IconifyIcon icon="solar:users-group-rounded-broken" className="text-secondary" />
                         Reporting Structure
                         {stats && (
-                            <Badge bg="light" text="dark" className="border fw-normal">
+                            <Badge bg="secondary-subtle" text="body" className="border fw-normal">
                                 {stats.node_count} people
                             </Badge>
                         )}
                     </CardTitle>
 
                     <div className="d-flex align-items-center gap-2">
-                        <Form.Select
-                            size="sm"
-                            style={{ width: 190 }}
-                            value={direction}
-                            onChange={(e) => setDirection(e.target.value)}
-                            aria-label="Reporting graph direction"
-                        >
-                            <option value="both">Managers and reports</option>
-                            <option value="up">Managers only</option>
-                            <option value="down">Reports only</option>
-                        </Form.Select>
+                        <div style={{ width: 205 }}>
+                            <UniversalSearchableDropdown
+                                options={DIRECTION_OPTIONS}
+                                value={direction}
+                                onValueChange={(val) => setDirection(val || 'both')}
+                                isClearable={false}
+                                showIcon={false}
+                                size="sm"
+                                placeholder="Reporting graph direction"
+                                aria-label="Reporting graph direction"
+                            />
+                        </div>
 
                         {can.update && (
                             <AppButton
@@ -134,7 +144,7 @@ const ReportingTab = ({ employee }) => {
                             <CardTitle as="h5" className="mb-0 d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:arrow-up-broken" className="text-info" />
                                 Reports To
-                                <Badge bg="light" text="dark" className="border fw-normal">
+                                <Badge bg="secondary-subtle" text="body" className="border fw-normal">
                                     {managers.length}
                                 </Badge>
                             </CardTitle>
@@ -179,7 +189,7 @@ const ReportingTab = ({ employee }) => {
                             <CardTitle as="h5" className="mb-0 d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:arrow-down-broken" className="text-success" />
                                 Direct Reports
-                                <Badge bg="light" text="dark" className="border fw-normal">
+                                <Badge bg="secondary-subtle" text="body" className="border fw-normal">
                                     {directReports.length}
                                 </Badge>
                             </CardTitle>
@@ -205,7 +215,7 @@ const ReportingTab = ({ employee }) => {
                                                 </td>
                                                 <td className="text-end">
                                                     {report.total_reports > 0 && (
-                                                        <Badge bg="light" text="dark" className="border fw-normal">
+                                                        <Badge bg="secondary-subtle" text="body" className="border fw-normal">
                                                             +{report.total_reports} below
                                                         </Badge>
                                                     )}

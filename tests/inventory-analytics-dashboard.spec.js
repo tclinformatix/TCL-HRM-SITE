@@ -22,7 +22,7 @@ const INVENTORY = '/dashboards/inventory-analytics';
 async function openInventory(page, query = '') {
   await page.goto(`${INVENTORY}${query}`);
   await page.waitForLoadState('networkidle');
-  await expect(page.getByText('Inventory Analytics').first()).toBeVisible();
+  await expect(page.getByText('Inventory Analytics').filter({ visible: true }).first()).toBeVisible();
   if (await page.getByText('Choose a company to see its stock').count()) {
     test.skip(true, 'No company is selected for this user.');
   }

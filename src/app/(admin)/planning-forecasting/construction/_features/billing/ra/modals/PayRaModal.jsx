@@ -1,243 +1,214 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useMemo, useRef } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  GLPreviewPanel,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFNumberInput,
+  RHFTextarea,
+  handleFormError,
+  showToast,
+  todayDhaka,
+  useWorkspaceScope,
+  zodResolver,
+} from '@/core';
+import { raBillApi } from '../../../../utils/constructionApi';
+import { buildRaPaymentGlLines } from '../../../../_shared/constructionGl';
+import { payRaSchema } from '../../../../ra/[id]/config/form.config';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import { showToast } from '@/utils/toast'
-import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalFooter from '@/components/ui/ModalFooter'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { raBillApi } from '../../../../utils/constructionApi'
+const PayRaModal = ({
+  show = false,
+  onHide = () => {},
+  company = '',
+  companyId = '',
+  ra = null,
+  onSaved,
+}) => {
+  const { companyId: scopeCompanyId } = useWorkspaceScope();
+  const resolvedCompany = company || companyId || scopeCompanyId || ra?.company || '';
 
-const n = (v) => Number(v) || 0
-
-const PayRaModal = ({ show, onHide, companyId, ra, onSaved }) => {
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+  const form = useForm({
+    resolver: zodResolver(payRaSchema),
+    defaultValues: {
+      bank_account: '',
+      ap_account: '',
+      payment_method: 'EFT',
+      currency: '',
+      cost_center: '',
+      amount: '',
+      payment_date: todayDhaka(),
+      narration: '',
+    },
+    mode: 'onBlur',
+  });
 
   const {
-    options,
-    fetchers,
-  } = useDependencyDropdowns(raBillApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    bank_account: {
-      dependsOn: 'company',
-      apiKey: 'bank_account',
-      value: form.bank_account || '',
-      valueKey: 'id',
-      labelKey: (b) => `${b.account_number} — ${b.account_name}`,
-    },
-    ap_account: {
-      dependsOn: 'company',
-      apiKey: 'account',
-      value: form.ap_account || '',
-      valueKey: 'id',
-      labelKey: (a) => `${a.code} — ${a.name}`,
-    },
-    currency: {
-      dependsOn: 'company',
-      apiKey: 'currency',
-      value: form.currency || '',
-      valueKey: 'id',
-      labelKey: (c) => `${c.code} (${c.symbol})`,
-    },
-    cost_center: {
-      dependsOn: 'company',
-      apiKey: 'cost_center',
-      value: form.cost_center || '',
-      valueKey: 'id',
-      labelKey: 'cost_center_name',
-    },
-    payment_method: {
-      apiKey: 'static',
-      responseKey: 'payment_method',
-      value: form.payment_method || 'EFT',
-      valueKey: 'id',
-      labelKey: 'name',
-    },
-  }, {
-    syncUrl: false,
-  })
+    control,
+    reset,
+    formState: { isSubmitting },
+  } = form;
 
+  const amountVal = useWatch({ control, name: 'amount' });
+  const modalCompanyId = show ? resolvedCompany : '';
+
+  const initializedKeyRef = useRef(null);
   useEffect(() => {
-    if (show && ra) {
-      setForm({
-        amount: ra.net_payable_amount,
-        payment_date: new Date().toISOString().slice(0, 10),
-        payment_method: 'EFT',
-        bank_account: '',
-        ap_account: '',
-        currency: '',
-        cost_center: '',
-        narration: '',
-      })
+    if (!show || !ra?.id) {
+      initializedKeyRef.current = null;
+      return;
     }
-  }, [show, ra])
+    const key = `pay:${ra.id}`;
+    if (initializedKeyRef.current === key) return;
+    initializedKeyRef.current = key;
 
-  const set = (k, v) => setForm((f) => ({
-    ...f,
-    [k]: v
-  }))
+    reset({
+      amount: ra.net_payable_amount != null ? String(ra.net_payable_amount) : '',
+      payment_date: todayDhaka(),
+      payment_method: 'EFT',
+      bank_account: '',
+      ap_account: '',
+      currency: '',
+      cost_center: '',
+      narration: '',
+    });
+  }, [show, ra, reset]);
 
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.bank_account || !form.payment_date) {
-      showToast('Bank account and payment date are required.', 'warning')
-      return
-    }
-    setSubmitting(true)
+  const glLines = useMemo(() => buildRaPaymentGlLines(amountVal), [amountVal]);
+
+  const handleValidSubmit = async (vals) => {
     try {
       await raBillApi.pay(ra.id, {
-        bank_account: form.bank_account,
-        payment_date: form.payment_date,
-        amount: form.amount ? Number(form.amount) : null,
-        ap_account: form.ap_account || null,
-        payment_method: form.payment_method || 'EFT',
-        currency: form.currency || null,
-        cost_center: form.cost_center || null,
-        narration: form.narration || null,
-      })
-      showToast('Payment posted — RA bill paid successfully.', 'success')
-      onSaved()
-      onHide()
+        bank_account: vals.bank_account,
+        payment_date: vals.payment_date,
+        amount: vals.amount ? Number(vals.amount) : null,
+        ap_account: vals.ap_account || null,
+        payment_method: vals.payment_method || 'EFT',
+        currency: vals.currency || null,
+        cost_center: vals.cost_center || null,
+        narration: vals.narration || null,
+      });
+      showToast('Payment posted — RA bill paid successfully.', 'success');
+      onSaved?.();
+      onHide?.();
     } catch (err) {
-      showToast(err.message || 'Failed to pay.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, 'Failed to post payment.');
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Pay Subcontractor RA Bill</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <GLPreviewPanel
-            lines={[
-              {
-                account: 'Accounts Payable',
-                debit: n(form.amount),
-              },
-              {
-                account: 'Bank / Cash',
-                credit: n(form.amount),
-              },
-            ]}
-            title="GL Preview — payment"
-            note="Creates a real payment ledger entry (Dr AP / Cr Cash or Bank Account)."
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Pay Subcontractor RA Bill"
+      size="lg"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitLabel="Pay"
+      submitVariant="success"
+      submitting={isSubmitting}
+    >
+      <GLPreviewPanel
+        lines={glLines}
+        title="GL Preview — payment"
+        note="Creates a real payment ledger entry (Dr AP / Cr Cash or Bank Account)."
+      />
+      <Row className="g-3 mt-1">
+        <Col md={6}>
+          <RHFDropdown
+            name="bank_account"
+            type="construction_ra_bank_account"
+            label="Bank Account"
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="bank_account"
+            valueKey="id"
+            labelKey={(b) => `${b.account_number} — ${b.account_name}`}
+            placeholder="Select bank account"
+            showIcon={false}
+            required
           />
-          <Row className="g-3 mt-1">
-            <Col md={6}>
-              <Form.Label>Bank Account <span className="text-danger">*</span></Form.Label>
-              <UniversalSearchableDropdown
-                options={options.bank_account || []}
-                fetchOptions={fetchers.bank_account}
-                value={form.bank_account || ''}
-                onChange={(e) => set('bank_account', e.target.value)}
-                placeholder="Select bank account"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>AP Control Account (override)</Form.Label>
-              <UniversalSearchableDropdown
-                options={options.ap_account || []}
-                fetchOptions={fetchers.ap_account}
-                value={form.ap_account || ''}
-                onChange={(e) => set('ap_account', e.target.value)}
-                placeholder="Defaults to company config AP"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Payment Method</Form.Label>
-              <UniversalSearchableDropdown
-                options={options.payment_method || []}
-                fetchOptions={fetchers.payment_method}
-                value={form.payment_method || ''}
-                onChange={(e) => set('payment_method', e.target.value)}
-                placeholder="Select payment method"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Currency</Form.Label>
-              <UniversalSearchableDropdown
-                options={options.currency || []}
-                fetchOptions={fetchers.currency}
-                value={form.currency || ''}
-                onChange={(e) => set('currency', e.target.value)}
-                placeholder="Select currency"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Cost Center (override)</Form.Label>
-              <UniversalSearchableDropdown
-                options={options.cost_center || []}
-                fetchOptions={fetchers.cost_center}
-                value={form.cost_center || ''}
-                onChange={(e) => set('cost_center', e.target.value)}
-                placeholder="Defaults to package's cost center"
-                showIcon={false}
-                valueKey="value"
-                labelKey="label"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                placeholder="0.000"
-                value={form.amount || ''}
-                onChange={(e) => set('amount', e.target.value)}
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Payment Date <span className="text-danger">*</span></Form.Label>
-              <UniversalDatePicker
-                type="date"
-                value={form.payment_date || ''}
-                onChange={(e) => set('payment_date', e.target.value)}
-              />
-            </Col>
-            <Col md={12}>
-              <Form.Label>Narration</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                placeholder="Payment description..."
-                value={form.narration || ''}
-                onChange={(e) => set('narration', e.target.value)}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Pay"
-          submitting={submitting}
-          submitVariant="success"
-        />
-      </Form>
-    </Modal>
-  )
-}
+        </Col>
+        <Col md={6}>
+          <RHFDropdown
+            name="ap_account"
+            type="construction_ra_ap_account"
+            label="AP Control Account (override)"
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="account"
+            valueKey="id"
+            labelKey={(a) => `${a.code} — ${a.name}`}
+            placeholder="Defaults to company config AP"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFDropdown
+            name="payment_method"
+            type="construction_ra_payment_method"
+            label="Payment Method"
+            utilsApi={raBillApi.getUtils}
+            isStatic
+            responseKey="payment_method"
+            valueKey="id"
+            labelKey="name"
+            placeholder="Select payment method"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFDropdown
+            name="currency"
+            type="construction_ra_currency"
+            label="Currency"
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="currency"
+            valueKey="id"
+            labelKey={(c) => `${c.code} (${c.symbol})`}
+            placeholder="Select currency"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFDropdown
+            name="cost_center"
+            type="construction_ra_cost_center"
+            label="Cost Center (override)"
+            utilsApi={raBillApi.getUtils}
+            companyId={modalCompanyId}
+            requiresCompany
+            apiKey="cost_center"
+            valueKey="id"
+            labelKey="cost_center_name"
+            placeholder="Defaults to package's cost center"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFNumberInput name="amount" label="Amount" required step="0.001" />
+        </Col>
+        <Col md={6}>
+          <RHFDatePicker name="payment_date" label="Payment Date" required />
+        </Col>
+        <Col md={12}>
+          <RHFTextarea
+            name="narration"
+            label="Narration"
+            rows={2}
+            placeholder="Payment description..."
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
 
-export default PayRaModal
+export default PayRaModal;

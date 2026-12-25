@@ -1,33 +1,28 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Row, Col, Spinner, Table, Badge } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
 import { materialReconciliationApi } from '../../utils/siteApi'
-import { showToast } from '@/utils/toast'
+import {
+  IconifyIcon, formatDate, formatAmount, showToast,
+  AppModal,
+} from '@/core'
 
 const ViewReconciliationModal = ({ show, onHide, reconciliationId }) => {
-  const [details, setDetails] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const { data: details = null, isFetching: loading, error } = useQuery({
+    queryKey: ['pf-reconciliation-detail', reconciliationId],
+    queryFn: async () => {
+      const res = await materialReconciliationApi.get(reconciliationId)
+      return res?.data || res
+    },
+    enabled: Boolean(show && reconciliationId),
+    retry: false,
+  })
 
   useEffect(() => {
-    if (show && reconciliationId) {
-      setLoading(true)
-      materialReconciliationApi.get(reconciliationId)
-        .then((res) => {
-          setDetails(res?.data || res)
-        })
-        .catch((err) => {
-          showToast(err.message || 'Failed to fetch reconciliation details.', 'danger')
-        })
-        .finally(() => {
-          setLoading(false)
-        })
-    } else {
-      setDetails(null)
+    if (error) {
+      showToast(error.message || 'Failed to fetch reconciliation details.', 'danger')
     }
-  }, [show, reconciliationId])
+  }, [error])
 
   return (
     <AppModal

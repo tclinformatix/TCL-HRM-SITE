@@ -1,10 +1,27 @@
 'use client'
 
 import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import {
+  AppButton,
+  IconifyIcon,
+  UniversalSearchableDropdown,
+  guideAnchor,
+} from '@/core'
 import OrgChart from '@/components/orgchart/OrgChart'
-import { guideAnchor } from '@/guidance/anchor'
+
+const DIRECTION_OPTIONS = [
+  { value: 'both', label: 'Managers and reports' },
+  { value: 'up', label: 'Managers only' },
+  { value: 'down', label: 'Reports only' },
+]
+
+const DEPTH_OPTIONS = [
+  { value: '__all__', label: 'All' },
+  { value: '1', label: '1' },
+  { value: '2', label: '2' },
+  { value: '3', label: '3' },
+  { value: '4', label: '4' },
+]
 
 /**
  * The org chart tab: a scope switcher above the shared `OrgChart`.
@@ -58,14 +75,14 @@ const HierarchyGraphPanel = ({
             <span className="fw-semibold">{scopeLabel}</span>
             {stats && (
               <>
-                <Badge bg="light" text="dark" className="border">
+                <Badge bg="secondary-subtle" text="body" className="border">
                   {stats.node_count} people
                 </Badge>
-                <Badge bg="light" text="dark" className="border">
+                <Badge bg="secondary-subtle" text="body" className="border">
                   {stats.edge_count} lines
                 </Badge>
                 {stats.max_depth > 0 && (
-                  <Badge bg="light" text="dark" className="border">
+                  <Badge bg="secondary-subtle" text="body" className="border">
                     depth {stats.max_depth}
                   </Badge>
                 )}
@@ -95,31 +112,33 @@ const HierarchyGraphPanel = ({
           <Row className="row-cols-auto g-2 align-items-end">
             <Col>
               <Form.Label className="fs-12 text-secondary mb-1">Show</Form.Label>
-              <Form.Select
-                size="sm"
-                value={direction}
-                onChange={(e) => onDirectionChange(e.target.value)}
-                aria-label="Graph direction"
-              >
-                <option value="both">Managers and reports</option>
-                <option value="up">Managers only</option>
-                <option value="down">Reports only</option>
-              </Form.Select>
+              <div style={{ minWidth: 195 }}>
+                <UniversalSearchableDropdown
+                  size="sm"
+                  options={DIRECTION_OPTIONS}
+                  value={direction}
+                  onValueChange={(val) => onDirectionChange(val || 'both')}
+                  showIcon={false}
+                  isClearable={false}
+                  placeholder="Graph direction"
+                  aria-label="Graph direction"
+                />
+              </div>
             </Col>
             <Col>
               <Form.Label className="fs-12 text-secondary mb-1">Levels</Form.Label>
-              <Form.Select
-                size="sm"
-                value={depth}
-                onChange={(e) => onDepthChange(e.target.value)}
-                aria-label="Graph depth"
-              >
-                <option value="">All</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-              </Form.Select>
+              <div style={{ minWidth: 96 }}>
+                <UniversalSearchableDropdown
+                  size="sm"
+                  options={DEPTH_OPTIONS}
+                  value={depth || '__all__'}
+                  onValueChange={(val) => onDepthChange(val === '__all__' ? '' : (val || ''))}
+                  showIcon={false}
+                  isClearable={false}
+                  placeholder="All"
+                  aria-label="Levels"
+                />
+              </div>
             </Col>
             <Col className="d-flex align-items-center">
               <Form.Check

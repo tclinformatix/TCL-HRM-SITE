@@ -46,6 +46,7 @@ export async function POST(request) {
   const cookie = [
     `${cookieName}=${payload}`,
     `Path=/api/pdf-preview/${ticket}/`,
+    'Max-Age=300',
     'HttpOnly',
     'SameSite=Strict',
     isSecure ? 'Secure' : '',

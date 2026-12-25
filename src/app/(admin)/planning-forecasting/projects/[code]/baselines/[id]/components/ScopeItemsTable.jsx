@@ -1,10 +1,8 @@
 'use client'
 
 import { Card, CardBody } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
-import TableView from '@/components/table/TableView'
 import useScopeItemsTableConfig from '../hooks/useScopeItemsTableConfig'
+import { IconifyIcon, AppButton, TableView } from '@/core'
 
 export default function ScopeItemsTable({
   data = [],

@@ -1,8 +1,8 @@
 'use client'
 
 import { memo } from 'react'
-import AppButton from '@/components/ui/AppButton'
 import { formatTaka } from '../utils/formatters'
+import { AppButton } from '@/core'
 
 /**
  * Floating tray for selection mode on the Daily Site tab. It stays put while the user

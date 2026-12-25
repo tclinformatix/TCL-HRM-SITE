@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { Badge, Modal } from 'react-bootstrap'
+import { Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import AppModal from '@/components/ui/AppModal'
 import RateBar from './RateBar'
 import DeltaBadge from './DeltaBadge'
 import { fmtInt } from './dashboardHelpers'
@@ -90,13 +91,22 @@ const KpiDetailModal = ({ spec, onHide }) => {
   const variant = spec.variant || 'primary'
 
   return (
-    <Modal show onHide={onHide} centered size="lg" scrollable>
-      <Modal.Header closeButton className="border-bottom py-2">
-        <Modal.Title as="div" className="d-flex align-items-center gap-2">
+    <AppModal
+      show
+      onHide={onHide}
+      size="lg"
+      backdrop={true}
+      headerClassName="border-bottom py-2"
+      bodyClassName="pt-3"
+      titleClassName="d-flex align-items-center gap-2"
+      title={
+        <>
           <span
             className="d-inline-flex align-items-center justify-content-center flex-shrink-0"
             style={{
-              width: 34, height: 34, borderRadius: 10,
+              width: 34,
+height: 34,
+borderRadius: 10,
               background: `rgba(var(--bs-${variant}-rgb), 0.12)`,
             }}>
             <IconifyIcon icon={spec.icon || 'solar:chart-square-broken'}
@@ -112,10 +122,25 @@ const KpiDetailModal = ({ spec, onHide }) => {
               </span>
             )}
           </span>
-        </Modal.Title>
-      </Modal.Header>
-
-      <Modal.Body className="pt-3">
+        </>
+      }
+      showFooter={Boolean(spec.actions?.length)}
+      footerClassName="border-top py-2 justify-content-start flex-wrap gap-2"
+      footer={
+        spec.actions?.length > 0
+          ? spec.actions.map((action) => (
+              <AppButton
+                key={action.label}
+                as={Link}
+                href={action.href}
+                variant={action.variant || 'soft-primary'}
+                icon={action.icon || 'solar:arrow-right-up-broken'}>
+                {action.label}
+              </AppButton>
+            ))
+          : null
+      }
+    >
         <div className="d-flex align-items-baseline gap-2 flex-wrap mb-3">
           <span className={`fw-bold text-${variant}-emphasis`}
                 style={{ fontSize: '2rem', lineHeight: 1, letterSpacing: '-0.02em' }}>
@@ -182,23 +207,7 @@ const KpiDetailModal = ({ spec, onHide }) => {
             <span>{spec.method}</span>
           </div>
         )}
-      </Modal.Body>
-
-      {spec.actions?.length > 0 && (
-        <Modal.Footer className="border-top py-2 justify-content-start flex-wrap gap-2">
-          {spec.actions.map((action) => (
-            <AppButton
-              key={action.label}
-              as={Link}
-              href={action.href}
-              variant={action.variant || 'soft-primary'}
-              icon={action.icon || 'solar:arrow-right-up-broken'}>
-              {action.label}
-            </AppButton>
-          ))}
-        </Modal.Footer>
-      )}
-    </Modal>
+    </AppModal>
   )
 }
 

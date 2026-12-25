@@ -1,115 +1,98 @@
-import { useMemo } from "react";
-import { Badge, OverlayTrigger, Tooltip } from "react-bootstrap";
+'use client';
 
-export const useSignatoryLayerTableConfig = ({
-    openView,
-    openEdit,
-    setSelectedLayer,
-    setShowDelete,
-    setShowRecordHistory,
-    onView,
-    onEdit,
-    onDelete,
-    onHistory,
-}) => {
-    const handleView = onView || openView;
-    const handleEdit = onEdit || openEdit;
-    const handleDelete = onDelete || setShowDelete;
-    const handleHistory = onHistory || ((record) => {
-        if (setSelectedLayer) setSelectedLayer(record);
-        if (setShowRecordHistory) setShowRecordHistory(true);
-    });
+import React, { useMemo } from 'react';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeTextColumn,
+  makeDateColumn,
+  AppBadge,
+} from '@/core';
 
-    const columns = useMemo(() => [
-        {
-            key: "name",
-            label: "Name",
-            underlineOnHover: true,
-            render: (value) => (
-                <span className="fw-medium text-dark">
-                    {value || "—"}
-                </span>
-            ),
-        },
-        {
-            key: "layer_number",
-            label: "Layer",
-            align: "center",
-            render: (val) => <Badge bg="primary" className="fs-6">Layer {val}</Badge>,
-        },
-        {
-            key: "signatories",
-            label: "Signatories",
-            render: (value) => {
-                if (!Array.isArray(value) || value.length === 0) {
-                    return <span className="text-muted">—</span>;
-                }
-                
-                const maxVisible = 2;
-                const visibleSigs = value.slice(0, maxVisible);
-                const extraSigs = value.slice(maxVisible);
+const MAX_VISIBLE_SIGNATORIES = 3;
 
-                return (
-                    <div className="d-flex align-items-center gap-1 flex-wrap">
-                        {visibleSigs.map((sig) => (
-                            <Badge
-                                key={sig.employee_id || sig.id}
-                                bg="primary-subtle"
-                                className="text-primary border border-primary-subtle px-2 py-1 fs-11 fw-semibold"
-                            >
-                                {sig.employee_full_name || sig.name || sig.employee_id} ({sig.employee_id})
-                            </Badge>
-                        ))}
-                        {extraSigs.length > 0 && (
-                            <OverlayTrigger
-                                placement="top"
-                                overlay={
-                                    <Tooltip id="extra-signatories-tooltip">
-                                        <div className="text-start p-1 fs-12">
-                                            {extraSigs.map((sig) => (
-                                                <div key={sig.employee_id || sig.id} className="py-0.5">
-                                                    {sig.employee_full_name || sig.name || sig.employee_id} ({sig.employee_id})
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </Tooltip>
-                                }
-                            >
-                                <Badge
-                                    bg="secondary-subtle"
-                                    className="text-secondary border border-secondary-subtle px-2 py-1 fs-11 fw-semibold cursor-pointer"
-                                >
-                                    +{extraSigs.length} more
-                                </Badge>
-                            </OverlayTrigger>
-                        )}
-                    </div>
-                );
-            },
-        },
-    ], []);
+export function useSignatoryLayerTableConfig({ onViewSignatories } = {}) {
+  const columns = useMemo(
+    () => [
+      makeBadgeColumn({
+        key: 'layer_number',
+        label: 'Layer',
+        variant: 'primary',
+        pill: true,
+        align: 'center',
+        getValue: (row) => (row?.layer_number != null ? `Layer ${row.layer_number}` : null),
+      }),
+      makeTextColumn({
+        key: 'name',
+        label: 'Layer Name',
+        weight: 'semibold',
+      }),
+      defineColumn({
+        key: 'signatories',
+        label: 'Assigned Signatories',
+        align: 'start',
+        render: (val, row) => {
+          const list = Array.isArray(val) ? val : [];
+          if (list.length === 0) {
+            return <span className="text-muted fs-12 fst-italic">No signatories assigned</span>;
+          }
 
-    const actions = useMemo(() => [
-        {
-            key: "view",
-            onClick: handleView,
-        },
-        {
-            key: "edit",
-            onClick: handleEdit,
-        },
-        {
-            key: "delete",
-            onClick: handleDelete,
-        },
-        {
-            key: "history",
-            onClick: handleHistory,
-        },
-    ], [handleView, handleEdit, handleDelete, handleHistory]);
+          const visible = list.slice(0, MAX_VISIBLE_SIGNATORIES);
+          const remaining = list.length - visible.length;
+          const clickable = typeof onViewSignatories === 'function';
 
-    return {
-        columns,
-        actions,
-    };
-};
+          return (
+            <div
+              className={`d-flex flex-wrap align-items-center gap-1 ${clickable ? 'cursor-pointer' : ''}`.trim()}
+              onClick={
+                clickable
+                  ? (e) => {
+                      e.stopPropagation();
+                      onViewSignatories(row);
+                    }
+                  : undefined
+              }
+              title={clickable ? 'Click to view all assigned signatories' : undefined}
+            >
+              {visible.map((sig, idx) => (
+                <AppBadge
+                  key={sig.employee_id || sig.id || idx}
+                  variant="secondary"
+                  size="sm"
+                >
+                  {sig.employee_full_name || sig.employee_id}
+                </AppBadge>
+              ))}
+              {remaining > 0 && (
+                <AppBadge variant="info" size="sm" pill>
+                  +{remaining} more
+                </AppBadge>
+              )}
+            </div>
+          );
+        },
+      }),
+      makeBadgeColumn({
+        key: 'signatories_count',
+        label: 'Approvers',
+        variant: 'info',
+        pill: true,
+        align: 'center',
+        getValue: (row) =>
+          String(
+            row?.signatories_count ??
+              (Array.isArray(row?.signatories) ? row.signatories.length : 0)
+          ),
+      }),
+      makeDateColumn({
+        key: 'created_at',
+        label: 'Created',
+      }),
+    ],
+    [onViewSignatories]
+  );
+
+  return { columns };
+}
+
+export default useSignatoryLayerTableConfig;

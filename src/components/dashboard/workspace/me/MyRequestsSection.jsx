@@ -74,9 +74,29 @@ const MyRequestsSection = ({ widget, filters }) => {
   const [kindFilter, setKindFilter] = useState('')
   const [page, setPage] = useState(0)
 
+  const queryParams = useMemo(() => {
+    const out = {};
+    if (filters?.company) out.company = filters.company;
+    if (filters?.location) out.location = filters.location;
+    if (filters?.department) out.department = filters.department;
+    const dateFrom = filters?.date_from ?? filters?.date_range?.from;
+    const dateTo = filters?.date_to ?? filters?.date_range?.to;
+    if (dateFrom) out.date_from = dateFrom;
+    if (dateTo) out.date_to = dateTo;
+    return out;
+  }, [
+    filters?.company,
+    filters?.location,
+    filters?.department,
+    filters?.date_from,
+    filters?.date_to,
+    filters?.date_range?.from,
+    filters?.date_range?.to,
+  ]);
+
   const { data, status, error, isRefreshing, refetch } = useDashboardQuery({
     endpoint: widget?.endpoint || '/api/dashboard/me/requests/',
-    params: filters,
+    params: queryParams,
     refreshSeconds: widget?.refresh_seconds || 120,
     refreshOnFocus: true,
   })

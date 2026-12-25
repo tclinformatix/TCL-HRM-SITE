@@ -1,34 +1,28 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Badge } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { useModal } from '@/hooks/useModalView';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import {
+  ActionConfirmModal,
+  AppButton,
+  HistoryViewModal,
+  IconifyIcon,
+  ModelHistoryButton,
+  SmartTableSection,
+  handleFormError,
+  useModal,
+} from '@/core';
 import { StepHeaderActions } from '../../shared/ConfigPanel';
+import { useTaxCodeTableConfig } from '../../hooks/useTaxCodeTableConfig';
 import TaxCodeModal from './TaxCodeModal';
-import StatusBadge from '@/components/ui/StatusBadge';
 import { taxCodeApi } from '../../utils/taxCodeApi';
 import { toArray } from '../../shared/normalize';
 
-const TYPE_BADGE = {
-    VAT_INPUT: 'success',
-    WITHHOLDING_AIT: 'warning',
-    OTHER: 'secondary',
-};
-
 const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
-    const [loading, setLoading] = useState(true);
-    const [items, setItems] = useState([]);
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
@@ -41,30 +35,33 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
 
     const historyModal = useModal();
 
-    const fetchData = async () => {
-        if (!companyId) return;
-        try {
-            setLoading(true);
-            // tax-codes/fetch returns { data: [...] } (not server-paginated); toArray
-            // normalises { data }, { results } or a bare list alike.
-            const list = toArray(await taxCodeApi.getAll(companyId, pageSize, page));
-            setItems(list);
-            setPagination({ currentPage: 1, totalPage: 1, totalRecords: list.length });
-        } catch (e) {
-            showAlert(`Failed to load tax codes: ${e.message}`, 'danger');
-        } finally {
-            setLoading(false);
+    const {
+        data: items = [],
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchData,
+    } = useQuery({
+        queryKey: ['accounting-config-tax-codes', companyId, page, pageSize],
+        queryFn: async () => toArray(await taxCodeApi.getAll(companyId, pageSize, page)),
+        enabled: Boolean(uiPermissions.canView && companyId),
+        placeholderData: keepPreviousData,
+    });
+
+    useEffect(() => {
+        if (queryError) {
+            showAlert(`Failed to load tax codes: ${queryError.message}`, 'danger');
         }
-    };
+    }, [queryError, showAlert]);
+
+    const pagination = useMemo(() => ({
+        currentPage: 1,
+        totalPage: 1,
+        totalRecords: items.length,
+    }), [items]);
 
     useEffect(() => {
         setPage(1);
     }, [companyId]);
-
-    useEffect(() => {
-        if (uiPermissions.canView && companyId) fetchData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uiPermissions.canView, companyId, pageSize, page]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -83,7 +80,7 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         setModalMode('edit'); setSelected(row); setModalError(''); setShowModal(true);
     };
 
-    const handleSave = async (data) => {
+    const handleSave = async (data, form) => {
         try {
             setSubmitting(true); setModalError('');
             const payload = { ...data, company: companyId };
@@ -95,10 +92,10 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 showAlert('Tax code updated successfully', 'success');
             }
             setShowModal(false);
-            await fetchData();
+            await refetchData();
             onChanged?.();
         } catch (e) {
-            setModalError(e.message);
+            handleFormError(e, form, 'Failed to save tax code');
         } finally {
             setSubmitting(false);
         }
@@ -110,7 +107,7 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             await taxCodeApi.delete(toDelete.id, companyId);
             showAlert('Tax code deleted', 'success');
             setShowDelete(false); setToDelete(null);
-            await fetchData();
+            await refetchData();
             onChanged?.();
         } catch (e) {
             setDeleteError(e.message);
@@ -128,52 +125,13 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         auditViewModel: uiPermissions.canAuditViewModel,
     };
 
-    const columns = [
-        { key: 'code', label: 'Code', render: (_, r) => <span className="font-monospace text-primary fw-semibold">{r.code}</span> },
-        { key: 'name', label: 'Name', render: (_, r) => <span className="fw-semibold text-dark">{r.name}</span> },
-        {
-            key: 'tax_type',
-            label: 'Type',
-            render: (_, r) => {
-                const bg = TYPE_BADGE[r.tax_type] || 'secondary';
-                return (
-                    <Badge className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}>
-                        {r.tax_type_display || r.tax_type}
-                    </Badge>
-                );
-            },
-        },
-        { key: 'rate', label: 'Rate', render: (_, r) => <span className="font-monospace">{r.rate}%</span> },
-        {
-            key: 'gl_account',
-            label: 'GL Account',
-            render: (_, r) => r.gl_account_code ? (
-                <span><span className="font-monospace text-secondary">{r.gl_account_code}</span> — {r.gl_account_name || ''}</span>
-            ) : (r.gl_account_name || '—'),
-        },
-        {
-            key: 'is_active',
-            label: 'Status',
-            render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
-        },
-    ];
+    const handleRequestDelete = useCallback((r) => {
+        setToDelete(r);
+        setDeleteError('');
+        setShowDelete(true);
+    }, []);
 
-    const actions = [
-        {
-            key: 'edit',
-            label: 'Edit',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-primary',
-            onClick: openEdit,
-        },
-        {
-            key: 'delete',
-            label: 'Delete',
-            icon: 'solar:trash-bin-trash-broken',
-            variant: 'soft-danger',
-            onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
-        },
-    ];
+    const { columns, actions } = useTaxCodeTableConfig();
 
     return (
         <>
@@ -188,11 +146,13 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
 
             <SmartTableSection
                 label="Tax Codes"
-                titleIcon="solar:tag-price-broken"
+                hideTitle
                 company={companyId}
                 data={filtered}
                 columns={columns}
                 actions={actions}
+                onEdit={openEdit}
+                onDelete={handleRequestDelete}
                 can={can}
                 tableLoading={loading}
                 searchText={search}
@@ -216,10 +176,14 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 error={modalError}
             />
 
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDelete}
                 onHide={() => { setShowDelete(false); setToDelete(null); setDeleteError(''); }}
                 onConfirm={confirmDelete}
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 title="Delete Tax Code"
                 message="Are you sure you want to delete this tax code? If it is in use, deactivate it instead."
                 itemName={toDelete ? `${toDelete.code} - ${toDelete.name}` : ''}

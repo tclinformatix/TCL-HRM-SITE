@@ -2,12 +2,11 @@
 
 import React, { Fragment, useMemo, useState } from 'react';
 import { Alert, Col, Form, Row } from 'react-bootstrap';
-import KpiTile from '@/components/ui/KpiTile';
-import AppButton from '@/components/ui/AppButton';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { carriedToNextPeriod } from '../utils/deductionOrder';
+import {
+ AppButton, UniversalSearchableDropdown, IconifyIcon, formatCurrency,
+  KpiTile,
+} from '@/core';
 
 const num = (value) => parseFloat(value) || 0;
 

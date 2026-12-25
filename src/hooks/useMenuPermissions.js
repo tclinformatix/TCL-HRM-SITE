@@ -25,6 +25,41 @@ const PUBLIC_MENU_ITEMS = PUBLIC_FEATURES;
 // filter noticed.
 const PERMISSION_VERSION_POLL_MS = 15 * 60 * 1000;
 
+const MENU_PERMISSIONS_CACHE_KEY = 'menu_permissions_cache';
+
+const readCachedPermissionMap = (userKey) => {
+    if (typeof window === 'undefined' || !userKey) return null;
+    try {
+        const raw = window.sessionStorage.getItem(MENU_PERMISSIONS_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.userKey === userKey && parsed.map && typeof parsed.map === 'object') {
+            return parsed.map;
+        }
+    } catch {
+        // Ignore storage read/parse errors
+    }
+    return null;
+};
+
+const writeCachedPermissionMap = (userKey, map) => {
+    if (typeof window === 'undefined' || !userKey || !map) return;
+    try {
+        window.sessionStorage.setItem(MENU_PERMISSIONS_CACHE_KEY, JSON.stringify({ userKey, map }));
+    } catch {
+        // Ignore storage quota errors
+    }
+};
+
+const clearCachedPermissionMap = () => {
+    if (typeof window === 'undefined') return;
+    try {
+        window.sessionStorage.removeItem(MENU_PERMISSIONS_CACHE_KEY);
+    } catch {
+        // Ignore storage errors
+    }
+};
+
 export const useMenuPermissions = () => {
     const [menuPermissions, setMenuPermissions] = useState({});
     const [filteredMenuItems, setFilteredMenuItems] = useState([]);
@@ -170,10 +205,22 @@ export const useMenuPermissions = () => {
             return;
         }
 
-        // Only the first load shows "Loading menu...". Reloads (the permission
-        // version moved) swap the new menu in when it arrives; blanking the
-        // sidebar for them collapsed open sections and flashed a spinner every
-        // time anyone's grants changed.
+        // Only the first load shows "Loading menu...". Hydrate optimistically from
+        // sessionStorage when available so hard reloads show the menu at once
+        // while the authoritative fetch still verifies grants in the background.
+        const userId = getUserId() || String(authManager.getTokenPayload()?.user_id || '');
+        if (!loadedRef.current && !authManager.isSuperUser() && authManager.hasSessionHint()) {
+            const cachedApiMap = readCachedPermissionMap(userId);
+            if (cachedApiMap) {
+                applyPermissionMap({ ...basePermissions, ...cachedApiMap });
+                loadedRef.current = true;
+                setLoading(false);
+                setInitialized(true);
+            }
+        }
+
+        // Reloads (the permission version moved, or cache hydrated) swap the new menu in
+        // when it arrives without blanking the sidebar with a spinner.
         const background = loadedRef.current;
 
         try {
@@ -214,6 +261,7 @@ export const useMenuPermissions = () => {
             );
 
             const apiPermissionMap = parseFeaturePermissions(data.feature_permissions || {});
+            writeCachedPermissionMap(userId, apiPermissionMap);
             applyPermissionMap({ ...basePermissions, ...apiPermissionMap });
             loadedRef.current = true;
             setInitialized(true);
@@ -246,7 +294,10 @@ export const useMenuPermissions = () => {
     useEffect(() => {
         if (typeof window === 'undefined' || isAuthRoute()) return undefined;
 
-        const unsubscribe = subscribePermissionChanges(() => loadMenuPermissions());
+        const unsubscribe = subscribePermissionChanges(() => {
+            clearCachedPermissionMap();
+            loadMenuPermissions();
+        });
         // Baseline before the socket opens; the socket keeps it current after.
         checkPermissionVersion();
         const timer = setInterval(() => {

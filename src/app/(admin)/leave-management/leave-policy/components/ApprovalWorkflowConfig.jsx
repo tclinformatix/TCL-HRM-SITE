@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useId } from 'react';
 import { Card, Collapse } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+ IconifyIcon,
+  subAnchor,
+} from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import { subAnchor } from '@/guidance/anchor';
 
 const ApprovalWorkflowConfig = ({
     formData = {},
@@ -16,6 +18,12 @@ const ApprovalWorkflowConfig = ({
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
+    const uid = useId();
+
+    const step1SwitchId = `${uid}-workflow-step1-line-manager`;
+    const step1SkipId = `${uid}-workflow-skip-step1`;
+    const step2SwitchId = `${uid}-workflow-step2-dept-lead`;
+    const step2SkipId = `${uid}-workflow-skip-step2`;
 
     const cardRef = useRef(null);
     const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
@@ -25,15 +33,33 @@ const ApprovalWorkflowConfig = ({
     const isDeptLeadActive = Boolean(formData.is_department_lead_first_signatory);
     const skipDeptLead = Boolean(formData.skip_department_lead_if_in_signatory);
 
-    const handleToggle = (name, currentValue) => {
+    const handleToggle = (name, nextChecked) => {
         if (readOnly || !onChange) return;
         onChange({
             target: {
                 name,
                 type: 'checkbox',
-                checked: !currentValue,
+                checked: nextChecked,
             },
         });
+        if (name === 'is_line_manager_first_signatory' && !nextChecked && skipLineManager) {
+            onChange({
+                target: {
+                    name: 'skip_line_manager_if_in_signatory',
+                    type: 'checkbox',
+                    checked: false,
+                },
+            });
+        }
+        if (name === 'is_department_lead_first_signatory' && !nextChecked && skipDeptLead) {
+            onChange({
+                target: {
+                    name: 'skip_department_lead_if_in_signatory',
+                    type: 'checkbox',
+                    checked: false,
+                },
+            });
+        }
     };
 
     const handleEntered = () => {
@@ -49,14 +75,13 @@ const ApprovalWorkflowConfig = ({
         <Card
             ref={cardRef}
             {...subAnchor(guideId, 'field.approval_workflow')}
-            className={`approval-workflow-wrapper border shadow-none mb-3 overflow-hidden ${className}`}
+            className={`approval-workflow-wrapper border shadow-none mb-3 overflow-hidden bg-body ${className}`}
             style={{
-                backgroundColor: isDark ? '#141c2e' : '#ffffff',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
+                borderColor: 'var(--bs-border-color)',
                 scrollMarginTop: '85px',
             }}
         >
-            {/* Direct Cursor Styling for native checkbox/switch elements */}
+            {/* Direct Cursor Styling & Mobile Responsive Padding */}
             <style>{`
                 .approval-workflow-wrapper input[type="checkbox"],
                 .approval-workflow-wrapper .form-check-input,
@@ -64,23 +89,48 @@ const ApprovalWorkflowConfig = ({
                 .approval-workflow-wrapper .form-switch {
                     cursor: ${readOnly ? 'default' : 'pointer'} !important;
                 }
+                .approval-workflow-header {
+                    padding: 14px 20px;
+                    background-color: var(--bs-tertiary-bg);
+                }
+                .approval-workflow-body {
+                    padding: 20px 22px;
+                }
+                @media (max-width: 575.98px) {
+                    .approval-workflow-header {
+                        padding: 12px 14px !important;
+                    }
+                    .approval-workflow-body {
+                        padding: 14px 12px !important;
+                    }
+                    .approval-workflow-step {
+                        gap: 10px !important;
+                        padding-bottom: 14px !important;
+                    }
+                    .approval-workflow-step-card {
+                        padding: 12px 14px !important;
+                    }
+                }
             `}</style>
 
             {/* ---------------- Card Header (Collapsible Accordion Trigger) ---------------- */}
-            <div
-                className={`d-flex align-items-center justify-content-between gap-3 ${!isCollapsed ? 'border-bottom' : ''}`}
+            <button
+                type="button"
+                aria-expanded={!isCollapsed}
+                className="approval-workflow-header w-100 text-start d-flex align-items-center justify-content-between gap-2 gap-sm-3"
                 style={{
-                    padding: '16px 24px',
-                    backgroundColor: isDark ? '#1a233a' : '#f8fafc',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
+                    border: 'none',
+                    borderBottom: !isCollapsed
+                        ? '1px solid var(--bs-border-color)'
+                        : 'none',
                     cursor: 'pointer',
                     userSelect: 'none',
                     transition: 'background-color 0.15s ease',
                 }}
                 onClick={() => setIsCollapsed((prev) => !prev)}
             >
-                <div className="d-flex align-items-center flex-grow-1 min-w-0" style={{ gap: '14px' }}>
-                    <div
+                <span className="d-flex align-items-center flex-grow-1 min-w-0" style={{ gap: '14px' }}>
+                    <span
                         className="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
                         style={{
                             width: 38,
@@ -91,8 +141,8 @@ const ApprovalWorkflowConfig = ({
                         }}
                     >
                         <IconifyIcon icon="solar:shield-check-broken" className="fs-20" />
-                    </div>
-                    <div className="min-w-0">
+                    </span>
+                    <span className="d-block min-w-0">
                         <span
                             className="d-block text-truncate"
                             style={{
@@ -109,10 +159,10 @@ const ApprovalWorkflowConfig = ({
                         >
                             Configure multi-level approval hierarchy and skip conditions for leave requests
                         </span>
-                    </div>
-                </div>
+                    </span>
+                </span>
 
-                <div className="d-flex align-items-center ms-auto flex-shrink-0" style={{ gap: '12px' }}>
+                <span className="d-flex align-items-center ms-auto flex-shrink-0" style={{ gap: '12px' }}>
                     <span
                         className="rounded-pill d-none d-sm-inline-flex align-items-center fs-11 fw-medium"
                         style={{
@@ -127,8 +177,9 @@ const ApprovalWorkflowConfig = ({
                         <span>Multi-Level Hierarchy</span>
                     </span>
 
-                    <div
+                    <span
                         className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                        aria-hidden="true"
                         style={{
                             width: 32,
                             height: 32,
@@ -139,17 +190,17 @@ const ApprovalWorkflowConfig = ({
                         }}
                     >
                         <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-16" />
-                    </div>
-                </div>
-            </div>
+                    </span>
+                </span>
+            </button>
 
             {/* ---------------- Collapsible Card Body ---------------- */}
             <Collapse in={!isCollapsed} onEntered={handleEntered}>
                 <div>
-                    <div style={{ padding: '26px 24px' }}>
+                    <div className="approval-workflow-body">
                         <div className="position-relative">
                             {/* ================= STEP 1: LINE MANAGER ================= */}
-                            <div className="d-flex position-relative" style={{ gap: '20px', paddingBottom: '22px' }}>
+                            <div className="approval-workflow-step d-flex position-relative" style={{ gap: '20px', paddingBottom: '22px' }}>
                                 {/* Stepper Node & Connector Line */}
                                 <div className="d-flex flex-column align-items-center flex-shrink-0" style={{ width: 36, minWidth: 36, paddingTop: '4px' }}>
                                     <div
@@ -178,13 +229,11 @@ const ApprovalWorkflowConfig = ({
                                 </div>
 
                                 {/* Step 1 Card Content */}
-                                <div className="flex-grow-1">
+                                <div className="flex-grow-1 min-w-0">
                                     <div
-                                        className="rounded-3 border"
+                                        className="approval-workflow-step-card rounded-3 border bg-body-tertiary"
                                         style={{
                                             padding: '20px 22px',
-                                            backgroundColor: isDark ? '#1e293b' : '#f8fafc',
-                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                         }}
                                     >
                                         <div className="d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap" style={{ gap: '16px' }}>
@@ -222,27 +271,26 @@ const ApprovalWorkflowConfig = ({
 
                                             <div
                                                 className="d-flex align-items-center ms-auto ms-sm-0 flex-shrink-0"
-                                                style={{ gap: '12px', cursor: readOnly ? 'default' : 'pointer' }}
-                                                onClick={() => handleToggle('is_line_manager_first_signatory', isLineManagerActive)}
+                                                style={{ gap: '12px' }}
                                             >
-                                                <span
-                                                    className="fs-12 fw-medium user-select-none text-muted"
+                                                <label
+                                                    htmlFor={step1SwitchId}
+                                                    className="fs-12 fw-medium user-select-none text-muted mb-0"
                                                     style={{
                                                         cursor: readOnly ? 'default' : 'pointer',
                                                     }}
                                                 >
                                                     {isLineManagerActive ? 'Included in Flow' : 'Disabled'}
-                                                </span>
-                                                <div className="form-check form-switch mb-0 p-0 d-flex align-items-center" style={{ cursor: readOnly ? 'default' : 'pointer' }}>
+                                                </label>
+                                                <div className="form-check form-switch mb-0 p-0 d-flex align-items-center">
                                                     <input
                                                         type="checkbox"
                                                         role="switch"
-                                                        id="workflow-step1-line-manager"
+                                                        id={step1SwitchId}
                                                         {...subAnchor(guideId, 'field.is_line_manager_first_signatory')}
                                                         checked={isLineManagerActive}
                                                         onChange={(e) => {
-                                                            e.stopPropagation();
-                                                            handleToggle('is_line_manager_first_signatory', isLineManagerActive);
+                                                            handleToggle('is_line_manager_first_signatory', e.target.checked);
                                                         }}
                                                         disabled={readOnly}
                                                         className="form-check-input m-0"
@@ -302,24 +350,22 @@ const ApprovalWorkflowConfig = ({
 
                                                 <div
                                                     className="d-flex align-items-center flex-shrink-0 ms-auto ms-sm-0"
-                                                    style={{ gap: '8px', cursor: readOnly ? 'default' : 'pointer' }}
-                                                    onClick={() => handleToggle('skip_line_manager_if_in_signatory', skipLineManager)}
+                                                    style={{ gap: '8px' }}
                                                 >
                                                     <input
                                                         type="checkbox"
-                                                        id="workflow-skip-step1"
+                                                        id={step1SkipId}
                                                         {...subAnchor(guideId, 'field.skip_line_manager_if_in_signatory')}
                                                         checked={skipLineManager}
                                                         onChange={(e) => {
-                                                            e.stopPropagation();
-                                                            handleToggle('skip_line_manager_if_in_signatory', skipLineManager);
+                                                            handleToggle('skip_line_manager_if_in_signatory', e.target.checked);
                                                         }}
                                                         disabled={readOnly}
                                                         className="form-check-input m-0"
                                                         style={{ cursor: readOnly ? 'default' : 'pointer' }}
                                                     />
                                                     <label
-                                                        htmlFor="workflow-skip-step1"
+                                                        htmlFor={step1SkipId}
                                                         className="fs-12 fw-medium ms-1 user-select-none mb-0"
                                                         style={{
                                                             color: isDark ? '#cbd5e1' : '#475569',
@@ -336,7 +382,7 @@ const ApprovalWorkflowConfig = ({
                             </div>
 
                             {/* ================= STEP 2: DEPARTMENT LEAD ================= */}
-                            <div className="d-flex position-relative" style={{ gap: '20px', paddingBottom: '22px' }}>
+                            <div className="approval-workflow-step d-flex position-relative" style={{ gap: '20px', paddingBottom: '22px' }}>
                                 {/* Stepper Node & Connector Line */}
                                 <div className="d-flex flex-column align-items-center flex-shrink-0" style={{ width: 36, minWidth: 36, paddingTop: '4px' }}>
                                     <div
@@ -365,13 +411,11 @@ const ApprovalWorkflowConfig = ({
                                 </div>
 
                                 {/* Step 2 Card Content */}
-                                <div className="flex-grow-1">
+                                <div className="flex-grow-1 min-w-0">
                                     <div
-                                        className="rounded-3 border"
+                                        className="approval-workflow-step-card rounded-3 border bg-body-tertiary"
                                         style={{
                                             padding: '20px 22px',
-                                            backgroundColor: isDark ? '#1e293b' : '#f8fafc',
-                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                         }}
                                     >
                                         <div className="d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap" style={{ gap: '16px' }}>
@@ -409,27 +453,26 @@ const ApprovalWorkflowConfig = ({
 
                                             <div
                                                 className="d-flex align-items-center ms-auto ms-sm-0 flex-shrink-0"
-                                                style={{ gap: '12px', cursor: readOnly ? 'default' : 'pointer' }}
-                                                onClick={() => handleToggle('is_department_lead_first_signatory', isDeptLeadActive)}
+                                                style={{ gap: '12px' }}
                                             >
-                                                <span
-                                                    className="fs-12 fw-medium user-select-none text-muted"
+                                                <label
+                                                    htmlFor={step2SwitchId}
+                                                    className="fs-12 fw-medium user-select-none text-muted mb-0"
                                                     style={{
                                                         cursor: readOnly ? 'default' : 'pointer',
                                                     }}
                                                 >
                                                     {isDeptLeadActive ? 'Included in Flow' : 'Disabled'}
-                                                </span>
-                                                <div className="form-check form-switch mb-0 p-0 d-flex align-items-center" style={{ cursor: readOnly ? 'default' : 'pointer' }}>
+                                                </label>
+                                                <div className="form-check form-switch mb-0 p-0 d-flex align-items-center">
                                                     <input
                                                         type="checkbox"
                                                         role="switch"
-                                                        id="workflow-step2-dept-lead"
+                                                        id={step2SwitchId}
                                                         {...subAnchor(guideId, 'field.is_department_lead_first_signatory')}
                                                         checked={isDeptLeadActive}
                                                         onChange={(e) => {
-                                                            e.stopPropagation();
-                                                            handleToggle('is_department_lead_first_signatory', isDeptLeadActive);
+                                                            handleToggle('is_department_lead_first_signatory', e.target.checked);
                                                         }}
                                                         disabled={readOnly}
                                                         className="form-check-input m-0"
@@ -489,24 +532,22 @@ const ApprovalWorkflowConfig = ({
 
                                                 <div
                                                     className="d-flex align-items-center flex-shrink-0 ms-auto ms-sm-0"
-                                                    style={{ gap: '8px', cursor: readOnly ? 'default' : 'pointer' }}
-                                                    onClick={() => handleToggle('skip_department_lead_if_in_signatory', skipDeptLead)}
+                                                    style={{ gap: '8px' }}
                                                 >
                                                     <input
                                                         type="checkbox"
-                                                        id="workflow-skip-step2"
+                                                        id={step2SkipId}
                                                         {...subAnchor(guideId, 'field.skip_department_lead_if_in_signatory')}
                                                         checked={skipDeptLead}
                                                         onChange={(e) => {
-                                                            e.stopPropagation();
-                                                            handleToggle('skip_department_lead_if_in_signatory', skipDeptLead);
+                                                            handleToggle('skip_department_lead_if_in_signatory', e.target.checked);
                                                         }}
                                                         disabled={readOnly}
                                                         className="form-check-input m-0"
                                                         style={{ cursor: readOnly ? 'default' : 'pointer' }}
                                                     />
                                                     <label
-                                                        htmlFor="workflow-skip-step2"
+                                                        htmlFor={step2SkipId}
                                                         className="fs-12 fw-medium ms-1 user-select-none mb-0"
                                                         style={{
                                                             color: isDark ? '#cbd5e1' : '#475569',
@@ -523,7 +564,7 @@ const ApprovalWorkflowConfig = ({
                             </div>
 
                             {/* ================= STEP 3: SIGNATORIES ================= */}
-                            <div className="d-flex" style={{ gap: '20px' }}>
+                            <div className="approval-workflow-step d-flex" style={{ gap: '20px' }}>
                                 {/* Stepper Node */}
                                 <div className="d-flex flex-column align-items-center flex-shrink-0" style={{ width: 36, minWidth: 36, paddingTop: '4px' }}>
                                     <div
@@ -541,13 +582,11 @@ const ApprovalWorkflowConfig = ({
                                 </div>
 
                                 {/* Step 3 Card Content */}
-                                <div className="flex-grow-1">
+                                <div className="flex-grow-1 min-w-0">
                                     <div
-                                        className="rounded-3 border"
+                                        className="approval-workflow-step-card rounded-3 border bg-body-tertiary"
                                         style={{
                                             padding: '20px 22px',
-                                            backgroundColor: isDark ? '#1e293b' : '#f8fafc',
-                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                         }}
                                     >
                                         <div className="d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap" style={{ gap: '16px' }}>

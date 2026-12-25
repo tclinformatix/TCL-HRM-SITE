@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Badge, Col, Row } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import AlertsPanel from '@/components/dashboard/AlertsPanel'
 import CollapsibleDashboardSection from '@/components/dashboard/CollapsibleDashboardSection'
@@ -13,7 +12,6 @@ import StatusDonut from '@/components/dashboard/StatusDonut'
 import TrendChart from '@/components/dashboard/TrendChart'
 import { fmtDuration, fmtInt, fmtMinutes, fmtPercent } from '@/components/dashboard/dashboardHelpers'
 
-import { guideAnchor } from '@/guidance/anchor'
 import {
   buildAttentionChips,
   buildKpiTiles,
@@ -21,6 +19,10 @@ import {
   links,
   statusMeta,
 } from './attendanceAnalyticsConfig'
+import {
+ IconifyIcon,
+  guideAnchor,
+} from '@/core'
 
 /** How many departments the absence ranking draws before the labels stop fitting. */
 const MAX_RANKED_DEPARTMENTS = 8

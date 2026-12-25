@@ -1,12 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Form, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import { showToast } from '@/utils/toast'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Alert, Badge, Table } from 'react-bootstrap'
+import {
+  ActionConfirmModal,
+  AppButton,
+  GlobalDropdown,
+  IconifyIcon,
+  showToast,
+} from '@/core'
 import { payrollComponentMapApi, hrmComponentCatalogueApi } from '../utils/payrollMapApi'
 
 /**
@@ -39,7 +42,7 @@ const KINDS = [
     fallbackField: 'allowance_expense_default',
     fallbackLabel: 'Allowance expense default',
     nameKey: 'allowance_name',
-    fetch: hrmComponentCatalogueApi.getAllowanceTypes,
+    fetchCatalogue: hrmComponentCatalogueApi.getAllowanceTypes,
   },
   {
     value: 'DEDUCTION',
@@ -48,46 +51,51 @@ const KINDS = [
     fallbackField: 'other_deductions_payable_default',
     fallbackLabel: 'Other deductions payable default',
     nameKey: 'deduction_name',
-    fetch: hrmComponentCatalogueApi.getDeductionTypes,
+    fetchCatalogue: hrmComponentCatalogueApi.getDeductionTypes,
   },
 ]
 
 const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, config, canUpdate }) => {
   const [kind, setKind] = useState('ALLOWANCE')
-  const [catalogue, setCatalogue] = useState([])
-  const [mappings, setMappings] = useState([])
   const [draft, setDraft] = useState({})
-  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
-
-  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false)
 
   const activeKind = KINDS.find((k) => k.value === kind)
 
-  const load = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['payroll-component-map', companyId, hrmCompanyId, kind],
+    queryFn: async () => {
       const [catalogueRows, mappingRows] = await Promise.all([
         // Without an HRM company id there is nothing to map *from*; the existing
         // mappings still render so nothing already configured disappears.
-        hrmCompanyId ? activeKind.fetch(hrmCompanyId).catch(() => []) : Promise.resolve([]),
+        hrmCompanyId ? activeKind.fetchCatalogue(hrmCompanyId).catch(() => []) : Promise.resolve([]),
         payrollComponentMapApi.getMappings(companyId, kind).catch(() => []),
       ])
       const list = Array.isArray(catalogueRows)
         ? catalogueRows
         : catalogueRows?.results || []
-      setCatalogue(list)
-      setMappings(Array.isArray(mappingRows) ? mappingRows : [])
-      setDraft({})
-    } catch (err) {
-      showToast(err.message || 'Failed to load component mappings.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId, hrmCompanyId, kind, activeKind])
+      return {
+        catalogue: list,
+        mappings: Array.isArray(mappingRows) ? mappingRows : [],
+      }
+    },
+    enabled: Boolean(companyId),
+  })
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (queryError) {
+      showToast(queryError.message || 'Failed to load component mappings.', 'danger')
+    }
+  }, [queryError])
+
+  const catalogue = useMemo(() => data?.catalogue || [], [data])
+  const mappings = useMemo(() => data?.mappings || [], [data])
 
   const mappingByRef = useMemo(() => {
     const map = {}
@@ -175,7 +183,8 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
         + `${toUpsert.length + toDeactivate.length === 1 ? '' : 's'} saved.`,
         'success',
       )
-      await load()
+      setDraft({})
+      await refetch()
     } catch (err) {
       showToast(err.message || 'Failed to save the component mappings.', 'danger')
     } finally {
@@ -183,15 +192,11 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
     }
   }
 
-  const confirmSave = () => {
-    triggerConfirm({
-      actionName: 'Save Mappings',
-      variant: 'primary',
-      message: `Apply ${dirtyRefs.length} change${dirtyRefs.length === 1 ? '' : 's'} to how `
-        + `${activeKind.label.toLowerCase()} post to the ledger? This affects payroll runs `
-        + 'posted from now on; vouchers already posted are not changed.',
-      onConfirm: save,
-    })
+  const confirmSave = () => setConfirmSaveOpen(true)
+
+  const handleConfirmSave = async () => {
+    setConfirmSaveOpen(false)
+    await save()
   }
 
   return (
@@ -205,15 +210,22 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
           </span>
         </div>
         <div className="d-flex align-items-center gap-2">
-          <Form.Select
-            size="sm"
-            style={{ width: 'auto' }}
-            value={kind}
-            onChange={(event) => setKind(event.target.value)}>
-            {KINDS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </Form.Select>
+          <div style={{ minWidth: '150px' }}>
+            <GlobalDropdown
+              options={KINDS}
+              value={kind}
+              onChange={(val) => {
+                if (val) {
+                  setKind(val)
+                  setDraft({})
+                }
+              }}
+              showLabel={false}
+              isClearable={false}
+              searchable={false}
+              size="sm"
+            />
+          </div>
           {canUpdate && (
             <AppButton
               variant="primary"
@@ -311,23 +323,19 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
                         </small>
                       </td>
                       <td>
-                        <Form.Select
-                          size="sm"
-                          value={value}
+                        <GlobalDropdown
+                          options={accountOptions}
+                          value={value || null}
                           disabled={!canUpdate}
-                          onChange={(event) =>
-                            setDraft({ ...draft, [row.ref]: event.target.value })}>
-                          <option value="">
-                            {fallbackAccount
-                              ? `Default — ${fallbackAccount.label}`
-                              : 'Default account'}
-                          </option>
-                          {accountOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </Form.Select>
+                          onChange={(val) =>
+                            setDraft({ ...draft, [row.ref]: val ?? '' })}
+                          placeholder={fallbackAccount
+                            ? `Default — ${fallbackAccount.label}`
+                            : 'Default account'}
+                          showLabel={false}
+                          isClearable
+                          size="sm"
+                        />
                       </td>
                       <td>
                         {changed ? (
@@ -347,7 +355,16 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
         </div>
       )}
 
-      <ActionConfirmModal {...confirmModalProps} irreversible={false} />
+      <ActionConfirmModal
+        show={confirmSaveOpen}
+        onHide={() => setConfirmSaveOpen(false)}
+        onConfirm={handleConfirmSave}
+        actionName="Save Mappings"
+        variant="primary"
+        submitting={saving}
+        irreversible={false}
+        message={`Apply ${dirtyRefs.length} change${dirtyRefs.length === 1 ? '' : 's'} to how ${activeKind.label.toLowerCase()} post to the ledger? This affects payroll runs posted from now on; vouchers already posted are not changed.`}
+      />
     </>
   )
 }

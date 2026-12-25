@@ -1,12 +1,10 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 
+import { AppBadge, IconifyIcon, defineColumn, makeDateColumn, makeStatusColumn } from '@/core'
 import ClampedText from '@/components/ui/ClampedText'
 import CountBadge from '@/components/ui/CountBadge'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
 
 // Capped against the viewport too: on a phone the table scrolls sideways under a
 // pinned Actions column, and a 380px cell would run its text beneath it.
@@ -21,7 +19,7 @@ const ROLE_CELL_MAX_WIDTH = 'clamp(130px, calc(100vw - 260px), 380px)'
 export default function useRoleTableConfig({ onView, onEdit, onDelete, onHistory, onMembers, can }) {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Role',
         width: '30%',
@@ -56,16 +54,16 @@ export default function useRoleTableConfig({ onView, onEdit, onDelete, onHistory
             </div>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'permissions_count',
         label: 'Permissions',
         align: 'center',
         width: '11%',
         render: (value) =>
           value ? <CountBadge count={value} variant="primary" /> : <span className="text-muted fs-12">None</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'users_count',
         label: 'Members',
         align: 'center',
@@ -76,28 +74,34 @@ export default function useRoleTableConfig({ onView, onEdit, onDelete, onHistory
           ) : (
             <span className="text-muted fs-12">None</span>
           ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'is_system_role',
         label: 'Type',
         align: 'center',
         width: '11%',
         render: (value) =>
           value ? (
-            <Badge bg="warning" className="bg-opacity-10 text-warning fw-normal fs-12">
+            <AppBadge variant="warning" soft className="fw-normal fs-12">
               System
-            </Badge>
+            </AppBadge>
           ) : (
             <span className="text-muted fs-12">Custom</span>
           ),
-      },
-      { key: 'is_active', label: 'Status', align: 'center', width: '11%' },
-      {
+      }),
+      makeStatusColumn({
+        key: 'is_active',
+        label: 'Status',
+        align: 'center',
+        width: '11%',
+        displayKey: null,
+        getValue: (r) => (r?.is_active ? 'active' : 'inactive'),
+      }),
+      makeDateColumn({
         key: 'updated_at',
         label: 'Updated',
         width: '11%',
-        render: (value) => <span className="text-muted fs-12">{formatDate(value, '—')}</span>,
-      },
+      }),
     ],
     [onMembers],
   )

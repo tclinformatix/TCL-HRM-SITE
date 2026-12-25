@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useState, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import AppButton from '@/components/ui/AppButton'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { useModal } from '@/hooks/useModalView'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { showToast } from '@/utils/toast'
+import { useQuery } from '@tanstack/react-query'
+import {
+  ActionConfirmModal,
+  AppButton,
+  HistoryViewModal,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceList,
+} from '@/core'
 import { ncrApi } from '../../qualityApi'
 import NcrModal from '../modals/NcrModal'
 import DispositionModal from '../modals/DispositionModal'
@@ -21,8 +22,6 @@ const NcrsTab = ({ projectCode, can }) => {
   const [selected, setSelected] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [closing, setClosing] = useState(false)
-  const [utilsData, setUtilsData] = useState(null)
-  const [utilsLoading, setUtilsLoading] = useState(false)
 
   const createModal = useModal()
   const dispoModal = useModal()
@@ -32,62 +31,38 @@ const NcrsTab = ({ projectCode, can }) => {
   const closeConfirmModal = useModal()
 
   const {
-    pageNo: page,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    filterKeys: [],
-    defaultPageSize: 20,
-  })
-
-  const fetchNcrs = useCallback(
-    (projCode, size, pageNum, filters = {}) => {
-      return ncrApi.list(projCode, {
-        page: pageNum,
-        page_size: size,
-        ...filters,
-      })
-    },
-    []
-  )
-
-  const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
-    fetchList,
-  } = useFetchList(fetchNcrs)
+    reload: load,
+    pageSize,
+    patchUrl,
+  } = useWorkspaceList({
+    queryKey: ['pf-quality-ncrs', projectCode],
+    queryFn: ({ page, pageSize: size, filters }) =>
+      ncrApi.list(projectCode, {
+        page,
+        page_size: size,
+        ...filters,
+      }),
+    enabled: Boolean(projectCode),
+    defaultPageSize: 20,
+    errorMessage: 'Failed to load NCRs.',
+  })
 
-  const load = useCallback(() => {
-    if (projectCode) {
-      fetchList(projectCode, page, pageSize, activeFilters)
-    }
-  }, [fetchList, projectCode, page, pageSize, activeFilters])
+  const { data: utilsData = null, isFetching: utilsLoading, error: utilsError } = useQuery({
+    queryKey: ['pf-quality-ncr-utils', projectCode],
+    queryFn: () => ncrApi.utils(projectCode),
+    enabled: Boolean(projectCode),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
 
   useEffect(() => {
-    load()
-  }, [load])
-
-  useEffect(() => {
-    if (projectCode) {
-      setUtilsLoading(true)
-      ncrApi.utils(projectCode)
-        .then((res) => {
-          if (res) {
-            setUtilsData(res)
-          }
-        })
-        .catch((err) => {
-          showToast(err.message || 'Failed to load NCR options.', 'danger')
-        })
-        .finally(() => {
-          setUtilsLoading(false)
-        })
+    if (utilsError) {
+      showToast(utilsError.message || 'Failed to load NCR options.', 'danger')
     }
-  }, [projectCode])
+  }, [utilsError])
 
   const fetchActiveHistory = useCallback(() => {
     if (!selected?.id) return Promise.resolve([])
@@ -242,13 +217,17 @@ const NcrsTab = ({ projectCode, can }) => {
         onHide={modelHistoryModal.hide}
         fetchData={fetchModelHistory}
       />
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={deleteModal.open}
         onHide={() => {
           deleteModal.hide()
           setSelected(null)
         }}
         onConfirm={handleConfirmDelete}
+        actionName="Delete"
+        actionTimeName="Deleting..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         title="Delete NCR"
         message="Are you sure you want to delete this non-conformance report?"
         itemName={selected?.ncr_ref}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Form, Alert } from 'react-bootstrap'
+import { Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -52,19 +52,16 @@ const CreatableSearchSelect = ({
   const [showCreate, setShowCreate] = useState(false)
   const [values, setValues] = useState({})
   const [creating, setCreating] = useState(false)
-  const [error, setError] = useState('')
 
   const openCreate = () => {
     const init = {}
     fields.forEach((f) => { init[f.name] = '' })
     setValues(init)
-    setError('')
     setShowCreate(true)
   }
 
   const closeCreate = () => {
     setShowCreate(false)
-    setError('')
   }
 
   // Keep the cascade tidy: if a parent selection is cleared (dropdown disabled),
@@ -94,7 +91,6 @@ const CreatableSearchSelect = ({
   const handleCreate = async () => {
     if (!isValid || creating || typeof onCreate !== 'function') return
     setCreating(true)
-    setError('')
     try {
       const trimmed = {}
       fields.forEach((f) => { trimmed[f.name] = String(values[f.name] ?? '').trim() })
@@ -105,7 +101,7 @@ const CreatableSearchSelect = ({
       showToast(`${createTitle} created`, 'success')
       setShowCreate(false)
     } catch (err) {
-      setError(err.message || `Failed to create ${entityLabel}.`)
+      showToast(err.message || `Failed to create ${entityLabel}.`, 'danger')
     } finally {
       setCreating(false)
     }
@@ -162,11 +158,6 @@ const CreatableSearchSelect = ({
           <div className="fw-semibold small mb-2 text-primary">
             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />{createTitle}
           </div>
-          {error && (
-            <Alert variant="danger" className="mb-2 py-2 small">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />{error}
-            </Alert>
-          )}
           {fields.map((f, idx) => (
             <Form.Group className="mb-2" key={f.name}>
               {f.label && (

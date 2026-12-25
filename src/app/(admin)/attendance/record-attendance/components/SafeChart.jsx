@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { Doughnut, Bar, PolarArea } from 'react-chartjs-2'
 import {
   Chart as ChartJS,
@@ -16,6 +15,7 @@ import {
   Title,
   Tooltip,
 } from 'chart.js'
+import { IconifyIcon } from '@/core'
 
 // Registration lives with the only component that renders a Chart.js chart.
 // It used to sit in the attendance records page, which imports this component

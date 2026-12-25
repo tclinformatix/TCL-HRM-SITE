@@ -18,6 +18,7 @@
 
 // Structure
 @import 'structure/topbar';
+@import 'structure/topbar-submenus';
 @import 'structure/vertical';
 @import 'structure/page-title';
 @import 'structure/footer';
@@ -395,13 +396,6 @@ html[data-bs-theme='dark'] {
     border-color: var(--bs-border-color) !important;
   }
 
-  // Optimize default light badges (bg-light text-dark) for dark mode
-  .badge.bg-light.text-dark {
-    background-color: var(--bs-secondary-bg-subtle) !important;
-    color: var(--bs-secondary-text-emphasis) !important;
-    border-color: var(--bs-border-color) !important;
-  }
-
   // Map btn-light elements to a slate variant for dark mode compatibility
   .btn-light {
     background-color: #334155 !important;
@@ -463,44 +457,6 @@ html[data-bs-theme='dark'] {
   .bg-info-subtle {
     background-color: rgba(34, 211, 238, 0.12) !important;
     color: #22d3ee !important;
-  }
-
-  // Map theme badges to match subtles
-  .badge.bg-primary-subtle {
-    background-color: rgba(96, 165, 250, 0.12) !important;
-    color: #60a5fa !important;
-    border-color: rgba(96, 165, 250, 0.25) !important;
-  }
-  .badge.bg-secondary-subtle {
-    background-color: rgba(148, 163, 184, 0.12) !important;
-    color: #cbd5e1 !important;
-    border-color: rgba(148, 163, 184, 0.25) !important;
-  }
-  .badge.bg-success-subtle {
-    background-color: rgba(74, 222, 128, 0.12) !important;
-    color: #4ade80 !important;
-    border-color: rgba(74, 222, 128, 0.25) !important;
-  }
-  .badge.bg-danger-subtle {
-    background-color: rgba(248, 113, 113, 0.12) !important;
-    color: #f87171 !important;
-    border-color: rgba(248, 113, 113, 0.25) !important;
-  }
-  .badge.bg-warning-subtle {
-    background-color: rgba(251, 191, 36, 0.12) !important;
-    color: #fbbf24 !important;
-    border-color: rgba(251, 191, 36, 0.25) !important;
-  }
-  .badge.bg-info-subtle {
-    background-color: rgba(34, 211, 238, 0.12) !important;
-    color: #22d3ee !important;
-    border-color: rgba(34, 211, 238, 0.25) !important;
-  }
-
-  // Safety overrides for warning badges that need high contrast dark text
-  .badge.bg-warning.text-dark,
-  .badge.bg-warning {
-    color: #0f172a !important;
   }
 
   // Alert components dynamic overrides
@@ -636,5 +592,79 @@ html[data-bs-theme='dark'] .filter-active-count-badge {
   border-color: rgba(129, 140, 248, 0.35);
   box-shadow: 0 0 8px rgba(99, 102, 241, 0.25);
 }
+
+// ─── Section-Spec Report Preview Tables (Light & Dark Theme Harmonization) ───
+.report-preview-table {
+  tfoot tr,
+  .report-preview-total-row {
+    background-color: #D9E2F3 !important;
+    color: #1e293b !important;
+    border-top: 2px solid #4E79A7 !important;
+
+    td {
+      background-color: transparent !important;
+      color: inherit !important;
+    }
+  }
+
+  .report-preview-subtotal-row {
+    background-color: #D9E2F3 !important;
+    color: #1e293b !important;
+
+    &.is-grand {
+      background-color: #B7C9E8 !important;
+    }
+
+    td {
+      background-color: transparent !important;
+      color: inherit !important;
+    }
+  }
+}
+
+html[data-bs-theme='dark'] {
+  .report-preview-table {
+    tfoot tr,
+    .report-preview-total-row {
+      background-color: rgba(78, 121, 167, 0.3) !important;
+      color: #f8fafc !important;
+      border-top: 2px solid #4E79A7 !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+
+      td {
+        background-color: rgba(78, 121, 167, 0.3) !important;
+        color: #f8fafc !important;
+      }
+    }
+
+    .report-preview-subtotal-row {
+      background-color: rgba(78, 121, 167, 0.22) !important;
+      color: #f8fafc !important;
+
+      &.is-grand {
+        background-color: rgba(78, 121, 167, 0.38) !important;
+        border-top: 1px solid #4E79A7 !important;
+      }
+
+      td {
+        background-color: transparent !important;
+        color: #f8fafc !important;
+      }
+    }
+
+    .report-preview-group-row[data-level='1'] {
+      background-color: rgba(78, 121, 167, 0.25) !important;
+      color: #f8fafc !important;
+      td { color: #f8fafc !important; }
+    }
+
+    .report-preview-group-row[data-level='2'] {
+      background-color: rgba(78, 121, 167, 0.15) !important;
+      color: #e2e8f0 !important;
+      td { color: #e2e8f0 !important; }
+    }
+  }
+}
+
 
 

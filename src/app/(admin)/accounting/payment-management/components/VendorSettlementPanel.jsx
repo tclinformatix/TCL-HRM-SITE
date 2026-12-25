@@ -1,13 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, ButtonGroup, Col, Form, Row, Spinner, ToggleButton } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import BillWaterfall, { WaterfallLegend } from './BillWaterfall'
-import { paymentApi } from '../utils/paymentApi'
-import { fmt } from '../utils/helper'
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Badge, ButtonGroup, Col, Form, Row, Spinner, ToggleButton } from 'react-bootstrap';
+import { AppButton, GlobalDropdown, IconifyIcon, showToast } from '@/core';
+import BillWaterfall, { WaterfallLegend } from './BillWaterfall';
+import { paymentApi } from '../utils/paymentApi';
+import { fmt } from '../utils/helper';
 
 const num = (v) => parseFloat(v) || 0
 
@@ -60,8 +59,6 @@ export const VendorPositionStrip = ({ position, loading }) => {
  */
 const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManualPicker, manualAllocations = [], onChange }) => {
   const [mode, setMode] = useState('FIFO')
-  const [position, setPosition] = useState(null)
-  const [positionLoading, setPositionLoading] = useState(false)
 
   // FIFO inputs
   const [lumpSum, setLumpSum] = useState('')
@@ -70,7 +67,6 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
   const [pinned, setPinned] = useState({})
   const [plan, setPlan] = useState(null)
   const [planning, setPlanning] = useState(false)
-  const [planError, setPlanError] = useState('')
   const [leftoverChoice, setLeftoverChoice] = useState('') // '' | 'ADVANCE'
 
   // Advance inputs (ADVANCE mode, or a FIFO leftover turned into an advance)
@@ -81,14 +77,17 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
 
   const supplierId = supplier?.id
 
+  const { data: position = null, isLoading: positionLoading } = useQuery({
+    queryKey: ['payment-vendor-position', companyId, supplierId],
+    queryFn: () =>
+      paymentApi.settlement.vendorPosition({ company: companyId, supplier: supplierId }).catch(() => null),
+    enabled: Boolean(companyId && supplierId),
+  })
+
   // Reset when the supplier changes.
   useEffect(() => {
     setPlan(null); setLumpSum(''); setSkipBills([]); setPinned({}); setLeftoverChoice('')
-    setAdvanceAmount(''); setAdvancePo(null); setAdvanceProject(''); setOverCapReason(''); setPlanError('')
-    if (!companyId || !supplierId) { setPosition(null); return }
-    setPositionLoading(true)
-    paymentApi.settlement.vendorPosition({ company: companyId, supplier: supplierId })
-      .then(setPosition).catch(() => setPosition(null)).finally(() => setPositionLoading(false))
+    setAdvanceAmount(''); setAdvancePo(null); setAdvanceProject(''); setOverCapReason('')
   }, [companyId, supplierId])
 
   // Re-plan (debounced) whenever a FIFO input changes.
@@ -97,13 +96,18 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
     if (mode !== 'FIFO' || !companyId || !supplierId) return undefined
     const seq = ++planSeq.current
     const timer = setTimeout(() => {
-      setPlanning(true); setPlanError('')
+      setPlanning(true)
       paymentApi.settlement.preview({
-        company: companyId, supplier: supplierId, amount: lumpSum || '0',
-        projects, skipBills, pinned, excludePayment,
+        company: companyId,
+        supplier: supplierId,
+        amount: lumpSum || '0',
+        projects,
+        skipBills,
+        pinned,
+        excludePayment,
       })
         .then((res) => { if (seq === planSeq.current) setPlan(res) })
-        .catch((e) => { if (seq === planSeq.current) setPlanError(e.message || 'Could not plan the allocation') })
+        .catch((e) => { if (seq === planSeq.current) showToast(e.message || 'Could not plan the allocation', 'danger') })
         .finally(() => { if (seq === planSeq.current) setPlanning(false) })
     }, 350)
     return () => clearTimeout(timer)
@@ -120,22 +124,38 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
       advance_over_cap_reason: overCapReason || '',
     }
     if (mode === 'ADVANCE') {
-      return { amount: num(advanceAmount), allocations: [], advance_amount: num(advanceAmount),
-        allocation_strategy: 'MANUAL', allocation_criteria: null, ...advanceFields, billsWithAit: [] }
+      return {
+        amount: num(advanceAmount),
+        allocations: [],
+        advance_amount: num(advanceAmount),
+        allocation_strategy: 'MANUAL',
+        allocation_criteria: null,
+        ...advanceFields,
+        billsWithAit: []
+      }
     }
     if (mode === 'MANUAL') {
       const total = manualAllocations.reduce((s, a) => s + num(a.allocated_amount), 0)
-      return { amount: total, allocations: manualAllocations.map(({ vendor_bill, allocated_amount }) => ({ vendor_bill, allocated_amount })),
-        advance_amount: 0, allocation_strategy: 'MANUAL', allocation_criteria: null,
-        advance_purchase_order: null, advance_project: null, advance_over_cap_reason: '',
-        billsWithAit: manualAllocations.filter((a) => num(a.ait_withheld_on_bill) > 0).map((a) => a.bill_no) }
+      return {
+        amount: total,
+        allocations: manualAllocations.map(({ vendor_bill, allocated_amount }) => ({ vendor_bill, allocated_amount })),
+        advance_amount: 0,
+        allocation_strategy: 'MANUAL',
+        allocation_criteria: null,
+        advance_purchase_order: null,
+        advance_project: null,
+        advance_over_cap_reason: '',
+        billsWithAit: manualAllocations.filter((a) => num(a.ait_withheld_on_bill) > 0).map((a) => a.bill_no)
+      }
     }
     const allocations = (plan?.allocations || []).map(({ vendor_bill, allocated_amount }) => ({ vendor_bill, allocated_amount }))
     const allocated = num(plan?.allocated)
     const advance = leftoverChoice === 'ADVANCE' ? leftover : 0
     const withAit = new Set((plan?.bills || []).filter((b) => num(b.ait_withheld_on_bill) > 0).map((b) => b.vendor_bill))
     return {
-      amount: allocated + advance, allocations, advance_amount: advance,
+      amount: allocated + advance,
+      allocations,
+      advance_amount: advance,
       allocation_strategy: 'FIFO',
       allocation_criteria: { lump_sum: lumpSum, projects, skipped: skipBills, pinned },
       ...(advance > 0 ? advanceFields : { advance_purchase_order: null, advance_project: null, advance_over_cap_reason: '' }),
@@ -145,9 +165,13 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
 
   useEffect(() => { onChange?.(result, { mode, leftover, leftoverChoice }) }, [result]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchProjects = useCallback((search) => paymentApi.lookups.projects(companyId, search), [companyId])
-  const fetchPos = useCallback((search) => paymentApi.lookups.purchaseOrders(companyId, supplierId, search, excludePayment),
-    [companyId, supplierId, excludePayment])
+  const poDeps = useMemo(
+    () => ({
+      supplier: supplierId || '',
+      ...(excludePayment ? { exclude_payment: excludePayment } : {}),
+    }),
+    [supplierId, excludePayment]
+  )
 
   const advanceValue = mode === 'ADVANCE' ? num(advanceAmount) : (leftoverChoice === 'ADVANCE' ? leftover : 0)
   const overCap = advancePo && advanceValue > num(advancePo.headroom)
@@ -163,12 +187,17 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
   const advanceFields = (
     <Row className="g-3">
       <Col md={6}>
-        <UniversalSearchableDropdown
-          label="Against PO (optional)" name="advance_purchase_order"
-          value={advancePo?.id || ''} valueKey="id" labelKey="label"
-          fetchOptions={fetchPos}
-          onChange={(e, opt) => setAdvancePo(e.target.value ? { id: e.target.value, ...(opt?.raw || opt || {}) } : null)}
-          disabled={!supplierId} placeholder="Any bill of this supplier" showIcon={false}
+        <GlobalDropdown
+          label="Against PO (optional)"
+          name="advance_purchase_order"
+          type="erp_acc_purchase_order"
+          utilsApi={paymentApi.lookups.getUtils}
+          companyId={companyId}
+          dependencies={poDeps}
+          value={advancePo?.id || ''}
+          onChange={(val, opt) => setAdvancePo(val ? { id: val, ...(opt?.raw || opt || {}) } : null)}
+          disabled={!supplierId}
+          placeholder="Any bill of this supplier"
           emptyPlaceholder="No live POs with this supplier"
         />
         {advancePo && (
@@ -179,12 +208,15 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
         )}
       </Col>
       <Col md={6}>
-        <UniversalSearchableDropdown
-          label="For project (optional)" name="advance_project"
-          value={advanceProject} valueKey="id" labelKey="label"
-          fetchOptions={fetchProjects}
-          onChange={(e) => setAdvanceProject(e.target.value)}
-          disabled={!companyId} placeholder="Any project" showIcon={false}
+        <GlobalDropdown
+          label="For project (optional)"
+          name="advance_project"
+          type="erp_acc_project"
+          utilsApi={paymentApi.lookups.getUtils}
+          companyId={companyId}
+          value={advanceProject}
+          onChange={(val) => setAdvanceProject(val || '')}
+          placeholder="Any project"
         />
       </Col>
       {overCap && (
@@ -229,11 +261,16 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
                 onChange={(e) => setLumpSum(e.target.value)} placeholder="e.g. 3000000" />
             </Col>
             <Col md={5}>
-              <UniversalSearchableDropdown
-                label="Only these projects (optional)" name="projects" isMulti
-                value={projects} valueKey="id" labelKey="label" fetchOptions={fetchProjects}
-                onChange={(e) => setProjects(e.target.value || [])}
-                placeholder="All projects" showIcon={false}
+              <GlobalDropdown
+                label="Only these projects (optional)"
+                name="projects"
+                type="erp_acc_project"
+                utilsApi={paymentApi.lookups.getUtils}
+                companyId={companyId}
+                isMulti
+                value={projects}
+                onChange={(val) => setProjects(val || [])}
+                placeholder="All projects"
               />
             </Col>
             <Col md={3} className="text-md-end">
@@ -252,7 +289,6 @@ const VendorSettlementPanel = ({ companyId, supplier, excludePayment, onOpenManu
               </div>
               <WaterfallLegend />
             </div>
-            {planError && <Alert variant="danger" className="py-2">{planError}</Alert>}
             <BillWaterfall rows={plan?.bills || []} skipped={plan?.skipped || []} excluded={skipBills}
               pinned={pinned} onToggleExclude={toggleSkip} onPin={pin} />
           </div>

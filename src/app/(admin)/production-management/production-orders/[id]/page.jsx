@@ -1,401 +1,969 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useState } from 'react'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { Badge, Card, CardBody, Col, Row, Table } from 'react-bootstrap'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import StatusBadge from '@/components/ui/StatusBadge'
-import AppButton from '@/components/ui/AppButton'
-import CardTabs from '@/components/ui/CardTabs'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import { ReasonModal } from '@/components/sales/DocumentParts'
-import OrderModal from '@/components/production/OrderModal'
-import IssueModal from '@/components/production/IssueModal'
-import LogModal from '@/components/production/LogModal'
-import ReceiptModal from '@/components/production/ReceiptModal'
-import OrderCostPanel from '@/components/production/OrderCostPanel'
-import { pdfButton } from '@/components/sales/PdfButton'
-import { PDF_SOURCES } from '@/components/sales/salesHelpers'
+import React, { useCallback, useMemo, useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Badge, Card, CardBody, Table } from 'react-bootstrap';
 import {
-  operationLogApi, productionCostingApi, productionIssueApi, productionOrderApi, productionReceiptApi,
-} from '@/components/production/productionApi'
+  AppButton,
+  CrudDetailsPage,
+  CrudDocumentLinesSection,
+  CrudTabs,
+  FEATURE_KEYS,
+  PERMISSIONS,
+  StatusBadge,
+  VoucherLink,
+  WorkflowActionModal,
+  formatAmount,
+  handleFormError,
+  openPdfPreview,
+  showToast,
+  useFeaturePermissions,
+  useModal,
+} from '@/core';
+import { PDF_SOURCES } from '@/components/sales/salesHelpers';
 import {
-  ISSUE_KINDS, ISSUE_STATUSES, ORDER_SOURCES, ORDER_STATUSES, OUTPUT_ROLES, RECEIPT_STATUSES, isActiveOrder, labelOf, money,
+  operationLogApi,
+  productionCostingApi,
+  productionIssueApi,
+  productionOrderApi,
+  productionReceiptApi,
+} from '@/components/production/productionApi';
+import {
+  ISSUE_KINDS,
+  ISSUE_STATUSES,
+  ORDER_STATUSES,
+  OUTPUT_ROLES,
+  RECEIPT_STATUSES,
+  isActiveOrder,
+  labelOf,
   outstandingQuantity,
-} from '@/components/production/productionHelpers'
-import { useModal } from '@/hooks/useModalView'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
+} from '@/components/production/productionHelpers';
+import { PRODUCTION_ORDERS_CONFIG } from '../config/module.config';
+import {
+  PRODUCTION_ORDERS_DETAIL_CONFIG,
+  buildProductionOrderActions,
+} from '../config/detail.config';
+import ProductionOrderFormModal from '../modals/ProductionOrderFormModal';
+import IssueMaterialsModal from '../modals/IssueMaterialsModal';
+import OperationLogModal from '../modals/OperationLogModal';
+import ProductionReceiptModal from '../modals/ProductionReceiptModal';
+import OrderCostPanel from '../components/OrderCostPanel';
 
-const ORDER_ACTIONS = ['view', 'create', 'update', 'delete', 'submit', 'release', 'complete', 'cancel', 'audit-view', 'export']
-const EXEC_ACTIONS = ['view', 'create', 'post', 'cancel']
-const COST_ACTIONS = ['view', 'close', 'reopen']
-const BASE = '/production-management/production-orders'
-const qty = (v) => Number(v || 0).toFixed(3)
+const BASE = '/production-management/production-orders';
+const qty = (v) => Number(v || 0).toFixed(3);
 
-/** Lifecycle buttons and the confirmation each one asks for. */
-const STEPS = {
-  delete: { label: 'Delete', variant: 'danger', icon: 'solar:trash-bin-trash-broken', message: 'Delete this draft production order?' },
-  submit: { label: 'Submit for Approval', variant: 'success', icon: 'solar:check-circle-broken', message: 'Send this order to its approvers? It cannot be edited while they review it.' },
-  release: { label: 'Release', variant: 'primary', icon: 'solar:play-circle-broken', message: "Release to the plant? Today's BOM roll-up becomes the order's standard cost, and the components are held in the plant store." },
-  complete: { label: 'Complete', variant: 'success', icon: 'solar:flag-broken', message: 'No more production on this order? Unused component holds are dropped; nothing more can be issued, logged or received.' },
-  close: { label: 'Close & Post Variance', variant: 'success', icon: 'solar:lock-keyhole-broken', message: 'Close the order? What is left in WIP is posted to the production variance account.' },
-}
+export default function ProductionOrderDetailPage() {
+  const { id } = useParams();
+  const router = useRouter();
+  const company = useSearchParams().get('company') || '';
+  const queryClient = useQueryClient();
 
-const ProductionOrderDetailPage = () => {
-  const { id } = useParams()
-  const router = useRouter()
-  const company = useSearchParams().get('company') || ''
-  const { loading: permissionsLoading, can } = useModulePermissions('production-orders', ORDER_ACTIONS)
-  const { can: exec } = useModulePermissions('production-execution', EXEC_ACTIONS)
-  const { can: cost } = useModulePermissions('production-costing', COST_ACTIONS)
-  const [doc, setDoc] = useState(null)
-  const [records, setRecords] = useState({ issues: [], logs: [], receipts: [] })
-  const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState('components')
-  const [step, setStep] = useState(null)
-  const [reasonFor, setReasonFor] = useState(null)
-  const [issueKind, setIssueKind] = useState(null)
-  const [busy, setBusy] = useState(false)
-  const [refreshKey, setRefreshKey] = useState(0)
-  const editModal = useModal()
-  const logModal = useModal()
-  const receiptModal = useModal()
+  const { can: execCan } = useFeaturePermissions(
+    FEATURE_KEYS.PRODUCTION_EXECUTION,
+    [PERMISSIONS.VIEW, PERMISSIONS.CREATE, PERMISSIONS.POST, PERMISSIONS.CANCEL]
+  );
+  const { can: costCan } = useFeaturePermissions(
+    FEATURE_KEYS.PRODUCTION_COSTING,
+    [PERMISSIONS.VIEW, PERMISSIONS.CLOSE, PERMISSIONS.REOPEN]
+  );
 
-  const load = useCallback(async () => {
-    try {
-      const [orderRes, issues, logs, receipts] = await Promise.all([
-        productionOrderApi.detail(id),
-        productionIssueApi.fetch({ order: id, page_size: 100 }),
-        operationLogApi.fetch({ order: id, page_size: 100 }),
-        productionReceiptApi.fetch({ order: id, page_size: 100 }),
-      ])
-      setDoc(orderRes?.data || null)
-      setRecords({ issues: issues?.results || [], logs: logs?.results || [], receipts: receipts?.results || [] })
-      setRefreshKey((k) => k + 1)
-    } catch (err) {
-      showToast(err.message || 'Failed to load the production order', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [id])
-  useEffect(() => { load() }, [load])
+  const [rowCancelTarget, setRowCancelTarget] = useState(null);
+  const [rowCancelBusy, setRowCancelBusy] = useState(false);
+  const [issueKind, setIssueKind] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const run = async () => {
-    setBusy(true)
-    try {
-      if (step === 'delete') {
-        await productionOrderApi.remove(id)
-        showToast('Production order deleted', 'success')
-        router.push(`${BASE}?company=${company}`)
-        return
+  const logModal = useModal();
+  const receiptModal = useModal();
+
+  const { data: records = { issues: [], logs: [], receipts: [] } } = useQuery({
+    queryKey: ['prod-order-execution-records', id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const [issues, logs, receipts] = await Promise.all([
+        productionIssueApi.get({ order: id, page_size: 100 }),
+        operationLogApi.get({ order: id, page_size: 100 }),
+        productionReceiptApi.get({ order: id, page_size: 100 }),
+      ]);
+      return {
+        issues: issues?.results || [],
+        logs: logs?.results || [],
+        receipts: receipts?.results || [],
+      };
+    },
+  });
+
+  const reloadAll = useCallback(
+    async (reload) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [PRODUCTION_ORDERS_CONFIG.queryKey],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['prod-order-execution-records', id],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['prod-order-cost', id],
+        }),
+      ]);
+      if (typeof reload === 'function') {
+        await reload();
       }
-      const res = step === 'submit' ? await productionOrderApi.submit(id)
-        : step === 'close' ? await productionCostingApi.close(id)
-          : await productionOrderApi.action(id, step)
-      showToast(res?.message || 'Done', 'success')
-      ;(res?.warnings || []).forEach((w) => showToast(w, 'warning'))
-      setStep(null)
-      load()
+      setRefreshKey((k) => k + 1);
+    },
+    [id, queryClient]
+  );
+
+  const goTo = useCallback(
+    (path, docCompany) => {
+      const targetCompany = company || docCompany || '';
+      router.push(targetCompany ? `${path}?company=${targetCompany}` : path);
+    },
+    [company, router]
+  );
+
+  const hasPostings = useMemo(
+    () =>
+      [...records.issues, ...records.logs, ...records.receipts].some((r) =>
+        ['POSTED', 'PENDING_APPROVAL'].includes(r.status)
+      ),
+    [records.issues, records.logs, records.receipts]
+  );
+
+  const detailActions = useMemo(
+    () => buildProductionOrderActions({ hasPostings }),
+    [hasPostings]
+  );
+
+  const canByFeature = useMemo(
+    () => ({
+      [FEATURE_KEYS.PRODUCTION_COSTING]: costCan,
+    }),
+    [costCan]
+  );
+
+  const runOrderAction = useCallback(
+    async (fn) => {
+      try {
+        const res = await fn();
+        showToast(res?.message || 'Done', 'success');
+        (res?.warnings || []).forEach((w) => showToast(w, 'warning'));
+        await reloadAll();
+      } catch (err) {
+        showToast(err?.message || 'Action failed', 'danger');
+        throw err;
+      }
+    },
+    [reloadAll]
+  );
+
+  const customHandlers = useMemo(
+    () => ({
+      export: () => {
+        try {
+          openPdfPreview({ source: PDF_SOURCES.productionOrder, id });
+        } catch (err) {
+          showToast(err?.message || 'Could not open the PDF.', 'danger');
+        }
+      },
+      submit: () => runOrderAction(() => productionOrderApi.submitApproval(id)),
+      release: () =>
+        runOrderAction(() => productionOrderApi.postAction(id, 'release')),
+      complete: () =>
+        runOrderAction(() => productionOrderApi.postAction(id, 'complete')),
+      close: () => runOrderAction(() => productionCostingApi.close(id)),
+      reopen: async (values, form) => {
+        try {
+          const res = await productionCostingApi.reopen(id, values.reason);
+          showToast(res?.message || 'Order reopened', 'success');
+          await reloadAll();
+        } catch (err) {
+          handleFormError(err, form, 'Failed to reopen order.');
+          throw err;
+        }
+      },
+      cancel: async (values, form) => {
+        try {
+          const res = await productionOrderApi.postAction(id, 'cancel', {
+            reason: values.reason,
+          });
+          showToast(res?.message || 'Order cancelled', 'success');
+          await reloadAll();
+        } catch (err) {
+          handleFormError(err, form, 'Failed to cancel order.');
+          throw err;
+        }
+      },
+    }),
+    [id, runOrderAction, reloadAll]
+  );
+
+  const handleRowCancel = async (values, form) => {
+    if (!rowCancelTarget) return;
+    setRowCancelBusy(true);
+    try {
+      const { kind, record } = rowCancelTarget;
+      const res =
+        kind === 'issue'
+          ? await productionIssueApi.postAction(record.id, 'cancel', {
+              reason: values.reason,
+            })
+          : await operationLogApi.postAction(record.id, 'cancel', {
+              reason: values.reason,
+            });
+      showToast(res?.message || 'Cancelled', 'success');
+      setRowCancelTarget(null);
+      await reloadAll();
     } catch (err) {
-      showToast(err.message || 'Action failed', 'danger')
+      handleFormError(err, form, 'Action failed');
+      throw err;
     } finally {
-      setBusy(false)
+      setRowCancelBusy(false);
     }
-  }
+  };
 
-  const withReason = async ({ reason }) => {
+  const postIssue = async (issue, reload) => {
     try {
-      const { kind, record } = reasonFor
-      const res = kind === 'order' ? await productionOrderApi.action(id, 'cancel', { reason })
-        : kind === 'reopen' ? await productionCostingApi.reopen(id, reason)
-          : kind === 'issue' ? await productionIssueApi.action(record.id, 'cancel', { reason })
-            : await operationLogApi.action(record.id, 'cancel', { reason })
-      showToast(res?.message || 'Done', 'success')
-      setReasonFor(null)
-      load()
+      const res = await productionIssueApi.postAction(issue.id, 'post');
+      showToast(res?.message || 'Posted', 'success');
+      await reloadAll(reload);
     } catch (err) {
-      showToast(err.message || 'Action failed', 'danger')
+      showToast(err?.message || 'Post failed', 'danger');
     }
-  }
-
-  const postIssue = async (issue) => {
-    try {
-      showToast((await productionIssueApi.action(issue.id, 'post'))?.message || 'Posted', 'success')
-      load()
-    } catch (err) {
-      showToast(err.message || 'Post failed', 'danger')
-    }
-  }
-
-  if (permissionsLoading || loading) return <LoadingComponent subName="Production Management" title="Production Order" message="Loading..." />
-  if (!doc) return <div className="p-4 text-muted">Production order not found.</div>
-
-  const active = isActiveOrder(doc.status)
-  const buttons = [
-    doc.status === 'DRAFT' && can.delete && 'delete',
-    doc.is_editable && can.submit && 'submit',
-    doc.status === 'APPROVED' && can.release && 'release',
-    active && can.complete && Number(doc.received_quantity) > 0 && 'complete',
-    doc.status === 'COMPLETED' && cost.close && 'close',
-  ].filter(Boolean)
-  // Cancelling is only possible while nothing is posted (or awaiting approval) on the order.
-  const hasPostings = [...records.issues, ...records.logs, ...records.receipts].some((r) => ['POSTED', 'PENDING_APPROVAL'].includes(r.status))
-  const cancellable = ['DRAFT', 'REJECTED', 'APPROVED', 'RELEASED', 'IN_PROGRESS'].includes(doc.status) && !hasPostings && can.cancel
-  const goTo = (path) => router.push(`${path}?company=${company || doc.company}`)
+  };
 
   return (
-    <PageAccessGuard featureName="production-orders" requiredAction="view">
-      <PageTitle title="Production Order" subName="Production Management" />
-      <DetailsPageHeader
-        record={{ id: doc.id, status: doc.status, status_display: labelOf(ORDER_STATUSES, doc.status) }}
-        can={{ update: can.update, auditView: can.auditView }}
-        modelName="Production Order"
-        title={<span className="font-monospace">{doc.order_no}</span>}
-        subTitle={`${qty(doc.quantity)} ${doc.uom_symbol} of ${doc.item_name}`}
-        onBack={() => goTo(BASE)}
-        actions={['history']}
-        canHistory={can.auditView}
-        showDelete={false}
-        historyFetchData={() => productionOrderApi.history(id)}
-        historyModelName={`Production order ${doc.order_no}`}
-        signatory_details={doc.signatory_details ?? {}}
-        signatory_history={doc.signatory_history ?? {}}
-        signatoryModelName="productionorder"
-        signatoryObjectId={doc.id}
-        signatoryStatus={doc.status}
-        onSignatorySuccess={load}
-        extraActions={
-          <>
-            {can.export && pdfButton({ source: PDF_SOURCES.productionOrder, id: doc.id, label: 'Job Card' })}
-            {cancellable && (
-              <AppButton variant="soft-danger" size="sm" icon="solar:close-circle-broken" onClick={() => setReasonFor({ kind: 'order' })}><span>Cancel Order</span></AppButton>
-            )}
-            {doc.status === 'CLOSED' && cost.reopen && (
-              <AppButton variant="soft-warning" size="sm" icon="solar:lock-keyhole-unlocked-broken" onClick={() => setReasonFor({ kind: 'reopen' })}><span>Reopen</span></AppButton>
-            )}
-            {doc.is_editable && can.update && (
-              <AppButton variant="soft-warning" size="sm" icon="solar:pen-2-broken" onClick={editModal.show}><span>Edit</span></AppButton>
-            )}
-            {active && exec.create && (
-              <>
-                <AppButton variant="soft-secondary" size="sm" icon="solar:undo-left-broken" onClick={() => setIssueKind('RETURN')}><span>Return</span></AppButton>
-                <AppButton variant="soft-primary" size="sm" icon="solar:box-minimalistic-broken" onClick={() => setIssueKind('ISSUE')}><span>Issue</span></AppButton>
-                {doc.operations.length > 0 && <AppButton variant="soft-primary" size="sm" icon="solar:clock-circle-broken" onClick={logModal.show}><span>Log Hours</span></AppButton>}
-                <AppButton variant="soft-success" size="sm" icon="solar:inbox-in-broken" onClick={receiptModal.show}><span>Receive Output</span></AppButton>
-              </>
-            )}
-            {buttons.map((key) => (
-              <AppButton key={key} variant={`soft-${STEPS[key].variant}`} size="sm" icon={STEPS[key].icon} onClick={() => setStep(key)}>
-                <span>{STEPS[key].label}</span>
+    <CrudDetailsPage
+      config={PRODUCTION_ORDERS_CONFIG}
+      api={productionOrderApi}
+      detailsConfig={PRODUCTION_ORDERS_DETAIL_CONFIG}
+      actions={detailActions}
+      canByFeature={canByFeature}
+      customHandlers={customHandlers}
+      recordId={id}
+      onDeleteSuccess={() => goTo(BASE)}
+      title={(doc) => (
+        <span className="font-monospace">
+          {doc?.order_no || 'Production Order'}
+        </span>
+      )}
+      subtitle={(doc) =>
+        doc
+          ? `${qty(doc.quantity)} ${doc.uom_symbol} of ${doc.item_name}`
+          : 'Production Management'
+      }
+      status={(doc) => doc?.status}
+      status_display={(doc) => labelOf(ORDER_STATUSES, doc?.status)}
+      EditModal={ProductionOrderFormModal}
+      onUpdateSuccess={() => reloadAll()}
+      onSignatorySuccess={() => reloadAll()}
+      headerExtra={({ record: doc }) => {
+        if (!doc) return null;
+        if (!isActiveOrder(doc.status) || !execCan?.create) return null;
+
+        return (
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <AppButton
+              variant="soft-secondary"
+              size="sm"
+              icon="solar:undo-left-broken"
+              onClick={() => setIssueKind('RETURN')}
+            >
+              <span>Return</span>
+            </AppButton>
+            <AppButton
+              variant="soft-primary"
+              size="sm"
+              icon="solar:box-minimalistic-broken"
+              onClick={() => setIssueKind('ISSUE')}
+            >
+              <span>Issue</span>
+            </AppButton>
+            {(doc.operations || []).length > 0 && (
+              <AppButton
+                variant="soft-primary"
+                size="sm"
+                icon="solar:clock-circle-broken"
+                onClick={logModal.show}
+              >
+                <span>Log Hours</span>
               </AppButton>
-            ))}
-          </>
+            )}
+            <AppButton
+              variant="soft-success"
+              size="sm"
+              icon="solar:inbox-in-broken"
+              onClick={receiptModal.show}
+            >
+              <span>Receive Output</span>
+            </AppButton>
+          </div>
+        );
+      }}
+      afterSections={({ record: doc, can, reload }) => {
+        if (!doc) return null;
+        const active = isActiveOrder(doc.status);
+        const docCompany = company || doc.company;
+        const components = doc.components || [];
+        const operations = doc.operations || [];
+        const outputs = doc.outputs || [];
+
+        const componentColumns = [
+          {
+            key: 'item_name',
+            label: 'Component',
+            render: (_, c) => (
+              <span>
+                <span className="fw-semibold text-body">{c.item_name}</span>{' '}
+                <span className="text-muted fs-11">{c.item_sku}</span>
+                {c.operation_sequence && (
+                  <span className="text-muted fs-11">
+                    {' '}
+                    · op {c.operation_sequence}
+                  </span>
+                )}
+              </span>
+            ),
+          },
+          {
+            key: 'issue_method',
+            label: 'Issue',
+            render: (v) =>
+              v === 'BACKFLUSH' ? (
+                <Badge bg="soft-info" className="text-info">
+                  Backflush
+                </Badge>
+              ) : (
+                'Manual'
+              ),
+          },
+          {
+            key: 'required_quantity',
+            label: 'Required',
+            align: 'end',
+            render: (v, c) => (
+              <span className="font-monospace">
+                {qty(v)} {c.uom_symbol}
+              </span>
+            ),
+          },
+          {
+            key: 'reserved_quantity',
+            label: 'Held',
+            align: 'end',
+            render: (v) => <span className="font-monospace">{qty(v)}</span>,
+          },
+          {
+            key: 'issued_quantity',
+            label: 'Issued (net)',
+            align: 'end',
+            render: (v) => <span className="font-monospace">{qty(v)}</span>,
+          },
+          {
+            key: 'outstanding',
+            label: 'Outstanding',
+            align: 'end',
+            render: (_, c) => (
+              <span className="font-monospace">
+                {qty(outstandingQuantity(c))}
+              </span>
+            ),
+          },
+          {
+            key: 'std_unit_cost',
+            label: 'Std Cost / unit',
+            align: 'end',
+            render: (v) => (
+              <span className="font-monospace">
+                {doc.released_at ? formatAmount(v) : '—'}
+              </span>
+            ),
+          },
+          {
+            key: 'issued_value',
+            label: 'Issued Value',
+            align: 'end',
+            render: (v) => (
+              <span className="font-monospace">{formatAmount(v)}</span>
+            ),
+          },
+        ];
+
+        const operationColumns = [
+          {
+            key: 'name',
+            label: 'Operation',
+            render: (v, o) => (
+              <span>
+                {o.sequence} · {v}
+                {o.is_milestone && (
+                  <Badge bg="soft-primary" className="text-primary ms-1">
+                    Milestone
+                  </Badge>
+                )}
+              </span>
+            ),
+          },
+          {
+            key: 'work_center_name',
+            label: 'Work Center',
+            render: (v, o) => (
+              <span>
+                {v}{' '}
+                <span className="text-muted fs-11">{o.work_center_code}</span>
+              </span>
+            ),
+          },
+          {
+            key: 'planned_hours',
+            label: 'Planned h',
+            align: 'end',
+            render: (v) => <span className="font-monospace">{Number(v)}</span>,
+          },
+          {
+            key: 'actual_labour_hours',
+            label: 'Labour h',
+            align: 'end',
+            render: (v) => <span className="font-monospace">{Number(v)}</span>,
+          },
+          {
+            key: 'actual_machine_hours',
+            label: 'Machine h',
+            align: 'end',
+            render: (v) => <span className="font-monospace">{Number(v)}</span>,
+          },
+          {
+            key: 'output_quantity',
+            label: 'Output',
+            align: 'end',
+            render: (v) => <span className="font-monospace">{qty(v)}</span>,
+          },
+          {
+            key: 'std_total',
+            label: 'Standard',
+            align: 'end',
+            render: (v) => (
+              <span className="font-monospace">{formatAmount(v)}</span>
+            ),
+          },
+          {
+            key: 'absorbed_total',
+            label: 'Absorbed',
+            align: 'end',
+            render: (v) => (
+              <span className="font-monospace">{formatAmount(v)}</span>
+            ),
+          },
+        ];
+
+        const outputColumns = [
+          {
+            key: 'item_name',
+            label: 'Item',
+            render: (_, o) => (
+              <span>
+                <span className="fw-semibold text-body">{o.item_name}</span>{' '}
+                <span className="text-muted fs-11">{o.item_sku}</span>
+              </span>
+            ),
+          },
+          {
+            key: 'role',
+            label: 'Role',
+            render: (v, o) =>
+              `${labelOf(OUTPUT_ROLES, v)}${o.role === 'CO_PRODUCT' ? ` · ${Number(o.cost_share_percent)}%` : ''}`,
+          },
+          {
+            key: 'planned_quantity',
+            label: 'Planned',
+            align: 'end',
+            render: (v, o) => (
+              <span className="font-monospace">
+                {qty(v)} {o.uom_symbol}
+              </span>
+            ),
+          },
+          {
+            key: 'received_quantity',
+            label: 'Received',
+            align: 'end',
+            render: (v) => <span className="font-monospace">{qty(v)}</span>,
+          },
+          {
+            key: 'std_unit_value',
+            label: 'Standard / unit',
+            align: 'end',
+            render: (v) => (
+              <span className="font-monospace">
+                {doc.released_at ? formatAmount(v) : '—'}
+              </span>
+            ),
+          },
+          {
+            key: 'received_value',
+            label: 'Received Value',
+            align: 'end',
+            render: (v) => (
+              <span className="font-monospace">{formatAmount(v)}</span>
+            ),
+          },
+        ];
+
+        function ComponentsTab() {
+          return (
+            <CrudDocumentLinesSection
+              mode="modal"
+              title="Components"
+              titleIcon="solar:box-broken"
+              lines={components}
+              columns={componentColumns}
+              readOnly={true}
+              showSerial={false}
+              emptyText="No components on this order."
+              className="mb-0"
+            />
+          );
         }
-      />
-      <Row className="gy-3">
-        <Col lg={7}>
-          <DetailsCard title="Production Order" className="h-100">
-            <DetailsField label="Makes" value={`${doc.item_name} (${doc.item_sku})`} xl={6} lg={6} />
-            <DetailsField label="Quantity" value={`${qty(doc.quantity)} ${doc.uom_symbol} · received ${qty(doc.received_quantity)}`} xl={6} lg={6} />
-            <DetailsField label="BOM" value={<span className="cursor-pointer text-primary" onClick={() => goTo(`/production-management/bom/${doc.bom}`)}>{doc.bom_code} v{doc.bom_version}</span>} xl={6} lg={6} />
-            <DetailsField label="Routing" value={doc.routing ? <span className="cursor-pointer text-primary" onClick={() => goTo(`/production-management/routings/${doc.routing}`)}>{doc.routing_code}</span> : 'None'} xl={6} lg={6} />
-            <DetailsField label="Plant Store" value={doc.warehouse_name} xl={6} lg={6} />
-            <DetailsField label="Cost Center" value={doc.cost_center_name} xl={6} lg={6} />
-            <DetailsField label="Source" value={doc.sales_order_no ? (
-              <span className="cursor-pointer text-primary" onClick={() => goTo(`/sales-management/sales-orders/${doc.sales_order_id}`)}>{doc.sales_order_no}</span>
-            ) : labelOf(ORDER_SOURCES, doc.source)} xl={6} lg={6} />
-            <DetailsField label="Planned" value={`${doc.planned_start}${doc.planned_end ? ` → ${doc.planned_end}` : ''}`} xl={6} lg={6} />
-            <DetailsField label="Created By" value={doc.created_by_name} xl={6} lg={6} />
-            <DetailsField label="Approved By" value={doc.approved_by_name} xl={6} lg={6} />
-            {doc.rejection_reason && <DetailsField label="Rejection Reason" value={doc.rejection_reason} xl={12} lg={12} />}
-            {doc.cancel_reason && <DetailsField label="Cancel Reason" value={doc.cancel_reason} xl={12} lg={12} />}
-            {doc.remarks && <DetailsField label="Remarks" value={doc.remarks} xl={12} lg={12} />}
-          </DetailsCard>
-        </Col>
-        <Col lg={5}>
-          <DetailsCard title="Standard Cost" className="h-100">
-            {doc.released_at ? (
-              <>
-                <DetailsField label="Frozen On" value={doc.standard_date} xl={6} lg={6} />
-                <DetailsField label="Unit Cost" value={`${money(doc.std_unit_cost)} / ${doc.uom_symbol}`} xl={6} lg={6} />
-                <DetailsField label="Material" value={money(doc.std_material)} xl={6} lg={6} />
-                <DetailsField label="Conversion" value={money(doc.std_conversion)} xl={6} lg={6} />
-                <DetailsField label="By-product Recovery" value={money(doc.std_recovery)} xl={6} lg={6} />
-                <DetailsField label="Batch Cost" value={`${money(doc.std_batch_cost)} (main ${Number(doc.main_cost_share)}%)`} xl={6} lg={6} />
-              </>
-            ) : <div className="text-muted fs-13">Set when the order is released: the BOM roll-up for this quantity on the release date.</div>}
-          </DetailsCard>
-        </Col>
-        <Col xs={12}>
-          <CardTabs activeKey={tab} onSelect={setTab} tabs={[
-            { eventKey: 'components', label: 'Components', icon: 'solar:box-broken', badge: doc.components.length },
-            { eventKey: 'operations', label: 'Operations', icon: 'solar:settings-minimalistic-broken', badge: doc.operations.length },
-            { eventKey: 'outputs', label: 'Outputs', icon: 'solar:inbox-in-broken', badge: doc.outputs.length },
-            { eventKey: 'issues', label: 'Issues', icon: 'solar:box-minimalistic-broken', badge: records.issues.length },
-            { eventKey: 'logs', label: 'Logs', icon: 'solar:clock-circle-broken', badge: records.logs.length },
-            { eventKey: 'receipts', label: 'Receipts', icon: 'solar:inbox-in-broken', badge: records.receipts.length },
-            ...(doc.released_at && cost.view ? [{ eventKey: 'cost', label: 'Cost & Variance', icon: 'solar:calculator-broken' }] : []),
-          ]} />
-        </Col>
-        <Col xs={12}>
-          {tab === 'cost' ? <OrderCostPanel orderId={doc.id} refreshKey={refreshKey} /> : (
-            <Card className="border-0 shadow-sm">
+
+        function OperationsTab() {
+          return (
+            <CrudDocumentLinesSection
+              mode="modal"
+              title="Operations"
+              titleIcon="solar:settings-minimalistic-broken"
+              lines={operations}
+              columns={operationColumns}
+              readOnly={true}
+              showSerial={false}
+              emptyText="The BOM has no routing."
+              className="mb-0"
+            />
+          );
+        }
+
+        function OutputsTab() {
+          return (
+            <CrudDocumentLinesSection
+              mode="modal"
+              title="Outputs"
+              titleIcon="solar:inbox-in-broken"
+              lines={outputs}
+              columns={outputColumns}
+              readOnly={true}
+              showSerial={false}
+              emptyText="No planned outputs on this order."
+              className="mb-0"
+            />
+          );
+        }
+
+        function IssuesTab() {
+          return (
+            <Card className="border-0 shadow-sm mb-0">
               <CardBody className="p-3">
                 <div className="table-responsive">
-                  {tab === 'components' && (
-                    <Table bordered hover size="sm" className="align-middle fs-13 mb-0">
-                      <thead className="table-light"><tr><th>Component</th><th>Issue</th><th className="text-end">Required</th><th className="text-end">Held</th><th className="text-end">Issued (net)</th><th className="text-end">Outstanding</th><th className="text-end">Std Cost / unit</th><th className="text-end">Issued Value</th></tr></thead>
-                      <tbody>
-                        {doc.components.map((c) => (
-                          <tr key={c.id}>
-                            <td><span className="fw-semibold">{c.item_name}</span> <span className="text-muted fs-11">{c.item_sku}</span>{c.operation_sequence && <span className="text-muted fs-11"> · op {c.operation_sequence}</span>}</td>
-                            <td>{c.issue_method === 'BACKFLUSH' ? <Badge bg="soft-info" className="text-info">Backflush</Badge> : 'Manual'}</td>
-                            <td className="text-end font-monospace">{qty(c.required_quantity)} {c.uom_symbol}</td>
-                            <td className="text-end font-monospace">{qty(c.reserved_quantity)}</td>
-                            <td className="text-end font-monospace">{qty(c.issued_quantity)}</td>
-                            <td className="text-end font-monospace">{qty(outstandingQuantity(c))}</td>
-                            <td className="text-end font-monospace">{doc.released_at ? money(c.std_unit_cost) : '—'}</td>
-                            <td className="text-end font-monospace">{money(c.issued_value)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                  {tab === 'operations' && (
-                    <Table bordered hover size="sm" className="align-middle fs-13 mb-0">
-                      <thead className="table-light"><tr><th>Operation</th><th>Work Center</th><th className="text-end">Planned h</th><th className="text-end">Labour h</th><th className="text-end">Machine h</th><th className="text-end">Output</th><th className="text-end">Standard</th><th className="text-end">Absorbed</th></tr></thead>
-                      <tbody>
-                        {doc.operations.map((o) => (
-                          <tr key={o.id}>
-                            <td>{o.sequence} · {o.name}{o.is_milestone && <Badge bg="soft-primary" className="text-primary ms-1">Milestone</Badge>}</td>
-                            <td>{o.work_center_name} <span className="text-muted fs-11">{o.work_center_code}</span></td>
-                            <td className="text-end font-monospace">{Number(o.planned_hours)}</td>
-                            <td className="text-end font-monospace">{Number(o.actual_labour_hours)}</td>
-                            <td className="text-end font-monospace">{Number(o.actual_machine_hours)}</td>
-                            <td className="text-end font-monospace">{qty(o.output_quantity)}</td>
-                            <td className="text-end font-monospace">{money(o.std_total)}</td>
-                            <td className="text-end font-monospace">{money(o.absorbed_total)}</td>
-                          </tr>
-                        ))}
-                        {!doc.operations.length && <tr><td colSpan={8} className="text-center text-muted">The BOM has no routing.</td></tr>}
-                      </tbody>
-                    </Table>
-                  )}
-                  {tab === 'outputs' && (
-                    <Table bordered hover size="sm" className="align-middle fs-13 mb-0">
-                      <thead className="table-light"><tr><th>Item</th><th>Role</th><th className="text-end">Planned</th><th className="text-end">Received</th><th className="text-end">Standard / unit</th><th className="text-end">Received Value</th></tr></thead>
-                      <tbody>
-                        {doc.outputs.map((o) => (
-                          <tr key={o.id}>
-                            <td><span className="fw-semibold">{o.item_name}</span> <span className="text-muted fs-11">{o.item_sku}</span></td>
-                            <td>{labelOf(OUTPUT_ROLES, o.role)}{o.role === 'CO_PRODUCT' && ` · ${Number(o.cost_share_percent)}%`}</td>
-                            <td className="text-end font-monospace">{qty(o.planned_quantity)} {o.uom_symbol}</td>
-                            <td className="text-end font-monospace">{qty(o.received_quantity)}</td>
-                            <td className="text-end font-monospace">{doc.released_at ? money(o.std_unit_value) : '—'}</td>
-                            <td className="text-end font-monospace">{money(o.received_value)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                  {tab === 'issues' && (
-                    <Table bordered hover size="sm" className="align-middle fs-13 mb-0">
-                      <thead className="table-light"><tr><th>No.</th><th>Kind</th><th>Date</th><th>Lines</th><th className="text-end">Value</th><th>Voucher</th><th className="text-center">Status</th><th style={{ width: 150 }} /></tr></thead>
-                      <tbody>
-                        {records.issues.map((i) => (
-                          <tr key={i.id}>
-                            <td className="font-monospace">{i.issue_no}{i.receipt_no && <div className="text-muted fs-11">backflush · {i.receipt_no}</div>}</td>
-                            <td>{labelOf(ISSUE_KINDS, i.kind)}</td>
-                            <td>{i.issue_date}</td>
-                            <td className="fs-12">{i.lines.map((l) => `${l.item_name} ${qty(l.quantity)} ${l.uom_symbol}`).join(', ')}</td>
-                            <td className="text-end font-monospace">{money(i.total_value)}</td>
-                            <td className="font-monospace fs-12">{i.voucher?.doc_no || '—'}</td>
-                            <td className="text-center"><StatusBadge value={i.status} status_display={labelOf(ISSUE_STATUSES, i.status)} /></td>
-                            <td className="text-end">
-                              <div className="d-flex gap-1 justify-content-end">
-                                {i.status !== 'CANCELLED' && !i.receipt && active && exec.cancel && (
-                                  <AppButton size="sm" variant="soft-danger" onClick={() => setReasonFor({ kind: 'issue', record: i })}>Cancel</AppButton>
-                                )}
-                                {i.status === 'DRAFT' && active && exec.post && <AppButton size="sm" variant="soft-success" onClick={() => postIssue(i)}>Post</AppButton>}
+                  <Table
+                    bordered
+                    hover
+                    size="sm"
+                    className="align-middle fs-13 mb-0"
+                  >
+                    <thead className="table-light">
+                      <tr>
+                        <th>No.</th>
+                        <th>Kind</th>
+                        <th>Date</th>
+                        <th>Lines</th>
+                        <th className="text-end">Value</th>
+                        <th>Voucher</th>
+                        <th className="text-center">Status</th>
+                        <th style={{ width: 150 }} />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {records.issues.map((i) => (
+                        <tr key={i.id}>
+                          <td className="font-monospace">
+                            {i.issue_no}
+                            {i.receipt_no && (
+                              <div className="text-muted fs-11">
+                                backflush · {i.receipt_no}
                               </div>
-                            </td>
-                          </tr>
-                        ))}
-                        {!records.issues.length && <tr><td colSpan={8} className="text-center text-muted">Nothing issued yet.</td></tr>}
-                      </tbody>
-                    </Table>
-                  )}
-                  {tab === 'logs' && (
-                    <Table bordered hover size="sm" className="align-middle fs-13 mb-0">
-                      <thead className="table-light"><tr><th>No.</th><th>Date</th><th>Operation</th><th className="text-end">Labour h</th><th className="text-end">Machine h</th><th className="text-end">Output</th><th className="text-end">Absorbed</th><th>Voucher</th><th className="text-center">Status</th><th /></tr></thead>
-                      <tbody>
-                        {records.logs.map((l) => (
-                          <tr key={l.id}>
-                            <td className="font-monospace">{l.log_no}</td><td>{l.log_date}</td>
-                            <td>{l.operation_sequence} · {l.operation_name} <span className="text-muted fs-11">{l.work_center_name}</span></td>
-                            <td className="text-end font-monospace">{Number(l.labour_hours)}</td>
-                            <td className="text-end font-monospace">{Number(l.machine_hours)}</td>
-                            <td className="text-end font-monospace">{qty(l.output_quantity)}</td>
-                            <td className="text-end font-monospace">{money(l.total_amount)}</td>
-                            <td className="font-monospace fs-12">{l.voucher?.doc_no || '—'}</td>
-                            <td className="text-center"><StatusBadge value={l.status} /></td>
-                            <td className="text-end">{l.status === 'POSTED' && active && exec.cancel && (
-                              <AppButton size="sm" variant="soft-danger" onClick={() => setReasonFor({ kind: 'log', record: l })}>Cancel</AppButton>)}</td>
-                          </tr>
-                        ))}
-                        {!records.logs.length && <tr><td colSpan={10} className="text-center text-muted">No hours logged yet.</td></tr>}
-                      </tbody>
-                    </Table>
-                  )}
-                  {tab === 'receipts' && (
-                    <Table bordered hover size="sm" className="align-middle fs-13 mb-0">
-                      <thead className="table-light"><tr><th>No.</th><th>Date</th><th>QC</th><th className="text-end">Value</th><th className="text-center">Status</th></tr></thead>
-                      <tbody>
-                        {records.receipts.map((r) => (
-                          <tr key={r.id} className="cursor-pointer" onClick={() => goTo(`/production-management/production-execution/receipts/${r.id}`)}>
-                            <td className="font-monospace text-primary">{r.receipt_no}</td><td>{r.receipt_date}</td>
-                            <td>{r.qc_required ? 'Required' : '—'}</td>
-                            <td className="text-end font-monospace">{money(r.total_value)}</td>
-                            <td className="text-center"><StatusBadge value={r.status} status_display={labelOf(RECEIPT_STATUSES, r.status)} /></td>
-                          </tr>
-                        ))}
-                        {!records.receipts.length && <tr><td colSpan={5} className="text-center text-muted">No output received yet.</td></tr>}
-                      </tbody>
-                    </Table>
-                  )}
+                            )}
+                          </td>
+                          <td>{labelOf(ISSUE_KINDS, i.kind)}</td>
+                          <td>{i.issue_date}</td>
+                          <td className="fs-12">
+                            {(i.lines || [])
+                              .map(
+                                (l) =>
+                                  `${l.item_name} ${qty(l.quantity)} ${l.uom_symbol}`
+                              )
+                              .join(', ')}
+                          </td>
+                          <td className="text-end font-monospace">
+                            {formatAmount(i.total_value)}
+                          </td>
+                          <td>
+                            <VoucherLink
+                              voucher={i.voucher}
+                              companyId={docCompany}
+                            />
+                          </td>
+                          <td className="text-center">
+                            <StatusBadge
+                              value={i.status}
+                              status_display={labelOf(ISSUE_STATUSES, i.status)}
+                            />
+                          </td>
+                          <td className="text-end">
+                            <div className="d-flex gap-1 justify-content-end">
+                              {i.status !== 'CANCELLED' &&
+                                !i.receipt &&
+                                active &&
+                                execCan?.cancel && (
+                                  <AppButton
+                                    size="sm"
+                                    variant="soft-danger"
+                                    onClick={() =>
+                                      setRowCancelTarget({
+                                        kind: 'issue',
+                                        record: i,
+                                      })
+                                    }
+                                  >
+                                    Cancel
+                                  </AppButton>
+                                )}
+                              {i.status === 'DRAFT' &&
+                                active &&
+                                execCan?.post && (
+                                  <AppButton
+                                    size="sm"
+                                    variant="soft-success"
+                                    onClick={() => postIssue(i, reload)}
+                                  >
+                                    Post
+                                  </AppButton>
+                                )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      {!records.issues.length && (
+                        <tr>
+                          <td colSpan={8} className="text-center text-muted">
+                            Nothing issued yet.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </Table>
                 </div>
               </CardBody>
             </Card>
-          )}
-        </Col>
-      </Row>
+          );
+        }
 
-      <OrderModal show={editModal.open} onHide={editModal.hide} companyId={company || doc.company} orderId={doc.id}
-        onSaved={() => { editModal.hide(); load() }} />
-      <IssueModal show={Boolean(issueKind)} onHide={() => setIssueKind(null)} order={doc} kind={issueKind || 'ISSUE'}
-        onSaved={() => { setIssueKind(null); setTab('issues'); load() }} />
-      <LogModal show={logModal.open} onHide={logModal.hide} order={doc} onSaved={() => { logModal.hide(); setTab('logs'); load() }} />
-      <ReceiptModal show={receiptModal.open} onHide={receiptModal.hide} order={doc}
-        onSaved={(receipt) => { receiptModal.hide(); if (receipt?.id) goTo(`/production-management/production-execution/receipts/${receipt.id}`); else load() }} />
-      <ActionConfirmModal show={Boolean(step)} onHide={() => setStep(null)} onConfirm={run} actionName={step ? STEPS[step].label : ''}
-        variant={step ? STEPS[step].variant : 'primary'} icon={step ? STEPS[step].icon : undefined} message={step ? STEPS[step].message : ''}
-        itemName={doc.order_no} submitting={busy} />
-      <ReasonModal show={Boolean(reasonFor)} onHide={() => setReasonFor(null)} onSubmit={withReason}
-        title={{ order: 'Cancel Production Order', reopen: 'Reopen Production Order', issue: 'Cancel Issue', log: 'Cancel Operation Log' }[reasonFor?.kind] || ''}
-        message={{
-          order: 'Only possible while nothing is posted on the order. Component holds are released.',
-          reopen: 'The variance voucher is reversed and the order goes back to Completed.',
-          issue: 'A posted issue or return is reversed: stock goes back where it was and its voucher is reversed.',
-          log: 'The absorbed conversion is reversed.',
-        }[reasonFor?.kind] || ''}
-        submitLabel={reasonFor?.kind === 'reopen' ? 'Reopen' : 'Cancel It'} variant={reasonFor?.kind === 'reopen' ? 'warning' : 'danger'} />
-    </PageAccessGuard>
-  )
+        function LogsTab() {
+          return (
+            <Card className="border-0 shadow-sm mb-0">
+              <CardBody className="p-3">
+                <div className="table-responsive">
+                  <Table
+                    bordered
+                    hover
+                    size="sm"
+                    className="align-middle fs-13 mb-0"
+                  >
+                    <thead className="table-light">
+                      <tr>
+                        <th>No.</th>
+                        <th>Date</th>
+                        <th>Operation</th>
+                        <th className="text-end">Labour h</th>
+                        <th className="text-end">Machine h</th>
+                        <th className="text-end">Output</th>
+                        <th className="text-end">Absorbed</th>
+                        <th>Voucher</th>
+                        <th className="text-center">Status</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {records.logs.map((l) => (
+                        <tr key={l.id}>
+                          <td className="font-monospace">{l.log_no}</td>
+                          <td>{l.log_date}</td>
+                          <td>
+                            {l.operation_sequence} · {l.operation_name}{' '}
+                            <span className="text-muted fs-11">
+                              {l.work_center_name}
+                            </span>
+                          </td>
+                          <td className="text-end font-monospace">
+                            {Number(l.labour_hours)}
+                          </td>
+                          <td className="text-end font-monospace">
+                            {Number(l.machine_hours)}
+                          </td>
+                          <td className="text-end font-monospace">
+                            {qty(l.output_quantity)}
+                          </td>
+                          <td className="text-end font-monospace">
+                            {formatAmount(l.total_amount)}
+                          </td>
+                          <td>
+                            <VoucherLink
+                              voucher={l.voucher}
+                              companyId={docCompany}
+                            />
+                          </td>
+                          <td className="text-center">
+                            <StatusBadge value={l.status} />
+                          </td>
+                          <td className="text-end">
+                            {l.status === 'POSTED' &&
+                              active &&
+                              execCan?.cancel && (
+                                <AppButton
+                                  size="sm"
+                                  variant="soft-danger"
+                                  onClick={() =>
+                                    setRowCancelTarget({
+                                      kind: 'log',
+                                      record: l,
+                                    })
+                                  }
+                                >
+                                  Cancel
+                                </AppButton>
+                              )}
+                          </td>
+                        </tr>
+                      ))}
+                      {!records.logs.length && (
+                        <tr>
+                          <td colSpan={10} className="text-center text-muted">
+                            No hours logged yet.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </Table>
+                </div>
+              </CardBody>
+            </Card>
+          );
+        }
+
+        function ReceiptsTab() {
+          return (
+            <Card className="border-0 shadow-sm mb-0">
+              <CardBody className="p-3">
+                <div className="table-responsive">
+                  <Table
+                    bordered
+                    hover
+                    size="sm"
+                    className="align-middle fs-13 mb-0"
+                  >
+                    <thead className="table-light">
+                      <tr>
+                        <th>No.</th>
+                        <th>Date</th>
+                        <th>QC</th>
+                        <th className="text-end">Value</th>
+                        <th className="text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {records.receipts.map((r) => (
+                        <tr
+                          key={r.id}
+                          className="cursor-pointer"
+                          onClick={() =>
+                            goTo(
+                              `/production-management/production-execution/receipts/${r.id}`,
+                              doc.company
+                            )
+                          }
+                        >
+                          <td className="font-monospace text-primary">
+                            {r.receipt_no}
+                          </td>
+                          <td>{r.receipt_date}</td>
+                          <td>{r.qc_required ? 'Required' : '—'}</td>
+                          <td className="text-end font-monospace">
+                            {formatAmount(r.total_value)}
+                          </td>
+                          <td className="text-center">
+                            <StatusBadge
+                              value={r.status}
+                              status_display={labelOf(
+                                RECEIPT_STATUSES,
+                                r.status
+                              )}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                      {!records.receipts.length && (
+                        <tr>
+                          <td colSpan={5} className="text-center text-muted">
+                            No output received yet.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </Table>
+                </div>
+              </CardBody>
+            </Card>
+          );
+        }
+
+        function CostTab() {
+          return (
+            <OrderCostPanel
+              orderId={doc.id}
+              companyId={docCompany}
+              refreshKey={refreshKey}
+            />
+          );
+        }
+
+        const tabs = [
+          {
+            key: 'components',
+            label: 'Components',
+            icon: 'solar:box-broken',
+            badge: components.length,
+            component: ComponentsTab,
+          },
+          {
+            key: 'operations',
+            label: 'Operations',
+            icon: 'solar:settings-minimalistic-broken',
+            badge: operations.length,
+            component: OperationsTab,
+          },
+          {
+            key: 'outputs',
+            label: 'Outputs',
+            icon: 'solar:inbox-in-broken',
+            badge: outputs.length,
+            component: OutputsTab,
+          },
+          {
+            key: 'issues',
+            label: 'Issues',
+            icon: 'solar:box-minimalistic-broken',
+            badge: records.issues.length,
+            component: IssuesTab,
+          },
+          {
+            key: 'logs',
+            label: 'Logs',
+            icon: 'solar:clock-circle-broken',
+            badge: records.logs.length,
+            component: LogsTab,
+          },
+          {
+            key: 'receipts',
+            label: 'Receipts',
+            icon: 'solar:inbox-in-broken',
+            badge: records.receipts.length,
+            component: ReceiptsTab,
+          },
+          ...(doc.released_at && costCan?.view
+            ? [
+                {
+                  key: 'cost',
+                  label: 'Cost & Variance',
+                  icon: 'solar:calculator-broken',
+                  component: CostTab,
+                },
+              ]
+            : []),
+        ];
+
+        return (
+          <CrudTabs
+            tabs={tabs}
+            tabKey="tab"
+            defaultTab="components"
+            can={can}
+            record={doc}
+            reload={() => reloadAll(reload)}
+            cardWrapper={false}
+          />
+        );
+      }}
+      extraModals={({ record: doc, reload }) => (
+        <>
+          <IssueMaterialsModal
+            show={Boolean(issueKind)}
+            onHide={() => setIssueKind(null)}
+            order={doc}
+            kind={issueKind || 'ISSUE'}
+            onSaved={() => {
+              setIssueKind(null);
+              reloadAll(reload);
+            }}
+          />
+          <OperationLogModal
+            show={logModal.open}
+            onHide={logModal.hide}
+            order={doc}
+            onSaved={() => {
+              logModal.hide();
+              reloadAll(reload);
+            }}
+          />
+          <ProductionReceiptModal
+            show={receiptModal.open}
+            onHide={receiptModal.hide}
+            order={doc}
+            onSaved={(receipt) => {
+              receiptModal.hide();
+              if (receipt?.id) {
+                goTo(
+                  `/production-management/production-execution/receipts/${receipt.id}`,
+                  doc?.company
+                );
+              } else {
+                reloadAll(reload);
+              }
+            }}
+          />
+          <WorkflowActionModal
+            show={Boolean(rowCancelTarget)}
+            onHide={() => !rowCancelBusy && setRowCancelTarget(null)}
+            onSubmit={handleRowCancel}
+            submitting={rowCancelBusy}
+            requiresReason={true}
+            irreversible={true}
+            variant="danger"
+            submitLabel="Cancel It"
+            title={
+              rowCancelTarget?.kind === 'issue'
+                ? 'Cancel Issue'
+                : 'Cancel Operation Log'
+            }
+            message={
+              rowCancelTarget?.kind === 'issue'
+                ? 'A posted issue or return is reversed: stock goes back where it was and its voucher is reversed.'
+                : 'The absorbed conversion is reversed.'
+            }
+            itemName={
+              rowCancelTarget?.record?.issue_no ||
+              rowCancelTarget?.record?.log_no ||
+              ''
+            }
+          />
+        </>
+      )}
+    />
+  );
 }
-
-export default ProductionOrderDetailPage

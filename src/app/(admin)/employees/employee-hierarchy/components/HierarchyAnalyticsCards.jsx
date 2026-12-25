@@ -1,8 +1,10 @@
 'use client'
 
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Spinner, Table } from 'react-bootstrap'
-import KpiTile from '@/components/ui/KpiTile'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import {
+ IconifyIcon,
+  KpiTile,
+} from '@/core'
 
 /**
  * Headline reporting metrics for the selected company.
@@ -118,7 +120,7 @@ const HierarchyAnalyticsCards = ({ analytics, loading }) => {
                     {levels.map(({ level, count }) => (
                       <tr key={level}>
                         <td>
-                          <span className="badge bg-light text-dark border font-monospace">{level}</span>
+                          <span className="badge bg-body-tertiary text-body border font-monospace">{level}</span>
                           {level === 1 && <small className="text-muted ms-2">line manager of record</small>}
                         </td>
                         <td className="text-end fw-semibold">{count}</td>

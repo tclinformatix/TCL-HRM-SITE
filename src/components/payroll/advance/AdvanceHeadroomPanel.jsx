@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Badge, Button } from 'react-bootstrap'
+import { Badge } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SmoothCollapse from '@/components/ui/SmoothCollapse'
 import { Skeleton } from '@/components/ui/skeleton/Skeleton'
@@ -144,6 +145,7 @@ const AdvanceHeadroomPanel = ({
   amount,
   periodName,
   earlyPayoutHref,
+  onEarlyPayoutClick,
   subject = 'You are',
 }) => {
   const [showBreakdown, setShowBreakdown] = useState(false)
@@ -181,9 +183,9 @@ const AdvanceHeadroomPanel = ({
         icon="solar:danger-circle-bold-duotone"
         title="Could not work out the advance limit"
         action={(
-          <Button size="sm" variant="soft-danger" onClick={reload} className="d-inline-flex align-items-center gap-1">
-            <IconifyIcon icon="solar:refresh-broken" /> Retry
-          </Button>
+          <AppButton size="sm" variant="soft-danger" icon="solar:refresh-broken" onClick={reload}>
+            Retry
+          </AppButton>
         )}>
         {error}
       </StateCard>
@@ -202,6 +204,7 @@ const AdvanceHeadroomPanel = ({
         variant="card"
         periodName={name}
         href={earlyPayoutHref}
+        onActionClick={onEarlyPayoutClick}
         subject={subject}
         runName={projection.payroll_run?.name}
         net={projection.net}

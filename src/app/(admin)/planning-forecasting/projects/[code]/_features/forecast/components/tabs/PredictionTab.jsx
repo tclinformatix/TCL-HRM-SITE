@@ -1,41 +1,40 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useEffect } from 'react'
 import { Row, Col, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useQuery } from '@tanstack/react-query'
 import KpiStat from '@/components/planning/KpiStat'
-import TableView from '@/components/table/TableView'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import { forecastScheduleApi } from '../../utils/forecastApi'
 import usePredictionTableConfig from '../../hooks/usePredictionTableConfig'
+import { IconifyIcon, TableView, showToast, formatDate } from '@/core'
 
 export default function PredictionTab({ scheduleId }) {
-  const [pred, setPred] = useState(null)
-  const [milestones, setMilestones] = useState([])
-  const [loading, setLoading] = useState(false)
-
   const { columns } = usePredictionTableConfig()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
+  const { data: predData, isFetching: loading, error: loadError } = useQuery({
+    queryKey: ['pf-forecast-prediction', scheduleId],
+    queryFn: async () => {
       const [p, m] = await Promise.all([
         forecastScheduleApi.completionPrediction(scheduleId).catch(() => null),
         forecastScheduleApi.milestonePredictions(scheduleId).catch(() => null),
       ])
-      setPred(p)
-      setMilestones(m?.predictions || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [scheduleId])
+      return {
+        pred: p,
+        milestones: m?.predictions || [],
+      }
+    },
+    enabled: Boolean(scheduleId),
+    retry: false,
+  })
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (loadError) {
+      showToast(loadError.message, 'danger')
+    }
+  }, [loadError])
+
+  const pred = predData?.pred || null
+  const milestones = predData?.milestones || []
 
   return (
     <>

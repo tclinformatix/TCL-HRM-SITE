@@ -10,14 +10,14 @@ import { pathToFileURL } from 'node:url'
 export async function loadBook(frontendRoot) {
   const guidanceDir = path.join(frontendRoot, 'src', 'guidance')
   const imp = (file) => import(pathToFileURL(path.join(guidanceDir, file)).href)
-  const { GUIDE_LOADERS } = await imp('registry.js')
+  const { GUIDE_PATHS } = await imp('registry.js')
   const { validateGuide } = await imp('schema.js')
   const { BOOK } = await imp('book.js')
   const menu = readMenu(fs.readFileSync(path.join(frontendRoot, 'src', 'assets', 'data', 'menu-items.js'), 'utf8'))
 
   const guides = new Map()
-  for (const [key, load] of Object.entries(GUIDE_LOADERS)) {
-    const guide = (await load()).default
+  for (const [key, relPath] of Object.entries(GUIDE_PATHS)) {
+    const guide = (await imp(relPath)).default
     const errors = validateGuide(guide)
     if (errors.length) throw new Error(`Guide "${key}" is invalid:\n  ${errors.join('\n  ')}`)
     guides.set(key, { ...guide, route: guide.route || menu.get(key.split('/')[0])?.url || null })

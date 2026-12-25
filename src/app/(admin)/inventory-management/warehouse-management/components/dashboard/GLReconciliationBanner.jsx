@@ -2,8 +2,8 @@
 
 import { Badge } from 'react-bootstrap'
 import Link from 'next/link'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmtMoney } from './dashboardHelpers'
+import { IconifyIcon } from '@/core'
 
 const MATERIALITY = 0.005
 const isMaterial = (v) => Math.abs(Number(v || 0)) >= MATERIALITY

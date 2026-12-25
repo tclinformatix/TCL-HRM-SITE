@@ -1,111 +1,78 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { useModal } from '@/hooks/useModalView'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import useFetchList from '@/hooks/useFetchList'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Alert } from 'react-bootstrap';
+import {
+ SmartTableSection, useModal, useWorkspaceList, useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
+  formatMoney,
+} from '@/core';
+import ConstructionFilterBar from '../../../_shared/ConstructionFilterBar';
+import { useStaticOptionMaps } from '../../../_shared/useConstructionOptionMaps';
+import { ipcApi } from '../../../utils/constructionApi';
+import useIpcTableConfig from './hooks/useIpcTableConfig';
+import CreateIpcModal from './modals/CreateIpcModal';
+import PostReceiptModal from './modals/PostReceiptModal';
 
-// Feature components & hooks
-import IpcFilters from './components/IpcFilters'
-import useIpcTableConfig from './hooks/useIpcTableConfig'
-import CreateIpcModal from './modals/CreateIpcModal'
-import PostReceiptModal from './modals/PostReceiptModal'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import { ipcApi } from '../../../utils/constructionApi'
-import { formatMoney } from '@/utils/numberFormatter'
+const IpcTab = () => {
+  const router = useRouter();
+  const { companyId, can } = useWorkspaceScope();
+  const createModal = useModal();
+  const receiptModal = useModal();
 
-const IpcTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-billing', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'post',
-    'certify',
-    'audit-view',
-    'audit-view-model',
-  ])
-  const router = useRouter()
-  const createModal = useModal()
-  const receiptModal = useModal()
+  const [viewingDetails, setViewingDetails] = useState(null);
+  const [loadingViewId, setLoadingViewId] = useState(null);
 
-  const [viewingDetails, setViewingDetails] = useState(null)
-  const [loadingViewId, setLoadingViewId] = useState(null)
-
-  const {
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    appliedFilters,
-    optionMaps,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(ipcApi.getUtils, {
-    company: {
-      value: companyId,
-      queryParamKey: 'company_id',
-    },
-    contract: {
-      dependsOn: 'company',
-      apiKey: 'contract',
-      queryParamKey: 'contract',
+  const IPC_FILTERS = [
+    {
+      key: 'contract',
       label: 'Contract',
+      apiKey: 'contract',
       valueKey: 'id',
       labelKey: (c) => `${c.contract_no} — ${c.title}`,
     },
-    status: {
-      apiKey: 'static',
-      responseKey: 'status',
-      queryParamKey: 'status',
+    {
+      key: 'status',
       label: 'Status',
+      isStatic: true,
+      responseKey: 'status',
       valueKey: 'id',
       labelKey: 'name',
     },
-  })
+  ];
+
+  const optionMaps = useStaticOptionMaps(ipcApi.getUtils, 'ipc', { status: 'status' });
 
   const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
     apiError,
     setApiError,
-    fetchList: fetchIpcs,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return ipcApi.list({
-        company_id: compId,
-        page: pageNum,
+    reload: load,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useWorkspaceList({
+    queryKey: ['construction-ipc', companyId],
+    queryFn: ({ page, pageSize: size, filters }) =>
+      ipcApi.list({
+        company_id: companyId,
+        page,
         page_size: size,
-        contract: activeFlts.contract || undefined,
-        status: activeFlts.status || undefined,
-      })
-    },
-    {
-      companyId: companyId,
-      page: pageNo,
-      pageSize: pageSize,
-      filters: {
-        contract: activeFilters.contract || undefined,
-        status: activeFilters.status || undefined,
-      },
-      autoFetch: true,
-      passAsObject: false,
-      errorMessage: 'Failed to load IPCs.',
-    }
-  )
-
-  const load = () => {
-    fetchIpcs(companyId, pageNo, pageSize, activeFilters)
-  }
+        contract: filters.contract || undefined,
+        status: filters.status || undefined,
+      }),
+    enabled: Boolean(companyId),
+    filterKeys: ['contract', 'status'],
+    errorMessage: 'Failed to load IPCs.',
+  });
 
   const recordActions = useRecordActions({
     modelName: 'InterimPaymentCertificate',
@@ -115,53 +82,47 @@ const IpcTab = ({ companyId }) => {
     historyApiFn: ipcApi.getHistory,
     modelHistoryApiFn: ipcApi.getModelHistory,
     onDeleteSuccess: () => {
-      load()
+      load();
     },
     recordLabel: (r) => r.ipc_no || `#${r.id}`,
-  })
+  });
 
   const handleView = (row) => {
-    setLoadingViewId(row.id)
-    router.push(`/planning-forecasting/construction/ipc/${row.id}`)
-  }
+    setLoadingViewId(row.id);
+    router.push(`/planning-forecasting/construction/ipc/${row.id}`);
+  };
 
   const handlePostReceipt = (row) => {
-    setViewingDetails(row)
-    receiptModal.show()
-  }
+    setViewingDetails(row);
+    receiptModal.show();
+  };
 
   const { columns, actions } = useIpcTableConfig({
     onPostReceipt: handlePostReceipt,
-    onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
-    onView: handleView,
     loadingViewId,
     can,
     optionMaps,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Client IPC" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Client IPC"
-      message="Checking permissions…"
-    >
-      <IpcFilters
-        fields={fields}
-        filterKeys={['contract', 'status']}
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || 'Failed to load IPCs.'}
+        </Alert>
+      )}
+
+      <ConstructionFilterBar
+        utilsApi={ipcApi.getUtils}
+        companyId={companyId}
+        filters={IPC_FILTERS}
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
         showCreate={can.create}
         onCreate={createModal.show}
+        createLabel="New IPC"
         createDisabled={!companyId}
         showHistory={can.auditViewModel}
         onHistory={recordActions.modelHistoryModal.show}
@@ -173,6 +134,9 @@ const IpcTab = ({ companyId }) => {
           data={rows}
           columns={columns}
           actions={actions}
+          onView={handleView}
+          onDelete={recordActions.deleteConfirmModal.show}
+          onHistory={recordActions.recordHistoryModal.show}
           can={can}
           pagination={pagination}
           tableLoading={loading}
@@ -183,7 +147,7 @@ const IpcTab = ({ companyId }) => {
           emptyText="No IPCs recorded."
           selectCompanyText={!companyId ? 'Select a company first.' : 'No IPCs found.'}
           onRowClick={(row) => {
-            handleView(row)
+            handleView(row);
           }}
         />
       </div>
@@ -191,11 +155,10 @@ const IpcTab = ({ companyId }) => {
       <CreateIpcModal
         show={createModal.open}
         onHide={createModal.hide}
-        companyId={companyId}
         onSaved={(id) => {
-          load()
+          load();
           if (id) {
-            handleView({ id })
+            handleView({ id });
           }
         }}
       />
@@ -203,31 +166,26 @@ const IpcTab = ({ companyId }) => {
       <PostReceiptModal
         show={receiptModal.open}
         onHide={() => {
-          receiptModal.hide()
-          setViewingDetails(null)
+          receiptModal.hide();
+          setViewingDetails(null);
         }}
-        companyId={companyId}
         ipc={viewingDetails}
-        onSaved={() => {
-          load()
-        }}
+        onSaved={load}
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
-}
+    </>
+  );
+};
 
-export const Amount = ({ label, value, sign = '', bold = false }) => {
-  return (
-    <div className={`d-flex justify-content-between align-items-center py-1 ${bold ? 'fw-bold border-top pt-2' : ''}`}>
-      <span className="text-muted small">{label}</span>
-      <span className="font-monospace">
-        {sign && `${sign}`}
-        {value != null ? formatMoney(value) : '—'}
-      </span>
-    </div>
-  )
-}
+export const Amount = ({ label, value, sign = '', bold = false }) => (
+  <div className={`d-flex justify-content-between align-items-center py-1 ${bold ? 'fw-bold border-top pt-2' : ''}`}>
+    <span className="text-muted small">{label}</span>
+    <span className="font-monospace">
+      {sign && `${sign}`}
+      {value != null ? formatMoney(value) : '—'}
+    </span>
+  </div>
+);
 
-export default IpcTab
+export default IpcTab;

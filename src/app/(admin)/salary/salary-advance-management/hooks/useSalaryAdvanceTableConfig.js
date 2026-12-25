@@ -1,124 +1,115 @@
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { ProgressBar } from 'react-bootstrap';
-import StatusBadge from '@/components/ui/StatusBadge';
-import formatDate from '@/utils/formatDate';
-import { formatCurrency } from '@/utils/numberFormatter';
+import {
+  StatusBadge,
+  defineColumn,
+  formatCurrency,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makeTextMetaColumn,
+} from '@/core';
 import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
+import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 
 export const useSalaryAdvanceTableConfig = ({
-    onView,
-    onDelete,
-    onHistory,
-}) => {
-    const columns = useMemo(
-        () => [
-            {
-                key: 'employee_name',
-                label: 'Employee',
-                underlineOnHover: true,
-                render: (val, row) => (
-                    <div>
-                        <div className="fw-medium text-dark">{row.employee_name}</div>
-                        <small className="text-muted">ID: {row.employee_id}</small>
-                    </div>
-                ),
-            },
-            {
-                key: 'advance_amount',
-                label: 'Advance Amount',
-                align: 'end',
-                render: (val) => (
-                    <span className="fw-bold text-primary font-monospace">
-                        {formatCurrency(val)}
-                    </span>
-                ),
-            },
-            {
-                key: 'advance_date',
-                label: 'Advance Date',
-                render: (val) => formatDate(val, '—'),
-            },
-            {
-                key: 'recovery_period_name',
-                label: 'Recovery Period',
-                render: (val, row) => (
-                    <div>
-                        <div className="fw-medium text-dark">{row.recovery_period_name}</div>
-                        <small className="text-muted">
-                            {isSinglePeriod(row)
-                                ? 'Repaid in full from this salary'
-                                : `${formatCurrency(row.installment_amount)} per installment`}
-                        </small>
-                    </div>
-                ),
-            },
-            {
-                key: 'recovery_installments',
-                label: 'Recovery',
-                align: 'center',
-                render: (val, row) => recoveryPlanLabel(row),
-            },
-            {
-                key: 'recovery_status',
-                label: 'Recovery Status',
-                width: 200,
-                render: (val, row) => {
-                    const progress = ((row.total_recovered / row.advance_amount) * 100) || 0;
-                    return (
-                        <div style={{ minWidth: 150 }}>
-                            <div className="fs-12">Recovered: {formatCurrency(row.total_recovered)}</div>
-                            <div className="text-warning fs-12">Remaining: {formatCurrency(row.remaining_balance)}</div>
-                            <div className="mt-1">
-                                <ProgressBar
-                                    now={progress}
-                                    style={{ height: '6px' }}
-                                />
-                            </div>
-                        </div>
-                    );
-                },
-            },
-            {
-                key: 'status',
-                label: 'Status',
-                render: (val, row) => (
-                    <div className="d-flex flex-column align-items-start gap-1">
-                        <StatusBadge value={val} />
-                        {row?.conversion?.available && (
-                            <span
-                                className="badge bg-info-subtle text-info border border-info-subtle fw-normal fs-11"
-                                title="Its period's payroll is approved: open it to pay it as part of the salary.">
-                                Convert to salary
-                            </span>
-                        )}
-                    </div>
-                ),
-            },
-        ],
-        []
-    );
+  basePath = SALARY_ADVANCE_MANAGEMENT_CONFIG.basePath,
+  getRowUrl,
+} = {}) => {
+  const columns = useMemo(
+    () => [
+      makeEmployeeColumn({
+        key: 'employee_name',
+        basePath,
+        getHref: typeof getRowUrl === 'function' ? getRowUrl : undefined,
+        underlineOnHover: true,
+        showMeta: false,
+      }),
+      makeCurrencyColumn({
+        key: 'advance_amount',
+        label: 'Advance Amount',
+        tone: 'primary',
+        weight: 'bold',
+      }),
+      makeDateColumn({
+        key: 'advance_date',
+        label: 'Advance Date',
+      }),
+      makeTextMetaColumn({
+        key: 'recovery_period_name',
+        label: 'Recovery Period',
+        getPrimary: (row) =>
+          row?.recovery_period_name || row?.recovery_start_period_name || '—',
+        getSecondary: (row) =>
+          isSinglePeriod(row)
+            ? 'Repaid in full from this salary'
+            : row?.installment_amount
+              ? `${formatCurrency(row.installment_amount)} per installment`
+              : undefined,
+      }),
+      defineColumn({
+        key: 'recovery_installments',
+        label: 'Recovery',
+        align: 'center',
+        render: (val, row) => recoveryPlanLabel(row) || val || '1',
+      }),
+      defineColumn({
+        key: 'recovery_status',
+        label: 'Recovery Status',
+        width: 200,
+        render: (_, row) => {
+          const total = parseFloat(row?.advance_amount) || 0;
+          const recovered = parseFloat(row?.total_recovered) || 0;
+          const remaining = parseFloat(row?.remaining_balance) || 0;
+          const progress = total > 0 ? (recovered / total) * 100 : 0;
+          return (
+            <div style={{ minWidth: 150 }}>
+              <div className="fs-12 text-muted">
+                Recovered:{' '}
+                <span className="fw-medium text-body-emphasis">{formatCurrency(recovered)}</span>
+              </div>
+              <div className="fs-12 text-muted">
+                Remaining:{' '}
+                <span className="text-warning fw-medium">{formatCurrency(remaining)}</span>
+              </div>
+              <div className="mt-1">
+                <ProgressBar
+                  now={progress}
+                  variant={progress >= 100 ? 'success' : 'primary'}
+                  style={{ height: '6px' }}
+                />
+              </div>
+            </div>
+          );
+        },
+      }),
+      defineColumn({
+        key: 'status',
+        label: 'Status',
+        render: (val, row) => (
+          <div className="d-flex flex-column align-items-start gap-1">
+            <StatusBadge value={row?.status_display || val} />
+            {row?.conversion?.available && (
+              <span
+                className="badge bg-info-subtle text-info border border-info-subtle fw-normal fs-11"
+                title="Its period's payroll is approved: open it to pay it as part of the salary."
+              >
+                Convert to salary
+              </span>
+            )}
+          </div>
+        ),
+      }),
+    ],
+    [basePath, getRowUrl]
+  );
 
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                onClick: onView,
-            },
-            {
-                key: 'delete',
-                onClick: onDelete,
-                visibleWhen: row => row?.can_delete ?? false,
-            },
-            {
-                key: 'history',
-                onClick: onHistory,
-            },
-        ],
-        [onView, onDelete, onHistory]
-    );
+  const actions = SALARY_ADVANCE_MANAGEMENT_CONFIG.listActions;
 
-    return {
-        columns,
-        actions,
-    };
+  return {
+    columns,
+    actions,
+  };
 };
+
+export default useSalaryAdvanceTableConfig;

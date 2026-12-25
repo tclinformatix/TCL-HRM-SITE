@@ -1,298 +1,211 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect, useMemo } from 'react'
-import { Form, Modal, Row, Col } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalActions from '@/components/modals/ModalActions'
-import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
-import { showToast } from '@/utils/toast'
-import useOpt from '@/hooks/useOpt'
+import { useEffect, useMemo } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFDropdown,
+  RHFNumberInput,
+  RHFTextarea,
+  zodResolver,
+} from '@/core';
+import { stockAdjustmentApi } from '../utils/stockAdjustmentApi';
+import {
+  STOCK_ADJUSTMENT_LINE_SCHEMA,
+  getStockAdjustmentLineDefaultValues,
+} from '../config/form.config';
 
-const LineEditorModal = ({
+export function LineEditorModal({
   show,
   onHide,
   onSubmit,
-  companyId,
+  companyId = '',
   warehouseId = '',
   lineItem = null,
   submitting = false,
-}) => {
-  const [items, setItems] = useState([])
-  const [bins, setBins] = useState([])
-  const [batches, setBatches] = useState([])
-  const [uoms, setUoms] = useState([])
-  const [directions, setDirections] = useState({})
+}) {
+  const isEdit = Boolean(lineItem);
+  const defaultValues = useMemo(
+    () => getStockAdjustmentLineDefaultValues(lineItem),
+    [lineItem]
+  );
 
-  const [itemId, setItemId] = useState('')
-  const [direction, setDirection] = useState('IN')
-  const [quantity, setQuantity] = useState('')
-  const [unitCost, setUnitCost] = useState('')
-  const [binId, setBinId] = useState('')
-  const [batchId, setBatchId] = useState('')
-  const [enteredUomId, setEnteredUomId] = useState('')
-  const [remarks, setRemarks] = useState('')
+  const form = useForm({
+    resolver: zodResolver(STOCK_ADJUSTMENT_LINE_SCHEMA),
+    defaultValues,
+  });
 
-  // Fetch base options (items, uoms, directions)
-  useEffect(() => {
-    if (!show || !companyId) return
-    ;(async () => {
-      try {
-        const utils = await stockAdjustmentApi.getUtils(companyId)
-        setUoms(utils?.uom || utils?.uoms || [])
-        setDirections(utils?.adjustment_direction || { IN: 'Write-on', OUT: 'Write-off' })
-      } catch (err) {
-        showToast(err.message || 'Failed to load options for line items.', 'danger')
-      }
-    })()
-  }, [show, companyId])
+  const { reset, setValue, watch } = form;
+  const watchedItemId = watch('item_id');
+  const watchedDirection = watch('direction');
 
-  // Fetch bins and in-stock items based on warehouse + company
-  useEffect(() => {
-    if (!show || !companyId || !warehouseId) {
-      setBins([])
-      setItems([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockAdjustmentApi.getUtils(companyId, warehouseId)
-        setBins(utils?.bin_location || utils?.bin_locations || utils?.bins || [])
-        // Only items with available stock in this warehouse can be adjusted.
-        const available = utils?.available_items || []
-        setItems(available)
-        if (!lineItem && available.length === 0) {
-          showToast('This warehouse has no items in stock to adjust.', 'warning')
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load bin locations for selected warehouse.', 'danger')
-      }
-    })()
-  }, [show, companyId, warehouseId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const warehouseDeps = useMemo(
+    () => (warehouseId ? { warehouse_id: warehouseId } : {}),
+    [warehouseId]
+  );
+  const batchDeps = useMemo(
+    () => (watchedItemId ? { item_id: watchedItemId } : {}),
+    [watchedItemId]
+  );
 
-  // Fetch batches based on item + company
-  useEffect(() => {
-    if (!show || !companyId || !itemId) {
-      setBatches([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockAdjustmentApi.getUtils(companyId, '', itemId)
-        setBatches(utils?.batch || utils?.batches || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load batch list for selected item.', 'danger')
-      }
-    })()
-  }, [show, companyId, itemId])
-
-  // Reset form when modal opens or lineItem changes
   useEffect(() => {
     if (show) {
-      if (lineItem) {
-        setItemId(lineItem.item_id || lineItem.item || '')
-        setDirection(lineItem.direction || 'IN')
-        setQuantity(lineItem.entered_quantity || lineItem.quantity || '')
-        setUnitCost(Number(lineItem.unit_cost) || '')
-        setBinId(lineItem.bin_id || lineItem.bin || '')
-        setBatchId(lineItem.batch_id || lineItem.batch || '')
-        setEnteredUomId(lineItem.entered_uom_id || lineItem.entered_uom || '')
-        setRemarks(lineItem.remarks || '')
-      } else {
-        setItemId('')
-        setDirection('IN')
-        setQuantity('')
-        setUnitCost('')
-        setBinId('')
-        setBatchId('')
-        setEnteredUomId('')
-        setRemarks('')
-      }
+      reset(getStockAdjustmentLineDefaultValues(lineItem));
     }
-  }, [show, lineItem])
+  }, [show, lineItem, reset]);
 
-  // Map options
-  // A line being edited keeps its own item in the list even if its stock has since run out.
-  const itemsWithCurrent = useMemo(() => {
-    const currentId = lineItem ? (lineItem.item_id || lineItem.item) : null
-    if (!currentId || items.some((i) => String(i.id) === String(currentId))) return items
-    return [...items, { id: currentId, name: lineItem.item_name || 'Selected item', sku: lineItem.item_sku || '' }]
-  }, [items, lineItem])
-  const itemOptions = useOpt(itemsWithCurrent, 'id', (item) => `${item.name} (${item.sku})`)
-  const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const batchOptions = useOpt(batches, 'id', 'batch_number')
-  const uomOptions = useOpt(uoms, 'id', 'symbol')
-  const directionOptions = useOpt(directions)
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-
-    if (!itemId) {
-      showToast('Please select an item.', 'warning')
-      return
-    }
-
-    const qty = Number(quantity)
-    if (isNaN(qty) || qty <= 0) {
-      showToast('Please enter a valid quantity greater than 0.', 'warning')
-      return
-    }
-
-    let cost = 0
-    if (direction === 'IN') {
-      cost = Number(unitCost)
-      if (isNaN(cost) || cost <= 0) {
-        showToast('Unit cost must be greater than 0 for Write-on (IN) lines.', 'warning')
-        return
-      }
-    }
+  const handleFormSubmit = async (values) => {
+    const qty = Number(values.quantity);
+    const cost = values.direction === 'IN' ? Number(values.unit_cost) : 0;
+    const parsedUom =
+      values.entered_uom_id && values.entered_uom_id !== ''
+        ? Number.isNaN(Number(values.entered_uom_id))
+          ? values.entered_uom_id
+          : Number(values.entered_uom_id)
+        : undefined;
 
     const payload = {
-      item_id: itemId,
-      direction: direction,
+      item_id: values.item_id,
+      direction: values.direction,
       quantity: qty,
       entered_quantity: qty,
-      entered_uom_id: enteredUomId ? (isNaN(Number(enteredUomId)) ? enteredUomId : Number(enteredUomId)) : undefined,
-      bin_id: binId ? binId : undefined,
-      batch_id: batchId ? batchId : undefined,
-      unit_cost: direction === 'IN' ? cost : 0,
-      remarks: remarks.trim() || undefined,
-    }
+      entered_uom_id: parsedUom,
+      bin_id: values.bin_id || undefined,
+      batch_id: values.batch_id || undefined,
+      unit_cost: cost,
+      remarks: values.remarks?.trim() || undefined,
+    };
 
-    onSubmit(payload)
-  }
+    await onSubmit(payload, form);
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered>
-      <Modal.Header closeButton={!submitting}>
-        <Modal.Title className="fs-16 fw-semibold">
-          {lineItem ? 'Edit Line Item' : 'Add Line Item'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body className="py-3">
-          <Row className="gy-3">
-            <Col xs={12}>
-              <UniversalSearchableDropdown
-                label="Item"
-                required
-                options={itemOptions}
-                value={itemId}
-                onChange={(e) => setItemId(e.target.value)}
-                placeholder="Select Item"
-                showIcon={false}
-                disabled={!!lineItem} // Lock item on edit
-              />
-            </Col>
-
-            <Col xs={12}>
-              <UniversalSearchableDropdown
-                label="Direction (IN/OUT)"
-                required
-                options={directionOptions}
-                value={direction}
-                onChange={(e) => {
-                  setDirection(e.target.value)
-                  if (e.target.value === 'OUT') setUnitCost('')
-                }}
-                placeholder="Select Direction"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col xs={6}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">
-                  Quantity <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  min="0.001"
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col xs={6}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">
-                  Unit Cost {direction === 'IN' && <span className="text-danger">*</span>}
-                </Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={direction === 'OUT' ? '' : unitCost}
-                  onChange={(e) => setUnitCost(e.target.value)}
-                  disabled={direction === 'OUT'}
-                  placeholder={direction === 'OUT' ? 'Server WAVG cost used' : 'Enter unit cost'}
-                  required={direction === 'IN'}
-                />
-              </Form.Group>
-            </Col>
-
-            <Col xs={6}>
-              <UniversalSearchableDropdown
-                label="Entered UoM"
-                options={uomOptions}
-                value={enteredUomId}
-                onChange={(e) => setEnteredUomId(e.target.value)}
-                placeholder="Select UOM"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col xs={6}>
-              <UniversalSearchableDropdown
-                label="Bin Location"
-                options={binOptions}
-                value={binId}
-                onChange={(e) => setBinId(e.target.value)}
-                placeholder="Select Bin"
-                showIcon={false}
-              />
-            </Col>
-
-            <Col xs={6}>
-              <UniversalSearchableDropdown
-                label="Batch"
-                options={batchOptions}
-                value={batchId}
-                onChange={(e) => setBatchId(e.target.value)}
-                placeholder="Select Batch"
-                showIcon={false}
-                disabled={!itemId}
-              />
-            </Col>
-
-            <Col xs={12}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Remarks</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Enter comments/remarks"
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="py-2">
-          <ModalActions
-            onCancel={onHide}
-            cancelDisabled={submitting}
-            primaryType="submit"
-            primaryLabel={submitting ? 'Saving...' : 'Save'}
-            primaryDisabled={submitting || !itemId || !quantity}
+    <CrudModal
+      show={show}
+      onHide={() => !submitting && onHide?.()}
+      title={isEdit ? 'Edit Line Item' : 'Add Line Item'}
+      size="md"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save Changes' : 'Save'}
+      submittingLabel="Saving…"
+    >
+      <Row className="gy-3">
+        <Col xs={12}>
+          <RHFDropdown
+            name="item_id"
+            type="erp_inv_adj_available_item"
+            utilsApi={stockAdjustmentApi.getUtils}
+            companyId={companyId}
+            dependencies={warehouseDeps}
+            label="Item"
+            required
+            disabled={isEdit || !companyId || !warehouseId}
+            resetFieldsOnChange={isEdit ? [] : ['batch_id']}
+            initialLabel={
+              lineItem?.item_name
+                ? lineItem?.item_sku
+                  ? `${lineItem.item_name} (${lineItem.item_sku})`
+                  : lineItem.item_name
+                : ''
+            }
           />
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+        </Col>
+
+        <Col xs={12}>
+          <RHFDropdown
+            name="direction"
+            type="erp_inv_adj_direction"
+            utilsApi={stockAdjustmentApi.getUtils}
+            companyId={companyId}
+            label="Direction (IN/OUT)"
+            required
+            disabled={!companyId}
+            initialLabel={lineItem?.direction_display || ''}
+            onValueChange={(nextDir) => {
+              if (nextDir === 'OUT') {
+                setValue('unit_cost', '', { shouldValidate: true });
+              }
+            }}
+          />
+        </Col>
+
+        <Col xs={6}>
+          <RHFNumberInput
+            name="quantity"
+            label="Quantity"
+            required
+            step="0.001"
+            min={0.001}
+            placeholder="0.000"
+          />
+        </Col>
+
+        <Col xs={6}>
+          <RHFNumberInput
+            name="unit_cost"
+            label="Unit Cost"
+            required={watchedDirection === 'IN'}
+            step="0.01"
+            min={0.01}
+            disabled={watchedDirection === 'OUT'}
+            placeholder={
+              watchedDirection === 'OUT' ? 'Server WAVG cost used' : 'Enter unit cost'
+            }
+          />
+        </Col>
+
+        <Col xs={6}>
+          <RHFDropdown
+            name="entered_uom_id"
+            type="erp_inv_uom"
+            utilsApi={stockAdjustmentApi.getUtils}
+            companyId={companyId}
+            label="Entered UoM"
+            disabled={!companyId}
+            initialLabel={lineItem?.entered_uom_symbol || ''}
+          />
+        </Col>
+
+        <Col xs={6}>
+          <RHFDropdown
+            name="bin_id"
+            type="erp_inv_adj_bin"
+            utilsApi={stockAdjustmentApi.getUtils}
+            companyId={companyId}
+            dependencies={warehouseDeps}
+            label="Bin Location"
+            disabled={!companyId || !warehouseId}
+            initialLabel={lineItem?.bin_code || ''}
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFDropdown
+            name="batch_id"
+            type="erp_inv_batch"
+            utilsApi={stockAdjustmentApi.getUtils}
+            companyId={companyId}
+            dependencies={batchDeps}
+            label="Batch"
+            disabled={!companyId || !watchedItemId || isEdit}
+            initialLabel={lineItem?.batch_number || ''}
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFTextarea
+            name="remarks"
+            label="Remarks"
+            rows={2}
+            placeholder="Enter comments or remarks"
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
 
-export default LineEditorModal
+export default LineEditorModal;

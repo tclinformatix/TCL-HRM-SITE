@@ -1,44 +1,46 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import {
+  defineColumn,
+  formatAmount,
+  makeDateColumn,
+} from '@/core'
 
 export const useKpisTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      makeDateColumn({
         key: 'as_of_date',
         label: 'As of',
         align: 'center',
-        render: (val) => <span className="font-monospace small">{val ? formatDate(val) : '—'}</span>,
-      },
-      {
+        tone: 'default',
+      }),
+      defineColumn({
         key: 'defect_density',
         label: 'Defect Density',
         align: 'center',
         render: (val) => <span className="font-monospace">{val ? `${val} / KLOC` : '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'first_pass_yield',
         label: 'First Pass Yield',
         align: 'center',
         render: (val) => <span className="font-monospace">{val ? `${val}%` : '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'rework_pct',
         label: 'Rework Rate',
         align: 'center',
         render: (val) => <span className="font-monospace">{val ? `${val}%` : '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'inspection_pass_rate',
         label: 'Inspection Pass',
         align: 'center',
         render: (val) => <span className="font-monospace">{val ? `${val}%` : '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'ncr_closure_rate',
         label: 'NCR / CAPA Closure',
         align: 'center',
@@ -49,8 +51,8 @@ export const useKpisTableConfig = () => {
               : '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'open_defects',
         label: 'Defects (Crit) / NCRs',
         align: 'center',
@@ -59,8 +61,8 @@ export const useKpisTableConfig = () => {
             {row.open_defects ?? 0} ({row.critical_defects ?? 0}) / {row.ncr_count ?? 0}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'cost_of_nonconformance',
         label: 'CoNC',
         align: 'end',
@@ -69,7 +71,7 @@ export const useKpisTableConfig = () => {
             {val != null ? formatAmount(val) : '—'}
           </span>
         ),
-      },
+      }),
     ],
     []
   )

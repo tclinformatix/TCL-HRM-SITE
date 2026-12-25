@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { Form, Spinner } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { fmt, toOpt } from '../../../voucher-management/utils/helper'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { voucherLineApi } from '../../../voucher-management/utils/voucherApi'
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { Form, Spinner } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
+import { AppButton as Button, IconifyIcon, UniversalSearchableDropdown } from '@/core';
+import { fmt, toOpt } from '../../../voucher-management/utils/helper';
+import { voucherLineApi } from '../../../voucher-management/utils/voucherApi';
 
 /**
  * Single table row — three display modes:
@@ -150,31 +149,21 @@ export const VoucherLineDropdown = ({
  * the UI level; REQUIRED-policy accounts are enforced by the backend at posting time.
  */
 export const SubsidiaryDropdown = ({ compId, value, onChange, initialLabel = '' }) => {
-  const [options, setOptions] = useState([])
-
-  useEffect(() => {
-    let active = true
-    if (!compId) return
-    ;(async () => {
-      try {
-        const data = await voucherLineApi.getSubsidiaries(compId)
-        const list = Array.isArray(data) ? data : data?.results || data?.entities || []
-        if (!active) return
-        setOptions(
-          toOpt(
-            list,
-            (e) => e.id,
-            (e) => `${e.display_name || e.name || e.code}${e.code ? ` (${e.code})` : ''}`,
-          ),
-        )
-      } catch (err) {
-        console.error('Failed to load subsidiary entities:', err)
-      }
-    })()
-    return () => {
-      active = false
-    }
-  }, [compId])
+  const { data: options = [] } = useQuery({
+    queryKey: ['voucher-subsidiaries', compId],
+    queryFn: async () => {
+      const data = await voucherLineApi.getSubsidiaries(compId)
+      const list = Array.isArray(data) ? data : data?.results || data?.entities || []
+      return toOpt(
+        list,
+        (e) => e.id,
+        (e) => `${e.display_name || e.name || e.code}${e.code ? ` (${e.code})` : ''}`,
+      )
+    },
+    enabled: Boolean(compId),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
 
   const mergedOptions = useMemo(() => {
     const hasValue = value !== undefined && value !== null && value !== ''

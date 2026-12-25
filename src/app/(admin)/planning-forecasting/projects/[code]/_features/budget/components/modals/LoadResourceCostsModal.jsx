@@ -1,79 +1,82 @@
-'use client'
+'use client';
 
-import { useEffect, useState, useCallback } from 'react'
-import { Modal, Form } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useOpt from '@/hooks/useOpt'
-import { lineApi } from '../../utils/budgetApi'
-import ModalFooter from '@/components/ui/ModalFooter'
+import { useCallback, useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Form } from 'react-bootstrap';
+import { CrudModal, RHFSearchableDropdown, zodResolver } from '@/core';
+import useModuleUtils from '@/hooks/useModuleUtils';
+import useOpt from '@/hooks/useOpt';
+import { lineApi } from '../../utils/budgetApi';
 
-export default function LoadResourceCostsModal({
-  show,
-  onHide,
-  projectCode,
-  onConfirm,
-  loading,
-}) {
-  const [scheduleId, setScheduleId] = useState('')
+export const loadResourceCostsSchema = z.object({
+  schedule: z.string().optional().default(''),
+});
 
-  // Fetch utilities from lineApi.utils
-  const fetchUtils = useCallback(async (pCode) => {
-    return lineApi.utils({
-      project: pCode || '',
-    })
-  }, [])
+export default function LoadResourceCostsModal({ show, onHide, projectCode, onConfirm, loading }) {
+  const form = useForm({
+    resolver: zodResolver(loadResourceCostsSchema),
+    defaultValues: { schedule: '' },
+    mode: 'onBlur',
+  });
 
-  const {
-    project_schedule = [],
-  } = useModuleUtils(
+  const { reset } = form;
+
+  const fetchUtils = useCallback(
+    async (pCode) =>
+      lineApi.utils({
+        project: pCode || '',
+      }),
+    []
+  );
+
+  const { project_schedule = [] } = useModuleUtils(
     fetchUtils,
     {
       project_schedule: { default: [], deps: [projectCode] },
     },
     { skipMount: true }
-  )
+  );
 
-  const scheduleOptions = useOpt(project_schedule, 'id', 'title')
+  const scheduleOptions = useOpt(project_schedule, 'id', 'title');
 
+  const initRef = useRef(false);
   useEffect(() => {
-    if (show) {
-      setScheduleId('')
+    if (!show) {
+      initRef.current = false;
+      return;
     }
-  }, [show])
+    if (initRef.current) return;
+    initRef.current = true;
+    reset({ schedule: '' });
+  }, [show, reset]);
 
-  const submit = (e) => {
-    e.preventDefault()
-    onConfirm({ schedule: scheduleId || null })
-  }
+  const onValidSubmit = (data) => {
+    onConfirm?.({ schedule: data.schedule || null });
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Load Resource Costs</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <UniversalSearchableDropdown
-              options={scheduleOptions}
-              value={scheduleId}
-              label="Project Schedule (Optional)"
-              onChange={(e) => setScheduleId(e.target.value)}
-              placeholder="Select Project Schedule (All)"
-              showIcon={false}
-            />
-            <Form.Text className="text-muted fs-11 mt-1 d-block">
-              Select a specific project schedule to load its resource costs, or leave empty to load all.
-            </Form.Text>
-          </div>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel="Load"
-          submitting={loading}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Load Resource Costs"
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel="Load"
+      submitting={Boolean(loading)}
+    >
+      <div className="mb-3">
+        <RHFSearchableDropdown
+          name="schedule"
+          label="Project Schedule (Optional)"
+          options={scheduleOptions}
+          placeholder="Select Project Schedule (All)"
+          showIcon={false}
         />
-      </Form>
-    </Modal>
-  )
+        <Form.Text className="text-muted fs-11 mt-1 d-block">
+          Select a specific project schedule to load its resource costs, or leave empty to load all.
+        </Form.Text>
+      </div>
+    </CrudModal>
+  );
 }

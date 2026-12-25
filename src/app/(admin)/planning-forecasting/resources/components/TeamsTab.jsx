@@ -1,88 +1,69 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import { useQuery } from '@tanstack/react-query'
+import {
+  ActionConfirmModal,
+  AppButton,
+  ModelHistoryButton,
+  SmartTableSection,
+  showToast,
+  useModal,
+  useWorkspaceList,
+  useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
+} from '@/core'
 import { useTeamTableConfig } from '../hooks/useTeamTableConfig'
 import { teamApi } from '../utils/resourceApi'
 import useOpt from '@/hooks/useOpt'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import TeamDetailsModal from './modals/TeamDetailsModal'
 import AddMemberModal from './modals/AddMemberModal'
 import TeamModal from './modals/TeamModal'
 
 const PAGE_SIZE = 10
 
-const TeamsTab = ({ companyId, can }) => {
-  const { can: moduleCan } = useModulePermissions('resource-planning')
-  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+const TeamsTab = () => {
+  const { companyId, can: activeCan } = useWorkspaceScope()
 
   const [detail, setDetail] = useState(null)
 
   const [removingMember, setRemovingMember] = useState(false)
   const [memberToRemove, setMemberToRemove] = useState(null)
 
-  const [utilsData, setUtilsData] = useState(null)
-
-  // 1. Fetch Paginated List
   const {
-    dataList: teams,
+    rows: teams,
     pagination,
     loading: tableLoading,
-    fetchList: fetchTeams,
-  } = useFetchList(
-    (compId, size, pageNum, activeFilters) => {
-      return teamApi.list(compId, {
-        page: pageNum,
-        page_size: size,
-        search: activeFilters.search || undefined,
-      })
-    },
-    {
-      errorMessage: 'Failed to fetch teams.',
-    }
-  )
-
-  // 2. Sync Filters and Pagination with URL
-  const {
-    pageNo,
+    reload: reloadTeams,
     pageSize,
     searchText,
     setSearchText,
     patchUrl,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
-    filterKeys: [],
-    urlCompanyKey: 'company_id',
+  } = useWorkspaceList({
+    queryKey: ['pf-teams', companyId],
+    queryFn: ({ page, pageSize: size, search }) =>
+      teamApi.list(companyId, {
+        page,
+        page_size: size,
+        search: search || undefined,
+      }),
+    enabled: Boolean(companyId),
     defaultPageSize: PAGE_SIZE,
+    errorMessage: 'Failed to fetch teams.',
   })
 
-  // 3. Fetch list when parameters change
-  useEffect(() => {
-    if (companyId) {
-      fetchTeams(companyId, pageNo, pageSize, activeFilters)
-    }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchTeams])
-
-  // Load utils data
-  useEffect(() => {
-    if (companyId) {
-      teamApi.utils(companyId)
-        .then((d) => setUtilsData(d?.data || d))
-        .catch(() => {})
-    }
-  }, [companyId])
+  const { data: utilsData = null } = useQuery({
+    queryKey: ['pf-teams-utils', companyId],
+    queryFn: async () => {
+      const d = await teamApi.utils(companyId)
+      return d?.data || d
+    },
+    enabled: Boolean(companyId),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
 
   const employeeOptions = useOpt(utilsData?.employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
   const departmentOptions = useOpt(utilsData?.department, 'employee_department_id', 'employee_department_name')
@@ -104,7 +85,7 @@ const TeamsTab = ({ companyId, can }) => {
       setDetail(null)
       detailsModal.hide()
       membersModal.hide()
-      fetchTeams(companyId, pageNo, pageSize, activeFilters)
+      reloadTeams()
     },
   })
 
@@ -162,15 +143,13 @@ const TeamsTab = ({ companyId, can }) => {
       showToast('Member removed.', 'success')
       setMemberToRemove(null)
       await loadDetail(detail.id)
-      fetchTeams(companyId, pageNo, pageSize, activeFilters)
+      reloadTeams()
     } catch (err) {
       showToast(err.message || 'Failed to remove member.', 'danger')
     } finally {
       setRemovingMember(false)
     }
   }
-
-  if (!activeCan.view) return <AccessDeniedView />
 
   return (
     <Row>
@@ -246,7 +225,7 @@ const TeamsTab = ({ companyId, can }) => {
         }}
         detail={detail}
         resourceOptions={resourceOptions}
-        onSuccess={() => fetchTeams(companyId, pageNo, pageSize, activeFilters)}
+        onSuccess={() => reloadTeams()}
       />
 
       <TeamModal
@@ -255,17 +234,20 @@ const TeamsTab = ({ companyId, can }) => {
           editModal.hide()
           recordActions.setSelectedRecord(null)
         }}
-        companyId={companyId}
         record={recordActions.selectedRecord}
-        onSuccess={() => fetchTeams(companyId, pageNo, pageSize, activeFilters)}
+        onSuccess={() => reloadTeams()}
         employeeOptions={employeeOptions}
         departmentOptions={departmentOptions}
       />
 
-      <DeleteConfirmModal
+      <ActionConfirmModal
         show={Boolean(memberToRemove)}
         onHide={() => setMemberToRemove(null)}
         onConfirm={confirmRemoveMember}
+        actionName="Remove"
+        actionTimeName="Removing..."
+        variant="danger"
+        icon="solar:trash-bin-minimalistic-broken"
         title="Remove Member"
         message="Are you sure you want to remove this member from the team?"
         itemName={memberToRemove?.resource_name}

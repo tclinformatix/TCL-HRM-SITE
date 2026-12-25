@@ -1,20 +1,21 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
+import {
+  ActionConfirmModal,
+  AppButton,
+  HistoryViewModal,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  SmartTableSection,
+  showToast,
+  useActionConfirm,
+  useModal,
+  useWorkspaceList,
+} from '@/core'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { escalationApi } from '../../../utils/stakeholderApi'
 import EscalationModal from '../../modals/EscalationModal'
 import useEscalationTableConfig from '../../../hooks/useEscalationTableConfig'
@@ -70,40 +71,23 @@ const EscalationsTab = ({ projectCode, can }) => {
   }, [modelHistoryModal, recordHistoryModal])
 
   const {
-    pageNo: page,
-    pageSize,
-    patchUrl
-  } = useModuleFilters({
-    filterKeys: [],
-    defaultPageSize: 20
-  })
-
-  const fetchEscalations = useCallback(
-    (_, size, pageNum) => {
-      return escalationApi.list(projectCode, {
-        page: pageNum,
-        page_size: size
-      })
-    },
-    [projectCode]
-  )
-
-  const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
-    fetchList
-  } = useFetchList(fetchEscalations)
-
-  const loadEscalations = useCallback(() => {
-    if (projectCode) {
-      fetchList(projectCode, page, pageSize)
-    }
-  }, [fetchList, projectCode, page, pageSize])
-
-  useEffect(() => {
-    loadEscalations()
-  }, [loadEscalations])
+    reload: loadEscalations,
+    pageSize,
+    patchUrl,
+  } = useWorkspaceList({
+    queryKey: ['pf-stakeholder-escalations', projectCode],
+    queryFn: ({ page, pageSize: size }) =>
+      escalationApi.list(projectCode, {
+        page,
+        page_size: size,
+      }),
+    enabled: Boolean(projectCode),
+    defaultPageSize: 20,
+    errorMessage: 'Failed to load escalations.',
+  })
 
   const handleAction = async (apiCall, successMessage) => {
     try {

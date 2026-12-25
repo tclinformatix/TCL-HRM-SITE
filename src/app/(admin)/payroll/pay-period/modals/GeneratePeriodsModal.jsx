@@ -1,117 +1,106 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import React, { useEffect, useRef } from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDatePicker,
+  RHFNumberInput,
+  zodResolver,
+} from '@/core';
 
-import React, { useState, useEffect } from 'react'
-import { Row, Col, Form } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import CompanyFilter from '@/components/ui/CompanyFilter'
+import {
+  GENERATE_PERIODS_DEFAULT_VALUES,
+  generatePeriodsSchema,
+  toGeneratePeriodsPayload,
+} from '../schemas/payPeriodSchema';
 
-const GeneratePeriodsModal = ({
+const EMPTY_ARRAY = [];
+
+export default function GeneratePeriodsModal({
   show,
   onHide,
   onSubmit,
-  companies = [],
+  companies = EMPTY_ARRAY,
   companyId = '',
   submitting = false,
-}) => {
-  const [formData, setFormData] = useState({
-    company_id: '',
-    start_date: '',
-    periods_count: 12,
-  })
+}) {
+  const form = useForm({
+    resolver: zodResolver(generatePeriodsSchema),
+    defaultValues: GENERATE_PERIODS_DEFAULT_VALUES,
+  });
+
+  const { control, reset, getValues, setValue, getFieldState, handleSubmit } = form;
+
+  const firstCompanyId = companies[0]?.id != null ? String(companies[0].id) : '';
+  const firstCompanyIdRef = useRef(firstCompanyId);
+  firstCompanyIdRef.current = firstCompanyId;
 
   useEffect(() => {
-    if (show) {
-      setFormData({
-        company_id: companyId || '',
-        start_date: '',
-        periods_count: 12,
-      })
+    if (!show) return;
+    reset({
+      ...GENERATE_PERIODS_DEFAULT_VALUES,
+      company_id: String(companyId || firstCompanyIdRef.current || ''),
+    });
+  }, [show, companyId, reset]);
+
+  useEffect(() => {
+    if (!show || !firstCompanyId) return;
+    if (!getValues('company_id') && !getFieldState('company_id').isDirty) {
+      setValue('company_id', firstCompanyId, { shouldDirty: false });
     }
-  }, [show, companyId])
+  }, [show, firstCompanyId, getValues, getFieldState, setValue]);
 
-  const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleSubmit = (e) => {
-    if (e?.preventDefault) e.preventDefault()
-
-    onSubmit({
-      company_id: Number(formData.company_id),
-      start_date: formData.start_date,
-      periods_count: Number(formData.periods_count),
-    })
-  }
-
-  const isFormValid =
-    formData.company_id &&
-    formData.start_date &&
-    formData.periods_count > 0
+  const handleFormSubmit = handleSubmit((values) =>
+    onSubmit?.(toGeneratePeriodsPayload(values), form)
+  );
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       title="Generate Pay Periods"
       size="md"
-      onSubmit={handleSubmit}
+      onSubmit={handleFormSubmit}
       submitLabel="Generate"
       submitting={submitting}
-      submitDisabled={!isFormValid || submitting}>
+    >
       <Row className="g-3">
         {companies.length > 0 && (
           <Col md={12}>
-            <CompanyFilter
+            <RHFCompanyField
+              control={control}
+              name="company_id"
               options={companies}
-              value={formData.company_id}
-              onChange={() => {}} // Disabled
               disabled
-              valueKey="id"
-              labelKey={(c) => c.name || c.company_name}
+              required
             />
           </Col>
         )}
 
         <Col md={12}>
-          <Form.Group>
-            <Form.Label>
-              Start Date <span className="text-danger">*</span>
-            </Form.Label>
-            <UniversalDatePicker
-              type="date"
-              value={formData.start_date}
-              onChange={(e) => handleChange('start_date', e.target.value)}
-              required
-            />
-            <Form.Text className="text-muted">
-              Pay periods will be generated sequentially starting from this date.
-            </Form.Text>
-          </Form.Group>
+          <RHFDatePicker control={control} name="start_date" label="Start Date" required />
+          <Form.Text className="text-muted">
+            Pay periods will be generated sequentially starting from this date.
+          </Form.Text>
         </Col>
 
         <Col md={12}>
-          <Form.Group>
-            <Form.Label>
-              Periods Count <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              type="number"
-              min="1"
-              max="60"
-              value={formData.periods_count}
-              onChange={(e) => handleChange('periods_count', e.target.value)}
-              required
-            />
-            <Form.Text className="text-muted">
-              Number of monthly periods to generate (e.g. 12 for a year).
-            </Form.Text>
-          </Form.Group>
+          <RHFNumberInput
+            control={control}
+            name="periods_count"
+            label="Periods Count"
+            min={1}
+            max={60}
+            required
+          />
+          <Form.Text className="text-muted">
+            Number of monthly periods to generate (e.g. 12 for a year).
+          </Form.Text>
         </Col>
       </Row>
-    </AppModal>
-  )
+    </CrudModal>
+  );
 }
-
-export default GeneratePeriodsModal

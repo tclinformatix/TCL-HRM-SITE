@@ -1,11 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Form, Spinner, Alert, Nav } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { showToast } from '@/utils/toast';
+import {
+    AppButton,
+    AppModal,
+    IconifyIcon,
+    UniversalSearchableDropdown,
+    showToast,
+} from '@/core';
 import { payrollCostCenterApi, ASSIGNMENT_REASON_LABELS } from '../utils/payrollCostCenterApi';
 
 const TAB_UNASSIGNED = 'unassigned';
@@ -37,69 +41,69 @@ const AssignCostCentersModal = ({
     extraEmployees = NO_EXTRA_EMPLOYEES,
 }) => {
     const [tab, setTab] = useState(TAB_UNASSIGNED);
-    const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [loadError, setLoadError] = useState('');
 
-    const [employees, setEmployees] = useState([]);
-    const [costCenters, setCostCenters] = useState([]);
-    const [erpCompanyId, setErpCompanyId] = useState('');
     const [selections, setSelections] = useState({});
     const [searchTerm, setSearchTerm] = useState('');
     const [bulkCostCenter, setBulkCostCenter] = useState('');
 
-    const [assignments, setAssignments] = useState([]);
-    const [assignmentsLoading, setAssignmentsLoading] = useState(false);
     const [savingId, setSavingId] = useState(null);
 
-    const loadUnassigned = useCallback(async () => {
-        setLoading(true);
-        setLoadError('');
-        try {
-            const res = await payrollCostCenterApi.getUnassigned(companyReferenceId);
-            const listed = res.employees || [];
-            const known = new Set(listed.map((emp) => String(emp.employee_id)));
-            const extra = (extraEmployees || []).filter((emp) =>
-                // ERP cannot hold an assignment for someone it has never received.
-                emp.reason !== 'EMPLOYEE_NOT_SYNCED' && !known.has(String(emp.employee_id)));
-            setEmployees([...extra, ...listed]);
-            setCostCenters(res.cost_centers || []);
-            // Reads accept the HRM company id; writes are keyed on the ERP uuid, which the
-            // backend echoes back so this screen does not need a second lookup.
-            setErpCompanyId(res.company_id || '');
-            setSelections({});
-            setBulkCostCenter('');
-            return res.count || 0;
-        } catch (err) {
-            setLoadError(err.message || 'Failed to load employees.');
-            return 0;
-        } finally {
-            setLoading(false);
-        }
-    }, [companyReferenceId, extraEmployees]);
+    const {
+        data: unassignedData,
+        isLoading: loading,
+        error: unassignedQueryError,
+        refetch: refetchUnassigned,
+    } = useQuery({
+        queryKey: ['payroll-cost-centers-unassigned', companyReferenceId],
+        queryFn: () => payrollCostCenterApi.getUnassigned(companyReferenceId),
+        enabled: Boolean(show && companyReferenceId),
+    });
 
-    const loadAssignments = useCallback(async () => {
-        setAssignmentsLoading(true);
-        try {
+    const loadError = unassignedQueryError ? (unassignedQueryError.message || 'Failed to load employees.') : '';
+
+    const employees = useMemo(() => {
+        const listed = unassignedData?.employees || [];
+        const known = new Set(listed.map((emp) => String(emp.employee_id)));
+        const extra = (extraEmployees || []).filter(
+            // ERP cannot hold an assignment for someone it has never received.
+            (emp) => emp.reason !== 'EMPLOYEE_NOT_SYNCED' && !known.has(String(emp.employee_id))
+        );
+        return [...extra, ...listed];
+    }, [unassignedData, extraEmployees]);
+
+    const costCenters = useMemo(() => unassignedData?.cost_centers || [], [unassignedData]);
+    // Reads accept the HRM company id; writes are keyed on the ERP uuid, which the
+    // backend echoes back so this screen does not need a second lookup.
+    const erpCompanyId = unassignedData?.company_id || '';
+
+    const {
+        data: assignments = [],
+        isLoading: assignmentsLoading,
+        error: assignmentsError,
+        refetch: refetchAssignments,
+    } = useQuery({
+        queryKey: ['payroll-cost-centers-assigned', companyReferenceId],
+        queryFn: async () => {
             const res = await payrollCostCenterApi.getAssignments(companyReferenceId);
-            setAssignments(Array.isArray(res) ? res : (res?.data || []));
-        } catch (err) {
-            showToast(err.message || 'Failed to load existing assignments.', 'danger');
-        } finally {
-            setAssignmentsLoading(false);
+            return Array.isArray(res) ? res : (res?.data || []);
+        },
+        enabled: Boolean(show && companyReferenceId && tab === TAB_ASSIGNED),
+    });
+
+    useEffect(() => {
+        if (assignmentsError) {
+            showToast(assignmentsError.message || 'Failed to load existing assignments.', 'danger');
         }
-    }, [companyReferenceId]);
+    }, [assignmentsError]);
 
     useEffect(() => {
         if (!show || !companyReferenceId) return;
         setTab(TAB_UNASSIGNED);
         setSearchTerm('');
-        loadUnassigned();
-    }, [show, companyReferenceId, loadUnassigned]);
-
-    useEffect(() => {
-        if (show && tab === TAB_ASSIGNED) loadAssignments();
-    }, [show, tab, loadAssignments]);
+        setSelections({});
+        setBulkCostCenter('');
+    }, [show, companyReferenceId]);
 
     const filtered = useMemo(() => {
         const term = searchTerm.trim().toLowerCase();
@@ -156,7 +160,18 @@ const AssignCostCentersModal = ({
         try {
             const res = await payrollCostCenterApi.bulkAssign(erpCompanyId, payload);
             const saved = (res.created || 0) + (res.updated || 0);
-            const remaining = await loadUnassigned();
+            setSelections({});
+            setBulkCostCenter('');
+            const unassignedRes = await refetchUnassigned();
+            if (unassignedRes?.isError) {
+                showToast(
+                    `${saved} employee(s) assigned, but the remaining count could not be refreshed.`,
+                    'warning',
+                );
+                if (onAssigned) onAssigned();
+                return;
+            }
+            const remaining = unassignedRes?.data?.count || 0;
             showToast(
                 remaining > 0
                     ? `${saved} employee(s) assigned. ${remaining} still need a cost centre.`
@@ -179,7 +194,7 @@ const AssignCostCentersModal = ({
         try {
             await payrollCostCenterApi.updateAssignment(row.id, { cost_center: costCenterId });
             showToast(`Updated ${row.employee_name || row.employee}.`, 'success');
-            await loadAssignments();
+            await refetchAssignments();
             if (onAssigned) onAssigned();
         } catch (err) {
             showToast(err.message || 'Failed to update the assignment.', 'danger');
@@ -197,8 +212,17 @@ const AssignCostCentersModal = ({
                 + 'and will be flagged again if it resolves to nothing.',
                 'info',
             );
-            await loadAssignments();
-            const remaining = await loadUnassigned();
+            await refetchAssignments();
+            const unassignedRes = await refetchUnassigned();
+            if (unassignedRes?.isError) {
+                showToast(
+                    'Assignment removed, but the remaining unassigned count could not be refreshed.',
+                    'warning',
+                );
+                if (onAssigned) onAssigned();
+                return;
+            }
+            const remaining = unassignedRes?.data?.count || 0;
             if (onAssigned) onAssigned(remaining);
         } catch (err) {
             showToast(err.message || 'Failed to remove the assignment.', 'danger');
@@ -207,12 +231,18 @@ const AssignCostCentersModal = ({
         }
     };
 
-    const costCentreOptions = costCenters.map((cc) => (
-        <option key={cc.id} value={cc.id}>
-            {cc.cost_center_name}
-            {cc.cost_center_location__location_name ? ` — ${cc.cost_center_location__location_name}` : ''}
-        </option>
-    ));
+    const costCentreOptions = useMemo(
+        () =>
+            costCenters.map((cc) => ({
+                value: String(cc.id),
+                label: `${cc.cost_center_name}${
+                    cc.cost_center_location__location_name
+                        ? ` — ${cc.cost_center_location__location_name}`
+                        : ''
+                }`,
+            })),
+        [costCenters]
+    );
 
     return (
         <AppModal
@@ -279,22 +309,25 @@ const AssignCostCentersModal = ({
                                 size="sm"
                                 style={{ maxWidth: 260 }}
                             />
-                            <Form.Select
-                                size="sm"
-                                value={bulkCostCenter}
-                                onChange={(e) => handleApplyToAll(e.target.value)}
-                                style={{ maxWidth: 300 }}
-                                disabled={costCenters.length === 0}
-                            >
-                                <option value="">Apply one cost centre to all shown…</option>
-                                {costCentreOptions}
-                            </Form.Select>
+                            <div style={{ minWidth: 240, maxWidth: 300, flex: '1 1 240px' }}>
+                                <UniversalSearchableDropdown
+                                    size="sm"
+                                    name="bulk_cost_center"
+                                    options={costCentreOptions}
+                                    value={bulkCostCenter}
+                                    onValueChange={(val) => handleApplyToAll(val || '')}
+                                    placeholder="Apply one cost centre to all shown…"
+                                    disabled={costCenters.length === 0}
+                                    showIcon={false}
+                                    isClearable
+                                />
+                            </div>
                             <span className="ms-auto align-self-center text-muted fs-12">
                                 {assignedCount} of {employees.length} chosen
                             </span>
                         </div>
 
-                        <div className="border rounded overflow-auto bg-white" style={{ maxHeight: 340 }}>
+                        <div className="border rounded overflow-auto bg-body" style={{ maxHeight: 340 }}>
                             <table className="table table-sm mb-0 fs-13">
                                 <thead className="table-light sticky-top">
                                     <tr>
@@ -338,15 +371,20 @@ const AssignCostCentersModal = ({
                                                     )}
                                                 </td>
                                                 <td>
-                                                    <Form.Select
+                                                    <UniversalSearchableDropdown
                                                         size="sm"
+                                                        name={`cost_center_${emp.employee_id}`}
+                                                        options={costCentreOptions}
                                                         value={selections[emp.employee_id] || ''}
-                                                        onChange={(e) => handleSelect(emp.employee_id, e.target.value)}
+                                                        onValueChange={(val) =>
+                                                            handleSelect(emp.employee_id, val || '')
+                                                        }
+                                                        placeholder="Select a cost centre…"
                                                         isInvalid={!selections[emp.employee_id]}
-                                                    >
-                                                        <option value="">Select a cost centre…</option>
-                                                        {costCentreOptions}
-                                                    </Form.Select>
+                                                        disabled={costCenters.length === 0}
+                                                        showIcon={false}
+                                                        isClearable
+                                                    />
                                                 </td>
                                             </tr>
                                         ))
@@ -392,7 +430,7 @@ const AssignCostCentersModal = ({
                             No assignments yet. Employees resolve from their payroll location.
                         </div>
                     ) : (
-                        <div className="border rounded overflow-auto bg-white" style={{ maxHeight: 340 }}>
+                        <div className="border rounded overflow-auto bg-body" style={{ maxHeight: 340 }}>
                             <table className="table table-sm mb-0 fs-13">
                                 <thead className="table-light sticky-top">
                                     <tr>
@@ -416,19 +454,29 @@ const AssignCostCentersModal = ({
                                                 )}
                                             </td>
                                             <td>
-                                                <Form.Select
+                                                <UniversalSearchableDropdown
                                                     size="sm"
+                                                    name={`assigned_cc_${row.id}`}
+                                                    options={
+                                                        costCenters.length === 0 && row.cost_center
+                                                            ? [
+                                                                {
+                                                                    value: String(row.cost_center),
+                                                                    label:
+                                                                        row.cost_center_name ||
+                                                                        String(row.cost_center),
+                                                                },
+                                                            ]
+                                                            : costCentreOptions
+                                                    }
                                                     value={String(row.cost_center || '')}
                                                     disabled={savingId === row.id || costCenters.length === 0}
-                                                    onChange={(e) => handleChangeAssignment(row, e.target.value)}
-                                                >
-                                                    {costCenters.length === 0 && (
-                                                        <option value={String(row.cost_center || '')}>
-                                                            {row.cost_center_name}
-                                                        </option>
-                                                    )}
-                                                    {costCentreOptions}
-                                                </Form.Select>
+                                                    onValueChange={(val) =>
+                                                        handleChangeAssignment(row, val || '')
+                                                    }
+                                                    showIcon={false}
+                                                    isClearable={false}
+                                                />
                                             </td>
                                             <td className="text-end">
                                                 <AppButton

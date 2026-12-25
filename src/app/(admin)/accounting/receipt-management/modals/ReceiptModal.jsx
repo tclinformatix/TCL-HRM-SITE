@@ -1,21 +1,96 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
-import Button from '@/components/ui/AppButton'
-import { Modal, Form, Spinner, Alert, Row, Col, Table, Badge } from 'react-bootstrap'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { receiptApi } from '../utils/receiptApi'
-import { toArray, toOpt, fmt, RECEIPT_TYPES, RECEIPT_METHODS } from '../utils/helper'
+import { useState, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Badge, Col, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFLineItemsGrid,
+  RHFNumberInput,
+  RHFTextInput,
+  RHFTextarea,
+  handleFormError,
+  subMoney,
+  sumMoney,
+  todayDhaka,
+  useCompanySolver,
+  zodResolver,
+} from '@/core';
+import { receiptApi } from '../utils/receiptApi';
+import {
+  RECEIPT_METHODS,
+  RECEIPT_TYPES,
+  fmt,
+  toArray,
+  toOpt,
+} from '../utils/helper';
 
-const today = () => new Date().toISOString().slice(0, 10)
+const RECEIPT_MODAL_SCHEMA = z
+  .object({
+    company: z.string().optional().default(''),
+    receipt_type: z.string().min(1, 'Receipt type is required'),
+    receipt_method: z.string().min(1, 'Receipt method is required'),
+    bank_account: z.string().min(1, 'Bank account is required.'),
+    receipt_date: z.string().min(1, 'Receipt date is required'),
+    payer_subsidiary_entity: z.string().optional().default(''),
+    payer_name: z.string().optional().default(''),
+    ar_account: z.string().optional().default(''),
+    incoming_cheque: z.string().optional().default(''),
+    cost_center: z.string().optional().default(''),
+    fx_rate: z.union([z.number(), z.string()]).optional().default('1'),
+    amount: z.union([z.number(), z.string()]).optional().default(''),
+    narration: z.string().optional().default(''),
+    allocations: z
+      .array(
+        z.object({
+          reference: z.string().optional().default(''),
+          allocated_amount: z.union([z.number(), z.string()]).optional().default(''),
+        })
+      )
+      .optional()
+      .default([]),
+  })
+  .superRefine((data, ctx) => {
+    const amount = sumMoney([data.amount], 3);
+    if (amount <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Receipt amount must be greater than zero.',
+        path: ['amount'],
+      });
+    }
+    if (data.receipt_method === 'CHEQUE' && !data.incoming_cheque) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Select a cheque for a cheque receipt.',
+        path: ['incoming_cheque'],
+      });
+    }
+    const allocTotal = sumMoney(
+      (data.allocations || []).filter((a) => sumMoney([a?.allocated_amount], 3) > 0),
+      3,
+      (a) => a?.allocated_amount ?? 0
+    );
+    if (subMoney(amount, allocTotal, 3) < 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Allocations exceed the receipt amount.',
+        path: ['allocations'],
+      });
+    }
+  });
 
-const emptyForm = () => ({
+const getEmptyDefaults = (initialCompany = '') => ({
+  company: initialCompany ? String(initialCompany) : '',
   receipt_type: 'CUSTOMER',
   receipt_method: 'EFT',
   bank_account: '',
-  receipt_date: today(),
+  receipt_date: todayDhaka(),
   payer_subsidiary_entity: '',
   payer_name: '',
   ar_account: '',
@@ -24,267 +99,380 @@ const emptyForm = () => ({
   fx_rate: '1',
   amount: '',
   narration: '',
-})
+  allocations: [],
+});
 
 /**
- * Create a receipt (AR collection). The full amount credits the AR control /
- * advance / deposit account resolved from Treasury config; optional reference-based
- * allocations tag which receivable(s) the receipt settles. Approval happens later
- * via the maker-checker flow on the detail page.
+ * Create a receipt (AR collection). Built on Arch D `CrudModal` + RHF + Zod +
+ * autonomous `RHFCompanyField` + `RHFLineItemsGrid` + fixed-point `sumMoney`/`subMoney`.
+ *
+ * The full amount credits the AR control / advance / deposit account resolved from
+ * Treasury config; optional reference-based allocations tag which receivable(s) the
+ * receipt settles. Approval happens later via the maker-checker flow on the detail page.
  */
-const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, showAlert }) => {
-  const [form, setForm] = useState(emptyForm())
-  const [bankAccountsList, setBankAccountsList] = useState(bankAccounts || [])
-  const [cheques, setCheques] = useState([])
-  const [entities, setEntities] = useState([])
-  const [allocations, setAllocations] = useState([]) // [{ reference, allocated_amount }]
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+const ReceiptModal = ({
+  show,
+  companyId: propCompanyId,
+  companies: propCompanies,
+  bankAccounts = [],
+  onHide,
+  onSaved,
+  onSubmit,
+  showAlert,
+  submitting: externalSubmitting = false,
+  guideId,
+}) => {
+  const form = useForm({
+    resolver: zodResolver(RECEIPT_MODAL_SCHEMA),
+    defaultValues: getEmptyDefaults(propCompanyId),
+  });
 
-  const isCheque = form.receipt_method === 'CHEQUE'
+  const { control, reset, setValue } = form;
+  const watchedCompany = useWatch({ control, name: 'company' });
+  const receiptMethod = useWatch({ control, name: 'receipt_method' });
+  const watchedAmount = useWatch({ control, name: 'amount' });
+  const watchedAllocations = useWatch({ control, name: 'allocations' });
+
+  const {
+    companies,
+    loading: companiesLoading,
+    companyId: solvedCompanyId,
+  } = useCompanySolver({
+    utilsApi: () => receiptApi.lookups.companies(),
+    companies: propCompanies,
+    companyId: propCompanyId,
+    setValue,
+    name: 'company',
+    autoSelectSingle: true,
+    enabled: show,
+  });
+
+  const companyId = watchedCompany || propCompanyId || solvedCompanyId || '';
+
+  const [internalBusy, setInternalBusy] = useState(false);
+
+  const busy = externalSubmitting || internalBusy;
+  const isCheque = receiptMethod === 'CHEQUE';
 
   useEffect(() => {
-    if (bankAccounts?.length) {
-      setBankAccountsList(bankAccounts)
-    }
-  }, [bankAccounts])
+    if (!show) return;
+    reset(getEmptyDefaults(propCompanyId || form.getValues('company') || ''));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show]);
 
-  useEffect(() => {
-    if (!show) return
-    setForm(emptyForm())
-    setAllocations([])
-    setError('')
-    if (!companyId) return
-    Promise.all([
-      receiptApi.lookups.cheques(companyId).catch(() => []),
-      receiptApi.lookups.subsidiaryEntities(companyId).catch(() => []),
-      receiptApi.lookups.bankAccounts(companyId).catch(() => []),
-    ]).then(([chq, ent, banks]) => {
-      setCheques(toArray(chq?.results ?? chq?.data ?? chq))
-      setEntities(toArray(ent?.results ?? ent?.data ?? ent))
-      if (banks) setBankAccountsList(toArray(banks?.results ?? banks?.data ?? banks))
-    })
-  }, [show, companyId])
+  const { data: lookupData } = useQuery({
+    queryKey: ['receipt-modal-lookups', companyId],
+    queryFn: async () => {
+      const [chq, ent, banks] = await Promise.all([
+        receiptApi.lookups.cheques(companyId).catch(() => []),
+        receiptApi.lookups.subsidiaryEntities(companyId).catch(() => []),
+        receiptApi.lookups.bankAccounts(companyId).catch(() => null),
+      ]);
+      const fetchedBanks = banks ? toArray(banks?.results ?? banks?.data ?? banks) : [];
+      return {
+        cheques: toArray(chq?.results ?? chq?.data ?? chq),
+        entities: toArray(ent?.results ?? ent?.data ?? ent),
+        bankAccounts: fetchedBanks.length > 0 ? fetchedBanks : null,
+      };
+    },
+    enabled: Boolean(show && companyId),
+  });
 
+  const cheques = useMemo(() => lookupData?.cheques || [], [lookupData]);
+  const entities = useMemo(() => lookupData?.entities || [], [lookupData]);
+  const bankAccountsList = useMemo(
+    () => (lookupData?.bankAccounts?.length ? lookupData.bankAccounts : (bankAccounts || [])),
+    [lookupData, bankAccounts]
+  );
+
+  const allocationsList = useMemo(
+    () => (Array.isArray(watchedAllocations) ? watchedAllocations : []),
+    [watchedAllocations]
+  );
+
+  const amount = useMemo(() => sumMoney([watchedAmount], 3), [watchedAmount]);
   const allocTotal = useMemo(
-    () => allocations.reduce((s, a) => s + (parseFloat(a.allocated_amount) || 0), 0),
-    [allocations],
-  )
+    () => sumMoney(allocationsList, 3, (a) => a?.allocated_amount ?? 0),
+    [allocationsList]
+  );
 
   const bankOptions = useMemo(
-    () => toOpt(bankAccountsList, (a) => String(a.id), (a) => `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`),
-    [bankAccountsList],
-  )
-  // Company-scoped, searchable lists loaded when the dropdown opens (same lookups as the payment form).
-  const fetchAccounts = useCallback((search) => receiptApi.lookups.accounts(companyId, search), [companyId])
-  const fetchCostCenters = useCallback((search) => receiptApi.lookups.costCenters(companyId, search), [companyId])
+    () =>
+      toOpt(
+        bankAccountsList,
+        (a) => String(a.id),
+        (a) =>
+          `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`
+      ),
+    [bankAccountsList]
+  );
+
   const chequeOptions = useMemo(
-    () => toOpt(cheques, (c) => String(c.id), (c) => `${c.cheque_number}${c.amount ? ` — ${fmt(c.amount)}` : ''}`),
-    [cheques],
-  )
+    () =>
+      toOpt(
+        cheques,
+        (c) => String(c.id),
+        (c) => `${c.cheque_number}${c.amount ? ` — ${fmt(c.amount)}` : ''}`
+      ),
+    [cheques]
+  );
+
   const entityOptions = useMemo(
-    () => toOpt(entities, (e) => String(e.id), (e) => `${e.code ? `${e.code} · ` : ''}${e.display_name || e.name || e.id}`),
-    [entities],
-  )
+    () =>
+      toOpt(
+        entities,
+        (e) => String(e.id),
+        (e) => `${e.code ? `${e.code} · ` : ''}${e.display_name || e.name || e.id}`
+      ),
+    [entities]
+  );
 
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
+  const allocationColumns = useMemo(
+    () => [
+      {
+        name: 'reference',
+        label: 'Reference (invoice / IPC no.)',
+        type: 'text',
+        placeholder: 'e.g. IPC-003',
+      },
+      {
+        name: 'allocated_amount',
+        label: 'Amount',
+        type: 'currency',
+        step: '0.001',
+        min: 0,
+        width: 170,
+        align: 'end',
+        placeholder: '0.000',
+      },
+    ],
+    []
+  );
 
-  const addAllocRow = () => setAllocations((a) => [...a, { reference: '', allocated_amount: '' }])
-  const removeAllocRow = (i) => setAllocations((a) => a.filter((_, idx) => idx !== i))
-  const setAllocField = (i, field, value) =>
-    setAllocations((a) => a.map((row, idx) => (idx === i ? { ...row, [field]: value } : row)))
-
-  const amount = parseFloat(form.amount) || 0
-
-  const submit = async (e) => {
-    e.preventDefault()
-    setError('')
-    if (!form.bank_account) return setError('Bank account is required.')
-    if (amount <= 0) return setError('Receipt amount must be greater than zero.')
-    if (isCheque && !form.incoming_cheque) return setError('Select a cheque for a cheque receipt.')
-    if (allocTotal > amount + 1e-9) return setError('Allocations exceed the receipt amount.')
+  const handleValidSubmit = async (values) => {
+    const cleanAllocations = (values.allocations || [])
+      .filter((a) => sumMoney([a?.allocated_amount], 3) > 0)
+      .map((a) => ({
+        reference: a.reference || '',
+        allocated_amount: sumMoney([a.allocated_amount], 3),
+      }));
 
     const payload = {
-      receipt_type: form.receipt_type,
-      receipt_method: form.receipt_method,
-      bank_account: form.bank_account,
-      receipt_date: form.receipt_date,
-      payer_subsidiary_entity: form.payer_subsidiary_entity || null,
-      payer_name: form.payer_name,
-      ar_account: form.ar_account || null,
-      incoming_cheque: isCheque ? form.incoming_cheque : null,
-      cost_center: form.cost_center || null,
-      fx_rate: form.fx_rate || 1,
-      amount,
-      narration: form.narration,
-      allocations: allocations
-        .filter((a) => (parseFloat(a.allocated_amount) || 0) > 0)
-        .map((a) => ({ reference: a.reference, allocated_amount: parseFloat(a.allocated_amount) || 0 })),
-    }
+      receipt_type: values.receipt_type,
+      receipt_method: values.receipt_method,
+      bank_account: values.bank_account,
+      receipt_date: values.receipt_date,
+      payer_subsidiary_entity: values.payer_subsidiary_entity || null,
+      payer_name: values.payer_name || '',
+      ar_account: values.ar_account || null,
+      incoming_cheque: values.receipt_method === 'CHEQUE' ? values.incoming_cheque : null,
+      cost_center: values.cost_center || null,
+      fx_rate: values.fx_rate || 1,
+      amount: sumMoney([values.amount], 3),
+      narration: values.narration || '',
+      allocations: cleanAllocations,
+    };
 
     try {
-      setBusy(true)
-      const created = await receiptApi.receipts.create(payload)
-      showAlert('Receipt created', 'success')
-      onSaved?.(created?.data ?? created)
+      setInternalBusy(true);
+      if (typeof onSubmit === 'function') {
+        await onSubmit(payload, form);
+      } else {
+        const created = await receiptApi.receipts.create(payload);
+        showAlert?.('Receipt created', 'success');
+        onSaved?.(created?.data ?? created);
+      }
     } catch (err) {
-      setError(err.message || 'Failed to create receipt')
+      handleFormError(err, form, 'Failed to create receipt');
     } finally {
-      setBusy(false)
+      setInternalBusy(false);
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
-      <Form onSubmit={submit}>
-        <Modal.Header closeButton>
-          <Modal.Title>New Receipt</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="New Receipt"
+      subtitle={`Total: ${fmt(amount)}`}
+      size="lg"
+      form={form}
+      onSubmit={handleValidSubmit}
+      loading={busy}
+      submitLabel="Create"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        {!propCompanyId && (
+          <Col md={12}>
+            <RHFCompanyField
+              name="company"
+              label="Company"
+              companies={companies}
+              loading={companiesLoading}
+              required
+              onCompanyChange={() => {
+                setValue('bank_account', '');
+                setValue('incoming_cheque', '');
+                setValue('payer_subsidiary_entity', '');
+                setValue('ar_account', '');
+                setValue('cost_center', '');
+              }}
+            />
+          </Col>
+        )}
 
-          <Row className="g-3">
-            <Col md={4}>
-              <Form.Label>Receipt Type</Form.Label>
-              <Form.Select value={form.receipt_type} onChange={set('receipt_type')}>
-                {RECEIPT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </Form.Select>
-            </Col>
-            <Col md={4}>
-              <Form.Label>Method</Form.Label>
-              <Form.Select value={form.receipt_method} onChange={set('receipt_method')}>
-                {RECEIPT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </Form.Select>
-            </Col>
-            <Col md={4}>
-              <Form.Label>Receipt Date</Form.Label>
-              <UniversalDatePicker type="date" value={form.receipt_date} onChange={set('receipt_date')} />
-            </Col>
+        <Col md={4}>
+          <RHFDropdown
+            name="receipt_type"
+            type="erp_acc_receipt_type"
+            label="Receipt Type"
+            options={RECEIPT_TYPES}
+            isClearable={false}
+            required
+          />
+        </Col>
 
-            <Col md={6}>
-              <Form.Label>Bank Account</Form.Label>
-              <Form.Select value={form.bank_account} onChange={set('bank_account')}>
-                <option value="">Select bank account…</option>
-                {bankOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </Form.Select>
-            </Col>
-            {isCheque && (
-              <Col md={6}>
-                <Form.Label>Incoming Cheque</Form.Label>
-                <Form.Select value={form.incoming_cheque} onChange={set('incoming_cheque')}>
-                  <option value="">Select a received cheque…</option>
-                  {chequeOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </Form.Select>
-              </Col>
-            )}
+        <Col md={4}>
+          <RHFDropdown
+            name="receipt_method"
+            type="erp_acc_receipt_method"
+            label="Method"
+            options={RECEIPT_METHODS}
+            isClearable={false}
+            required
+            onValueChange={(next) => {
+              if (next !== 'CHEQUE') {
+                setValue('incoming_cheque', '');
+              }
+            }}
+          />
+        </Col>
 
-            <Col md={6}>
-              <Form.Label>Payer (Customer)</Form.Label>
-              <Form.Select value={form.payer_subsidiary_entity} onChange={set('payer_subsidiary_entity')}>
-                <option value="">Select a customer / entity…</option>
-                {entityOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </Form.Select>
-            </Col>
-            <Col md={6}>
-              <Form.Label>Payer Name (free text)</Form.Label>
-              <Form.Control value={form.payer_name} onChange={set('payer_name')} placeholder="e.g. ABC Ltd." />
-            </Col>
+        <Col md={4}>
+          <RHFDatePicker name="receipt_date" label="Receipt Date" required />
+        </Col>
 
-            <Col md={4}>
-              <Form.Label>Amount</Form.Label>
-              <Form.Control type="number" step="0.001" min="0" value={form.amount} onChange={set('amount')} placeholder="0.000" />
-            </Col>
-            <Col md={4}>
-              <Form.Label>FX Rate</Form.Label>
-              <Form.Control type="number" step="0.000001" min="0" value={form.fx_rate} onChange={set('fx_rate')} />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="Credit (AR / Liability) Account" name="ar_account"
-                value={form.ar_account}
-                valueKey="id" labelKey="label"
-                fetchOptions={fetchAccounts}
-                onChange={(e) => setForm((f) => ({ ...f, ar_account: e.target.value }))}
-                disabled={!companyId} placeholder="Resolve from config…" showIcon={false}
-              />
-            </Col>
+        <Col md={6}>
+          <RHFDropdown
+            name="bank_account"
+            type="erp_acc_cash_bank_account"
+            label="Bank Account"
+            options={bankOptions}
+            disabled={!companyId}
+            placeholder="Select bank account…"
+            required
+          />
+        </Col>
 
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="Cost Center" name="cost_center"
-                value={form.cost_center}
-                valueKey="id" labelKey="label"
-                fetchOptions={fetchCostCenters}
-                onChange={(e) => setForm((f) => ({ ...f, cost_center: e.target.value }))}
-                disabled={!companyId} placeholder="—" showIcon={false}
-              />
-            </Col>
-            <Col xs={12}>
-              <Form.Label>Narration</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.narration} onChange={set('narration')} />
-            </Col>
+        {isCheque && (
+          <Col md={6}>
+            <RHFDropdown
+              name="incoming_cheque"
+              label="Incoming Cheque"
+              options={chequeOptions}
+              disabled={!companyId}
+              placeholder="Select a received cheque…"
+              required
+            />
+          </Col>
+        )}
 
-            {/* Optional reference-based AR allocations */}
-            <Col xs={12}>
-              <div className="border rounded p-3 bg-light-subtle">
-                <div className="d-flex justify-content-between align-items-center mb-2">
-                  <div>
-                    <div className="small text-muted">Allocations (optional)</div>
-                    {allocations.length ? (
-                      <div className="fw-semibold"><Badge bg="info">{allocations.length} row(s)</Badge> · {fmt(allocTotal)} of {fmt(amount)}</div>
-                    ) : (
-                      <div className="text-muted">Tag which receivable(s) this receipt settles</div>
-                    )}
-                  </div>
-                  <Button variant="soft-primary" type="button" size="sm" onClick={addAllocRow}>
-                    <IconifyIcon icon="solar:add-circle-broken" className="" /> Add allocation
-                  </Button>
-                </div>
-                {allocations.length > 0 && (
-                  <Table size="sm" className="align-middle mb-0">
-                    <thead>
-                      <tr><th>Reference (invoice / IPC no.)</th><th style={{ width: 160 }} className="text-end">Amount</th><th style={{ width: 40 }} /></tr>
-                    </thead>
-                    <tbody>
-                      {allocations.map((a, i) => (
-                        <tr key={i}>
-                          <td>
-                            <Form.Control size="sm" value={a.reference}
-                              onChange={(e) => setAllocField(i, 'reference', e.target.value)}
-                              placeholder="e.g. IPC-003" />
-                          </td>
-                          <td className="text-end">
-                            <Form.Control size="sm" type="number" step="0.001" min="0" style={{ maxWidth: 140 }} className="ms-auto"
-                              value={a.allocated_amount}
-                              onChange={(e) => setAllocField(i, 'allocated_amount', e.target.value)}
-                              placeholder="0.000" />
-                          </td>
-                          <td className="text-end">
-                            <Button variant="soft-danger" size="sm" type="button" onClick={() => removeAllocRow(i)}>
-                              <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                )}
-              </div>
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="justify-content-between">
-          <span className="fw-semibold">Total: {fmt(amount)}</span>
-          <div className="d-flex gap-2">
-            <Button variant="secondary" type="button" onClick={onHide} disabled={busy}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={busy}>
-              {busy ? <><Spinner animation="border" size="sm" className="" />Saving…</> : <><IconifyIcon icon="solar:diskette-broken" className="" />Create</>}
-            </Button>
-          </div>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
+        <Col md={6}>
+          <RHFDropdown
+            name="payer_subsidiary_entity"
+            label="Payer (Customer)"
+            options={entityOptions}
+            disabled={!companyId}
+            placeholder="Select a customer / entity…"
+          />
+        </Col>
 
-export default ReceiptModal
+        <Col md={6}>
+          <RHFTextInput
+            name="payer_name"
+            label="Payer Name (free text)"
+            placeholder="e.g. ABC Ltd."
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFNumberInput
+            name="amount"
+            label="Amount"
+            step="0.001"
+            min={0}
+            placeholder="0.000"
+            required
+          />
+        </Col>
+
+        <Col md={isCheque ? 6 : 4}>
+          <RHFNumberInput
+            name="fx_rate"
+            label="FX Rate"
+            step="0.000001"
+            min={0}
+          />
+        </Col>
+
+        <Col md={isCheque ? 6 : 4}>
+          <RHFDropdown
+            name="ar_account"
+            type="erp_acc_account"
+            label="Credit (AR / Liability) Account"
+            utilsApi={receiptApi.lookups.getUtils}
+            companyId={companyId}
+            placeholder="Resolve from config…"
+          />
+        </Col>
+
+        <Col md={isCheque ? 6 : 4}>
+          <RHFDropdown
+            name="cost_center"
+            type="erp_acc_cost_center"
+            label="Cost Center"
+            utilsApi={receiptApi.lookups.getUtils}
+            companyId={companyId}
+            placeholder="—"
+          />
+        </Col>
+
+        <Col xs={12}>
+          <RHFTextarea name="narration" label="Narration" rows={2} />
+        </Col>
+
+        {/* Optional reference-based AR allocations */}
+        <Col xs={12}>
+          <RHFLineItemsGrid
+            control={control}
+            setValue={setValue}
+            name="allocations"
+            mode="editable"
+            title="Allocations (optional)"
+            titleIcon="solar:bill-list-broken"
+            addLabel="Add allocation"
+            emptyText="Tag which receivable(s) this receipt settles."
+            emptyRow={{ reference: '', allocated_amount: '' }}
+            columns={allocationColumns}
+            showIndex={false}
+            headerActions={
+              allocationsList.length > 0 ? (
+                <span className="small fw-semibold">
+                  <Badge bg="info" className="me-1">
+                    {allocationsList.length} row(s)
+                  </Badge>
+                  <span className="font-monospace">
+                    {fmt(allocTotal)} of {fmt(amount)}
+                  </span>
+                </span>
+              ) : null
+            }
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+};
+
+export default ReceiptModal;

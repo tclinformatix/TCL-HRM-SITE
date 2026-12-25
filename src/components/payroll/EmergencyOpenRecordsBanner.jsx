@@ -52,7 +52,7 @@ const EmergencyOpenRecordsBanner = ({ companyId, focus = 'all', className = 'mb-
                         <Link
                             key={item.key}
                             href={`${RECORD_PATH}?company_id=${companyId}&next_action=${item.key}`}
-                            className="badge bg-warning-subtle text-dark border text-decoration-none fw-medium"
+                            className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle text-decoration-none fw-medium"
                         >
                             {item.count} {item.text}
                         </Link>

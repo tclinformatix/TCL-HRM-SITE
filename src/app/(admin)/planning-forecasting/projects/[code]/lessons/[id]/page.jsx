@@ -1,200 +1,265 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Badge, Col, Row, Spinner } from 'react-bootstrap'
-import { useParams, useRouter } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import { useModal } from '@/hooks/useModalView'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { showToast } from '@/utils/toast'
-import { lessonApi } from '../../_features/risk/utils/riskApi'
-import LessonModal from '../../_features/risk/components/modals/LessonModal'
+import { useEffect, useMemo, useState } from 'react';
+import { Badge } from 'react-bootstrap';
+import { useParams, useRouter } from 'next/navigation';
+import {
+  CrudDetailsPage,
+  DETAILS_ACTIONS,
+  FEATURE_KEYS,
+  PERMISSIONS,
+  defineModuleConfig,
+} from '@/core';
+import { lessonApi } from '../../_features/risk/utils/riskApi';
+import LessonModal from '../../_features/risk/components/modals/LessonModal';
 
 export default function LessonDetailPage() {
-  const params = useParams()
-  const router = useRouter()
+  const params = useParams();
+  const router = useRouter();
 
-  const projectCode = decodeURIComponent(params.code)
-  const id = params.id
+  const projectCode = decodeURIComponent(params.code || '');
+  const id = params.id;
 
-  const [detail, setDetail] = useState(null)
-  const [detailLoading, setDetailLoading] = useState(true)
-  const [utilsData, setUtilsData] = useState(null)
-  const [utilsLoading, setUtilsLoading] = useState(true)
-
-  const editModal = useModal()
-
-  const { loading: permissionsLoading, can } = useModulePermissions('risk-management', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model',
-  ])
-
-  const loadDetail = useCallback(async () => {
-    if (!id) return
-    setDetailLoading(true)
-    try {
-      const data = await lessonApi.get(id)
-      setDetail(data?.data || data)
-    } catch (err) {
-      showToast(err.message || 'Failed to load lesson details.', 'danger')
-    } finally {
-      setDetailLoading(false)
-    }
-  }, [id])
+  const [utilsData, setUtilsData] = useState(null);
 
   useEffect(() => {
-    loadDetail()
-  }, [loadDetail])
+    if (!projectCode) return;
+    lessonApi
+      .utils(projectCode)
+      .then((res) => setUtilsData(res))
+      .catch(() => {});
+  }, [projectCode]);
 
-  useEffect(() => {
-    if (projectCode) {
-      setUtilsLoading(true)
-      lessonApi
-        .utils(projectCode)
-        .then((res) => {
-          setUtilsData(res)
-        })
-        .catch(() => {})
-        .finally(() => {
-          setUtilsLoading(false)
-        })
-    }
-  }, [projectCode])
+  const backUrl = `/planning-forecasting/projects/${encodeURIComponent(projectCode)}?tab=risk&sub_tab=lessons`;
 
-  const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=risk&sub_tab=lessons`)
-  }
+  const config = useMemo(
+    () =>
+      defineModuleConfig(FEATURE_KEYS.RISK_MANAGEMENT, {
+        title: 'Lesson Details',
+        subName: 'Planning & Forecasting',
+        modelName: 'Lesson',
+        queryKey: `planning-lesson-${projectCode}`,
+        basePath: backUrl,
+        detailsFallbackUrl: backUrl,
+        isHrm: false,
+        detailsPermissions: [
+          PERMISSIONS.VIEW,
+          PERMISSIONS.CREATE,
+          PERMISSIONS.UPDATE,
+          PERMISSIONS.DELETE,
+          PERMISSIONS.AUDIT_VIEW,
+          PERMISSIONS.AUDIT_VIEW_MODEL,
+        ],
+      }),
+    [projectCode, backUrl]
+  );
 
-  // Lookup human-readable values
-  const categoryLabel = useMemo(() => {
-    if (!detail?.category || !utilsData?.risk_categories) return '—'
-    const cat = utilsData.risk_categories.find((c) => String(c.id) === String(detail.category))
-    return cat ? `${cat.name} (${cat.code})` : detail.category
-  }, [detail?.category, utilsData])
+  const api = useMemo(
+    () => ({
+      ...lessonApi,
+      getById: async (recordId) => {
+        const res = await lessonApi.get(recordId);
+        return res?.data || res;
+      },
+      delete: (recordId) => lessonApi.remove(recordId),
+      getHistory: (recordId) => lessonApi.getHistory(recordId),
+    }),
+    []
+  );
 
-  const sourceTypeLabel = useMemo(() => {
-    if (!detail?.source_type || !utilsData?.source_type) return '—'
-    return utilsData.source_type[detail.source_type] || detail.source_type
-  }, [detail?.source_type, utilsData])
+  const actions = useMemo(
+    () => [
+      { key: DETAILS_ACTIONS.EDIT, visible: () => true },
+      { key: DETAILS_ACTIONS.DELETE, visible: () => true },
+      DETAILS_ACTIONS.HISTORY,
+    ],
+    []
+  );
 
-  const visibilityLabel = useMemo(() => {
-    if (!detail?.visibility || !utilsData?.visibility) return '—'
-    return utilsData.visibility[detail.visibility] || detail.visibility
-  }, [detail?.visibility, utilsData])
+  const sections = useMemo(
+    () => (detail) => {
+      if (!detail) return [];
 
-  const tagsRender = useMemo(() => {
-    if (!detail?.tags || detail.tags.length === 0) return '—'
-    return (
-      <div className="d-flex flex-wrap gap-1">
-        {detail.tags.map((tag, idx) => (
-          <Badge key={idx} bg="light" className="text-secondary border text-dark fs-12 px-2 py-1">
-            {tag}
-          </Badge>
-        ))}
-      </div>
-    )
-  }, [detail?.tags])
+      const cat = utilsData?.risk_categories?.find(
+        (c) => String(c.id) === String(detail.category)
+      );
+      const categoryLabel = detail.category
+        ? cat
+          ? `${cat.name} (${cat.code})`
+          : detail.category
+        : '—';
 
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-5 text-muted">
-        <Spinner animation="border" size="sm" className="me-2" />
-        Checking permissions…
-      </div>
-    )
-  }
+      const sourceTypeLabel = detail.source_type
+        ? utilsData?.source_type?.[detail.source_type] || detail.source_type
+        : '—';
+
+      const visibilityLabel = detail.visibility
+        ? utilsData?.visibility?.[detail.visibility] || detail.visibility
+        : '—';
+
+      return [
+        {
+          key: 'metadata',
+          title: 'Metadata',
+          icon: 'solar:book-2-broken',
+          fields: [
+            { key: 'title', label: 'Title', value: detail.title, xl: 3, lg: 3, md: 6 },
+            {
+              key: 'source_type',
+              label: 'Source Type',
+              value: sourceTypeLabel,
+              className: 'text-capitalize',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'source_ref',
+              label: 'Source Ref',
+              value: detail.source_ref,
+              type: 'code',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'category',
+              label: 'Category',
+              value: categoryLabel,
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'visibility',
+              label: 'Visibility',
+              value: visibilityLabel,
+              className: 'text-capitalize',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'tags',
+              label: 'Tags',
+              value: detail.tags,
+              xl: 9,
+              lg: 9,
+              md: 6,
+              render: (tags) =>
+                Array.isArray(tags) && tags.length > 0 ? (
+                  <div className="d-flex flex-wrap gap-1">
+                    {tags.map((tag, idx) => (
+                      <Badge
+                        key={idx}
+                        bg="light"
+                        className="text-secondary border text-dark fs-12 px-2 py-1"
+                      >
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  '—'
+                ),
+            },
+          ],
+        },
+        {
+          key: 'analysis',
+          title: 'Analysis & Experience',
+          icon: 'solar:lightbulb-bolt-broken',
+          fields: [
+            {
+              key: 'what_happened',
+              label: 'What happened',
+              value: detail.what_happened,
+              type: 'textBlock',
+              col: 12,
+            },
+            {
+              key: 'what_went_well',
+              label: 'What went well',
+              value: detail.what_went_well,
+              type: 'textBlock',
+              col: 12,
+            },
+            {
+              key: 'what_to_improve',
+              label: 'What to improve',
+              value: detail.what_to_improve,
+              type: 'textBlock',
+              col: 12,
+            },
+          ],
+        },
+        {
+          key: 'recommendation',
+          title: 'Actionable Recommendation',
+          icon: 'solar:checklist-minimalistic-broken',
+          fields: [
+            {
+              key: 'recommendation',
+              label: 'Recommendation',
+              value: detail.recommendation,
+              type: 'textBlock',
+              col: 12,
+            },
+          ],
+        },
+      ];
+    },
+    [utilsData]
+  );
 
   return (
-    <PageAccessGuard featureName='risk-management' requiredAction="view">
-      <ModuleStateGuard
-        initLoading={permissionsLoading || detailLoading || utilsLoading}
-        subName="Planning & Forecasting"
-        title="Lesson Details"
-        message="Loading details..."
-      >
-        <DetailsPageHeader
-          record={detail}
-          title={detail ? `Lesson · ${detail.title}` : 'Lesson Details'}
-          subTitle={
-            detail && (
-              <div className="d-flex align-items-center gap-2 mt-0.5">
-                <Badge bg="light" className="text-capitalize border text-dark fs-12 px-2 py-1">
-                  {visibilityLabel} Visibility
-                </Badge>
-                {sourceTypeLabel !== '—' && (
-                  <Badge bg="light" className="text-capitalize border text-dark fs-12 px-2 py-1">
-                    Source: {sourceTypeLabel}
-                  </Badge>
-                )}
-              </div>
-            )
-          }
-          onBack={handleBack}
-          api={lessonApi}
-          can={can}
-          actions={['edit', 'delete', 'history']}
-          canUpdate={can.update}
-          setIsEditing={() => {
-            editModal.show()
-          }}
-          canDelete={can.delete}
-          onDelete={() => lessonApi.remove(detail.id)}
-          onDeleteSuccess={handleBack}
-          showHistory={true}
-          canHistory={can.auditView}
-          historyFetchData={() => lessonApi.getHistory(detail?.id)}
-          historyModelName={`Lesson: ${detail?.title || projectCode}`}
-        />
-
-        {detail && (
-          <Row className="g-3">
-            <Col xs={12}>
-              <div className="d-flex flex-column gap-3">
-                {/* General Information Card */}
-                <DetailsCard title="Metadata" className="border shadow-sm">
-                  <DetailsField label="Title" value={detail.title} xl={3} lg={3} md={6} sm={12} />
-                  <DetailsField label="Source Type" value={sourceTypeLabel} className="text-capitalize" xl={3} lg={3} md={6} sm={12} />
-                  <DetailsField label="Source Ref" value={detail.source_ref} fontMonospace xl={3} lg={3} md={6} sm={12} />
-                  <DetailsField label="Category" value={categoryLabel} xl={3} lg={3} md={6} sm={12} />
-
-                  <DetailsField label="Visibility" value={visibilityLabel} className="text-capitalize" xl={3} lg={3} md={6} sm={12} />
-                  <DetailsField label="Tags" xl={3} lg={3} md={6} sm={12}>
-                    {tagsRender}
-                  </DetailsField>
-                </DetailsCard>
-
-                {/* Analysis Details Card */}
-                <DetailsCard title="Analysis & Experience" className="border shadow-sm">
-                  <DetailsField label="What happened" value={detail.what_happened} xl={12} lg={12} md={12} />
-                  <DetailsField label="What went well" value={detail.what_went_well} xl={12} lg={12} md={12} />
-                  <DetailsField label="What to improve" value={detail.what_to_improve} xl={12} lg={12} md={12} />
-                </DetailsCard>
-
-                {/* Recommendations Card */}
-                <DetailsCard title="Actionable Recommendation" className="border shadow-sm">
-                  <DetailsField label="Recommendation" value={detail.recommendation} xl={12} lg={12} md={12} />
-                </DetailsCard>
-              </div>
-            </Col>
-          </Row>
-        )}
-
+    <CrudDetailsPage
+      config={config}
+      api={api}
+      recordId={id}
+      actions={actions}
+      title={(doc) => (doc ? `Lesson · ${doc.title}` : 'Lesson Details')}
+      subtitle={(doc) => {
+        if (!doc) return 'Planning & Forecasting';
+        const vis = doc.visibility
+          ? utilsData?.visibility?.[doc.visibility] || doc.visibility
+          : null;
+        const src = doc.source_type
+          ? utilsData?.source_type?.[doc.source_type] || doc.source_type
+          : null;
+        return (
+          <div className="d-flex align-items-center gap-2 mt-1">
+            {vis && (
+              <Badge
+                bg="light"
+                className="text-capitalize border text-dark fs-12 px-2 py-1"
+              >
+                {vis} Visibility
+              </Badge>
+            )}
+            {src && (
+              <Badge
+                bg="light"
+                className="text-capitalize border text-dark fs-12 px-2 py-1"
+              >
+                Source: {src}
+              </Badge>
+            )}
+          </div>
+        );
+      }}
+      sections={sections}
+      onDeleteSuccess={() => router.push(backUrl)}
+      extraModals={({ record, editModal, reload }) => (
         <LessonModal
           show={editModal.open}
           onHide={editModal.hide}
           projectCode={projectCode}
-          record={detail}
-          onSuccess={loadDetail}
+          record={record}
+          onSuccess={reload}
           utilsData={utilsData}
         />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+      )}
+    />
+  );
 }

@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
-import { Card, CardBody, CardHeader, Form, Button, Collapse } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Form, Collapse } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -22,8 +23,7 @@ import SignatoryHistoryModal from '@/components/signatory/SignatoryHistoryModal'
 import { getStatus } from '@/components/signatory/EmployeeRow'
 import StatusBadge from '@/components/ui/StatusBadge'
 
-// Shared "does this record actually have signatories to show" check, used by
-// SignatoryCard itself and by SignatoryApprovalButton to decide whether to render.
+// Shared "does this record actually have signatories to show" check used by SignatoryCard.
 export const hasSignatoryData = (signatory_details = {}) => {
   if (!signatory_details) return false
   const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data
@@ -86,8 +86,9 @@ const MODEL_NAME_ALIAS_MAP = {
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
 const SignatoryCard = ({ 
-  signatory_details = {}, 
+  signatory_details: rawSignatoryDetails, 
   signatory_history = {},
+  signatoryData,
   objectId, 
   taskId, 
   modelName, 
@@ -101,7 +102,8 @@ const SignatoryCard = ({
   onModalClose,
   onChildModalToggle,
 }) => {
-  const isWrapped = isHrm && signatory_details && signatory_details.success === true && signatory_details.data
+  const signatory_details = rawSignatoryDetails || signatoryData || {}
+  const isWrapped = Boolean((isHrm || signatory_details?.success === true) && signatory_details?.success === true && signatory_details?.data)
   const actualDetails = isWrapped ? signatory_details.data : signatory_details
   const taskType = (isWrapped && signatory_details.task_type) ? signatory_details.task_type : propTaskType
 
@@ -211,9 +213,11 @@ const SignatoryCard = ({
     setActionLoading(true)
     try {
       if (!actionFn) throw new Error(`Unknown action: ${activeModal}`)
-      await actionFn()
+      const res = await actionFn()
       closeModal()
-      onActionSuccess?.()
+      if (typeof onActionSuccess === 'function') {
+        await onActionSuccess(res)
+      }
     } catch (err) {
       const errMsg = err.message || `Failed to ${label} record`
       showToast(errMsg, 'danger')
@@ -267,19 +271,19 @@ const SignatoryCard = ({
           <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
           Signatory Approval
         </span>
-        <Button
+        <AppButton
           variant="soft-secondary"
           size="sm"
-          className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center text-nowrap"
+          icon="solar:history-broken"
+          className="rounded-pill px-2 py-0 border-0"
           style={{ fontSize: 10, height: 20 }}
           onClick={(e) => {
             e.stopPropagation()
             setHistoryModalOpen(true)
           }}
         >
-          <IconifyIcon icon="solar:history-broken" className="" style={{ marginRight: '2px', marginTop: '1px' }}/>
           History
-        </Button>
+        </AppButton>
       </div>
       <div className="d-flex align-items-center gap-2 flex-wrap ms-auto ms-sm-0">
         {totalLayers > 0 && (

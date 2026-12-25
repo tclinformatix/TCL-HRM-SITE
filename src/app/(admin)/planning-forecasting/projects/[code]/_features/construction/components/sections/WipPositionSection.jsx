@@ -1,8 +1,8 @@
 'use client'
 
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import KpiStrip from '@/components/planning/KpiStrip'
 import { fmtMoney } from '@/components/planning/planningFormat'
+import { IconifyIcon } from '@/core'
 
 /**
  * Work-in-progress position: cost incurred against value billed.

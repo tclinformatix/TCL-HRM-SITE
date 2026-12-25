@@ -1,19 +1,22 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import TableView from '@/components/table/TableView'
+import { useQuery } from '@tanstack/react-query'
 import AlignGoalModal from './AlignGoalModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { planningProfileApi } from '../utils/planningProfileApi'
-import { showToast } from '@/utils/toast'
 import useStrategicAlignmentTableConfig from '../../../hooks/overview/useStrategicAlignmentTableConfig'
+import {
+  useFeaturePermissions,
+  AppButton,
+  IconifyIcon,
+  TableView,
+  RecordHistoryModal,
+  HistoryViewModal,
+  showToast,
+  ModelHistoryButton,
+} from '@/core'
 
 export default function StrategicAlignmentCard({
   projectCode,
@@ -26,29 +29,26 @@ export default function StrategicAlignmentCard({
   const [goalHistoryOpen, setGoalHistoryOpen] = useState(false)
   const [goalModelHistoryOpen, setGoalModelHistoryOpen] = useState(false)
 
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
+  const { loading: permissionsLoading, can } = useFeaturePermissions('planning-portfolio')
 
-  // Aligned goals state & fetch loader
-  const [alignedGoals, setAlignedGoals] = useState([])
-  const [goalsLoading, setGoalsLoading] = useState(false)
-
-  const loadAlignedGoals = useCallback(async () => {
-    if (!projectCode) return
-    setGoalsLoading(true)
-    try {
-      const data = await planningProfileApi.getAlignedGoals(projectCode)
-      setAlignedGoals(data?.data || data || [])
-    } catch (err) {
-      // Fallback to profile's alignments if getAlignedGoals fails
-      setAlignedGoals(profile?.alignments || profile?.strategic_alignments || [])
-    } finally {
-      setGoalsLoading(false)
-    }
-  }, [projectCode, profile])
-
-  useEffect(() => {
-    loadAlignedGoals()
-  }, [loadAlignedGoals])
+  const {
+    data: alignedGoals = [],
+    isFetching: goalsLoading,
+    refetch: loadAlignedGoals,
+  } = useQuery({
+    queryKey: ['pf-aligned-goals', projectCode],
+    queryFn: async () => {
+      try {
+        const data = await planningProfileApi.getAlignedGoals(projectCode)
+        return data?.data || data || []
+      } catch {
+        // Fallback to profile's alignments if getAlignedGoals fails
+        return profile?.alignments || profile?.strategic_alignments || []
+      }
+    },
+    enabled: Boolean(projectCode),
+    retry: false,
+  })
 
   const handleUnalign = useCallback(
     async (alignment) => {

@@ -1,11 +1,9 @@
 import React, { useMemo } from 'react';
-import { formatCurrency } from '@/utils/numberFormatter';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Form } from 'react-bootstrap';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { carriedToNextPeriod } from '../utils/deductionOrder';
 import { isMessFooding } from '../utils/deductionWaterfall';
 import { EDITABLE_UNPAID, isUnpaidAttendanceCell } from '../utils/earnedPay';
+import { formatCurrency, IconifyIcon, UniversalSearchableDropdown } from '@/core';
 
 const formatCellNumber = (amount) => {
     if (amount === undefined || amount === null || amount === '') return '0.00';
@@ -252,7 +250,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
             header: 'Total Benefits (৳)',
             category: 'allowance',
             isStatic: true,
-            alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
+            alignClass: 'excel-num-cell-calc fw-semibold text-body static-cell',
             minWidth: 120,
             rowSpan: 1,
             renderCell: (r) => {
@@ -590,7 +588,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
             category: 'total_income',
             isStatic: true,
             minWidth: 120,
-            alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
+            alignClass: 'excel-num-cell-calc fw-bold text-body static-cell',
             rowSpan: 2,
             renderCell: (r) => formatCellNumber(r.total_income)
         });
@@ -688,7 +686,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
                 field: 'loan_deductions',
                 subkey: k,
                 inputType: 'number',
-                inputClass: 'excel-input-num text-dark',
+                inputClass: 'excel-input-num text-body',
                 minWidth: 110,
                 rowSpan: 1
             });
@@ -706,7 +704,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
                     field: 'advance_deductions',
                     subkey: k,
                     inputType: 'number',
-                    inputClass: 'excel-input-num text-dark',
+                    inputClass: 'excel-input-num text-body',
                     minWidth: 110,
                     rowSpan: 1
                 });
@@ -795,7 +793,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
             header: 'Total Carried Forward (৳)',
             category: 'outstanding_this_month',
             isStatic: true,
-            alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
+            alignClass: 'excel-num-cell-calc fw-bold text-body static-cell',
             minWidth: 120,
             rowSpan: 1,
             renderCell: (r) => {
@@ -834,7 +832,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
                     header: 'Total Owed (৳)',
                     category: 'arrears_owed',
                     isStatic: true,
-                    alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
+                    alignClass: 'excel-num-cell-calc fw-bold text-body static-cell',
                     minWidth: 120,
                     rowSpan: 1,
                     renderCell: (r) => {

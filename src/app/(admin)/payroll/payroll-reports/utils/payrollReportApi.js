@@ -1,5 +1,5 @@
 import BaseURL from '@/components/utils/BaseURL'
-import { createReportApi } from '@/utils/reportApi'
+import { createReportApi } from '@/core'
 
 /**
  * payrollReportApi — the payroll reports hub's single import surface.
@@ -11,3 +11,5 @@ import { createReportApi } from '@/utils/reportApi'
 export const REPORTS_BASE_PATH = '/api/service_payroll/payroll/reports'
 
 export const payrollReportApi = createReportApi(REPORTS_BASE_PATH, { baseUrl: BaseURL })
+
+export default payrollReportApi

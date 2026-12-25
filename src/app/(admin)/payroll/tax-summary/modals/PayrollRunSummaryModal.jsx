@@ -1,11 +1,11 @@
-import React from 'react'
-import { Row, Col } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
-import ExportDropdown from '@/components/ui/ExportDropdown'
+'use client';
 
-const PayrollRunSummaryModal = ({
+import React from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { AppModal, IconifyIcon } from '@/core';
+import ExportDropdown from '@/components/ui/ExportDropdown';
+
+export default function PayrollRunSummaryModal({
   show,
   onHide,
   payrollRunSummary,
@@ -17,7 +17,7 @@ const PayrollRunSummaryModal = ({
   exportFormat = null,
   onRefresh = null,
   loading = false,
-}) => {
+}) {
   return (
     <AppModal
       show={show}
@@ -33,15 +33,17 @@ const PayrollRunSummaryModal = ({
       submitLabel="View Employees"
       submitIcon="solar:users-group-two-rounded-broken"
       onSubmit={() => {
-        onHide()
-        onViewEmployees(selectedPayrollRunId)
+        onHide();
+        onViewEmployees(selectedPayrollRunId);
       }}
       onRefresh={onRefresh}
       refreshing={loading}
       extraFooterContent={
         payrollRunSummary && (
           <ExportDropdown
-            onExport={(format, withEmployees) => onExport(selectedPayrollRunId, format, withEmployees)}
+            onExport={(format, withEmployees) =>
+              onExport(selectedPayrollRunId, format, withEmployees)
+            }
             can={can}
             exportFormat={exportFormat}
             hasEmployeeList={true}
@@ -51,20 +53,20 @@ const PayrollRunSummaryModal = ({
     >
       {payrollRunSummary && (
         <div>
-          <div className="bg-light rounded p-3 mb-4">
+          <div className="bg-body-tertiary rounded p-3 mb-4">
             <h6 className="fw-semibold mb-2">Payroll Run Info</h6>
             <Row className="g-2 fs-14">
               <Col md={6}>
                 <small className="text-muted">Run Name:</small>
-                <div className="fw-medium">{payrollRunSummary.payroll_run.run_name}</div>
+                <div className="fw-medium">{payrollRunSummary.payroll_run?.run_name}</div>
               </Col>
               <Col md={6}>
                 <small className="text-muted">Company:</small>
-                <div className="fw-medium">{payrollRunSummary.payroll_run.company}</div>
+                <div className="fw-medium">{payrollRunSummary.payroll_run?.company}</div>
               </Col>
               <Col md={6} className="mt-2">
                 <small className="text-muted">Pay Period:</small>
-                <div className="fw-medium">{payrollRunSummary.payroll_run.pay_period}</div>
+                <div className="fw-medium">{payrollRunSummary.payroll_run?.pay_period}</div>
               </Col>
               <Col md={6} className="mt-2">
                 <small className="text-muted">Employees:</small>
@@ -73,27 +75,28 @@ const PayrollRunSummaryModal = ({
             </Row>
           </div>
 
-          <Row className="g-3 mb-4">
+          <Row className="g-3 mb-2">
             <Col md={6}>
               <div className="bg-primary bg-opacity-10 rounded p-3 text-center">
                 <IconifyIcon icon="solar:wallet-money-broken" className="text-primary fs-24 mb-2" />
-                <h4 className="text-primary mb-1">৳{formatCurrency(payrollRunSummary.total_net_salary)}</h4>
+                <h4 className="text-primary mb-1">
+                  ৳{formatCurrency(payrollRunSummary.total_net_salary)}
+                </h4>
                 <p className="text-muted mb-0 fs-13">Total Net Salary</p>
               </div>
             </Col>
             <Col md={6}>
               <div className="bg-warning bg-opacity-10 rounded p-3 text-center">
                 <IconifyIcon icon="solar:calculator-broken" className="text-warning fs-24 mb-2" />
-                <h4 className="text-warning mb-1">৳{formatCurrency(payrollRunSummary.total_tax_deducted)}</h4>
+                <h4 className="text-warning mb-1">
+                  ৳{formatCurrency(payrollRunSummary.total_tax_deducted)}
+                </h4>
                 <p className="text-muted mb-0 fs-13">Total Tax Deducted</p>
               </div>
             </Col>
           </Row>
-
         </div>
       )}
     </AppModal>
-  )
+  );
 }
-
-export default PayrollRunSummaryModal

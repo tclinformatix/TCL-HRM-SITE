@@ -1,17 +1,18 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useMemo } from 'react';
+import {
+  IconifyIcon,
+  defineColumn,
+  makeBadgeColumn,
+  makeTextColumn,
+} from '@/core';
 
 export const useItemSupplierTableConfig = ({
-  can,
-  handleTogglePreferredSupplier,
-  setSelectedSupplierLink,
-  supplierModal,
-  deleteSupplierConfirm,
-}) => {
-  const supplierColumns = useMemo(
+  canUpdate = false,
+  onTogglePreferred,
+} = {}) => {
+  const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'is_preferred',
         label: 'Preferred',
         width: 80,
@@ -19,10 +20,11 @@ export const useItemSupplierTableConfig = ({
         render: (value, record) => (
           <div
             onClick={(e) => {
-              e.stopPropagation()
-              handleTogglePreferredSupplier(record)
+              e.stopPropagation();
+              if (canUpdate) onTogglePreferred?.(record);
             }}
-            style={{ cursor: can.update ? 'pointer' : 'default' }}
+            style={{ cursor: canUpdate ? 'pointer' : 'default' }}
+            title={canUpdate ? 'Set as preferred supplier' : undefined}
           >
             <IconifyIcon
               icon={value ? 'solar:star-bold' : 'solar:star-broken'}
@@ -30,68 +32,46 @@ export const useItemSupplierTableConfig = ({
             />
           </div>
         ),
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'supplier_name',
         label: 'Supplier Name',
-        width: 250,
-        render: (value) => <div className="fw-semibold text-dark fs-13">{value || '—'}</div>,
-      },
-      {
+        weight: 'semibold',
+        tone: 'emphasis',
+        width: 240,
+      }),
+      makeTextColumn({
         key: 'supplier_sku',
         label: 'Supplier SKU',
+        tone: 'muted',
+        size: '12',
         width: 150,
-        render: (value) => <span className="font-monospace text-muted fs-12">{value || '—'}</span>,
-      },
-      {
+        className: 'text-start font-monospace',
+      }),
+      defineColumn({
         key: 'last_purchase_price',
         label: 'Last Purchase Price',
         width: 150,
-        align: 'end',
-        render: (value) => <span className="font-monospace text-dark fs-12">{value ? Number(value).toFixed(2) : '—'}</span>,
-      },
-      {
+        align: 'right',
+        render: (value) => (
+          <span className="font-monospace text-dark fs-12">
+            {value ? Number(value).toFixed(2) : '—'}
+          </span>
+        ),
+      }),
+      makeBadgeColumn({
         key: 'lead_time_days',
         label: 'Lead Time (Days)',
-        width: 120,
+        width: 130,
         align: 'center',
-        render: (value) => (
-          <Badge bg="light" className="text-dark border-light-subtle rounded-pill font-monospace">
-            {value != null ? value : '—'}
-          </Badge>
-        ),
-      },
+        variant: 'light',
+        badgeClassName: 'text-dark border font-monospace',
+      }),
     ],
-    [can.update, handleTogglePreferredSupplier],
-  )
+    [canUpdate, onTogglePreferred]
+  );
 
-  const supplierActions = useMemo(
-    () => [
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: () => can.update,
-        onClick: (record) => {
-          setSelectedSupplierLink(record)
-          supplierModal.show()
-        },
-      },
-      {
-        key: 'delete',
-        label: 'Remove Supplier',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
-        onClick: (record) => {
-          setSelectedSupplierLink(record)
-          deleteSupplierConfirm.show()
-        },
-      },
-    ],
-    [can.update, can.delete, setSelectedSupplierLink, supplierModal, deleteSupplierConfirm],
-  )
+  return { columns };
+};
 
-  return { supplierColumns, supplierActions }
-}
+export default useItemSupplierTableConfig;

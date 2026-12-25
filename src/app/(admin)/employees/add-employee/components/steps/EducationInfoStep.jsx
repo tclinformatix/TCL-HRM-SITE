@@ -1,49 +1,30 @@
 'use client';
 
 import React from 'react';
-import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
-import { Controller, useWatch } from 'react-hook-form';
-import TextFormInput from '@/components/form/TextFormInput';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { Controller } from 'react-hook-form';
+import {
+  RHFTextInput,
+  UniversalSearchableDropdown,
+  guideAnchor,
+  useDropdownSource,
+} from '@/core';
 import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
 
 const EducationInfoStep = ({
   control,
-  errors,
   isActive = false,
   uiPermissions = {},
-  handleFileChange
+  handleFileChange,
 }) => {
-  const selectedDegree = useWatch({
-    control,
-    name: 'employee_highest_achieved_degree',
-    defaultValue: 'Bachelor'
-  });
-
   const {
-    options: dropdownOptions,
-    fetchers: dropdownFetchers,
-    hasMoreMap,
-    loadingMoreMap,
-    handleLoadMore,
-    nextUrlMap,
-    loading: dropdownLoading,
-  } = useDependencyDropdowns(
-    employeeDetailAPI.getEducationalDetailsUtils,
-    {
-      highest_degree: {
-        apiKey: 'static',
-        responseKey: 'educational_qualification_choice',
-        valueKey: 'id',
-        labelKey: 'name',
-      }
-    },
-    { syncUrl: false }
-  );
-
-  const qualificationOptions = dropdownOptions.highest_degree || [];
+    options: qualificationOptions = [],
+    isLoading: dropdownLoading,
+  } = useDropdownSource('educational_qualification_choice', {
+    utilsApi: employeeDetailAPI.getEducationalDetailsUtils,
+    isStatic: true,
+    responseKey: 'educational_qualification_choice',
+  });
 
   if (isActive && dropdownLoading && qualificationOptions.length === 0) {
     return (
@@ -67,7 +48,7 @@ const EducationInfoStep = ({
 
       <Col lg={6} {...guideAnchor('add-employee.field.employee_highest_achieved_degree')}>
         <div className="mb-2">
-          <label htmlFor="employee_highest_achieved_degree" className="form-label fw-semibold text-dark fs-13">Highest Degree *</label>
+          <label htmlFor="employee_highest_achieved_degree" className="form-label fw-semibold text-body fs-13">Highest Degree *</label>
           <Controller
             name="employee_highest_achieved_degree"
             control={control}
@@ -82,11 +63,6 @@ const EducationInfoStep = ({
                 name="employee_highest_achieved_degree"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
-                hasMore={hasMoreMap.highest_degree}
-                nextUrl={nextUrlMap?.highest_degree}
-                loadingMore={loadingMoreMap.highest_degree}
-                fetchOptions={dropdownFetchers?.highest_degree}
-                onLoadMore={() => handleLoadMore('highest_degree')}
               />
             )}
           />
@@ -94,12 +70,12 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={12} {...guideAnchor('add-employee.field.employee_highest_achieving_institution_name')}>
         <div className="mb-2">
-          <TextFormInput
+          <RHFTextInput
             control={control}
             name="employee_highest_achieving_institution_name"
             placeholder="Enter University/Institution Name"
-            label="Institution Name *"
-            error={errors.employee_highest_achieving_institution_name?.message}
+            label="Institution Name"
+            required
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -116,7 +92,7 @@ const EducationInfoStep = ({
 
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             PSC Certificate
           </label>
           <Form.Control
@@ -130,7 +106,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             JSC Certificate
           </label>
           <Form.Control
@@ -144,7 +120,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             SSC Certificate
           </label>
           <Form.Control
@@ -158,7 +134,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             HSC Certificate
           </label>
           <Form.Control
@@ -172,7 +148,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             Diploma Certificate
           </label>
           <Form.Control
@@ -186,7 +162,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             Bachelor Certificate
           </label>
           <Form.Control
@@ -200,7 +176,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             Master Certificate
           </label>
           <Form.Control
@@ -214,7 +190,7 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">
+          <label className="form-label fw-semibold text-body fs-13">
             PhD Certificate
           </label>
           <Form.Control

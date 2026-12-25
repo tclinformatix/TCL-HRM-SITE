@@ -48,7 +48,7 @@ const INVENTORY_BASE = '/inventory-management'
 /**
  * Deep-link into the Stock Management → Warehouse Stock Balance list, pre-filtered.
  * The balance tab reads `stock_status` / `warehouse` / `has_stock` straight off the
- * URL (via useModuleFilters), so a status tile can open the exact filtered list.
+ * URL query parameters, so a status tile can open the exact filtered list.
  */
 export const balanceHref = (companyId, { status, warehouse, item, hasStock } = {}) => {
   const p = new URLSearchParams()

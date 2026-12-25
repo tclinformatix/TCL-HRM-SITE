@@ -2,13 +2,10 @@
 'use client';
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
-import { Card, CardBody, Row, Col, Spinner, Alert, Button } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { Card, CardBody, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import Link from 'next/link';
+import { AppButton, AppModal, IconifyIcon, showToast } from '@/core';
 import { useProfileDetails } from '@/hooks/useProfileDetails';
-import { showToast } from '@/utils/toast';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
 
 // Profile Avatar Component: Click photo to view, Click camera to change
 const ProfileAvatar = ({
@@ -48,9 +45,9 @@ const ProfileAvatar = ({
         style={{
           width: `${size}px`,
           height: `${size}px`,
-          backgroundColor: '#f1f5f9',
-          borderColor: '#e2e8f0',
-          color: '#475569',
+          backgroundColor: 'var(--bs-tertiary-bg, #f1f5f9)',
+          borderColor: 'var(--bs-border-color, #e2e8f0)',
+          color: 'var(--bs-secondary-color, #475569)',
           cursor: isUploading ? 'wait' : hasValidPhoto ? 'pointer' : 'default',
           transition: 'all 0.2s ease',
         }}
@@ -114,8 +111,8 @@ const ProfileAvatar = ({
         style={{
           width: '30px',
           height: '30px',
-          backgroundColor: '#ffffff',
-          borderColor: '#cbd5e1',
+          backgroundColor: 'var(--bs-card-bg, #ffffff)',
+          borderColor: 'var(--bs-border-color, #cbd5e1)',
           zIndex: 5,
           cursor: isUploading ? 'wait' : 'pointer',
           transform: 'translate(3px, 3px)',
@@ -232,6 +229,14 @@ const MyProfilePage = () => {
     setPhotoVersion(Date.now());
   }, [profile?.picture]);
 
+  useEffect(() => {
+    return () => {
+      if (localPreview && localPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(localPreview);
+      }
+    };
+  }, [localPreview]);
+
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -331,9 +336,9 @@ const MyProfilePage = () => {
               <h6 className="fw-semibold mb-1">Failed to load profile</h6>
               <p className="mb-0 fs-13 text-muted">{error || 'An unexpected error occurred while fetching your profile.'}</p>
             </div>
-            <Button variant="outline-danger" size="sm" onClick={refetch}>
+            <AppButton variant="outline-danger" size="sm" onClick={refetch}>
               Retry
-            </Button>
+            </AppButton>
           </div>
         </Alert>
       </div>
@@ -385,7 +390,7 @@ const MyProfilePage = () => {
       />
 
       {/* Profile Overview Hero Card */}
-      <Card className="border shadow-none rounded-3 mb-4 bg-white">
+      <Card className="border shadow-none rounded-3 mb-4">
         <CardBody className="p-4">
           <div className="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-4">
             {/* Avatar: Click photo to view, Click camera button to change */}
@@ -453,7 +458,7 @@ const MyProfilePage = () => {
       <Row className="g-3">
         {/* Card 1: Personal Details */}
         <Col lg={6}>
-          <Card className="border shadow-none rounded-3 h-100 bg-white">
+          <Card className="border shadow-none rounded-3 h-100">
             <CardBody className="p-4">
               <SectionHeader title="Personal Information" />
               <Row className="g-2">
@@ -490,11 +495,13 @@ const MyProfilePage = () => {
                   <InfoItem
                     label="Account Status"
                     value={
-                      <span className={`badge ${profile?.employee_status?.toLowerCase() === 'active' ? 'bg-success-subtle text-success border-success-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'} border px-2.5 py-1 fs-12 fw-semibold rounded-pill`}>
-                        {profile?.employee_status || 'Active'}
-                      </span>
+                      profile?.employee_status ? (
+                        <span className={`badge ${profile.employee_status.toLowerCase() === 'active' ? 'bg-success-subtle text-success border-success-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'} border px-2.5 py-1 fs-12 fw-semibold rounded-pill`}>
+                          {profile.employee_status}
+                        </span>
+                      ) : null
                     }
-                    rawValue={profile?.employee_status || 'Active'}
+                    rawValue={profile?.employee_status}
                   />
                 </Col>
               </Row>
@@ -504,7 +511,7 @@ const MyProfilePage = () => {
 
         {/* Card 2: Organizational Information */}
         <Col lg={6}>
-          <Card className="border shadow-none rounded-3 h-100 bg-white">
+          <Card className="border shadow-none rounded-3 h-100">
             <CardBody className="p-4">
               <SectionHeader title="Employment & Organization" />
               <Row className="g-2">
@@ -551,7 +558,7 @@ const MyProfilePage = () => {
 
         {/* Card 3: Contact Details */}
         <Col lg={6}>
-          <Card className="border shadow-none rounded-3 h-100 bg-white">
+          <Card className="border shadow-none rounded-3 h-100">
             <CardBody className="p-4">
               <SectionHeader title="Contact Information" />
               <Row className="g-2">
@@ -599,7 +606,7 @@ const MyProfilePage = () => {
 
         {/* Card 4: Address Details */}
         <Col lg={6}>
-          <Card className="border shadow-none rounded-3 h-100 bg-white">
+          <Card className="border shadow-none rounded-3 h-100">
             <CardBody className="p-4">
               <SectionHeader title="Address Information" />
               <Row className="g-2">
@@ -643,8 +650,8 @@ const MyProfilePage = () => {
           <div
             className="position-relative mx-auto rounded-3 overflow-hidden d-flex align-items-center justify-content-center"
             style={{
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)',
+              border: '1px solid var(--bs-border-color, #e2e8f0)',
               minHeight: '280px',
               maxHeight: '65vh',
             }}

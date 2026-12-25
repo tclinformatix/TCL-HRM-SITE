@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Form } from 'react-bootstrap'
+import { defineColumn } from '@/core'
 
 export const useSupplierQuotationDetailTableConfig = ({
   editingLineId,
@@ -25,7 +26,7 @@ export const useSupplierQuotationDetailTableConfig = ({
   lineItemHistoryModal,
 }) => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'line_no',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '25px', lineHeight: '1.2' }}>
@@ -34,8 +35,8 @@ export const useSupplierQuotationDetailTableConfig = ({
       ),
       width: editingLineId ? '25px' : '45px',
       render: (val, record) => <span className="fw-semibold text-dark">{record.line_no}</span>
-    },
-    {
+    }),
+    defineColumn({
       key: 'item_name',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '80px', lineHeight: '1.2' }}>
@@ -48,8 +49,8 @@ export const useSupplierQuotationDetailTableConfig = ({
           {record.item_name || '—'}
         </div>
       )
-    },
-    {
+    }),
+    defineColumn({
       key: 'quoted_quantity',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '50px', lineHeight: '1.2' }}>
@@ -59,8 +60,8 @@ export const useSupplierQuotationDetailTableConfig = ({
       align: 'end',
       width: '65px',
       render: (val, record) => <span className="fw-bold text-dark">{Number(record.quoted_quantity || 0).toFixed(3)}</span>
-    },
-    {
+    }),
+    defineColumn({
       key: 'quoted_unit',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '40px', lineHeight: '1.2' }}>
@@ -69,8 +70,8 @@ export const useSupplierQuotationDetailTableConfig = ({
       ),
       width: '40px',
       render: (val, record) => <span className="text-muted">{record.quoted_unit || '—'}</span>
-    },
-    {
+    }),
+    defineColumn({
       key: 'unit_price',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '60px', lineHeight: '1.2' }}>
@@ -96,8 +97,8 @@ export const useSupplierQuotationDetailTableConfig = ({
           <span className="text-dark">{Number(record.unit_price || 0).toFixed(3)}</span>
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'line_sub_total',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
@@ -115,8 +116,8 @@ export const useSupplierQuotationDetailTableConfig = ({
         }
         return <span className="text-dark">{Number(record.line_sub_total || 0).toFixed(3)}</span>
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'value_added_tax_percentage',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '45px', lineHeight: '1.2' }}>
@@ -141,8 +142,8 @@ export const useSupplierQuotationDetailTableConfig = ({
           <span className="text-muted">{Number(record.value_added_tax_percentage || 0).toFixed(2)}</span>
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'value_added_tax_amount',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
@@ -162,8 +163,8 @@ export const useSupplierQuotationDetailTableConfig = ({
         }
         return <span className="text-muted">{Number(record.value_added_tax_amount || 0).toFixed(3)}</span>
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'advance_income_tax_percentage',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '45px', lineHeight: '1.2' }}>
@@ -188,8 +189,8 @@ export const useSupplierQuotationDetailTableConfig = ({
           <span className="text-muted">{Number(record.advance_income_tax_percentage || 0).toFixed(2)}</span>
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'advance_income_tax_amount',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
@@ -209,8 +210,8 @@ export const useSupplierQuotationDetailTableConfig = ({
         }
         return <span className="text-muted">{Number(record.advance_income_tax_amount || 0).toFixed(3)}</span>
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'discount_amount',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
@@ -235,8 +236,8 @@ export const useSupplierQuotationDetailTableConfig = ({
           <span className="text-muted">{Number(record.discount_amount || 0).toFixed(3)}</span>
         )
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'line_total',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
@@ -261,8 +262,8 @@ export const useSupplierQuotationDetailTableConfig = ({
         }
         return <span className="fw-bold text-dark">{Number(record.line_total || 0).toFixed(3)}</span>
       }
-    },
-    {
+    }),
+    defineColumn({
       key: 'notes',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '100px', lineHeight: '1.2' }}>
@@ -289,7 +290,7 @@ export const useSupplierQuotationDetailTableConfig = ({
           </div>
         )
       }
-    }
+    })
   ], [
     editingLineId,
     editLineUnitPrice,
@@ -308,18 +309,12 @@ export const useSupplierQuotationDetailTableConfig = ({
   const actions = useMemo(() => [
     {
       key: 'save',
-      label: 'Save',
-      icon: 'solar:diskette-broken',
-      variant: 'soft-success',
       visibleWhen: (record) => editingLineId === record.id,
       onClick: (record) => handleSaveLine(record.id),
       disabled: submitting,
     },
     {
       key: 'cancel',
-      label: 'Cancel',
-      icon: 'solar:close-circle-broken',
-      variant: 'soft-danger',
       visibleWhen: (record) => editingLineId === record.id,
       onClick: handleCancelEditLine,
       disabled: submitting,
@@ -327,24 +322,18 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'edit',
       label: 'Edit Line',
-      icon: 'solar:pen-2-broken',
-      variant: 'soft-warning',
       visibleWhen: (record) => editingLineId !== record.id && canEdit,
       onClick: (record) => handleStartEditLine(record),
     },
     {
       key: 'delete',
       label: 'Delete Line',
-      icon: 'solar:trash-bin-minimalistic-broken',
-      variant: 'soft-danger',
       visibleWhen: (record) => editingLineId !== record.id && canDelete,
       onClick: (record) => handleDeleteLine(record.id),
     },
     {
       key: 'history',
       label: 'Line Item History',
-      icon: 'solar:history-broken',
-      variant: 'soft-secondary',
       visibleWhen: (record) => editingLineId !== record.id && can?.auditView,
       onClick: (record) => {
         setHistoryLineItemId(record.id)

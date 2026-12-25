@@ -1,38 +1,16 @@
-import { useMemo } from 'react'
-import { Badge, Form } from 'react-bootstrap'
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useMemo } from 'react';
+import Link from 'next/link';
+import { AppBadge, defineColumn, makeStatusColumn } from '@/core';
 
 export const useItemTableConfig = ({
-  onView,
-  onClone,
-  onDelete,
-  onHistory,
-  selectedIds = [],
-  onSelectRow = () => { },
-  isAllSelected = false,
-  onSelectAll = () => { },
-}) => {
-  const searchParams = useSearchParams()
-  const company = searchParams.get('company') || ''
-
+  company = '',
+  selectionColumn = null,
+  onCloneClick = null,
+} = {}) => {
   const columns = useMemo(
     () => [
-      {
-        key: 'checkbox',
-        label: <Form.Check type="checkbox" checked={isAllSelected} onChange={(e) => onSelectAll(e.target.checked)} className="mb-0" />,
-        width: 40,
-        render: (value, record) => (
-          <Form.Check
-            type="checkbox"
-            checked={selectedIds.includes(record.id)}
-            onChange={(e) => onSelectRow(record.id, e.target.checked)}
-            onClick={(e) => e.stopPropagation()} // Prevent row click
-            className="mb-0"
-          />
-        ),
-      },
-      {
+      ...(selectionColumn ? [selectionColumn] : []),
+      defineColumn({
         key: 'sku',
         label: 'SKU',
         width: 120,
@@ -42,8 +20,8 @@ export const useItemTableConfig = ({
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'name',
         label: 'Item Name',
         underlineOnHover: true,
@@ -52,24 +30,27 @@ export const useItemTableConfig = ({
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             <div className="fw-semibold text-dark">{value || '—'}</div>
             {record.brand && <span className="text-muted fs-12 me-2">Brand: {record.brand}</span>}
-            {record.manufacturer && <span className="text-muted fs-12">Mfg: {record.manufacturer}</span>}
+            {record.manufacturer && (
+              <span className="text-muted fs-12">Mfg: {record.manufacturer}</span>
+            )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'category_name',
-        label: 'Category/Sub-category',
+        label: 'Category / Sub-category',
         width: 180,
-        render: (value, record) => {
-          const catName = record.category?.name || record.category_name || '—'
-          const subCatId = record.sub_category || record.sub_category_id
-          const subCatName = record.sub_category_name || '—'
+        interactive: true,
+        render: (_, record) => {
+          const catName = record.category?.name || record.category_name || '—';
+          const subCatId = record.sub_category || record.sub_category_id;
+          const subCatName = record.sub_category_name || '—';
           return (
             <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
               <span className="fw-semibold text-dark d-block fs-13">{catName}</span>
               {subCatId ? (
                 <Link
-                  href={`/inventory-management/item-sub-category/${subCatId}?company=${company}&from=item`}
+                  href={`/inventory-management/item-sub-category/${subCatId}?company=${encodeURIComponent(company)}&from=item`}
                   onClick={(e) => e.stopPropagation()}
                   className="text-muted fs-12 text-decoration-none link-hover-underline"
                 >
@@ -79,10 +60,10 @@ export const useItemTableConfig = ({
                 <span className="text-muted fs-12">{subCatName}</span>
               )}
             </div>
-          )
+          );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'base_uom_name',
         label: 'Base UoM',
         width: 120,
@@ -91,117 +72,121 @@ export const useItemTableConfig = ({
             {value || '—'} {record.base_uom_symbol ? `(${record.base_uom_symbol})` : ''}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'flags',
         label: 'Type',
-        width: 60,
+        width: 90,
         align: 'center',
-        render: (value, record) => (
-          <div className="d-flex flex-wrap gap-1 align-items-center justify-content-center" style={{ minWidth: '60px' }}>
+        render: (_, record) => (
+          <div className="d-flex flex-wrap gap-1 align-items-center justify-content-center">
             {record.is_stock_item && (
-              <Badge bg="soft-primary" className="text-primary font-monospace">
+              <AppBadge variant="primary" size="sm" className="font-monospace">
                 Stock
-              </Badge>
+              </AppBadge>
             )}
             {record.is_service && (
-              <Badge bg="soft-info" className="text-info font-monospace">
+              <AppBadge variant="info" size="sm" className="font-monospace">
                 Service
-              </Badge>
+              </AppBadge>
             )}
             {record.is_producible && (
-              <Badge bg="soft-success" className="text-success font-monospace">
+              <AppBadge variant="success" size="sm" className="font-monospace">
                 Producible
-              </Badge>
+              </AppBadge>
             )}
             {record.is_tool && (
-              <Badge bg="soft-warning" className="text-warning font-monospace">
+              <AppBadge variant="warning" size="sm" className="font-monospace">
                 Tool
-              </Badge>
+              </AppBadge>
             )}
-            {!record.is_stock_item && !record.is_service && !record.is_producible && !record.is_tool && <span className="text-muted fs-12">—</span>}
+            {!record.is_stock_item &&
+              !record.is_service &&
+              !record.is_producible &&
+              !record.is_tool && <span className="text-muted fs-12">—</span>}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'min_stock_level',
         label: 'Min / Reorder',
         align: 'right',
         width: 140,
         render: (_, record) => {
-          const minVal = record.min_stock_level ?? 0
-          const reorderVal = record.reorder_qty ?? 0
+          const minVal = record.min_stock_level ?? 0;
+          const reorderVal = record.reorder_qty ?? 0;
           return (
             <div className="text-end font-monospace fs-12">
               <span className="text-dark d-block">
-                Min: {Number(minVal).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                Min:{' '}
+                {Number(minVal).toLocaleString('en-US', {
+                  minimumFractionDigits: 3,
+                  maximumFractionDigits: 3,
+                })}
               </span>
               <span className="text-muted d-block small">
-                Reorder: {Number(reorderVal).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                Reorder:{' '}
+                {Number(reorderVal).toLocaleString('en-US', {
+                  minimumFractionDigits: 3,
+                  maximumFractionDigits: 3,
+                })}
               </span>
             </div>
-          )
+          );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'tracking',
-        label: 'Batch/Serial',
-        width: 130,
+        label: 'Batch / Serial',
+        width: 120,
         render: (_, record) => {
-          const badges = []
+          const badges = [];
           if (record.is_batch_tracked) {
             badges.push(
-              <Badge key="batch" bg="soft-info" className="text-info font-monospace">
+              <AppBadge key="batch" variant="info" size="sm" className="font-monospace">
                 Batch
-              </Badge>
-            )
+              </AppBadge>
+            );
           }
           if (record.is_serial_tracked) {
             badges.push(
-              <Badge key="serial" bg="soft-primary" className="text-primary font-monospace">
+              <AppBadge key="serial" variant="primary" size="sm" className="font-monospace">
                 Serial
-              </Badge>
-            )
+              </AppBadge>
+            );
           }
           return (
-            <div className="d-flex flex-wrap gap-1 align-items-center" style={{ minWidth: '100px' }}>
+            <div className="d-flex flex-wrap gap-1 align-items-center">
               {badges.length > 0 ? badges : <span className="text-muted fs-12">—</span>}
             </div>
-          )
+          );
         },
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
         width: 100,
-      },
+        displayKey: null,
+        getValue: (row) => (row?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
-    [selectedIds, isAllSelected, onSelectAll, onSelectRow, company],
-  )
+    [company, selectionColumn]
+  );
 
   const actions = useMemo(
     () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'clone',
-        onClick: onClone,
-      },
-      {
-        key: 'delete',
-        visibleWhen: (record) => record?.is_active,
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
+      { key: 'view' },
+      ...(typeof onCloneClick === 'function'
+        ? [{ key: 'clone', onClick: (row) => onCloneClick(row) }]
+        : []),
+      { key: 'delete', visibleWhen: (record) => record?.is_active !== false },
+      { key: 'history' },
     ],
-    [onView, onClone, onDelete, onHistory],
-  )
+    [onCloneClick]
+  );
 
-  return { columns, actions, searchPlaceholder: 'search by name, sku...' }
-}
+  return { columns, actions };
+};
+
+export default useItemTableConfig;

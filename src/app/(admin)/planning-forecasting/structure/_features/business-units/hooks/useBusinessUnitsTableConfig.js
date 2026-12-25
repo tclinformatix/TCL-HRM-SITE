@@ -1,30 +1,30 @@
 import { useMemo } from 'react'
+import { defineColumn, makeTextColumn } from '@/core'
 
 export const useBusinessUnitsTableConfig = ({ onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(() => [
-    {
+    makeTextColumn({
       key: 'name',
       label: 'Business Unit',
+      weight: 'medium',
       whiteSpace: 'normal',
       width: 260,
       underlineOnHover: true,
-      render: (v) => <span className="fw-medium">{v || '—'}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'code',
       label: 'Code',
       render: (v) => (v ? <span className="font-monospace">{v}</span> : '—'),
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'head_name',
       label: 'Head',
-      render: (v) => v || '—',
-    },
-    {
+    }),
+    defineColumn({
       key: 'is_active',
       label: 'Status',
       align: 'center',
-    },
+    }),
   ], [])
 
   const actions = useMemo(() => [

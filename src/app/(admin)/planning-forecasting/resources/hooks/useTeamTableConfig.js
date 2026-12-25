@@ -1,23 +1,23 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import { defineColumn, makeTextColumn } from '@/core'
 
 export const useTeamTableConfig = ({ can, onView, onAddMember, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'name',
         label: 'Team',
+        weight: 'semibold',
         whiteSpace: 'normal',
         underlineOnHover: true,
         width: 240,
-        render: (v) => <span className="fw-semibold text-dark fs-13">{v || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'code',
         label: 'Code',
         render: (v) => (v ? <span className="font-monospace text-dark fs-13">{v}</span> : <span className="text-muted">—</span>),
-      },
-      {
+      }),
+      defineColumn({
         key: 'member_count',
         label: 'Members',
         align: 'center',
@@ -26,12 +26,12 @@ export const useTeamTableConfig = ({ can, onView, onAddMember, onEdit, onDelete,
             {v ?? r.members?.length ?? 0}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'is_active',
         label: 'Active',
         align: 'center',
-      },
+      }),
     ],
     []
   )

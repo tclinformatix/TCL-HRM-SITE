@@ -1,193 +1,125 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createCrudApi, erpHttp } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const STOCK_BALANCE_BASE_PATH = '/api/inventory-management/stock/balance';
+export const STOCK_BALANCE_UTILS_URL = `${STOCK_BALANCE_BASE_PATH}/utils/`;
+export const STOCK_LEDGER_BASE_PATH = '/api/inventory-management/stock/ledger';
+export const STOCK_LEDGER_UTILS_URL = `${STOCK_LEDGER_BASE_PATH}/utils/`;
+export const STOCK_ANALYTICS_BASE_PATH = '/api/inventory-management/stock/analytics';
+export const STOCK_ANALYTICS_UTILS_URL = `${STOCK_ANALYTICS_BASE_PATH}/utils/`;
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
+export const stockBalanceApi = createCrudApi(STOCK_BALANCE_BASE_PATH, {
+  service: 'erp',
+  utilsUrl: STOCK_BALANCE_UTILS_URL,
+  custom: ({ base, http: client }) => ({
+    getHistory: (pk) => client.get(`${base}/${pk}/get-warehouse-stock-balance-history/`),
+    getModelHistory: (params) =>
+      client.get(`${base}/get-warehouse-stock-balance-model-history/`, { params }),
+  }),
+});
 
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || 'API request failed'
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    const err = new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-    err.status = response.status
-    throw err
-  }
+export const stockLedgerApi = createCrudApi(STOCK_LEDGER_BASE_PATH, {
+  service: 'erp',
+  utilsUrl: STOCK_LEDGER_UTILS_URL,
+});
 
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
+export const stockAnalyticsApi = {
+  getUtils: (paramsOrCompanyId = {}) => {
+    const params =
+      paramsOrCompanyId && typeof paramsOrCompanyId === 'object'
+        ? paramsOrCompanyId
+        : paramsOrCompanyId
+          ? { company_id: paramsOrCompanyId, static: 'true', warehouses: 'true' }
+          : { static: 'true' };
+    return erpHttp.get(STOCK_ANALYTICS_UTILS_URL, { params });
+  },
+  valuation: (params) => erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/valuation/`, { params }),
+  aging: (params) => erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/aging/`, { params }),
+  abc: (params) => erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/abc/`, { params }),
+  glReconciliation: (params) =>
+    erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/gl-reconciliation/`, { params }),
+};
 
-  return response.json()
-}
+const cleanFilterParams = (extra = {}) =>
+  Object.fromEntries(
+    Object.entries(extra || {}).filter(
+      ([, v]) => v !== undefined && v !== null && v !== ''
+    )
+  );
 
+/**
+ * Legacy-compatible aggregator preserved for `inventoryReportApi` and `StockAnalyticsTab`.
+ */
 export const stockManagementApi = {
-  // Balance utils
-  getBalanceUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/balance/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
+  getBalanceUtils: (companyId = '') =>
+    erpHttp.get(STOCK_BALANCE_UTILS_URL, {
+      params: companyId
+        ? { company_id: companyId, static: 'true', warehouses: 'true', items: 'true' }
+        : { static: 'true' },
+    }),
+
+  fetchBalance: (companyId, pageSize = 10, page = 1, filters = {}) =>
+    erpHttp.get(`${STOCK_BALANCE_BASE_PATH}/fetch/`, {
+      params: {
+        company_id: companyId,
+        page_size: pageSize,
+        page,
+        ...cleanFilterParams(filters),
+      },
+    }),
+
+  getLedgerUtils: (companyId = '') =>
+    erpHttp.get(STOCK_LEDGER_UTILS_URL, {
+      params: companyId
+        ? {
+            company_id: companyId,
+            static: 'true',
+            warehouses: 'true',
+            items: 'true',
+            grns: 'true',
+          }
+        : { static: 'true' },
+    }),
+
+  fetchLedger: (companyId, pageSize = 10, page = 1, filters = {}) =>
+    erpHttp.get(`${STOCK_LEDGER_BASE_PATH}/fetch/`, {
+      params: {
+        company_id: companyId,
+        page_size: pageSize,
+        page,
+        ...cleanFilterParams(filters),
+      },
+    }),
+
+  fetchValuation: (companyId, pageSizeOrFilters = 10, page = 1, filters = {}) => {
+    const isFiltersObj =
+      pageSizeOrFilters && typeof pageSizeOrFilters === 'object' && !Array.isArray(pageSizeOrFilters);
+    const params = isFiltersObj
+      ? { company_id: companyId, ...cleanFilterParams(pageSizeOrFilters) }
+      : {
+          company_id: companyId,
+          page_size: pageSizeOrFilters,
+          page,
+          ...cleanFilterParams(filters),
+        };
+    return erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/valuation/`, { params });
   },
 
-  // Balance fetch
-  fetchBalance: async (companyId, pageSize = 10, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
+  fetchAging: (companyId, filters = {}) =>
+    erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/aging/`, {
+      params: { company_id: companyId, ...cleanFilterParams(filters) },
+    }),
 
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
+  fetchABC: (companyId, filters = {}) =>
+    erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/abc/`, {
+      params: { company_id: companyId, ...cleanFilterParams(filters) },
+    }),
 
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/balance/fetch/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
+  fetchGLRecon: (companyId) =>
+    erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/gl-reconciliation/`, {
+      params: { company_id: companyId },
+    }),
 
-  // Ledger utils
-  getLedgerUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/ledger/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
+  getAnalyticsUtils: (paramsOrCompanyId = '') => stockAnalyticsApi.getUtils(paramsOrCompanyId),
+};
 
-  // Ledger fetch
-  fetchLedger: async (companyId, pageSize = 10, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/ledger/fetch/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  // Analytics - Valuation
-  fetchValuation: async (companyId, pageSize = 10, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/analytics/valuation/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  // Analytics - Aging
-  fetchAging: async (companyId, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-    })
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/analytics/aging/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  // Analytics - ABC
-  fetchABC: async (companyId, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-    })
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      params.set(key, String(value))
-    })
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/analytics/abc/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  // Analytics - GL Reconciliation
-  fetchGLRecon: async (companyId) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-    })
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/analytics/gl-reconciliation/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  // Analytics utils
-  getAnalyticsUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/analytics/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-}
+export default stockManagementApi;

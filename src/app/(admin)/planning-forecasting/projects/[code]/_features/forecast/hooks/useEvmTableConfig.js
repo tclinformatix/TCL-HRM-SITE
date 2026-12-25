@@ -1,35 +1,39 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import formatDate from '@/utils/formatDate'
+import {
+  defineColumn,
+  makeDateColumn,
+  makeTextColumn,
+} from '@/core'
 
 export const useEvmTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'task_name',
         label: 'Task',
+        weight: 'medium',
         underlineOnHover: true,
-        render: (val) => <span className="fw-medium text-dark">{val || '—'}</span>,
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'early_start',
         label: 'Early Start',
         align: 'center',
-        render: (val) => <span className="small">{val ? formatDate(val) : '—'}</span>,
-      },
-      {
+        tone: 'default',
+      }),
+      makeDateColumn({
         key: 'early_finish',
         label: 'Early Finish',
         align: 'center',
-        render: (val) => <span className="small">{val ? formatDate(val) : '—'}</span>,
-      },
-      {
+        tone: 'default',
+      }),
+      defineColumn({
         key: 'total_float_days',
         label: 'Total Float',
         align: 'center',
         render: (val) => <span>{val != null ? `${val}d` : '0d'}</span>,
-      },
+      }),
     ],
     []
   )

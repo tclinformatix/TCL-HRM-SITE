@@ -2,23 +2,25 @@
 
 import React, { useState } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { DetailsField } from '@/components/details/DetailsCard';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import {
+  DetailsField,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  HistoryViewModal,
+  RecordHistoryModal,
+  useFeaturePermissions,
+} from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 
 const PoliceCaseTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditingPolice, setIsEditingPolice] = useState(false);
     const [submittingPolice, setSubmittingPolice] = useState(false);
@@ -106,7 +108,7 @@ const PoliceCaseTab = ({ employee, onRefresh }) => {
             <Form onSubmit={handleSavePolice}>
                 <Row className="gy-3">
                     <Col md={12}>
-                        <Form.Group className="border rounded p-3 bg-light bg-opacity-50">
+                        <Form.Group className="border rounded p-3 bg-body-tertiary bg-opacity-50">
                             <Form.Check
                                 type="switch"
                                 id="police_case_history"
@@ -117,7 +119,7 @@ const PoliceCaseTab = ({ employee, onRefresh }) => {
                                     police_case_history: e.target.checked,
                                     police_case_description: e.target.checked ? prev.police_case_description : ''
                                 }))}
-                                className="fs-13 text-dark fw-semibold"
+                                className="fs-13 text-body fw-semibold"
                                 disabled={submittingPolice}
                             />
                         </Form.Group>
@@ -126,7 +128,7 @@ const PoliceCaseTab = ({ employee, onRefresh }) => {
                     {policeForm.police_case_history && (
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Case Description *</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Case Description *</Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={3}
@@ -162,7 +164,11 @@ const PoliceCaseTab = ({ employee, onRefresh }) => {
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:shield-broken" className="fs-17 text-secondary" />
@@ -210,9 +216,13 @@ const PoliceCaseTab = ({ employee, onRefresh }) => {
                                     Police Case History
                                 </div>
                                 <span style={{
-                                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                                    padding: '4px 10px', borderRadius: '8px',
-                                    fontSize: '0.75rem', fontWeight: 700,
+                                    display: 'inline-flex',
+alignItems: 'center',
+gap: 6,
+                                    padding: '4px 10px',
+borderRadius: '8px',
+                                    fontSize: '0.75rem',
+fontWeight: 700,
                                     background: info.police_case_history
                                         ? (isDark ? 'rgba(239,68,68,0.15)' : '#fee2e2')
                                         : (isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5'),

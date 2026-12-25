@@ -1,59 +1,52 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
-import { useModal } from '@/hooks/useModalView'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { strategicGoalApi } from '../../utils/structureApi'
-import GoalsModal from './components/GoalsModal'
-import { useGoalsTableConfig } from './hooks/useGoalsTableConfig'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import GoalDetailModal from './components/GoalDetailModal'
+import React, { useState } from 'react';
+import { Alert } from 'react-bootstrap';
+import {
+  AppButton,
+  ModelHistoryButton,
+  SmartTableSection,
+  useModal,
+  useWorkspaceList,
+  useWorkspaceScope,
+  ModuleActionModals,
+  useRecordActions,
+} from '@/core';
+import { strategicGoalApi } from '../../utils/structureApi';
+import GoalsModal from './components/GoalsModal';
+import GoalDetailModal from './components/GoalDetailModal';
+import { useGoalsTableConfig } from './hooks/useGoalsTableConfig';
 
-export default function GoalsTab({ companyId }) {
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
+export default function GoalsTab() {
+  const { companyId, can } = useWorkspaceScope();
+
   const {
-    pageNo: page,
+    rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    reload: load,
     pageSize,
     searchText,
     setSearchText,
     handlePageChange,
     handlePageSizeChange,
-    activeFilters,
-  } = useModuleFilters({
-    selectedCompany: companyId,
-    urlCompanyKey: 'company_id',
-  })
-
-  const {
-    dataList: rows,
-    pagination,
-    loading,
-    apiError,
-    setApiError,
-    fetchList: fetchGoals,
-  } = useFetchList(
-    (compId, size, pageNum, activeFlts) => {
-      return strategicGoalApi.list(compId, {
-        page: pageNum,
+  } = useWorkspaceList({
+    queryKey: ['pf-goals', companyId],
+    queryFn: ({ page, pageSize: size, search }) =>
+      strategicGoalApi.list(companyId, {
+        page,
         page_size: size,
-        search: activeFlts.search || undefined,
-      })
-    },
-    {
-      errorMessage: 'Failed to load goals.',
-    }
-  )
+        search: search || undefined,
+      }),
+    enabled: Boolean(companyId),
+    errorMessage: 'Failed to load goals.',
+  });
 
-  const [selected, setSelected] = useState(null)
-  const editModal = useModal()
-  const detailModal = useModal()
+  const [selected, setSelected] = useState(null);
+  const editModal = useModal();
+  const detailModal = useModal();
 
   const recordActions = useRecordActions({
     modelName: 'Strategic Goal',
@@ -62,56 +55,47 @@ export default function GoalsTab({ companyId }) {
     deleteApiFn: strategicGoalApi.remove,
     historyApiFn: strategicGoalApi.history,
     modelHistoryApiFn: strategicGoalApi.modelHistory,
-    onDeleteSuccess: () => {
-      load()
-    },
+    onDeleteSuccess: () => load(),
     recordLabel: (r) => r.title || `#${r.id}`,
-  })
-
-  useEffect(() => {
-    if (companyId) {
-      fetchGoals(companyId, page, pageSize, activeFilters)
-    }
-  }, [companyId, page, pageSize, activeFilters, fetchGoals])
-
-  const load = () => fetchGoals(companyId, page, pageSize, activeFilters)
+  });
 
   const onCreate = () => {
-    setSelected(null)
-    editModal.show()
-  }
+    setSelected(null);
+    editModal.show();
+  };
   const onEdit = (row) => {
-    setSelected(row)
-    editModal.show()
-  }
+    setSelected(row);
+    editModal.show();
+  };
   const onViewDetails = (row) => {
-    setSelected(row)
-    detailModal.show()
-  }
+    setSelected(row);
+    detailModal.show();
+  };
 
   const { columns, actions } = useGoalsTableConfig({
     onView: onViewDetails,
     onEdit,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
-  })
-
-  if (!can.view && !permissionsLoading) {
-    return <AccessDeniedView tabName="Strategic Goals" />
-  }
+  });
 
   return (
-    <ModuleStateGuard
-      apiError={apiError}
-      setApiError={setApiError}
-      initLoading={permissionsLoading}
-      subName="Planning & Forecasting"
-      title="Strategic Goals"
-      message="Checking permissions…"
-    >
+    <>
+      {apiError && (
+        <Alert variant="danger" dismissible onClose={() => setApiError(null)} className="mb-3">
+          {apiError?.message || String(apiError)}
+        </Alert>
+      )}
+
       <div className="d-flex justify-content-end align-items-center gap-2 mb-2">
         {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" disabled={!companyId} onClick={onCreate}>
+          <AppButton
+            variant="primary"
+            size="sm"
+            icon="solar:add-circle-broken"
+            disabled={!companyId}
+            onClick={onCreate}
+          >
             New Strategic Goal
           </AppButton>
         )}
@@ -148,7 +132,6 @@ export default function GoalsTab({ companyId }) {
       <GoalsModal
         show={editModal.open}
         onHide={editModal.hide}
-        companyId={companyId}
         record={selected}
         onSuccess={load}
       />
@@ -160,6 +143,6 @@ export default function GoalsTab({ companyId }) {
       />
 
       <ModuleActionModals recordActions={recordActions} />
-    </ModuleStateGuard>
-  )
+    </>
+  );
 }

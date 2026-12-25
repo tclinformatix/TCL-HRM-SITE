@@ -1,19 +1,16 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { Badge } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import RichActionDropdown from '@/components/ui/RichActionDropdown'
-import SmartTableSection from '@/components/table/SmartTableSection'
+import { useEffect, useMemo, useRef } from 'react'
+import {
+  AppButton,
+  DocumentTotalsCard,
+  IconifyIcon,
+  RichActionDropdown,
+  SmartTableSection,
+  sumMoney,
+} from '@/core'
 import { fmt } from '../../../requisition-list/utils/helper'
-
-const Num = ({ v, dash = '—' }) =>
-  v != null && v !== '' ? (
-    <span>{Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
-  ) : (
-    <span className="text-muted">{dash}</span>
-  )
+import { useRequisitionLineItemsTableConfig } from '../hooks/useRequisitionLineItemsTableConfig'
 
 const LineItemsSection = ({
   requisition,
@@ -58,216 +55,22 @@ const LineItemsSection = ({
     selectAllRef.current.indeterminate = !allSelected && someSelected
   }, [allSelected, someSelected])
 
-  const columns = [
-    ...(selectionMode ? [{
-      key: 'checkbox',
-      label: (
-        <div className="form-check m-0 d-flex justify-content-center">
-          <input
-            type="checkbox"
-            className="form-check-input"
-            ref={selectAllRef}
-            disabled={selectableCount === 0}
-            checked={selectableCount > 0 && allSelected}
-            onChange={(event) => onToggleAll?.(event.target.checked)}
-          />
-        </div>
-      ),
-      width: 36,
-      align: 'center',
-      render: (_, item) => {
-        const canSelect = selectionMode === 'po' || Boolean(item.can_add_to_summary)
-        return (
-          <div
-            className="form-check m-0 d-flex justify-content-center"
-            title={selectionMode === 'summary' && !canSelect ? 'Already added to daily summary' : undefined}
-          >
-            <input
-              type="checkbox"
-              className="form-check-input"
-              disabled={!canSelect}
-              checked={selectedLineIds.includes(item.id)}
-              onChange={(event) => onToggleRow?.(item, event.target.checked)}
-            />
-          </div>
-        )
-      },
-    }] : []),
-    {
-      key: 'item_type_display',
-      label: 'Requisition Item Type',
-      width: 110,
-      whiteSpace: 'normal',
-      render: (value) => <small className="text-muted">{value || '—'}</small>,
-    },
-    {
-      key: 'project_work_name',
-      label: 'Project Work',
-      width: 140,
-      whiteSpace: 'normal',
-      render: (value) => <small className="text-muted">{value || '—'}</small>,
-    },
-    {
-      key: 'boq_item_name',
-      label: 'BOQ Item',
-      width: 150,
-      whiteSpace: 'normal',
-      render: (value) => <small className="text-muted">{value || '—'}</small>,
-    },
-    {
-      key: 'item_name',
-      label: 'Item',
-      width: 300,
-      whiteSpace: 'normal',
-      render: (value, item) => (
-        <div className="d-flex gap-1 align-items-center justify-content-between" style={{minWidth: 220}}>
-          <div className="d-flex flex-column align-items-start gap-1">
-            <span className="fw-medium d-inline-flex align-items-center" style={{ fontSize: '0.83rem' }}>
-              {value || '—'}
-            </span>
-            {item.item_sub_category && <small className="d-block text-muted fs-11">{item.item_sub_category}</small>}
-            {item.item_category && <small className="d-block text-muted fs-11">{item.item_category}</small>}
-            {selectionMode && selectionMode === 'summary' && !item.can_add_to_summary && (
-              <Badge
-                bg="light"
-                text="success"
-                className="border border-success-subtle added-summary-badge fs-11 fw-semibold"
-              >
-                Added to Summary
-              </Badge>
-            )}
-          </div>
-          {canViewRequisitionList && (
-            <AppButton
-              variant="soft-info"
-              size="sm"
-              title="Item Requisition History"
-              onClick={() => onItemHistory(item)}
-            >
-              <IconifyIcon icon="solar:info-circle-broken" className="fs-16" />
-            </AppButton>
-          )}
-        </div>
-      ),
-    },
-    // Quantity columns are kept narrow to leave room for Remarks and Actions. Their headers
-    // wrap (headerWhiteSpace) — without that, TableView's nowrap header style would let the
-    // label set the column's minimum width and ignore `width` entirely.
-    //
-    // Each width is sized so its header lands on exactly two lines: the widest of the two
-    // wrapped lines has to fit in `width` minus 8px of table-sm cell padding. The comment
-    // above each one records the intended break.
-    {
-      key: 'boq_planned_quantity',
-      label: 'Budget Quantity',
-      align: 'end',
-      // "Budget" / "Quantity"
-      width: 80,
-      headerWhiteSpace: 'normal',
-      render: (value, item) => (
-        <small className="text-muted">
-          <Num v={value} />
-          {value != null && item.unit_symbol && <span className="ms-1 fs-11">{item.unit_symbol}</span>}
-        </small>
-      ),
-    },
-    {
-      key: 'requisition_quantity',
-      label: 'Requisition Quantity',
-      align: 'end',
-      // "Requisition" / "Quantity"
-      width: 95,
-      headerWhiteSpace: 'normal',
-      render: (value, item) => (
-        <span className={`fw-medium ${item.is_over_budget ? 'text-danger' : ''}`}>
-          {value}
-          {item.unit_symbol && <span className="text-muted ms-1 fs-11">{item.unit_symbol}</span>}
-          {item.is_over_budget && (
-            <IconifyIcon
-              icon="solar:danger-triangle-bold"
-              className="text-danger ms-1"
-              title={`Over budget${item.over_budget_by != null ? ` by ${item.over_budget_by}` : ''}`}
-            />
-          )}
-          {/* Set only once a signatory changed the quantity this round. */}
-          {item.requested_quantity != null && Number(item.requested_quantity) !== Number(value) && (
-            <small className="d-block text-warning fw-normal fs-11" title="Adjusted by a signatory during approval">
-              of <Num v={item.requested_quantity} /> requested
-            </small>
-          )}
-        </span>
-      ),
-    },
-    {
-      key: 'total_committed_quantity_on_requisition_date',
-      label: 'Total Committed Quantity',
-      align: 'center',
-      // "Total Committed" / "Quantity"
-      width: 120,
-      whiteSpace: 'normal',
-      headerWhiteSpace: 'normal',
-      render: (value, item) => (
-        <small className="text-muted">
-          <Num v={value} />
-          {value != null && item.unit_symbol && <span className="ms-1 fs-11">{item.unit_symbol}</span>}
-        </small>
-      ),
-    },
-    {
-      key: 'remaining_quantity_on_requisition_date',
-      label: 'Remaining Quantity on Requisition Date',
-      align: 'center',
-      // "Remaining Quantity" / "on Requisition Date"
-      width: 145,
-      whiteSpace: 'normal',
-      headerWhiteSpace: 'normal',
-      render: (value, item) => (
-        <small className="text-muted">
-          <Num v={value} />
-          {value != null && item.unit_symbol && <span className="ms-1 fs-11">{item.unit_symbol}</span>}
-        </small>
-      ),
-    },
-    {
-      key: 'unit_price',
-      label: 'Unit Price',
-      align: 'end',
-      width: 90,
-      render: (value) => <small>{fmt(value)}</small>,
-    },
-    {
-      key: 'line_total',
-      label: 'Total',
-      align: 'end',
-      width: 100,
-      render: (value) => <span className="fw-semibold">{fmt(value)}</span>,
-    },
-    {
-      key: 'requisition_remarks',
-      label: 'Remarks',
-      width: 260,
-      whiteSpace: 'normal',
-      render: (value) => <small className="text-muted">{value || '—'}</small>,
-    },
-  ]
-
-  const actions = [
-    {
-      key: 'edit',
-      visible: canEdit,
-      onClick: onEditItem,
-    },
-    {
-      key: 'delete',
-      visible: canEdit,
-      onClick: onDeleteItem,
-    },
-    {
-      key: 'history',
-      visible: canAuditView,
-      onClick: onViewHistory,
-    },
-  ]
+  const { columns, actions } = useRequisitionLineItemsTableConfig({
+    selectionMode,
+    selectAllRef,
+    selectableCount,
+    allSelected,
+    selectedLineIds,
+    onToggleAll,
+    onToggleRow,
+    canViewRequisitionList,
+    onItemHistory,
+    canEdit,
+    canAuditView,
+    onEditItem,
+    onDeleteItem,
+    onViewHistory,
+  })
 
   // Derive the Grand Total spans from the column list rather than hardcoding them, so adding
   // or reordering a column can no longer silently misalign the footer.
@@ -387,6 +190,11 @@ const LineItemsSection = ({
     item.is_over_budget ? 'over-budget-row' : '',
   ].filter(Boolean).join(' ')
 
+  const computedLineTotal = useMemo(() => {
+    if (lineTotal != null) return lineTotal
+    return sumMoney(lineItems, 2, (li) => li?.line_total ?? 0)
+  }, [lineTotal, lineItems])
+
   return (
     <>
       <SmartTableSection
@@ -412,6 +220,18 @@ const LineItemsSection = ({
           onClick: onAddItem,
         } : null}
       />
+
+      {lineItems.length > 0 && (
+        <div className="mt-2">
+          <DocumentTotalsCard
+            compact
+            totals={{ subtotal: computedLineTotal, grandTotal: computedLineTotal }}
+            decimals={2}
+            subtotalLabel="Requisition Lines Subtotal"
+            totalLabel="Grand Total"
+          />
+        </div>
+      )}
 
       <style jsx global>{`
         .over-budget-row {

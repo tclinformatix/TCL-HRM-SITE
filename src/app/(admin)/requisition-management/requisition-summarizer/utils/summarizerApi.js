@@ -1,323 +1,161 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
-import { getDownloadFilename } from '@/utils/downloadBlob'
+import { erpHttp, normalizeParams } from '@/core';
+import { ERP_BASE_URL } from '@/components/utils/BaseURL';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
+import { getDownloadFilename } from '@/utils/downloadBlob';
 
-const API_BASE_URL = ERP_BASE_URL
-
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
-
-const handleApiResponse = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    throw new Error(error.error || error.detail || 'API request failed')
-  }
-  return response.json()
-}
+const HEADER_BASE = '/api/requisition-management/daily-requisition-summary-header';
+const LINE_BASE = '/api/requisition-management/daily-requisition-summary-line-item';
+export const SUMMARY_HEADER_UTILS_URL =
+  '/api/requisition-management/requisition-management-utils/summary-header/informations/utils/';
+export const SUMMARY_LINES_UTILS_URL =
+  '/api/requisition-management/requisition-management-utils/summary-lines/informations/utils/';
 
 /** Read through useDashboardQuery (service 'erp') so it is cached and de-duplicated. */
-export const SUMMARIZER_ANALYTICS_ENDPOINT = '/api/requisition-management/daily-requisition-summary-header/analytics/'
+export const SUMMARIZER_ANALYTICS_ENDPOINT = `${HEADER_BASE}/analytics/`;
 
 const EXPORT_PATHS = {
   'top-sheet': '/api/requisition-management/daily-site-requisition-top-sheet-export/',
   'daily-site': '/api/requisition-management/daily-site-requisition-export/',
-}
+};
 
-const FILE_EXTENSIONS = { pdf: 'pdf', image: 'png', excel: 'xlsx' }
+const FILE_EXTENSIONS = { pdf: 'pdf', image: 'png', excel: 'xlsx' };
 
 /** "A4 landscape; font=8.5; scale=0.82" -> { page: 'A4 landscape', font: 8.5, scale: 0.82 } */
 export const parseExportPageFit = (header) => {
-  if (!header) return null
-  const [page, ...pairs] = header.split(';').map((part) => part.trim())
-  const values = Object.fromEntries(pairs.map((pair) => pair.split('=')))
-  return { page, font: Number(values.font), scale: Number(values.scale) }
-}
+  if (!header) return null;
+  const [page, ...pairs] = header.split(';').map((part) => part.trim());
+  const values = Object.fromEntries(pairs.map((pair) => pair.split('=')));
+  return { page, font: Number(values.font), scale: Number(values.scale) };
+};
 
 export const summarizerApi = {
   // ─── TOP SHEET (HEADERS) ENDPOINTS ──────────────────────────────────────────
 
   /**
-   * Fetch company list and other details
-   * GET /api/requisition-management/requisition-management-utils/summary-header/informations/utils/
+   * MetadataBuilder contract: `?static=true` / `?dates=true&company_id=X` / `?project=true&company_id=X`.
    */
-  getSummaryHeaderUtils: async (companyId = null) => {
-    let url = `${API_BASE_URL}/api/requisition-management/requisition-management-utils/summary-header/informations/utils/`
-    if (companyId) {
-      url += `?company_id=${companyId}`
-    }
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
+  getSummaryHeaderUtils: (paramsOrCompanyId = { static: 'true' }) => {
+    const params =
+      typeof paramsOrCompanyId === 'string'
+        ? { company_id: paramsOrCompanyId, static: 'true' }
+        : paramsOrCompanyId && typeof paramsOrCompanyId === 'object'
+        ? paramsOrCompanyId
+        : { static: 'true' };
+    return erpHttp.get(SUMMARY_HEADER_UTILS_URL, {
+      params: normalizeParams(params),
+    });
   },
 
-  /**
-   * Fetch top sheet daily requisition summaries
-   * GET /api/requisition-management/daily-requisition-summary-header/list/
-   */
-  getSummaryHeaders: async (params = {}) => {
-    const query = new URLSearchParams()
-    if (params.company_id) query.append('company_id', params.company_id)
-    if (params.project_id) query.append('project_id', params.project_id)
-    if (params.date) query.append('date', params.date)
-    if (params.search) query.append('search', params.search)
-    if (params.page) query.append('page', params.page)
-    if (params.page_size) query.append('page_size', params.page_size)
+  getSummaryHeaders: (params = {}) =>
+    erpHttp.get(`${HEADER_BASE}/list/`, {
+      params: normalizeParams({
+        company_id: params.company_id,
+        project_id: params.project_id,
+        date: params.date,
+        search: params.search,
+        page: params.page,
+        page_size: params.page_size,
+      }),
+    }),
 
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/list/?${query.toString()}`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
-  },
+  getHeaderDetails: (pk) => erpHttp.get(`${HEADER_BASE}/${pk}/details/`),
 
-  /**
-   * Get detail for a specific daily summary header
-   * GET /api/requisition-management/daily-requisition-summary-header/{header-pk}/details/
-   */
-  getHeaderDetails: async (pk) => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/${pk}/details/`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
-  },
+  updateHeader: (pk, data) => erpHttp.patch(`${HEADER_BASE}/${pk}/update/`, data),
 
-  /**
-   * Update particulars/remarks for a daily summary header row (in-row)
-   * PATCH /api/requisition-management/daily-requisition-summary-header/{header-pk}/update/
-   */
-  updateHeader: async (pk, data) => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/${pk}/update/`
-    const response = await fetch(url, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiResponse(response)
-  },
+  getSummarizeStatus: (date) =>
+    erpHttp.get(`${HEADER_BASE}/summarize-status/`, {
+      params: normalizeParams({ date }),
+    }),
 
-  /**
-   * Check status of daily summary preparation
-   * GET /api/requisition-management/daily-requisition-summary-header/summarize-status/
-   */
-  getSummarizeStatus: async (date) => {
-    const query = new URLSearchParams()
-    if (date) query.append('date', date)
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/summarize-status/?${query.toString()}`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
-  },
+  summarize: (date, { force = false, headerIds = null } = {}) =>
+    erpHttp.post(`${HEADER_BASE}/summarize/`, {
+      date,
+      force,
+      ...(headerIds?.length ? { header_ids: headerIds } : {}),
+    }),
 
-  /**
-   * Trigger daily summary generation. Unchanged projects are reused unless `force`;
-   * `headerIds` limits the run to those rows (retry one project).
-   * POST /api/requisition-management/daily-requisition-summary-header/summarize/
-   */
-  summarize: async (date, { force = false, headerIds = null } = {}) => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/summarize/`
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify({ date, force, ...(headerIds?.length ? { header_ids: headerIds } : {}) }),
-    })
-    return handleApiResponse(response)
-  },
+  getHeaderHistory: (pk) => erpHttp.get(`${HEADER_BASE}/${pk}/history/`),
 
-  /**
-   * Get single header's change logs/history
-   * GET /api/requisition-management/daily-requisition-summary-header/{header-pk}/history/
-   */
-  getHeaderHistory: async (pk) => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/${pk}/history/`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
-  },
-
-  /**
-   * Get whole model's change log/history
-   * GET /api/requisition-management/daily-requisition-summary-header/model-history/
-   */
-  getHeaderModelHistory: async (params = {}) => {
-    const query = new URLSearchParams()
-    if (params.page) query.append('page', params.page)
-    if (params.page_size) query.append('page_size', params.page_size)
-    if (params.search) query.append('search', params.search)
-    if (params.user) query.append('user', params.user)
-    if (params.action) query.append('action', params.action)
-    if (params.start_date) query.append('start_date', params.start_date)
-    if (params.end_date) query.append('end_date', params.end_date)
-    if (params.expand) query.append('expand', params.expand)
-
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/model-history/?${query.toString()}`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
-  },
+  getHeaderModelHistory: (params = {}) =>
+    erpHttp.get(`${HEADER_BASE}/model-history/`, {
+      params: normalizeParams(params),
+    }),
 
   // ─── DAILY SITE REQUISITIONS (LINE ITEMS) ENDPOINTS ───────────────────────
 
   /**
-   * Fetch line items lookup options
-   * GET /api/requisition-management/requisition-management-utils/summary-lines/informations/utils/
+   * MetadataBuilder contract:
+   * - `?static=true` -> `{ companies, header_type }`
+   * - `?projects=true&company_id=X` -> `{ projects: { count, next, results } }`
+   * - `?requisitions=true&company_id=X&project_code=P` -> `{ requisitions: { count, next, results } }`
+   * - `?requisition_lines=true&company_id=X&requisition_id=R` -> `{ requisition_lines: [...] }`
    */
-  getLineItemUtils: async (companyId, projectCode = null, requisitionId = null) => {
-    const query = new URLSearchParams()
-    if (companyId) query.append('company_id', companyId)
-    if (projectCode) query.append('project_code', projectCode)
-    if (requisitionId) query.append('requisition_id', requisitionId)
+  getLineItemUtils: (params = { static: 'true' }) =>
+    erpHttp.get(SUMMARY_LINES_UTILS_URL, {
+      params: normalizeParams(params),
+    }),
 
-    const url = `${API_BASE_URL}/api/requisition-management/requisition-management-utils/summary-lines/informations/utils/?${query.toString()}`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
-  },
+  getLineItems: (params = {}) =>
+    erpHttp.get(`${LINE_BASE}/list/`, {
+      params: normalizeParams({
+        company_id: params.company_id,
+        summary_header_id: params.summary_header_id,
+        header_type: params.header_type,
+        date: params.date,
+        project_id: params.project_id,
+        search: params.search,
+        page: params.page,
+        page_size: params.page_size,
+      }),
+    }),
 
-  /**
-   * Fetch daily site requisitions line items (grouped)
-   * GET /api/requisition-management/daily-requisition-summary-line-item/list/
-   */
-  getLineItems: async (params = {}) => {
-    const query = new URLSearchParams()
-    if (params.company_id) query.append('company_id', params.company_id)
-    if (params.summary_header_id) query.append('summary_header_id', params.summary_header_id) // header_id
-    if (params.header_type) query.append('header_type', params.header_type)
-    if (params.date) query.append('date', params.date)
-    if (params.project_id) query.append('project_id', params.project_id)
-    if (params.search) query.append('search', params.search)
-    if (params.page) query.append('page', params.page)
-    if (params.page_size) query.append('page_size', params.page_size)
+  createLineItem: (data) => erpHttp.post(`${LINE_BASE}/create/`, data),
 
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/list/?${query.toString()}`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
-  },
+  getLineItemDetails: (pk) => erpHttp.get(`${LINE_BASE}/${pk}/details/`),
 
-  /**
-   * Create daily requisition line item
-   * POST /api/requisition-management/daily-requisition-summary-line-item/create/
-   */
-  createLineItem: async (data) => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/create/`
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiResponse(response)
-  },
+  updateLineItem: (pk, data) => erpHttp.patch(`${LINE_BASE}/${pk}/update/`, data),
 
-  /**
-   * Fetch line item details
-   * GET /api/requisition-management/daily-requisition-summary-line-item/{summay-line-pk}/details/
-   */
-  getLineItemDetails: async (pk) => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/${pk}/details/`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
-  },
-
-  /**
-   * Update line item
-   * PATCH /api/requisition-management/daily-requisition-summary-line-item/{summary-line-pk}/update/
-   */
-  updateLineItem: async (pk, data) => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/${pk}/update/`
-    const response = await fetch(url, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiResponse(response)
-  },
-
-  /**
-   * Delete line item
-   * DELETE /api/requisition-management/daily-requisition-summary-line-item/{summary-line-pk}/delete/
-   */
   deleteLineItem: async (pk) => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/${pk}/delete/`
-    const response = await fetch(url, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    })
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-      throw new Error(error.error || error.detail || 'Failed to delete line item')
-    }
-    return true
+    await erpHttp.delete(`${LINE_BASE}/${pk}/delete/`);
+    return true;
   },
 
-  /**
-   * Delete several line items at once. All or nothing: if any id is missing or outside
-   * the user's access, nothing is deleted and the error names those ids.
-   * POST /api/requisition-management/daily-requisition-summary-line-item/bulk-delete/
-   */
-  bulkDeleteLineItems: async (ids) => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/bulk-delete/`
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify({ ids }),
-    })
-    return handleApiResponse(response)
-  },
+  bulkDeleteLineItems: (ids) => erpHttp.post(`${LINE_BASE}/bulk-delete/`, { ids }),
 
-  /**
-   * Get single line item's history
-   * GET /api/requisition-management/daily-requisition-summary-line-item/{summary-line-pk}/history/
-   */
-  getLineItemHistory: async (pk) => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/${pk}/history/`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
-  },
+  getLineItemHistory: (pk) => erpHttp.get(`${LINE_BASE}/${pk}/history/`),
 
-  /**
-   * Get daily site requisitions model-level history
-   * GET /api/requisition-management/daily-requisition-summary-line-item/model-history/
-   */
-  getLineItemModelHistory: async (params = {}) => {
-    const query = new URLSearchParams()
-    if (params.page) query.append('page', params.page)
-    if (params.page_size) query.append('page_size', params.page_size)
-    if (params.search) query.append('search', params.search)
-    if (params.user) query.append('user', params.user)
-    if (params.action) query.append('action', params.action)
-    if (params.start_date) query.append('start_date', params.start_date)
-    if (params.end_date) query.append('end_date', params.end_date)
-    if (params.expand) query.append('expand', params.expand)
-
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/model-history/?${query.toString()}`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiResponse(response)
-  },
+  getLineItemModelHistory: (params = {}) =>
+    erpHttp.get(`${LINE_BASE}/model-history/`, {
+      params: normalizeParams(params),
+    }),
 
   // ─── EXPORTS (PDF / PNG / EXCEL) ───────────────────────────────────────────
 
-  /**
-   * Fetch a one-page export as a blob.
-   * kind: 'top-sheet' | 'daily-site'; format: 'pdf' | 'image' | 'excel'
-   * Returns { blob, fileName, pageFit } — pageFit is the backend's X-Page-Fit header,
-   * e.g. "A4 landscape; font=8.5; scale=1.0".
-   */
   exportReport: async (kind, format, { date, projectCode, download = false } = {}) => {
-    const query = new URLSearchParams()
-    if (date) query.append('date', date)
-    if (projectCode) query.append('project_code', projectCode)
-    if (download) query.append('download', '1')
+    const query = new URLSearchParams();
+    if (date) query.append('date', date);
+    if (projectCode) query.append('project_code', projectCode);
+    if (download) query.append('download', '1');
 
-    const url = `${API_BASE_URL}${EXPORT_PATHS[kind]}${format}/?${query.toString()}`
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
-    })
+    const url = `${ERP_BASE_URL}${EXPORT_PATHS[kind]}${format}/?${query.toString()}`;
+    const response = await authenticatedFetch(url);
     if (!response.ok) {
-      const error = await response.json().catch(() => ({}))
-      throw new Error(error.error || `Failed to export ${format.toUpperCase()}`)
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.error || error.detail || `Failed to export ${format.toUpperCase()}`);
     }
-    const blob = await response.blob()
-    if (!blob.size) throw new Error(`The ${format.toUpperCase()} came back empty. Please try again.`)
+    const blob = await response.blob();
+    if (!blob.size) {
+      throw new Error(`The ${format.toUpperCase()} came back empty. Please try again.`);
+    }
     return {
       blob,
-      fileName: getDownloadFilename(response, `${kind === 'top-sheet' ? 'Top-Sheet' : 'Daily-Site-Requisition'}_${date}.${FILE_EXTENSIONS[format]}`),
+      fileName: getDownloadFilename(
+        response,
+        `${kind === 'top-sheet' ? 'Top-Sheet' : 'Daily-Site-Requisition'}_${date}.${FILE_EXTENSIONS[format]}`
+      ),
       pageFit: parseExportPageFit(response.headers.get('X-Page-Fit')),
-    }
+    };
   },
-}
+};
+
+export default summarizerApi;

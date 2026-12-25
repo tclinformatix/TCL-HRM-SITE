@@ -1,33 +1,28 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Row, Col, Spinner, Table } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
 import { equipmentLogApi } from '../../utils/siteApi'
-import { showToast } from '@/utils/toast'
+import {
+  IconifyIcon, formatDate, formatAmount, showToast,
+  AppModal,
+} from '@/core'
 
 const ViewEquipmentModal = ({ show, onHide, equipmentId }) => {
-  const [details, setDetails] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const { data: details = null, isFetching: loading, error } = useQuery({
+    queryKey: ['pf-equipment-detail', equipmentId],
+    queryFn: async () => {
+      const res = await equipmentLogApi.get(equipmentId)
+      return res?.data || res
+    },
+    enabled: Boolean(show && equipmentId),
+    retry: false,
+  })
 
   useEffect(() => {
-    if (show && equipmentId) {
-      setLoading(true)
-      equipmentLogApi.get(equipmentId)
-        .then((res) => {
-          setDetails(res?.data || res)
-        })
-        .catch((err) => {
-          showToast(err.message || 'Failed to fetch equipment log details.', 'danger')
-        })
-        .finally(() => {
-          setLoading(false)
-        })
-    } else {
-      setDetails(null)
+    if (error) {
+      showToast(error.message || 'Failed to fetch equipment log details.', 'danger')
     }
-  }, [show, equipmentId])
+  }, [error])
 
   return (
     <AppModal

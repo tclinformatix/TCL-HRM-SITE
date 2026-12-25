@@ -106,6 +106,49 @@ The `UniversalSearchableDropdown` (located in `src/components/form/UniversalSear
 
 ---
 
+## 2.1. `UniversalMultiSelectDropdown` (Portal-Rendered Multi-Select with Server Pagination)
+
+The `UniversalMultiSelectDropdown` (located in `src/components/form/UniversalMultiSelectDropdown.jsx`) is the enterprise multi-selection component designed for assigning and selecting entities (e.g., employees, locations, departments). It natively handles portal popovers, flip positioning, search debouncing, infinite scrolling, and registry-driven lookups.
+
+### Key Features
+* **Registry Integration (`type`)**: Connects directly to `dropdownRegistry.js` by simply specifying `type="employee"`, automatically resolving API parameters, search keys, and label formatters.
+* **Module Utils API Support (`utilsApi`)**: Seamlessly connects to module utils endpoints (e.g. `salaryStructureApi.getUtils`) passing `companyId`.
+* **Zero Clipping via Portal**: Renders the options dropdown via React `createPortal` to `document.body` so it will never be clipped by modal bodies or scrollable card containers.
+* **Smart Auto-Flip Positioning**: Calculates available viewport space dynamically, automatically opening upward if rendered near the bottom edge of the screen.
+* **Infinite Scroll & Server Search**: Debounces server search requests and appends paginated items as users scroll down.
+* **Pill Chips & Batch Controls**: Displays removable selection badges with count indicators, a "Select All" toggle, and a "Clear All" action.
+
+### Component Props API
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `type` | `string` | `""` | Dropdown registry key (e.g. `'employee'`, `'location'`). Automatically wires registry config. |
+| `utilsApi` | `Function` | `null` | Module utils API method (e.g. `salaryStructureApi.getUtils`). |
+| `companyId` | `string \| number` | `null` | Active company context for filtering options. |
+| `value` | `Array<string \| number>` | `[]` | Array of selected IDs. |
+| `onChange` | `Function` | `required` | Callback when selection changes: `(newIds, selectedItems) => void`. |
+| `options` | `Array<Object>` | `[]` | Static options array if not using registry or server fetching. |
+| `fetchOptions` | `Function` | `null` | Custom async option fetcher: `({ search, page }) => Promise<{ results, hasMore }>`. |
+| `placeholder` | `string` | `"Select items..."` | Search input placeholder. |
+| `disabled` | `boolean` | `false` | Disables selector interaction. |
+| `renderOption` | `Function` | `null` | Custom renderer for option rows in the dropdown. |
+
+```jsx
+import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown';
+
+// Assign employees via registry and module utils API
+<UniversalMultiSelectDropdown
+  type="employee"
+  utilsApi={salaryStructureApi.getUtils}
+  companyId={companyId}
+  value={selectedEmployeeIds}
+  onChange={(ids) => setSelectedEmployeeIds(ids)}
+  placeholder="Search employees by name, ID, or designation..."
+/>
+```
+
+---
+
 ## 3. `AppButton` (Standardized Action Button)
 
 The `AppButton` (located in `src/components/ui/AppButton.jsx`) replaces legacy Bootstrap buttons. It guarantees a standard height of `32px` for data density and natively handles centering, loading indicators, and icon spacing.
@@ -169,3 +212,107 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons'
   </Row>
 </FilterContainer>
 ```
+
+---
+
+## 5. `ExportDropdown` (Universal PDF & Excel Export Component)
+
+The `ExportDropdown` (located in `src/components/ui/ExportDropdown.jsx`) is the canonical global dropdown for triggering report exports (PDF and Excel). It replaces ad-hoc button groups and ensures consistent permissions gating, loading states, and visual design.
+
+### Key Features
+* **Dual Permissions Gating**: Automatically inspects `can.export` (PDF) and `can.excel_export` / `can.excelExport` (Excel). If neither permission is granted, returns `null` cleanly.
+* **Non-Blocking Load Indicators**: Displays a spinner on the toggle button while `exportFormat` is active (`'pdf'` | `'excel'`) and automatically disables dropdown menu items.
+* **Consistent Theming**: Fully styled with light and dark mode CSS variables, soft hover tints, and semantic icons (`solar:file-text-broken` for PDF, `solar:file-spreadsheet-broken` for Excel).
+* **Optional Sub-Variants**: Supports `hasEmployeeList` mode to present summary vs detailed breakdown options.
+
+### Component Props API
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `onExport` | `Function` | `required` | Callback invoked on export selection: `(format: 'pdf' \| 'excel', withEmployeeList?: boolean) => void`. |
+| `can` | `Object` | `{ export: true, excel_export: true }` | Permissions object (supports both `excel_export` and `excelExport`). |
+| `exportFormat`| `string \| null` | `null` | Current active export format; renders toggle loading spinner when truthy. |
+| `variant` | `string` | `'outline-primary'` | AppButton variant for the dropdown toggle. |
+| `size` | `string` | `'sm'` | Size of the toggle button (`'sm'` \| `'md'`). |
+| `pill` | `boolean` | `true` | Renders a rounded pill button matching FilterActionButtons. |
+| `label` | `string` | `'Export'` | Label displayed on the toggle button. |
+| `disabled` | `boolean` | `false` | Disables the dropdown toggle. |
+
+### Usage Example with `CrudFilterBar`:
+
+```jsx
+import ExportDropdown from '@/components/ui/ExportDropdown';
+
+const [exportFormat, setExportFormat] = useState(null);
+
+const handleExport = async (format) => {
+  setExportFormat(format);
+  try {
+    const params = { company_id: crud.company, ...crud.activeFilters };
+    if (format === 'pdf') {
+      await api.exportPdf(params);
+    } else {
+      await api.exportExcel(params);
+    }
+    showToast(`Exported ${format.toUpperCase()} report successfully.`, 'success');
+  } catch (err) {
+    showToast(err.message || `Failed to export ${format.toUpperCase()}`, 'danger');
+  } finally {
+    setExportFormat(null);
+  }
+};
+
+const exportAction = (
+  <ExportDropdown
+    onExport={handleExport}
+    can={can}
+    exportFormat={exportFormat}
+  />
+);
+
+return (
+  <CrudFilterBar
+    {...crud.filterProps}
+    extraActions={exportAction}
+  />
+);
+```
+
+---
+
+## 6. `BackButton` & Dynamic Global Navigation (`useNavigationHistory`)
+
+The `BackButton` (located in `src/components/ui/BackButton.jsx`) provides intelligent, history-aware navigation back to origin views across the application.
+
+### Key Rules
+* **Never Use Static `href` on Back Buttons**: Hardcoding an `href` or static link converts the button into a plain HTML `<a>` tag, wiping out the user's active table filters, pagination index, search queries, or tab states when returning.
+* **Always Use `fallbackUrl`**: `BackButton` queries `useNavigationHistory()` from `NavigationHistoryContext` to pop the user's previous origin URL from `sessionStorage`. If no prior navigation history exists in the stack (or to prevent recursive loops), it navigates safely to `fallbackUrl`.
+* **DetailsHeader Integration**: Both `DetailsHeader` and `DetailsPageHeader` automatically wire `fallbackUrl` directly into `<BackButton fallbackUrl={resolvedFallbackUrl} />` with zero manual history boilerplate required.
+
+### Component Props API
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `fallbackUrl` | `string` | `'/'` | Safe fallback route if `sessionStorage` history stack is empty. |
+| `onClick` | `Function` | `undefined` | Optional custom click handler if standard stack pop is overridden. |
+| `text` | `string` | `'Back'` | Label text rendered on the button. |
+| `variant` | `string` | `'outline-secondary'` | AppButton variant. |
+| `size` | `string` | `'sm'` | Button size. |
+
+### Usage Example:
+
+```jsx
+import BackButton from '@/components/ui/BackButton';
+
+// Standalone Usage:
+<BackButton fallbackUrl="/salary/salary-structures" />
+
+// Inside DetailsHeader (auto-wired via fallbackUrl prop):
+<DetailsHeader
+  title={record.name}
+  fallbackUrl={MODULE_CONFIG.basePath} // Safe fallback; otherwise pops history stack!
+  actions={['edit', 'delete']}
+  record={record}
+/>
+```
+

@@ -1,8 +1,6 @@
 import React from 'react'
 import { Card, CardHeader, CardBody, Row, Col, Badge, Form } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { IconifyIcon, AppButton, UniversalSearchableDropdown } from '@/core'
 
 export default function ChangeRequestFilters({
   filters,

@@ -1,86 +1,82 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { useMemo } from 'react';
+import {
+  AppBadge,
+  defineColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
+import { truncateText } from '@/utils/text';
 
-const formatDate = (date) => {
-  if (!date) return '—'
-  return new Date(date).toLocaleDateString('en-GB')
-}
-
-export const useMyAssetReturnRequestTableConfig = ({
-  onDelete,
-  onView,
-  onHistory,
-}) => {
+export const useMyAssetReturnRequestTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'asset_details',
         label: 'Asset Details',
         underlineOnHover: true,
         render: (_, row) => (
-          <div style={{ minWidth: '180px' }}>
-            <div className="fw-bold text-dark">{truncateText(row.assignment?.asset_name || '—', 40)}</div>
-            <div className="fs-12 text-muted font-monospace">{row.assignment?.asset_code || '—'}</div>
+          <div className="d-flex flex-column gap-1">
+            <span className="fw-semibold text-dark">
+              {truncateText(row?.assignment?.asset_name, 40)}
+            </span>
+            <AppBadge variant="secondary" size="sm" className="font-monospace align-self-start">
+              {row?.assignment?.asset_code || '—'}
+            </AppBadge>
           </div>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'assignment_status',
         label: 'Assignment Status',
         align: 'center',
-        render: (_, row) => <StatusBadge value={row.assignment?.asset_assignment_status} />,
-      },
-      {
+        displayKey: null,
+        getValue: (row) => row?.assignment?.asset_assignment_status,
+      }),
+      makeDateColumn({
         key: 'assigned_from',
         label: 'Assigned From',
-        align: 'center',
-        render: (_, row) => <span className="fs-13 text-dark">{formatDate(row.assignment?.assigned_from)}</span>,
-      },
-      {
+        tone: 'default',
+        getValue: (row) => row?.assignment?.assigned_from,
+      }),
+      makeDateColumn({
         key: 'assigned_to',
         label: 'Assigned To',
-        align: 'center',
-        render: (_, row) => <span className="fs-13 text-dark">{formatDate(row.assignment?.assigned_to)}</span>,
-      },
-      {
+        tone: 'default',
+        getValue: (row) => row?.assignment?.assigned_to,
+      }),
+      defineColumn({
         key: 'reason',
-        label: 'Reason for Return',
-        render: (value) => <div className="fs-13 text-dark" style={{ minWidth: '150px', whiteSpace: 'normal' }}>{truncateText(value || '—', 100)}</div>,
-      },
-      {
+        label: 'Reason',
+        render: (value) => truncateText(value, 40),
+      }),
+      defineColumn({
         key: 'condition',
         label: 'Condition',
-        render: (value) => <div className="fs-13 text-muted" style={{ minWidth: '120px', whiteSpace: 'normal' }}>{truncateText(value || '—', 50)}</div>,
-      },
-      {
+        render: (value) => truncateText(value, 25),
+      }),
+      makeStatusColumn({
         key: 'status',
-        label: 'Status',
+        label: 'Return Status',
         align: 'center',
-      },
+        displayKey: null,
+      }),
     ],
-    [],
-  )
+    []
+  );
 
   const actions = useMemo(
     () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
+      { key: 'view' },
       {
         key: 'delete',
-        visibleWhen: (row) => row.status?.toUpperCase() === 'PENDING',
-        onClick: onDelete,
+        visibleWhen: (row) => String(row?.status || '').toUpperCase() === 'PENDING',
       },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
+      { key: 'history' },
     ],
-    [onDelete, onView, onHistory],
-  )
+    []
+  );
 
-  return { columns, actions }
-}
+  return { columns, actions };
+};
+
+export default useMyAssetReturnRequestTableConfig;

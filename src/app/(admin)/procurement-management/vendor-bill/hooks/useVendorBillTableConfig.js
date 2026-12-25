@@ -1,70 +1,61 @@
-import { useMemo } from 'react'
-import StatusBadge from '@/components/ui/StatusBadge'
-import { fmt, isEditable, MATCH_COLORS, STATUS_COLORS } from '../utils/helper'
+import { useMemo } from 'react';
+import {
+  StatusBadge,
+  defineColumn,
+  makeCodeColumn,
+  makeCurrencyColumn,
+  makeTextColumn,
+} from '@/core';
+import { MATCH_COLORS, STATUS_COLORS } from '../utils/helper';
 
-export const useVendorBillTableConfig = ({
-  canUpdate,
-  actionKey,
-  onView,
-  onEdit,
-  onLifecycleAction,
-  onHistory,
-}) => {
+export function useVendorBillTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'bill_no',
         label: 'Bill No',
         width: 170,
-        whiteSpace: 'normal',
         underlineOnHover: true,
         copyable: true,
-        render: (value) => <span className="font-monospace fs-14 text-secondary">{value || '—'}</span>,
-      },
-      {
+        tone: 'secondary',
+      }),
+      makeCodeColumn({
         key: 'supplier_invoice_no',
         label: 'Invoice No',
         width: 150,
-        whiteSpace: 'normal',
         copyable: true,
-        render: (value) => <span className="font-monospace fs-14">{value || '—'}</span>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'supplier_name',
         label: 'Supplier',
         width: 190,
-        whiteSpace: 'normal',
-        render: (value) => <span className="text-dark fw-medium text-wrap">{value || '—'}</span>,
-      },
-      {
+        weight: 'medium',
+      }),
+      makeCodeColumn({
         key: 'po_no',
         label: 'PO No',
         width: 140,
-        whiteSpace: 'normal',
         copyable: true,
-        render: (value) => <span className="font-monospace fs-14">{value || '—'}</span>,
-      },
-      {
+      }),
+      makeCurrencyColumn({
         key: 'total_payable',
         label: 'Payable',
-        align: 'end',
-        width: 130,
-        render: (value) => <span className="fw-bold text-dark font-monospace">{fmt(value)}</span>,
-      },
-      {
+        width: 135,
+      }),
+      defineColumn({
         key: 'match_status',
         label: 'Match Status',
         align: 'center',
-        width: 130,
+        width: 135,
         render: (value, row) => (
           <StatusBadge
             value={value}
-            status_display={row.match_status_display}
+            status_display={row?.match_status_display}
             variant={MATCH_COLORS[value]}
           />
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
@@ -72,61 +63,16 @@ export const useVendorBillTableConfig = ({
         render: (value, row) => (
           <StatusBadge
             value={value}
-            status_display={row.status_display}
+            status_display={row?.status_display}
             variant={STATUS_COLORS[value]}
           />
         ),
-      },
+      }),
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        // A bill is only editable while it is a DRAFT; approval locks it.
-        key: 'edit',
-        label: 'Edit',
-        title: 'Edit Draft Bill',
-        visible: canUpdate,
-        visibleWhen: isEditable,
-        onClick: onEdit,
-      },
-      {
-        key: 'submitApproval',
-        label: 'Submit for Approval',
-        title: 'Submit for Approval',
-        icon: 'solar:arrow-right-up-broken',
-        variant: 'soft-primary',
-        visible: canUpdate,
-        visibleWhen: (bill) => bill.status === 'DRAFT',
-        loading: (bill) => actionKey === `${bill.id}:submitApproval`,
-        onClick: (bill) => onLifecycleAction(bill, 'submitApproval'),
-      },
-      {
-        key: 'reverse',
-        label: 'Reverse',
-        icon: 'solar:undo-left-round-broken',
-        variant: 'soft-danger',
-        visible: canUpdate,
-        visibleWhen: (bill) => bill.status === 'POSTED',
-        onClick: (bill) => onLifecycleAction(bill, 'reverse'),
-      },
-      {
-        // Per-record audit trail. Visibility handled by TableView via can.auditView.
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [actionKey, canUpdate, onLifecycleAction, onView, onEdit, onHistory],
-  )
-
-  return {
-    columns,
-    actions,
-  }
+  return { columns };
 }
+
+export default useVendorBillTableConfig;

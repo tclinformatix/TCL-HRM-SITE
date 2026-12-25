@@ -2,12 +2,12 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import formatDate from '@/utils/formatDate'
+import { defineColumn, makeDateColumn } from '@/core'
 
 export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'title',
         label: 'Title',
         underlineOnHover: true,
@@ -16,18 +16,18 @@ export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory
             {val || '—'}
           </span>
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'meeting_type',
         label: 'Type',
         render: (val) => <span className="text-capitalize">{(val || '').replace(/_/g, ' ')}</span>
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'scheduled_at',
         label: 'When',
-        render: (val) => <span>{val ? formatDate(val) : '—'}</span>
-      },
-      {
+        tone: 'default',
+      }),
+      defineColumn({
         key: 'action_item_count',
         label: 'Action Items',
         render: (val) => (
@@ -35,11 +35,11 @@ export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory
             {val ?? 0} items
           </Badge>
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
-      }
+      })
     ],
     [onView]
   )

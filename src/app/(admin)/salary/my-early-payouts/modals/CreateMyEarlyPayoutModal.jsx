@@ -1,165 +1,132 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import React, { useEffect, useMemo } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDropdown,
+  RHFTextarea,
+  applyServerErrors,
+  subAnchor,
+  zodResolver,
+} from '@/core';
+import { myEarlyPayoutCreateSchema } from '@/components/payroll/advance/earlyPayoutShared';
 import { myEarlyPayoutApi } from '../utils/myEarlyPayoutApi';
 
-const CreateMyEarlyPayoutModal = ({
-    show,
-    onHide,
-    onSubmit,
-    companies = [],
-    preselectedCompany = '',
-    submitting = false,
-    // { payrollRunId, reason, remarks } — set when arriving from My Advances.
-    prefill = null,
-}) => {
-    const [companyId, setCompanyId] = useState(preselectedCompany || '');
-    const [payrollRuns, setPayrollRuns] = useState([]);
-    const [payrollRunId, setPayrollRunId] = useState('');
-    const [reason, setReason] = useState('');
-    const [remarks, setRemarks] = useState('');
-    const [loadingRuns, setLoadingRuns] = useState(false);
+export default function CreateMyEarlyPayoutModal({
+  show,
+  onHide,
+  onSubmit,
+  companies = [],
+  preselectedCompany = '',
+  submitting = false,
+  formErrors = {},
+  // { payrollRunId, reason, remarks } — set when arriving from My Advances.
+  prefill = null,
+  guideId,
+}) {
+  const initialCompany = String(
+    preselectedCompany || (companies[0]?.id ? companies[0].id : '')
+  );
 
-    // Reset (or pre-fill) when modal opens
-    useEffect(() => {
-        if (show) {
-            setCompanyId(preselectedCompany || (companies[0]?.id ? String(companies[0].id) : ''));
-            setPayrollRunId(prefill?.payrollRunId ? String(prefill.payrollRunId) : '');
-            setReason(prefill?.reason || '');
-            setRemarks(prefill?.remarks || '');
-        }
-    }, [show, preselectedCompany, companies, prefill]);
+  const defaultValues = useMemo(
+    () => ({
+      company: initialCompany,
+      payroll_run: prefill?.payrollRunId ? String(prefill.payrollRunId) : '',
+      reason: prefill?.reason || '',
+      remarks: prefill?.remarks || '',
+    }),
+    [initialCompany, prefill]
+  );
 
-    // Fetch employee's approved payroll runs when company changes. The selected
-    // run is not cleared here — the company picker already does that, and doing
-    // it here would wipe a pre-filled run in the same commit it is set.
-    useEffect(() => {
-        if (!show || !companyId) {
-            setPayrollRuns([]);
-            return;
-        }
+  const form = useForm({
+    resolver: zodResolver(myEarlyPayoutCreateSchema),
+    defaultValues,
+  });
 
-        let isMounted = true;
-        setLoadingRuns(true);
-        myEarlyPayoutApi
-            .getUtils({ company_id: companyId, payroll_run: 'true' })
-            .then((res) => {
-                if (!isMounted) return;
-                const list = res?.payroll_run?.results || [];
-                const options = list.map((item) => ({
-                    value: String(item.id),
-                    label: `${item.run_name} (${item.pay_period__period_name || 'Period'})`,
-                }));
-                setPayrollRuns(options);
-            })
-            .catch(() => {
-                if (isMounted) setPayrollRuns([]);
-            })
-            .finally(() => {
-                if (isMounted) setLoadingRuns(false);
-            });
+  const { reset, setError, control } = form;
+  const watchedCompany = useWatch({ control, name: 'company' });
+  const activeCompany = String(watchedCompany || initialCompany || '');
 
-        return () => {
-            isMounted = false;
-        };
-    }, [show, companyId]);
+  useEffect(() => {
+    if (show) {
+      reset(defaultValues);
+    }
+  }, [show, defaultValues, reset]);
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!payrollRunId || !reason.trim()) return;
+  useEffect(() => {
+    if (formErrors && Object.keys(formErrors).length > 0) {
+      applyServerErrors(formErrors, setError);
+    }
+  }, [formErrors, setError]);
 
-        onSubmit({
-            payroll_run: payrollRunId,
-            reason: reason.trim(),
-            remarks: remarks.trim(),
-        });
+  const onFormSubmit = (values) => {
+    const payload = {
+      payroll_run: values.payroll_run,
+      reason: values.reason.trim(),
+      remarks: values.remarks ? values.remarks.trim() : '',
     };
+    if (typeof onSubmit === 'function') {
+      onSubmit(payload, form);
+    }
+  };
 
-    const isFormValid = Boolean(payrollRunId && reason.trim());
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Request Early Payout"
+      titleIcon="solar:wallet-money-broken"
+      size="lg"
+      form={form}
+      onSubmit={onFormSubmit}
+      submitting={submitting}
+      submitLabel="Submit Request"
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        <RHFCompanyField
+          name="company"
+          utilsApi={myEarlyPayoutApi.getUtils}
+          companies={companies}
+          wrapCol={true}
+          col={12}
+          resetFieldsOnChange={['payroll_run']}
+        />
 
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Request Early Payout"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Submit Request"
-            submitting={submitting}
-            submitDisabled={!isFormValid}
-        >
-            <Row className="g-3">
-                <Col md={12}>
-                    <CompanyFilter
-                        options={companies}
-                        value={companyId}
-                        onChange={(e) => {
-                            setCompanyId(e.target.value);
-                            setPayrollRunId('');
-                        }}
-                        valueKey="id"
-                        labelKey="name"
-                        disabled={companies.length <= 1}
-                    />
-                </Col>
+        <Col md={12} {...subAnchor(guideId, 'field.payroll_run')}>
+          <RHFDropdown
+            name="payroll_run"
+            type="payroll_run"
+            utilsApi={myEarlyPayoutApi.getUtils}
+            companyId={activeCompany}
+            label="Payroll Run (With Approved Balance)"
+            placeholder="Select Payroll Run..."
+            required
+          />
+        </Col>
 
-                <Col md={12}>
-                    <UniversalSearchableDropdown
-                        label={
-                            <span>
-                                Approved Payroll Run <span className="text-danger">*</span>
-                            </span>
-                        }
-                        options={payrollRuns}
-                        value={payrollRunId}
-                        onChange={(e) => setPayrollRunId(e.target.value)}
-                        placeholder={
-                            !companyId
-                                ? 'Select a company first'
-                                : loadingRuns
-                                ? 'Loading eligible payroll runs...'
-                                : 'Select Approved Payroll Run'
-                        }
-                        disabled={!companyId || loadingRuns}
-                        showIcon={false}
-                    />
-                </Col>
+        <Col md={12} {...subAnchor(guideId, 'field.reason')}>
+          <RHFTextarea
+            name="reason"
+            label="Reason for Early Payout"
+            placeholder="Enter reason for requesting early salary payout..."
+            rows={3}
+            required
+          />
+        </Col>
 
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label>
-                            Reason for Early Payout <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={3}
-                            placeholder="Enter reason for early payout..."
-                            value={reason}
-                            onChange={(e) => setReason(e.target.value)}
-                            required
-                        />
-                    </Form.Group>
-                </Col>
-
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label>Remarks (Optional)</Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={2}
-                            placeholder="Any additional notes or remarks..."
-                            value={remarks}
-                            onChange={(e) => setRemarks(e.target.value)}
-                        />
-                    </Form.Group>
-                </Col>
-            </Row>
-        </AppModal>
-    );
-};
-
-export default CreateMyEarlyPayoutModal;
+        <Col md={12} {...subAnchor(guideId, 'field.remarks')}>
+          <RHFTextarea
+            name="remarks"
+            label="Remarks (Optional)"
+            placeholder="Any additional notes or remarks..."
+            rows={2}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { Form, ListGroup, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { accountApi } from '../../chart-of-accounts/utils/accountApi'
-import { toArray } from '../utils/helper'
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Form, ListGroup, Spinner } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
+import { AppButton, IconifyIcon } from '@/core';
+import { bankApi } from '../utils/bankApi';
+import { toArray } from '../utils/helper';
 
 /**
  * Searchable picker for an ASSET (cash/bank) GL account.
@@ -32,11 +32,9 @@ const AssetAccountPicker = ({
   onRequestCreate,
 }) => {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [debouncedQuery, setDebouncedQuery] = useState('')
   const [open, setOpen] = useState(false)
   const boxRef = useRef(null)
-  const reqId = useRef(0)
 
   useEffect(() => {
     const onClick = (e) => {
@@ -47,25 +45,26 @@ const AssetAccountPicker = ({
   }, [])
 
   useEffect(() => {
-    if (!companyId || query.trim().length < 1) {
-      setResults([])
-      return
+    const trimmed = query.trim()
+    if (!trimmed) {
+      setDebouncedQuery('')
+      return undefined
     }
-    const id = ++reqId.current
-    const t = setTimeout(async () => {
-      setLoading(true)
-      try {
-        const res = await accountApi.searchAccounts(companyId, query.trim())
-        const assets = toArray(res).filter((a) => a.account_type === 'ASSET' && (includeHeaders || !a.is_header))
-        if (id === reqId.current) setResults(assets)
-      } catch {
-        if (id === reqId.current) setResults([])
-      } finally {
-        if (id === reqId.current) setLoading(false)
-      }
-    }, 350)
+    const t = setTimeout(() => setDebouncedQuery(trimmed), 350)
     return () => clearTimeout(t)
-  }, [companyId, query, includeHeaders])
+  }, [query])
+
+  const { data: results = [], isFetching: loading } = useQuery({
+    queryKey: ['asset-account-picker', companyId, debouncedQuery, includeHeaders],
+    queryFn: async () => {
+      const res = await bankApi.getGlAccounts(companyId, debouncedQuery, 1, { includeHeaders });
+      const list = toArray(res?.gl_accounts?.results ?? res?.gl_accounts);
+      return list.filter((a) => String(a?.id ?? '') !== '-1');
+    },
+    enabled: Boolean(companyId && (open || debouncedQuery.length >= 1)),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
 
   const select = useCallback(
     (acc) => {

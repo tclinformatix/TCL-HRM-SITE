@@ -1,13 +1,12 @@
 'use client'
 
 import { Card, CardBody, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import StatusBadge from '@/components/planning/StatusBadge'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import formatDate from '@/utils/formatDate'
+import {
+ IconifyIcon, AppButton, UniversalSearchableDropdown, formatDate,
+  ModelHistoryButton,
+} from '@/core'
 
 /**
  * Progress against the calendar, not progress on its own.

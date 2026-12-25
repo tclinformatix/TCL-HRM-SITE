@@ -38,7 +38,7 @@ const reportOnlyCsp = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   `img-src 'self' data: blob: https://*.r2.cloudflarestorage.com https://maps.googleapis.com https://maps.gstatic.com ${backendOrigins.join(' ')}`,
-  `connect-src 'self' ${backendOrigins.join(' ')} ${socketOrigins.join(' ')} https://maps.googleapis.com https://cdn.jsdelivr.net https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com`,
+  `connect-src 'self' ${backendOrigins.join(' ')} ${socketOrigins.join(' ')} https://maps.googleapis.com https://cdn.jsdelivr.net https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://api.iconify.design https://api.simplesvg.com https://api.unisvg.com`,
   `frame-src 'self' blob: ${backendOrigins.join(' ')}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
@@ -76,13 +76,36 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
 
   images: {
-    domains: ['localhost', '127.0.0.1', 'hrm-api.tclinformatix.com', '192.168.11.72', '192.168.11.72'], // Allow images from this domain
+    domains: ['localhost', '127.0.0.1', 'hrm-api.tclinformatix.com', '192.168.11.72'], // Allow images from this domain
   },
 
   // Optional: Add other useful configurations
   experimental: {
-    optimizePackageImports: ['@/components', '@/utils', '@/helpers'],
+    optimizePackageImports: [
+      '@/core',
+      '@iconify/react',
+      'react-bootstrap',
+      '@tanstack/react-query',
+    ],
+    outputFileTracingIncludes: {
+      '/api/guidance/[...key]': ['./src/guidance/content/**/*.guide.js'],
+    },
   },
+
+  // Only attach the webpack hook when not running under Turbopack so
+  // `next dev --turbo` starts cleanly without config warnings.
+  ...(!process.env.TURBOPACK
+    ? {
+        webpack(config, { dev }) {
+          // Keep webpack dev compilation in memory instead of writing/gzipping
+          // multi-gigabyte `.pack.gz` disk caches during long dev sessions.
+          if (dev) {
+            config.cache = { type: 'memory' };
+          }
+          return config;
+        },
+      }
+    : {}),
 
   eslint: {
     ignoreDuringBuilds: true,

@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { fmt } from '../utils/helper'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { StatusBadge, defineColumn, makeTextColumn } from '@/core'
 
 export const useChequeTableConfig = ({
+  canCreate,
   canUpdate,
+  canPost,
+  canCancel,
   canPrint,
   canAuditView,
   actionLoading,
@@ -17,13 +20,14 @@ export const useChequeTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'cheque_number',
         label: 'Cheque No',
+        weight: 'bold',
+        tone: 'emphasis',
         underlineOnHover: true,
-        render: (v, r) => <strong>{r.cheque_number}</strong>
-      },
-      {
+      }),
+      defineColumn({
         key: 'direction',
         label: 'Direction',
         align: 'center',
@@ -34,8 +38,8 @@ export const useChequeTableConfig = ({
             variant={r.direction === 'ISSUED' ? 'primary' : 'info'}
           />
         )
-      },
-      {
+      }),
+      defineColumn({
         key: 'bank_account_number',
         label: 'Bank A/C',
         copyable: true,
@@ -49,30 +53,27 @@ export const useChequeTableConfig = ({
             </div>
           )
         }
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'payee_name',
         label: 'Payee',
-        render: (v, r) => r.payee_name || '—'
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'drawer_name',
         label: 'Drawer',
-        render: (v, r) => r.drawer_name || '—'
-      },
-      {
+      }),
+      defineColumn({
         key: 'amount',
         label: 'Amount',
         align: 'end',
         render: (v, r) => <span className="fw-semibold">{fmt(r.amount)}</span>
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'cheque_date',
         label: 'Cheque Date',
         align: 'center',
-        render: (v) => v || '—'
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
@@ -86,7 +87,7 @@ export const useChequeTableConfig = ({
             )}
           </div>
         )
-      },
+      }),
     ],
     []
   )
@@ -116,15 +117,13 @@ export const useChequeTableConfig = ({
         label: 'Issue',
         icon: 'solar:arrow-right-up-broken',
         variant: 'soft-primary',
-        visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && r.status === 'DRAFT',
+        visibleWhen: (r) => (canCreate ?? canUpdate) && r.direction === 'ISSUED' && r.status === 'DRAFT',
         onClick: (r) => handleAction(r, { key: 'issue', label: 'Issue' }),
       },
       {
         key: 'cancel',
-        label: 'Cancel',
-        icon: 'solar:close-circle-broken',
         variant: 'soft-secondary',
-        visibleWhen: (r) => canUpdate && ((r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')),
+        visibleWhen: (r) => (canCancel ?? canUpdate) && ((r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')),
         onClick: (r) => handleAction(r, { key: 'cancel', label: 'Cancel', needs: 'reason' }),
       },
       {
@@ -148,7 +147,7 @@ export const useChequeTableConfig = ({
         label: 'Post PDC',
         icon: 'solar:calendar-mark-broken',
         variant: 'soft-primary',
-        visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && r.is_post_dated && ['DRAFT', 'ISSUED'].includes(r.status),
+        visibleWhen: (r) => (canPost ?? canUpdate) && r.direction === 'ISSUED' && r.is_post_dated && ['DRAFT', 'ISSUED'].includes(r.status),
         onClick: (r) => handleAction(r, { key: 'postDuePdc', label: 'Post PDC' }),
       },
       {
@@ -164,7 +163,7 @@ export const useChequeTableConfig = ({
         label: 'Post Receipt',
         icon: 'solar:bill-check-broken',
         variant: 'soft-primary',
-        visibleWhen: (r) => canUpdate && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
+        visibleWhen: (r) => (canPost ?? canUpdate) && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
         onClick: (r) => handleAction(r, { key: 'receivePost', label: 'Post Receipt' }),
       },
       {
@@ -188,7 +187,7 @@ export const useChequeTableConfig = ({
         onClick: (r) => handleShowRecordHistory(r),
       },
     ],
-    [canUpdate, canPrint, canAuditView, setDetailId, openPrint, openEdit, isEditable, handleAction, handleShowRecordHistory]
+    [canCreate, canUpdate, canPost, canCancel, canPrint, canAuditView, setDetailId, openPrint, openEdit, isEditable, handleAction, handleShowRecordHistory]
   )
 
   const actions = useMemo(() => {

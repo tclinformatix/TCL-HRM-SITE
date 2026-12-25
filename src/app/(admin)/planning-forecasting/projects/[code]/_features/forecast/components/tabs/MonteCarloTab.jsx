@@ -4,15 +4,13 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Row, Col, Spinner } from 'react-bootstrap'
 import { Bar } from 'react-chartjs-2'
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from 'chart.js'
-import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import KpiStat from '@/components/planning/KpiStat'
 import ChartPanel from '@/components/planning/ChartPanel'
 import StatusBadge from '@/components/planning/StatusBadge'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
 import { forecastScheduleApi, simulationApi } from '../../utils/forecastApi'
+import { AppButton, showToast, formatDate } from '@/core'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 

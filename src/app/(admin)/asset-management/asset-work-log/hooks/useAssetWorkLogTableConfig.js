@@ -1,99 +1,73 @@
-import { truncateText } from '@/utils/text'
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import { useMemo } from 'react';
+import {
+  AppBadge,
+  defineColumn,
+  formatCeil3Decimals,
+  makeDateColumn,
+  makeTextColumn,
+} from '@/core';
+import { truncateText } from '@/utils/text';
 
-export const useAssetWorkLogTableConfig = ({
-  onView,
-  onDelete,
-  onHistory,
-}) => {
+export const useAssetWorkLogTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'asset',
         label: 'Asset Details',
         underlineOnHover: true,
-        render: (value, record) => {
-          return (
-            <div className="d-flex flex-column gap-1">
-              <span className="fw-semibold text-dark">
-                {record.asset_name || '—'}
-              </span>
-              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace align-self-start">
-                {record.asset_code ?? '—'}
-              </Badge>
-            </div>
-          )
-        },
-      },
-      {
+        render: (_, record) => (
+          <div className="d-flex flex-column gap-1">
+            <span className="fw-semibold text-dark">{record?.asset_name || '—'}</span>
+            <AppBadge variant="secondary" size="sm" className="font-monospace align-self-start">
+              {record?.asset_code ?? '—'}
+            </AppBadge>
+          </div>
+        ),
+      }),
+      makeDateColumn({
         key: 'work_date',
         label: 'Work Date',
         align: 'center',
-        render: (value) => {
-          if (!value) return '—'
-          const date = new Date(value)
-          return date.toLocaleDateString('en-GB')
-        },
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'start_time',
         label: 'Start Time',
         align: 'center',
-        render: (value) => value || '—',
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'end_time',
         label: 'End Time',
         align: 'center',
-        render: (value) => value || '—',
-      },
-      {
+      }),
+      defineColumn({
         key: 'run_hours',
         label: 'Run Hours',
         align: 'end',
         render: (value) => {
-          if (value === null || value === undefined || value === '') return '—'
-          const formatted = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
-          return <span className=" fw-bold font-monospace">{formatted}</span>
+          if (value === null || value === undefined || value === '') return '—';
+          return <span className="fw-bold font-monospace">{formatCeil3Decimals(value)}</span>;
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'project_name',
         label: 'Project',
-        render: (value) => truncateText(value || '—', 10),
-      },
-      {
+        render: (value) => truncateText(value || '—', 16),
+      }),
+      defineColumn({
         key: 'operator_name',
         label: 'Operator',
-        render: (value) => truncateText(value || '—', 10),
-      },
-      {
+        render: (value) => truncateText(value || '—', 16),
+      }),
+      defineColumn({
         key: 'cost_center_name',
         label: 'Cost Center',
-        render: (value) => truncateText(value || '—', 15),
-      },
+        render: (value) => truncateText(value || '—', 18),
+      }),
     ],
-    [],
-  )
+    []
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onDelete, onHistory],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default useAssetWorkLogTableConfig;

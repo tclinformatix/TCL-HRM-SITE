@@ -2,17 +2,18 @@
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
-import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import { useModal } from '@/hooks/useModalView'
+import {
+  ActionConfirmModal,
+  AppButton,
+  HistoryViewModal,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  SmartTableSection,
+  showToast,
+  useActionConfirm,
+  useModal,
+  useWorkspaceList,
+} from '@/core'
 import { lessonApi } from '../../utils/riskApi'
 import LessonModal from '../modals/LessonModal'
 import useLessonTableConfig from '../../hooks/useLessonTableConfig'
@@ -42,40 +43,23 @@ export default function LessonsTab({ projectCode, can }) {
   }, [modelHistoryModal, recordHistoryModal])
 
   const {
-    pageNo: page,
-    pageSize,
-    patchUrl,
-  } = useModuleFilters({
-    filterKeys: [],
-    defaultPageSize: 20,
-  })
-
-  const fetchLessons = useCallback(
-    (cId, size, pageNum) => {
-      return lessonApi.list(projectCode, {
-        page: pageNum,
-        page_size: size,
-      })
-    },
-    [projectCode]
-  )
-
-  const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
-    fetchList,
-  } = useFetchList(fetchLessons)
-
-  const loadLessons = useCallback(() => {
-    if (projectCode) {
-      fetchList(projectCode, page, pageSize)
-    }
-  }, [fetchList, projectCode, page, pageSize])
-
-  useEffect(() => {
-    loadLessons()
-  }, [loadLessons])
+    reload: loadLessons,
+    pageSize,
+    patchUrl,
+  } = useWorkspaceList({
+    queryKey: ['pf-risk-lessons', projectCode],
+    queryFn: ({ page, pageSize: size }) =>
+      lessonApi.list(projectCode, {
+        page,
+        page_size: size,
+      }),
+    enabled: Boolean(projectCode),
+    defaultPageSize: 20,
+    errorMessage: 'Failed to load lessons learned.',
+  })
 
   // Load dropdown/utils metadata once
   useEffect(() => {

@@ -1,15 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Form, Row, Col, Badge } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import {
+    AppModal,
+    IconifyIcon,
+    UniversalMultiSelectDropdown,
+    UniversalSearchableDropdown,
+    showToast,
+    todayDhaka,
+} from '@/core';
 import { payrollRunApi } from '../utils/payrollRunApi';
-import { showToast } from '@/utils/toast';
-import { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter';
+import { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter.jsx';
 import { designationOptions, selectedEmployeeIds as pickSelectedEmployees } from '../utils/exportEmployeeSelection';
 
 export const ExportPayrollDataModal = ({
@@ -22,8 +25,6 @@ export const ExportPayrollDataModal = ({
     const [systemGenerated, setSystemGenerated] = useState(false);
     const [includeZeroTaxEmployees, setIncludeZeroTaxEmployees] = useState(false);
     const [exportLocations, setExportLocations] = useState([]);
-    const [runEmployees, setRunEmployees] = useState([]);
-    const [loadingEmployees, setLoadingEmployees] = useState(false);
     // Designations unticked by the user. Tracking exclusions keeps every designation ticked
     // by default, including those of a location ticked later.
     const [excludedDesignations, setExcludedDesignations] = useState([]);
@@ -32,9 +33,7 @@ export const ExportPayrollDataModal = ({
     // The user's own ticks/unticks in the Employees list ({ id: bool }), applied over the
     // designation and group filters. Cleared whenever those filters change.
     const [employeeOverrides, setEmployeeOverrides] = useState({});
-    const [comparePayrollRuns, setComparePayrollRuns] = useState([]);
     const [selectedCompareRuns, setSelectedCompareRuns] = useState([]);
-    const [loadingCompareRuns, setLoadingCompareRuns] = useState(false);
     const [exporting, setExporting] = useState(false);
     const [error, setError] = useState('');
 
@@ -48,57 +47,61 @@ export const ExportPayrollDataModal = ({
             setExcludedDesignations([]);
             setSelectedGroups([]);
             setEmployeeOverrides({});
-            setComparePayrollRuns([]);
             setSelectedCompareRuns([]);
             setError('');
         }
     }, [show]);
 
-    useEffect(() => {
-        if (show && exportType === 'compare_payroll' && initialData) {
-            const companyId = initialData.company_id || initialData.company;
-            if (companyId) {
-                setLoadingCompareRuns(true);
-                payrollRunApi.fetchCompareRuns(companyId)
-                    .then(data => {
-                        const runs = (data?.payroll_run?.results || []).map(run => ({
-                            id: run.id,
-                            run_name: run.run_name,
-                            pay_period_name: run.pay_period__period_name,
-                            company_name: initialData?.company_name
-                        }));
-                        setComparePayrollRuns(runs);
-                    })
-                    .catch(err => {
-                        console.error('Failed to fetch comparison payroll runs:', err);
-                        showToast('Failed to load payroll runs for comparison', 'danger');
-                    })
-                    .finally(() => {
-                        setLoadingCompareRuns(false);
-                    });
-            }
-        }
-    }, [show, exportType, initialData]);
+    const compareCompanyId = initialData?.company_id || initialData?.company;
+
+    const {
+        data: comparePayrollRuns = [],
+        isLoading: loadingCompareRuns,
+        error: compareRunsError,
+    } = useQuery({
+        queryKey: ['payroll-export-compare-runs', compareCompanyId],
+        queryFn: async () => {
+            const data = await payrollRunApi.fetchCompareRuns(compareCompanyId);
+            return (data?.payroll_run?.results || []).map(run => ({
+                id: run.id,
+                run_name: run.run_name,
+                pay_period_name: run.pay_period__period_name,
+                company_name: initialData?.company_name,
+            }));
+        },
+        enabled: Boolean(show && exportType === 'compare_payroll' && compareCompanyId),
+    });
 
     useEffect(() => {
-        if (!show || exportType !== 'basic_export' || !initialData?.id) return;
-        setLoadingEmployees(true);
-        payrollRunApi.fetchPayrollEmployees(initialData.id)
-            .then(data => {
-                setRunEmployees(Object.entries(data || {}).map(([employeeId, emp]) => ({
-                    id: employeeId,
-                    name: emp.employee_full_name || employeeId,
-                    subtitle: [employeeId, emp.employee_designation, emp.location_name].filter(Boolean).join(' • '),
-                    designation: emp.employee_designation || null,
-                    location_id: emp.location_id != null ? emp.location_id.toString() : null,
-                })));
-            })
-            .catch(err => {
-                console.error('Failed to fetch payroll run employees:', err);
-                showToast('Failed to load employees for this payroll run', 'danger');
-            })
-            .finally(() => setLoadingEmployees(false));
-    }, [show, exportType, initialData?.id]);
+        if (compareRunsError) {
+            showToast('Failed to load payroll runs for comparison', 'danger');
+        }
+    }, [compareRunsError]);
+
+    const {
+        data: runEmployees = [],
+        isLoading: loadingEmployees,
+        error: employeesError,
+    } = useQuery({
+        queryKey: ['payroll-export-run-employees', initialData?.id],
+        queryFn: async () => {
+            const data = await payrollRunApi.fetchPayrollEmployees(initialData.id);
+            return Object.entries(data || {}).map(([employeeId, emp]) => ({
+                id: employeeId,
+                name: emp.employee_full_name || employeeId,
+                subtitle: [employeeId, emp.employee_designation, emp.location_name].filter(Boolean).join(' • '),
+                designation: emp.employee_designation || null,
+                location_id: emp.location_id != null ? emp.location_id.toString() : null,
+            }));
+        },
+        enabled: Boolean(show && exportType === 'basic_export' && initialData?.id),
+    });
+
+    useEffect(() => {
+        if (employeesError) {
+            showToast('Failed to load employees for this payroll run', 'danger');
+        }
+    }, [employeesError]);
 
     // Employees of the ticked locations only
     const locationEmployees = useMemo(
@@ -236,7 +239,7 @@ export const ExportPayrollDataModal = ({
                     a.href = downloadUrl;
 
                     const contentDisposition = response.headers.get('content-disposition');
-                    let filename = `${exportType}_${initialData.run_name}_${new Date().toISOString().split('T')[0]}.json`;
+                    let filename = `${exportType}_${initialData.run_name}_${todayDhaka()}.json`;
                     if (contentDisposition) {
                         const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
                         if (filenameMatch && filenameMatch[1]) {
@@ -256,7 +259,7 @@ export const ExportPayrollDataModal = ({
                     a.href = downloadUrl;
 
                     const contentDisposition = response.headers.get('content-disposition');
-                    let filename = `${exportType}_${initialData.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : 'pdf'}`;
+                    let filename = `${exportType}_${initialData.run_name}_${todayDhaka()}.${exportFormat === 'excel' ? 'xlsx' : 'pdf'}`;
                     if (contentDisposition) {
                         const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
                         if (filenameMatch && filenameMatch[1]) {
@@ -335,7 +338,7 @@ export const ExportPayrollDataModal = ({
                             label="Use System Generated Records"
                             checked={systemGenerated}
                             onChange={(e) => setSystemGenerated(e.target.checked)}
-                            className="fw-semibold text-dark"
+                            className="fw-semibold text-body"
                         />
                         <Form.Text className="text-muted d-block ms-4 mt-0">
                             Check this to export system-generated payroll records instead of regular records
@@ -346,7 +349,7 @@ export const ExportPayrollDataModal = ({
                 {/* Export Type */}
                 <Col md={12}>
                     <Form.Group>
-                        <Form.Label className="fw-semibold text-dark mb-1">Export Type <span className="text-danger">*</span></Form.Label>
+                        <Form.Label className="fw-semibold text-body mb-1">Export Type <span className="text-danger">*</span></Form.Label>
                         <UniversalSearchableDropdown
                             options={[
                                 { value: 'basic_export', label: 'Payroll Report' },
@@ -380,15 +383,15 @@ export const ExportPayrollDataModal = ({
                     <>
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark mb-1">Base Payroll Run (Selected)</Form.Label>
-                                <div className="p-2 bg-light rounded border">
+                                <Form.Label className="fw-semibold text-body mb-1">Base Payroll Run (Selected)</Form.Label>
+                                <div className="p-2 bg-body-tertiary rounded border">
                                     <div className="d-flex align-items-center justify-content-between">
                                         <div className="d-flex align-items-center">
                                             <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style={{ width: '36px', height: '36px' }}>
                                                 <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
                                             </div>
                                             <div>
-                                                <div className="fw-medium text-dark fs-13">{initialData?.run_name}</div>
+                                                <div className="fw-medium text-body fs-13">{initialData?.run_name}</div>
                                                 <small className="text-muted fs-11">
                                                     {initialData?.pay_period_name} • {initialData?.company_name}
                                                 </small>
@@ -407,14 +410,14 @@ export const ExportPayrollDataModal = ({
 
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark mb-1">Select Payroll Runs to Compare <span className="text-danger">*</span></Form.Label>
+                                <Form.Label className="fw-semibold text-body mb-1">Select Payroll Runs to Compare <span className="text-danger">*</span></Form.Label>
                                 {loadingCompareRuns ? (
                                     <div className="py-2 text-muted fs-13">
                                         <IconifyIcon icon="eos-icons:loading" className="me-2" />
                                         Loading available payroll runs...
                                     </div>
                                 ) : (
-                                    <SearchableCheckboxList
+                                    <UniversalMultiSelectDropdown
                                         items={comparePayrollRuns
                                             .filter(run => run.id !== initialData?.id)
                                             .map(run => ({
@@ -441,9 +444,9 @@ export const ExportPayrollDataModal = ({
                                                 setSelectedCompareRuns([]);
                                             }
                                         }}
-                                        placeholder="Search and select payroll runs to compare..."
+                                        placeholder="Select payroll runs to compare..."
+                                        searchPlaceholder="Search payroll runs to compare..."
                                         maxHeight="200px"
-                                        showIdBadge={false}
                                     />
                                 )}
                                 <Form.Text className="text-muted">
@@ -469,7 +472,7 @@ export const ExportPayrollDataModal = ({
                                 label="Include Zero Tax Employees"
                                 checked={includeZeroTaxEmployees}
                                 onChange={(e) => setIncludeZeroTaxEmployees(e.target.checked)}
-                                className="fw-semibold text-dark"
+                                className="fw-semibold text-body"
                             />
                             <Form.Text className="text-muted d-block ms-4 mt-0">
                                 Check this to include employees with zero tax
@@ -482,11 +485,11 @@ export const ExportPayrollDataModal = ({
                 {(exportType === 'basic_export' || exportType === 'location_reports' || exportType === 'tax_report') && (
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark mb-1">
+                            <Form.Label className="fw-semibold text-body mb-1">
                                 Locations {exportType === 'basic_export' ? <span className="text-danger">*</span> : '(Optional)'}
                             </Form.Label>
 
-                            <SearchableCheckboxList
+                            <UniversalMultiSelectDropdown
                                 items={(initialData?.locations || []).map(loc => ({
                                     id: loc.id.toString(),
                                     name: loc.name
@@ -509,9 +512,9 @@ export const ExportPayrollDataModal = ({
                                         setExportLocations([]);
                                     }
                                 }}
-                                placeholder="Search locations..."
+                                placeholder="Select locations..."
+                                searchPlaceholder="Search locations..."
                                 maxHeight="200px"
-                                showIdBadge={false}
                             />
 
                             <Form.Text className="text-muted d-block mt-1">
@@ -528,7 +531,7 @@ export const ExportPayrollDataModal = ({
                 {exportType === 'basic_export' && (
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark mb-1">Designations</Form.Label>
+                            <Form.Label className="fw-semibold text-body mb-1">Designations</Form.Label>
 
                             {loadingEmployees ? (
                                 <div className="py-2 text-muted fs-13">
@@ -536,7 +539,7 @@ export const ExportPayrollDataModal = ({
                                     Loading designations...
                                 </div>
                             ) : (
-                                <SearchableCheckboxList
+                                <UniversalMultiSelectDropdown
                                     items={designations}
                                     selectedIds={selectedDesignationIds}
                                     onToggle={(id) => {
@@ -551,9 +554,9 @@ export const ExportPayrollDataModal = ({
                                             ? prev.filter(x => !idSet.has(x))
                                             : [...new Set([...prev, ...idSet])]);
                                     }}
-                                    placeholder="Search designations..."
+                                    placeholder="Select designations..."
+                                    searchPlaceholder="Search designations..."
                                     maxHeight="200px"
-                                    showIdBadge={false}
                                     disabled={exportLocations.length === 0}
                                     emptyText="No designations in the selected locations"
                                 />
@@ -572,7 +575,7 @@ export const ExportPayrollDataModal = ({
                 {exportType === 'basic_export' && payrollGroups.length > 0 && (
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark mb-1">Payroll Groups</Form.Label>
+                            <Form.Label className="fw-semibold text-body mb-1">Payroll Groups</Form.Label>
                             <UniversalSearchableDropdown
                                 name="export_payroll_groups"
                                 isMulti
@@ -598,7 +601,7 @@ export const ExportPayrollDataModal = ({
                 {exportType === 'basic_export' && (
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark mb-1">
+                            <Form.Label className="fw-semibold text-body mb-1">
                                 Employees <span className="text-danger">*</span>
                             </Form.Label>
 
@@ -608,7 +611,7 @@ export const ExportPayrollDataModal = ({
                                     Loading employees...
                                 </div>
                             ) : (
-                                <SearchableCheckboxList
+                                <UniversalMultiSelectDropdown
                                     items={locationEmployees}
                                     selectedIds={selectedEmployeeIds}
                                     onToggle={(id) => {
@@ -623,9 +626,9 @@ export const ExportPayrollDataModal = ({
                                             return next;
                                         });
                                     }}
-                                    placeholder="Search employees..."
+                                    placeholder="Select employees..."
+                                    searchPlaceholder="Search employees..."
                                     maxHeight="200px"
-                                    showIdBadge={false}
                                     disabled={exportLocations.length === 0}
                                     emptyText="No employees in the selected locations"
                                 />

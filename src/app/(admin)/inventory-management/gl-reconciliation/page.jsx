@@ -1,191 +1,57 @@
-'use client'
+'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, Nav, Tab } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import useOpt from '@/hooks/useOpt'
-import useTabState from '@/hooks/useTabState'
-import { showToast } from '@/utils/toast'
-import { glReconciliationApi } from './utils/glReconciliationApi'
-import PreviewTab from './components/PreviewTab'
-import ReconciliationListTab from './components/ReconciliationListTab'
-import ControlAccountsTab from './components/ControlAccountsTab'
+import React from 'react';
+import dynamic from 'next/dynamic';
+import { CrudWorkspaceHub, FEATURE_KEYS } from '@/core';
+import { GL_RECONCILIATION_CONFIG } from './config/module.config';
 
-const FEATURE = 'inventory-gl-reconciliation'
+const PreviewTab = dynamic(() => import('./components/PreviewTab'), { ssr: false });
+const ReconciliationListTab = dynamic(() => import('./components/ReconciliationListTab'), { ssr: false });
+const ControlAccountsTab = dynamic(() => import('./components/ControlAccountsTab'), { ssr: false });
 
-const GLReconciliationPage = () => {
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE, ['view', 'create', 'update', 'approve', 'export', 'audit-view-model'])
+const GL_RECON_FEATURES = {
+  [FEATURE_KEYS.INVENTORY_GL_RECONCILIATION]: ['view', 'create', 'update', 'approve', 'export'],
+};
 
-  const [apiError, setApiError] = useState(null)
-  const [initLoading, setInitLoading] = useState(true)
-  const [utils, setUtils] = useState(null)
-  const [company, setCompany] = useState(searchParams.get('company') || '')
-  const [tab, setTab] = useTabState('tab', 'preview')
-  const [pendingCreate, setPendingCreate] = useState(false)
+const GL_RECON_TABS = [
+  {
+    key: 'preview',
+    label: 'Live Position',
+    icon: 'solar:chart-square-broken',
+    feature: FEATURE_KEYS.INVENTORY_GL_RECONCILIATION,
+    permission: 'view',
+    component: PreviewTab,
+  },
+  {
+    key: 'reconciliations',
+    label: 'Reconciliations',
+    icon: 'solar:clipboard-check-broken',
+    feature: FEATURE_KEYS.INVENTORY_GL_RECONCILIATION,
+    permission: 'view',
+    component: ReconciliationListTab,
+  },
+  {
+    key: 'control-accounts',
+    label: 'Control Accounts',
+    icon: 'solar:wallet-money-broken',
+    feature: FEATURE_KEYS.INVENTORY_GL_RECONCILIATION,
+    permission: 'view',
+    component: ControlAccountsTab,
+  },
+];
 
-  const uiPermissions = useMemo(
-    () => ({
-      view: can.view,
-      create: can.create,
-      update: can.update,
-      approve: can.approve,
-      export: can.export,
-      auditViewModel: can.auditViewModel,
-    }),
-    [can],
-  )
-
-  // Companies come from the same utils endpoint the other inventory pages use, so a
-  // user only ever sees the companies their access service grants.
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const res = await glReconciliationApi.getUtils(searchParams.get('company') || '')
-        setUtils(res)
-        const list = res?.comapanies || []
-        const urlCompany = searchParams.get('company')
-        let target = urlCompany
-        if (!target || !list.some((c) => String(c.id) === String(target))) {
-          target = list[0]?.id != null ? String(list[0].id) : ''
-        }
-        if (target) {
-          setCompany(target)
-          if (!urlCompany) patchUrl({ company: target })
-        }
-      } catch (err) {
-        if (err.status === 404 || err.status === 500) setApiError(err)
-        else showToast(err.message || 'Failed to load reconciliation setup.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Periods and warehouses are company-scoped, so they reload when the company changes.
-  useEffect(() => {
-    if (!company) return
-    ;(async () => {
-      try {
-        const next = await glReconciliationApi.getUtils(company)
-        setUtils((prev) => ({ ...(prev || {}), ...next }))
-      } catch {
-        /* the page still works without the lookups */
-      }
-    })()
-  }, [company])
-
-  const handleCompanyChange = useCallback(
-    (id) => {
-      setCompany(id)
-      patchUrl({ company: id, page: '1' })
-    },
-    [patchUrl],
-  )
-
-  const handleTabChange = useCallback(
-    (key) => {
-      setTab(key || 'preview')
-      patchUrl({ tab: key || 'preview' })
-    },
-    [patchUrl],
-  )
-
-  const companyOptions = useOpt(utils?.comapanies || [], 'id', 'company_name')
-
-  const tabs = useMemo(
-    () => [
-      { key: 'preview', label: 'Live Position', icon: 'solar:chart-square-broken' },
-      { key: 'reconciliations', label: 'Reconciliations', icon: 'solar:clipboard-check-broken' },
-      { key: 'control-accounts', label: 'Control Accounts', icon: 'solar:wallet-money-broken' },
-    ],
-    [],
-  )
-
-  if (permissionsLoading) {
-    return <LoadingComponent subName="Inventory Management" title="Inventory GL Reconciliation" message="Checking permissions..." />
-  }
-
+export default function GLReconciliationPage() {
   return (
-    <PageAccessGuard featureName={FEATURE} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={initLoading}
-        subName="Inventory Management"
-        title="Inventory GL Reconciliation"
-        message="Loading...">
-        <PageTitle title="Inventory GL Reconciliation" />
-
-        <Card>
-          <CardBody className="p-0">
-            <Tab.Container activeKey={tab} onSelect={handleTabChange}>
-              <div className="border-bottom px-3 pt-2">
-                <Nav variant="tabs" className="border-0">
-                  {tabs.map((t) => (
-                    <Nav.Item key={t.key}>
-                      <Nav.Link eventKey={t.key} className="d-flex align-items-center gap-1 fw-semibold">
-                        <IconifyIcon icon={t.icon} className="fs-16" /> {t.label}
-                      </Nav.Link>
-                    </Nav.Item>
-                  ))}
-                </Nav>
-              </div>
-              <Tab.Content>
-                <Tab.Pane eventKey="preview">
-                  <PreviewTab
-                    companyId={company}
-                    companyOptions={companyOptions}
-                    onCompanyChange={handleCompanyChange}
-                    warehouses={utils?.warehouses || []}
-                    canCreate={uiPermissions.create}
-                    onStartReconciliation={() => {
-                      setPendingCreate(true)
-                      handleTabChange('reconciliations')
-                    }}
-                  />
-                </Tab.Pane>
-                <Tab.Pane eventKey="reconciliations">
-                  <ReconciliationListTab
-                    companyId={company}
-                    companyOptions={companyOptions}
-                    onCompanyChange={handleCompanyChange}
-                    periods={utils?.periods || []}
-                    statuses={utils?.statuses || {}}
-                    uiPermissions={uiPermissions}
-                    showCreate={pendingCreate}
-                    onCreateHandled={() => setPendingCreate(false)}
-                  />
-                </Tab.Pane>
-                <Tab.Pane eventKey="control-accounts">
-                  <ControlAccountsTab
-                    companyId={company}
-                    companyOptions={companyOptions}
-                    onCompanyChange={handleCompanyChange}
-                    uiPermissions={uiPermissions}
-                  />
-                </Tab.Pane>
-              </Tab.Content>
-            </Tab.Container>
-          </CardBody>
-        </Card>
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+    <CrudWorkspaceHub
+      config={GL_RECONCILIATION_CONFIG}
+      features={GL_RECON_FEATURES}
+      title="Inventory GL Reconciliation"
+      subName="Inventory Management"
+      tabs={GL_RECON_TABS}
+      tabKey="tab"
+      defaultTab="preview"
+      preserveParams={['company_id', 'company']}
+      bodyClassName="pt-2 px-0 pb-0"
+    />
+  );
 }
-
-const GLReconciliationPageWrapper = () => (
-  <Suspense fallback={<LoadingComponent subName="Inventory Management" title="Inventory GL Reconciliation" message="Loading…" />}>
-    <GLReconciliationPage />
-  </Suspense>
-)
-
-export default GLReconciliationPageWrapper

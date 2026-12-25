@@ -1,7 +1,7 @@
 'use client'
 
 import { Alert } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon, guideAnchor } from '@/core'
 
 /**
  * Whether this company's payroll can actually reach the ledger — and if not, what is missing.

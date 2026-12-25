@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/table/TableView'
 import { fmt } from '../../utils/helper'
 import { useTrialBalanceTableConfig } from '../hooks/useTrialBalanceTableConfig'
+import { IconifyIcon, TableView } from '@/core'
 
 /**
  * Renders one level of the account-movement drill-down: the selected parent

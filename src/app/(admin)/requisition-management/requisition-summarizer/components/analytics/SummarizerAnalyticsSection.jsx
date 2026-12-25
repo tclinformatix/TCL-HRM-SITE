@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CollapsibleDashboardSection from '@/components/dashboard/CollapsibleDashboardSection'
 import StatTile from '@/components/dashboard/StatTile'
 import TrendChart from '@/components/dashboard/TrendChart'
@@ -14,6 +13,7 @@ import { fmtAmount, fmtCompact, useLastGood } from '@/components/dashboard/dashb
 import useDashboardQuery from '@/hooks/useDashboardQuery'
 import { SUMMARIZER_ANALYTICS_ENDPOINT } from '../../utils/summarizerApi'
 import { formatTaka } from '../../utils/formatters'
+import { IconifyIcon } from '@/core'
 
 const SERIES_COLORS = { amount: '#604ae3', paid: '#16a34a', due: '#dc2626' }
 const CATEGORY_COLORS = {

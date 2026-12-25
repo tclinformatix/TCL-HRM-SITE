@@ -1,23 +1,49 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Row, Col, Form, Button, Card } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import { subAnchor } from '@/guidance/anchor';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import React, { useEffect } from 'react';
+import { Row, Col, Card } from 'react-bootstrap';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
+import {
+    AppButton,
+    CrudModal,
+    RHFDropdown,
+    RHFMultiSelectDropdown,
+    RHFSearchableDropdown,
+    RHFTextInput,
+    subAnchor,
+    zodResolver,
+} from '@/core';
 import { companyDepartmentApi } from '../utils/companyDepartmentApi';
 
-const DEFAULT_ROW = () => ({
-    id: Math.random().toString(36).substr(2, 9),
+const createDefaultRow = () => ({
     name: '',
     department_id_prefix: '0',
     location: '',
     parent_department: '',
     department_type: [],
     description: '',
+});
+
+const bulkDepartmentRowSchema = z.object({
+    name: z.string().trim().min(1, 'Department name is required.'),
+    department_id_prefix: z
+        .string()
+        .trim()
+        .min(1, 'Prefix is required.')
+        .regex(/^\d+$/, 'Prefix must be a non-negative integer.'),
+    location: z.string().optional().default(''),
+    parent_department: z.string().optional().default(''),
+    department_type: z
+        .array(z.union([z.string(), z.number()]))
+        .min(1, 'At least one Department Type is required.'),
+    description: z.string().optional().default(''),
+});
+
+const bulkCreateDepartmentSchema = z.object({
+    company: z.string().min(1, 'Company is required.'),
+    rows: z.array(bulkDepartmentRowSchema).min(1),
 });
 
 const BulkCreateDepartmentModal = ({
@@ -29,302 +55,192 @@ const BulkCreateDepartmentModal = ({
     submitting = false,
     guideId,
 }) => {
-    const [selectedCompany, setSelectedCompany] = useState('');
-    const [lookupLoading, setLookupLoading] = useState(false);
-    const [rows, setRows] = useState([DEFAULT_ROW(), DEFAULT_ROW()]);
-    const [errors, setErrors] = useState({});
-
-    const [lookups, setLookups] = useState({
-        locations: [],
-        parentDepartments: [],
-        departmentTypes: [],
+    const form = useForm({
+        resolver: zodResolver(bulkCreateDepartmentSchema),
+        defaultValues: {
+            company: '',
+            rows: [createDefaultRow(), createDefaultRow()],
+        },
     });
 
-    const loadCompanyLookups = useCallback(async (companyId) => {
-        if (!companyId) {
-            setLookups({
-                locations: [],
-                parentDepartments: [],
-                departmentTypes: [],
-            });
-            return;
-        }
+    const { reset, setValue, control } = form;
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: 'rows',
+    });
 
-        setLookupLoading(true);
-        try {
+    const selectedCompany = useWatch({ control, name: 'company' });
+    const watchedRows = useWatch({ control, name: 'rows' }) || [];
+
+    const {
+        data: lookups = { locations: [], parentDepartments: [], departmentTypes: [] },
+        isLoading: lookupLoading,
+    } = useQuery({
+        queryKey: ['bulk-department-lookups', selectedCompany],
+        queryFn: async () => {
             const res = await companyDepartmentApi.getUtils({
-                company_id: companyId,
+                company_id: selectedCompany,
                 location: 'true',
                 department: 'true',
                 department_type: 'true',
             });
 
-            const locs = (res?.locations?.results || res?.locations || []).map((l) => ({
+            const locations = (res?.locations?.results || res?.locations || []).map((l) => ({
                 value: String(l.id),
                 label: l.location_code ? `${l.name} (${l.location_code})` : l.name,
             }));
 
-            const pDepts = (res?.parent_departments?.results || res?.parent_departments || []).map((d) => ({
+            const parentDepartments = (res?.parent_departments?.results || res?.parent_departments || []).map((d) => ({
                 value: String(d.id),
                 label: d.department_code ? `${d.name} (${d.department_code})` : d.name,
             }));
 
-            const dTypes = (res?.department_types?.results || res?.department_types || []).map((t) => ({
+            const departmentTypes = (res?.department_types?.results || res?.department_types || []).map((t) => ({
                 id: t.id,
                 name: t.department_type || t.name,
                 description: t.description || '',
             }));
 
-            setLookups({
-                locations: locs,
-                parentDepartments: pDepts,
-                departmentTypes: dTypes,
-            });
-        } catch (err) {
-            console.error('Failed to load department lookups for bulk create:', err);
-        } finally {
-            setLookupLoading(false);
-        }
-    }, []);
+            return { locations, parentDepartments, departmentTypes };
+        },
+        enabled: Boolean(show && selectedCompany),
+    });
 
     useEffect(() => {
         if (show) {
-            const initialCompany = preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
-            setSelectedCompany(initialCompany);
-            setRows([DEFAULT_ROW(), DEFAULT_ROW()]);
-            setErrors({});
-
-            if (initialCompany) {
-                loadCompanyLookups(initialCompany);
-            }
-        }
-    }, [show, preselectedCompany, companies, loadCompanyLookups]);
-
-    const handleCompanyChange = (newCompanyId) => {
-        setSelectedCompany(newCompanyId);
-        loadCompanyLookups(newCompanyId);
-    };
-
-    const handleAddRow = () => {
-        setRows((prev) => [...prev, DEFAULT_ROW()]);
-    };
-
-    const handleRemoveRow = (rowId) => {
-        if (rows.length <= 1) return;
-        setRows((prev) => prev.filter((r) => r.id !== rowId));
-        setErrors((prev) => {
-            const next = { ...prev };
-            delete next[rowId];
-            return next;
-        });
-    };
-
-    const handleRowChange = (rowId, key, value) => {
-        setRows((prev) =>
-            prev.map((r) => (r.id === rowId ? { ...r, [key]: value } : r))
-        );
-        if (errors[rowId]?.[key]) {
-            setErrors((prev) => {
-                const next = { ...prev };
-                if (next[rowId]) {
-                    delete next[rowId][key];
-                    if (Object.keys(next[rowId]).length === 0) delete next[rowId];
-                }
-                return next;
+            const initialCompany =
+                preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
+            reset({
+                company: initialCompany,
+                rows: [createDefaultRow(), createDefaultRow()],
             });
         }
-    };
+    }, [show, preselectedCompany, companies, reset]);
 
-    const handleDepartmentTypeToggle = (rowId, typeId) => {
-        const idNum = Number(typeId);
-        setRows((prev) =>
-            prev.map((r) => {
-                if (r.id !== rowId) return r;
-                const current = Array.isArray(r.department_type) ? r.department_type : [];
-                const exists = current.includes(idNum);
-                const updated = exists ? current.filter((id) => id !== idNum) : [...current, idNum];
-                return { ...r, department_type: updated };
-            })
-        );
-    };
-
-    const validate = () => {
-        const newErrors = {};
-        let isValid = true;
-
-        if (!selectedCompany) {
-            newErrors.company = 'Company is required.';
-            isValid = false;
-        }
-
-        rows.forEach((r, idx) => {
-            const rowErr = {};
-            if (!r.name?.trim()) {
-                rowErr.name = `Department #${idx + 1}: Name is required.`;
-                isValid = false;
-            }
-            if (r.department_id_prefix === '' || r.department_id_prefix === null || r.department_id_prefix === undefined) {
-                rowErr.department_id_prefix = `Department #${idx + 1}: Prefix is required.`;
-                isValid = false;
-            } else if (!/^\d+$/.test(String(r.department_id_prefix).trim())) {
-                rowErr.department_id_prefix = `Department #${idx + 1}: Prefix must be a non-negative integer.`;
-                isValid = false;
-            }
-
-            if (!Array.isArray(r.department_type) || r.department_type.length === 0) {
-                rowErr.department_type = `Department #${idx + 1}: At least one Department Type is required.`;
-                isValid = false;
-            }
-
-            if (Object.keys(rowErr).length > 0) {
-                newErrors[r.id] = rowErr;
-            }
-        });
-
-        setErrors(newErrors);
-        return isValid;
-    };
-
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!validate()) return;
-
-        const departments = rows.map((r) => ({
-            company: Number(selectedCompany),
+    const handleFormSubmit = (values) => {
+        const departments = values.rows.map((r) => ({
+            company: Number(values.company),
             name: r.name.trim(),
             department_id_prefix: String(r.department_id_prefix).trim(),
             location: r.location ? Number(r.location) : null,
             parent_department: r.parent_department ? Number(r.parent_department) : null,
-            department_type: Array.isArray(r.department_type) ? r.department_type : [],
+            department_type: Array.isArray(r.department_type)
+                ? r.department_type.map(Number).filter((n) => !Number.isNaN(n))
+                : [],
             description: r.description?.trim() || '',
         }));
 
         onSubmit({ departments });
     };
 
-    const hasAnyInvalidRow = rows.some((r) => !r.name?.trim() || !r.department_type?.length);
+    const hasAnyInvalidRow = watchedRows.some((r) => !r.name?.trim() || !r.department_type?.length);
 
     return (
-        <AppModal
+        <CrudModal
             guideId={guideId}
             show={show}
             onHide={onHide}
             title="Bulk Create Departments"
             size="xl"
-            onSubmit={handleSubmit}
-            submitLabel={`Create ${rows.length} Department${rows.length > 1 ? 's' : ''}`}
+            form={form}
+            onSubmit={handleFormSubmit}
+            submitLabel={`Create ${fields.length} Department${fields.length > 1 ? 's' : ''}`}
             submitting={submitting || lookupLoading}
             submitDisabled={hasAnyInvalidRow || !selectedCompany}
         >
             <div className="d-flex flex-column gap-3">
                 {/* Header Controls */}
-                <Row className="align-items-center g-2 bg-light-subtle p-2 rounded border">
-                    <Col md={5} {...subAnchor(guideId, 'field.company')}>
-                        <CompanyFilter
+                <div className="d-flex flex-wrap align-items-end justify-content-between gap-2 bg-body-tertiary p-2 rounded border">
+                    <div className="flex-grow-1" style={{ minWidth: '240px', maxWidth: '420px' }} {...subAnchor(guideId, 'field.company')}>
+                        <RHFDropdown
+                            name="company"
+                            type="company"
                             options={companies}
-                            value={selectedCompany}
-                            onChange={(e) => handleCompanyChange(e.target.value)}
                             label="Target Company"
-                            required={true}
+                            placeholder="Select Company"
+                            required
+                            isClearable={false}
                             disabled={submitting}
                         />
-                        {errors.company && (
-                            <small className="text-danger d-block mt-1">{errors.company}</small>
-                        )}
-                    </Col>
-                    <Col md={7} className="d-flex justify-content-end align-items-center gap-2 pt-3">
-                        <Button
+                    </div>
+                    <div className="d-flex align-items-center justify-content-end gap-2 ms-auto">
+                        <AppButton
                             variant="outline-primary"
                             size="sm"
-                            onClick={handleAddRow}
+                            icon="solar:add-circle-broken"
+                            onClick={() => append(createDefaultRow())}
                             disabled={submitting || lookupLoading}
-                            className="d-flex align-items-center gap-1"
                         >
-                            <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
                             Add Another Row
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="outline-secondary"
                             size="sm"
-                            onClick={() => setRows([DEFAULT_ROW(), DEFAULT_ROW()])}
+                            icon="solar:restart-broken"
+                            onClick={() => setValue('rows', [createDefaultRow(), createDefaultRow()])}
                             disabled={submitting || lookupLoading}
-                            className="d-flex align-items-center gap-1"
                         >
-                            <IconifyIcon icon="solar:restart-broken" className="fs-16" />
                             Reset Rows
-                        </Button>
-                    </Col>
-                </Row>
+                        </AppButton>
+                    </div>
+                </div>
 
                 {/* Rows Form List */}
                 <div className="d-flex flex-column gap-3" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
-                    {rows.map((row, index) => {
-                        const rowErr = errors[row.id] || {};
+                    {fields.map((field, index) => {
+                        const rowName = watchedRows[index]?.name;
                         return (
-                            <Card key={row.id} className="border shadow-none mb-0">
-                                <Card.Header className="bg-light py-2 px-3 d-flex justify-content-between align-items-center">
+                            <Card key={field.id} className="border shadow-none mb-0">
+                                <Card.Header className="bg-body-tertiary py-2 px-3 d-flex justify-content-between align-items-center">
                                     <div className="d-flex align-items-center gap-2">
                                         <span className="badge bg-primary fs-11">#{index + 1}</span>
-                                        <span className="fw-semibold fs-13 text-dark">
-                                            {row.name || 'New Department'}
+                                        <span className="fw-semibold fs-13 text-body-emphasis">
+                                            {rowName || 'New Department'}
                                         </span>
                                     </div>
-                                    {rows.length > 1 && (
-                                        <Button
+                                    {fields.length > 1 && (
+                                        <AppButton
                                             variant="soft-danger"
                                             size="sm"
-                                            onClick={() => handleRemoveRow(row.id)}
+                                            icon="solar:trash-bin-minimalistic-broken"
+                                            onClick={() => remove(index)}
                                             disabled={submitting}
                                             className="p-1 line-height-1"
+                                            style={{ height: 'auto' }}
                                             title="Remove Row"
-                                        >
-                                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16 text-danger" />
-                                        </Button>
+                                        />
                                     )}
                                 </Card.Header>
                                 <Card.Body className="p-3">
                                     <Row className="g-3 align-items-start">
                                         {/* Name */}
                                         <Col md={4}>
-                                            <Form.Group className="d-flex flex-column">
-                                                <Form.Label className="fw-semibold fs-13 mb-1">
-                                                    Department Name <span className="text-danger">*</span>
-                                                </Form.Label>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="e.g. Frontend Engineering"
-                                                    value={row.name}
-                                                    onChange={(e) => handleRowChange(row.id, 'name', e.target.value)}
-                                                    isInvalid={!!rowErr.name}
-                                                    disabled={submitting}
-                                                />
-                                            </Form.Group>
+                                            <RHFTextInput
+                                                name={`rows.${index}.name`}
+                                                label="Department Name"
+                                                placeholder="e.g. Frontend Engineering"
+                                                required
+                                                disabled={submitting}
+                                            />
                                         </Col>
 
                                         {/* Prefix */}
                                         <Col md={2}>
-                                            <Form.Group className="d-flex flex-column">
-                                                <Form.Label className="fw-semibold fs-13 mb-1">
-                                                    ID Prefix <span className="text-danger">*</span>
-                                                </Form.Label>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="e.g. 101"
-                                                    value={row.department_id_prefix}
-                                                    onChange={(e) => handleRowChange(row.id, 'department_id_prefix', e.target.value)}
-                                                    isInvalid={!!rowErr.department_id_prefix}
-                                                    disabled={submitting}
-                                                />
-                                            </Form.Group>
+                                            <RHFTextInput
+                                                name={`rows.${index}.department_id_prefix`}
+                                                label="ID Prefix"
+                                                placeholder="e.g. 101"
+                                                required
+                                                disabled={submitting}
+                                            />
                                         </Col>
 
                                         {/* Location */}
                                         <Col md={3}>
-                                            <UniversalSearchableDropdown
+                                            <RHFSearchableDropdown
+                                                name={`rows.${index}.location`}
                                                 label="Location"
                                                 options={lookups.locations}
-                                                value={row.location || ''}
-                                                onChange={(e) => handleRowChange(row.id, 'location', e.target.value)}
                                                 placeholder="Select Location (Optional)"
                                                 showIcon={false}
                                                 disabled={submitting || lookupLoading}
@@ -333,11 +249,10 @@ const BulkCreateDepartmentModal = ({
 
                                         {/* Parent Department */}
                                         <Col md={3}>
-                                            <UniversalSearchableDropdown
+                                            <RHFSearchableDropdown
+                                                name={`rows.${index}.parent_department`}
                                                 label="Parent Department"
                                                 options={lookups.parentDepartments}
-                                                value={row.parent_department || ''}
-                                                onChange={(e) => handleRowChange(row.id, 'parent_department', e.target.value)}
                                                 placeholder="Select Parent (Optional)"
                                                 showIcon={false}
                                                 disabled={submitting || lookupLoading}
@@ -346,50 +261,27 @@ const BulkCreateDepartmentModal = ({
 
                                         {/* Department Types */}
                                         <Col md={6}>
-                                            <SearchableCheckboxList
+                                            <RHFMultiSelectDropdown
+                                                name={`rows.${index}.department_type`}
                                                 label="Department Types"
-                                                required={true}
+                                                required
                                                 items={lookups.departmentTypes}
-                                                selectedIds={row.department_type.map(String)}
-                                                onToggle={(typeId) => handleDepartmentTypeToggle(row.id, typeId)}
-                                                onSelectAll={(ids, select) => {
-                                                    const idsNum = ids.map(Number);
-                                                    setRows((prev) =>
-                                                        prev.map((r) => {
-                                                            if (r.id !== row.id) return r;
-                                                            const current = Array.isArray(r.department_type) ? r.department_type : [];
-                                                            if (select) {
-                                                                const combined = Array.from(new Set([...current, ...idsNum]));
-                                                                return { ...r, department_type: combined };
-                                                            } else {
-                                                                return { ...r, department_type: current.filter((id) => !idsNum.includes(id)) };
-                                                            }
-                                                        })
-                                                    );
-                                                }}
-                                                placeholder="Search types..."
+                                                placeholder="Select department types..."
+                                                searchPlaceholder="Search types..."
                                                 emptyText="No types available."
-                                                showIdBadge={false}
-                                                dropdown={true}
+                                                loading={lookupLoading}
                                                 disabled={submitting || lookupLoading}
                                             />
-                                            {errors[row.id]?.department_type && (
-                                                <small className="text-danger d-block mt-1">{errors[row.id].department_type}</small>
-                                            )}
                                         </Col>
 
                                         {/* Description */}
                                         <Col md={6}>
-                                            <Form.Group className="d-flex flex-column">
-                                                <Form.Label className="fw-semibold fs-13 mb-1">Description / Notes</Form.Label>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Brief purpose notes..."
-                                                    value={row.description}
-                                                    onChange={(e) => handleRowChange(row.id, 'description', e.target.value)}
-                                                    disabled={submitting}
-                                                />
-                                            </Form.Group>
+                                            <RHFTextInput
+                                                name={`rows.${index}.description`}
+                                                label="Description / Notes"
+                                                placeholder="Brief purpose notes..."
+                                                disabled={submitting}
+                                            />
                                         </Col>
                                     </Row>
                                 </Card.Body>
@@ -398,7 +290,7 @@ const BulkCreateDepartmentModal = ({
                     })}
                 </div>
             </div>
-        </AppModal>
+        </CrudModal>
     );
 };
 

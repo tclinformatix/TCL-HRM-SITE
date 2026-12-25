@@ -1,119 +1,88 @@
 import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
-import formatDateText from '@/utils/formatDateText';
+import { defineColumn, StatusBadge, formatDateText } from '@/core';
 
-export const useWorkingLocationTransferRequestTableConfig = ({
-    can = {},
-    onView,
-    onHistory,
-} = {}) => {
-    const columns = useMemo(
-        () => [
-            {
-                key: 'current_location',
-                label: 'Current Location',
-                underlineOnHover: true,
-                headerClassName: 'text-start',
-                className: 'text-start',
-                render: (_, row) => (
-                    <div className="d-flex flex-column">
-                        <span className="fw-semibold text-dark fs-13">
-                            {row?.current_location_details?.name || '—'}
-                        </span>
-                        {row?.current_location_details?.location_code && (
-                            <span className="text-muted fs-11 font-monospace">
-                                {row.current_location_details.location_code}
-                            </span>
-                        )}
-                    </div>
-                ),
-            },
-            {
-                key: 'transferred_location',
-                label: 'Transferred Location',
-                underlineOnHover: true,
-                headerClassName: 'text-start',
-                className: 'text-start',
-                render: (_, row) => (
-                    <div className="d-flex flex-column">
-                        <span className="fw-semibold text-primary fs-13">
-                            {row?.transferred_location_details?.name || '—'}
-                        </span>
-                        {row?.transferred_location_details?.location_code && (
-                            <span className="text-muted fs-11 font-monospace">
-                                {row.transferred_location_details.location_code}
-                            </span>
-                        )}
-                    </div>
-                ),
-            },
-            {
-                key: 'transfer_date',
-                label: 'Transfer Date',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (val) => (
-                    <span className="text-dark fs-12 font-monospace fw-medium">
-                        {val ? formatDateText(val) : '—'}
-                    </span>
-                ),
-            },
-            {
-                key: 'transfer_applied',
-                label: 'Applied',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (val) => (val ? 'Yes' : 'No'),
-            },
-            {
-                key: 'created_at',
-                label: 'Created At',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (val) => (
-                    <span className="text-muted fs-12 font-monospace">
-                        {val ? formatDateText(val) : '—'}
-                    </span>
-                ),
-            },
-            {
-                key: 'status',
-                label: 'Status',
-                align: 'center',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (val, row) => {
-                    const statusText = row?.status_display || val || 'Draft';
-                    return <StatusBadge value={statusText} />;
-                },
-            },
-        ],
-        []
-    );
+export const useWorkingLocationTransferRequestTableConfig = () => {
+  const columns = useMemo(
+    () => [
+      defineColumn({
+        key: 'current_location',
+        label: 'Current Location',
+        underlineOnHover: true,
+        align: 'left',
+        minWidth: 180,
+        render: (_, row) => (
+          <div className="d-flex flex-column">
+            <span className="fw-semibold text-body-emphasis fs-13">
+              {row?.current_location_details?.name || '—'}
+            </span>
+            {row?.current_location_details?.location_code && (
+              <span className="text-muted fs-11 font-monospace">
+                {row.current_location_details.location_code}
+              </span>
+            )}
+          </div>
+        ),
+      }),
+      defineColumn({
+        key: 'transferred_location',
+        label: 'Transferred Location',
+        underlineOnHover: true,
+        align: 'left',
+        minWidth: 180,
+        render: (_, row) => (
+          <div className="d-flex flex-column">
+            <span className="fw-semibold text-primary fs-13">
+              {row?.transferred_location_details?.name || '—'}
+            </span>
+            {row?.transferred_location_details?.location_code && (
+              <span className="text-muted fs-11 font-monospace">
+                {row.transferred_location_details.location_code}
+              </span>
+            )}
+          </div>
+        ),
+      }),
+      defineColumn({
+        key: 'transfer_date',
+        label: 'Transfer Date',
+        align: 'center',
+        minWidth: 120,
+        render: (val) => (
+          <span className="text-body-emphasis fs-12 font-monospace fw-medium">
+            {val ? formatDateText(val) : '—'}
+          </span>
+        ),
+      }),
+      defineColumn({
+        key: 'transfer_applied',
+        label: 'Applied',
+        align: 'center',
+        minWidth: 90,
+        render: (val) => (val ? 'Yes' : 'No'),
+      }),
+      defineColumn({
+        key: 'created_at',
+        label: 'Created At',
+        align: 'center',
+        minWidth: 120,
+        render: (val) => (
+          <span className="text-muted fs-12 font-monospace">
+            {val ? formatDateText(val) : '—'}
+          </span>
+        ),
+      }),
+      defineColumn({
+        key: 'status',
+        label: 'Status',
+        align: 'center',
+        minWidth: 110,
+        render: (val, row) => <StatusBadge value={row?.status_display || val || 'Draft'} />,
+      }),
+    ],
+    []
+  );
 
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                label: 'View Details',
-                icon: 'solar:eye-broken',
-                variant: 'soft-info',
-                visible: can.view !== false,
-                onClick: (row) => onView?.(row),
-            },
-            {
-                key: 'history',
-                label: 'Audit History',
-                icon: 'solar:history-broken',
-                variant: 'soft-secondary',
-                visible: can.auditView !== false || can.auditViewModel !== false,
-                onClick: (row) => onHistory?.(row),
-            },
-        ],
-        [can, onView, onHistory]
-    );
-
-    return { columns, actions };
+  return { columns };
 };
 
 export default useWorkingLocationTransferRequestTableConfig;

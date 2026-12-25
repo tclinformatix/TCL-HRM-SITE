@@ -1,90 +1,77 @@
-import { useMemo } from 'react';
+'use client';
+
+import React, { useMemo } from 'react';
+import {
+  defineColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makeTextMetaColumn,
+} from '@/core';
 import { EarlyPayoutStatusBadge } from '@/components/payroll/EarlyPayoutAutoClosedNotice';
-import formatDate from '@/utils/formatDate';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { EMPLOYEE_EARLY_PAYOUTS_CONFIG } from '../config/module.config';
+
+export const buildEarlyPayoutColumns = ({
+  basePath = EMPLOYEE_EARLY_PAYOUTS_CONFIG.basePath,
+  getRowUrl,
+} = {}) => [
+  makeEmployeeColumn({
+    key: 'employee_name',
+    basePath,
+    getHref: typeof getRowUrl === 'function' ? getRowUrl : undefined,
+    underlineOnHover: true,
+    showMeta: false,
+  }),
+  makeTextMetaColumn({
+    key: 'payroll_run_name',
+    label: 'Payroll Run / Pay Period',
+    getPrimary: (row) => row?.payroll_run_name || (row?.payroll_run ? `Run #${row.payroll_run}` : '—'),
+    getSecondary: (row) => row?.pay_period_name || '—',
+  }),
+  makeCurrencyColumn({
+    key: 'amount',
+    label: 'Payout Amount',
+    tone: 'primary',
+    weight: 'bold',
+  }),
+  defineColumn({
+    key: 'reason',
+    label: 'Reason',
+    render: (val) => (
+      <span
+        className="text-muted fs-13 text-truncate d-inline-block"
+        style={{ maxWidth: '220px' }}
+        title={val}
+      >
+        {val || '—'}
+      </span>
+    ),
+  }),
+  defineColumn({
+    key: 'status',
+    label: 'Status',
+    align: 'center',
+    render: (val, row) => <EarlyPayoutStatusBadge record={row} value={val} />,
+  }),
+  makeDateColumn({
+    key: 'created_at',
+    label: 'Requested At',
+  }),
+];
 
 export const useEarlyPayoutTableConfig = ({
-    onView,
-    onDelete,
-    onHistory,
-}) => {
-    const columns = useMemo(
-        () => [
-            {
-                key: 'employee_name',
-                label: 'Employee',
-                underlineOnHover: true,
-                render: (val, row) => (
-                    <div>
-                        <div className="fw-medium text-dark">{row.employee_name || '—'}</div>
-                        <small className="text-muted font-monospace">{row.employee_id}</small>
-                    </div>
-                ),
-            },
-            {
-                key: 'payroll_run_name',
-                label: 'Payroll Run / Pay Period',
-                render: (val, row) => (
-                    <div>
-                        <div className="fw-medium text-dark">{row.payroll_run_name || `Run #${row.payroll_run}`}</div>
-                        <small className="text-muted">{row.pay_period_name || '—'}</small>
-                    </div>
-                ),
-            },
-            {
-                key: 'amount',
-                label: 'Payout Amount',
-                align: 'end',
-                render: (val) => (
-                    <span className="fw-bold text-primary font-monospace">
-                        {formatCurrency(val)}
-                    </span>
-                ),
-            },
-            {
-                key: 'reason',
-                label: 'Reason',
-                render: (val) => (
-                    <span className="text-muted fs-13 text-truncate d-inline-block" style={{ maxWidth: '220px' }} title={val}>
-                        {val || '—'}
-                    </span>
-                ),
-            },
-            {
-                key: 'status',
-                label: 'Status',
-                align: 'center',
-                render: (val, row) => <EarlyPayoutStatusBadge record={row} value={val} />,
-            },
-            {
-                key: 'created_at',
-                label: 'Requested At',
-                render: (val) => formatDate(val, '—'),
-            },
-        ],
-        []
-    );
+  basePath = EMPLOYEE_EARLY_PAYOUTS_CONFIG.basePath,
+  getRowUrl,
+} = {}) => {
+  const columns = useMemo(
+    () => buildEarlyPayoutColumns({ basePath, getRowUrl }),
+    [basePath, getRowUrl]
+  );
 
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                onClick: onView,
-            },
-            {
-                key: 'history',
-                onClick: onHistory,
-            },
-            {
-                key: 'delete',
-                onClick: onDelete,
-                visibleWhen: (row) => Boolean(row.can_delete),
-            },
-        ],
-        [onView, onDelete, onHistory]
-    );
-
-    return { columns, actions };
+  return {
+    columns,
+    actions: EMPLOYEE_EARLY_PAYOUTS_CONFIG.listActions,
+  };
 };
 
 export default useEarlyPayoutTableConfig;

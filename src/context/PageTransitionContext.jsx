@@ -37,15 +37,10 @@ export const PageTransitionProvider = ({ children }) => {
   }, []);
 
   const endTransition = useCallback(() => {
-    const elapsed = Date.now() - startTimeRef.current;
-    const minDisplayTime = 900; // Guaranteed minimum 900ms visibility so user sees the spinner
-    const remainingTime = Math.max(0, minDisplayTime - elapsed);
-
     if (minDurationTimerRef.current) clearTimeout(minDurationTimerRef.current);
-    minDurationTimerRef.current = setTimeout(() => {
-      setIsTransitioning(false);
-      setTargetTitle('');
-    }, remainingTime);
+    if (maxTimeoutRef.current) clearTimeout(maxTimeoutRef.current);
+    setIsTransitioning(false);
+    setTargetTitle('');
   }, []);
 
   // Listen for route changes

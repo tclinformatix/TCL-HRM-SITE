@@ -1,9 +1,8 @@
 'use client'
 
 import { Accordion, Badge, Card, CardBody, CardHeader, CardTitle, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HierarchyIntegritySection from './HierarchyIntegritySection'
+import { AppButton, IconifyIcon } from '@/core'
 
 /**
  * Problems in the reporting structure that a person has to resolve.

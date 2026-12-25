@@ -1,19 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Col, Row } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useFetchList from '@/hooks/useFetchList'
+import { useCallback, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Col, Row } from 'react-bootstrap'
+import {
+  ActionConfirmModal,
+  AppButton,
+  HistoryViewModal,
+  ModelHistoryButton,
+  RecordHistoryModal,
+  SmartTableSection,
+  showToast,
+  useActionConfirm,
+  useModal,
+  useWorkspaceList,
+} from '@/core'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { stakeholderApi } from '../../../utils/stakeholderApi'
 import StakeholderModal from '../../modals/StakeholderModal'
 import useStakeholderTableConfig from '../../../hooks/useStakeholderTableConfig'
@@ -74,57 +75,38 @@ const RegisterTab = ({ projectCode, can }) => {
   }, [modelHistoryModal, recordHistoryModal])
 
   const {
-    pageNo: page,
-    pageSize,
-    patchUrl
-  } = useModuleFilters({
-    filterKeys: [],
-    defaultPageSize: 20
-  })
-
-  const fetchStakeholders = useCallback(
-    (unusedCId, size, pageNum) => {
-      return stakeholderApi.list(projectCode, {
-        page: pageNum,
-        page_size: size
-      })
-    },
-    [projectCode]
-  )
-
-  const {
-    dataList: rows,
+    rows,
     pagination,
     loading,
-    fetchList
-  } = useFetchList(fetchStakeholders)
+    reload: reloadStakeholders,
+    pageSize,
+    patchUrl,
+  } = useWorkspaceList({
+    queryKey: ['pf-stakeholder-register', projectCode],
+    queryFn: ({ page, pageSize: size }) =>
+      stakeholderApi.list(projectCode, {
+        page,
+        page_size: size,
+      }),
+    enabled: Boolean(projectCode),
+    defaultPageSize: 20,
+    errorMessage: 'Failed to load stakeholders.',
+  })
 
-  const [metrics, setMetrics] = useState([])
-  const [metricsLoading, setMetricsLoading] = useState(false)
-
-  const fetchMetricsData = useCallback(async () => {
-    if (!projectCode) return
-    setMetricsLoading(true)
-    try {
-      const data = await stakeholderApi.fetchMetrics(projectCode)
-      setMetrics(data || [])
-    } catch (err) {
-      console.error('Failed to fetch stakeholder metrics:', err)
-    } finally {
-      setMetricsLoading(false)
-    }
-  }, [projectCode])
+  const { data: metrics = [], refetch: fetchMetricsData } = useQuery({
+    queryKey: ['pf-stakeholder-metrics', projectCode],
+    queryFn: async () => (await stakeholderApi.fetchMetrics(projectCode)) || [],
+    enabled: Boolean(projectCode),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  })
 
   const loadStakeholders = useCallback(() => {
     if (projectCode) {
-      fetchList(projectCode, page, pageSize)
+      reloadStakeholders()
       fetchMetricsData()
     }
-  }, [fetchList, projectCode, page, pageSize, fetchMetricsData])
-
-  useEffect(() => {
-    loadStakeholders()
-  }, [loadStakeholders])
+  }, [reloadStakeholders, projectCode, fetchMetricsData])
 
   const remove = async (r) => {
     try {

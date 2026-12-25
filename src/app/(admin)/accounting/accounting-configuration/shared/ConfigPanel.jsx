@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from './StatusBadge';
-import BackButton from '@/components/ui/BackButton';
+import { IconifyIcon } from '@/core';
 
 export const ConfigPanelContext = createContext({ setHeaderActions: () => {} });
 
@@ -16,24 +15,15 @@ export const StepHeaderActions = ({ children }) => {
 
 /**
  * Standard wrapper for an individual step's working area.
- * Provides the back-to-overview affordance, a titled header and a card body.
+ * Provides a titled header and step actions slot.
  */
-const ConfigPanel = ({ step, state, onBack, children }) => {
+const ConfigPanel = ({ step, state, children }) => {
     const [headerActions, setHeaderActions] = useState(null);
 
     return (
         <ConfigPanelContext.Provider value={{ setHeaderActions }}>
             <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-3">
                 <div className="d-flex align-items-center gap-2">
-                    {onBack && (
-                        <BackButton
-                            onClick={onBack}
-                            text="Back to setup"
-                            variant="soft-secondary"
-                            pill
-                            size="sm"
-                        />
-                    )}
                     <span
                         className="d-inline-flex align-items-center justify-content-center flex-shrink-0"
                         style={{

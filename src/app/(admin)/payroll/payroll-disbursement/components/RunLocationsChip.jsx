@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { Form, OverlayTrigger, Popover } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { IconifyIcon } from '@/core'
 
 /**
  * A run's locations as one chip — "Head Office +18" — that opens the full list.

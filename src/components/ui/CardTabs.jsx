@@ -1,8 +1,9 @@
 'use client'
 
 import React from 'react'
-import { Nav, Badge } from 'react-bootstrap'
+import { Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import AppBadge from '@/components/ui/AppBadge'
 import { guideAnchor } from '@/guidance/anchor'
 
 /**
@@ -18,25 +19,33 @@ import { guideAnchor } from '@/guidance/anchor'
  * @param {string} props.activeKey - The currently active tab eventKey
  * @param {function} props.onSelect - Callback on tab selection
  */
-const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
+const CardTabs = ({
+  tabs = [],
+  activeKey,
+  onSelect,
+  activeTab,
+  onTabChange,
+}) => {
+  const currentKey = activeKey ?? activeTab
+  const handleSelect = onSelect ?? onTabChange
   const visibleTabs = tabs.filter((t) => t.visible !== false)
 
   return (
     <>
-      <Nav variant="tabs" className="custom-card-tabs">
+      <Nav variant="tabs" className="custom-card-tabs flex-nowrap">
         {visibleTabs.map((tab) => {
-          const isActive = activeKey === tab.eventKey
+          const isActive = currentKey === tab.eventKey
           return (
-            <Nav.Item key={tab.eventKey}>
+            <Nav.Item key={tab.eventKey} className="flex-shrink-0">
               <Nav.Link
                 eventKey={tab.eventKey}
                 active={isActive}
                 {...guideAnchor(tab.guideId)}
                 onClick={(e) => {
                   e.preventDefault();
-                  onSelect?.(tab.eventKey);
+                  handleSelect?.(tab.eventKey);
                 }}
-                className={`custom-tab-link d-inline-flex align-items-center gap-2 px-3 py-2 fs-13 fw-semibold ${
+                className={`custom-tab-link d-inline-flex align-items-center gap-2 px-3 py-2 fs-13 fw-semibold text-nowrap ${
                   isActive ? 'active-tab' : 'inactive-tab'
                 }`}
               >
@@ -47,14 +56,19 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
                   />
                 )}
                 <span>{tab.label}</span>
-                {tab.badge !== undefined && tab.badge !== null && (
-                  <span
-                    className={`tab-badge ms-1 ${
-                      isActive ? 'tab-badge-active' : 'tab-badge-inactive'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
+                {tab.badge !== undefined && tab.badge !== null && tab.badge !== '' && (
+                  React.isValidElement(tab.badge) ? (
+                    tab.badge
+                  ) : (
+                    <AppBadge
+                      variant={tab.badgeVariant || (isActive ? 'primary' : 'secondary')}
+                      size="sm"
+                      pill
+                      className="ms-1 font-monospace"
+                    >
+                      {tab.badge}
+                    </AppBadge>
+                  )
                 )}
               </Nav.Link>
             </Nav.Item>
@@ -66,12 +80,24 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
         :global(.custom-card-tabs) {
           border-bottom: 1px solid var(--bs-border-color, #dee2e6) !important;
           background-color: transparent;
-          padding-left: 1.25rem;
-          padding-right: 1.25rem;
-          padding-top: 0.75rem;
+          padding-left: 0.75rem;
+          padding-right: 0.75rem;
+          padding-top: 0.625rem;
           margin-bottom: 0;
           display: flex;
+          flex-wrap: nowrap !important;
+          overflow-x: auto;
+          overflow-y: hidden;
+          scrollbar-width: none;
           gap: 0.25rem;
+        }
+
+        @media (min-width: 576px) {
+          :global(.custom-card-tabs) {
+            padding-left: 1.25rem;
+            padding-right: 1.25rem;
+            padding-top: 0.75rem;
+          }
         }
 
         :global(.custom-tab-link) {
@@ -96,30 +122,6 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
           border-color: var(--bs-border-color, #dee2e6) var(--bs-border-color, #dee2e6) transparent !important;
           border-bottom: 1px solid var(--bs-card-bg, #ffffff) !important;
           box-shadow: none !important;
-        }
-
-        /* Badge styles - Light Mode */
-        :global(.tab-badge) {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          min-width: 20px;
-          height: 18px;
-          padding: 0 6px;
-          font-size: 11px;
-          font-weight: 600;
-          line-height: 1;
-          border-radius: 10px;
-        }
-
-        :global(.tab-badge-active) {
-          background-color: var(--bs-primary, #4f46e5);
-          color: #ffffff;
-        }
-
-        :global(.tab-badge-inactive) {
-          background-color: rgba(100, 116, 139, 0.12);
-          color: #64748b;
         }
 
         /* Dark Mode overrides */
@@ -149,18 +151,6 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
 
         :global([data-bs-theme='dark'] .custom-tab-link.active-tab .text-primary) {
           color: #60a5fa !important;
-        }
-
-        :global([data-bs-theme='dark'] .tab-badge-active) {
-          background-color: rgba(59, 130, 246, 0.25);
-          color: #93c5fd;
-          border: 1px solid rgba(59, 130, 246, 0.4);
-        }
-
-        :global([data-bs-theme='dark'] .tab-badge-inactive) {
-          background-color: rgba(255, 255, 255, 0.08);
-          color: #94a3b8;
-          border: 1px solid rgba(255, 255, 255, 0.05);
         }
       `}</style>
     </>

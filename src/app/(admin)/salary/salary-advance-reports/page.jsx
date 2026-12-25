@@ -1,18 +1,20 @@
-'use client'
+'use client';
 
-import ReportHub from '@/components/reports/ReportHub'
-import { advanceReportApi } from './utils/advanceReportApi'
+import React from 'react';
+import { ReportHubPage } from '@/core';
+import { SALARY_ADVANCE_REPORTS_CONFIG } from './config/module.config';
+import { advanceReportApi } from './utils/advanceReportApi';
 
-/** Salary Advance Reports hub — the loan hub's mirror, same shared component. */
-const SalaryAdvanceReportsPage = () => (
-  <ReportHub
-    reportApi={advanceReportApi}
-    featureName="salary-advance-reports"
-    title="Salary Advance Reports"
-    subName="Salary Advance"
-    companyNameKey="name"
-    catalogueBlurb="Pick a report to set its filters, review it on screen, then open the PDF or download the Excel workbook."
-  />
-)
-
-export default SalaryAdvanceReportsPage
+/**
+ * Salary Advance Reports Hub Container (Archetype C).
+ *
+ * Symmetrical section-spec report hub powered by ReportHubPage.
+ */
+export default function SalaryAdvanceReportsPage() {
+  return (
+    <ReportHubPage
+      config={SALARY_ADVANCE_REPORTS_CONFIG}
+      reportApi={advanceReportApi}
+    />
+  );
+}

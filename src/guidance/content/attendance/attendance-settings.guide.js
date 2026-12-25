@@ -5,12 +5,12 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'attendance-settings',
-  version: 1,
-  updated: '2026-11-02',
+  version: 2,
+  updated: '2026-11-26',
   module: 'Attendance',
   title: 'Attendance Settings',
   route: '/attendance/attendance-settings',
-  summary: 'The company-wide rules for attendance: how many hours make a standard day, which punch sources count, whether overtime is paid and when each month is locked. Every company has one set of settings, and nothing in attendance works until it exists, so this is the first page of the Time & leave part.',
+  summary: 'The company-wide rules for attendance: how many hours make a standard day, which punch sources count, whether overtime is paid, punch windows per company or location, and when each month is locked. Every company has one set of settings, and nothing in attendance works until it exists, so this is the first page of the Time & leave part.',
   audience: 'HR administrators.',
   sections: [
     {
@@ -47,14 +47,20 @@ export default defineGuide({
       permission: 'create',
     },
     {
+      anchor: 'attendance-settings.filters.create',
+      label: 'Create Settings',
+      does: 'Opens the form from the toolbar to initialize attendance settings for an unconfigured company.',
+      permission: 'create',
+    },
+    {
       anchor: 'attendance-settings.pending',
       label: 'Pending Configuration',
       does: 'Shows that this company has no settings yet.',
     },
     {
       anchor: 'attendance-settings.filters.more',
-      label: 'More Actions',
-      does: 'Opens a panel with **Edit Settings**, **Reset Settings** and the history buttons, for the ones you have permission to use.',
+      label: 'Actions',
+      does: 'Opens a panel with **Reset Settings** and the history buttons, for the ones you have permission to use.',
     },
     {
       anchor: 'attendance-settings.filters.edit',
@@ -77,7 +83,7 @@ export default defineGuide({
     {
       anchor: 'attendance-settings.filters',
       label: 'Action bar',
-      does: 'Holds the history and edit controls. The history button for all settings changes appears here for users who may see model history.',
+      does: 'Holds the primary **Edit Settings** / **Create Settings** button and the secondary **Actions** drawer (Reset Settings and history).',
     },
     {
       anchor: 'attendance-settings.card.general',
@@ -155,6 +161,17 @@ export default defineGuide({
       anchor: 'attendance-settings.edit.cancel',
       label: 'Cancel (edit)',
       does: 'Closes the form without saving.',
+    },
+    {
+      anchor: 'attendance-settings.location.submit',
+      label: 'Save Override',
+      does: 'Saves the location’s custom punch window and recalculates recent attendance for employees at that location.',
+      permission: 'update',
+    },
+    {
+      anchor: 'attendance-settings.location.cancel',
+      label: 'Cancel (location override)',
+      does: 'Closes the location punch window modal without saving.',
     },
   ],
   fields: [
@@ -234,6 +251,31 @@ export default defineGuide({
       rules: 'Shown only when Auto Lock is on. In a shorter month, a day such as 31 falls back to the last day of that month.',
     },
     {
+      anchor: 'attendance-settings.create.field.punch_before_shift_minutes',
+      group: 'Punch Window',
+      label: 'Accept punches before shift start',
+      meaning: 'How many minutes before a shift begins punches are still counted. Leave **Any time** on to accept punches regardless of how early they arrive.',
+      format: 'Any time, or 0 to 1440 minutes.',
+      example: '60',
+    },
+    {
+      anchor: 'attendance-settings.create.field.punch_after_shift_minutes',
+      group: 'Punch Window',
+      label: 'Accept punches after shift end',
+      meaning: 'How many minutes after a shift ends punches are still counted. Leave **Any time** on to accept punches regardless of how late they arrive.',
+      format: 'Any time, or 0 to 1440 minutes.',
+      example: '120',
+    },
+    {
+      anchor: 'attendance-settings.create.field.day_start_time',
+      group: 'Punch Window',
+      label: 'Day starts at',
+      required: true,
+      meaning: 'The cutoff time that splits one attendance day from the next. A punch before this time belongs to the previous day; night shifts keep their morning check-out either way.',
+      format: 'HH:mm (24-hour clock).',
+      example: '00:00',
+    },
+    {
       anchor: 'attendance-settings.edit.field.standard_work_hours',
       group: 'Edit Attendance Settings',
       label: 'Standard Work Hours',
@@ -259,6 +301,50 @@ export default defineGuide({
       group: 'Edit Attendance Settings',
       label: 'Lock Day of Month',
       meaning: 'The day each month when the previous month is locked. Changing it does not unlock months that are already locked.',
+    },
+    {
+      anchor: 'attendance-settings.edit.field.punch_before_shift_minutes',
+      group: 'Edit Attendance Settings — Punch Window',
+      label: 'Accept punches before shift start',
+      meaning: 'Limits how early a punch can be counted before shift start. Changing it recalculates the last 62 days of unlocked attendance.',
+      format: 'Any time, or 0 to 1440 minutes.',
+    },
+    {
+      anchor: 'attendance-settings.edit.field.punch_after_shift_minutes',
+      group: 'Edit Attendance Settings — Punch Window',
+      label: 'Accept punches after shift end',
+      meaning: 'Limits how late a punch can be counted after shift end. Changing it recalculates the last 62 days of unlocked attendance.',
+      format: 'Any time, or 0 to 1440 minutes.',
+    },
+    {
+      anchor: 'attendance-settings.edit.field.day_start_time',
+      group: 'Edit Attendance Settings — Punch Window',
+      label: 'Day starts at',
+      required: true,
+      meaning: 'The 24-hour cutoff that decides which day an overnight punch belongs to.',
+      format: 'HH:mm (24-hour clock).',
+    },
+    {
+      anchor: 'attendance-settings.location.field.punch_before_shift_minutes',
+      group: 'Location Punch Window Override',
+      label: 'Accept punches before shift start',
+      meaning: 'Overrides the company’s before-shift punch window for this location only.',
+      format: 'Any time, or 0 to 1440 minutes.',
+    },
+    {
+      anchor: 'attendance-settings.location.field.punch_after_shift_minutes',
+      group: 'Location Punch Window Override',
+      label: 'Accept punches after shift end',
+      meaning: 'Overrides the company’s after-shift punch window for this location only.',
+      format: 'Any time, or 0 to 1440 minutes.',
+    },
+    {
+      anchor: 'attendance-settings.location.field.day_start_time',
+      group: 'Location Punch Window Override',
+      label: 'Day starts at',
+      required: true,
+      meaning: 'Overrides the company’s day cutoff time for this location only.',
+      format: 'HH:mm (24-hour clock).',
     },
   ],
   flows: [
@@ -311,7 +397,7 @@ export default defineGuide({
           anchor: 'attendance-settings.create.submit',
           title: 'Save',
           text: 'Click **Create Settings**.',
-          result: 'The three setting cards appear with the saved values.',
+          result: 'The four setting cards and the **Punch Window by Location** table appear with the saved values.',
         },
       ],
     },
@@ -319,12 +405,6 @@ export default defineGuide({
       id: 'change-settings',
       title: 'Change a rule',
       steps: [
-        {
-          anchor: 'attendance-settings.filters.more',
-          title: 'Open More Actions',
-          text: 'Click **More Actions**.',
-          next: 'click',
-        },
         {
           anchor: 'attendance-settings.filters.edit',
           title: 'Open the form',
@@ -350,22 +430,22 @@ export default defineGuide({
     {
       id: 'list',
       title: 'The Attendance Settings page',
-      caption: 'Three cards summarise the company’s rules.',
+      caption: 'Four cards summarise the company’s rules alongside per-location punch windows.',
     },
     {
       id: 'edit-general',
       title: 'Edit Attendance Settings — General Settings',
-      open: ['attendance-settings.filters.more', 'attendance-settings.filters.edit'],
+      open: ['attendance-settings.filters.edit'],
     },
     {
       id: 'edit-days',
       title: 'Edit Attendance Settings — Working Days & Tracking',
-      open: ['attendance-settings.filters.more', 'attendance-settings.filters.edit', 'attendance-settings.edit.tab.days-methods'],
+      open: ['attendance-settings.filters.edit', 'attendance-settings.edit.tab.days-methods'],
     },
     {
       id: 'edit-rules',
       title: 'Edit Attendance Settings — Validation & Locking',
-      open: ['attendance-settings.filters.more', 'attendance-settings.filters.edit', 'attendance-settings.edit.tab.rules'],
+      open: ['attendance-settings.filters.edit', 'attendance-settings.edit.tab.rules'],
     },
   ],
   faqs: [

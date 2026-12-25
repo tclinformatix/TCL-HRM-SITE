@@ -1,27 +1,18 @@
-'use client'
+'use client';
 
-import React from 'react'
-import { Row, Col, Badge } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
+import React from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { AppModal, AppBadge } from '@/core';
+import { getDayBadgeVariant, formatWeekdayLabel } from '../config/form.config';
 
-const getDayBadgeVariant = (day) => {
-  const variants = {
-    monday: 'primary',
-    tuesday: 'success',
-    wednesday: 'info',
-    thursday: 'warning',
-    friday: 'danger',
-    saturday: 'secondary',
-    sunday: 'dark'
-  }
-  return variants[day] || 'secondary'
-}
-
-const ViewEmployeeSpecificHolidayModal = ({
+/**
+ * View Employee Specific Holiday Modal (read-only details inspection)
+ */
+export default function ViewEmployeeSpecificHolidayModal({
   show,
   onHide,
   record,
-}) => {
+}) {
   return (
     <AppModal
       show={show}
@@ -35,44 +26,33 @@ const ViewEmployeeSpecificHolidayModal = ({
         <div className="fs-14">
           <Row className="mb-3">
             <Col xs={4} className="fw-semibold">Employee Name:</Col>
-            <Col xs={8} className="text-muted">{record.employee_details?.employee_name || '—'}</Col>
+            <Col xs={8} className="text-muted">
+              {record.employee_details?.employee_name || '—'}
+            </Col>
           </Row>
           <Row className="mb-3">
             <Col xs={4} className="fw-semibold">Employee ID:</Col>
-            <Col xs={8} className="text-muted font-monospace">{record.employee || '—'}</Col>
+            <Col xs={8} className="text-muted font-monospace">
+              {record.employee || '—'}
+            </Col>
           </Row>
 
-          <Row className="mb-3">
+          <Row className="mb-0">
             <Col xs={4} className="fw-semibold">Holiday Days:</Col>
             <Col xs={8}>
               <div className="d-flex flex-wrap gap-1">
-                {record.holiday_days && record.holiday_days.length > 0 ? (
-                  record.holiday_days.map(day => {
-                    const variant = getDayBadgeVariant(day)
-                    return (
-                      <Badge
-                        key={day}
-                        className={`badge-soft-${variant} border border-${variant} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded fw-semibold`}
-                        style={{
-                          fontSize: '11px',
-                          letterSpacing: '0.2px',
-                          textTransform: 'none',
-                          padding: '4px 8px',
-                        }}
-                      >
-                        <span
-                          className={`bg-${variant} rounded-circle me-1`}
-                          style={{
-                            width: '5px',
-                            height: '5px',
-                            display: 'inline-block',
-                            opacity: 0.85,
-                          }}
-                        />
-                        <span>{day.charAt(0).toUpperCase() + day.slice(1)}</span>
-                      </Badge>
-                    )
-                  })
+                {Array.isArray(record.holiday_days) && record.holiday_days.length > 0 ? (
+                  record.holiday_days.map((day) => (
+                    <AppBadge
+                      key={day}
+                      variant={getDayBadgeVariant(day)}
+                      soft
+                      dot
+                      size="sm"
+                    >
+                      {formatWeekdayLabel(day)}
+                    </AppBadge>
+                  ))
                 ) : (
                   <span className="text-muted">No Days</span>
                 )}
@@ -81,12 +61,8 @@ const ViewEmployeeSpecificHolidayModal = ({
           </Row>
         </div>
       ) : (
-        <div className="text-center py-3 text-muted">
-          No details loaded.
-        </div>
+        <div className="text-center py-3 text-muted">No details loaded.</div>
       )}
     </AppModal>
-  )
+  );
 }
-
-export default ViewEmployeeSpecificHolidayModal

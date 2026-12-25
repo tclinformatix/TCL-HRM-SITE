@@ -1,11 +1,12 @@
 'use client'
 
 import React from 'react'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import DependencyNetwork from '@/components/planning/DependencyNetwork'
-import TableView from '@/components/table/TableView'
 import { useDependenciesTableConfig } from '../hooks/useDependenciesTableConfig'
+import {
+ AppButton, TableView,
+  ModelHistoryButton,
+} from '@/core'
 
 const DependenciesTab = ({
   isLocked,

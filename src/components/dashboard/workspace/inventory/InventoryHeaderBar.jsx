@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, Col, Form, Row, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmtCompact, useChartTheme } from '@/components/dashboard/dashboardHelpers'
 import { Avatar, Fact, greetingFor } from '../IdentityBits'
@@ -118,14 +119,19 @@ const InventoryHeaderBar = ({
 
               <div className="d-flex align-items-center gap-2 flex-shrink-0 flex-wrap">
                 {refreshing && <Spinner animation="border" size="sm" className="text-muted" />}
-                <Form.Select size="sm" aria-label="Warehouse" value={warehouse || ''}
-                             onChange={(event) => onWarehouse(event.target.value)}
-                             style={{ width: 'auto', maxWidth: 200, fontSize: '0.76rem' }}>
-                  <option value="">All my warehouses</option>
-                  {warehouses.map((row) => (
-                    <option key={row.id} value={row.id}>{row.name}</option>
-                  ))}
-                </Form.Select>
+                <div style={{ minWidth: 150, maxWidth: 200 }}>
+                  <GlobalDropdown
+                    options={warehouses.map((row) => ({ value: String(row.id), label: row.name }))}
+                    value={warehouse || null}
+                    onChange={(val) => onWarehouse(val ?? '')}
+                    placeholder="All my warehouses"
+                    aria-label="Warehouse"
+                    showLabel={false}
+                    isClearable
+                    searchable={warehouses.length > 6}
+                    size="sm"
+                  />
+                </div>
                 <QuickActions
                   createActions={CREATE_ACTIONS}
                   pageLinks={PAGE_LINKS}

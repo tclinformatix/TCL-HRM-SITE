@@ -2,9 +2,11 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Alert, Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import {
+ IconifyIcon, UniversalSearchableDropdown,
+  AppModal,
+  showToast,
+} from '@/core';
 
 const MONTH_OPTIONS = [
     { value: '1', label: 'January' },
@@ -33,7 +35,6 @@ const PayrollExportModal = ({
     const [month, setMonth] = useState('');
     const [year, setYear] = useState('');
     const [exportFormat, setExportFormat] = useState('pdf');
-    const [error, setError] = useState('');
 
     const yearOptions = useMemo(() => {
         const currentYear = new Date().getFullYear();
@@ -49,14 +50,13 @@ const PayrollExportModal = ({
             setMonth(String(new Date().getMonth() + 1));
             setYear(String(new Date().getFullYear()));
             setExportFormat('pdf');
-            setError('');
         }
     }, [show]);
 
     const handleSubmit = (e) => {
         e.preventDefault();
         if (!month || !year) {
-            setError('Please select both month and year');
+            showToast('Please select both month and year', 'danger');
             return;
         }
         onSubmit({
@@ -99,13 +99,6 @@ const PayrollExportModal = ({
                     Select the month and year for the payroll statement you want to export.
                 </div>
             </Alert>
-
-            {error && (
-                <Alert variant="danger" className="mb-3 text-start">
-                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-                    {error}
-                </Alert>
-            )}
 
             {uiPermissions.canExportExcel && (
                 <Row className="mb-3 text-start">
@@ -151,7 +144,6 @@ const PayrollExportModal = ({
                             value={month}
                             onChange={(e) => {
                                 setMonth(e.target.value);
-                                setError('');
                             }}
                             placeholder="Select Month..."
                             showIcon={false}
@@ -171,7 +163,6 @@ const PayrollExportModal = ({
                             value={year}
                             onChange={(e) => {
                                 setYear(e.target.value);
-                                setError('');
                             }}
                             placeholder="Select Year..."
                             showIcon={false}

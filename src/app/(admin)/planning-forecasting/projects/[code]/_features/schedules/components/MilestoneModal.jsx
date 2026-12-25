@@ -1,22 +1,76 @@
-'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+'use client';
 
+import { useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFDatePicker,
+  RHFSearchableDropdown,
+  RHFSwitch,
+  RHFTextInput,
+  handleFormError,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { milestoneApi } from '../utils/schedulesApi';
 
-import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
-import ModalFooter from '@/components/ui/ModalFooter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { milestoneApi } from '../utils/schedulesApi'
+const optStr = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .optional()
+  .transform((v) => (v == null ? '' : String(v).trim()));
 
-const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, milestoneTypeOptions, onSuccess }) => {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+export const scheduleMilestoneSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required.'),
+  milestone_type: z.string().optional().default('internal'),
+  task: optStr,
+  target_date: z.string().trim().min(1, 'Target date is required.'),
+  is_contractual: z.boolean().optional().default(false),
+  requires_sign_off: z.boolean().optional().default(false),
+  penalty_clause: z.string().optional().default(''),
+});
 
+const MilestoneModal = ({
+  show,
+  onHide,
+  scheduleId,
+  record,
+  taskOptions = [],
+  milestoneTypeOptions = [],
+  onSuccess,
+}) => {
+  const isEdit = Boolean(record?.id);
+
+  const form = useForm({
+    resolver: zodResolver(scheduleMilestoneSchema),
+    defaultValues: {
+      name: '',
+      milestone_type: 'internal',
+      task: '',
+      target_date: '',
+      is_contractual: false,
+      requires_sign_off: false,
+      penalty_clause: '',
+    },
+    mode: 'onBlur',
+  });
+
+  const {
+    reset,
+    formState: { isSubmitting },
+  } = form;
+
+  const initKeyRef = useRef(null);
   useEffect(() => {
-    if (!show) return
-    setForm({
+    if (!show) {
+      initKeyRef.current = null;
+      return;
+    }
+    const key = record?.id ? `edit:${record.id}` : 'create';
+    if (initKeyRef.current === key) return;
+    initKeyRef.current = key;
+    reset({
       name: record?.name || '',
       milestone_type: record?.milestone_type || 'internal',
       task: record?.task ? String(record.task) : '',
@@ -24,105 +78,75 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, milesto
       is_contractual: record?.is_contractual ?? false,
       requires_sign_off: record?.requires_sign_off ?? false,
       penalty_clause: record?.penalty_clause || '',
-    })
-  }, [show, record])
+    });
+  }, [show, record, reset]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.name?.trim()) return showToast('Name is required.', 'danger')
-    // Milestone.target_date is NOT NULL -- a milestone with no date is not a
-    // milestone, and the server rejects it with a field error nobody can act on.
-    if (!form.target_date) return showToast('Target date is required.', 'danger')
-    setSubmitting(true)
+  const onValidSubmit = async (data) => {
     try {
       const body = {
-        name: form.name.trim(),
-        milestone_type: form.milestone_type,
-        task: form.task || null,
-        target_date: form.target_date,
-        is_contractual: !!form.is_contractual,
-        requires_sign_off: !!form.requires_sign_off,
-        penalty_clause: form.penalty_clause,
-      }
+        name: data.name.trim(),
+        milestone_type: data.milestone_type,
+        task: data.task || null,
+        target_date: data.target_date,
+        is_contractual: Boolean(data.is_contractual),
+        requires_sign_off: Boolean(data.requires_sign_off),
+        penalty_clause: data.penalty_clause || '',
+      };
       if (isEdit) {
-        await milestoneApi.update(record.id, body)
+        await milestoneApi.update(record.id, body);
       } else {
-        await milestoneApi.create({ schedule: scheduleId, ...body })
+        await milestoneApi.create({ schedule: scheduleId, ...body });
       }
-      showToast(`Milestone ${isEdit ? 'updated' : 'added'}.`, 'success')
-      onSuccess()
-      onHide()
+      showToast(`Milestone ${isEdit ? 'updated' : 'added'}.`, 'success');
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save milestone.', 'danger')
-    } finally {
-      setSubmitting(false)
+      handleFormError(err, form, { fallback: 'Failed to save milestone.' });
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">{isEdit ? 'Edit Milestone' : 'Add Milestone'}</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={8}>
-              <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.name || ''} onChange={(e) => set('name', e.target.value)} autoFocus />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={milestoneTypeOptions}
-                value={form.milestone_type ?? ''}
-                label="Type"
-                onChange={(e) => set('milestone_type', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                options={taskOptions}
-                value={form.task ?? ''}
-                label="Linked Task"
-                onChange={(e) => set('task', e.target.value)}
-                placeholder="Optional"
-                showIcon={false}
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Target Date <span className="text-danger">*</span></Form.Label>
-              <UniversalDatePicker type="date" value={form.target_date || ''} onChange={(e) => set('target_date', e.target.value)} />
-            </Col>
-          </Row>
-          <div className="d-flex gap-3 mt-3">
-            <Form.Check
-              type="switch"
-              id="ms-contractual"
-              label="Contractual"
-              checked={form.is_contractual || false}
-              onChange={(e) => set('is_contractual', e.target.checked)}
-            />
-            <Form.Check
-              type="switch"
-              id="ms-signoff"
-              label="Requires sign-off"
-              checked={form.requires_sign_off || false}
-              onChange={(e) => set('requires_sign_off', e.target.checked)}
-            />
-          </div>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel={isEdit ? 'Save' : 'Add'}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
-  )
-}
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={isEdit ? 'Edit Milestone' : 'Add Milestone'}
+      form={form}
+      onSubmit={onValidSubmit}
+      submitLabel={isEdit ? 'Save' : 'Add'}
+      submitting={isSubmitting}
+    >
+      <Row className="g-3">
+        <Col md={8}>
+          <RHFTextInput name="name" label="Name" required autoFocus />
+        </Col>
+        <Col md={4}>
+          <RHFSearchableDropdown
+            name="milestone_type"
+            label="Type"
+            options={milestoneTypeOptions}
+            showIcon={false}
+            hidePlaceholderOption
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="task"
+            label="Linked Task"
+            options={taskOptions}
+            placeholder="Optional"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFDatePicker name="target_date" label="Target Date" required />
+        </Col>
+      </Row>
+      <div className="d-flex gap-3 mt-3">
+        <RHFSwitch name="is_contractual" label="Contractual" />
+        <RHFSwitch name="requires_sign_off" label="Requires sign-off" />
+      </div>
+    </CrudModal>
+  );
+};
 
-export default MilestoneModal
+export default MilestoneModal;

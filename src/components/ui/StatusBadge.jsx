@@ -1,6 +1,8 @@
 'use client'
 
-import { Badge } from 'react-bootstrap'
+import React from 'react'
+import AppBadge from './AppBadge'
+
 
 /**
  * StatusBadge — single source of truth for the entire ERP status palette.
@@ -65,6 +67,8 @@ const STATUS_VARIANTS = {
   conditional: 'warning',
   rework: 'warning',
   waived: 'warning',
+  exempt: 'warning',
+  exempted: 'warning',
   on_hold: 'warning',
   credit_hold: 'warning',
   maintenance: 'warning',
@@ -82,6 +86,10 @@ const STATUS_VARIANTS = {
   submitted: 'success',
   approved: 'success',
   recovered: 'success',
+  applied: 'success',
+  // Emergency Advance & Early Payouts
+  not_migrated: 'warning',
+  migrated: 'info',
   disbursed: 'success',
   // Emergency Advance & Early Payouts (resolved is 'dark' elsewhere; those pages pass a variant)
   unresolved: 'warning',
@@ -120,6 +128,8 @@ const STATUS_VARIANTS = {
   invoiced: 'success',
 
   // Info / Light Progress
+  scheduled: 'info',
+  pending_application: 'warning',
   fixed: 'info',
   calculated: 'primary',
   resolved: 'info',
@@ -127,6 +137,7 @@ const STATUS_VARIANTS = {
   deposited: 'info',
   acknowledged: 'info',
   partially_received: 'info',
+
   partially_billed: 'info',
   partially_converted: 'info',
   partially_delivered: 'info',
@@ -156,7 +167,6 @@ const STATUS_VARIANTS = {
   stopped: 'dark',
   superseded: 'dark',
   released: 'dark',
-  resolved: 'dark',
   archived: 'dark',
   reversed: 'dark',
 
@@ -189,6 +199,8 @@ const CUSTOM_LABELS = {
   not_submitted: 'Not Submitted',
   in_progress: 'In Progress',
   on_hold: 'On Hold',
+  exempt: 'Exempt',
+  exempted: 'Exempted',
   under_review: 'Under Review',
   pending_approval: 'Pending Approval',
   awaiting_grn: 'Awaiting Buyer Receipt',
@@ -230,8 +242,12 @@ const CUSTOM_LABELS = {
   partially_matched: 'Partially Matched',
   exception: 'Exception',
   ignored: 'Ignored',
+  applied: 'Applied',
+  scheduled: 'Scheduled',
+  pending_application: 'Pending Application',
   // Bulk upload job stages
   parsing: 'Reading File',
+
   validating: 'Checking Rows',
   validated: 'Checked — Awaiting Import',
   committing: 'Importing',
@@ -241,9 +257,13 @@ const CUSTOM_LABELS = {
 }
 
 const prettify = (v) => {
-  const lowercaseVal = String(v ?? '').toLowerCase()
+  const lowercaseVal = String(v ?? '').trim().toLowerCase()
   if (CUSTOM_LABELS[lowercaseVal]) {
     return CUSTOM_LABELS[lowercaseVal]
+  }
+  const snake = lowercaseVal.replace(/[\s-]+/g, '_')
+  if (CUSTOM_LABELS[snake]) {
+    return CUSTOM_LABELS[snake]
   }
   return lowercaseVal
     .replace(/_/g, ' ')
@@ -259,7 +279,9 @@ export const getStatusVariant = (value) => {
     if (lower === 'true') normalizedValue = 'active'
     else if (lower === 'false') normalizedValue = 'inactive'
   }
-  return STATUS_VARIANTS[String(normalizedValue ?? '').toLowerCase()] || 'secondary'
+  const raw = String(normalizedValue ?? '').trim().toLowerCase()
+  const snake = raw.replace(/[\s-]+/g, '_')
+  return STATUS_VARIANTS[raw] || STATUS_VARIANTS[snake] || 'secondary'
 }
 
 const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold', style }) => {
@@ -277,28 +299,18 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
   const bg = variant || getStatusVariant(normalizedValue)
   const label = status_display || prettify(normalizedValue)
   return (
-    <Badge
-      bg={false}
-      className={`badge-soft-${bg} border border-${bg} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded ${className}`}
+    <AppBadge
+      variant={bg}
+      size="sm"
+      dot
+      className={className}
       style={{
-        fontSize: '11px',
-        letterSpacing: '0.2px',
         textTransform: 'none',
-        ...style
+        ...style,
       }}
     >
-      <span
-        className={`bg-${bg} rounded-circle`}
-        style={{
-          width: '5px',
-          height: '5px',
-          display: 'inline-block',
-          opacity: 0.85,
-          marginRight: '6px',
-        }}
-      />
-      <span>{label}</span>
-    </Badge>
+      {label}
+    </AppBadge>
   )
 }
 

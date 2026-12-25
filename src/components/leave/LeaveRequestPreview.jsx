@@ -44,7 +44,7 @@ const LeaveRequestPreview = ({
                 <div key={row.year}>
                     {spansYears && (
                         <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span className="fw-semibold text-dark fs-13 d-flex align-items-center gap-2">
+                            <span className="fw-semibold text-body fs-13 d-flex align-items-center gap-2">
                                 <IconifyIcon
                                     icon={row.fits ? 'solar:check-circle-bold' : 'solar:close-circle-bold'}
                                     className={`fs-16 ${row.fits ? 'text-success' : 'text-danger'}`}
@@ -52,9 +52,12 @@ const LeaveRequestPreview = ({
                                 {row.year}
                             </span>
                             <Badge
-                                bg={row.fits ? 'light' : 'danger-subtle'}
-                                text={row.fits ? 'dark' : 'danger'}
-                                className="border fs-11 fw-medium"
+                                bg={row.fits ? 'secondary' : 'danger'}
+                                className={
+                                    row.fits
+                                        ? 'bg-body-tertiary text-body border fs-11 fw-medium'
+                                        : 'bg-danger-subtle text-danger border fs-11 fw-medium'
+                                }
                             >
                                 {row.days_in_year} of {leaveDays} {dayWord(leaveDays)} charged here
                             </Badge>

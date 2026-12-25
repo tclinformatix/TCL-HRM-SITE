@@ -1,114 +1,136 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Modal, Form, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { showToast } from '@/utils/toast'
-import { teamApi } from '../../utils/resourceApi'
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Col, Row } from 'react-bootstrap';
+import {
+  CrudModal,
+  RHFSearchableDropdown,
+  RHFSwitch,
+  RHFTextInput,
+  handleFormError,
+  showToast,
+  useWorkspaceScope,
+  zodResolver,
+} from '@/core';
+import { teamApi } from '../../utils/resourceApi';
+
+const optionalId = z.union([z.string(), z.number(), z.null(), z.undefined()]).optional().default('');
+
+export const resourceTeamSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required'),
+  code: z.string().optional().default(''),
+  lead: optionalId,
+  department_ref: optionalId,
+  is_active: z.boolean().default(true),
+});
+
+const EMPTY = {
+  name: '',
+  code: '',
+  lead: '',
+  department_ref: '',
+  is_active: true,
+};
 
 export default function TeamModal({
   show,
   onHide,
-  companyId,
-  record,
+  record = null,
   onSuccess,
-  employeeOptions,
-  departmentOptions,
+  employeeOptions = [],
+  departmentOptions = [],
 }) {
-  const isEdit = Boolean(record)
-  const [form, setForm] = useState({})
-  const [submitting, setSubmitting] = useState(false)
+  const isEdit = Boolean(record);
+  const { companyId } = useWorkspaceScope();
+  const [submitting, setSubmitting] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(resourceTeamSchema),
+    defaultValues: EMPTY,
+  });
+
+  const { reset } = form;
 
   useEffect(() => {
-    if (show) {
-      setForm({
-        name: record?.name || '',
-        code: record?.code || '',
-        lead: record?.lead || '',
-        department_ref: record?.department_ref || '',
-        is_active: record?.is_active ?? true,
-      })
-    }
-  }, [show, record])
+    if (!show) return;
+    reset({
+      name: record?.name || '',
+      code: record?.code || '',
+      lead: record?.lead ?? '',
+      department_ref: record?.department_ref ?? '',
+      is_active: record?.is_active ?? true,
+    });
+  }, [show, record, reset]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!form.name?.trim()) return showToast('Name is required.', 'danger')
-    setSubmitting(true)
+  const handleValidatedSubmit = async (values) => {
+    setSubmitting(true);
     try {
       const body = {
-        name: form.name.trim(),
-        code: form.code || undefined,
-        lead: form.lead || null,
-        department_ref: form.department_ref || null,
-        is_active: !!form.is_active,
-      }
+        name: values.name.trim(),
+        code: values.code?.trim() || undefined,
+        lead: values.lead || null,
+        department_ref: values.department_ref || null,
+        is_active: Boolean(values.is_active),
+      };
       if (isEdit) {
-        await teamApi.update(record.id, body)
+        await teamApi.update(record.id, body);
       } else {
-        await teamApi.create({ company: companyId, ...body })
+        await teamApi.create({ company: companyId, ...body });
       }
-      showToast(`Team ${isEdit ? 'updated' : 'created'}.`, 'success')
-      onSuccess()
-      onHide()
+      showToast(`Team ${isEdit ? 'updated' : 'created'}.`, 'success');
+      onSuccess?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Failed to save team.', 'danger')
+      handleFormError(err, form, {
+        fallbackMessage: 'Failed to save team.',
+      });
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {isEdit ? 'Edit Team' : 'Create Team'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={8}>
-              <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.name ?? ''} onChange={(e) => set('name', e.target.value)} autoFocus />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Code</Form.Label>
-              <Form.Control value={form.code ?? ''} onChange={(e) => set('code', e.target.value)} placeholder="Optional" />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Lead</Form.Label>
-              <UniversalSearchableDropdown
-                options={employeeOptions}
-                value={form.lead ?? ''}
-                onChange={(e) => set('lead', e.target.value)}
-                placeholder="Select lead employee..."
-                showIcon={false}
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Department</Form.Label>
-              <UniversalSearchableDropdown
-                options={departmentOptions}
-                value={form.department_ref ?? ''}
-                onChange={(e) => set('department_ref', e.target.value)}
-                placeholder="Select department..."
-                showIcon={false}
-              />
-            </Col>
-            <Col md={12} className="d-flex align-items-end">
-              <Form.Check type="switch" id="team-active" label="Active" checked={!!form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-          <AppButton variant="primary" type="submit" loading={submitting}>{isEdit ? 'Save' : 'Create'}</AppButton>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      size="md"
+      form={form}
+      onSubmit={handleValidatedSubmit}
+      submitting={submitting}
+      submitLabel={isEdit ? 'Save' : 'Create'}
+      title={isEdit ? 'Edit Team' : 'Create Team'}
+    >
+      <Row className="g-3">
+        <Col md={8}>
+          <RHFTextInput name="name" label="Name" autoFocus required />
+        </Col>
+        <Col md={4}>
+          <RHFTextInput name="code" label="Code" placeholder="Optional" />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="lead"
+            label="Lead"
+            options={employeeOptions}
+            placeholder="Select lead employee..."
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <RHFSearchableDropdown
+            name="department_ref"
+            label="Department"
+            options={departmentOptions}
+            placeholder="Select department..."
+            showIcon={false}
+          />
+        </Col>
+        <Col md={12}>
+          <RHFSwitch name="is_active" label="Active" />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }

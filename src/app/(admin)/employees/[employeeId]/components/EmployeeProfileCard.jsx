@@ -1,17 +1,19 @@
 'use client';
 
-import { guideAnchor } from '@/guidance/anchor';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Spinner } from 'react-bootstrap';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import StatusBadge from '@/components/ui/StatusBadge';
-import { showToast } from '@/utils/toast';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { updateEmployee } from '@/helpers/employeeData';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import {
+ useFeaturePermissions,
+  IconifyIcon,
+  showToast,
+  formatCurrency,
+  guideAnchor,
+  StatusBadge,
+} from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import EmployeePhotoModal from '../modals/EmployeePhotoModal';
 
@@ -24,7 +26,7 @@ const EmployeeProfileCard = ({
     const params = useParams();
     const employeeId = params.employeeId;
 
-    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['update']);
+    const { loading: subPermissionsLoading, can } = useFeaturePermissions('employee', ['update']);
     const canUpdate = subPermissionsLoading ? false : can.update;
 
     const { theme } = useLayoutContext();
@@ -63,9 +65,9 @@ const EmployeeProfileCard = ({
             case 'Terminated':
                 return 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25';
             case 'Retired':
-                return 'bg-dark bg-opacity-10 text-dark border border-dark border-opacity-25';
+                return 'bg-dark bg-opacity-10 text-body border border-dark border-opacity-25';
             default:
-                return 'bg-light text-dark border';
+                return 'bg-body-tertiary text-body border';
         }
     };
 
@@ -320,7 +322,7 @@ const EmployeeProfileCard = ({
                                     />
                                 ) : (
                                     <div
-                                        className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-light"
+                                        className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-body-tertiary"
                                     >
                                         <IconifyIcon icon="solar:user-broken" className="fs-52" />
                                     </div>
@@ -401,7 +403,7 @@ const EmployeeProfileCard = ({
                         {/* Text on the right (with clean left padding and spacing) */}
                         <div className="d-flex flex-column justify-content-center min-w-0 flex-grow-1 ps-2">
                             {/* Name */}
-                            <h4 className="fw-bold text-dark fs-16 mb-1 text-truncate" title={getEmployeeName()}>
+                            <h4 className="fw-bold text-body fs-16 mb-1 text-truncate" title={getEmployeeName()}>
                                 {getEmployeeName()}
                             </h4>
 
@@ -416,7 +418,7 @@ const EmployeeProfileCard = ({
                             {/* Status + ID pills */}
                             <div className="d-flex align-items-center gap-2 flex-wrap">
                                 <StatusBadge value={employee.employee_status} />
-                                <span className="badge bg-light text-secondary border font-monospace fs-11 px-2.5 py-1">
+                                <span className="badge bg-body-tertiary text-secondary border font-monospace fs-11 px-2.5 py-1">
                                     #{employee.employee_id}
                                 </span>
                             </div>
@@ -457,7 +459,7 @@ const EmployeeProfileCard = ({
                                     <span className="text-muted fs-12 fw-medium">{item.label}</span>
                                 </div>
                                 <span
-                                    className="fw-semibold text-dark fs-12 text-end text-truncate ms-2"
+                                    className="fw-semibold text-body fs-12 text-end text-truncate ms-2"
                                     style={{ maxWidth: '55%' }}
                                     title={item.value}
                                 >

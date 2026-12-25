@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
-import Button from '@/components/ui/AppButton';
 import { Form } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount, formatQuantity } from '../utils/formatters'
+import { AppButton as Button, IconifyIcon, defineColumn } from '@/core'
 
 const toNumber = (value) => {
   const number = Number.parseFloat(value)
@@ -69,20 +68,20 @@ export const useDailySiteTableConfig = ({
     )
 
     return [
-      {
+      defineColumn({
         key: 'project',
         label: 'Project',
         width: 110,
         wrap: true,
         render: (val, row) => <span className="fw-semibold">{row?.project_name || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'requisition_no',
         label: 'ERP Requisition No.',
         width: 130,
         render: (val, row) => <span className="fw-semibold rs-num fs-14">{row?.requistion_no || row?.requisition_no || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'description',
         label: 'Item & Description',
         // No fixed width: the description takes the room the figures don't need.
@@ -93,8 +92,8 @@ export const useDailySiteTableConfig = ({
             <div className={row?.item_name ? 'text-muted small' : ''}>{val || (row?.item_name ? '' : '—')}</div>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'staged_quantity',
         label: 'Staged Qty',
         align: 'end',
@@ -140,15 +139,15 @@ export const useDailySiteTableConfig = ({
             </div>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'unit_price',
         label: 'Rate (BDT)',
         align: 'end',
         width: 95,
         render: (val) => <span className="rs-num text-muted">{Number(val) ? formatAmount(val) : '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'amount',
         label: 'Amount (BDT)',
         align: 'end',
@@ -158,16 +157,16 @@ export const useDailySiteTableConfig = ({
           const changed = isEditing(row) && Math.abs(amount - Number(row?.amount || 0)) > 0.005
           return <span className={`fw-semibold rs-num ${changed ? 'rs-live-value' : ''}`}>{formatAmount(amount)}</span>
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'paid',
         label: 'Paid (BDT)',
         align: 'end',
         width: 105,
         render: (val, row) =>
           isEditing(row) ? numberInput(editPaidAmount, setEditPaidAmount, { step: '0.01', min: '0', 'aria-label': 'Paid amount' }) : <span className="rs-num">{formatAmount(val)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'due',
         label: 'Due (BDT)',
         align: 'end',
@@ -176,8 +175,8 @@ export const useDailySiteTableConfig = ({
           const due = draftDue(row)
           return <span className={`rs-num ${due < 0 ? 'text-danger fw-semibold' : ''}`}>{formatAmount(due)}</span>
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'approved_amount',
         label: 'Approved (BDT)',
         align: 'end',
@@ -186,8 +185,8 @@ export const useDailySiteTableConfig = ({
           isEditing(row)
             ? numberInput(editApprovedAmount, setEditApprovedAmount, { step: '0.01', min: '0', 'aria-label': 'Approved amount' })
             : <span className="rs-num">{formatAmount(val)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'remarks',
         label: 'Remarks',
         width: 130,
@@ -210,7 +209,7 @@ export const useDailySiteTableConfig = ({
           }
           return <span>{val || '—'}</span>
         },
-      },
+      }),
     ]
   }, [
     editApprovedAmount,

@@ -1,9 +1,8 @@
 'use client'
 
 import { memo } from 'react'
-import Button from '@/components/ui/AppButton';
 import { Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { AppButton as Button, IconifyIcon } from '@/core'
 
 const ActionButton = memo(({ action, record }) => {
   const { label, icon, variant = 'light', visible, visibleWhen, onClick, disabled = false, render } = action

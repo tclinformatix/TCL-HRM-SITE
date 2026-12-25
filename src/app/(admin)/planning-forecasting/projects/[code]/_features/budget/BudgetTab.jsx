@@ -1,26 +1,25 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useQuery } from '@tanstack/react-query'
 import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
-import CardTabs from '@/components/ui/CardTabs'
-import { useModal } from '@/hooks/useModalView'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useModuleUtils from '@/hooks/useModuleUtils'
+import {
+  ActionConfirmModal,
+  AppButton,
+  CardTabs,
+  HistoryViewModal,
+  IconifyIcon,
+  RecordHistoryModal,
+  showToast,
+  useActionConfirm,
+  useModal,
+  useUrlFilter,
+  useWorkspaceScope,
+} from '@/core'
 import useOpt from '@/hooks/useOpt'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import useTabState from '@/hooks/useTabState'
-import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import useWorkspaceSubTab from '../../_shared/useWorkspaceSubTab'
 
 import { budgetApi, versionApi, lineApi, budgetCategoryApi, cashflowApi, forecastApi } from './utils/budgetApi'
 import BudgetHeader from './components/sections/BudgetHeader'
@@ -50,60 +49,59 @@ const SUB_TABS = [
 // default instead of rendering an empty card with nothing selected.
 const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
 
-const BudgetTab = ({ projectCode }) => {
+const BudgetTab = ({ projectCode: propProjectCode }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
+  const { projectCode: scopeProjectCode, can } = useWorkspaceScope()
+  const projectCode = propProjectCode || scopeProjectCode
 
   const urlVersionId = searchParams.get('versionId')
   const page = Number(searchParams.get('page')) || 1
   const pageSize = Number(searchParams.get('page_size')) || 20
+  const lastUtilsErrAtRef = useRef(0)
 
-  const { loading: permissionsLoading, can } = useModulePermissions('budget-planning', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'freeze',
-    'revise',
-    'sync-actuals',
-    'audit-view',
-    'audit-view-model',
-  ])
-
-  const [utilsLoading, setUtilsLoading] = useState(false)
-  const [hasLoadedUtils, setHasLoadedUtils] = useState(false)
-  const [budget_class_choice, setBudgetClassChoice] = useState({})
-  const [version_type, setVersionType] = useState({})
+  const {
+    data: utilsData,
+    isLoading: utilsLoading,
+    isFetched: hasLoadedUtils,
+    error: utilsError,
+    errorUpdatedAt: utilsErrorAt,
+  } = useQuery({
+    queryKey: ['pf-budget-utils', projectCode],
+    queryFn: () => budgetApi.utils(projectCode),
+    enabled: Boolean(projectCode),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
 
   useEffect(() => {
-    if (!projectCode) return
-    setUtilsLoading(true)
-    budgetApi.utils(projectCode)
-      .then((data) => {
-        setBudgetClassChoice(data?.budget_class_choice || {})
-        setVersionType(data?.version_type || {})
-      })
-      .catch((err) => {
-        showToast(err.message || 'Failed to load options', 'danger')
-      })
-      .finally(() => {
-        setUtilsLoading(false)
-        setHasLoadedUtils(true)
-      })
-  }, [projectCode])
+    if (!utilsError || !utilsErrorAt || lastUtilsErrAtRef.current === utilsErrorAt) return
+    lastUtilsErrAtRef.current = utilsErrorAt
+    showToast(utilsError.message || 'Failed to load options', 'danger')
+  }, [utilsError, utilsErrorAt])
 
+  const budget_class_choice = useMemo(() => utilsData?.budget_class_choice || {}, [utilsData])
+  const version_type = useMemo(() => utilsData?.version_type || {}, [utilsData])
 
-  const [activeTab, setActiveTab] = useTabState('sub_tab', 'lines', { validTabs: SUB_TABS_KEYS })
-  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'lines'
+  const [validTab, setActiveTab] = useWorkspaceSubTab(SUB_TABS_KEYS, 'lines')
   const [budget, setBudget] = useState(null)
   const [versions, setVersions] = useState([])
   const [versionId, setVersionId] = useState(null)
   const [version, setVersion] = useState(null)
   const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState(false)
-  const [contentTypeId, setContentTypeId] = useState(null)
   const [taskStatus, setTaskStatus] = useState(null)
+
+  const { data: contentTypeId = null } = useQuery({
+    queryKey: ['erp-signatory-content-type', 'BudgetVersion'],
+    queryFn: async () => {
+      const d = await signatoryApprovalApi.getContentType('BudgetVersion')
+      return Array.isArray(d) && d.length ? d[0].id : null
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
 
   const [lines, setLines] = useState({ results: [], count: 0 })
 
@@ -227,7 +225,6 @@ const BudgetTab = ({ projectCode }) => {
     }
   }, [hasLoadedUtils, budget_class_choice, version_type])
 
-  useEffect(() => { signatoryApprovalApi.getContentType('BudgetVersion').then((d) => { if (Array.isArray(d) && d.length) setContentTypeId(d[0].id) }).catch(() => {}) }, [])
   useEffect(() => { if (can.view) loadBudget() }, [can.view, loadBudget])
   useEffect(() => { if (budget) loadVersions(budget.id) }, [budget, loadVersions])
 
@@ -251,8 +248,8 @@ const BudgetTab = ({ projectCode }) => {
 
 
   const loadVariance = useCallback(async () => { if (!versionId) return; try { const d = await versionApi.variance(versionId); setVariance(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [versionId])
-  const loadCashflow = useCallback(async () => { if (!budget) return; try { const d = await cashflowApi.fetch(budget.id); setCashflow(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [budget])
-  const loadForecasts = useCallback(async () => { if (!budget) return; try { const d = await forecastApi.fetch(budget.id); setForecasts(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [budget])
+  const loadCashflow = useCallback(async () => { if (!budget) return; try { const d = await cashflowApi.list(budget.id); setCashflow(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [budget])
+  const loadForecasts = useCallback(async () => { if (!budget) return; try { const d = await forecastApi.list(budget.id); setForecasts(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [budget])
 
   const act = async (fn, msg) => {
     setActing(true)
@@ -301,8 +298,7 @@ const BudgetTab = ({ projectCode }) => {
     })
   }
 
-  if (permissionsLoading || loading || utilsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading budget…</div>
-  if (!can.view) return <AccessDeniedView tabName="Budget" />
+  if (loading || utilsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading budget…</div>
 
 
   if (!budget) {

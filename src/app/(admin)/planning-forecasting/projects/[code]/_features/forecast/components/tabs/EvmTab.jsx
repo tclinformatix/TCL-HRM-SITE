@@ -1,25 +1,15 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
-import { useModal } from '@/hooks/useModalView'
+import { useQuery } from '@tanstack/react-query'
+import { useModal, IconifyIcon, AppButton, RecordHistoryModal, HistoryViewModal, TableView, showToast, formatDate, ModelHistoryButton } from '@/core'
 import { Spinner, Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import KpiStrip from '@/components/planning/KpiStrip'
 import { indexTone, fmtIndex, fmtMoney } from '@/components/planning/planningFormat'
-import TableView from '@/components/table/TableView'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import { forecastScheduleApi } from '../../utils/forecastApi'
 import useEvmTableConfig from '../../hooks/useEvmTableConfig'
 
 export default function EvmTab({ scheduleId, can, triggerConfirm }) {
-  const [evm, setEvm] = useState(null)
-  const [cp, setCp] = useState(null)
-  const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState(false)
   const modelHistoryModal = useModal()
   const recordHistoryModal = useModal()
@@ -38,25 +28,32 @@ export default function EvmTab({ scheduleId, can, triggerConfirm }) {
 
   const { columns } = useEvmTableConfig()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
+  const {
+    data: evmData,
+    isFetching: loading,
+    error: loadError,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['pf-forecast-evm', scheduleId],
+    queryFn: async () => {
       const [e, c] = await Promise.all([
         forecastScheduleApi.evm(scheduleId).catch(() => null),
         forecastScheduleApi.criticalPath(scheduleId).catch(() => null),
       ])
-      setEvm(e?.data || e)
-      setCp(c?.data || c)
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [scheduleId])
+      return { evm: e?.data || e, cp: c?.data || c }
+    },
+    enabled: Boolean(scheduleId),
+    retry: false,
+  })
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (loadError) {
+      showToast(loadError.message, 'danger')
+    }
+  }, [loadError])
+
+  const evm = evmData?.evm || null
+  const cp = evmData?.cp || null
 
   const recalc = () => {
     triggerConfirm({

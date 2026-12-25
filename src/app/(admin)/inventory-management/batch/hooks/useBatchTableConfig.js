@@ -1,86 +1,59 @@
-import { useMemo } from 'react'
-import formatDate from '@/utils/formatDate'
+import { useMemo } from 'react';
+import {
+  makeCodeColumn,
+  makeDateColumn,
+  makeItemColumn,
+  makeStatusColumn,
+} from '@/core';
 
-export const useBatchTableConfig = ({
-  onEdit,
-  onDelete,
-  onHistory,
-  hideItemColumn = false,
-}) => {
+export const useBatchTableConfig = ({ hideItemColumn = false } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'batch_number',
         label: 'Batch Number',
-        width: 150,
-        render: (value) => (
-          <div className="fw-semibold text-dark fs-13 font-monospace">
-            {value || '—'}
-          </div>
-        ),
-      },
+        width: 160,
+        asBadge: false,
+        copyable: false,
+      }),
       ...(!hideItemColumn
         ? [
-          {
-            key: 'item_name',
-            label: 'Item',
-            width: 250,
-            render: (value, record) => (
-              <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-                {record.item_sku ? (
-                  <span className="fw-semibold text-dark d-block font-monospace fs-12">{record.item_sku}</span>
-                ) : null}
-                <span className="text-muted fs-12">{record.item_name || value || '—'}</span>
-              </div>
-            ),
-          },
-        ]
+            makeItemColumn({
+              key: 'item_name',
+              label: 'Item',
+              codeKey: 'item_sku',
+              width: 240,
+              wrap: true,
+            }),
+          ]
         : []),
-      {
+      makeDateColumn({
         key: 'manufacture_date',
         label: 'Manufacture Date',
         align: 'center',
         width: 150,
-        render: (value) => (
-          <span className="text-dark font-monospace fs-12">{value ? formatDate(value) : '—'}</span>
-        ),
-      },
-      {
+        tone: 'emphasis',
+      }),
+      makeDateColumn({
         key: 'expiry_date',
         label: 'Expiry Date',
         align: 'center',
         width: 150,
-        render: (value) => (
-          <span className="text-dark font-monospace fs-12">{value ? formatDate(value) : '—'}</span>
-        ),
-      },
-      {
+        tone: 'emphasis',
+      }),
+      makeStatusColumn({
         key: 'is_active',
         label: 'Status',
         align: 'center',
-        width: 120,
-      },
+        width: 110,
+        displayKey: null,
+        getValue: (row) => (row?.is_active ? 'Active' : 'Inactive'),
+      }),
     ],
     [hideItemColumn]
-  )
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'edit',
-        onClick: onEdit,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onEdit, onDelete, onHistory]
-  )
+  return { columns };
+};
 
-  return { columns, actions, searchPlaceholder: 'search by item name, item sku' }
-}
+export default useBatchTableConfig;

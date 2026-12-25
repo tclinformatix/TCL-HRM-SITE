@@ -1,15 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Card, CardBody, CardHeader, ProgressBar, Spinner } from 'react-bootstrap'
 
-import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
-import TableSearch from '@/components/table/TableSearch'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { matrixApi } from '../utils/permissionApi'
 import AccessSummaryView from './AccessSummaryView'
+import {
+ AppButton, IconifyIcon,
+  TableSearch,
+} from '@/core'
 
 /**
  * What a role grants, at a glance.
@@ -27,27 +29,20 @@ import AccessSummaryView from './AccessSummaryView'
  * @param {*} [refreshKey] - change it to refetch
  */
 const RoleAccessSummary = ({ roleId, fetchMatrix, onEdit, refreshKey = 0, subjectLabel = 'This role' }) => {
-  const [matrix, setMatrix] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = fetchMatrix ? await fetchMatrix() : await matrixApi.get('role', roleId, { compact: 1 })
-      setMatrix(data)
-    } catch (err) {
-      setError(err.message || 'Failed to load the access summary.')
-    } finally {
-      setLoading(false)
-    }
-  }, [roleId, fetchMatrix])
+  const {
+    data: matrix = null,
+    isLoading: loading,
+    error: queryError,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['permission-role-access-summary', roleId, Boolean(fetchMatrix), refreshKey],
+    queryFn: () => (fetchMatrix ? fetchMatrix() : matrixApi.get('role', roleId, { compact: 1 })),
+    enabled: Boolean(fetchMatrix || roleId),
+  })
 
-  useEffect(() => {
-    load()
-  }, [load, refreshKey])
+  const error = queryError ? (queryError.message || 'Failed to load the access summary.') : ''
 
   const { modules, emptyModules, held, available, moduleTotal } = useMemo(() => {
     const actionLabels = new Map((matrix?.actions ?? []).map((action) => [action.name, action.label]))
@@ -59,15 +54,15 @@ const RoleAccessSummary = ({ roleId, fetchMatrix, onEdit, refreshKey = 0, subjec
       if (!byModule.has(key)) {
         byModule.set(key, { key, label: feature.module_label || key, held: 0, available: 0, features: [] })
       }
-      const module = byModule.get(key)
+      const mod = byModule.get(key)
       const cells = feature.cells || {}
       const names = order.filter((name) => cells[name] && cells[name] !== 'unavailable')
-      module.available += names.length
+      mod.available += names.length
 
       const granted = names.filter((name) => cells[name] === 'granted' || cells[name] === 'inherited')
       if (!granted.length) return
-      module.held += granted.length
-      module.features.push({
+      mod.held += granted.length
+      mod.features.push({
         name: feature.name,
         label: feature.label,
         chips: granted.map((name) => ({
@@ -119,7 +114,7 @@ const RoleAccessSummary = ({ roleId, fetchMatrix, onEdit, refreshKey = 0, subjec
       <InfoAlert variant="danger" icon="solar:danger-triangle-broken">
         <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
           <span>{error}</span>
-          <AppButton variant="soft-danger" size="sm" icon="solar:refresh-broken" onClick={load}>
+          <AppButton variant="soft-danger" size="sm" icon="solar:refresh-broken" onClick={() => load()}>
             Try again
           </AppButton>
         </div>

@@ -2,15 +2,19 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, ButtonGroup, Col, Form, Row } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import AppModal from '@/components/ui/AppModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
+import {
+    AppButton,
+    AppModal,
+    GlobalDropdown,
+    StatusBadge,
+    UniversalSearchableDropdown,
+    IconifyIcon,
+    formatCurrency,
+    readEventValue,
+    showToast,
+} from '@/core';
 import InfoAlert from '@/components/ui/InfoAlert';
-import StatusBadge from '@/components/ui/StatusBadge';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import AdvanceHeadroomPanel from '@/components/payroll/advance/AdvanceHeadroomPanel';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
 
 import EmployeeContextPanels from '../components/EmployeeContextPanels';
 import PayrollPayableCard from '../components/PayrollPayableCard';
@@ -63,7 +67,6 @@ const CreateEmergencyAdvancePayoutModal = ({
     const [reason, setReason] = useState('');
     const [remarks, setRemarks] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState('');
     const [acknowledged, setAcknowledged] = useState(false);
     const [mode, setMode] = useState('single');
     const [bulk, setBulk] = useState(null);
@@ -78,7 +81,6 @@ const CreateEmergencyAdvancePayoutModal = ({
         setAmount('');
         setReason('');
         setRemarks('');
-        setError('');
         setAcknowledged(false);
         setMode('single');
     }, [show, preselectedCompany, companies]);
@@ -86,9 +88,11 @@ const CreateEmergencyAdvancePayoutModal = ({
     useEffect(() => {
         if (!show || !companyId) {
             setEmployees([]);
+            setEmployeesNext(null);
             return undefined;
         }
         let alive = true;
+        setEmployeesNext(null);
         emergencyAdvancePayoutApi
             .getUtils({ company_id: companyId, employee: 'true' })
             .then((res) => {
@@ -96,7 +100,11 @@ const CreateEmergencyAdvancePayoutModal = ({
                 setEmployees((res?.employees?.results || []).map(toEmployeeOption));
                 setEmployeesNext(res?.employees?.next || null);
             })
-            .catch(() => alive && setEmployees([]));
+            .catch(() => {
+                if (!alive) return;
+                setEmployees([]);
+                setEmployeesNext(null);
+            });
         return () => {
             alive = false;
         };
@@ -123,6 +131,7 @@ const CreateEmergencyAdvancePayoutModal = ({
     useEffect(() => {
         setContext(null);
         setPeriods([]);
+        setPeriodsNext(null);
         setPeriodId('');
         setState(null);
         if (!show || !companyId || !employeeId) return undefined;
@@ -131,7 +140,7 @@ const CreateEmergencyAdvancePayoutModal = ({
         emergencyAdvancePayoutApi
             .getEmployeeContext(companyId, employeeId)
             .then((res) => alive && setContext(res))
-            .catch((err) => alive && setError(errorText(err, 'Could not load the employee summary.')))
+            .catch((err) => alive && showToast(errorText(err, 'Could not load the employee summary.'), 'danger'))
             .finally(() => alive && setContextLoading(false));
         emergencyAdvancePayoutApi
             .getUtils({ company_id: companyId, employee_id: employeeId, pay_period: 'true', scope: 'create' })
@@ -140,7 +149,11 @@ const CreateEmergencyAdvancePayoutModal = ({
                 setPeriods((res?.payperiods?.results || []).map(toPeriodOption));
                 setPeriodsNext(res?.payperiods?.next || null);
             })
-            .catch(() => alive && setPeriods([]));
+            .catch(() => {
+                if (!alive) return;
+                setPeriods([]);
+                setPeriodsNext(null);
+            });
         return () => {
             alive = false;
         };
@@ -208,7 +221,6 @@ const CreateEmergencyAdvancePayoutModal = ({
         if (e?.preventDefault) e.preventDefault();
         if (!canSubmit) return;
         setSubmitting(true);
-        setError('');
         try {
             if (mode === 'bulk') {
                 await bulk.submit();
@@ -227,7 +239,7 @@ const CreateEmergencyAdvancePayoutModal = ({
         } catch (err) {
             if (mode === 'bulk') return; // the bulk form shows its own errors, row by row
             if (errorBody(err).code === 'over_cap') setAcknowledged(false);
-            setError(errorText(err, 'Could not record the request.'));
+            showToast(errorText(err, 'Could not record the request.'), 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -247,13 +259,18 @@ const CreateEmergencyAdvancePayoutModal = ({
     const routeMeta = ROUTE_META[route];
     const companyPicker = companies.length > 1 && (
         <Col md={5}>
-            <CompanyFilter
+            <GlobalDropdown
+                type="company"
                 options={companies}
                 value={companyId}
-                onChange={(e) => {
-                    setCompanyId(e.target.value);
+                onChange={(val) => {
+                    setCompanyId(readEventValue(val));
                     setEmployeeId('');
                 }}
+                label="Company"
+                placeholder="Select Company"
+                required
+                isClearable={false}
                 valueKey="id"
                 labelKey="name"
             />
@@ -312,18 +329,16 @@ const CreateEmergencyAdvancePayoutModal = ({
                     <Row className="g-3 mb-3">
                         {companyPicker}
                         <Col md={companies.length > 1 ? 7 : 12}>
-                            <UniversalSearchableDropdown
+                            <GlobalDropdown
+                                name="employee"
+                                type="employee"
                                 label={<Form.Label>Employee <span className="text-danger">*</span></Form.Label>}
-                                options={employees}
-                                fetchOptions={fetchEmployeeOptions}
-                                serverSearch
-                                hasMore={Boolean(employeesNext)}
-                                nextUrl={employeesNext}
+                                utilsApi={emergencyAdvancePayoutApi.getUtils}
+                                companyId={companyId}
                                 value={employeeId}
-                                onChange={(e) => setEmployeeId(e.target.value || '')}
+                                onChange={(val) => setEmployeeId(val || '')}
                                 placeholder={companyId ? 'Search by name or ID' : 'Select a company first'}
                                 disabled={!companyId}
-                                showIcon={false}
                             />
                         </Col>
                         {employeeId && (
@@ -336,17 +351,18 @@ const CreateEmergencyAdvancePayoutModal = ({
                     {employeeId && (
                         <Row className="g-3">
                             <Col xs={12}>
-                                <UniversalSearchableDropdown
+                                <GlobalDropdown
+                                    name="pay_period"
+                                    type="pay_period"
                                     label={<Form.Label>Pay Period <span className="text-danger">*</span></Form.Label>}
-                                    options={periods}
-                                    fetchOptions={fetchPeriodOptions}
-                                    serverSearch
-                                    hasMore={Boolean(periodsNext)}
-                                    nextUrl={periodsNext}
+                                    utilsApi={emergencyAdvancePayoutApi.getUtils}
+                                    companyId={companyId}
+                                    dependencies={{ employee_id: employeeId }}
+                                    extraParams={{ scope: 'create' }}
+                                    labelKey={(p) => toPeriodOption(p).label}
                                     value={periodId}
-                                    onChange={(e) => setPeriodId(e.target.value || '')}
+                                    onChange={(val) => setPeriodId(val || '')}
                                     placeholder="Select the salary this is against"
-                                    showIcon={false}
                                 />
                                 {state && (
                                     <div className="d-flex align-items-center flex-wrap gap-2 mt-2 fs-12">
@@ -368,7 +384,23 @@ const CreateEmergencyAdvancePayoutModal = ({
                                 <Col xs={12}><div className="text-muted fs-13">Reading payroll…</div></Col>
                             )}
                             {stateError && (
-                                <Col xs={12}><Alert variant="danger" className="mb-0 fs-13">{stateError}</Alert></Col>
+                                <Col xs={12}>
+                                    <Alert
+                                        variant="danger"
+                                        className="mb-0 fs-13 d-flex align-items-center justify-content-between gap-2 flex-wrap"
+                                    >
+                                        <span>{stateError}</span>
+                                        <AppButton
+                                            size="sm"
+                                            variant="outline-danger"
+                                            icon="solar:refresh-broken"
+                                            onClick={() => setStateNonce((n) => n + 1)}
+                                            disabled={stateLoading}
+                                        >
+                                            Retry
+                                        </AppButton>
+                                    </Alert>
+                                </Col>
                             )}
 
                             {blocked && (
@@ -448,12 +480,6 @@ const CreateEmergencyAdvancePayoutModal = ({
                                         </div>
                                     </Col>
                                 </>
-                            )}
-
-                            {error && (
-                                <Col xs={12}>
-                                    <Alert variant="danger" className="mb-0 fs-13">{error}</Alert>
-                                </Col>
                             )}
                         </Row>
                     )}

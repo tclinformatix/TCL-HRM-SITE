@@ -1,8 +1,6 @@
 'use client'
+import { AppButton, IconifyIcon, formatCurrency } from '@/core'
 
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatCurrency } from '@/utils/numberFormatter'
 
 /**
  * What is ticked, across every page, and the way to widen it to everyone matching.

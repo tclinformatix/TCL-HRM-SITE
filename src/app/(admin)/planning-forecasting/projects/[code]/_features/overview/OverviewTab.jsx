@@ -1,22 +1,27 @@
-'use client'
+'use client';
 
-import { Row, Col } from 'react-bootstrap'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useOpt from '@/hooks/useOpt'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import PlanningProfileCard from './components/PlanningProfileCard'
-import StrategicAlignmentCard from './components/StrategicAlignmentCard'
-import { projectsApi } from '../../../utils/projectsApi'
+import { Col, Row } from 'react-bootstrap';
+import { FEATURE_KEYS, useWorkspaceScope } from '@/core';
+import useModuleUtils from '@/hooks/useModuleUtils';
+import useOpt from '@/hooks/useOpt';
+import PlanningProfileCard from './components/PlanningProfileCard';
+import StrategicAlignmentCard from './components/StrategicAlignmentCard';
+import { projectsApi } from '../../../utils/projectsApi';
 
 export default function OverviewTab({
-  projectCode,
-  profile,
-  loading,
-  noProfile,
-  loadProfile,
+  projectCode: propProjectCode,
+  profile: propProfile,
+  loading: propLoading,
+  noProfile: propNoProfile,
+  loadProfile: propLoadProfile,
 }) {
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-schedule')
+  const { projectCode: scopeProjectCode, scope, can, canByFeature } = useWorkspaceScope();
+  const projectCode = propProjectCode || scopeProjectCode;
+  const profile = propProfile !== undefined ? propProfile : scope?.profile;
+  const loading = propLoading !== undefined ? propLoading : Boolean(scope?.loading);
+  const noProfile = propNoProfile !== undefined ? propNoProfile : Boolean(scope?.noProfile);
+  const loadProfile = propLoadProfile || scope?.loadProfile;
+  const effectiveCan = canByFeature?.[FEATURE_KEYS.PLANNING_SCHEDULE] || can;
 
   const {
     priority_levels,
@@ -36,32 +41,27 @@ export default function OverviewTab({
       strategic_goals: { default: [], deps: [projectCode] },
     },
     { skipMount: true }
-  )
+  );
 
-  const priorityOptions = useOpt(priority_levels)
-  const healthOptions = useOpt(health_statuses)
-  const programOptions = useOpt(programs, 'id', 'name')
-  const categoryOptions = useOpt(categories, 'id', 'name')
-  const businessUnitOptions = useOpt(business_units, 'id', 'name')
-  const goalOptions = useOpt(strategic_goals, 'id', 'title')
+  const priorityOptions = useOpt(priority_levels);
+  const healthOptions = useOpt(health_statuses);
+  const programOptions = useOpt(programs, 'id', 'name');
+  const categoryOptions = useOpt(categories, 'id', 'name');
+  const businessUnitOptions = useOpt(business_units, 'id', 'name');
+  const goalOptions = useOpt(strategic_goals, 'id', 'title');
 
-  if (permissionsLoading || loading) {
-    return <div className="text-center py-5 text-muted">Loading project…</div>
-  }
-
-  if (!can.view) {
-    return <AccessDeniedView tabName="Overview" />
+  if (loading) {
+    return <div className="text-center py-5 text-muted">Loading project…</div>;
   }
 
   return (
     <Row className="g-3">
-      {/* Planning Profile Card */}
       <Col lg={6}>
         <PlanningProfileCard
           projectCode={projectCode}
           profile={profile}
           noProfile={noProfile}
-          can={can}
+          can={effectiveCan}
           loadProfile={loadProfile}
           priorityOptions={priorityOptions}
           healthOptions={healthOptions}
@@ -71,16 +71,15 @@ export default function OverviewTab({
         />
       </Col>
 
-      {/* Strategic Alignment Card */}
       <Col lg={6}>
         <StrategicAlignmentCard
           projectCode={projectCode}
           profile={profile}
-          can={can}
+          can={effectiveCan}
           loadProfile={loadProfile}
           goalOptions={goalOptions}
         />
       </Col>
     </Row>
-  )
+  );
 }

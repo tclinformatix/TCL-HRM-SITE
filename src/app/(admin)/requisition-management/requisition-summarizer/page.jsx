@@ -1,118 +1,166 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useCallback } from 'react'
-import { Card } from 'react-bootstrap'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
-import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { showToast } from '@/utils/toast'
+import React, { useCallback, useEffect } from 'react';
+import { Card, Col } from 'react-bootstrap';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  AppButton,
+  CrudWorkbenchPage,
+  FEATURE_KEYS,
+  IconifyIcon,
+  UniversalDatePicker,
+  guideAnchor,
+  readEventValue,
+  showToast,
+} from '@/core';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import {
+  REQUISITION_SUMMARIZER_CONFIG,
+  TOP_SHEET_CONFIG,
+} from './config/module.config';
+import { DAILY_SITE_REQUISITIONS_CONFIG } from '../daily-site-requisitions/config/module.config';
+import TopSheetTab from './components/TopSheetTab';
+import SummarizerAnalyticsSection from './components/analytics/SummarizerAnalyticsSection';
+import useSummarizerDate, {
+  DAILY_SITE_REQUISITIONS_PATH,
+  summarizerHref,
+} from './hooks/useSummarizerFilters';
+import { summarizerApi } from './utils/summarizerApi';
 
-import TopSheetTab from './components/TopSheetTab'
-import SummarizerFilterBar from './components/SummarizerFilterBar'
-import SummarizerAnalyticsSection from './components/analytics/SummarizerAnalyticsSection'
-import useSummarizerFilters, { DAILY_SITE_REQUISITIONS_PATH, summarizerHref } from './hooks/useSummarizerFilters'
+const SUMMARIZER_FEATURES = {
+  [FEATURE_KEYS.TOP_SHEET]: TOP_SHEET_CONFIG.actions,
+  [FEATURE_KEYS.DAILY_SITE_REQUISITIONS]: ['view'],
+};
 
-const TOP_SHEET_ACTIONS = ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel_export']
-const DAILY_SITE_ACTIONS = ['view']
+const SUMMARIZER_COMPANY_SCOPE = {
+  utilsApi: () => summarizerApi.getSummaryHeaderUtils({ static: 'true' }),
+  urlKey: 'company',
+  autoSelectFirst: true,
+  syncUrl: true,
+  clearParamsOnChange: [],
+  colProps: { xs: 12, md: 5, lg: 4 },
+};
 
-const TopSheetPage = () => {
-  const filters = useSummarizerFilters()
-  const { companyId, date } = filters
-
-  const { loading: permLoading, hasPermission, isSuperUser } = usePagePermissions('top-sheet', TOP_SHEET_ACTIONS)
-  const { loading: dsPermLoading, hasPermission: hasDsPermission } = usePagePermissions('daily-site-requisitions', DAILY_SITE_ACTIONS)
-
-  const permissions = useMemo(
-    () => ({
-      canView: hasPermission('view'),
-      canCreate: hasPermission('create'),
-      canUpdate: hasPermission('update'),
-      canDelete: hasPermission('delete'),
-      canAuditView: hasPermission('audit-view'),
-      canAuditViewModel: hasPermission('audit-view-model'),
-      canExport: hasPermission('export') || hasPermission('excel_export'),
-      isSuperUser,
-    }),
-    [hasPermission, isSuperUser],
-  )
+function TopSheetWorkbench() {
+  const { date, setDate } = useSummarizerDate();
 
   const showAlert = useCallback((message, type = 'success') => {
-    showToast(message, type)
-  }, [])
-
-  if (permLoading || dsPermLoading) {
-    return <LoadingComponent />
-  }
-
-  const dailySiteLink = hasDsPermission('view') ? (
-    <AppButton
-      as={Link}
-      href={summarizerHref(DAILY_SITE_REQUISITIONS_PATH, { companyId, date })}
-      variant="soft-secondary"
-      size="sm"
-      icon="solar:buildings-bold-duotone"
-    >
-      Daily Site Requisitions
-    </AppButton>
-  ) : null
+    showToast(message, type);
+  }, []);
 
   return (
-    <PageAccessGuard featureName="requisition-summarizer" requiredAction="view">
-      <div className="container-fluid px-0 requisition-summarizer-page">
-        <PageTitle title="Requisition Summarizer" />
-        <SummarizerFilterBar filters={filters} aside={dailySiteLink} />
+    <CrudWorkbenchPage
+      config={REQUISITION_SUMMARIZER_CONFIG}
+      features={SUMMARIZER_FEATURES}
+      companyScope={SUMMARIZER_COMPANY_SCOPE}
+      className="container-fluid px-0 requisition-summarizer-page"
+      filters={
+        <Col xs={12} md={4} lg={3}>
+          <UniversalDatePicker
+            label="Requisition Date"
+            value={date}
+            onChange={(e) => setDate(readEventValue(e))}
+            max="9999-12-31"
+          />
+        </Col>
+      }
+      toolbarActions={({ companyId, canByFeature }) => {
+        const dsCan = canByFeature?.[DAILY_SITE_REQUISITIONS_CONFIG.featureName];
+        if (!dsCan?.view) return null;
+        return (
+          <AppButton
+            as={Link}
+            href={summarizerHref(DAILY_SITE_REQUISITIONS_PATH, {
+              companyId,
+              date,
+            })}
+            variant="soft-secondary"
+            size="sm"
+            icon="solar:buildings-bold-duotone"
+          >
+            Daily Site Requisitions
+          </AppButton>
+        );
+      }}
+    >
+      {({ companyId, canByFeature, isSuperUser }) => {
+        const topSheetCan = canByFeature?.[TOP_SHEET_CONFIG.featureName] || {};
+        const dsCan = canByFeature?.[DAILY_SITE_REQUISITIONS_CONFIG.featureName] || {};
+        const permissions = {
+          canView: Boolean(topSheetCan.view),
+          canCreate: Boolean(topSheetCan.create),
+          canUpdate: Boolean(topSheetCan.update),
+          canDelete: Boolean(topSheetCan.delete),
+          canAuditView: Boolean(topSheetCan.auditView),
+          canAuditViewModel: Boolean(topSheetCan.auditViewModel),
+          canExport: Boolean(
+            topSheetCan.export || topSheetCan.excelExport || topSheetCan.excel_export
+          ),
+          isSuperUser: Boolean(isSuperUser),
+        };
 
-        {permissions.canView ? (
-          <>
-            <SummarizerAnalyticsSection companyId={companyId} date={date} />
-            <TopSheetTab
-              companyId={companyId}
-              date={date}
-              permissions={permissions}
-              showAlert={showAlert}
-              dailySiteHref={dailySiteLink ? summarizerHref(DAILY_SITE_REQUISITIONS_PATH, { companyId, date }) : null}
-            />
-          </>
-        ) : (
-          <Card className="rs-card">
-            <Card.Body>
-              <div className="rs-state-box">
-                <div className="rs-state-icon-container">
-                  <IconifyIcon icon="solar:lock-keyhole-minimalistic-bold-duotone" className="fs-36" />
+        if (!permissions.canView) {
+          return (
+            <Card className="rs-card">
+              <Card.Body>
+                <div className="rs-state-box">
+                  <div className="rs-state-icon-container">
+                    <IconifyIcon
+                      icon="solar:lock-keyhole-minimalistic-bold-duotone"
+                      className="fs-36"
+                    />
+                  </div>
+                  <h5 className="rs-state-title">Top Sheet access required</h5>
+                  <p className="rs-state-desc">
+                    You can open the summarizer, but you don&apos;t have view access to the Top
+                    Sheet. Ask an administrator to grant it.
+                  </p>
                 </div>
-                <h5 className="rs-state-title">Top Sheet access required</h5>
-                <p className="rs-state-desc">
-                  You can open the summarizer, but you don&apos;t have view access to the Top Sheet. Ask an administrator to grant it.
-                </p>
-              </div>
-            </Card.Body>
-          </Card>
-        )}
-      </div>
-    </PageAccessGuard>
-  )
+              </Card.Body>
+            </Card>
+          );
+        }
+
+        return (
+          <>
+            <div {...guideAnchor('requisition-summarizer.analytics')}>
+              <SummarizerAnalyticsSection companyId={companyId} date={date} />
+            </div>
+            <div {...guideAnchor('requisition-summarizer.top_sheet')}>
+              <TopSheetTab
+                companyId={companyId}
+                date={date}
+                permissions={permissions}
+                showAlert={showAlert}
+                dailySiteHref={
+                  dsCan.view
+                    ? summarizerHref(DAILY_SITE_REQUISITIONS_PATH, {
+                        companyId,
+                        date,
+                      })
+                    : null
+                }
+              />
+            </div>
+          </>
+        );
+      }}
+    </CrudWorkbenchPage>
+  );
 }
 
-const RequisitionSummarizerPage = () => {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const legacyDailySiteTab = searchParams.get('tab') === 'daily-site-requisitions'
+export default function RequisitionSummarizerPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const legacyDailySiteTab = searchParams.get('tab') === 'daily-site-requisitions';
 
-  // Daily Site Requisitions used to be a tab here; old links and bookmarks go to its own page.
-  // The page itself isn't mounted meanwhile, so its own URL updates can't race the redirect.
   useEffect(() => {
-    if (!legacyDailySiteTab) return
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('tab')
-    router.replace(`${DAILY_SITE_REQUISITIONS_PATH}?${params.toString()}`)
-  }, [legacyDailySiteTab, searchParams, router])
+    if (!legacyDailySiteTab) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('tab');
+    router.replace(`${DAILY_SITE_REQUISITIONS_PATH}?${params.toString()}`);
+  }, [legacyDailySiteTab, searchParams, router]);
 
-  return legacyDailySiteTab ? <LoadingComponent /> : <TopSheetPage />
+  return legacyDailySiteTab ? <LoadingComponent /> : <TopSheetWorkbench />;
 }
-
-export default RequisitionSummarizerPage

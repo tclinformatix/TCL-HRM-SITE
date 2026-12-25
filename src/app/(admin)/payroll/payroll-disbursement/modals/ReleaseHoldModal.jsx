@@ -1,42 +1,51 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { Form } from 'react-bootstrap'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { showToast } from '@/utils/toast'
-import { payrollDisbursementApi } from '../utils/payrollDisbursementApi'
+import React, { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { ActionConfirmModal, RHFTextarea, showToast, zodResolver } from '@/core';
+import { payrollDisbursementApi } from '../utils/payrollDisbursementApi';
+import { releaseHoldSchema, toReleaseHoldPayload } from '../schemas/disbursementSchema';
 
 /**
- * Release salary holds, with the note that says why they could be released.
- *
- * Releasing does not pay anybody — it only makes the salary payable again, so the next
- * disbursement batch can include it.
+ * Release salary holds, with the note explaining why they can be released.
  */
-const ReleaseHoldModal = ({ show, onHide, holdIds = [], onReleased }) => {
-  const [note, setNote] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+export default function ReleaseHoldModal({ show, onHide, holdIds = [], onReleased }) {
+  const {
+    control,
+    reset,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm({
+    resolver: zodResolver(releaseHoldSchema),
+    mode: 'onChange',
+    defaultValues: { note: '' },
+  });
 
-  useEffect(() => { if (show) setNote('') }, [show])
+  useEffect(() => {
+    if (show) {
+      reset({ note: '' });
+    }
+  }, [show, reset]);
 
-  const handleConfirm = async () => {
-    if (!note.trim()) {
-      showToast('A note is required to release a salary hold.', 'warning')
-      return
+  const handleConfirm = handleSubmit(
+    async (values) => {
+      try {
+        const result = await payrollDisbursementApi.releaseHolds(
+          toReleaseHoldPayload(values, holdIds)
+        );
+        showToast(result?.message || 'Hold released.', 'success');
+        onReleased?.();
+        onHide();
+      } catch (err) {
+        showToast(err?.message || 'Could not release the hold.', 'danger');
+      }
+    },
+    (errors) => {
+      if (errors.note?.message) {
+        showToast(errors.note.message, 'warning');
+      }
     }
-    setSubmitting(true)
-    try {
-      const result = await payrollDisbursementApi.releaseHolds({
-        hold_ids: holdIds, note: note.trim(),
-      })
-      showToast(result?.message || 'Hold released.', 'success')
-      onReleased?.()
-      onHide()
-    } catch (err) {
-      showToast(err.message || 'Could not release the hold.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  );
 
   return (
     <ActionConfirmModal
@@ -47,22 +56,20 @@ const ReleaseHoldModal = ({ show, onHide, holdIds = [], onReleased }) => {
       actionName="Release"
       variant="success"
       message={`Release ${holdIds.length} salary hold${holdIds.length === 1 ? '' : 's'}? The salary becomes payable in the next disbursement batch.`}
-      submitting={submitting}
+      submitting={isSubmitting}
       irreversible={false}
     >
-      <Form.Group className="text-start mt-3">
-        <Form.Label>Release note <span className="text-danger">*</span></Form.Label>
-        <Form.Control
-          as="textarea"
+      <div className="text-start mt-3">
+        <RHFTextarea
+          name="note"
+          control={control}
+          label="Release note"
+          required
           rows={3}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
           placeholder="What resolved it — e.g. clearance form received"
-          disabled={submitting}
+          disabled={isSubmitting}
         />
-      </Form.Group>
+      </div>
     </ActionConfirmModal>
-  )
+  );
 }
-
-export default ReleaseHoldModal

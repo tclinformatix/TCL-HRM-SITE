@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
-import formatDate from '@/utils/formatDate';
-import StatusBadge from '@/components/ui/StatusBadge';
+import { StatusBadge, defineColumn, formatDate, makeDateColumn, makeTextColumn } from '@/core';
 
 export const useFiscalPeriodTableConfig = ({
     canUpdate,
@@ -33,13 +32,15 @@ export const useFiscalPeriodTableConfig = ({
     };
 
     const columns = useMemo(() => [
-        {
+        makeTextColumn({
             key: 'name',
             label: 'Period Name',
-            underlineOnHover: true,
-            render: (value, row) => <strong>{value || row.period_name}</strong>
-        },
-        {
+            weight: 'bold',
+            tone: 'emphasis',
+            fallbackKeys: ['period_name'],
+            underlineOnHover: true
+        }),
+        defineColumn({
             key: 'fiscal_year',
             label: 'Fiscal Year',
             render: (value) => {
@@ -49,20 +50,18 @@ export const useFiscalPeriodTableConfig = ({
                 const fy = fyList.find(e => e.id === value);
                 return fy ? `${formatDate(fy.start_date)} to ${formatDate(fy.end_date)}` : "N/A";
             }
-        },
-        {
+        }),
+        makeDateColumn({
             key: 'start_date',
             label: 'Start Date',
-            align: 'center',
-            render: (value) => <span>{formatDate(value)}</span>
-        },
-        {
+            align: 'center'
+        }),
+        makeDateColumn({
             key: 'end_date',
             label: 'End Date',
-            align: 'center',
-            render: (value) => <span>{formatDate(value)}</span>
-        },
-        {
+            align: 'center'
+        }),
+        defineColumn({
             key: 'duration',
             label: 'Duration',
             align: 'center',
@@ -72,13 +71,13 @@ export const useFiscalPeriodTableConfig = ({
                 const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
                 return <small className="text-muted">{durationDays} days</small>;
             }
-        },
-        {
+        }),
+        defineColumn({
             key: 'status',
             label: 'Status',
             align: 'center',
             render: (value, row) => getStatusBadge(row)
-        }
+        })
     ], [utilityData]);
 
     const actions = useMemo(() => [

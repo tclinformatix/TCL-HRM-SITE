@@ -2,9 +2,7 @@
 
 import { Fragment, memo, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, CardHeader, Form, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import { AppButton, IconifyIcon, ActionConfirmModal } from '@/core'
 
 const STANDARD_PRESET = ['view', 'create', 'update', 'delete']
 

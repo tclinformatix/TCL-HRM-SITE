@@ -1,6 +1,10 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import formatDate from '@/utils/formatDate'
+import {
+  defineColumn,
+  makeDateColumn,
+  makeTextColumn,
+} from '@/core'
 
 export const useDeliverablesTableConfig = ({
   can = {},
@@ -11,17 +15,17 @@ export const useDeliverablesTableConfig = ({
   onDelete,
 }) => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'code',
       label: 'Code',
       render: (v) => <span className="font-monospace small">{v || '—'}</span>,
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'name',
       label: 'Name',
-      render: (v) => <span className="fw-medium text-dark">{v}</span>,
-    },
-    {
+      weight: 'medium',
+    }),
+    defineColumn({
       key: 'deliverable_type',
       label: 'Type',
       render: (v) => (
@@ -29,18 +33,18 @@ export const useDeliverablesTableConfig = ({
           {v}
         </Badge>
       ),
-    },
-    {
+    }),
+    makeDateColumn({
       key: 'due_date',
       label: 'Due',
       align: 'center',
-      render: (v) => (v ? formatDate(v) : '—'),
-    },
-    {
+      tone: 'default',
+    }),
+    defineColumn({
       key: 'status',
       label: 'Status',
       align: 'center',
-    },
+    }),
   ], [])
 
   const actions = useMemo(() => [

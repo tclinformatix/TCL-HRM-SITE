@@ -1,4 +1,4 @@
-import { formatMoney } from '@/utils/numberFormatter'
+import { formatMoney } from '@/core'
 
 export const CUSTOMER_TYPES = [
   { value: 'COMPANY', label: 'Company' },

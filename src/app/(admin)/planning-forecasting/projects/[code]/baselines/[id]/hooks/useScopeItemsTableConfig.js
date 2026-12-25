@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn, makeTextColumn } from '@/core'
 
 export const useScopeItemsTableConfig = ({
   can = {},
@@ -10,17 +11,17 @@ export const useScopeItemsTableConfig = ({
   onDelete,
 }) => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'code',
       label: 'Code',
       render: (v) => <span className="font-monospace small">{v || '—'}</span>,
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'name',
       label: 'Name',
-      render: (v) => <span className="fw-medium text-dark">{v}</span>,
-    },
-    {
+      weight: 'medium',
+    }),
+    defineColumn({
       key: 'inclusion',
       label: 'Inclusion',
       render: (v) => (
@@ -37,13 +38,13 @@ export const useScopeItemsTableConfig = ({
           {String(v || '').replace(/_/g, ' ')}
         </Badge>
       ),
-    },
-    {
+    }),
+    defineColumn({
       key: 'estimated_effort_hours',
       label: 'Effort (h)',
       align: 'center',
       render: (v) => <span className="font-monospace">{v ?? '—'}</span>,
-    },
+    }),
   ], [])
 
   const actions = useMemo(() => [

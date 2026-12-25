@@ -1,8 +1,10 @@
 'use client'
 
-import { memo, useMemo, useState, useEffect, useRef, useCallback } from 'react'
+import React, { memo, useMemo, useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { Spinner } from 'react-bootstrap'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CopyButton from '@/components/ui/CopyButton'
@@ -19,7 +21,7 @@ import { TableSkeletonRows } from '@/components/ui/skeleton/TableSkeleton'
 // ─────────────────────────────────────────────────────────────────────────────
 export const STANDARD_ACTIONS = {
   view: {
-    label: 'View',
+    label: 'View Details',
     icon: 'solar:eye-broken',
     variant: 'soft-info',
     iconColor: 'text-info',
@@ -256,7 +258,7 @@ export const isActionVisible = (action, record, can, allActions = []) => {
     } else if (action.key === 'delete') {
       globalVisible = !!can.delete
     } else if (action.key === 'history') {
-      globalVisible = !!(can.auditView || can.auditViewModel)
+      globalVisible = !!can.auditView
     } else if (action.key === 'view') {
       globalVisible = !!can.view
     } else if (action.key === 'submit' || action.key === 'submitApproval') {
@@ -333,6 +335,7 @@ export const RowActionsDropdown = memo(({
   actions = [],
   record,
   can,
+  rowUrl = null,
   icon = 'solar:menu-dots-bold',
   variant,
   size = 'sm',
@@ -438,6 +441,8 @@ export const RowActionsDropdown = memo(({
   useEffect(() => {
     if (!isOpen) return
 
+    const openRect = buttonRef.current?.getBoundingClientRect()
+
     const handleOutsideClick = (e) => {
       if (
         menuRef.current &&
@@ -449,20 +454,35 @@ export const RowActionsDropdown = memo(({
       }
     }
 
-    const handleScrollOrResize = () => {
+    const handleScroll = (e) => {
+      if (menuRef.current?.contains(e.target)) return
+      const currentRect = buttonRef.current?.getBoundingClientRect()
+      if (
+        openRect &&
+        currentRect &&
+        Math.abs(currentRect.top - openRect.top) < 16 &&
+        Math.abs(currentRect.left - openRect.left) < 16
+      ) {
+        updatePosition()
+        return
+      }
+      setIsOpen(false)
+    }
+
+    const handleResize = () => {
       setIsOpen(false)
     }
 
     document.addEventListener('mousedown', handleOutsideClick, true)
-    document.addEventListener('scroll', handleScrollOrResize, true)
-    window.addEventListener('resize', handleScrollOrResize)
+    document.addEventListener('scroll', handleScroll, true)
+    window.addEventListener('resize', handleResize)
 
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick, true)
-      document.removeEventListener('scroll', handleScrollOrResize, true)
-      window.removeEventListener('resize', handleScrollOrResize)
+      document.removeEventListener('scroll', handleScroll, true)
+      window.removeEventListener('resize', handleResize)
     }
-  }, [isOpen])
+  }, [isOpen, updatePosition])
 
   useEffect(() => {
     if (isOpen && menuRef.current && buttonRef.current) {
@@ -645,36 +665,11 @@ export const RowActionsDropdown = memo(({
       ? (isDanger ? themeColors.textColor : (isDark ? '#ffffff' : '#4338ca'))
       : themeColors.textColor
 
-    return (
-      <div
-        key={key}
-        role="button"
-        tabIndex={isDisabled ? -1 : 0}
-        onClick={(e) => {
-          if (!isDisabled) {
-            handleActionClick(action, e)
-          }
-        }}
-        onMouseEnter={() => setHoveredKey(key)}
-        onMouseLeave={() => setHoveredKey(null)}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          padding: '8px 12px',
-          minHeight: '38px',
-          marginBottom: '2px',
-          backgroundColor: itemBg,
-          color: itemColor,
-          transition: 'background-color 0.15s ease, color 0.15s ease, transform 0.15s ease',
-          transform: isHovered && !isDisabled && !isLoading ? 'translateX(2px)' : 'translateX(0)',
-          cursor: isDisabled ? 'not-allowed' : 'pointer',
-          opacity: isDisabled ? 0.45 : 1,
-          fontWeight: 500,
-          fontSize: '13.5px',
-          borderRadius: '8px',
-        }}
-      >
+    const isViewAction = action.key === 'view' || action.title === 'View Details' || action.label === 'View'
+    const targetHref = action.href || (isViewAction ? rowUrl : null)
+
+    const itemContent = (
+      <>
         {itemIcon && (
           <div
             className="d-flex align-items-center justify-content-center flex-shrink-0"
@@ -700,6 +695,62 @@ export const RowActionsDropdown = memo(({
             style={{ width: '13px', height: '13px' }}
           />
         )}
+      </>
+    )
+
+    const itemStyle = {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '12px',
+      padding: '8px 12px',
+      minHeight: '38px',
+      marginBottom: '2px',
+      backgroundColor: itemBg,
+      color: itemColor,
+      transition: 'background-color 0.15s ease, color 0.15s ease, transform 0.15s ease',
+      transform: isHovered && !isDisabled && !isLoading ? 'translateX(2px)' : 'translateX(0)',
+      cursor: isDisabled ? 'not-allowed' : 'pointer',
+      opacity: isDisabled ? 0.45 : 1,
+      fontWeight: 500,
+      fontSize: '13.5px',
+      borderRadius: '8px',
+      textDecoration: 'none',
+    }
+
+    if (targetHref && !isDisabled) {
+      return (
+        <Link
+          key={key}
+          href={targetHref}
+          role="button"
+          tabIndex={isDisabled ? -1 : 0}
+          onClick={(e) => {
+            handleActionClick(action, e)
+          }}
+          onMouseEnter={() => setHoveredKey(key)}
+          onMouseLeave={() => setHoveredKey(null)}
+          style={itemStyle}
+        >
+          {itemContent}
+        </Link>
+      )
+    }
+
+    return (
+      <div
+        key={key}
+        role="button"
+        tabIndex={isDisabled ? -1 : 0}
+        onClick={(e) => {
+          if (!isDisabled) {
+            handleActionClick(action, e)
+          }
+        }}
+        onMouseEnter={() => setHoveredKey(key)}
+        onMouseLeave={() => setHoveredKey(null)}
+        style={itemStyle}
+      >
+        {itemContent}
       </div>
     )
   }
@@ -932,6 +983,10 @@ const TableView = ({
   striped = false,
   bordered = true,
   onRowClick = null,
+  getRowUrl = null,
+  rowUrl = null,
+  getRowHref = null,
+  rowHref = null,
   rowLoading = null,
   srStartsFrom = 0,
   showSerial = true,
@@ -943,14 +998,63 @@ const TableView = ({
   footerCells = null,
   underlineColumn = '', // ← specify column key to underline on row hover
   can = null, // ← pass can object for standard permission checking
+  actionHandlers = null,
+  onView = null,
+  onEdit = null,
+  onDelete = null,
+  onHistory = null,
+  onClone = null,
   wrapperStyle = null,
   isNavigation = true,
   asDropdown = true, // ← unified dropdown mode (default: true)
   actionsDropdownIcon = 'solar:menu-dots-bold',
   actionsDropdownVariant = 'light',
+  showRowSpinner = false,
 }) => {
+  const router = useRouter()
+  const resolvedGetRowUrl =
+    getRowUrl ||
+    getRowHref ||
+    (typeof rowUrl === 'function' ? rowUrl : null) ||
+    (typeof rowHref === 'function' ? rowHref : null) ||
+    (typeof rowUrl === 'string' ? () => rowUrl : null) ||
+    (typeof rowHref === 'string' ? () => rowHref : null)
+
+  const normalizedActions = useMemo(() => {
+    if (!Array.isArray(actions)) return []
+    const handlers = {
+      ...(actionHandlers || {}),
+      view: onView || actionHandlers?.view || actionHandlers?.onView || (resolvedGetRowUrl ? (r) => router.push(resolvedGetRowUrl(r)) : onRowClick),
+      edit: onEdit || actionHandlers?.edit || actionHandlers?.onEdit,
+      history: onHistory || actionHandlers?.history || actionHandlers?.onHistory,
+      delete: onDelete || actionHandlers?.delete || actionHandlers?.onDelete,
+      clone: onClone || actionHandlers?.clone || actionHandlers?.onClone,
+    }
+
+    return actions.map((act) => {
+      if (typeof act === 'string') {
+        const handler =
+          handlers[act] ||
+          handlers[`on${act.charAt(0).toUpperCase() + act.slice(1)}`]
+        return {
+          key: act,
+          onClick: handler,
+        }
+      }
+      if (act && typeof act === 'object' && !act.onClick) {
+        const fallbackHandler =
+          handlers[act.key] ||
+          handlers[`on${act.key?.charAt(0).toUpperCase() + act.key?.slice(1)}`]
+        if (fallbackHandler) {
+          return { ...act, onClick: fallbackHandler }
+        }
+      }
+      return act
+    })
+  }, [actions, actionHandlers, onView, onEdit, onHistory, onDelete, onClone, resolvedGetRowUrl, onRowClick, router])
+
   const orderedActions = useMemo(() => {
-    return [...actions].sort((a, b) => {
+    return [...normalizedActions].sort((a, b) => {
       if (a.key === 'history' && b.key !== 'history') return 1
       if (b.key === 'history' && a.key !== 'history') return -1
       if (a.key === 'delete' && b.key !== 'delete') return 1
@@ -959,10 +1063,10 @@ const TableView = ({
       const bi = ROW_ACTION_ORDER.indexOf(b.key)
       return (ai === -1 ? Infinity : ai) - (bi === -1 ? Infinity : bi)
     })
-  }, [actions])
+  }, [normalizedActions])
 
   const hasAnyInlineAction = useMemo(() => {
-    return actions.some(
+    return normalizedActions.some(
       (a) =>
         a.inline === true ||
         a.isInline === true ||
@@ -970,25 +1074,24 @@ const TableView = ({
         a.key === 'save' ||
         a.key === 'inlineSave'
     )
-  }, [actions])
+  }, [normalizedActions])
 
   const [clickedRowId, setClickedRowId] = useState(null)
 
-  const handleRowClick = async (record, idx, e) => {
+  const handleRowClick = async (record, idx, e, { fromRowLink = false } = {}) => {
     if (clickedRowId !== null) return
 
     // Don't trigger loading on clicks to interactive elements (buttons, links, selects, inputs, checkboxes)
     const tagName = e.target.tagName?.toLowerCase()
     if (
       tagName === 'button' ||
-      tagName === 'a' ||
       tagName === 'input' ||
       tagName === 'select' ||
       tagName === 'textarea' ||
       e.target.closest('.btn') ||
       e.target.closest('.dropdown') ||
-      e.target.closest('a') ||
-      e.target.closest('input')
+      e.target.closest('input') ||
+      (!fromRowLink && (tagName === 'a' || e.target.closest('a')))
     ) {
       return
     }
@@ -999,7 +1102,9 @@ const TableView = ({
     }
 
     const rowId = record.id ?? idx
-    setClickedRowId(rowId)
+    if (showRowSpinner) {
+      setClickedRowId(rowId)
+    }
 
     // Safety timeout: clear loading spinner after 4 seconds in case there is no page unmount/navigation
     const timeoutId = setTimeout(() => {
@@ -1026,7 +1131,7 @@ const TableView = ({
       (clickedRowId === (record.id ?? idx))
   }
 
-  const hasActions = actions.length > 0
+  const hasActions = normalizedActions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0) + (showSerial ? 1 : 0)
 
   const checkboxCol = columns.find((col) => col.key === 'checkbox')
@@ -1081,6 +1186,7 @@ const TableView = ({
     return data.map((record, idx) => {
       const customClass = typeof rowClassName === 'function' ? rowClassName(record) : rowClassName || ''
       const loadingRow = isRowLoading(record, idx)
+      const currentRowUrl = resolvedGetRowUrl ? resolvedGetRowUrl(record, idx) : null
 
       const visibleRowActions = hasActions
         ? orderedActions.filter((action) => isActionVisible(action, record, can, orderedActions))
@@ -1100,21 +1206,58 @@ const TableView = ({
           className={`table-row-fade-in ${customClass}`.trim()}
           style={{
             verticalAlign: 'middle',
-            cursor: loadingRow ? 'wait' : (onRowClick ? 'pointer' : 'default'),
+            cursor: loadingRow ? 'wait' : (onRowClick || currentRowUrl ? 'pointer' : 'default'),
             opacity: loadingRow ? 0.7 : 1,
             pointerEvents: loadingRow ? 'none' : 'auto',
             animationDelay: `${Math.min(idx * 0.07, 1.2)}s`,
           }}
-          onClick={onRowClick && !loadingRow ? (e) => handleRowClick(record, idx, e) : undefined}>
+          onClick={(e) => {
+            if (loadingRow) return
+            if ((e.ctrlKey || e.metaKey) && currentRowUrl) {
+              window.open(currentRowUrl, '_blank')
+              return
+            }
+            if (onRowClick) {
+              handleRowClick(record, idx, e)
+            } else if (currentRowUrl && isNavigation) {
+              const tagName = e.target.tagName?.toLowerCase()
+              if (
+                tagName === 'button' ||
+                tagName === 'a' ||
+                tagName === 'input' ||
+                tagName === 'select' ||
+                tagName === 'textarea' ||
+                e.target.closest('.btn') ||
+                e.target.closest('.dropdown') ||
+                e.target.closest('a') ||
+                e.target.closest('input')
+              ) {
+                return
+              }
+              router.push(currentRowUrl)
+            }
+          }}
+          onAuxClick={(e) => {
+            if (e.button === 1 && currentRowUrl && !loadingRow) {
+              e.preventDefault()
+              window.open(currentRowUrl, '_blank')
+            }
+          }}>
           {checkboxCol && (
             <td
               key={checkboxCol.id ?? checkboxCol.key}
+              onClick={(e) => {
+                e.stopPropagation()
+                checkboxCol.onCellClick?.(record, e)
+              }}
+              onAuxClick={(e) => e.stopPropagation()}
               style={{
                 width: checkboxCol.width,
                 minWidth: checkboxCol.minWidth ?? checkboxCol.width,
                 textAlign: checkboxCol.align ?? 'start',
                 whiteSpace: 'nowrap',
                 verticalAlign: 'middle',
+                cursor: 'default',
               }}>
               {typeof checkboxCol.render === 'function' ? checkboxCol.render(record[checkboxCol.key], record) : <span className="text-body">{record[checkboxCol.key] ?? '—'}</span>}
             </td>
@@ -1129,11 +1272,32 @@ const TableView = ({
                   size="sm"
                   style={{ width: '1rem', height: '1rem' }}
                 />
-              ) : underlineColumn === 'serial' || underlineColumn === '#' ? (
-                <span className="row-hover-underline">{idx + srStartsFrom + 1}</span>
-              ) : (
-                idx + srStartsFrom + 1
-              )}
+              ) : (() => {
+                const serialText = idx + srStartsFrom + 1
+                const serialClass =
+                  underlineColumn === 'serial' || underlineColumn === '#'
+                    ? 'row-hover-underline'
+                    : ''
+                if (currentRowUrl) {
+                  return (
+                    <Link
+                      href={currentRowUrl}
+                      prefetch={false}
+                      className={`${serialClass} text-decoration-none text-reset d-block w-100`.trim()}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && onRowClick) {
+                          e.preventDefault()
+                          handleRowClick(record, idx, e, { fromRowLink: true })
+                        }
+                      }}
+                    >
+                      {serialText}
+                    </Link>
+                  )
+                }
+                return serialClass ? <span className={serialClass}>{serialText}</span> : serialText
+              })()}
             </td>
           )}
 
@@ -1161,10 +1325,66 @@ const TableView = ({
             } else {
               cellContent = <span className="text-body">{value ?? '—'}</span>
             }
-            if (col.underlineOnHover || (underlineColumn && col.key === underlineColumn)) {
+
+            const hasUnderlineCol = otherColumns.some(
+              (c) => c.underlineOnHover || (underlineColumn && c.key === underlineColumn)
+            )
+            const shouldUnderline =
+              col.underlineOnHover ||
+              (underlineColumn && col.key === underlineColumn) ||
+              (!hasUnderlineCol && colIdx === 0 && !col.isCode && !checkboxCol)
+
+            const isAlreadyInteractive =
+              Boolean(col.interactive) ||
+              (cellContent != null &&
+                typeof cellContent === 'object' &&
+                (cellContent.type === Link ||
+                  cellContent.type?.name === 'TableLink' ||
+                  cellContent.type?.displayName === 'TableLink' ||
+                  (typeof cellContent.type?.isInteractiveCell === 'function'
+                    ? cellContent.type.isInteractiveCell(cellContent.props)
+                    : Boolean(cellContent.type?.isInteractiveCell)) ||
+                  cellContent.type === 'a' ||
+                  cellContent.type === 'button' ||
+                  cellContent.type === 'input' ||
+                  cellContent.type === 'select' ||
+                  cellContent.type === 'textarea' ||
+                  cellContent.props?.href != null ||
+                  (cellContent.props?.basePath != null &&
+                    cellContent.props?.id != null &&
+                    cellContent.props?.id !== '')))
+
+            const wrapWithRowLink = (node, className) => (
+              <Link
+                href={currentRowUrl}
+                prefetch={false}
+                className={className}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && onRowClick) {
+                    e.preventDefault()
+                    handleRowClick(record, idx, e, { fromRowLink: true })
+                  }
+                }}
+              >
+                {node}
+              </Link>
+            )
+
+            const isCopyableCell = Boolean(col.copyable && value != null && value !== '')
+
+            if (currentRowUrl && !isAlreadyInteractive) {
+              cellContent = wrapWithRowLink(
+                cellContent,
+                shouldUnderline
+                  ? 'row-hover-underline text-decoration-none text-reset d-block w-100'
+                  : 'text-decoration-none text-reset d-block w-100'
+              )
+            } else if (shouldUnderline) {
               cellContent = <span className="row-hover-underline">{cellContent}</span>
             }
-            if (col.copyable && value != null && value !== '') {
+
+            if (isCopyableCell) {
               cellContent = (
                 <div className="d-flex align-items-center justify-content-between gap-2 w-100">
                   <span className="text-wrap">{cellContent}</span>
@@ -1222,6 +1442,7 @@ const TableView = ({
                     actions={dropdownActions}
                     record={record}
                     can={can}
+                    rowUrl={currentRowUrl}
                     icon={actionsDropdownIcon}
                     variant={actionsDropdownVariant}
                     rowIndex={idx}

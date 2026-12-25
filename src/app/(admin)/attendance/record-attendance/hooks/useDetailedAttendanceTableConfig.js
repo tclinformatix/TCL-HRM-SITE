@@ -1,68 +1,74 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import { Button, OverlayTrigger, Tooltip } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { OverlayTrigger, Tooltip } from 'react-bootstrap'
+import { AppButton, defineColumn, IconifyIcon, StatusBadge } from '@/core'
+import { fmtDuration } from '@/components/dashboard/dashboardHelpers'
+import { safeHref } from '../config/form.config'
 
 export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'date',
         label: 'Date',
         align: 'center',
-        render: (val, record) => <span className="fw-medium text-dark">{record.date}</span>,
-      },
-      {
+        render: (val, record) => <span className="fw-medium text-body">{record.date}</span>,
+      }),
+      defineColumn({
         key: 'weekday',
         label: 'Day',
         align: 'center',
         render: (val, record) => <span className="text-secondary">{record.weekday}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'clock_in',
         label: 'Check In',
         align: 'center',
         render: (val, record) => (
           <div>
-            <span className="text-dark">{record.clock_in}</span>
+            <span className="text-body">{record.clock_in}</span>
             {record.check_in_location && record.check_in_location !== 'N/A' && (
               <div className="fs-12 text-muted">{record.check_in_location}</div>
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'clock_out',
         label: 'Check Out',
         align: 'center',
         render: (val, record) => (
           <div>
-            <span className="text-dark">{record.clock_out}</span>
+            <span className="text-body">{record.clock_out}</span>
             {record.check_out_location && record.check_out_location !== 'N/A' && (
               <div className="fs-12 text-muted">{record.check_out_location}</div>
             )}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_worked_hours',
         label: 'Hours',
         align: 'center',
-        render: (val, record) => <span className="text-dark">{record.total_worked_hours}h</span>,
-      },
-      {
+        render: (val, record) => (
+          <span className="text-body">{fmtDuration(record.total_worked_hours)}</span>
+        ),
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         align: 'start',
         minWidth: '150px',
-        render: (val, record) => (
+        render: (val, record) => {
+          const leaveUrl = safeHref(record.leave_details?.link)
+          const regUrl = safeHref(record.regularization_details?.link)
+          return (
           <div className="d-flex flex-column align-items-start gap-1 w-100">
             {record.leave_details?.applied_for_leave && (
-              record.leave_details?.link ? (
+              leaveUrl ? (
                 <a
-                  href={record.leave_details.link}
+                  href={leaveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
@@ -82,9 +88,9 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
               )
             )}
             {record.regularization_details?.applied_for_regularization && (
-              record.regularization_details?.link ? (
+              regUrl ? (
                 <a
-                  href={record.regularization_details.link}
+                  href={regUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
@@ -137,9 +143,10 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
               ) : null}
             </div>
           </div>
-        ),
-      },
-      {
+          )
+        },
+      }),
+      defineColumn({
         key: 'notes',
         label: 'Notes',
         align: 'start',
@@ -150,21 +157,22 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
                 <span className="text-muted text-truncate" style={{ maxWidth: 'calc(100% - 100px)' }}>
                   {record.notes.substring(0, 30)}...
                 </span>
-                <Button
+                <AppButton
                   variant="link"
                   size="sm"
-                  className="p-0 text-decoration-none fw-medium text-primary d-inline-flex align-items-center gap-0.5 flex-shrink-0"
+                  icon="solar:document-text-broken"
+                  className="p-0 text-decoration-none fw-medium text-primary flex-shrink-0"
+                  style={{ height: 'auto' }}
                   onClick={() => onNotesView?.(record.notes || record.display_notes || record.diplay_notes, record.manually_attendance_notes, record.id)}
                 >
-                  <IconifyIcon icon="solar:document-text-broken" className="fs-12" />
                   <small>View More</small>
-                </Button>
+                </AppButton>
               </div>
             )
           }
           return <span className="text-muted">{record.notes || 'No notes'}</span>
         },
-      },
+      }),
     ],
     [onNotesView]
   )

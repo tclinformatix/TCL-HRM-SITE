@@ -1,51 +1,41 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Row, Col, Spinner } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import { manualTaxApi } from '../utils/manualTaxApi'
+import React from 'react';
+import { Row, Col, Spinner } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
+import { AppModal } from '@/core';
+import { manualTaxApi } from '../utils/manualTaxApi';
 
-const ViewManualTaxModal = ({ show, onHide, recordId }) => {
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
-  const [details, setDetails] = useState(null)
+const formatAmount = (val) => {
+  if (val === null || val === undefined || val === '') return '—';
+  const num = Number(val);
+  if (!Number.isFinite(num)) return '—';
+  return num.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+};
 
-  useEffect(() => {
-    const fetchDetails = async () => {
-      if (!recordId) return
-      setLoading(true)
-      setError(null)
-      try {
-        const data = await manualTaxApi.getDetails(recordId)
-        setDetails(data)
-      } catch (err) {
-        console.error('Error fetching manual tax details:', err)
-        setError(err.message || 'Failed to load details.')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    if (show && recordId) {
-      fetchDetails()
-    } else {
-      setDetails(null)
-    }
-  }, [show, recordId])
-
-  const renderDetailField = (label, value, isMonospace = false) => (
-    <div className="pb-3 border-bottom border-light">
-      <div className="fs-12 text-muted fw-semibold text-uppercase mb-1">{label}</div>
-      <div className={`fs-14 fw-medium text-dark ${isMonospace ? 'font-monospace' : ''}`}>
-        {value !== null && value !== undefined && value !== '' ? value : '—'}
-      </div>
+const DetailField = ({ label, value, isMonospace = false }) => (
+  <div className="pb-3 border-bottom border-light">
+    <div className="fs-12 text-muted fw-semibold text-uppercase mb-1">{label}</div>
+    <div className={`fs-14 fw-medium text-body ${isMonospace ? 'font-monospace' : ''}`.trim()}>
+      {value !== null && value !== undefined && value !== '' ? value : '—'}
     </div>
-  )
+  </div>
+);
 
-  const formatAmount = (val) => {
-    if (val === null || val === undefined || val === '') return '—'
-    return Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  }
+export default function ViewManualTaxModal({ show, onHide, recordId }) {
+  const {
+    data: details,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ['manual-tax', 'detail', recordId],
+    queryFn: () => manualTaxApi.getDetails(recordId),
+    enabled: Boolean(show && recordId),
+    staleTime: 30 * 1000,
+  });
 
   return (
     <AppModal
@@ -54,8 +44,9 @@ const ViewManualTaxModal = ({ show, onHide, recordId }) => {
       title="Manual Tax Details"
       size="lg"
       showSubmit={false}
-      cancelLabel="Close">
-      {loading ? (
+      cancelLabel="Close"
+    >
+      {isLoading ? (
         <div className="d-flex justify-content-center align-items-center py-5">
           <Spinner animation="border" variant="primary" role="status" className="me-2" />
           <span className="text-muted fw-medium">Loading details...</span>
@@ -63,30 +54,28 @@ const ViewManualTaxModal = ({ show, onHide, recordId }) => {
       ) : error ? (
         <div className="text-center py-4">
           <div className="text-danger fw-semibold mb-2">Error</div>
-          <div className="text-muted">{error}</div>
+          <div className="text-muted">{error.message || 'Failed to load details.'}</div>
         </div>
       ) : details ? (
         <Row className="g-3">
           <Col md={6}>
-            {renderDetailField('Employee ID', details.employee, true)}
+            <DetailField label="Employee ID" value={details.employee} isMonospace />
           </Col>
           <Col md={6}>
-            {renderDetailField('Employee Name', details.employee_name)}
+            <DetailField label="Employee Name" value={details.employee_name} />
           </Col>
 
           <Col md={12}>
-            {renderDetailField('Company Name', details.company_name)}
+            <DetailField label="Company Name" value={details.company_name} />
           </Col>
 
           <Col md={12}>
-            {renderDetailField('Tax Amount', formatAmount(details.amount), true)}
+            <DetailField label="Tax Amount" value={formatAmount(details.amount)} isMonospace />
           </Col>
         </Row>
       ) : (
         <div className="text-center py-4 text-muted">No details found.</div>
       )}
     </AppModal>
-  )
+  );
 }
-
-export default ViewManualTaxModal

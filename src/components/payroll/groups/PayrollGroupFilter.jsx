@@ -3,9 +3,7 @@
 import { useEffect, useState } from 'react'
 
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import BaseURL from '@/components/utils/BaseURL'
-import { handleApiError } from '@/utils/api'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { http } from '@/utils/httpClient'
 
 /**
  * The company's active payroll groups with their member pks. Failure (no access, network)
@@ -16,11 +14,10 @@ export const usePayrollGroups = (companyId) => {
   useEffect(() => {
     if (!companyId) { setGroups([]); return undefined }
     let live = true
-    const token = secureTokenManager.getToken('access_token')
-    fetch(`${BaseURL}/api/service_payroll/payroll-groups/options/?company_id=${encodeURIComponent(companyId)}`, {
-      headers: { Authorization: token ? `Bearer ${token}` : '' },
-    })
-      .then(handleApiError)
+    http
+      .get('/api/service_payroll/payroll-groups/options/', {
+        params: { company_id: companyId },
+      })
       .then((rows) => { if (live) setGroups(Array.isArray(rows) ? rows : []) })
       .catch(() => { if (live) setGroups([]) })
     return () => { live = false }

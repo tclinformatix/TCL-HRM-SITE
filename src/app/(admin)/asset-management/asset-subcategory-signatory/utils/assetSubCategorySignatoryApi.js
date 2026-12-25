@@ -1,116 +1,52 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
-import { isValidId } from '@/utils/query'
+import { createCrudApi, normalizeParams } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const ASSET_SIGNATORY_BASE_PATH =
+  '/api/asset-management/asset-sub-category-approval-level';
+export const ASSET_SIGNATORY_UTILS_URL =
+  '/api/asset-management/utils/asset-sub-category-approval-level/utils/';
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
-
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || 'API request failed'
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-  }
-
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
-
-  return response.json()
-}
-
-export const assetSubCategorySignatoryApi = {
-  getUtils: async (companyId, categoryId) => {
-    const params = new URLSearchParams()
-    if (companyId !== undefined && companyId !== null && companyId !== '') {
-      params.set('company_id', String(companyId))
-    }
-    if (categoryId !== undefined && categoryId !== null && categoryId !== '') {
-      params.set('category_id', String(categoryId))
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-sub-category-approval-level/utils?${params.toString()}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
+export const assetSubCategorySignatoryApi = createCrudApi(ASSET_SIGNATORY_BASE_PATH, {
+  service: 'erp',
+  listPath: '/list/',
+  detailPath: '/details/',
+  createPath: '/create/',
+  updatePath: '/update/',
+  deletePath: '/delete/',
+  updateMethod: 'patch',
+  historyPath: '/get-approval-level-history/',
+  modelHistoryPath: '/get-approval-level-model-history/',
+  utilsUrl: ASSET_SIGNATORY_UTILS_URL,
+  defaultPageSize: 20,
+  paramKeyMap: {
+    categoryId: 'category_id',
+    subCategoryId: 'sub_category_id',
   },
+  custom: ({ base, http }) => ({
+    /** Fetches paginated company approvers via MetadataBuilder (`employees=true`). */
+    getEmployees: ({ companyId, search = '', page = 1 } = {}) =>
+      http.get(ASSET_SIGNATORY_UTILS_URL, {
+        params: normalizeParams({
+          employees: 'true',
+          company_id: companyId,
+          employee_search: search,
+          employees_page: page,
+        }),
+      }),
 
-  getList: async ({ companyId, categoryId, subCategoryId, pageSize, page = 1, search }) => {
-    if (!isValidId(companyId) || !isValidId(categoryId) || !isValidId(subCategoryId)) {
-      throw new Error('Company, category, and sub-category are required')
-    }
+    /** Compatibility alias for legacy callers. */
+    getDetail: (id) => http.get(`${base}/${id}/details/`),
+    getList: ({ companyId, categoryId, subCategoryId, pageSize = 20, page = 1, search } = {}) =>
+      http.get(`${base}/list/`, {
+        params: normalizeParams({
+          company_id: companyId,
+          category_id: categoryId,
+          sub_category_id: subCategoryId,
+          page_size: pageSize,
+          page,
+          search,
+        }),
+      }),
+  }),
+});
 
-    const params = new URLSearchParams({
-      company_id: String(companyId),
-      category_id: String(categoryId),
-      sub_category_id: String(subCategoryId),
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    if (search) {
-      params.set('search', String(search))
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-sub-category-approval-level/list/?${params.toString()}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getDetail: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-sub-category-approval-level/${id}/details`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-sub-category-approval-level/create/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-sub-category-approval-level/${id}/update/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-sub-category-approval-level/${id}/delete/`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getHistory: async (id = null) => {
-    const url = id
-      ? `${API_BASE_URL}/api/asset-management/asset-sub-category-approval-level/${id}/get-approval-level-history`
-      : `${API_BASE_URL}/api/asset-management/asset-sub-category-approval-level/get-approval-level-model-history`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiError(response)
-  },
-
-  getModelHistory: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-sub-category-approval-level/get-approval-level-model-history`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-}
+export default assetSubCategorySignatoryApi;

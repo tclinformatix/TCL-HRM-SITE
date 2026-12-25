@@ -2,10 +2,6 @@
 
 import React, { useCallback, useMemo, useState } from 'react'
 import { Card, CardHeader, CardBody, CardFooter, Form } from 'react-bootstrap'
-import TableView from '@/components/table/TableView'
-import AppButton from '@/components/ui/AppButton'
-import { showToast } from '@/utils/toast'
-import { todayDhaka } from '@/utils/dhakaDate'
 import { useDetailedAttendanceTableConfig } from '../hooks/useDetailedAttendanceTableConfig'
 import {
   useEditableDetailedAttendanceColumns,
@@ -14,6 +10,10 @@ import {
   NO_TIME_STATUSES,
 } from '../hooks/useEditableDetailedAttendanceColumns'
 import { manualAttendanceApi } from '../../manual-attendance/utils/manualAttendanceApi'
+import {
+ TableView, AppButton, showToast,
+  todayDhaka,
+} from '@/core'
 
 const DetailedAttendanceTable = ({
   reportType,
@@ -145,10 +145,10 @@ const DetailedAttendanceTable = ({
   const missingSharedRemarks = dirtyRecords.some((r) => !drafts[r.date]?.remarks?.trim()) && !sharedRemarks.trim()
 
   return (
-    <Card className="shadow-sm border border-light">
-      <CardHeader className="bg-white border-bottom border-light py-3">
+    <Card className="shadow-sm border">
+      <CardHeader className="bg-body border-bottom py-3">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-          <h6 className="mb-0 fw-semibold text-dark">{title}</h6>
+          <h6 className="mb-0 fw-semibold text-body">{title}</h6>
         </div>
       </CardHeader>
       <CardBody className="p-0">
@@ -162,12 +162,12 @@ const DetailedAttendanceTable = ({
           rowClassName={(record) => {
             if (editMode && rowErrors[record.date]) return 'table-danger'
             if (editMode && isDraftDirty(record, drafts[record.date])) return 'table-warning'
-            return record.is_non_working_day ? 'bg-light text-muted opacity-75' : ''
+            return record.is_non_working_day ? 'bg-body-tertiary text-muted opacity-75' : ''
           }}
         />
       </CardBody>
       {canEdit && (
-        <CardFooter className="bg-white border-top border-light py-3">
+        <CardFooter className="bg-body border-top border-secondary-subtle py-3">
           {editMode && (
             <Form.Group className="mb-3">
               <Form.Label className="fs-12 fw-semibold mb-1">

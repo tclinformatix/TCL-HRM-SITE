@@ -1,14 +1,15 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { defineColumn, makeBooleanColumn } from '@/core'
 
 export const useChangeLinesTableConfig = () => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'action',
       label: 'Action',
       render: (v) => <span className="text-capitalize fw-semibold text-dark">{v}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'target_payload',
       label: 'Target Item / Proposed Payload',
       render: (_, l) => (
@@ -30,15 +31,14 @@ export const useChangeLinesTableConfig = () => {
           ) : null}
         </>
       ),
-    },
-    {
+    }),
+    makeBooleanColumn({
       key: 'applied',
       label: 'Status',
-      align: 'center',
-      render: (v) => (
-        v ? <Badge bg="success">Applied</Badge> : <Badge bg="secondary">Pending</Badge>
-      ),
-    },
+      trueLabel: 'Applied',
+      falseLabel: 'Pending',
+      pill: false,
+    }),
   ], [])
 
   const actions = useMemo(() => [], [])

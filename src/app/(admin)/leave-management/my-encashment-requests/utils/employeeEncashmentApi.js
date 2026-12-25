@@ -1,158 +1,49 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { handleApiError } from '@/utils/api';
+import { createCrudApi } from '@/core';
+import { MY_ENCASHMENT_REQUESTS_CONFIG } from '../config/module.config';
 
-const API_BASE_URL = BaseURL;
-
-const getHeaders = (isFormData = false) => {
-    const token = secureTokenManager.getToken('access_token');
-    const headers = {
-        Authorization: `Bearer ${token}`,
-    };
-    if (!isFormData) {
-        headers['Content-Type'] = 'application/json';
-    }
-    return headers;
-};
-
-export const employeeEncashmentApi = {
-    /**
-     * Fetch static utility choices (statuses, companies, etc.)
-     */
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                queryParams.append(key, val);
-            }
-        });
-
-        const qs = queryParams.toString();
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/utils/${qs ? '?' + qs : ''}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
-
+const baseApi = createCrudApi(MY_ENCASHMENT_REQUESTS_CONFIG.apiBasePath, {
+  listPath: '/fetch/',
+  detailPath: '/details/',
+  includeDelete: false,
+  includeHistory: false,
+  defaultPageSize: 20,
+  custom: ({ base, http }) => ({
     /**
      * Fetch employee encashable calculation and policy eligibility
      */
-    getEncashable: async () => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/utils/?encashable=true`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
-
-    /**
-     * Fetch paginated list of encashment requests for current employee
-     */
-    get: async ({
-        status,
-        year,
-        search,
-        page = 1,
-        pageSize = 20,
-        page_size,
-        ...rest
-    } = {}) => {
-        const queryParams = new URLSearchParams();
-        if (status) queryParams.append('status', status);
-        if (year) queryParams.append('year', year);
-        if (search) queryParams.append('search', search);
-        if (page) queryParams.append('page', page);
-        const resolvedPageSize = pageSize || page_size;
-        if (resolvedPageSize) queryParams.append('page_size', resolvedPageSize);
-
-        Object.entries(rest).forEach(([k, v]) => {
-            if (v !== undefined && v !== null && v !== '') {
-                queryParams.append(k, v);
-            }
-        });
-
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/fetch/?${queryParams.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
-
-    /**
-     * Fetch full details for a single encashment request
-     */
-    getById: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/${id}/details/`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
-
-    /**
-     * Create a new encashment request
-     */
-    create: async (payload) => {
-        const isFormData = payload instanceof FormData;
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/create/`,
-            {
-                method: 'POST',
-                headers: getHeaders(isFormData),
-                body: isFormData ? payload : JSON.stringify(payload),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    /**
-     * Update an existing draft encashment request
-     */
-    update: async (id, payload) => {
-        const isFormData = payload instanceof FormData;
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/${id}/update/`,
-            {
-                method: 'PATCH',
-                headers: getHeaders(isFormData),
-                body: isFormData ? payload : JSON.stringify(payload),
-            }
-        );
-
-        return handleApiError(response);
-    },
+    getEncashable: () =>
+      http.get(`${base}/utils/`, { params: { encashable: 'true' } }),
 
     /**
      * Cancel an encashment request
      */
-    cancel: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/${id}/cancel/`,
-            {
-                method: 'PATCH',
-                headers: getHeaders(),
-                body: JSON.stringify({}),
-            }
-        );
-
-        return handleApiError(response);
-    },
+    cancel: (id) => http.patch(`${base}/${id}/cancel/`, {}),
 
     /**
      * Submit an encashment request for approval
      */
-    submit: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/${id}/submit/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-                body: JSON.stringify({}),
-            }
-        );
-        return handleApiError(response);
-    },
+    submit: (id) => http.post(`${base}/${id}/submit/`, {}),
+  }),
+});
+
+/**
+ * Standardized REST API client for My Encashment Requests module.
+ * Built on createCrudApi + httpClient while preserving positional (page, pageSize, search, filters) support.
+ */
+export const employeeEncashmentApi = {
+  ...baseApi,
+  get: (paramsOrPage = {}, pageSize = 20, search = '', filters = {}) => {
+    const paramsObj =
+      typeof paramsOrPage === 'object' && paramsOrPage !== null
+        ? paramsOrPage
+        : {
+            page: paramsOrPage,
+            page_size: pageSize,
+            search,
+            ...filters,
+          };
+    return baseApi.get(paramsObj);
+  },
 };
 
 export default employeeEncashmentApi;

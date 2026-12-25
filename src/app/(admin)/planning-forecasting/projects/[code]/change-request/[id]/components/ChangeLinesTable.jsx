@@ -1,9 +1,8 @@
 'use client'
 
 import { Card, CardBody, CardHeader } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import TableView from '@/components/table/TableView'
 import useChangeLinesTableConfig from '../hooks/useChangeLinesTableConfig'
+import { AppButton, TableView } from '@/core'
 
 export default function ChangeLinesTable({
   data = [],

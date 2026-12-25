@@ -1,12 +1,11 @@
 'use client'
 
 import { Badge, Form, Table } from 'react-bootstrap'
-import PaginationBar from '@/components/table/PaginationBar'
-import TableSearch from '@/components/table/TableSearch'
-import StatusBadge from '@/components/ui/StatusBadge'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
-import { formatCurrency } from '@/utils/numberFormatter'
+import {
+ PaginationBar, IconifyIcon, formatDate, formatCurrency,
+  TableSearch,
+  StatusBadge,
+} from '@/core'
 
 /**
  * Salary holds as a table — the run workspace's On Hold tab and the company hold register.
@@ -15,7 +14,7 @@ import { formatCurrency } from '@/utils/numberFormatter'
  * released it, when, and the note they left, so the history answers "why was this person
  * paid late?" without opening the audit log.
  *
- * Pass `list` (a `useServerList`) to page and search it on the server; `holds` is then
+ * Pass `list` (a `useServerQueryList`) to page and search it on the server; `holds` is then
  * the current page. Without it the table shows `holds` as given.
  */
 const HoldsTable = ({

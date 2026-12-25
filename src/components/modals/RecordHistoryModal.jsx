@@ -1,6 +1,8 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
+
+import { Alert, Spinner, Badge } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryRecordCard from './history/HistoryRecordCard'
 import { usePagePermissions } from '@/hooks/usePermissions'
@@ -105,9 +107,9 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const modalTitle = (
     <div className="d-flex align-items-center gap-2 flex-wrap min-w-0">
       <IconifyIcon icon="solar:history-bold" className="text-primary fs-20 flex-shrink-0" />
-      <span className="text-nowrap">Record Audit History</span>
+      <span>Record Audit History</span>
       {(modelName || historyData?.model_name) && (
-        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1 text-nowrap">
+        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 px-2 py-1 text-truncate" style={{ maxWidth: '100%' }}>
           {modelName || historyData?.model_name}
         </Badge>
       )}
@@ -162,23 +164,25 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
             </div>
 
             {records.length > 0 && (
-              <div className="d-flex align-items-center gap-1.5 ms-auto">
-                <Button
+              <div className="d-flex flex-wrap align-items-center gap-1.5 ms-sm-auto">
+                <AppButton
                   variant="outline-secondary"
                   size="sm"
-                  className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+                  icon="solar:alt-arrow-down-bold"
+                  className="fs-12 px-2.5 py-1"
+                  style={{ height: 'auto' }}
                   onClick={expandAll}>
-                  <IconifyIcon icon="solar:alt-arrow-down-bold" className="fs-12" />
                   Expand All
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                   variant="outline-secondary"
                   size="sm"
-                  className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+                  icon="solar:alt-arrow-up-bold"
+                  className="fs-12 px-2.5 py-1"
+                  style={{ height: 'auto' }}
                   onClick={collapseAll}>
-                  <IconifyIcon icon="solar:alt-arrow-up-bold" className="fs-12" />
                   Collapse All
-                </Button>
+                </AppButton>
               </div>
             )}
           </div>

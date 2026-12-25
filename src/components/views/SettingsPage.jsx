@@ -1,11 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card, Col, Container, Row, Badge, Modal } from 'react-bootstrap';
-import Button from '@/components/ui/AppButton';
+import { Card, Col, Container, Row, Badge } from 'react-bootstrap';
+import { ActionConfirmModal, AppButton as Button, IconifyIcon, showToast } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import toast from 'react-hot-toast';
 
 /* =========================================================================
    MINIATURE WIREFRAME PREVIEWS (CSS/SVG Based)
@@ -366,26 +364,17 @@ const SettingsPage = () => {
   const handleReset = () => {
     resetSettings();
     setShowResetModal(false);
-    toast.success('Layout settings have been reset to defaults.', {
-      duration: 3000,
-      icon: '🔄',
-    });
+    showToast('Layout settings have been reset to defaults.', 'success');
   };
 
   const handleThemeChange = (newTheme) => {
     changeTheme(newTheme);
-    toast.success(`Theme switched to ${newTheme === 'dark' ? 'Dark' : 'Light'} Mode`, {
-      duration: 2000,
-      icon: newTheme === 'dark' ? '🌙' : '☀️',
-    });
+    showToast(`Theme switched to ${newTheme === 'dark' ? 'Dark' : 'Light'} Mode`, 'success');
   };
 
   const handleSidebarChange = (newSize, label) => {
     changeMenuSize(newSize);
-    toast.success(`Sidebar layout set to ${label}`, {
-      duration: 2000,
-      icon: '📐',
-    });
+    showToast(`Sidebar layout set to ${label}`, 'success');
   };
 
   const colorSchemes = [
@@ -697,28 +686,17 @@ const SettingsPage = () => {
       {/* =========================================================================
           RESET CONFIRMATION MODAL
           ========================================================================= */}
-      <Modal show={showResetModal} onHide={() => setShowResetModal(false)} centered size="sm">
-        <Modal.Header closeButton className="border-0 pb-0">
-          <Modal.Title className="font-16 fw-bold">Reset Settings</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="py-3 text-center">
-          <div className="p-3 rounded-circle bg-danger-subtle text-danger d-inline-flex mb-3">
-            <IconifyIcon icon="ri:alert-line" className="fs-32" />
-          </div>
-          <h6 className="fw-semibold mb-2">Restore Default Layout?</h6>
-          <p className="text-muted font-13 mb-0">
-            This will reset your theme, sidebar layout, and navigation colors back to default system settings.
-          </p>
-        </Modal.Body>
-        <Modal.Footer className="border-0 pt-0 d-flex justify-content-center gap-2">
-          <Button variant="light" onClick={() => setShowResetModal(false)}>
-            Cancel
-          </Button>
-          <Button variant="danger" onClick={handleReset}>
-            Confirm Reset
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <ActionConfirmModal
+        show={showResetModal}
+        onHide={() => setShowResetModal(false)}
+        onConfirm={handleReset}
+        title="Reset Settings"
+        actionName="Confirm Reset"
+        variant="danger"
+        icon="ri:refresh-line"
+        irreversible={false}
+        message="Restore Default Layout? This will reset your theme, sidebar layout, and navigation colors back to default system settings."
+      />
     </Container>
   );
 };

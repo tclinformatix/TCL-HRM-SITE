@@ -1,7 +1,7 @@
 'use client'
 
-import SmartTableSection from '@/components/table/SmartTableSection'
 import usePendingRequestsTableConfig from '../hooks/usePendingRequestsTableConfig'
+import { SmartTableSection } from '@/core'
 
 /**
  * What the applicant has raised that is not yet money — drafts they still have
@@ -22,8 +22,14 @@ const PendingRequestsTab = ({
   canSubmit = false,
   canDelete = false,
   showType = true,
+  basePath,
+  getRowUrl,
   emptyMessage = 'Nothing awaiting approval. Anything you apply for shows up here until it is decided.',
 }) => {
+  const resolvedGetRowUrl =
+    getRowUrl ||
+    (basePath ? (row) => `${basePath}/${row.id}` : (typeof onView === 'function' ? (row) => (row?.id ? `/loan/my-loans/${row.id}` : null) : null))
+
   const { columns, actions } = usePendingRequestsTableConfig({
     busyId,
     canUpdate,
@@ -34,6 +40,8 @@ const PendingRequestsTab = ({
     onDelete,
     onView,
     showType,
+    basePath,
+    getRowUrl: resolvedGetRowUrl,
   })
 
   return (
@@ -42,6 +50,7 @@ const PendingRequestsTab = ({
       columns={columns}
       actions={actions}
       onRowClick={onView}
+      getRowUrl={resolvedGetRowUrl}
       asDropdown={true}
       showSerial={true}
       tableLoading={loading}

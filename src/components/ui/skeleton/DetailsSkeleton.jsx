@@ -15,26 +15,32 @@ export const DetailsHeaderSkeleton = ({
   return (
     <Row className="mb-3">
       <Col xs={12}>
-        <div className="page-title-box pb-0 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
-          {/* Left: Back Button + Title & Subtitle */}
-          <div className="d-flex align-items-center gap-2">
-            <Skeleton variant="rectangular" width={34} height={34} rounded={6} />
-            <div>
-              <h4 className="mb-1 fw-bold">
-                <Skeleton variant="heading" width={title ? 240 : 200} height={22} />
-              </h4>
-              <p className="text-muted mb-0 fs-13">
-                <Skeleton variant="text-sm" width={280} height={12} />
-              </p>
+        <div className="page-title-box details-header-box pb-0 mb-3">
+          <div className="details-header-inner">
+            <div className="details-header-left">
+              <div className="details-header-back">
+                <Skeleton variant="rectangular" width={72} height={32} rounded={6} />
+              </div>
+              <div className="details-header-main">
+                <div className="details-header-title-row">
+                  <h4 className="details-header-title mb-1 fw-bold w-100" style={{ maxWidth: '240px' }}>
+                    <Skeleton variant="heading" width="100%" height={22} />
+                  </h4>
+                  {hasWorkflow && (
+                    <div className="details-header-meta">
+                      <Skeleton variant="pill" width={78} height={24} />
+                    </div>
+                  )}
+                </div>
+                <p className="details-header-subtitle text-muted mb-0 fs-13 w-100" style={{ maxWidth: '280px' }}>
+                  <Skeleton variant="text-sm" width="100%" height={12} />
+                </p>
+              </div>
             </div>
-          </div>
 
-          {/* Right: Actions Dropdown */}
-          <div className="d-flex align-items-center gap-2">
-            {hasWorkflow && (
-              <Skeleton variant="pill" width={85} height={28} />
-            )}
-            <Skeleton variant="button" width={105} height={36} rounded={6} />
+            <div className="details-header-actions">
+              <Skeleton variant="button" width={105} height={34} rounded={6} />
+            </div>
           </div>
         </div>
       </Col>

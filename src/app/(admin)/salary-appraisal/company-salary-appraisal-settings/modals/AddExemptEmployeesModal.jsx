@@ -1,236 +1,137 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import {
-    companySalaryAppraisalSettingsApi,
-    formatEmployeeFullName,
-} from '../utils/companySalaryAppraisalSettingsApi';
-import { showToast } from '@/utils/toast';
+import { useForm } from 'react-hook-form';
+import { CrudModal, RHFMultiSelectDropdown, useCompanySolver } from '@/core';
+import { companySalaryAppraisalSettingsApi } from '../utils/companySalaryAppraisalSettingsApi';
 
-const AddExemptEmployeesModal = ({
-    show,
-    onHide,
-    onSubmit,
-    record,
-    submitting = false,
-}) => {
-    const [selectedIds, setSelectedIds] = useState([]);
-    const [employeesList, setEmployeesList] = useState([]);
-    const [loadingEmployees, setLoadingEmployees] = useState(false);
-    const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false);
-    const [employeesPage, setEmployeesPage] = useState(1);
-    const [employeesHasMore, setEmployeesHasMore] = useState(false);
-    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
-    const searchDebounceRef = useRef(null);
+export default function AddExemptEmployeesModal({
+  show,
+  onHide,
+  record = null,
+  onSubmit,
+  submitting = false,
+  guideId,
+}) {
+  const form = useForm({
+    defaultValues: {
+      new_skip_employees: [],
+    },
+  });
 
-    const companyId = record?.company || record?.company_details?.id;
-    const companyName = record?.company_details?.name || record?.company_name || '—';
+  const { reset, watch } = form;
+  const newSkipEmployees = watch('new_skip_employees') || [];
 
-    // Current exempted IDs from record
-    const alreadyExemptIds = useMemo(() => {
-        return Array.isArray(record?.skip_employees)
-            ? record.skip_employees.map(String)
-            : [];
-    }, [record?.skip_employees]);
+  useEffect(() => {
+    if (show) {
+      reset({ new_skip_employees: [] });
+    }
+  }, [show, reset]);
 
-    useEffect(() => {
-        if (show) {
-            setSelectedIds([]);
-            setEmployeesPage(1);
-            setEmployeesHasMore(false);
-            setEmployeeSearchTerm('');
-            setEmployeesList([]);
-        }
-    }, [show]);
+  const companyId = useMemo(() => {
+    return record?.company || record?.company_id || '';
+  }, [record]);
 
-    // Fetch employees from API
-    const fetchEmployees = useCallback(
-        async (compCompanyId, page = 1, search = '', append = false) => {
-            if (!compCompanyId) return;
+  const companyName = useMemo(() => {
+    return record?.company_details?.name || record?.company_name || '';
+  }, [record]);
 
-            if (append) {
-                setLoadingMoreEmployees(true);
-            } else {
-                setLoadingEmployees(true);
-            }
+  const currentExemptIds = useMemo(() => {
+    return Array.isArray(record?.skip_employees)
+      ? record.skip_employees.map(String)
+      : [];
+  }, [record?.skip_employees]);
 
-            try {
-                const params = {
-                    employee: 'true',
-                    company_id: compCompanyId,
-                    employees_page: page,
-                };
-                if (search.trim()) {
-                    params.employee_search = search.trim();
-                }
+  const currentCount = currentExemptIds.length;
 
-                const res = await companySalaryAppraisalSettingsApi.getUtils(params);
-                const results = res?.employees?.results || [];
-                const nextUrl = res?.employees?.next;
+  const formatEmployeeOption = (option) => {
+    if (currentExemptIds.includes(String(option.id))) {
+      return {
+        ...option,
+        disabled: true,
+        pills: [{ text: 'Already Exempt', variant: 'warning' }],
+      };
+    }
+    return option;
+  };
 
-                setEmployeesList((prev) => {
-                    const existingMap = new Map(prev.map((e) => [String(e.employee_id), e]));
-                    if (append) {
-                        results.forEach((e) => {
-                            if (!existingMap.has(String(e.employee_id))) {
-                                existingMap.set(String(e.employee_id), e);
-                            }
-                        });
-                        return Array.from(existingMap.values());
-                    }
+  const handleFormSubmit = (data) => {
+    const selectedNew = Array.isArray(data.new_skip_employees)
+      ? data.new_skip_employees.map(String)
+      : [];
+    const merged = Array.from(new Set([...currentExemptIds, ...selectedNew]));
 
-                    // Preserve any currently selected employee items
-                    const selectedSet = new Set((selectedIds || []).map(String));
-                    const preservedSelected = prev.filter((e) => selectedSet.has(String(e.employee_id)));
-
-                    const resultMap = new Map(results.map((e) => [String(e.employee_id), e]));
-                    preservedSelected.forEach((e) => {
-                        if (!resultMap.has(String(e.employee_id))) {
-                            resultMap.set(String(e.employee_id), e);
-                        }
-                    });
-                    return Array.from(resultMap.values());
-                });
-
-                setEmployeesHasMore(Boolean(nextUrl));
-                setEmployeesPage(page);
-            } catch (err) {
-                showToast(err.message || 'Failed to load company employees', 'warning');
-            } finally {
-                setLoadingEmployees(false);
-                setLoadingMoreEmployees(false);
-            }
-        },
-        []
-    );
-
-    useEffect(() => {
-        if (show && companyId) {
-            fetchEmployees(companyId, 1, '');
-        }
-    }, [show, companyId, fetchEmployees]);
-
-    // Debounced search
-    const handleEmployeeSearch = (searchTerm) => {
-        setEmployeeSearchTerm(searchTerm);
-        if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
-
-        searchDebounceRef.current = setTimeout(() => {
-            if (companyId) {
-                fetchEmployees(companyId, 1, searchTerm, false);
-            }
-        }, 400);
+    const payload = {
+      policy: record.policy,
+      date: record.date,
+      month: record.month,
+      skip_employees: merged,
     };
 
-    const handleLoadMoreEmployees = () => {
-        if (!loadingMoreEmployees && employeesHasMore && companyId) {
-            fetchEmployees(companyId, employeesPage + 1, employeeSearchTerm, true);
-        }
-    };
+    onSubmit?.(payload, form);
+  };
 
-    // Format employee items - mark already exempt ones with pill and exclude from selectable if already exempt
-    const employeeCheckboxItems = useMemo(() => {
-        return employeesList.map((emp) => {
-            const empId = String(emp.employee_id);
-            const isAlreadyExempt = alreadyExemptIds.includes(empId);
-            return {
-                id: empId,
-                name: formatEmployeeFullName(emp),
-                pills: isAlreadyExempt
-                    ? [{ text: 'Already Exempt', variant: 'warning' }]
-                    : undefined,
-            };
-        });
-    }, [employeesList, alreadyExemptIds]);
+  const { companies } = useCompanySolver({
+    utilsApi: companySalaryAppraisalSettingsApi.getUtils,
+    enabled: show,
+  });
 
-    const handleToggleEmployee = (id) => {
-        const idStr = String(id);
-        setSelectedIds((prev) =>
-            prev.includes(idStr) ? prev.filter((x) => x !== idStr) : [...prev, idStr]
-        );
-    };
+  const hasMultipleCompanies = Boolean(companies && companies.length > 1);
 
-    const handleSelectAllEmployees = (ids, isSelectAll) => {
-        // Only select those not already exempt
-        const availableIds = ids.map(String).filter((id) => !alreadyExemptIds.includes(id));
-        setSelectedIds((prev) =>
-            isSelectAll
-                ? Array.from(new Set([...prev, ...availableIds]))
-                : prev.filter((x) => !ids.map(String).includes(x))
-        );
-    };
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Add Exempt Employees"
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Add Exempt Employees"
+      submitDisabled={newSkipEmployees.length === 0}
+      guideId={guideId}
+    >
+      <Row className="g-3">
+        {/* 1. Context Information Banner */}
+        <Col md={12}>
+          <div className="p-3 border rounded bg-body-tertiary d-flex align-items-center justify-content-between flex-wrap gap-2">
+            {hasMultipleCompanies ? (
+              <div>
+                <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
+                  Target Company
+                </span>
+                <span className="fw-semibold text-body-emphasis fs-14">{companyName}</span>
+              </div>
+            ) : (
+              <span className="text-muted fs-13">
+                Select employees to exempt from automated appraisal runs.
+              </span>
+            )}
+            <Badge
+              bg="secondary-subtle"
+              className="text-secondary border fs-12 fw-normal px-2 py-1"
+            >
+              {currentCount} Currently Exempt
+            </Badge>
+          </div>
+        </Col>
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (selectedIds.length === 0) return;
-
-        // Merge newly selected IDs with already exempt IDs
-        const updatedSkipEmployees = Array.from(new Set([...alreadyExemptIds, ...selectedIds]));
-
-        onSubmit(record?.id, {
-            policy: String(parseFloat(record?.policy || 0).toFixed(2)),
-            date: Number(record?.date || 1),
-            month: Number(record?.month || 7),
-            skip_employees: updatedSkipEmployees,
-        });
-    };
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Add Exempt Employees"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel={`Add ${selectedIds.length > 0 ? `(${selectedIds.length})` : ''} Exempt Employee${selectedIds.length === 1 ? '' : 's'}`}
-            submitting={submitting}
-            submitDisabled={submitting || selectedIds.length === 0}
-        >
-            <div className="mb-3 d-flex align-items-center justify-content-between p-2 px-3 border rounded bg-light-subtle">
-                <div>
-                    <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
-                        Company
-                    </span>
-                    <span className="fw-semibold text-dark fs-14">{companyName}</span>
-                </div>
-                <div className="d-flex align-items-center gap-2">
-                    <Badge bg="secondary-subtle" className="text-secondary border fs-12 fw-normal px-2 py-1">
-                        {alreadyExemptIds.length} Currently Exempt
-                    </Badge>
-                    <Badge bg="primary-subtle" className="text-primary border fs-12 fw-normal px-2 py-1">
-                        {selectedIds.length} To Add
-                    </Badge>
-                </div>
-            </div>
-
-            <Row className="g-3">
-                <Col md={12}>
-                    <p className="text-muted fs-12 mb-2">
-                        Select eligible employees to add to this appraisal policy&apos;s exemption list.
-                    </p>
-                    <SearchableCheckboxList
-                        items={employeeCheckboxItems}
-                        selectedIds={selectedIds}
-                        onToggle={handleToggleEmployee}
-                        onSelectAll={handleSelectAllEmployees}
-                        onSearchChange={handleEmployeeSearch}
-                        loading={loadingEmployees}
-                        hasMore={employeesHasMore}
-                        onLoadMore={handleLoadMoreEmployees}
-                        loadMoreLoading={loadingMoreEmployees}
-                        placeholder="Search employees by ID or name..."
-                        emptyText={loadingEmployees ? 'Loading employees...' : 'No employees found for this company'}
-                        dropdown={false}
-                        maxHeight="320px"
-                        showIdBadge={true}
-                    />
-                </Col>
-            </Row>
-        </AppModal>
-    );
-};
-
-export default React.memo(AddExemptEmployeesModal);
+        {/* 2. Employee Selection */}
+        <Col md={12}>
+          <RHFMultiSelectDropdown
+            name="new_skip_employees"
+            type="employee"
+            utilsApi={companySalaryAppraisalSettingsApi.getUtils}
+            companyId={companyId}
+            label="Employees to Exempt"
+            placeholder="Search and select employees by name or code..."
+            formatOption={formatEmployeeOption}
+            helperText="Employees already exempted from auto-appraisal are marked and disabled."
+            required
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

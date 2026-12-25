@@ -1,127 +1,28 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
-import { createBulkApi } from '@/components/bulk/bulkUploadApi'
+import { createCrudApi, createBulkApi } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const ITEM_SUBCATEGORY_BASE_PATH = '/api/inventory-management/item-subcategory';
+export const ITEM_SUBCATEGORY_UTILS_URL = `${ITEM_SUBCATEGORY_BASE_PATH}/utils/`;
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
+export const itemSubcategoryApi = createCrudApi(ITEM_SUBCATEGORY_BASE_PATH, {
+  service: 'erp',
+  listPath: '/fetch-subcategories/',
+  detailPath: '/details/',
+  createPath: '/create-subcategory/',
+  updatePath: '/update-subcategory/',
+  deletePath: '/delete-subcategory/',
+  updateMethod: 'patch',
+  historyPath: '/get-item-subcategory-history/',
+  modelHistoryPath: '/get-item-subcategory-model-history/',
+  utilsUrl: ITEM_SUBCATEGORY_UTILS_URL,
+  defaultPageSize: 20,
+  custom: ({ base, http: client }) => ({
+    getItems: (companyId, subcategoryId) =>
+      client.get(`${base}/fetch-items/`, {
+        params: { company_id: companyId, sub_category_id: subcategoryId },
+      }),
+  }),
+});
 
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || 'API request failed'
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    const err = new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-    err.status = response.status
-    throw err
-  }
+export const itemSubcategoryBulkApi = createBulkApi(`${ITEM_SUBCATEGORY_BASE_PATH}/bulk`);
 
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
-
-  return response.json()
-}
-
-export const itemSubcategoryApi = {
-  getUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const query = params.toString()
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/utils/${query ? `?${query}` : ''}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  list: async (companyId, pageSize = 20, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      if (key === 'category_id') {
-        params.set('category_id', String(value))
-        params.set('catgory_id', String(value))
-      } else {
-        params.set(key, String(value))
-      }
-    })
-
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/fetch-subcategories/?${params.toString()}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/create-subcategory/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  delete: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/${pk}/delete-subcategory/`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getDetails: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/${pk}/details/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  update: async (pk, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/${pk}/update-subcategory/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  getHistory: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/${pk}/get-item-subcategory-history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getModelHistory: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-sub-category/get-item-subcategory-model-history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getItems: async (companyId, subcategoryId) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/fetch-items/?company_id=${companyId}&sub_category_id=${subcategoryId}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-}
-
-/**
- * Bulk upload client. The Excel template carries a Category dropdown, so the
- * uploaded rows reference categories by code rather than by id.
- */
-export const itemSubcategoryBulkApi = createBulkApi('/api/inventory-management/item-subcategory/bulk')
+export default itemSubcategoryApi;

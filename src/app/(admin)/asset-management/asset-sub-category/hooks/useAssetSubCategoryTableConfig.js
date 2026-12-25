@@ -1,89 +1,69 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
+'use client';
 
-export const useAssetSubCategoryTableConfig = ({
-  categoryMap,
-  company,
-  router,
-  onView,
-  onDelete,
-  onHistory,
-}) => {
+import { useMemo } from 'react';
+import { AppBadge, makeCodeColumn } from '@/core';
+import { truncateText } from '@/utils/text';
+
+/**
+ * Pure column schema for Asset Sub-Categories (`CrudListPage` & category detail tab).
+ */
+export const useAssetSubCategoryTableConfig = ({ company = '', router } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'code_prefix',
         label: 'Code',
-        render: (val) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-            {val ?? '-'}
-          </Badge>
-        ),
-      },
+        width: 120,
+      }),
       {
         key: 'name',
         label: 'Sub-Category Name',
         underlineOnHover: true,
-        render: (value) => <span className="fw-medium text-dark">{truncateText(value, 25)}</span>,
+        render: (value) => <span className="fw-medium text-dark">{truncateText(value, 28)}</span>,
       },
       {
         key: 'category_name',
         label: 'Category',
         render: (value, row) => (
-          <span>{truncateText(row?.category_name || categoryMap[row.category] || categoryMap[value] || `#${row.category || value || ''}`, 20)}</span>
+          <span>{truncateText(row?.category_name || value || '—', 24)}</span>
         ),
       },
       {
         key: 'asset_count',
-        label: 'Assets Count',
+        label: 'Assets',
         align: 'center',
         render: (val, row) => {
-          const count = Number(val ?? 0)
-          const isClickable = count > 0
-
+          const count = Number(val ?? 0);
+          const isClickable = count > 0 && Boolean(router);
           return (
-            <Badge
-              bg={isClickable ? 'primary' : 'light'}
-              className={`font-monospace fs-12 px-2.5 py-1 border rounded-pill ${
-                isClickable
-                  ? 'bg-opacity-10 text-primary border-primary border-opacity-25 cursor-pointer text-decoration-underline'
-                  : 'text-dark border-light-subtle'
-              }`}
+            <span
+              role={isClickable ? 'button' : undefined}
               onClick={(e) => {
-                if (!isClickable) return
-                e.stopPropagation()
-                const catId = row.category || row.category_id || ''
-                router.push(`/asset-management/asset?page=1&page_size=20&company=${company}&category_id=${catId}&sub_category_id=${row.id}`)
+                if (!isClickable) return;
+                e.stopPropagation();
+                const catId = row.category || row.category_id || '';
+                router.push(
+                  `/asset-management/asset?page=1&page_size=20&company=${company}&category_id=${catId}&sub_category_id=${row.id}`
+                );
               }}
-              style={isClickable ? { cursor: 'pointer' } : {}}
+              className={isClickable ? 'cursor-pointer' : undefined}
             >
-              {count}
-            </Badge>
-          )
+              <AppBadge
+                variant={isClickable ? 'primary' : 'secondary'}
+                size="sm"
+                className={`font-monospace ${isClickable ? 'text-decoration-underline' : ''}`}
+              >
+                {count}
+              </AppBadge>
+            </span>
+          );
         },
       },
     ],
-    [categoryMap, company, router],
-  )
+    [company, router]
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onDelete, onHistory],
-  )
+  return { columns };
+};
 
-  return { columns, actions }
-}
+export default useAssetSubCategoryTableConfig;

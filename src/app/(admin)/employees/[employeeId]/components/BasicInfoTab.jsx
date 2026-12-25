@@ -1,23 +1,20 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Row, Col, Alert, Form } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import { showToast } from '@/utils/toast';
+import { Row, Col, Form } from 'react-bootstrap';
+import {
+    UniversalSearchableDropdown,
+    UniversalDatePicker,
+    showToast,
+    HistoryViewModal,
+    RecordHistoryModal,
+    useFeaturePermissions,
+    useDropdownSource,
+} from '@/core';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
-import CardEditActions from '@/components/ui/CardEditActions';
 import EmployeeSectionCard, { EmployeeDetailField, EmployeeStatusBadge } from '@/components/details/EmployeeSectionCard';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import { useLayoutContext } from '@/context/useLayoutContext';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { lastWorkingDayFor } from '@/utils/dhakaDate';
 
 // Exit statuses, the date field each one stores, and that field's label.
@@ -32,11 +29,8 @@ const BasicInfoTab = ({
     employee,
     onRefresh
 }) => {
-    const { theme } = useLayoutContext();
-    const isDark = theme === 'dark';
-
     // Permissions for Employee
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     // Separate editing and submitting states
     const [isEditingBasic, setIsEditingBasic] = useState(false);
@@ -86,56 +80,38 @@ const BasicInfoTab = ({
     const [personalUtils, setPersonalUtils] = useState(null);
     const [loadingPersonalUtils, setLoadingPersonalUtils] = useState(false);
 
-    // Company ID from employee details API (fallback to basicForm when editing)
-    const activeCompanyId = basicForm.employee_company || employee?.employee_company?.id?.toString() || employee?.employee_company?.toString() || '';
+    // Company ID from employee details API (use draft company only while actively editing)
+    const activeCompanyId = (isEditingBasic ? basicForm.employee_company : '') || employee?.employee_company?.id?.toString() || employee?.employee_company?.toString() || '';
 
-    const {
-        options: dropdownOptions,
-        hasMoreMap,
-        loadingMoreMap,
-        fetchers,
-        handleLoadMore: loadMoreData,
-    } = useDependencyDropdowns(
-        employeeApi.getUtils,
-        {
-            company: {
-                value: activeCompanyId,
-                queryParamKey: 'company_id',
-                apiKey: 'static',
-                responseKey: 'companies',
-                valueKey: 'id',
-                labelKey: 'name',
-            },
-            location: {
-                dependsOn: 'company',
-                apiKey: 'location',
-                responseKey: 'locations',
-                valueKey: 'id',
-                labelKey: 'name',
-            },
-            designation: {
-                dependsOn: 'company',
-                apiKey: 'designation',
-                responseKey: 'designations',
-                valueKey: 'id',
-                labelKey: 'title',
-            },
-            department: {
-                dependsOn: 'company',
-                optionalDependsOn: 'location',
-                apiKey: 'department',
-                responseKey: 'departments',
-                valueKey: 'id',
-                labelKey: 'name',
-            }
-        },
-        { syncUrl: false }
-    );
+    const companySource = useDropdownSource('company', {
+        utilsApi: employeeApi.getUtils,
+        enabled: isEditingBasic || !employee?.employee_company_name,
+    });
+    const locationSource = useDropdownSource('location', {
+        utilsApi: employeeApi.getUtils,
+        companyId: activeCompanyId,
+        enabled: Boolean(activeCompanyId) && (
+            isEditingBasic ||
+            !employee?.employee_appointment_location_name ||
+            !employee?.employee_working_location_name ||
+            !employee?.employee_salary_location_name
+        ),
+    });
+    const designationSource = useDropdownSource('designation', {
+        utilsApi: employeeApi.getUtils,
+        companyId: activeCompanyId,
+        enabled: Boolean(activeCompanyId) && (isEditingBasic || !employee?.employee_designation_name),
+    });
+    const departmentSource = useDropdownSource('department', {
+        utilsApi: employeeApi.getUtils,
+        companyId: activeCompanyId,
+        enabled: Boolean(activeCompanyId) && (isEditingBasic || !employee?.employee_department_name),
+    });
 
-    const companiesList = dropdownOptions.company || [];
-    const locationsList = dropdownOptions.location || [];
-    const designationsList = dropdownOptions.designation || [];
-    const departmentsList = dropdownOptions.department || [];
+    const companiesList = companySource.options || [];
+    const locationsList = locationSource.options || [];
+    const designationsList = designationSource.options || [];
+    const departmentsList = departmentSource.options || [];
 
     // Track previous company to reset dependent fields ONLY when company changes while actively editing
     const prevCompanyRef = useRef(null);
@@ -396,49 +372,39 @@ const BasicInfoTab = ({
 
     const getCompanyName = () => {
         if (employee.employee_company_name) return employee.employee_company_name;
-        const c = companiesList.find(comp => comp.id?.toString() === employee.employee_company?.toString());
-        return c ? c.name : 'Not Assigned';
+        const c = companiesList.find((comp) => String(comp.value) === String(employee.employee_company));
+        return c ? (c.raw?.name || c.label) : 'Not Assigned';
     };
 
     const getDepartmentName = () => {
         if (employee.employee_department_name) return employee.employee_department_name;
-        const d = departmentsList.find(dept => dept.id?.toString() === employee.employee_department?.toString());
-        return d ? d.name : 'Not Assigned';
+        const d = departmentsList.find((dept) => String(dept.value) === String(employee.employee_department));
+        return d ? (d.raw?.name || d.label) : 'Not Assigned';
     };
 
     const getDesignationName = () => {
         if (employee.employee_designation_name) return employee.employee_designation_name;
-        const d = designationsList.find(desg => desg.id?.toString() === employee.employee_designation?.toString());
-        return d ? d.title : 'Not Assigned';
+        const d = designationsList.find((desg) => String(desg.value) === String(employee.employee_designation));
+        return d ? (d.raw?.title || d.label) : 'Not Assigned';
     };
 
-    const getAppointmentLocationName = () => {
-        if (employee.employee_appointment_location_name) return employee.employee_appointment_location_name;
-        if (!employee.employee_appointment_location) return 'Not Assigned';
-        const l = locationsList.find(loc => loc.id?.toString() === employee.employee_appointment_location?.toString());
-        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
-    };
-
-    const getWorkingLocationName = () => {
-        if (employee.employee_working_location_name) return employee.employee_working_location_name;
-        if (!employee.employee_working_location) return 'Not Assigned';
-        const l = locationsList.find(loc => loc.id?.toString() === employee.employee_working_location?.toString());
-        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
-    };
-
-    const getSalaryLocationName = () => {
-        if (employee.employee_salary_location_name) return employee.employee_salary_location_name;
-        if (!employee.employee_salary_location) return 'Not Assigned';
-        const l = locationsList.find(loc => loc.id?.toString() === employee.employee_salary_location?.toString());
-        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
-    };
-
-    const getLocationName = (id, defaultName) => {
+    const resolveLocationLabel = (id, defaultName) => {
         if (defaultName) return defaultName;
         if (!id) return 'Not Assigned';
-        const l = locationsList.find(loc => loc.id?.toString() === id.toString());
-        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
+        const l = locationsList.find((loc) => String(loc.value) === String(id));
+        if (!l) return 'Not Assigned';
+        const raw = l.raw || {};
+        return raw.location_type ? `${raw.name || l.label} - ${raw.location_type}` : (raw.name || l.label);
     };
+
+    const getAppointmentLocationName = () =>
+        resolveLocationLabel(employee.employee_appointment_location, employee.employee_appointment_location_name);
+
+    const getWorkingLocationName = () =>
+        resolveLocationLabel(employee.employee_working_location, employee.employee_working_location_name);
+
+    const getSalaryLocationName = () =>
+        resolveLocationLabel(employee.employee_salary_location, employee.employee_salary_location_name);
 
     const {
         gender_choice_list = {},
@@ -470,7 +436,10 @@ const BasicInfoTab = ({
                     accentColor="#1e3a8a"
                     isEditing={isEditingBasic}
                     onEdit={handleStartEditBasic}
-                    onCancel={() => setIsEditingBasic(false)}
+                    onCancel={() => {
+                        prevCompanyRef.current = null;
+                        setIsEditingBasic(false);
+                    }}
                     onSave={handleSaveBasic}
                     submitting={submittingBasic}
                     canUpdate={can.update}
@@ -503,7 +472,7 @@ const BasicInfoTab = ({
                                 {/* Row 1: Name Fields */}
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">First Name *</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">First Name *</Form.Label>
                                         <Form.Control
                                             type="text"
                                             placeholder="Enter first name"
@@ -516,7 +485,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Middle Name</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Middle Name</Form.Label>
                                         <Form.Control
                                             type="text"
                                             placeholder="Enter middle name"
@@ -528,7 +497,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Last Name</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Last Name</Form.Label>
                                         <Form.Control
                                             type="text"
                                             placeholder="Enter last name"
@@ -542,7 +511,7 @@ const BasicInfoTab = ({
                                 {/* Row 2: Company, Department, Designation */}
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Company</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={companiesList}
                                             valueKey="value"
@@ -553,15 +522,16 @@ const BasicInfoTab = ({
                                             placeholder="Select Company"
                                             name="employee_company"
                                             disabled={submittingBasic}
-                                            hasMore={hasMoreMap.company}
-                                            loadingMore={loadingMoreMap.company}
-                                            onLoadMore={() => loadMoreData('company')}
+                                            loading={companySource.isLoading}
+                                            hasMore={companySource.hasMore}
+                                            nextUrl={companySource.nextUrl}
+                                            fetchOptions={companySource.fetchOptions}
                                         />
                                     </Form.Group>
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Department</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={departmentsList}
                                             valueKey="value"
@@ -572,16 +542,16 @@ const BasicInfoTab = ({
                                             placeholder="Select Department"
                                             name="employee_department"
                                             disabled={submittingBasic}
-                                            hasMore={hasMoreMap.department}
-                                            loadingMore={loadingMoreMap.department}
-                                            fetchOptions={fetchers?.department}
-                                            onLoadMore={() => loadMoreData('department')}
+                                            loading={departmentSource.isLoading}
+                                            hasMore={departmentSource.hasMore}
+                                            nextUrl={departmentSource.nextUrl}
+                                            fetchOptions={departmentSource.fetchOptions}
                                         />
                                     </Form.Group>
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Designation</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={designationsList}
                                             valueKey="value"
@@ -592,10 +562,10 @@ const BasicInfoTab = ({
                                             placeholder="Select Designation"
                                             name="employee_designation"
                                             disabled={submittingBasic}
-                                            hasMore={hasMoreMap.designation}
-                                            loadingMore={loadingMoreMap.designation}
-                                            fetchOptions={fetchers?.designation}
-                                            onLoadMore={() => loadMoreData('designation')}
+                                            loading={designationSource.isLoading}
+                                            hasMore={designationSource.hasMore}
+                                            nextUrl={designationSource.nextUrl}
+                                            fetchOptions={designationSource.fetchOptions}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -603,7 +573,7 @@ const BasicInfoTab = ({
                                 {/* Row 3: Appointment, Working, Salary Locations */}
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Appointment Location</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={locationsList}
                                             valueKey="value"
@@ -614,16 +584,16 @@ const BasicInfoTab = ({
                                             placeholder="Select Location"
                                             name="employee_appointment_location"
                                             disabled={submittingBasic}
-                                            hasMore={hasMoreMap.location}
-                                            loadingMore={loadingMoreMap.location}
-                                            fetchOptions={fetchers?.location}
-                                            onLoadMore={() => loadMoreData('location')}
+                                            loading={locationSource.isLoading}
+                                            hasMore={locationSource.hasMore}
+                                            nextUrl={locationSource.nextUrl}
+                                            fetchOptions={locationSource.fetchOptions}
                                         />
                                     </Form.Group>
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Working Location</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={locationsList}
                                             valueKey="value"
@@ -634,16 +604,16 @@ const BasicInfoTab = ({
                                             placeholder="Select Location"
                                             name="employee_working_location"
                                             disabled={submittingBasic}
-                                            hasMore={hasMoreMap.location}
-                                            loadingMore={loadingMoreMap.location}
-                                            fetchOptions={fetchers?.location}
-                                            onLoadMore={() => loadMoreData('location')}
+                                            loading={locationSource.isLoading}
+                                            hasMore={locationSource.hasMore}
+                                            nextUrl={locationSource.nextUrl}
+                                            fetchOptions={locationSource.fetchOptions}
                                         />
                                     </Form.Group>
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Salary Location</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={locationsList}
                                             valueKey="value"
@@ -654,10 +624,10 @@ const BasicInfoTab = ({
                                             placeholder="Select Location"
                                             name="employee_salary_location"
                                             disabled={submittingBasic}
-                                            hasMore={hasMoreMap.location}
-                                            loadingMore={loadingMoreMap.location}
-                                            fetchOptions={fetchers?.location}
-                                            onLoadMore={() => loadMoreData('location')}
+                                            loading={locationSource.isLoading}
+                                            hasMore={locationSource.hasMore}
+                                            nextUrl={locationSource.nextUrl}
+                                            fetchOptions={locationSource.fetchOptions}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -665,7 +635,7 @@ const BasicInfoTab = ({
                                 {/* Row 4: Status and Status Dates */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Employee Status</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Employee Status</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={[
                                                 { value: 'Active', label: 'Active' },
@@ -693,7 +663,7 @@ const BasicInfoTab = ({
                                         <>
                                             <Col md={6}>
                                                 <Form.Group>
-                                                    <Form.Label className="fw-semibold text-dark fs-13">{label} <span className="text-danger">*</span></Form.Label>
+                                                    <Form.Label className="fw-semibold text-body fs-13">{label} <span className="text-danger">*</span></Form.Label>
                                                     <UniversalDatePicker
                                                         value={basicForm[field]}
                                                         onChange={(e) => setBasicForm(p => ({ ...p, [field]: e.target.value }))}
@@ -704,12 +674,12 @@ const BasicInfoTab = ({
                                             </Col>
                                             <Col md={6}>
                                                 <Form.Group>
-                                                    <Form.Label className="fw-semibold text-dark fs-13">Last Working Day</Form.Label>
+                                                    <Form.Label className="fw-semibold text-body fs-13">Last Working Day</Form.Label>
                                                     <Form.Control
                                                         type="text"
                                                         readOnly
                                                         disabled
-                                                        className="bg-light"
+                                                        className="bg-body-tertiary"
                                                         value={lastWorkingDay ? formatDate(lastWorkingDay) : '—'}
                                                     />
                                                     <Form.Text className="text-muted fs-11">Day before the {label.toLowerCase()}.</Form.Text>
@@ -722,7 +692,7 @@ const BasicInfoTab = ({
                                 {/* Row 5: Hiring & Joining Dates */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Hiring Date</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Hiring Date</Form.Label>
                                         <UniversalDatePicker
                                             value={basicForm.employee_hiring_date}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_hiring_date: e.target.value }))}
@@ -732,7 +702,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Joining Date</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Joining Date</Form.Label>
                                         <UniversalDatePicker
                                             value={basicForm.employee_joining_date}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_joining_date: e.target.value }))}
@@ -823,7 +793,7 @@ const BasicInfoTab = ({
                                 {/* Row 1: Gender & Date of Birth */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Gender <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Gender <span className="text-danger">*</span></Form.Label>
                                         <UniversalSearchableDropdown
                                             options={genderOptions.length > 0 ? genderOptions : [
                                                 { value: 'male', label: 'Male' },
@@ -842,7 +812,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Date of Birth <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Date of Birth <span className="text-danger">*</span></Form.Label>
                                         <UniversalDatePicker
                                             value={personalForm.employee_date_of_birth}
                                             onChange={(e) => setPersonalForm(p => ({ ...p, employee_date_of_birth: e.target.value }))}
@@ -855,7 +825,7 @@ const BasicInfoTab = ({
                                 {/* Row 2: Father's Name & Mother's Name */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Father's Name <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Father&apos;s Name <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
                                             value={personalForm.employee_fathers_name}
@@ -868,7 +838,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Mother's Name <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Mother&apos;s Name <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
                                             value={personalForm.employee_mothers_name}
@@ -883,7 +853,7 @@ const BasicInfoTab = ({
                                 {/* Row 3: Religion & Marital Status */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Religion</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Religion</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={religionOptions.length > 0 ? religionOptions : [
                                                 { value: 'Islam', label: 'Islam' },
@@ -904,7 +874,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Marital Status <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Marital Status <span className="text-danger">*</span></Form.Label>
                                         <UniversalSearchableDropdown
                                             options={maritalOptions.length > 0 ? maritalOptions : [
                                                 { value: 'Single', label: 'Single' },
@@ -927,7 +897,7 @@ const BasicInfoTab = ({
                                 {personalForm.employee_marital_status === 'Married' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13">Spouse Name</Form.Label>
+                                            <Form.Label className="fw-semibold text-body fs-13">Spouse Name</Form.Label>
                                             <Form.Control
                                                 type="text"
                                                 value={personalForm.employee_spouse_name}
@@ -940,7 +910,7 @@ const BasicInfoTab = ({
                                 )}
                                 <Col md={personalForm.employee_marital_status === 'Married' ? 6 : 12}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13">Blood Group</Form.Label>
+                                        <Form.Label className="fw-semibold text-body fs-13">Blood Group</Form.Label>
                                         <UniversalSearchableDropdown
                                             options={bloodGroupOptions.length > 0 ? bloodGroupOptions : [
                                                 { value: 'A+', label: 'A+' },

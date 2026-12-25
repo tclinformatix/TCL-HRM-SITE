@@ -2,18 +2,22 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Alert, Form, Spinner } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import {
+  DetailsCard,
+  DetailsField,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  UniversalSearchableDropdown,
+  HistoryViewModal,
+  RecordHistoryModal,
+  UniversalDatePicker,
+  useFeaturePermissions,
+  todayDhaka,
+} from '@/core';
 import CardEditActions from '@/components/ui/CardEditActions';
-import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 
 const SalaryStructureCard = ({
@@ -25,7 +29,7 @@ const SalaryStructureCard = ({
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditing, setIsEditing] = useState(false);
     const [structures, setStructures] = useState([]);
@@ -75,7 +79,7 @@ const SalaryStructureCard = ({
                     salary_structure: '',
                     custom_base_salary: '',
                     custom_hourly_rate: '',
-                    effective_from: new Date().toISOString().split('T')[0],
+                    effective_from: todayDhaka(),
                     effective_to: '',
                     is_active: true,
                     remarks: ''
@@ -201,7 +205,7 @@ const SalaryStructureCard = ({
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Salary Structure *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Salary Structure *</Form.Label>
                             <UniversalSearchableDropdown
                                 options={structures.map(struct => {
                                     const details = [];
@@ -230,7 +234,7 @@ const SalaryStructureCard = ({
                     {isHourlyType ? (
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Custom Hourly Rate (Override)</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Custom Hourly Rate (Override)</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="Enter Custom Hourly Rate"
@@ -242,7 +246,7 @@ const SalaryStructureCard = ({
                     ) : (
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Custom Base Salary (Override)</Form.Label>
+                                <Form.Label className="fw-semibold text-body fs-13">Custom Base Salary (Override)</Form.Label>
                                 <Form.Control
                                     type="text"
                                     placeholder="Enter Custom Base Salary"
@@ -255,7 +259,7 @@ const SalaryStructureCard = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Effective From *</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Effective From *</Form.Label>
                             <UniversalDatePicker
                                 type="date"
                                 name="effective_from"
@@ -268,7 +272,7 @@ const SalaryStructureCard = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Effective To</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Effective To</Form.Label>
                             <UniversalDatePicker
                                 type="date"
                                 name="effective_to"
@@ -286,14 +290,14 @@ const SalaryStructureCard = ({
                                 label="Is Assignment Active?"
                                 checked={salaryForm.is_active}
                                 onChange={(e) => setSalaryForm(prev => ({ ...prev, is_active: e.target.checked }))}
-                                className="fs-13 text-dark fw-semibold"
+                                className="fs-13 text-body fw-semibold"
                             />
                         </Form.Group>
                     </Col>
 
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Remarks</Form.Label>
+                            <Form.Label className="fw-semibold text-body fs-13">Remarks</Form.Label>
                             <Form.Control
                                 as="textarea"
                                 rows={2}
@@ -324,7 +328,11 @@ const SalaryStructureCard = ({
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:dollar-broken" className="fs-17 text-secondary" />
@@ -380,11 +388,15 @@ const SalaryStructureCard = ({
                                 label: 'Salary Type',
                                 custom: salaryStructureData.salary_type ? (
                                     <span style={{
-                                        display: 'inline-flex', alignItems: 'center',
-                                        padding: '2px 10px', borderRadius: '20px',
+                                        display: 'inline-flex',
+alignItems: 'center',
+                                        padding: '2px 10px',
+borderRadius: '20px',
                                         background: isDark ? 'rgba(59,130,246,0.15)' : '#eff6ff',
-                                        color: '#3b82f6', border: isDark ? '1px solid rgba(59,130,246,0.3)' : '1px solid #bfdbfe',
-                                        fontSize: '0.75rem', fontWeight: 700
+                                        color: '#3b82f6',
+border: isDark ? '1px solid rgba(59,130,246,0.3)' : '1px solid #bfdbfe',
+                                        fontSize: '0.75rem',
+fontWeight: 700
                                     }}>
                                         {salaryStructureData.salary_type}
                                     </span>
@@ -396,11 +408,15 @@ const SalaryStructureCard = ({
                                 label: 'Custom Base Salary',
                                 custom: (
                                     <span style={{
-                                        display: 'inline-flex', alignItems: 'center',
-                                        padding: '2px 10px', borderRadius: '20px',
+                                        display: 'inline-flex',
+alignItems: 'center',
+                                        padding: '2px 10px',
+borderRadius: '20px',
                                         background: isDark ? 'rgba(245,158,11,0.15)' : '#fffbeb',
-                                        color: '#d97706', border: isDark ? '1px solid rgba(245,158,11,0.3)' : '1px solid #fde68a',
-                                        fontSize: '0.78rem', fontWeight: 700
+                                        color: '#d97706',
+border: isDark ? '1px solid rgba(245,158,11,0.3)' : '1px solid #fde68a',
+                                        fontSize: '0.78rem',
+fontWeight: 700
                                     }}>
                                         ৳{parseFloat(salaryStructureData.custom_base_salary).toLocaleString()}
                                     </span>
@@ -410,11 +426,15 @@ const SalaryStructureCard = ({
                                 label: 'Custom Hourly Rate',
                                 custom: (
                                     <span style={{
-                                        display: 'inline-flex', alignItems: 'center',
-                                        padding: '2px 10px', borderRadius: '20px',
+                                        display: 'inline-flex',
+alignItems: 'center',
+                                        padding: '2px 10px',
+borderRadius: '20px',
                                         background: isDark ? 'rgba(59,130,246,0.15)' : '#eff6ff',
-                                        color: '#3b82f6', border: isDark ? '1px solid rgba(59,130,246,0.3)' : '1px solid #bfdbfe',
-                                        fontSize: '0.78rem', fontWeight: 700
+                                        color: '#3b82f6',
+border: isDark ? '1px solid rgba(59,130,246,0.3)' : '1px solid #bfdbfe',
+                                        fontSize: '0.78rem',
+fontWeight: 700
                                     }}>
                                         ৳{parseFloat(salaryStructureData.custom_hourly_rate).toLocaleString()}/hr
                                     </span>
@@ -424,8 +444,11 @@ const SalaryStructureCard = ({
                                 label: 'Status',
                                 custom: (
                                     <span style={{
-                                        display: 'inline-flex', alignItems: 'center', gap: 5,
-                                        padding: '2px 10px', borderRadius: '20px',
+                                        display: 'inline-flex',
+alignItems: 'center',
+gap: 5,
+                                        padding: '2px 10px',
+borderRadius: '20px',
                                         background: salaryStructureData.is_active
                                             ? (isDark ? 'rgba(34,197,94,0.15)' : '#ecfdf5')
                                             : (isDark ? 'rgba(100,116,139,0.15)' : '#f1f5f9'),
@@ -433,7 +456,8 @@ const SalaryStructureCard = ({
                                         border: salaryStructureData.is_active
                                             ? (isDark ? '1px solid rgba(34,197,94,0.3)' : '1px solid #a7f3d0')
                                             : (isDark ? '1px solid #334155' : '1px solid #e2e8f0'),
-                                        fontSize: '0.75rem', fontWeight: 700
+                                        fontSize: '0.75rem',
+fontWeight: 700
                                     }}>
                                         <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor' }} />
                                         {salaryStructureData.is_active ? 'Active' : 'Inactive'}

@@ -1,7 +1,6 @@
 import React from 'react'
 import { Icon } from '@iconify/react'
-import formatDate from '@/utils/formatDate'
-import AppButton from '@/components/ui/AppButton'
+import { formatDate, AppButton } from '@/core'
 
 const DefectCard = ({ defect, can, onView, onEdit, onDelete, onHistory }) => {
   // Determine severity accent border and text colors

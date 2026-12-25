@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, Col, Form, Row } from 'react-bootstrap'
+import GlobalDropdown from '@/components/form/GlobalDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatTile from '@/components/dashboard/StatTile'
 import RankedBarChart from '@/components/dashboard/RankedBarChart'
@@ -80,19 +81,21 @@ const ProjectPicker = ({ erpCompany, value, onChange }) => {
   return (
     <Form.Group className="d-flex align-items-center gap-2">
       <Form.Label className="mb-0 text-muted" style={{ fontSize: '0.74rem' }}>Project</Form.Label>
-      <Form.Select
-        size="sm"
-        style={{ width: 320 }}
-        value={value}
-        disabled={status === 'loading' || !projects.length}
-        onChange={(event) => onChange(event.target.value)}>
-        {!projects.length && <option value="">No projects</option>}
-        {projects.map((row) => (
-          <option key={row.project_code} value={row.project_code}>
-            {row.project_name} · {row.project_code}
-          </option>
-        ))}
-      </Form.Select>
+      <div style={{ width: 320 }}>
+        <GlobalDropdown
+          options={projects.map((row) => ({
+            value: String(row.project_code),
+            label: `${row.project_name} · ${row.project_code}`,
+          }))}
+          value={value || null}
+          disabled={status === 'loading' || !projects.length}
+          placeholder="No projects"
+          onChange={(val) => val && onChange(val)}
+          showLabel={false}
+          isClearable={false}
+          size="sm"
+        />
+      </div>
     </Form.Group>
   )
 }

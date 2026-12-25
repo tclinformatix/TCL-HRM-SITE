@@ -1,7 +1,7 @@
 'use client'
 
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
+import { IconifyIcon, formatDate } from '@/core'
+
 
 /**
  * Where a payroll run is in its life: Draft → Calculated → Finalized → Approved → Paid.

@@ -2,9 +2,7 @@
 
 import React from 'react';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { AppButton, UniversalSearchableDropdown, IconifyIcon } from '@/core';
 
 /**
  * The included / excluded employee picker shared by Create Run and Simulate. Everything it
@@ -144,7 +142,7 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
             <Col lg={6}>
                 <div className="d-flex flex-column h-100">
                     <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
-                        <h6 className="fw-bold mb-0 text-dark">
+                        <h6 className="fw-bold mb-0 text-body">
                             Included Employees ({sel.filteredIncludedEmployees.length})
                         </h6>
                         <div className="d-flex flex-wrap align-items-center gap-2">
@@ -185,7 +183,7 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
 
                     <div 
                         ref={sel.includedScrollRef}
-                        className={`border rounded p-1 flex-grow-1 ${sel.isDragOverIncluded ? 'bg-light border-primary' : 'bg-light bg-opacity-25'}`} 
+                        className={`border rounded p-1 flex-grow-1 ${sel.isDragOverIncluded ? 'bg-body-tertiary border-primary' : 'bg-body-tertiary bg-opacity-25'}`} 
                         style={{ 
                             height: '500px', 
                             overflowY: 'auto',
@@ -230,14 +228,14 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                                                             style={{ cursor: 'grab', fontSize: '14px' }} 
                                                         />
                                                         <div className="d-flex flex-column">
-                                                            <span className="fw-semibold text-dark fs-13">{emp.employee_full_name}</span>
+                                                            <span className="fw-semibold text-body fs-13">{emp.employee_full_name}</span>
                                                             <span className="text-muted fs-11 font-monospace">{emp.employee_id}</span>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td className="py-2">
                                                     <div className="d-flex flex-column">
-                                                        <span className="text-dark fs-13">{emp.designation || '—'}</span>
+                                                        <span className="text-body fs-13">{emp.designation || '—'}</span>
                                                         <span className="text-muted fs-11">{emp.department || '—'}</span>
                                                     </div>
                                                 </td>
@@ -245,15 +243,16 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                                                     <span className="fs-13">{emp.working_location || '—'}</span>
                                                 </td>
                                                 <td className="py-2 text-center sticky-action-col">
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-sm btn-soft-danger p-0 d-inline-flex align-items-center justify-content-center border-0"
+                                                    <AppButton
+                                                        size="sm"
+                                                        variant="soft-danger"
+                                                        className="p-0 d-inline-flex align-items-center justify-content-center border-0"
                                                         style={{ width: '26px', height: '26px', borderRadius: '4px' }}
                                                         onClick={() => sel.excludeEmployee(emp)}
                                                         title="Exclude Employee"
                                                     >
                                                         <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                                                    </button>
+                                                    </AppButton>
                                                 </td>
                                             </tr>
                                         ))}
@@ -274,7 +273,7 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
             <Col lg={6}>
                 <div className="d-flex flex-column h-100">
                     <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
-                        <h6 className="fw-bold mb-0 text-dark">
+                        <h6 className="fw-bold mb-0 text-body">
                             Excluded Employees ({sel.visibleExcludedCount})
                         </h6>
                         <div className="d-flex flex-wrap align-items-center gap-2">
@@ -314,7 +313,7 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                     </div>
 
                     <div 
-                        className={`border rounded p-1 flex-grow-1 ${sel.isDragOverExcluded ? 'bg-light border-danger' : 'bg-light bg-opacity-25'}`} 
+                        className={`border rounded p-1 flex-grow-1 ${sel.isDragOverExcluded ? 'bg-body-tertiary border-danger' : 'bg-body-tertiary bg-opacity-25'}`} 
                         style={{ 
                             height: '500px', 
                             overflowY: 'auto',
@@ -357,14 +356,14 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                                                             style={{ cursor: 'grab', fontSize: '14px' }} 
                                                         />
                                                         <div className="d-flex flex-column">
-                                                            <span className="fw-semibold text-dark fs-13">{emp.employee_full_name}</span>
+                                                            <span className="fw-semibold text-body fs-13">{emp.employee_full_name}</span>
                                                             <span className="text-muted fs-11 font-monospace">{emp.employee_id}</span>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td className="py-2">
                                                     <div className="d-flex flex-column">
-                                                        <span className="text-dark fs-13">{emp.designation || '—'}</span>
+                                                        <span className="text-body fs-13">{emp.designation || '—'}</span>
                                                         <span className="text-muted fs-11">{emp.department || '—'}</span>
                                                     </div>
                                                 </td>
@@ -375,15 +374,16 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                                                     <span className="fs-12 text-muted">{emp.excluded_reason || '—'}</span>
                                                 </td>
                                                 <td className="py-2 text-center sticky-action-col">
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-sm btn-soft-success p-0 d-inline-flex align-items-center justify-content-center border-0"
+                                                    <AppButton
+                                                        size="sm"
+                                                        variant="soft-success"
+                                                        className="p-0 d-inline-flex align-items-center justify-content-center border-0"
                                                         style={{ width: '26px', height: '26px', borderRadius: '4px' }}
                                                         onClick={() => sel.includeEmployee(emp)}
                                                         title="Include Employee"
                                                     >
                                                         <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                                                    </button>
+                                                    </AppButton>
                                                 </td>
                                             </tr>
                                         ))}
@@ -423,23 +423,18 @@ export const RunEmployeeSelectionTables = ({ sel }) => (
                                     }
                                 </span>
                                 {sel.hasMore && (
-                                    <button
-                                        type="button"
-                                        className="btn btn-sm btn-outline-primary mt-3 px-3 py-1 fs-12 fw-semibold rounded-pill shadow-sm"
-                                        disabled={sel.loadMoreLoading}
+                                    <AppButton
+                                        variant="outline-primary"
+                                        size="sm"
+                                        pill
+                                        loading={sel.loadMoreLoading}
+                                        className="mt-3 py-1 fs-12 fw-semibold shadow-sm"
                                         onClick={() => {
                                             sel.loadMoreExcluded();
                                         }}
                                     >
-                                        {sel.loadMoreLoading ? (
-                                            <>
-                                                <Spinner animation="border" size="sm" className="me-2" />
-                                                Loading...
-                                            </>
-                                        ) : (
-                                            'Load More Employees'
-                                        )}
-                                    </button>
+                                        {sel.loadMoreLoading ? 'Loading...' : 'Load More Employees'}
+                                    </AppButton>
                                 )}
                             </div>
                         )}

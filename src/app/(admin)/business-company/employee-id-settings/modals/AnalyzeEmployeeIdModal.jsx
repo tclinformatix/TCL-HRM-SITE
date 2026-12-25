@@ -1,81 +1,78 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Table, Badge, Form, InputGroup, Card } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import { employeeIdSettingsApi } from '../utils/employeeIdSettingsApi';
-import { showToast } from '@/utils/toast';
+import { useQuery } from '@tanstack/react-query';
+import { employeeIdSettingsApi, extractUtilsDropdownOptions } from '../utils/employeeIdSettingsApi';
+import {
+  IconifyIcon,
+  AppButton,
+  UniversalSearchableDropdown,
+  showToast,
+  AppModal,
+} from '@/core';
 
 const AnalyzeEmployeeIdModal = ({
     show,
     onHide,
     setting = null,
 }) => {
-    const [loading, setLoading] = useState(false);
-    const [analysisData, setAnalysisData] = useState(null);
+    const settingId = setting?.id || null;
+    const companyId = setting?.company || setting?.company_id || null;
+
     const [searchFilter, setSearchFilter] = useState('');
 
     // Specific combination analysis state
-    const [locations, setLocations] = useState([]);
-    const [departments, setDepartments] = useState([]);
     const [specificLocId, setSpecificLocId] = useState('');
     const [specificDeptId, setSpecificDeptId] = useState('');
     const [specificResult, setSpecificResult] = useState(null);
     const [specificLoading, setSpecificLoading] = useState(false);
 
-    const loadAnalysis = useCallback(async (settingId, companyId) => {
-        if (!settingId) return;
-        setLoading(true);
-        try {
-            const [analysisRes, utilsRes] = await Promise.all([
-                employeeIdSettingsApi.analyze(settingId),
-                employeeIdSettingsApi.getUtils({
-                    company_id: companyId,
-                    location: 'true',
-                    department: 'true',
-                }).catch(() => ({})),
-            ]);
+    const { data: analysisData = null, isFetching: loadingAnalysis, error: analysisError } = useQuery({
+        queryKey: ['employee-id-settings-analyze', settingId],
+        queryFn: () => employeeIdSettingsApi.analyze(settingId),
+        enabled: Boolean(show && settingId),
+        retry: false,
+    });
 
-            setAnalysisData(analysisRes);
+    const { data: utilsRes } = useQuery({
+        queryKey: ['employee-id-settings-utils', companyId],
+        queryFn: () =>
+            employeeIdSettingsApi.getUtils({
+                company_id: companyId,
+                location: 'true',
+                department: 'true',
+            }),
+        enabled: Boolean(show && companyId),
+        staleTime: 5 * 60 * 1000,
+    });
 
-            const rawLocations = Array.isArray(utilsRes?.locations)
-                ? utilsRes.locations
-                : (utilsRes?.locations?.results || utilsRes?.data?.locations?.results || []);
+    const loading = loadingAnalysis;
 
-            const rawDepartments = Array.isArray(utilsRes?.departments)
-                ? utilsRes.departments
-                : (utilsRes?.departments?.results || utilsRes?.data?.departments?.results || []);
-
-            const locList = rawLocations.map((l) => ({
-                value: String(l.id),
-                label: `${l.name || l.location_name || ''} ${l.location_id_prefix || l.location_code ? `[${l.location_id_prefix || l.location_code}]` : ''}`,
-            }));
-
-            const deptList = rawDepartments.map((d) => ({
-                value: String(d.id),
-                label: `${d.name || d.department_name || ''} ${d.department_id_prefix || d.department_code ? `[${d.department_id_prefix || d.department_code}]` : ''}`,
-            }));
-
-            setLocations(locList);
-            setDepartments(deptList);
-            if (locList.length > 0) setSpecificLocId(locList[0].value);
-        } catch (err) {
-            showToast(err.message || 'Failed to analyze employee IDs.', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+    const { locations, departments } = useMemo(
+        () => extractUtilsDropdownOptions(utilsRes || {}),
+        [utilsRes]
+    );
 
     useEffect(() => {
-        if (show && setting) {
-            setSearchFilter('');
-            setSpecificResult(null);
-            loadAnalysis(setting.id, setting.company || setting.company_id);
+        if (analysisError) {
+            showToast(analysisError.message || 'Failed to analyze employee IDs.', 'danger');
         }
-    }, [show, setting, loadAnalysis]);
+    }, [analysisError]);
+
+    useEffect(() => {
+        if (!show) return;
+        setSearchFilter('');
+        setSpecificLocId('');
+        setSpecificDeptId('');
+        setSpecificResult(null);
+    }, [show, settingId]);
+
+    useEffect(() => {
+        if (show && locations.length > 0) {
+            setSpecificLocId((prev) => prev || locations[0].value);
+        }
+    }, [show, locations]);
 
     const handleAnalyzeSpecific = async () => {
         if (!specificLocId) {
@@ -207,7 +204,7 @@ const AnalyzeEmployeeIdModal = ({
 
                         <div className="table-responsive" style={{ maxHeight: '300px' }}>
                             <Table hover className="table-centered table-nowrap mb-0 fs-12">
-                                <thead className="table-light sticky-top">
+                                <thead className="bg-body-tertiary sticky-top">
                                     <tr>
                                         <th>Location / Branch</th>
                                         <th>Department</th>

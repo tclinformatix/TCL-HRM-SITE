@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react'
+import { defineColumn, makeQuantityColumn } from '@/core'
 
 export const useResponsesTableConfig = ({
   can,
@@ -10,7 +11,7 @@ export const useResponsesTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'response_kind',
         label: 'Kind',
         width: '120px',
@@ -30,8 +31,8 @@ export const useResponsesTableConfig = ({
             </span>
           )
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'action_description',
         label: 'Action Description',
         render: (val, row) => (
@@ -47,14 +48,14 @@ export const useResponsesTableConfig = ({
             )}
           </>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'owner',
         label: 'Owner',
         width: '180px',
         render: (val) => <span className="small text-dark">{getOwnerLabel(val)}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'effectiveness',
         label: 'Effectiveness',
         width: '100px',
@@ -63,41 +64,32 @@ export const useResponsesTableConfig = ({
             {utilsData?.effectiveness?.[val] || val || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'due_date',
         label: 'Due Date',
         width: '110px',
         render: (val) => <span className="small text-dark">{val || '—'}</span>,
-      },
-      {
+      }),
+      makeQuantityColumn({
         key: 'cost_estimate',
         label: 'Cost Estimate',
         width: '130px',
-        align: 'end',
-        render: (val) => (
-          <span className="font-monospace text-dark">
-            {val != null
-              ? Number(val).toLocaleString(undefined, {
-                  minimumFractionDigits: 3,
-                  maximumFractionDigits: 3,
-                })
-              : '—'}
-          </span>
-        ),
-      },
-      {
+        decimals: 3,
+        weight: 'normal',
+      }),
+      defineColumn({
         key: 'approval_status',
         label: 'Approval Status',
         width: '130px',
         align: 'center',
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         width: '110px',
         align: 'center',
-      },
+      }),
     ],
     [utilsData, getOwnerLabel]
   )

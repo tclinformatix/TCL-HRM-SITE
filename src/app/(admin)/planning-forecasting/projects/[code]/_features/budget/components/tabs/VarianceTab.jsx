@@ -3,8 +3,8 @@
 import React from 'react'
 import { Card, CardHeader, CardBody } from 'react-bootstrap'
 import InfoAlert from '@/components/ui/InfoAlert'
-import TableView from '@/components/table/TableView'
 import { useVarianceTableConfig } from '../../hooks/useVarianceTableConfig'
+import { TableView } from '@/core'
 
 export default function VarianceTab({ variance }) {
   const { columns } = useVarianceTableConfig()

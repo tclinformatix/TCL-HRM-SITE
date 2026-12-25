@@ -1,69 +1,31 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Badge, Col, Form, Row } from 'react-bootstrap'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
-import AppButton from '@/components/ui/AppButton'
-import EntityLink from '@/components/planning/EntityLink'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useOpt from '@/hooks/useOpt'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import StatusBadge from '@/components/planning/StatusBadge'
-
-import { scopeApi } from '../../_features/scope/utils/scopeApi'
-import AddLineModal from './components/AddLineModal'
-import ChangeLinesTable from './components/ChangeLinesTable'
+import { useMemo } from 'react';
+import { useParams } from 'next/navigation';
+import {
+  CrudDetailsPage,
+  DETAILS_ACTIONS,
+  FEATURE_KEYS,
+  PERMISSIONS,
+  defineModuleConfig,
+  useModal,
+} from '@/core';
+import EntityLink from '@/components/planning/EntityLink';
+import useModuleUtils from '@/hooks/useModuleUtils';
+import useOpt from '@/hooks/useOpt';
+import { scopeApi } from '../../_features/scope/utils/scopeApi';
+import AddLineModal from './components/AddLineModal';
+import EditCRModal from './components/EditCRModal';
+import ChangeLinesTable from './components/ChangeLinesTable';
 
 export default function ChangeRequestDetailsPage() {
-  const params = useParams()
-  const searchParams = useSearchParams()
-  const router = useRouter()
-  const projectCode = decodeURIComponent(params.code)
-  const crId = params.id
+  const params = useParams();
+  const projectCode = decodeURIComponent(params.code || '');
+  const crId = params.id;
 
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-scope', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-  ])
+  const lineModal = useModal();
 
-  const [detail, setDetail] = useState(null)
-  const [detailLoading, setDetailLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
-  const [isEditing, setIsEditing] = useState(false)
-  const [formData, setFormData] = useState({})
-
-  const lineModal = useModal()
-
-  // Load Change Request Detail
-  const loadDetail = useCallback(async () => {
-    setDetailLoading(true)
-    try {
-      const data = await scopeApi.getCR(crId)
-      setDetail(data?.data || data)
-    } catch (err) {
-      showToast(err.message || 'Failed to load change request details.', 'danger')
-    } finally {
-      setDetailLoading(false)
-    }
-  }, [crId])
-
-  useEffect(() => {
-    loadDetail()
-  }, [loadDetail])
-
-  // Load Option Lookups (Utils)
   const {
-    initLoading: utilsLoading,
     scope_change_requests = {},
     scope_change_line_actions = {},
     scope_items = {},
@@ -74,202 +36,227 @@ export default function ChangeRequestDetailsPage() {
       scope_change_requests: { default: {}, deps: [projectCode] },
       scope_change_line_actions: { default: {}, deps: [projectCode] },
       scope_items: { default: {}, deps: [projectCode] },
-      scopeItemsList: { default: [], key: 'scope_items', deps: [projectCode] },
+      scopeItemsList: {
+        default: [],
+        key: 'scope_items',
+        deps: [projectCode],
+      },
     },
     { skipMount: true }
-  )
+  );
 
-  const changeTypeOptions = useOpt(scope_change_requests)
-  const lineActionOptions = useOpt(scope_change_line_actions)
-  const inclusionOptions = useOpt(scope_items)
+  const changeTypeOptions = useOpt(scope_change_requests);
+  const lineActionOptions = useOpt(scope_change_line_actions);
+  const inclusionOptions = useOpt(scope_items);
 
-  // Sync Form Data when toggling Edit mode
-  useEffect(() => {
-    if (detail) {
-      setFormData({
-        title: detail.title || '',
-        change_type: detail.change_type || 'modification',
-        impact_schedule_days: detail.impact_schedule_days ?? '',
-        impact_cost: detail.impact_cost ?? '',
-        description: detail.description || '',
-        justification: detail.justification || '',
-      })
-    }
-  }, [isEditing, detail])
+  const backUrl = `/planning-forecasting/projects/${encodeURIComponent(projectCode)}?tab=scope&sub_tab=crs`;
 
-  const setFormVal = (k, v) => setFormData((f) => ({ ...f, [k]: v }))
+  const config = useMemo(
+    () =>
+      defineModuleConfig(FEATURE_KEYS.PLANNING_SCOPE, {
+        title: 'Change Request Details',
+        subName: 'Planning & Forecasting',
+        modelName: 'ScopeChangeRequest',
+        queryKey: `planning-cr-${projectCode}`,
+        basePath: backUrl,
+        detailsFallbackUrl: backUrl,
+        isHrm: false,
+        detailsPermissions: [
+          PERMISSIONS.VIEW,
+          PERMISSIONS.CREATE,
+          PERMISSIONS.UPDATE,
+          PERMISSIONS.DELETE,
+          PERMISSIONS.AUDIT_VIEW,
+        ],
+      }),
+    [projectCode, backUrl]
+  );
 
-  // Save changes
-  const handleSave = async (e) => {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault()
-    if (!formData.title?.trim()) return showToast('Title is required.', 'danger')
+  const api = useMemo(
+    () => ({
+      ...scopeApi,
+      getById: async (recordId) => {
+        const res = await scopeApi.getCR(recordId);
+        return res?.data || res;
+      },
+      submit: (recordId) => scopeApi.submitCR(recordId),
+      getHistory: (recordId) => scopeApi.crHistory(recordId),
+    }),
+    []
+  );
 
-    setSubmitting(true)
-    try {
-      const payload = {
-        title: formData.title.trim(),
-        change_type: formData.change_type,
-        impact_schedule_days: formData.impact_schedule_days === '' ? null : Number(formData.impact_schedule_days),
-        impact_cost: formData.impact_cost === '' ? null : Number(formData.impact_cost),
-        description: formData.description,
-        justification: formData.justification,
-      }
-      await scopeApi.updateCR(crId, payload)
-      showToast('Change request updated successfully.', 'success')
-      setIsEditing(false)
-      await loadDetail()
-    } catch (err) {
-      showToast(err.message || 'Failed to update change request.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  const actions = useMemo(
+    () => [
+      { key: DETAILS_ACTIONS.SUBMIT, permission: PERMISSIONS.UPDATE },
+      {
+        key: DETAILS_ACTIONS.EDIT,
+        visible: (r) => r?.status?.toLowerCase() === 'draft',
+      },
+      DETAILS_ACTIONS.HISTORY,
+    ],
+    []
+  );
 
-  const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=scope&sub_tab=crs`)
-  }
-
-  const handleWorkflowSuccess = async () => {
-    await loadDetail()
-  }
-
-  const isDraft = detail?.status?.toLowerCase() === 'draft'
+  const sections = useMemo(
+    () => (detail) => {
+      if (!detail) return [];
+      return [
+        {
+          key: 'specs',
+          title: 'Specifications',
+          icon: 'solar:document-add-broken',
+          fields: [
+            { key: 'title', label: 'Title', value: detail.title, xl: 3, lg: 3, md: 6 },
+            {
+              key: 'change_type',
+              label: 'Change Type',
+              value: detail.change_type,
+              className: 'text-capitalize',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'impact_schedule_days',
+              label: 'Impact Schedule',
+              value:
+                detail.impact_schedule_days != null
+                  ? `${detail.impact_schedule_days} days`
+                  : '—',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'impact_cost',
+              label: 'Impact Cost',
+              value: detail.impact_cost
+                ? Number(detail.impact_cost).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                  })
+                : '—',
+              fontMonospace: true,
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'project_code',
+              label: 'Project Code',
+              value: projectCode,
+              type: 'code',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'resulting_baseline',
+              label: 'Resulting Baseline',
+              value: detail.resulting_baseline,
+              xl: 3,
+              lg: 3,
+              md: 6,
+              render: (v) =>
+                v ? (
+                  <EntityLink
+                    type="scope_baseline"
+                    id={v}
+                    projectCode={projectCode}
+                    label="View Baseline"
+                  />
+                ) : (
+                  '—'
+                ),
+            },
+            {
+              key: 'created_at',
+              label: 'Created At',
+              value: detail.created_at
+                ? new Date(detail.created_at).toLocaleString()
+                : '—',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'updated_at',
+              label: 'Last Updated',
+              value: detail.updated_at
+                ? new Date(detail.updated_at).toLocaleString()
+                : '—',
+              xl: 3,
+              lg: 3,
+              md: 6,
+            },
+            {
+              key: 'description',
+              label: 'Description',
+              value: detail.description,
+              type: 'textBlock',
+              col: 12,
+            },
+            {
+              key: 'justification',
+              label: 'Justification',
+              value: detail.justification,
+              type: 'textBlock',
+              col: 12,
+            },
+          ],
+        },
+      ];
+    },
+    [projectCode]
+  );
 
   return (
-    <PageAccessGuard featureName='planning-scope' requiredAction="view">
-      <ModuleStateGuard
-        initLoading={permissionsLoading || detailLoading || utilsLoading}
-        subName="Planning & Forecasting"
-        title="Change Request Details"
-      >
-        <DetailsPageHeader
-          record={detail}
-          title={detail ? `${detail.cr_number || 'Change Request'}` : 'Change Request Details'}
-          subTitle={
-            detail && (
-              <span className="d-flex align-items-center gap-2 mt-1">
-                <StatusBadge value={detail.status} />
-                <span className="text-muted">{detail.title}</span>
-              </span>
-            )
-          }
-          onBack={handleBack}
-          api={{
-            submit: scopeApi.submitCR,
-          }}
-          enableWorkflow={true}
-          canSubmit={can.update}
-          onWorkflowSuccess={handleWorkflowSuccess}
-          can={can}
-          isEditing={isEditing}
-          setIsEditing={setIsEditing}
-          onSubmitEdit={handleSave}
-          onCancelEdit={() => setIsEditing(false)}
-          submitting={submitting}
-          showDelete={false}
-          showHistory={true}
-          historyFetchData={() => scopeApi.crHistory(crId)}
-          historyModelName={`Change Request: ${detail?.cr_number || crId}`}
-        />
-
-        <Row className="g-3">
-          <Col lg={12}>
-            {/* General Specs DetailsCard */}
-            <DetailsCard
-              title="Specifications"
-              isEditing={isEditing}
-              editContent={
-                <Form onSubmit={handleSave}>
-                  <Row className="g-3">
-                    <DetailsFormField
-                      label="Title"
-                      required
-                      value={formData.title || ''}
-                      onChange={(e) => setFormVal('title', e.target.value)}
-                      xl={3} lg={3} md={6}
-                    />
-                    <DetailsFormField label="Change Type" xl={3} lg={3} md={6}>
-                      <UniversalSearchableDropdown
-                        options={changeTypeOptions}
-                        value={formData.change_type}
-                        onChange={(e) => setFormVal('change_type', e.target.value)}
-                        showIcon={false}
-                        hidePlaceholderOption
-                      />
-                    </DetailsFormField>
-                    <DetailsFormField
-                      label="Impact Schedule Days"
-                      type="number"
-                      value={formData.impact_schedule_days ?? ''}
-                      onChange={(e) => setFormVal('impact_schedule_days', e.target.value)}
-                      xl={3} lg={3} md={6}
-                    />
-                    <DetailsFormField
-                      label="Impact Cost"
-                      type="number"
-                      value={formData.impact_cost ?? ''}
-                      onChange={(e) => setFormVal('impact_cost', e.target.value)}
-                      xl={3} lg={3} md={6}
-                    />
-                    <DetailsFormField
-                      label="Description"
-                      as="textarea"
-                      rows={2}
-                      value={formData.description || ''}
-                      onChange={(e) => setFormVal('description', e.target.value)}
-                      xl={12} lg={12} md={12}
-                    />
-                    <DetailsFormField
-                      label="Justification"
-                      as="textarea"
-                      rows={2}
-                      value={formData.justification || ''}
-                      onChange={(e) => setFormVal('justification', e.target.value)}
-                      xl={12} lg={12} md={12}
-                    />
-                  </Row>
-                </Form>
-              }
-            >
-              <DetailsField label="Title" value={detail?.title} xl={3} lg={3} md={6} />
-              <DetailsField label="Change Type" value={detail?.change_type} className="text-capitalize" xl={3} lg={3} md={6} />
-              <DetailsField label="Impact Schedule" value={detail?.impact_schedule_days != null ? `${detail.impact_schedule_days} days` : '—'} xl={3} lg={3} md={6} />
-              <DetailsField label="Impact Cost" value={detail?.impact_cost ? Number(detail.impact_cost).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '—'} xl={3} lg={3} md={6} />
-              <DetailsField label="Project Code" value={projectCode} fontMonospace xl={3} lg={3} md={6} />
-              <DetailsField label="Resulting Baseline" xl={3} lg={3} md={6}>
-                {detail?.resulting_baseline ? (
-                  <EntityLink type="scope_baseline" id={detail.resulting_baseline} projectCode={projectCode} label="View Baseline" />
-                ) : '—'}
-              </DetailsField>
-              <DetailsField label="Created At" value={detail?.created_at ? new Date(detail.created_at).toLocaleString() : '—'} xl={3} lg={3} md={6} />
-              <DetailsField label="Last Updated" value={detail?.updated_at ? new Date(detail.updated_at).toLocaleString() : '—'} xl={3} lg={3} md={6} />
-              <DetailsField label="Description" value={detail?.description} xl={12} lg={12} />
-              <DetailsField label="Justification" value={detail?.justification} xl={12} lg={12} />
-            </DetailsCard>
-          </Col>
-
-          <Col lg={12}>
-            {/* Change Lines Card */}
+    <CrudDetailsPage
+      config={config}
+      api={api}
+      recordId={crId}
+      actions={actions}
+      title={(doc) =>
+        doc ? doc.cr_number || 'Change Request' : 'Change Request Details'
+      }
+      subtitle={(doc) =>
+        doc?.title || (projectCode ? `Project ${projectCode}` : 'Planning & Forecasting')
+      }
+      status={(doc) => doc?.status}
+      status_display={(doc) => doc?.status_display}
+      sections={sections}
+      afterSections={({ record: detail, can }) =>
+        detail ? (
+          <div className="mb-3">
             <ChangeLinesTable
-              data={detail?.lines || []}
-              isDraft={isDraft}
+              data={detail.lines || []}
+              isDraft={detail.status?.toLowerCase() === 'draft'}
               can={can}
               onAddLineClick={lineModal.show}
             />
-          </Col>
-        </Row>
-
-        {/* Add Line Modal */}
-        <AddLineModal
-          show={lineModal.open}
-          onHide={lineModal.hide}
-          crId={crId}
-          inclusionOptions={inclusionOptions}
-          lineActionOptions={lineActionOptions}
-          scopeItemsList={scopeItemsList}
-          onSuccess={loadDetail}
-        />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+          </div>
+        ) : null
+      }
+      extraModals={({ record, editModal, reload }) => (
+        <>
+          <EditCRModal
+            show={editModal.open}
+            onHide={editModal.hide}
+            crId={crId}
+            record={record}
+            changeTypeOptions={changeTypeOptions}
+            onSuccess={reload}
+          />
+          <AddLineModal
+            show={lineModal.open}
+            onHide={lineModal.hide}
+            crId={crId}
+            inclusionOptions={inclusionOptions}
+            lineActionOptions={lineActionOptions}
+            scopeItemsList={scopeItemsList}
+            onSuccess={reload}
+          />
+        </>
+      )}
+    />
+  );
 }

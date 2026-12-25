@@ -285,6 +285,7 @@ const BorrowingDashboardSection = ({ moduleConfig, company, isOpen, onClose }) =
                 data={statusData}
                 title={`${moduleConfig.nounPlural} by Status`}
                 totalLabel="Total Raised"
+                totalFormatter={(val) => `৳${fmtCompact(val)}`}
                 emptyText={`No ${moduleConfig.nounPlural.toLowerCase()} on record.`}
               />
             </Col>

@@ -1,5 +1,6 @@
 import { formatMoney } from '@/utils/numberFormatter'
 import { openPdfPreview } from '@/utils/openPdfPreview'
+import { todayDhaka } from '@/utils/dhakaDate'
 
 export const money = (value) => formatMoney(Number(value || 0))
 
@@ -211,8 +212,8 @@ export const monthEnd = (month) => {
   return `${month}-${String(new Date(Date.UTC(year, m, 0)).getUTCDate()).padStart(2, '0')}`
 }
 
-/** Today as 'YYYY-MM-DD' and the first of its month, the default statement window. */
-export const isoToday = () => new Date().toISOString().slice(0, 10)
+/** Today as 'YYYY-MM-DD' (Asia/Dhaka) and the first of its month, the default statement window. */
+export const isoToday = () => todayDhaka()
 export const monthStart = (iso) => `${(iso || isoToday()).slice(0, 7)}-01`
 
 /**

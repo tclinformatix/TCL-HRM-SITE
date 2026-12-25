@@ -198,6 +198,27 @@ describe('fetch interceptor', () => {
     expect(response.status).toBe(200)
     expect(fetchMock.mock.calls[2][1].headers.get('Authorization')).toBe(`Bearer ${fresh}`)
   })
+
+  it('authenticatedFetch performs at most one refresh and one retry on persistent 401', async () => {
+    const { authManager, authenticatedFetch } = await load()
+    authManager.setAuthTokens(jwt({ exp: future(), n: 1 }))
+    const fresh = jwt({ exp: future(), n: 2 })
+
+    fetchMock.mockImplementation(async (url) => {
+      if (String(url).includes('/api/auth/token/refresh/')) {
+        return new Response(JSON.stringify({ access: fresh }), { status: 200 })
+      }
+      return new Response('{}', { status: 401 })
+    })
+
+    const response = await authenticatedFetch('http://erp.test/api/protected/')
+    expect(response.status).toBe(401)
+
+    const refreshCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/token/refresh/'))
+    const apiCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/protected/'))
+    expect(refreshCalls).toHaveLength(1)
+    expect(apiCalls).toHaveLength(2)
+  })
 })
 
 describe('refresh outcomes', () => {

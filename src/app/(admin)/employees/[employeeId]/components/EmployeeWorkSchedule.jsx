@@ -2,17 +2,19 @@
 
 import React, { useState } from 'react';
 import { Card, CardBody, CardHeader, CardTitle, Form, Alert, Spinner } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import CardEditActions from '@/components/ui/CardEditActions';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import {
+ useFeaturePermissions, todayDhaka,
+  IconifyIcon,
+  AppButton,
+  showToast,
+  UniversalSearchableDropdown,
+  HistoryViewModal,
+  RecordHistoryModal,
+  UniversalDatePicker,
+} from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 
 const EmployeeWorkSchedule = ({
@@ -24,7 +26,7 @@ const EmployeeWorkSchedule = ({
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditing, setIsEditing] = useState(false);
     const [shifts, setShifts] = useState([]);
@@ -78,7 +80,7 @@ const EmployeeWorkSchedule = ({
             } else {
                 setScheduleForm({
                     workshift: '',
-                    effective_from: new Date().toISOString().split('T')[0],
+                    effective_from: todayDhaka(),
                     effective_to: '',
                     is_current: true
                 });
@@ -170,7 +172,7 @@ const EmployeeWorkSchedule = ({
         return (
             <Form onSubmit={handleSave} className="w-100">
                 <Form.Group className="mb-3">
-                    <Form.Label className="fw-semibold text-dark fs-13">Work Shift *</Form.Label>
+                    <Form.Label className="fw-semibold text-body fs-13">Work Shift *</Form.Label>
                     <UniversalSearchableDropdown
                         options={shifts.map(shift => {
                             const details = [];
@@ -192,7 +194,7 @@ const EmployeeWorkSchedule = ({
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                    <Form.Label className="fw-semibold text-dark fs-13">Effective From *</Form.Label>
+                    <Form.Label className="fw-semibold text-body fs-13">Effective From *</Form.Label>
                     <UniversalDatePicker
                         type="date"
                         name="effective_from"
@@ -204,7 +206,7 @@ const EmployeeWorkSchedule = ({
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                    <Form.Label className="fw-semibold text-dark fs-13">Effective To</Form.Label>
+                    <Form.Label className="fw-semibold text-body fs-13">Effective To</Form.Label>
                     <UniversalDatePicker
                         type="date"
                         name="effective_to"
@@ -221,7 +223,7 @@ const EmployeeWorkSchedule = ({
                         label="Set as Current Schedule"
                         checked={scheduleForm.is_current}
                         onChange={(e) => setScheduleForm(prev => ({ ...prev, is_current: e.target.checked }))}
-                        className="fs-13 text-dark fw-semibold"
+                        className="fs-13 text-body fw-semibold"
                     />
                 </Form.Group>
             </Form>
@@ -244,7 +246,11 @@ const EmployeeWorkSchedule = ({
                 padding: '12px 18px',
                 background: isDark ? '#1e293b' : '#fafafa',
                 borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+                display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+flexWrap: 'wrap',
+gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:clock-circle-broken" className="fs-17 text-secondary" />
@@ -292,10 +298,14 @@ const EmployeeWorkSchedule = ({
                             >
                                 <div className="d-flex align-items-center gap-3">
                                     <div style={{
-                                        width: 44, height: 44, borderRadius: '10px',
+                                        width: 44,
+height: 44,
+borderRadius: '10px',
                                         background: isDark ? 'rgba(124,58,237,0.2)' : '#ede9fe',
                                         color: '#7c3aed',
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                        display: 'flex',
+alignItems: 'center',
+justifyContent: 'center'
                                     }}>
                                         <IconifyIcon icon="solar:clock-circle-bold-duotone" style={{ fontSize: '1.4rem' }} />
                                     </div>
@@ -309,8 +319,12 @@ const EmployeeWorkSchedule = ({
                                     </div>
                                 </div>
                                 <span style={{
-                                    display: 'inline-flex', alignItems: 'center', gap: 5,
-                                    fontSize: '0.75rem', fontWeight: 700, padding: '3px 10px',
+                                    display: 'inline-flex',
+alignItems: 'center',
+gap: 5,
+                                    fontSize: '0.75rem',
+fontWeight: 700,
+padding: '3px 10px',
                                     borderRadius: '20px',
                                     background: scheduleData.is_current
                                         ? (isDark ? 'rgba(34,197,94,0.15)' : '#ecfdf5')

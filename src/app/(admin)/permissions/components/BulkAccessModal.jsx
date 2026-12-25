@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Badge, Form, Nav, Spinner } from 'react-bootstrap'
 
-import AppModal from '@/components/ui/AppModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
 
 import { bulkPermissionApi } from '../utils/permissionApi'
+import {
+ IconifyIcon, showToast,
+  AppModal,
+} from '@/core'
 
 const COPY = {
   user: { singular: 'employee', plural: 'employees', all: 'All employees' },

@@ -3,16 +3,18 @@
 import { useState } from 'react'
 import { Card, CardBody, Table } from 'react-bootstrap'
 import RagChip from '@/components/planning/RagChip'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDate from '@/utils/formatDate'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import EditProfileModal from './EditProfileModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { planningProfileApi } from '../utils/planningProfileApi'
+import {
+ useFeaturePermissions,
+  AppButton,
+  IconifyIcon,
+  formatDate,
+  RecordHistoryModal,
+  HistoryViewModal,
+  ModelHistoryButton,
+} from '@/core'
 
 export default function PlanningProfileCard({
   projectCode,
@@ -29,7 +31,7 @@ export default function PlanningProfileCard({
   const [planningHistoryOpen, setPlanningHistoryOpen] = useState(false)
   const [planningModelHistoryOpen, setPlanningModelHistoryOpen] = useState(false)
 
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-schedule')
+  const { loading: permissionsLoading, can } = useFeaturePermissions('planning-schedule')
 
   if (permissionsLoading) {
     return (

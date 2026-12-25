@@ -1,4 +1,4 @@
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount } from '@/core'
 
 // ── Status → Bootstrap badge color mapping ────────────────────────────────────
 export const STATUS_COLORS = {

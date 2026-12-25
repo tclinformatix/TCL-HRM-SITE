@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { defineColumn, makeStatusColumn, makeTextColumn } from '@/core'
 
 export const useChequeBookTableConfig = ({
   canUpdate,
@@ -10,23 +11,23 @@ export const useChequeBookTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'cheque_book_no',
         label: 'Book No',
+        weight: 'bold',
+        tone: 'emphasis',
         underlineOnHover: true,
-        render: (v, r) => <strong>{r.cheque_book_no}</strong>,
-      },
-      {
+      }),
+      makeTextColumn({
         key: 'prefix',
         label: 'Prefix',
-        render: (v, r) => r.prefix || '—',
-      },
-      {
+      }),
+      defineColumn({
         key: 'range',
         label: 'Page Range',
         render: (v, r) => `${r.first_page_number} – ${r.last_page_number}`,
-      },
-      {
+      }),
+      defineColumn({
         key: 'available_count',
         label: 'Available',
         align: 'end',
@@ -35,12 +36,12 @@ export const useChequeBookTableConfig = ({
             {r.available_count}/{r.leaf_count}
           </span>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'status',
         label: 'Status',
         align: 'center',
-      },
+      }),
     ],
     [],
   )

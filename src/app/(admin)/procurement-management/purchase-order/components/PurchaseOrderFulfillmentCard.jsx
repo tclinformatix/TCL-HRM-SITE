@@ -2,9 +2,8 @@
 
 import { useMemo } from 'react'
 import { Card, CardBody, Col, ProgressBar, Row, Table } from 'react-bootstrap'
+import { IconifyIcon, formatNumber } from '@/core'
 
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatNumber } from '@/utils/numberFormatter'
 
 const num = (value) => {
   const n = Number(value)

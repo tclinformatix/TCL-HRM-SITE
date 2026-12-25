@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { formatAmount } from '@/utils/numberFormatter'
+import { defineColumn, formatAmount } from '@/core'
 
 const sevColor = (s) => {
   const low = s?.toLowerCase()
@@ -15,13 +15,13 @@ const sevColor = (s) => {
 export const useNcrTableConfig = ({ can, utilsData, onView, onHistory, onDisposition, onClose, onDelete }) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'ncr_ref',
         label: 'Ref',
         underlineOnHover: true,
         render: (val) => <span className="font-monospace small text-dark">{val || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'severity',
         label: 'Severity',
         render: (val) => (
@@ -29,8 +29,8 @@ export const useNcrTableConfig = ({ can, utilsData, onView, onHistory, onDisposi
             {utilsData?.severity?.[val] || val || '—'}
           </Badge>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'disposition',
         label: 'Disposition',
         render: (val) => (
@@ -38,17 +38,17 @@ export const useNcrTableConfig = ({ can, utilsData, onView, onHistory, onDisposi
             {utilsData?.disposition_choice?.[val] || (val || '').replace(/_/g, ' ') || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'cost_of_nonconformance',
         label: 'CoNC',
         align: 'end',
         render: (val) => <span className="text-dark">{val != null ? formatAmount(val) : '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
-      },
+      }),
     ],
     [utilsData]
   )

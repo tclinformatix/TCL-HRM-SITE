@@ -1,19 +1,22 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Col, Form, Row } from 'react-bootstrap'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Col, Form, Row } from 'react-bootstrap'
 
-import PageTitle from '@/components/ui/PageTitle'
-import AppButton from '@/components/ui/AppButton'
-import CardTabs from '@/components/ui/CardTabs'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import { ModuleStateGuard } from '@/components/guards/ModuleStateGuard'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import useModulePermissions from '@/hooks/useModulePermissions'
+import {
+  ActionConfirmModal,
+  AppBadge,
+  AppButton,
+  CardTabs,
+  CrudWorkbenchPage,
+  IconifyIcon,
+  SmartTableSection,
+  defineModuleConfig,
+  showToast,
+  useFeaturePermissions,
+} from '@/core'
 import useActiveTab from '@/hooks/useActiveTab'
-import { showToast } from '@/utils/toast'
 
 import { defaultPermissionApi } from '../utils/permissionApi'
 import AccessStatTiles from '../components/AccessStatTiles'
@@ -21,8 +24,14 @@ import BulkOperationsLog from '../components/BulkOperationsLog'
 import PermissionMatrix from '../components/PermissionMatrix'
 import RoleAccessSummary from '../components/RoleAccessSummary'
 import usePermissionMatrix from '../hooks/usePermissionMatrix'
+import { useDefaultPermissionsTableConfig } from './hooks/useDefaultPermissionsTableConfig'
 
 const FEATURE_NAME = 'default-permissions'
+const MODULE_CONFIG = defineModuleConfig(FEATURE_NAME, {
+  subName: 'Access Control',
+  title: 'Default Permissions',
+  actions: ['view', 'update'],
+})
 const PAGE_SIZE = 25
 
 // The server pins this grid to the default employee role, so the id the hook
@@ -42,11 +51,8 @@ const DEFAULT_MATRIX_API = {
  * its permissions and closes any gap in who holds it.
  */
 const DefaultPermissionsPage = () => {
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, ['view', 'update'])
+  const { can } = useFeaturePermissions(MODULE_CONFIG, ['view', 'update'])
 
-  const [summary, setSummary] = useState(() => defaultPermissionApi.peekSummary() ?? null)
-  const [loading, setLoading] = useState(() => !defaultPermissionApi.peekSummary())
-  const [apiError, setApiError] = useState(null)
   const [search, setSearch] = useState('')
   const [missingSearch, setMissingSearch] = useState('')
   const [missingPage, setMissingPage] = useState(1)
@@ -57,20 +63,24 @@ const DefaultPermissionsPage = () => {
 
   const [activeTab, setActiveTab] = useActiveTab('tab', 'summary')
 
-  const loadSummary = useCallback(async () => {
-    try {
-      setSummary(await defaultPermissionApi.getSummary())
-    } catch (err) {
-      if (err.status === 403) setApiError({ status: 403 })
-      else showToast(err.message || 'Failed to load default permissions.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const {
+    data: summary = null,
+    isLoading: loading,
+    error: queryError,
+    refetch: loadSummary,
+  } = useQuery({
+    queryKey: ['permission-default-summary'],
+    queryFn: () => defaultPermissionApi.getSummary(),
+    initialData: () => defaultPermissionApi.peekSummary() ?? undefined,
+  })
+
+  const apiError = queryError?.status === 403 ? { status: 403 } : null
 
   useEffect(() => {
-    loadSummary()
-  }, [loadSummary])
+    if (queryError && queryError.status !== 403) {
+      showToast(queryError.message || 'Failed to load default permissions.', 'danger')
+    }
+  }, [queryError])
 
   const role = summary?.role
   const matrixController = usePermissionMatrix('role', role?.id, {
@@ -117,24 +127,7 @@ const DefaultPermissionsPage = () => {
     [missingPage, filteredMissing.length],
   )
 
-  const missingColumns = useMemo(
-    () => [
-      {
-        key: 'name',
-        label: 'Employee',
-        width: '40%',
-        render: (value, record) => (
-          <div className="overflow-hidden">
-            <div className="fw-semibold text-dark fs-13 text-truncate">{value}</div>
-            <div className="text-muted fs-11">{record.employee_id}</div>
-          </div>
-        ),
-      },
-      { key: 'department', label: 'Department', width: '30%' },
-      { key: 'company', label: 'Company', width: '30%' },
-    ],
-    [],
-  )
+  const { columns: missingColumns } = useDefaultPermissionsTableConfig()
 
   const stats = useMemo(
     () => [
@@ -198,46 +191,40 @@ const DefaultPermissionsPage = () => {
   }
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading}
-        subName="Access Control"
-        title="Default Permissions">
-        <PageTitle
-          title="Default Permissions"
-          titleExtra={
-            role && (
-              <>
-                <Badge bg="primary" className="bg-opacity-10 text-primary fs-11 fw-normal">
-                  {role.name}
-                </Badge>
-                {role.is_system_role && (
-                  <Badge bg="warning" className="bg-opacity-10 text-warning fs-11 fw-normal">
-                    System role
-                  </Badge>
-                )}
-              </>
-            )
-          }
-          subtitle={
-            <span className="d-block" style={{ maxWidth: 760 }}>
-              Every employee receives these permissions when their account is created — their workspace,
-              attendance, leave, loans, advances and payslips. Revoking all access keeps them unless you
-              choose otherwise.
-            </span>
-          }
-          actions={
-            can?.update && (summary?.missing ?? 0) > 0 ? (
-              <AppButton variant="primary" icon="solar:user-plus-broken" onClick={() => setApplyOpen(true)}>
-                Apply to {summary.missing} missing
-              </AppButton>
-            ) : null
-          }
-        />
-
-        <AccessStatTiles stats={stats} />
+    <CrudWorkbenchPage
+      config={MODULE_CONFIG}
+      filterContainer={false}
+      titleActions={
+        <div className="d-flex align-items-center gap-2 flex-wrap">
+          {role && (
+            <>
+              <AppBadge variant="primary" soft className="fs-11 fw-normal">
+                {role.name}
+              </AppBadge>
+              {role.is_system_role && (
+                <AppBadge variant="warning" soft className="fs-11 fw-normal">
+                  System role
+                </AppBadge>
+              )}
+            </>
+          )}
+          {can?.update && (summary?.missing ?? 0) > 0 && (
+            <AppButton variant="primary" icon="solar:user-plus-broken" onClick={() => setApplyOpen(true)}>
+              Apply to {summary.missing} missing
+            </AppButton>
+          )}
+        </div>
+      }
+      beforeCanvas={
+        <>
+          <p className="text-muted fs-13 mb-3" style={{ maxWidth: 760 }}>
+            Every employee receives these permissions when their account is created — their workspace,
+            attendance, leave, loans, advances and payslips. Revoking all access keeps them unless you
+            choose otherwise.
+          </p>
+          <AccessStatTiles stats={stats} />
+        </>
+      }>
 
         {!loading && !role && (
           <div className="alert alert-warning fs-13 d-flex align-items-center gap-2 py-2">
@@ -335,8 +322,7 @@ const DefaultPermissionsPage = () => {
           </Form.Group>
           <div className="text-muted fs-12 mt-2">A restore point is saved, so this can be undone from History.</div>
         </ActionConfirmModal>
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </CrudWorkbenchPage>
   )
 }
 

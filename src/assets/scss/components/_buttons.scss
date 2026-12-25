@@ -430,3 +430,69 @@ html[data-bs-theme='dark'] .btn-soft-danger *,
 html[data-bs-theme='dark'] .btn-soft-info * {
     color: inherit !important;
 }
+
+// Compact Mobile Action Buttons (<768px)
+.crud-mobile-actions {
+  @media (max-width: 767.98px) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    width: 100%;
+    max-width: 100%;
+    gap: 0.375rem !important;
+    padding: 2px 0 !important;
+    justify-content: flex-end !important;
+
+    > * {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .btn {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+      height: 30px !important;
+      min-height: 30px !important;
+      max-height: 30px !important;
+      padding: 0.2rem 0.6rem !important;
+      font-size: 0.74rem !important;
+      line-height: 1 !important;
+      border-radius: 50rem !important;
+
+      .fs-16,
+      .fs-18,
+      svg,
+      i,
+      .iconify {
+        font-size: 13px !important;
+        width: 13px !important;
+        height: 13px !important;
+      }
+
+      span {
+        font-size: 0.74rem !important;
+        line-height: 1 !important;
+      }
+    }
+
+    // Scale SlideActionDrawer to 30px on mobile
+    .slide-drawer-wrapper,
+    .slide-dock-capsule,
+    .slide-track-viewport,
+    .slide-dock-trigger {
+      height: 30px !important;
+      min-height: 30px !important;
+      max-height: 30px !important;
+    }
+
+    .slide-dock-trigger {
+      padding: 0 0.6rem !important;
+      font-size: 0.74rem !important;
+
+      .trigger-icon,
+      .trigger-arrow {
+        font-size: 13px !important;
+      }
+    }
+  }
+}

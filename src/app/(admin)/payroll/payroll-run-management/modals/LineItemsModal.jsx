@@ -2,8 +2,10 @@
 
 import React from 'react';
 import { Badge } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+ IconifyIcon,
+  AppModal,
+} from '@/core';
 
 const formatLineItemType = (type) => {
     if (!type) return { text: 'Other', className: 'badge-other' };
@@ -64,10 +66,10 @@ export const LineItemsModal = ({
             extraFooterContent={
                 <div className="text-muted flex-grow-1 select-none">
                     <small>
-                        Employee: <strong className="text-dark">{employeeName}</strong>
+                        Employee: <strong className="text-body">{employeeName}</strong>
                         {lineItems && (
                             <span className="ms-3">
-                                Total Items: <strong className="text-dark">{lineItems.length}</strong>
+                                Total Items: <strong className="text-body">{lineItems.length}</strong>
                             </span>
                         )}
                     </small>
@@ -265,7 +267,7 @@ export const LineItemsModal = ({
             }} />
 
             {lineItems && lineItems.length > 0 ? (
-                <div className="table-responsive border border-light-subtle rounded-3 shadow-sm bg-white" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+                <div className="table-responsive border border-light-subtle rounded-3 shadow-sm bg-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
                     <table className="line-items-table mb-0 align-middle">
                         <thead>
                             <tr>
@@ -322,12 +324,12 @@ export const LineItemsModal = ({
                                                                         {breakdown.map((bracket, idx) => (
                                                                             <tr key={idx}>
                                                                                 <td>
-                                                                                    <div className="fw-semibold text-dark" style={{ fontSize: '12.5px' }}>{bracket.bracket_name}</div>
+                                                                                    <div className="fw-semibold text-body" style={{ fontSize: '12.5px' }}>{bracket.bracket_name}</div>
                                                                                     <small className="text-muted" style={{ fontSize: '11px' }}>
                                                                                         {formatCurrency(bracket.min_amount)} - {formatCurrency(bracket.max_amount)}
                                                                                     </small>
                                                                                 </td>
-                                                                                <td className="text-center fw-semibold text-dark" style={{ fontSize: '12.5px' }}>
+                                                                                <td className="text-center fw-semibold text-body" style={{ fontSize: '12.5px' }}>
                                                                                     {(parseFloat(bracket.tax_rate)).toFixed(1)}%
                                                                                 </td>
                                                                                 <td className="text-end tabular-num fw-medium text-dark-emphasis">
@@ -382,9 +384,9 @@ export const LineItemsModal = ({
                     </table>
                 </div>
             ) : (
-                <div className="text-center py-5 bg-white border border-light-subtle rounded-3 shadow-sm">
+                <div className="text-center py-5 bg-body border border-light-subtle rounded-3 shadow-sm">
                     <IconifyIcon icon="solar:file-broken" className="fs-48 text-muted mb-3" />
-                    <h6 className="text-dark fw-semibold">No Line Items Found</h6>
+                    <h6 className="text-body fw-semibold">No Line Items Found</h6>
                     <p className="text-muted mb-0 fs-13">This employee has no detailed line items for this payroll period.</p>
                 </div>
             )}

@@ -1,17 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { keepSameCompanyData } from '../shared/normalize';
+import { ActionConfirmModal, HistoryViewModal, RecordHistoryModal, handleFormError } from '@/core';
 import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { useCurrencyTableConfig } from '../hooks/useCurrencyTableConfig';
 import CurrencyTableSection from './CurrencyTableSection';
 
-const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
+const CurrencyTab = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // State Management
-    const [loading, setLoading] = useState(true);
-    const [currencies, setCurrencies] = useState([]);
-    const [filteredCurrencies, setFilteredCurrencies] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [modalError, setModalError] = useState('');
@@ -19,7 +16,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -35,45 +31,42 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
     const [showHistoryModal, setShowHistoryModal] = useState(false);
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
-    // Fetch currencies
-    const fetchCurrencies = async () => {
-        if (!companyId) return;
+    const {
+        data: currenciesData,
+        isLoading: loading,
+        error: queryError,
+        refetch: refetchCurrencies,
+    } = useQuery({
+        queryKey: ['accounting-config-currencies', companyId, page, pageSize],
+        queryFn: () => currencyApi.getAll(companyId, pageSize, page),
+        enabled: Boolean(uiPermissions.canView && companyId),
+        placeholderData: keepSameCompanyData(companyId),
+    });
 
-        try {
-            setLoading(true);
-            const data = await currencyApi.getAll(companyId, pageSize, page);
-            const list = data?.results || [];
-            setCurrencies(list);
-            setPagination({
-                currentPage: data?.current_page || 1,
-                totalPage: data?.total_pages || 1,
-                totalRecords: data?.count || 0
-            });
-        } catch (error) {
-            showAlert(`Failed to load currencies: ${error.message}`, 'danger');
-        } finally {
-            setLoading(false);
+    useEffect(() => {
+        if (queryError) {
+            showAlert(`Failed to load currencies: ${queryError.message}`, 'danger');
         }
-    };
+    }, [queryError, showAlert]);
+
+    const currencies = useMemo(() => currenciesData?.results || [], [currenciesData]);
+    const pagination = useMemo(() => ({
+        currentPage: currenciesData?.current_page || 1,
+        totalPage: currenciesData?.total_pages || 1,
+        totalRecords: currenciesData?.count || 0,
+    }), [currenciesData]);
 
     const fetchHistory = async (currId = null) => {
-        return (currId) ? 
+        return (currId) ?
             await currencyApi.getHistory(currId) :
             await currencyApi.getHistory();
-    }
+    };
 
     useEffect(() => {
         setPage(1);
     }, [companyId]);
 
-    useEffect(() => {
-        if (uiPermissions.canView && companyId) {
-            fetchCurrencies();
-        }
-    }, [uiPermissions.canView, companyId, pageSize, page]);
-
-    // Filter currencies based on search
-    useEffect(() => {
+    const filteredCurrencies = useMemo(() => {
         let filtered = currencies;
 
         if (searchTerm.trim()) {
@@ -86,7 +79,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
             );
         }
 
-        setFilteredCurrencies(filtered);
+        return filtered;
     }, [currencies, searchTerm]);
 
     // Modal Handlers
@@ -131,7 +124,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
         setModalError('');
     };
 
-    const handleSave = async (formData) => {
+    const handleSave = async (formData, form) => {
         try {
             setSubmitting(true);
             setModalError('');
@@ -149,10 +142,11 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
                 await currencyApi.update(selectedCurrency.id, dataWithCompany);
                 showAlert('Currency updated successfully', 'success');
             }
-            await fetchCurrencies();
+            await refetchCurrencies();
+            onChanged?.();
             handleCloseModal();
         } catch (error) {
-            setModalError(error.message);
+            handleFormError(error, form, 'Failed to save currency');
         } finally {
             setSubmitting(false);
         }
@@ -180,7 +174,8 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
             setDeleteError('');
             await currencyApi.delete(currencyToDelete.id);
             showAlert('Currency deleted successfully', 'success');
-            await fetchCurrencies();
+            await refetchCurrencies();
+            onChanged?.();
             handleCloseDeleteModal();
         } catch (error) {
             setDeleteError(error.message);
@@ -224,12 +219,11 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
                 onHistoryClick={handleShowHistoryModal}
                 totalRecords={pagination.totalRecords}
                 companyId={companyId}
-                companyOptions={companyOptions}
-                onCompanyChange={onCompanyChange}
                 pagination={pagination}
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
+                onRowClick={(record) => handleShowModal('view', record)}
             />
 
             {/* Currency Modal */}
@@ -244,10 +238,14 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
             />
 
             {/* Delete Confirmation Modal */}
-            <DeleteConfirmModal
+            <ActionConfirmModal
                 show={showDeleteModal}
                 onHide={handleCloseDeleteModal}
                 onConfirm={handleConfirmDelete}
+                actionName="Delete"
+                actionTimeName="Deleting..."
+                variant="danger"
+                icon="solar:trash-bin-minimalistic-broken"
                 title="Delete Currency"
                 message="Are you sure you want to delete this currency?"
                 itemName={currencyToDelete ? `${currencyToDelete.code} - ${currencyToDelete.name}` : ''}

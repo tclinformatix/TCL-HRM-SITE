@@ -1,15 +1,20 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Badge, Card, CardBody, CardHeader, Collapse, Form } from 'react-bootstrap'
 
-import AppButton from '@/components/ui/AppButton'
-import PaginationBar from '@/components/table/PaginationBar'
+import {
+  AppButton,
+  IconifyIcon,
+  PaginationBar,
+  UniversalSearchableDropdown,
+  formatDateText,
+  formatTime,
+  readEventValue,
+  showToast,
+} from '@/core'
 import ChangesTable from '@/components/modals/ChangesTable'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatDateText from '@/utils/formatDateText'
-import formatTime from '@/utils/formatTime'
-import { showToast } from '@/utils/toast'
 
 import { accessAuditApi } from '../utils/permissionApi'
 
@@ -42,39 +47,40 @@ const PAGE_SIZE = 15
  */
 const AccessAuditFeed = ({ defaultCollapsed = true }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
-  const [entries, setEntries] = useState([])
-  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(false)
-  const [loaded, setLoaded] = useState(false)
   const [expandedId, setExpandedId] = useState(null)
   const [filters, setFilters] = useState({ action: '', actor: '', search: '' })
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const data = await accessAuditApi.getLog({
+  // Deferred until opened — this is a secondary panel and shouldn't cost a
+  // request on every page load.
+  const {
+    data,
+    isLoading: loading,
+    isFetched: loaded,
+    error: queryError,
+    refetch: load,
+  } = useQuery({
+    queryKey: ['permission-access-audit', page, filters],
+    queryFn: () =>
+      accessAuditApi.getLog({
         page,
         page_size: PAGE_SIZE,
         action: filters.action || undefined,
         actor: filters.actor || undefined,
         search: filters.search || undefined,
-      })
-      setEntries(data?.results ?? [])
-      setTotal(data?.count ?? 0)
-      setLoaded(true)
-    } catch (err) {
-      showToast(err.message || 'Failed to load the access log.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [page, filters])
+      }),
+    enabled: !collapsed,
+    placeholderData: keepPreviousData,
+  })
 
-  // Deferred until opened — this is a secondary panel and shouldn't cost a
-  // request on every page load.
   useEffect(() => {
-    if (!collapsed) load()
-  }, [collapsed, load])
+    if (queryError) {
+      showToast(queryError.message || 'Failed to load the access log.', 'danger')
+    }
+  }, [queryError])
+
+  const entries = data?.results ?? []
+  const total = data?.count ?? 0
 
   const pagination = useMemo(
     () => ({
@@ -118,17 +124,18 @@ const AccessAuditFeed = ({ defaultCollapsed = true }) => {
         <div>
           <CardBody className="p-3">
             <div className="d-flex gap-2 mb-3 flex-wrap">
-              <Form.Select
+              <UniversalSearchableDropdown
                 size="sm"
+                name="audit-action"
                 style={{ width: 170 }}
+                options={ACTION_OPTIONS}
                 value={filters.action}
-                onChange={(e) => setFilter('action', e.target.value)}>
-                {ACTION_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Form.Select>
+                onChange={(e) => setFilter('action', readEventValue(e) ?? '')}
+                placeholder="All actions"
+                searchable={false}
+                isClearable={false}
+                showIcon={false}
+              />
               <Form.Control
                 size="sm"
                 style={{ width: 200 }}

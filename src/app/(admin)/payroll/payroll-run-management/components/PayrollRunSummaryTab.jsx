@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, CardBody, Spinner } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import BackButton from '@/components/ui/BackButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { payrollRunApi } from '../utils/payrollRunApi';
+import {
+ AppButton, IconifyIcon,
+  BackButton,
+} from '@/core';
 
 /**
  * Whole taka with thousands separators, and "-" for nothing: the run export's summary page
@@ -75,32 +77,51 @@ const SummaryTable = ({ table, columns }) => (
  * edits just made.
  */
 const PayrollRunSummaryTab = ({ runId, pendingSaveRef, fallbackUrl, onBack }) => {
-    const [summary, setSummary] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-
-    const load = useCallback(async () => {
-        if (!runId) return;
-        setLoading(true);
-        setError(null);
-        try {
-            const pendingSave = pendingSaveRef?.current;
-            if (pendingSave) {
-                pendingSaveRef.current = null;
-                // A failed save has already said so in a toast; show what is saved.
-                await Promise.resolve(pendingSave).catch(() => null);
+    const {
+        data: summary = null,
+        isLoading,
+        isFetching,
+        error: queryError,
+        refetch,
+    } = useQuery({
+        queryKey: ['payroll-run-summary', runId],
+        queryFn: async ({ signal }) => {
+            // Drain any save started before or during a summary fetch so pre-save
+            // totals can never overwrite or satisfy a post-save Summary visit.
+            // Checking `signal?.aborted` ensures a cancelled invocation never
+            // consumes a newer pending save meant for the live fetch.
+            while (true) {
+                if (signal?.aborted) {
+                    throw new DOMException('Summary fetch aborted', 'AbortError');
+                }
+                const pendingSave = pendingSaveRef?.current;
+                if (pendingSave) {
+                    pendingSaveRef.current = null;
+                    // A failed save has already said so in a toast; show what is saved.
+                    await Promise.resolve(pendingSave).catch(() => null);
+                }
+                if (signal?.aborted) {
+                    throw new DOMException('Summary fetch aborted', 'AbortError');
+                }
+                const data = await payrollRunApi.getRunSummary(runId);
+                if (signal?.aborted) {
+                    throw new DOMException('Summary fetch aborted', 'AbortError');
+                }
+                if (!pendingSaveRef?.current) return data;
             }
-            setSummary(await payrollRunApi.getRunSummary(runId));
-        } catch (err) {
-            setError(err.message || 'Failed to load the payroll summary.');
-        } finally {
-            setLoading(false);
-        }
-    }, [runId, pendingSaveRef]);
+        },
+        enabled: Boolean(runId),
+        refetchOnMount: 'always',
+    });
 
     useEffect(() => {
-        load();
-    }, [load]);
+        if (runId && pendingSaveRef?.current) {
+            refetch({ cancelRefetch: true });
+        }
+    }, [runId, pendingSaveRef, refetch]);
+
+    const loading = isLoading && !summary;
+    const error = queryError?.message || (queryError ? 'Failed to load the payroll summary.' : null);
 
     const columns = summary?.columns || [];
     const tables = summary?.tables || [];
@@ -123,8 +144,8 @@ const PayrollRunSummaryTab = ({ runId, pendingSaveRef, fallbackUrl, onBack }) =>
                     <AppButton
                         variant="outline-secondary"
                         size="sm"
-                        onClick={load}
-                        disabled={loading}
+                        onClick={() => refetch()}
+                        disabled={isFetching}
                         className="d-inline-flex align-items-center gap-1"
                     >
                         <IconifyIcon icon="solar:refresh-broken" width="16" height="16" />
@@ -132,19 +153,19 @@ const PayrollRunSummaryTab = ({ runId, pendingSaveRef, fallbackUrl, onBack }) =>
                     </AppButton>
                 </div>
 
-                {loading && !summary ? (
+                {loading ? (
                     <div className="d-flex justify-content-center py-5">
                         <Spinner animation="border" variant="primary" />
                     </div>
                 ) : error ? (
                     <div className="alert alert-danger d-flex align-items-center justify-content-between gap-2 mb-0">
                         <span>{error}</span>
-                        <AppButton variant="outline-danger" size="sm" onClick={load}>Retry</AppButton>
+                        <AppButton variant="outline-danger" size="sm" onClick={() => refetch()}>Retry</AppButton>
                     </div>
                 ) : tables.length === 0 ? (
                     <div className="text-center text-muted py-5">No payroll records in this run yet.</div>
                 ) : (
-                    <div className={loading ? 'opacity-50' : ''}>
+                    <div className={isFetching ? 'opacity-50' : ''}>
                         {tables.map((table) => (
                             <SummaryTable key={table.title} table={table} columns={columns} />
                         ))}

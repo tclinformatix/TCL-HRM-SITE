@@ -31,7 +31,17 @@ export const scrollTableToTop = (target = null, behavior = 'smooth') => {
       targetEl.scrollIntoView({ behavior, block: 'start' })
     }
 
-    // 2. Also ensure all possible outer scroll containers are reset to top
+    // 2. Also ensure internal table scroll container resets to top
+    const tableResp = targetEl?.querySelector?.('.table-responsive') || (targetEl?.classList?.contains('table-responsive') ? targetEl : document.querySelector('.table-responsive'))
+    if (tableResp && tableResp.scrollTop > 0) {
+      if (typeof tableResp.scrollTo === 'function') {
+        tableResp.scrollTo({ top: 0, behavior })
+      } else {
+        tableResp.scrollTop = 0
+      }
+    }
+
+    // 3. Ensure all possible outer scroll containers are reset to top
     try {
       window.scrollTo({ top: 0, left: 0, behavior })
     } catch {

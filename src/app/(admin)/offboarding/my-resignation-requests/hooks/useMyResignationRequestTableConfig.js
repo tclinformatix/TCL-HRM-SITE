@@ -1,93 +1,65 @@
 import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
-import formatDateText from '@/utils/formatDateText';
+import {
+  makeBadgeColumn,
+  makeDateColumn,
+  makeEntityLinkColumn,
+  makeStatusColumn,
+} from '@/core';
 
-export const useMyResignationRequestTableConfig = ({
-    can = {},
-    onView,
-    onHistory,
+/**
+ * Pure builder function for My Resignation Requests list table columns.
+ *
+ * @param {object} params
+ * @param {string} [params.basePath] - Base path for navigation links
+ * @returns {object} { columns }
+ */
+export const buildMyResignationRequestTableConfig = ({
+  basePath = '/offboarding/my-resignation-requests',
 } = {}) => {
-    const columns = useMemo(
-        () => [
-            {
-                key: 'resignation_reason',
-                label: 'Reason',
-                underlineOnHover: true,
-                headerClassName: 'text-start',
-                className: 'text-start',
-                render: (val, row) => (
-                    <div className="d-flex flex-column">
-                        <span className="fw-semibold text-dark fs-13">
-                            {row?.resignation_reason_display || (val ? String(val).replace(/_/g, ' ') : '—')}
-                        </span>
-                        {row?.reason_details && (
-                            <span className="text-muted fs-11 text-truncate" style={{ maxWidth: '240px' }}>
-                                {row.reason_details}
-                            </span>
-                        )}
-                    </div>
-                ),
-            },
-            {
-                key: 'notice_period_type',
-                label: 'Notice Period Type',
-                headerClassName: 'text-start',
-                className: 'text-start',
-                render: (val, row) => (
-                    <span className="badge bg-light text-secondary border fs-12 text-capitalize">
-                        {row?.notice_period_type_display || (val ? String(val).replace(/_/g, ' ') : 'Standard')}
-                    </span>
-                ),
-            },
-            {
-                key: 'submission_date',
-                label: 'Submission Date',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (val) => (
-                    <span className="text-muted fs-12 font-monospace">
-                        {val ? formatDateText(val) : '—'}
-                    </span>
-                ),
-            },
-            {
-                key: 'last_working_day',
-                label: 'Last Working Day',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (val) => (
-                    <span className="text-muted fs-12 font-monospace fw-medium">
-                        {val ? formatDateText(val) : '—'}
-                    </span>
-                ),
-            },
-            {
-                key: 'status',
-                label: 'Status',
-                align: 'center',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (val, row) => {
-                    const statusText = row?.status_display || val || 'draft';
-                    return <StatusBadge value={statusText} />;
-                },
-            },
-        ],
-        []
-    );
+  const columns = [
+    makeEntityLinkColumn({
+      key: 'resignation_reason',
+      label: 'Reason',
+      basePath,
+      underlineOnHover: true,
+      variant: 'body-emphasis',
+      getLabel: (row) => row?.resignation_reason_display,
+      subTextKey: 'reason_details',
+      subTextTruncate: 240,
+    }),
+    makeBadgeColumn({
+      key: 'notice_period_type',
+      label: 'Notice Type',
+      align: 'start',
+      variant: 'secondary',
+      displayKey: 'notice_period_type_display',
+      badgeClassName: 'text-capitalize',
+    }),
+    makeDateColumn({
+      key: 'submission_date',
+      label: 'Submission Date',
+      align: 'center',
+    }),
+    makeDateColumn({
+      key: 'last_working_day',
+      label: 'Last Working Day',
+      align: 'center',
+    }),
+    makeStatusColumn(),
+  ];
 
-    const actions = useMemo(() => [
-        {
-            key: 'view',
-            label: 'View Details',
-            icon: 'solar:eye-broken',
-            variant: 'soft-info',
-            visible: can.view !== false,
-            onClick: (row) => onView?.(row),
-        },
-    ], [can, onView]);
+  return { columns };
+};
 
-    return { columns, actions };
+/**
+ * Table configuration hook for My Resignation Requests list view.
+ * Returns only `{ columns }` per Actions Inheritance Protocol.
+ */
+export const useMyResignationRequestTableConfig = ({ basePath } = {}) => {
+  return useMemo(
+    () => buildMyResignationRequestTableConfig({ basePath }),
+    [basePath]
+  );
 };
 
 export default useMyResignationRequestTableConfig;

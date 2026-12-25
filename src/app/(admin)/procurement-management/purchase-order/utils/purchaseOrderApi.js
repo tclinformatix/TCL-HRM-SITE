@@ -1,496 +1,212 @@
-import { getDownloadFilename } from '@/utils/downloadBlob'
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createCrudApi, erpHttp, normalizeParams } from '@/core';
 
-const API_BASE_URL = ERP_BASE_URL
+export const PO_BASE_PATH = '/api/procurement/purchase-order/purchase-orders';
+export const PO_UTILS_PATH = '/api/procurement/utils/po/utils/';
+export const PO_REQUISITION_LIST_UTILS_PATH =
+  '/api/procurement/utils/po-requisition-list/utils/';
+export const PO_LINE_ITEMS_BASE_PATH =
+  '/api/procurement/purchase-order/line-items';
+export const PO_PDF_EXPORT_PATH =
+  '/api/procurement/reports/purchase-order-export/pdf/';
+export const PO_EXCEL_EXPORT_PATH =
+  '/api/procurement/reports/purchase-order-export/excel/';
 
-
-
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
+export function normalizePoDetail(raw) {
+  const data = raw?.data || raw;
+  if (!data || typeof data !== 'object') return data;
+  const statusVal = String(data.status || '').toUpperCase();
   return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
+    ...data,
+    can_edit:
+      data.can_edit !== undefined
+        ? Boolean(data.can_edit)
+        : statusVal === 'DRAFT' || statusVal === 'REJECTED',
+  };
 }
 
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    let message = error.error || error.detail
-
-    if (!message && typeof error === 'object' && error !== null) {
-      const messages = []
-      Object.entries(error).forEach(([key, val]) => {
-        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-        if (Array.isArray(val)) {
-          messages.push(`${fieldName}: ${val.join(', ')}`)
-        } else if (typeof val === 'string') {
-          messages.push(`${fieldName}: ${val}`)
-        } else {
-          messages.push(`${fieldName}: ${JSON.stringify(val)}`)
-        }
-      })
-      if (messages.length > 0) {
-        message = messages.join(' | ')
-      }
+export async function fetchAllPoUtilsBlock(companyId, flagKey, extraParams = {}) {
+  if (!companyId || !flagKey) return [];
+  const all = [];
+  let page = 1;
+  while (page <= 50) {
+    const res = await erpHttp.get(PO_UTILS_PATH, {
+      params: normalizeParams({
+        company_id: companyId,
+        [flagKey]: 'true',
+        [`${flagKey}_page`]: page,
+        ...extraParams,
+      }),
+    });
+    const block = res?.[flagKey];
+    if (Array.isArray(block)) {
+      all.push(...block);
+      break;
     }
-
-    if (!message) {
-      message = 'API request failed'
-    }
-
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
+    const results = Array.isArray(block?.results) ? block.results : [];
+    all.push(...results);
+    if (!block?.next || results.length === 0) break;
+    page += 1;
   }
-
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
-  }
-
-  return response.json()
+  return all;
 }
 
-export const purchaseOrderApi = {
-  pdfPreviewSource: 'purchase-order',
+export const purchaseOrderApi = createCrudApi(PO_BASE_PATH, {
+  client: erpHttp,
+  listPath: '/fetch/',
+  detailPath: '/detail/',
+  utilsUrl: PO_UTILS_PATH,
+  createPath: '/create/',
+  updatePath: '/update/',
+  historyPath: '/get-po-history/',
+  modelHistoryPath: '/get-po-model-history/',
+  updateMethod: 'patch',
+  custom: ({ base, http }) => ({
+    pdfPreviewSource: 'purchase-order',
 
-  /**
-   * Fetch utilities for dropdowns and filters
-   * Supports: company_id, po_creation_type, raised_for_po_id
-   */
-  getUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    const poCreationType = params.poCreationType || params.po_creation_type
-    const raisedForPoId = params.raisedForPoId || params.raised_for_po_id
-    const requisitionPk = params.requisitionPk || params.requisition_pk || params.requisitionId || params.requisition_id
-
-    if (companyId) queryParams.set('company_id', companyId)
-    if (poCreationType) queryParams.set('po_creation_type', poCreationType)
-    if (raisedForPoId) queryParams.set('raised_for_po_id', raisedForPoId)
-    if (requisitionPk) queryParams.set('requisition_pk', requisitionPk)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/po/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
-      {
-        headers: getHeaders(),
+    getUtils: (params = {}) => {
+      const query = { ...(params || {}) };
+      if (query.companyId && !query.company_id) {
+        query.company_id = query.companyId;
+        delete query.companyId;
       }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch requisitions dynamically based on company_id and search term
-   */
-  getRequisitionList: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    const search = params.search
-    const poCreationType = params.poCreationType || params.po_creation_type
-
-    if (companyId) queryParams.set('company_id', companyId)
-    if (search) queryParams.set('search', search)
-    if (poCreationType) queryParams.set('po_creation_type', poCreationType)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/po-requisition-list/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
-      {
-        headers: getHeaders(),
+      if (query.poCreationType && !query.po_creation_type) {
+        query.po_creation_type = query.poCreationType;
+        delete query.poCreationType;
       }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch list of purchase orders with optional filters and pagination
-   */
-  list: async (companyId, pageSize = 10, page = 1, filters = {}) => {
-    const params = new URLSearchParams({
-      company_id: companyId,
-      page_size: String(pageSize),
-      page: String(page),
-    })
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      
-      // Map camelCase to snake_case if necessary
-      let queryKey = key
-      if (key === 'dateFrom') queryKey = 'date_from'
-      else if (key === 'dateTo') queryKey = 'date_to'
-      else if (key === 'raisedForPo') queryKey = 'raised_for_po'
-      
-      params.set(queryKey, String(value))
-    })
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/fetch/?${params.toString()}`,
-      {
-        headers: getHeaders(),
+      if (query.raisedForPoId && !query.raised_for_po_id) {
+        query.raised_for_po_id = query.raisedForPoId;
+        delete query.raisedForPoId;
       }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch details of a specific purchase order by ID
-   */
-  getDetails: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/detail/`,
-      {
-        headers: getHeaders(),
+      const reqPk =
+        query.requisitionPk ||
+        query.requisition_pk ||
+        query.requisitionId ||
+        query.requisition_id;
+      if (reqPk && !query.requisition_pk) {
+        query.requisition_pk = reqPk;
       }
-    )
-    return handleApiError(response)
-  },
+      delete query.requisitionPk;
+      delete query.requisitionId;
+      delete query.requisition_id;
 
-  /**
-   * Material issues that consumed stock received against this PO.
-   *
-   * Served by the purchase-order module itself and gated by `purchase-order:view`, so a
-   * user who can see this PO does not also need `material-issue` permissions.
-   */
-  getMaterialIssues: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/material-issues/`,
-      {
-        headers: getHeaders(),
+      if (
+        query.po_creation_type &&
+        (query.requisition_pk || query.raised_for_po_id) &&
+        query.requisition_lines === undefined
+      ) {
+        query.requisition_lines = 'true';
       }
-    )
-    return handleApiError(response)
-  },
 
-  /**
-   * Stock transfers that moved stock received against this PO to another warehouse.
-   *
-   * The other half of "where did this PO's material go" — gated by `purchase-order:view`
-   * like getMaterialIssues, so no `stock-transfer` permissions are needed.
-   */
-  getStockTransfers: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/stock-transfers/`,
-      {
-        headers: getHeaders(),
+      if (!Object.keys(query).length) {
+        query.static = 'true';
       }
-    )
-    return handleApiError(response)
-  },
 
-  /**
-   * Create a new purchase order
-   */
-  create: async (data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/create/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
+      return http.get(PO_UTILS_PATH, {
+        params: normalizeParams(query),
+      });
+    },
 
-  /**
-   * Update fields of a specific purchase order by ID (PATCH)
-   */
-  update: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/update/`,
-      {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
+    getRequisitionList: (params = {}) => {
+      const query = {
+        company_id: params.companyId || params.company_id,
+        search: params.search,
+        po_creation_type: params.poCreationType || params.po_creation_type,
+      };
+      return http.get(PO_REQUISITION_LIST_UTILS_PATH, {
+        params: normalizeParams(query),
+      });
+    },
 
-  /**
-   * Submit a purchase order
-   */
-  submit: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/submit/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
+    list: (companyId, pageSize = 10, page = 1, filters = {}) => {
+      const mapped = {};
+      Object.entries(filters || {}).forEach(([key, value]) => {
+        if (value === undefined || value === null || value === '') return;
+        let queryKey = key;
+        if (key === 'dateFrom') queryKey = 'date_from';
+        else if (key === 'dateTo') queryKey = 'date_to';
+        else if (key === 'raisedForPo') queryKey = 'raised_for_po';
+        mapped[queryKey] = value;
+      });
+      return http.get(`${base}/fetch/`, {
+        params: normalizeParams({
+          company_id: companyId,
+          page_size: pageSize,
+          page,
+          ...mapped,
+        }),
+      });
+    },
 
-  /**
-   * Cancel a purchase order
-   */
-  cancel: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/cancel/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
+    getById: async (id, params = {}) => {
+      const res = await http.get(`${base}/${id}/detail/`, {
+        params: normalizeParams(params),
+      });
+      return normalizePoDetail(res);
+    },
 
-  /**
-   * Export a purchase order as PDF.
-   * Returns a blob — DetailsActionsRenderer detects `exportPdf` by name and, with
-   * `exportPdfInNewTab`, opens it in a tab rather than downloading it.
-   */
-  exportPdf: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/reports/purchase-order-export/pdf/?purchase_order_id=${id}`,
-      {
-        headers: {
-          Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-        },
-      }
-    )
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}))
-      throw new Error(error.error || error.detail || 'Failed to export purchase order to PDF.')
-    }
-    return {
-      blob: await response.blob(),
-      filename: getDownloadFilename(response),
-    }
-  },
+    getDetails: (id) => http.get(`${base}/${id}/detail/`),
+    getMaterialIssues: (id) => http.get(`${base}/${id}/material-issues/`),
+    getStockTransfers: (id) => http.get(`${base}/${id}/stock-transfers/`),
+    submit: (id) => http.post(`${base}/${id}/submit/`),
+    resubmit: (id) => http.post(`${base}/${id}/submit/`),
+    cancel: (id) => http.post(`${base}/${id}/cancel/`),
+    assignSupplier: (id, data) =>
+      http.post(`${base}/${id}/assign-supplier/`, data),
+    addShopBill: (id, data) => http.post(`${base}/${id}/shop-bills/add/`, data),
+    updateShopBill: (id, shopBillId, data) =>
+      http.patch(`${base}/${id}/shop-bills/${shopBillId}/update/`, data),
+    deleteShopBill: (id, shopBillId) =>
+      http.delete(`${base}/${id}/shop-bills/${shopBillId}/delete/`),
+    getEmployeeSettlement: (id) =>
+      http.get(`${base}/${id}/employee-settlement/`),
+    quickCreateLocalShop: (data) =>
+      http.post('/api/vendor-management/vendors/quick-create-local-shop/', data),
+    getBudgetComparison: (id) => http.get(`${base}/${id}/budget-comparison/`),
+    getItemPriceHistory: (params = {}) =>
+      http.get('/api/procurement/utils/item/price-history/', {
+        params: normalizeParams({
+          item_id: params.itemId || params.item_id,
+          exclude_po_id: params.excludePoId || params.exclude_po_id,
+          limit: params.limit,
+        }),
+      }),
+    getAccountingSummary: (id) =>
+      http.get(`${base}/${id}/accounting-summary/`),
+    getPoHistory: (id) => http.get(`${base}/${id}/get-po-history/`),
+    getPoModelHistory: () => http.get(`${base}/get-po-model-history/`),
+    getStatusHistory: (id) => http.get(`${base}/${id}/status-history/`),
+    exportPdf: async (id) => {
+      const blob = await http.blob(PO_PDF_EXPORT_PATH, {
+        params: { purchase_order_id: id },
+      });
+      return {
+        blob,
+        filename: `Purchase-Order-${id}.pdf`,
+      };
+    },
+    exportExcel: (id) =>
+      http.blob(PO_EXCEL_EXPORT_PATH, {
+        params: { purchase_order_id: id },
+      }),
 
-  /**
-   * Export a purchase order as a formula-driven Excel workbook.
-   */
-  exportExcel: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/reports/purchase-order-export/excel/?purchase_order_id=${id}`,
-      {
-        headers: {
-          Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-        },
-      }
-    )
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}))
-      throw new Error(error.error || error.detail || 'Failed to export purchase order to Excel.')
-    }
-    return response.blob()
-  },
+    // Line items CRUD
+    fetchLineItems: (purchaseOrderId) =>
+      http.get(`${PO_LINE_ITEMS_BASE_PATH}/fetch/`, {
+        params: normalizeParams({ purchase_order: purchaseOrderId }),
+      }),
+    createLineItem: (data) =>
+      http.post(`${PO_LINE_ITEMS_BASE_PATH}/create/`, data),
+    bulkCreateLineItems: (data) =>
+      http.post(`${PO_LINE_ITEMS_BASE_PATH}/bulk-create/`, data),
+    updateLineItem: (id, data) =>
+      http.patch(`${PO_LINE_ITEMS_BASE_PATH}/${id}/update/`, data),
+    deleteLineItem: (id) =>
+      http.delete(`${PO_LINE_ITEMS_BASE_PATH}/${id}/delete/`),
+    getLineItemHistory: (id) =>
+      http.get(`${PO_LINE_ITEMS_BASE_PATH}/${id}/get-po-line-item-history/`),
+    getLineItemModelHistory: () =>
+      http.get(`${PO_LINE_ITEMS_BASE_PATH}/get-po-line-item-model-history/`),
+  }),
+});
 
-  /**
-   * Planned BOQ rate vs actual purchase rate, per line item.
-   */
-  getBudgetComparison: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/budget-comparison/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Committed purchase prices for one item across suppliers, plus a trend series.
-   */
-  getItemPriceHistory: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const itemId = params.itemId || params.item_id
-    const excludePoId = params.excludePoId || params.exclude_po_id
-    const limit = params.limit
-
-    if (itemId) queryParams.set('item_id', itemId)
-    if (excludePoId) queryParams.set('exclude_po_id', excludePoId)
-    if (limit) queryParams.set('limit', String(limit))
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/item/price-history/?${queryParams.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Related GRNs / Vendor Bills (+ their vouchers) and payment progress for this PO.
-   */
-  getAccountingSummary: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/accounting-summary/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Everything needed to settle an employee-paid purchase: per-shop figures,
-   * the receipt vouchers, the payments made, and the buyer's running balance.
-   */
-  getEmployeeSettlement: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/employee-settlement/`,
-      { headers: getHeaders() }
-    )
-    return handleApiError(response)
-  },
-
-  /** Add one shop's bill (challan / cash memo) to a DRAFT employee purchase. */
-  addShopBill: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/shop-bills/add/`,
-      { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }
-    )
-    return handleApiError(response)
-  },
-
-  updateShopBill: async (id, shopBillId, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/shop-bills/${shopBillId}/update/`,
-      { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(data) }
-    )
-    return handleApiError(response)
-  },
-
-  deleteShopBill: async (id, shopBillId) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/shop-bills/${shopBillId}/delete/`,
-      { method: 'DELETE', headers: getHeaders() }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Add (or reuse) a local shop straight from the purchase form. Gated on
-   * purchase-order create, so the buyer needs no vendor permission.
-   */
-  quickCreateLocalShop: async (data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/vendor-management/vendors/quick-create-local-shop/`,
-      { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch audit history for a specific purchase order
-   */
-  getPoHistory: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/get-po-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch audit model history for all purchase orders
-   */
-  getPoModelHistory: async () => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/get-po-model-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Fetch status history / status transaction log for a specific purchase order
-   */
-  getStatusHistory: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/status-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  /**
-   * Line Item APIs
-   */
-  createLineItem: async (data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/line-items/create/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  bulkCreateLineItems: async (data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/line-items/bulk-create/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  fetchLineItems: async (purchaseOrderId) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/line-items/fetch/?purchase_order=${purchaseOrderId}`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  updateLineItem: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/line-items/${id}/update/`,
-      {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  deleteLineItem: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/line-items/${id}/delete/`,
-      {
-        method: 'DELETE',
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getLineItemHistory: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/line-items/${id}/get-po-line-item-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-
-  getLineItemModelHistory: async () => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/purchase-order/line-items/get-po-line-item-model-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
-    return handleApiError(response)
-  },
-}
+export default purchaseOrderApi;

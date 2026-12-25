@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
+import { defineColumn, makeTextColumn } from '@/core'
 
 export const useTemplateItemsTableConfig = () => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'wbs_code',
       label: 'WBS Code',
       width: 100,
@@ -13,14 +14,14 @@ export const useTemplateItemsTableConfig = () => {
           </span>
         ) : '—'
       ),
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'name',
       label: 'Item Name',
+      weight: 'semibold',
       whiteSpace: 'normal',
-      render: (v) => <span className="fw-semibold text-dark">{v || '—'}</span>,
-    },
-    {
+    }),
+    defineColumn({
       key: 'item_type',
       label: 'Item Type',
       width: 130,
@@ -31,26 +32,25 @@ export const useTemplateItemsTableConfig = () => {
           </span>
         ) : '—'
       ),
-    },
-    {
+    }),
+    defineColumn({
       key: 'default_duration_days',
       label: 'Duration',
       align: 'end',
       width: 110,
       render: (v) => (v != null ? `${v} days` : '—'),
-    },
-    {
+    }),
+    defineColumn({
       key: 'default_offset_days',
       label: 'Offset',
       align: 'end',
       width: 110,
       render: (v) => (v != null ? `${v} days` : '—'),
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'default_role',
       label: 'Default Role',
-      render: (v) => v || '—',
-    },
+    }),
   ], [])
 
   return {

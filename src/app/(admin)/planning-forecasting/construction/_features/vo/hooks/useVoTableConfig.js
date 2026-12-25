@@ -1,6 +1,10 @@
 import { useMemo } from 'react'
-import { formatMoney } from '@/utils/numberFormatter'
-import StatusBadge from '@/components/ui/StatusBadge'
+import {
+  defineColumn,
+  formatMoney,
+  makeTextColumn,
+  StatusBadge,
+} from '@/core'
 
 const n = (v) => Number(v) || 0
 
@@ -12,37 +16,34 @@ export const useVoTableConfig = ({
   optionMaps,
 }) => {
   const columns = useMemo(() => [
-    {
+    defineColumn({
       key: 'vo_no',
       label: 'VO No',
       underlineOnHover: true,
       whiteSpace: 'normal',
       render: (v) => <span className="fw-medium font-monospace fs-13">{v || '—'}</span>,
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'title',
       label: 'Title',
       whiteSpace: 'normal',
-      render: (v) => v || '—',
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'contract_no',
       label: 'Contract No',
       whiteSpace: 'normal',
-      render: (v) => v || '—',
-    },
-    {
+    }),
+    makeTextColumn({
       key: 'project',
       label: 'Project Code',
       whiteSpace: 'normal',
-      render: (v) => v || '—',
-    },
-    {
+    }),
+    defineColumn({
       key: 'vo_type',
       label: 'VO Type',
       render: (v, r) => optionMaps.vo_type_choice?.[v] || r.vo_type_display || v || '—',
-    },
-    {
+    }),
+    defineColumn({
       key: 'contract_value_impact',
       label: 'Value Impact',
       align: 'end',
@@ -54,19 +55,19 @@ export const useVoTableConfig = ({
           </span>
         )
       },
-    },
-    {
+    }),
+    defineColumn({
       key: 'time_impact_days',
       label: 'Time Impact',
       align: 'end',
       render: (v) => (v != null ? `${v} d` : '—'),
-    },
-    {
+    }),
+    defineColumn({
       key: 'status',
       label: 'Status',
       align: 'center',
       render: (v, r) => <StatusBadge value={v} status_display={optionMaps.status?.[v] || r.status_display} />,
-    },
+    }),
   ], [optionMaps])
 
   const actions = useMemo(() => [

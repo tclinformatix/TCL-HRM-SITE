@@ -1,104 +1,79 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { useMemo } from 'react';
+import {
+  AppBadge,
+  defineColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
+import { truncateText } from '@/utils/text';
 
-const formatDate = (date) => {
-  if (!date) return '—'
-  return new Date(date).toLocaleDateString('en-GB')
-}
-
-export const useAssetReturnRequestTableConfig = ({
-  onView,
-  onHistory,
-}) => {
+export const useAssetReturnRequestTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'asset_details',
         label: 'Asset Details',
         underlineOnHover: true,
         render: (_, row) => (
-          <div style={{ minWidth: '180px' }}>
-            <div className="fw-bold text-dark">{truncateText(row.assignment?.asset_name || '—', 40)}</div>
-            <div className="fs-12 text-muted font-monospace">{row.assignment?.asset_code || '—'}</div>
+          <div className="d-flex flex-column gap-1">
+            <span className="fw-semibold text-dark">
+              {truncateText(row?.assignment?.asset_name, 40)}
+            </span>
+            <AppBadge variant="secondary" size="sm" className="font-monospace align-self-start">
+              {row?.assignment?.asset_code || '—'}
+            </AppBadge>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'operator',
-        label: 'Requester / Operator',
+        label: 'Operator / Requester',
         render: (_, row) => (
-          <div style={{ minWidth: '160px' }}>
-            <div className="fs-13 fw-medium text-dark">{row.assignment?.operator_information?.employee_full_name || '—'}</div>
-            <div className="fs-12 text-muted">{row.assignment?.operator_information?.employee_id || '—'}</div>
-            <Badge bg="light" className="text-muted border fw-normal py-0 px-1 mt-1" style={{ fontSize: '10px' }}>
-              {row.assignment?.requester_information?.asset_request_type || '—'}
-            </Badge>
+          <div className="d-flex flex-column">
+            <span className="fs-13 fw-medium text-dark">
+              {row?.assignment?.operator_information?.employee_full_name || '—'}
+            </span>
+            <small className="text-muted font-monospace">
+              {row?.assignment?.operator_information?.employee_id || '—'}
+            </small>
+            {row?.assignment?.requester_information?.asset_request_type && (
+              <AppBadge variant="secondary" size="sm" className="align-self-start mt-1">
+                {row.assignment.requester_information.asset_request_type}
+              </AppBadge>
+            )}
           </div>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'assignment_status',
         label: 'Assignment Status',
         align: 'center',
-        render: (_, row) => <StatusBadge value={row.assignment?.asset_assignment_status} />,
-      },
-      {
+        displayKey: null,
+        getValue: (row) => row?.assignment?.asset_assignment_status,
+      }),
+      makeDateColumn({
         key: 'assigned_from',
         label: 'Assigned From',
-        align: 'center',
-        render: (_, row) => <span className="fs-13 text-dark">{formatDate(row.assignment?.assigned_from)}</span>,
-      },
-      {
+        tone: 'default',
+        getValue: (row) => row?.assignment?.assigned_from,
+      }),
+      makeDateColumn({
         key: 'assigned_to',
         label: 'Assigned To',
-        align: 'center',
-        render: (_, row) => <span className="fs-13 text-dark">{formatDate(row.assignment?.assigned_to)}</span>,
-      },
-      {
-        key: 'reason',
-        label: 'Reason',
-        render: (val) => <div className="fs-13 text-dark" style={{ minWidth: '150px', whiteSpace: 'normal' }}>{toText(val)}</div>,
-      },
-      {
-        key: 'condition',
-        label: 'Condition',
-        render: (val) => <div className="fs-13 text-muted" style={{ minWidth: '120px', whiteSpace: 'normal' }}>{toText(val)}</div>,
-      },
-      {
+        tone: 'default',
+        getValue: (row) => row?.assignment?.assigned_to,
+      }),
+      makeStatusColumn({
         key: 'status',
-        label: 'Request Status',
+        label: 'Return Status',
         align: 'center',
-      },
+        displayKey: null,
+      }),
     ],
-    [],
-  )
+    []
+  );
 
-  const toText = (value) => {
-    if (!value) return '—'
-    return String(value)
-  }
+  return { columns };
+};
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        onClick: onView,
-      },
-      {
-        key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onHistory],
-  )
-
-  return { columns, actions }
-}
+export default useAssetReturnRequestTableConfig;

@@ -1,13 +1,14 @@
 'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
 import React from 'react'
 import { Badge, Col, Form, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
-import TableView from '@/components/table/TableView'
 import { useVarianceTableConfig } from '../hooks/useVarianceTableConfig'
+import {
+ AppButton, TableView,
+  UniversalDatePicker,
+} from '@/core'
 
 const VarianceTab = ({
   schedule = {},

@@ -1,18 +1,20 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Card, InputGroup, Form, Dropdown, ButtonGroup } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import {
+ useUrlFilter,
+  AppButton,
+  IconifyIcon,
+  HistoryViewModal,
+  RecordHistoryModal,
+  ActionConfirmModal,
+  formatDate,
+} from '@/core'
 import { revalidateDashboard } from '@/hooks/useDashboardQuery'
 import BorderedTable from './BorderedTable'
 import SummaryForge from './generation/SummaryForge'
 import ExportStudioModal from '../modals/ExportStudioModal'
-import formatDate from '@/utils/formatDate'
 import { summarizerApi, SUMMARIZER_ANALYTICS_ENDPOINT } from '../utils/summarizerApi'
 import { formatAmount } from '../utils/formatters'
 import useSummarizeJob from '../hooks/useSummarizeJob'

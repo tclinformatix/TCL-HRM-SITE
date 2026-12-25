@@ -1,75 +1,65 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import {
+  AppBadge,
+  defineColumn,
+  makeBooleanColumn,
+  makeQuantityColumn,
+  makeTextColumn,
+  smartHumanizeLabel,
+} from '@/core'
 
-export const useCalendarTableConfig = ({ can, onConfigure, onEdit, onDelete, onHistory }) => {
+export const useCalendarTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
+      makeTextColumn({
         key: 'name',
         label: 'Name',
+        weight: 'semibold',
         underlineOnHover: true,
         whiteSpace: 'normal',
         width: 240,
-        render: (v) => <span className="fw-semibold text-dark fs-13">{v || '—'}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'calendar_type',
         label: 'Type',
         align: 'center',
         render: (v) => (
-          <Badge bg="light" className="text-dark border text-capitalize font-monospace fs-12">
-            {v || '—'}
-          </Badge>
+          <AppBadge variant="secondary" size="sm" className="text-capitalize font-monospace">
+            {v ? smartHumanizeLabel(v) : '—'}
+          </AppBadge>
         ),
-      },
-      {
+      }),
+      makeBooleanColumn({
         key: 'is_default',
         label: 'Default',
-        align: 'center',
-        render: (v) => (v ? <Badge bg="success" className="fw-semibold fs-11">Yes</Badge> : <Badge bg="danger" className="fw-semibold fs-11">No</Badge> ),
-      },
-      {
+        falseVariant: 'danger',
+        pill: false,
+      }),
+      makeTextColumn({
         key: 'timezone',
         label: 'Timezone',
-        render: (v) => <span className="text-dark fs-13">{v || '—'}</span>,
-      },
-      {
+      }),
+      makeQuantityColumn({
         key: 'workday_count',
         label: 'Workdays',
         align: 'center',
-        render: (v) => <span className="font-monospace fs-13">{v ?? 0}</span>,
-      },
-      {
+        decimals: 0,
+        nullDisplay: '0',
+        weight: 'normal',
+      }),
+      makeQuantityColumn({
         key: 'holiday_count',
         label: 'Holidays',
         align: 'center',
-        render: (v) => <span className="font-monospace fs-13">{v ?? 0}</span>,
-      },
+        decimals: 0,
+        nullDisplay: '0',
+        weight: 'normal',
+      }),
     ],
     []
   )
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        label: 'Configure',
-        title: 'Configure',
-        onClick: onConfigure,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onConfigure, onDelete, onHistory]
-  )
-
-  return { columns, actions, searchPlaceholder: 'Search calendars by name...' }
+  return { columns, searchPlaceholder: 'Search calendars by name...' }
 }
 
 export default useCalendarTableConfig
