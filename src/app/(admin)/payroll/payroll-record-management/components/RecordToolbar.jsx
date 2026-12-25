@@ -11,7 +11,7 @@ export default function RecordToolbar({ label, picker = null, children = null })
           role="group"
           aria-label={label}
           className="flex-shrink-0 mb-3"
-          style={{ width: 340, maxWidth: '100%' }}
+          style={{ width: 400, maxWidth: '100%' }}
         >
           {picker}
         </div>

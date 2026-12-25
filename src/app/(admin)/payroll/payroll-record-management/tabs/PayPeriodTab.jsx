@@ -1,29 +1,18 @@
 'use client';
 
 import React, { useCallback, useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { Spinner } from 'react-bootstrap';
-import { useQuery } from '@tanstack/react-query';
 import { GlobalDropdown, useUrlFilter } from '@/core';
-import EmptySubject from '../components/EmptySubject';
+import NoPayPeriod from '../components/NoPayPeriod';
 import RecordToolbar from '../components/RecordToolbar';
 import RecordsView from '../components/RecordsView';
-import { PAYROLL_RECORD_MANAGEMENT_CONFIG } from '../config/module.config';
+import { usePayPeriod } from '../hooks/usePayPeriod';
 import { REPORT, payrollRecordApi } from '../utils/payrollRecordApi';
 import { PAYMENT_STATUS_OPTIONS } from '../utils/recordFormat';
 
 /** Everyone paid in one pay period, across its runs. Opens on the newest period with records. */
 export default function PayPeriodTab({ companyId, can, navigateTab }) {
   const patchUrl = useUrlFilter();
-  const chosenId = useSearchParams()?.get('pay_period_id') || '';
-
-  const latest = useQuery({
-    queryKey: [PAYROLL_RECORD_MANAGEMENT_CONFIG.queryKey, 'latest-period', companyId],
-    queryFn: () => payrollRecordApi.getUtils({ pay_period: 'true', company_id: companyId }),
-    enabled: Boolean(companyId && !chosenId),
-    staleTime: 60 * 1000,
-  });
-  const periodId = chosenId || String(latest.data?.payperiods?.results?.[0]?.id || '');
+  const { periodId, loading, error } = usePayPeriod(companyId);
 
   const fields = useMemo(
     () => [
@@ -98,20 +87,7 @@ export default function PayPeriodTab({ companyId, can, navigateTab }) {
   return (
     <>
       <RecordToolbar label="Pay period" picker={picker} />
-      {latest.isLoading ? (
-        <div className="text-center py-5">
-          <Spinner animation="border" variant="primary" role="status" aria-label="Loading" />
-        </div>
-      ) : (
-        <EmptySubject
-          icon="solar:calendar-mark-broken"
-          title={latest.error ? 'Pay periods could not be loaded' : 'No payroll records yet'}
-          message={
-            latest.error?.message ||
-            'Records appear here once payroll is calculated for a location you can see.'
-          }
-        />
-      )}
+      <NoPayPeriod loading={loading} error={error} />
     </>
   );
 }

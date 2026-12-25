@@ -62,3 +62,12 @@ export const recordLink = ({ payPeriod, company } = {}) => {
   const query = params.toString()
   return query ? `${RECORD_PAGE}?${query}` : RECORD_PAGE
 }
+
+/** Everyone behind the change between two periods, on the Payroll Records page. */
+export const compareLink = ({ payPeriod, comparePeriod, company } = {}) => {
+  const params = new URLSearchParams({ tab: 'compare' })
+  if (payPeriod) params.set('pay_period_id', String(payPeriod))
+  if (comparePeriod) params.set('compare_period_id', String(comparePeriod))
+  if (company) params.set('company', String(company))
+  return `${RECORD_PAGE}?${params.toString()}`
+}

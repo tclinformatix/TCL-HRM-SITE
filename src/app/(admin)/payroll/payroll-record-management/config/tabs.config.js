@@ -1,6 +1,7 @@
 import { FEATURE_KEYS } from '@/core';
 import PayPeriodTab from '../tabs/PayPeriodTab';
 import PayrollRunTab from '../tabs/PayrollRunTab';
+import ComparePeriodsTab from '../tabs/ComparePeriodsTab';
 import EmployeeHistoryTab from '../tabs/EmployeeHistoryTab';
 
 const feature = FEATURE_KEYS.PAYROLL_RECORD_MANAGEMENT;
@@ -30,11 +31,20 @@ export const PAYROLL_RECORD_TABS = [
     permission: 'view',
     component: EmployeeHistoryTab,
   },
+  {
+    key: 'compare',
+    label: 'Compare Periods',
+    icon: 'solar:transfer-horizontal-broken',
+    feature,
+    permission: 'view',
+    component: ComparePeriodsTab,
+  },
 ];
 
 /** Everything in the URL that names something inside one company. */
 export const COMPANY_SCOPED_PARAMS = [
   'pay_period_id',
+  'compare_period_id',
   'payroll_run_id',
   'employee_id',
   'location_id',

@@ -22,6 +22,7 @@ export const REPORT = {
   PERIOD: 'payroll-pay-period',
   RUN: 'payroll-register',
   EMPLOYEE: 'payroll-employee-history',
+  COMPARISON: 'payroll-comparison',
 };
 
 const downloadRunDocument = async (path, params, fallbackName) => {
@@ -48,6 +49,9 @@ export const payrollRecordApi = {
 
   /** Needs `company_id` and one of `pay_period_id`, `payroll_run_id`, `employee_id`. */
   records: (params) => http.get(`${BROWSE}/`, { params }),
+
+  /** Compares `pay_period_id` with `compare_period_id`, or with the last period before it. */
+  compare: (params) => http.get(`${BROWSE}/compare/`, { params }),
 
   payslip: (recordId) => http.get(`${BROWSE}/${recordId}/`),
 

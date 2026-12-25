@@ -6,7 +6,13 @@ import { payrollRecordApi } from '../utils/payrollRecordApi';
 import { useDownload } from '../hooks/useDownload';
 
 /** What narrows a report, leaving out what names its subject. */
-const narrowing = ({ payroll_run_id, pay_period_id, employee_id, ...filters }) =>
+const narrowing = ({
+  payroll_run_id,
+  pay_period_id,
+  compare_period_id,
+  employee_id,
+  ...filters
+}) =>
   Object.fromEntries(Object.entries(filters).filter(([, value]) => Boolean(value)));
 
 /**

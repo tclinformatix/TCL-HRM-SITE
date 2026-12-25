@@ -27,9 +27,10 @@ vi.mock('@/hooks/usePayrollDisbursementPermissions', () => ({
 import { http } from '@/utils/httpClient';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { resolveExportUrl } from '@/app/api/pdf-preview/pdfPreviewUtils';
-import { recordLink } from '@/components/dashboard/workspace/payroll/payrollLinks';
+import { compareLink, recordLink } from '@/components/dashboard/workspace/payroll/payrollLinks';
 import { PAYROLL_RECORD_MANAGEMENT_CONFIG } from '../config/module.config';
 import { COMPANY_SCOPED_PARAMS, PAYROLL_RECORD_TABS } from '../config/tabs.config';
+import ComparePeriodsTab from '../tabs/ComparePeriodsTab';
 import EmployeeHistoryTab from '../tabs/EmployeeHistoryTab';
 import PayPeriodTab from '../tabs/PayPeriodTab';
 import PayrollRunTab from '../tabs/PayrollRunTab';
@@ -154,7 +155,7 @@ afterEach(cleanup);
 describe('Payroll Records configuration', () => {
   it('gates every tab on the page’s own view permission', () => {
     expect(PAYROLL_RECORD_MANAGEMENT_CONFIG.featureName).toBe('payroll-record-management');
-    expect(PAYROLL_RECORD_TABS.map((tab) => tab.key)).toEqual(['period', 'run', 'employee']);
+    expect(PAYROLL_RECORD_TABS.map((tab) => tab.key)).toEqual(['period', 'run', 'employee', 'compare']);
     PAYROLL_RECORD_TABS.forEach((tab) => {
       expect(tab.feature).toBe('payroll-record-management');
       expect(tab.permission).toBe('view');
@@ -176,6 +177,9 @@ describe('Payroll Records configuration', () => {
   it('is opened by the payroll dashboard on the period it names', () => {
     expect(recordLink({ payPeriod: 5, company: 3 })).toBe(
       '/payroll/payroll-record-management?pay_period_id=5&company=3'
+    );
+    expect(compareLink({ payPeriod: 5, comparePeriod: 4, company: 3 })).toBe(
+      '/payroll/payroll-record-management?tab=compare&pay_period_id=5&compare_period_id=4&company=3'
     );
   });
 });
@@ -309,6 +313,80 @@ describe('By Payroll Run', () => {
     await show(PayrollRunTab, { search: 'payroll_run_id=99' });
     await until(() => expect(text()).toContain('Payroll run not found.'));
     expect(button('All payroll runs')).toBeTruthy();
+  });
+});
+
+describe('Compare Periods', () => {
+  const subject = {
+    period: { id: 5, period_name: 'July 2026' },
+    earlier: { id: 4, period_name: 'June 2026' },
+  };
+  const summary = {
+    employees_now: 2,
+    employees_then: 2,
+    net_now: '70000.00',
+    net_then: '80000.00',
+    change: '-10000.00',
+    groups: {
+      THIS_ONLY: { count: 1, change: '20000.00' },
+      EARLIER_ONLY: { count: 1, change: '-24000.00' },
+      CHANGED: { count: 1, change: '-6000.00' },
+      SAME: { count: 0, change: '0.00' },
+    },
+  };
+  const row = {
+    id: 'E-1',
+    employee_id: 'E-1',
+    employee_name: 'Test Person',
+    group: 'CHANGED',
+    movement: null,
+    net: '44000.00',
+    earlier_net: '50000.00',
+    change: '-6000.00',
+    change_percent: -12,
+    monthly_change: '0.00',
+    deductions_change: '6000.00',
+  };
+
+  it('compares the newest period with the one the server picks', async () => {
+    responses[`${BROWSE}/compare/`] = page(
+      [row, { ...row, id: 'E-2', employee_id: 'E-2', group: 'THIS_ONLY', movement: 'JOINED' }],
+      { subject, summary }
+    );
+    await show(ComparePeriodsTab);
+    await until(() => expect(text()).toContain('Test Person'));
+    const { params } = calls(`${BROWSE}/compare/`)[0][1];
+    expect(params.pay_period_id).toBe('5');
+    expect(params.compare_period_id).toBeUndefined();
+    expect(text()).toContain('−৳6,000.00');
+    expect(text()).toContain('-12%');
+    expect(text()).toContain('Joined');
+    // The two sides of the change, and the file asked for by the periods on screen.
+    expect(text()).toContain('−৳10,000.00');
+    authenticatedFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+    await click(button('Download'));
+    const excel = () =>
+      [...document.querySelectorAll('.dropdown-item')].find((el) =>
+        el.textContent.includes('Comparison (Excel)')
+      );
+    await until(() => expect(excel()).toBeTruthy());
+    expect(excel().textContent).not.toContain('Only the records');
+    await click(excel());
+    await until(() => expect(authenticatedFetch).toHaveBeenCalled());
+    const url = new URL(authenticatedFetch.mock.calls[0][0], 'http://host');
+    expect(url.pathname).toContain('/payroll-records/reports/payroll-comparison/excel/');
+    expect(url.searchParams.get('pay_period_id')).toBe('5');
+    expect(url.searchParams.get('compare_period_id')).toBe('4');
+  });
+
+  it('says so when there is nothing earlier', async () => {
+    responses[`${BROWSE}/compare/`] = page([], {
+      subject: { ...subject, earlier: null },
+      summary: null,
+    });
+    await show(ComparePeriodsTab);
+    await until(() => expect(text()).toContain('Nothing earlier to compare with'));
+    expect(button('Download')).toBeUndefined();
   });
 });
 
