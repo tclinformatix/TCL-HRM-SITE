@@ -8,7 +8,7 @@ import ForecastCard from '../components/ForecastCard';
 import RecordToolbar from '../components/RecordToolbar';
 import RecordsView from '../components/RecordsView';
 import { REPORT, payrollRecordApi } from '../utils/payrollRecordApi';
-import { PAYMENT_STATUS_OPTIONS } from '../utils/recordFormat';
+import { PAYMENT_STATUS_OPTIONS, UNUSUAL_PAY_FIELDS } from '../utils/recordFormat';
 
 const FIELDS = [
   { key: 'date_from', label: 'From', date: true },
@@ -19,6 +19,7 @@ const FIELDS = [
     placeholder: 'Any payment status',
     options: PAYMENT_STATUS_OPTIONS,
   },
+  ...UNUSUAL_PAY_FIELDS,
 ];
 
 const renderEmployee = (data) => {

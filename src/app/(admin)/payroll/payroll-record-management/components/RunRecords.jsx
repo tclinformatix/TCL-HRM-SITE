@@ -8,7 +8,7 @@ import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanne
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import { REPORT } from '../utils/payrollRecordApi';
 import { canDisburse, disburseLink } from '../utils/disburse';
-import { PAYMENT_STATUS_OPTIONS } from '../utils/recordFormat';
+import { PAYMENT_STATUS_OPTIONS, UNUSUAL_PAY_FIELDS } from '../utils/recordFormat';
 import RecordsView from './RecordsView';
 
 const FIELDS = [
@@ -20,6 +20,7 @@ const FIELDS = [
     placeholder: 'Any payment status',
     options: PAYMENT_STATUS_OPTIONS,
   },
+  ...UNUSUAL_PAY_FIELDS,
 ];
 
 /** One run's records, with the warnings its approver would want to see. */

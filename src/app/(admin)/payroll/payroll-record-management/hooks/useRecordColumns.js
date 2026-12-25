@@ -7,7 +7,7 @@ import {
   formatDateText,
 } from '@/core';
 import PaymentStatusBadge from '@/components/payroll/PaymentStatusBadge';
-import { taka } from '../utils/recordFormat';
+import { flagReasons, taka } from '../utils/recordFormat';
 
 const money = (key, label, className = '') =>
   defineColumn({
@@ -109,7 +109,23 @@ export const useRecordColumns = ({ mode, syncIssues = null }) =>
       ...identity,
       money('monthly_total', 'Total Monthly Salary'),
       money('deductions_total', 'Deductions', 'text-danger'),
-      money('net_payable', 'Net Payable', 'fw-bold text-success'),
+      defineColumn({
+        key: 'net_payable',
+        label: 'Net Payable',
+        align: 'right',
+        render: (value, row) => (
+          <div className="text-nowrap">
+            <span className="font-monospace fw-bold text-success">{taka(value)}</span>
+            {flagReasons(row).map(({ key, text, detail }) => (
+              <small key={key} className="d-block text-warning-emphasis" title={detail}>
+                <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                {text}
+                <span className="visually-hidden">. {detail}</span>
+              </small>
+            ))}
+          </div>
+        ),
+      }),
       money('outstanding', 'Still Due'),
       defineColumn({
         key: 'payment_status',

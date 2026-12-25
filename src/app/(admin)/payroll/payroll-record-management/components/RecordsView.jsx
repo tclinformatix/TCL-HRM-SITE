@@ -18,10 +18,21 @@ const notFinal = ({ records, not_final_records, not_final_net }) => {
   return not_final_records === records ? 'Not final yet' : `${taka(not_final_net)} not final`;
 };
 
-const kpiItems = (totals, mode) => [
-  mode === 'employee'
-    ? { key: 'records', label: 'Pay Periods', value: totals.records, variant: 'secondary' }
-    : { key: 'employees', label: 'Employees', value: totals.employees, variant: 'secondary' },
+/** `unusual` shows only the flagged records, or everyone again. */
+const kpiItems = (totals, mode, unusual) => [
+  {
+    ...(mode === 'employee'
+      ? { key: 'records', label: 'Pay Periods', value: totals.records }
+      : { key: 'employees', label: 'Employees', value: totals.employees }),
+    variant: 'secondary',
+    ...(unusual.count || unusual.on
+      ? {
+          sub: unusual.on ? 'Show everyone' : `${unusual.count} with unusual pay`,
+          active: unusual.on,
+          onClick: unusual.toggle,
+        }
+      : {}),
+  },
   { key: 'monthly', label: 'Total Monthly Salary', value: taka(totals.monthly_total), variant: 'primary' },
   { key: 'deductions', label: 'Total Deductions', value: taka(totals.deductions_total), variant: 'danger' },
   {
@@ -134,6 +145,12 @@ export default function RecordsView({
     );
   }
 
+  const unusual = {
+    count: rawData?.flags?.ANY || 0,
+    on: Boolean(activeFilters.flag),
+    toggle: () => list.handleFilterChange('flag', activeFilters.flag ? '' : 'ANY'),
+  };
+
   return (
     <>
       {renderHeader?.(rawData)}
@@ -143,7 +160,7 @@ export default function RecordsView({
       </RecordToolbar>
 
       {/* Six amounts in one row down to a 1366px screen. */}
-      {totals && <KpiStrip minWidth={168} items={kpiItems(totals, mode)} />}
+      {totals && <KpiStrip minWidth={168} items={kpiItems(totals, mode, unusual)} />}
 
       {belowTotals && <div className="mt-3">{belowTotals}</div>}
 

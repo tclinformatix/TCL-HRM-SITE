@@ -23,6 +23,8 @@ export default function PayrollRunTab({ companyId, can, navigateTab }) {
         'location_id',
         'department_id',
         'payment_status',
+        'flag',
+        'change_limit',
         'search',
         'page',
       ]),

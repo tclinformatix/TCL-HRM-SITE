@@ -7,7 +7,7 @@ import RecordToolbar from '../components/RecordToolbar';
 import RecordsView from '../components/RecordsView';
 import { usePayPeriod } from '../hooks/usePayPeriod';
 import { REPORT, payrollRecordApi } from '../utils/payrollRecordApi';
-import { PAYMENT_STATUS_OPTIONS } from '../utils/recordFormat';
+import { PAYMENT_STATUS_OPTIONS, UNUSUAL_PAY_FIELDS } from '../utils/recordFormat';
 
 /** Everyone paid in one pay period, across its runs. Opens on the newest period with records. */
 export default function PayPeriodTab({ companyId, can, navigateTab }) {
@@ -31,6 +31,7 @@ export default function PayPeriodTab({ companyId, can, navigateTab }) {
         placeholder: 'Any payment status',
         options: PAYMENT_STATUS_OPTIONS,
       },
+      ...UNUSUAL_PAY_FIELDS,
     ],
     [periodId]
   );

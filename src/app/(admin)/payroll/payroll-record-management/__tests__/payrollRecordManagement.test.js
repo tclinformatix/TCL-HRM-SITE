@@ -243,6 +243,32 @@ describe('By Pay Period', () => {
     await until(() => expect(text()).toContain('৳44,000.00 not final'));
   });
 
+  it('says why pay is unusual, and shows only those from the totals', async () => {
+    responses[`${BROWSE}/`] = page(
+      [
+        record({
+          net_payable: '18000.00',
+          flags: ['LARGE_CHANGE'],
+          earlier: {
+            period_name: 'June 2026',
+            net: '30000.00',
+            period_net: '18000.00',
+            change_percent: -40,
+          },
+        }),
+      ],
+      { totals, subject: {}, flags: { ANY: 1, LARGE_CHANGE: 1 } }
+    );
+    await show(PayPeriodTab);
+    await until(() => expect(text()).toContain('Down 40%'));
+    expect(text()).toContain('June 2026: ৳30,000.00, now ৳18,000.00');
+    const cell = [...document.querySelectorAll('[role="button"]')].find((el) =>
+      el.textContent.includes('1 with unusual pay')
+    );
+    await click(cell);
+    expect(nav.replace.mock.calls.at(-1)[0]).toContain('flag=ANY');
+  });
+
   it('offers downloads only with the export permission', async () => {
     await show(PayPeriodTab, { can: { view: true, export: false } });
     await until(() => expect(text()).toContain('Test Person'));

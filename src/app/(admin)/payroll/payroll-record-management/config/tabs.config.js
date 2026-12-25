@@ -45,6 +45,7 @@ export const PAYROLL_RECORD_TABS = [
 export const COMPANY_SCOPED_PARAMS = [
   'pay_period_id',
   'compare_period_id',
+  'flag',
   'payroll_run_id',
   'employee_id',
   'location_id',

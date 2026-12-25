@@ -11,9 +11,15 @@ const narrowing = ({
   pay_period_id,
   compare_period_id,
   employee_id,
+  change_limit,
   ...filters
 }) =>
-  Object.fromEntries(Object.entries(filters).filter(([, value]) => Boolean(value)));
+  Object.fromEntries(
+    // A change limit alone hides nothing.
+    Object.entries({ ...filters, ...(filters.flag ? { change_limit } : {}) }).filter(
+      ([, value]) => Boolean(value)
+    )
+  );
 
 /**
  * PDF and Excel of the report behind the current tab, plus a run's own documents. Every file

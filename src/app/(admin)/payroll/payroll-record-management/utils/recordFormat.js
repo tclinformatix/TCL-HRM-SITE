@@ -16,6 +16,43 @@ export const PAYMENT_STATUS_OPTIONS = [
   { value: 'PAID', label: 'Paid' },
 ];
 
+/** Checks worth making before paying. `change_limit` only applies to a large change. */
+export const UNUSUAL_PAY_FIELDS = [
+  {
+    key: 'flag',
+    label: 'Unusual Pay',
+    placeholder: 'All pay',
+    options: [
+      { value: 'ANY', label: 'Anything unusual' },
+      { value: 'LARGE_CHANGE', label: 'Large change from last period' },
+      { value: 'NO_TAKE_HOME', label: 'No take-home pay' },
+      { value: 'DEDUCTIONS_EXCEED', label: 'Deductions exceed pay' },
+    ],
+  },
+  {
+    key: 'change_limit',
+    label: 'Large Change Means',
+    placeholder: '20% or more',
+    options: ['10', '20', '30', '50'].map((value) => ({ value, label: `${value}% or more` })),
+  },
+];
+
+/** Why a row is flagged, short enough to sit under its net pay. */
+export const flagReasons = ({ flags = [], earlier }) =>
+  flags.map((flag) => {
+    if (flag === 'LARGE_CHANGE') {
+      const percent = Math.abs(earlier.change_percent);
+      return {
+        key: flag,
+        text: `${earlier.change_percent < 0 ? 'Down' : 'Up'} ${percent}%`,
+        detail: `${earlier.period_name}: ${taka(earlier.net)}, now ${taka(earlier.period_net)}`,
+      };
+    }
+    return flag === 'NO_TAKE_HOME'
+      ? { key: flag, text: 'No take-home', detail: 'Pay was earned, but deductions used all of it' }
+      : { key: flag, text: 'Over-deducted', detail: 'Deductions are more than the pay' };
+  });
+
 export const RUN_STATUS_OPTIONS = [
   { value: 'CALCULATED', label: 'Calculated' },
   { value: 'FINALIZED', label: 'Finalized' },
