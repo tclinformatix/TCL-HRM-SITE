@@ -51,7 +51,6 @@ export const versionApi = {
   submit: (id) => POST(`${VERSIONS}/${id}/submit/`, {}),
   freeze: (id) => POST(`${VERSIONS}/${id}/freeze/`, {}),
   createRevision: (id) => POST(`${VERSIONS}/${id}/create-revision/`, {}),
-  rollup: (id) => GET(`${VERSIONS}/${id}/rollup/`),
   loadFromBoq: (id, data) => POST(`${VERSIONS}/${id}/load-from-boq/`, data),
   loadResourceCosts: (id, data) => POST(`${VERSIONS}/${id}/load-resource-costs/`, data),
   syncActuals: (id, data) => POST(`${VERSIONS}/${id}/sync-actuals/`, data),
@@ -88,7 +87,6 @@ export const budgetCategoryApi = {
 
 export const cashflowApi = {
   list: (budgetId) => GET(`${CASHFLOW}/fetch-cashflow/${qs({ budget: budgetId })}`),
-  fetch: (budgetId) => GET(`${CASHFLOW}/fetch-cashflow/${qs({ budget: budgetId })}`),
   generate: (data) => POST(`${CASHFLOW}/generate/`, data),
   history: (id) => GET(`${CASHFLOW}/${id}/get-cash-flow-plan-history/`),
   modelHistory: () => GET(`${CASHFLOW}/get-cash-flow-plan-model-history/`),
@@ -98,7 +96,6 @@ export const cashflowApi = {
 
 export const forecastApi = {
   list: (budgetId) => GET(`${FORECAST}/fetch-forecasts/${qs({ budget: budgetId })}`),
-  fetch: (budgetId) => GET(`${FORECAST}/fetch-forecasts/${qs({ budget: budgetId })}`),
   recompute: (data) => POST(`${FORECAST}/recompute/`, data),
   history: (id) => GET(`${FORECAST}/${id}/get-rolling-forecast-history/`),
   modelHistory: () => GET(`${FORECAST}/get-rolling-forecast-model-history/`),

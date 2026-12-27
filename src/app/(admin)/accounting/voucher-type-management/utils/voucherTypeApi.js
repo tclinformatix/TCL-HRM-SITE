@@ -41,8 +41,6 @@ export const voucherTypeApi = createCrudApi(VOUCHER_TYPE_BASE_PATH, {
 
 export const utilsApi = {
   getJournalUtils: (params = { static: 'true' }) => voucherTypeApi.getUtils(params),
-  getCompanyCurrencies: (companyId, opts) =>
-    voucherTypeApi.getCompanyCurrencies(companyId, opts),
 };
 
 export default voucherTypeApi;

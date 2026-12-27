@@ -35,8 +35,6 @@ export const stockAnalyticsApi = {
   valuation: (params) => erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/valuation/`, { params }),
   aging: (params) => erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/aging/`, { params }),
   abc: (params) => erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/abc/`, { params }),
-  glReconciliation: (params) =>
-    erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/gl-reconciliation/`, { params }),
 };
 
 const cleanFilterParams = (extra = {}) =>
@@ -118,8 +116,6 @@ export const stockManagementApi = {
     erpHttp.get(`${STOCK_ANALYTICS_BASE_PATH}/gl-reconciliation/`, {
       params: { company_id: companyId },
     }),
-
-  getAnalyticsUtils: (paramsOrCompanyId = '') => stockAnalyticsApi.getUtils(paramsOrCompanyId),
 };
 
 export default stockManagementApi;

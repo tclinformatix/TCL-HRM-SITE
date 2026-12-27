@@ -16,10 +16,6 @@ export const dashboardApi = {
         refresh: refresh ? 'true' : undefined,
       },
     }),
-  programHealth: (programId, refresh) =>
-    erpHttp.get(`${COCKPIT}/${programId}/program-health/`, {
-      params: { refresh: refresh ? 'true' : undefined },
-    }),
   projectHealth: (projectCode, refresh) =>
     erpHttp.get(`${COCKPIT}/${projectCode}/project-health/`, {
       params: { refresh: refresh ? 'true' : undefined },
@@ -36,14 +32,6 @@ export const dashboardApi = {
   /** Domain cockpits over the shared filter contract (scope_level + scope_ref). */
   financial: (scopeLevel, scopeRef) =>
     erpHttp.get(`${COCKPIT}/financial/`, {
-      params: { scope_level: scopeLevel, scope_ref: scopeRef },
-    }),
-  riskQuality: (scopeLevel, scopeRef) =>
-    erpHttp.get(`${COCKPIT}/risk-quality/`, {
-      params: { scope_level: scopeLevel, scope_ref: scopeRef },
-    }),
-  resourceLoad: (scopeLevel, scopeRef) =>
-    erpHttp.get(`${COCKPIT}/resource-load/`, {
       params: { scope_level: scopeLevel, scope_ref: scopeRef },
     }),
   forecast: (scopeLevel, scopeRef) =>

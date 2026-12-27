@@ -57,19 +57,6 @@ export const reportApi = {
     }),
 
   /**
-   * Full voucher view (lines + amount-in-words) for a single journal entry.
-   */
-  fetchJournalEntry: ({ companyId, journalEntryId, startDate, endDate } = {}) =>
-    erpHttp.get('/api/accounting/movement/fetch-accounting-movement-journal-entry/', {
-      params: {
-        company_id: companyId,
-        journal_entry_id: journalEntryId,
-        start_date: startDate,
-        end_date: endDate,
-      },
-    }),
-
-  /**
    * Export the movement report as a PDF blob.
    * NOTE: the export endpoint expects `company_reference_id` (not `company_id`).
    */

@@ -31,8 +31,6 @@ export const stakeholderApi = {
   create: (data) => POST(`${REG}/create-stakeholder/`, data),
   update: (id, data) => PATCH(`${REG}/${id}/update-stakeholder/`, data),
   remove: (id) => DELETE(`${REG}/${id}/delete-stakeholder/`),
-  interestMatrix: (projectCode) =>
-    GET(`${REG}/interest-matrix/${qs({ project: projectCode })}`),
   utils: (projectCode) => GET(`${REG}/utils/${qs({ project: projectCode })}`),
   fetchMetrics: (projectCode) =>
     GET(`${REG}/fetch-stakeholders-metrics/${qs({ project: projectCode })}`),
@@ -75,7 +73,6 @@ export const decisionApi = {
   update: (id, data) => PATCH(`${DEC}/${id}/update-decision/`, data),
   remove: (id) => DELETE(`${DEC}/${id}/delete-decision/`),
   submit: (id) => POST(`${DEC}/${id}/submit/`, {}),
-  supersede: (id, data) => POST(`${DEC}/${id}/supersede/`, data ?? {}),
   getHistory: (id) => GET(`${DEC}/${id}/get-decision-history/`),
   getModelHistory: (projectCode) =>
     GET(`${DEC}/get-decision-model-history/${qs({ project: projectCode })}`),

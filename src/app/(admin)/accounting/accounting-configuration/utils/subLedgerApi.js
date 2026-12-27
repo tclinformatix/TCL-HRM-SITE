@@ -44,11 +44,6 @@ export const subLedgerApi = {
       }),
     }),
 
-  getForAccount: (accountId, companyId = null) =>
-    erpHttp.get(`${BASE}/get-policy-for-account/${accountId}/`, {
-      params: normalizeParams({ company_id: companyId }),
-    }),
-
   create: (data, companyId = null) =>
     erpHttp.post(`${BASE}/create-policy/`, data, {
       params: normalizeParams({ company_id: companyId }),

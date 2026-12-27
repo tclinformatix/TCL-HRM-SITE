@@ -27,15 +27,11 @@ export const forecastScheduleApi = {
   recalculate: (id) => POST(`${SCH}/${id}/recalculate/`, {}),
   criticalPath: (id) => GET(`${SCH}/${id}/critical-path/`),
   analysis: (id, asOf) => GET(`${SCH}/${id}/analysis/${qs({ as_of: asOf })}`),
-  floatAnalysis: (id) => GET(`${SCH}/${id}/float-analysis/`),
   evm: (id, { as_of, persist } = {}) => GET(`${SCH}/${id}/evm/${qs({ as_of, persist })}`),
-  snapshots: (id) => GET(`${SCH}/${id}/snapshots/`),
   completionPrediction: (id, method) =>
     GET(`${SCH}/${id}/completion-prediction/${qs({ method })}`),
   burn: (id, { type, period } = {}) => GET(`${SCH}/${id}/burn/${qs({ type, period })}`),
   milestonePredictions: (id) => GET(`${SCH}/${id}/milestone-predictions/`),
-  autoReschedule: (id, { mode, apply } = {}) =>
-    POST(`${SCH}/${id}/auto-reschedule/${qs({ mode, apply })}`, {}),
   simulate: (id, data) => POST(`${SCH}/${id}/simulate/`, data),
   simulations: (id) => GET(`${SCH}/${id}/simulations/`),
   history: (id) => GET(`${SCH}/${id}/get-analysis-history/`),

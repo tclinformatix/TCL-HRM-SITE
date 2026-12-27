@@ -58,8 +58,6 @@ export const summarizerApi = {
       }),
     }),
 
-  getHeaderDetails: (pk) => erpHttp.get(`${HEADER_BASE}/${pk}/details/`),
-
   updateHeader: (pk, data) => erpHttp.patch(`${HEADER_BASE}/${pk}/update/`, data),
 
   getSummarizeStatus: (date) =>
@@ -110,8 +108,6 @@ export const summarizerApi = {
     }),
 
   createLineItem: (data) => erpHttp.post(`${LINE_BASE}/create/`, data),
-
-  getLineItemDetails: (pk) => erpHttp.get(`${LINE_BASE}/${pk}/details/`),
 
   updateLineItem: (pk, data) => erpHttp.patch(`${LINE_BASE}/${pk}/update/`, data),
 
