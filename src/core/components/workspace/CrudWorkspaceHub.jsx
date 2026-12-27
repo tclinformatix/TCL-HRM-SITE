@@ -880,12 +880,44 @@ export default function CrudWorkspaceHub({
       (companies.length > 1 || needsSingleCompanySelector)
   );
 
+  const scopeAppliedFilters = useMemo(() => {
+    if (!isCompanySelectorVisible || !companyId) return [];
+    const match = companies.find((c) => String(c.id ?? c.value) === String(companyId));
+    const displayValue =
+      selectedCompany?.company_name ||
+      selectedCompany?.name ||
+      selectedCompany?.label ||
+      match?.company_name ||
+      match?.name ||
+      match?.label ||
+      companyId;
+    return [
+      {
+        key: companyUrlKey,
+        label: companyCfg?.label || 'Company',
+        value: String(displayValue),
+        removable: Boolean(companyCfg?.isClearable),
+      },
+    ];
+  }, [isCompanySelectorVisible, companyId, companies, selectedCompany, companyUrlKey, companyCfg]);
+
+  const handleRemoveScopeFilter = useCallback(
+    (key) => {
+      if (key === companyUrlKey && companyCfg?.isClearable) {
+        setCompanyId('');
+      }
+    },
+    [companyUrlKey, companyCfg?.isClearable, setCompanyId]
+  );
+
   const scopeBarContent =
     isCompanySelectorVisible || scopeBarExtra ? (
       <div className="mb-3" data-testid="workspace-scope-bar">
         <FilterContainer
-          collapsible={false}
+          collapsible={companyCfg?.collapsible !== false}
           defaultCollapsed={false}
+          appliedFilters={scopeAppliedFilters}
+          onRemoveFilter={companyCfg?.isClearable ? handleRemoveScopeFilter : undefined}
           {...(resolvedGuideId ? guideAnchor(`${resolvedGuideId}.filters`) : {})}
         >
           <Row className="g-2 align-items-end">
