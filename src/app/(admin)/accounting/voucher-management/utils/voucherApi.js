@@ -53,9 +53,6 @@ export const voucherUtilsApi = {
     erpHttp.get('/api/accounting/accounting-utils/coa-entity/utils/', {
       params: normalizeParams({ coa_entity_type: params?.coa_entity_type }),
     }),
-
-  // Legacy typo alias preserved for backward compatibility
-  getCOAUtis: async (params = {}) => voucherUtilsApi.getCOAUtils(params),
 };
 
 export const voucherApi = {

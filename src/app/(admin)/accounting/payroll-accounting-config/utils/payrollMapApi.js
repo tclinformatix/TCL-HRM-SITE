@@ -12,22 +12,14 @@ export const payrollComponentMapApi = {
     return erpHttp.get(`${COMPONENT_BASE}/fetch-mappings/`, { params });
   },
 
-  fetchMappings: (companyId, kind = '') =>
-    payrollComponentMapApi.getMappings(companyId, kind),
-
   bulkSet: (companyId, mappings) =>
     erpHttp.post(`${COMPONENT_BASE}/bulk-set-mappings/`, {
       company: companyId,
       mappings,
     }),
 
-  bulkSetMappings: (payload) =>
-    erpHttp.post(`${COMPONENT_BASE}/bulk-set-mappings/`, payload),
-
   deactivate: (id) =>
     erpHttp.post(`${COMPONENT_BASE}/${id}/deactivate-mapping/`, {}),
-
-  deactivateMapping: (id) => payrollComponentMapApi.deactivate(id),
 
   getModelHistory: () =>
     erpHttp.get(`${COMPONENT_BASE}/get-mapping-model-history/`),

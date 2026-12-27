@@ -15,25 +15,6 @@ export const signatoryApprovalApi = {
     }),
 
   /**
-   * Fetch all pending approvals for the current employee by content type
-   * @param {number} taskContentTypeId - The content type ID (e.g., 36 for journalentry)
-   */
-  getEmployeeApprovals: (taskContentTypeId, params = {}) =>
-    erpHttp.get(`${APPROVAL_BASE}/fetch-employee-approvals/`, {
-      params: normalizeParams({
-        task_content_type_id: taskContentTypeId,
-        status: params.status,
-      }),
-    }),
-
-  /**
-   * Get full approval detail by approval record ID
-   * @param {number} id - Approval record ID
-   */
-  getApprovalDetail: (id) =>
-    erpHttp.get(`${APPROVAL_BASE}/${id}/get-approval-detail/`),
-
-  /**
    * Get overall task approval status (layers progress, counts)
    * @param {number} taskContentTypeId
    * @param {string} taskObjectId - UUID of the target record
@@ -100,17 +81,6 @@ export const signatoryApprovalApi = {
    */
   canAction: (id) =>
     erpHttp.get(`${APPROVAL_BASE}/${id}/can-action/`),
-
-  /**
-   * Check whether the current user can override a task's approval
-   */
-  canOverride: (actionId, taskContentTypeId, taskObjectId) =>
-    erpHttp.get(`${APPROVAL_BASE}/${actionId}/can-override/`, {
-      params: {
-        task_content_type_id: taskContentTypeId,
-        task_object_id: taskObjectId,
-      },
-    }),
 
   getHistory: (actionId = null) => {
     const path = actionId

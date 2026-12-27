@@ -133,7 +133,6 @@ export const roleApi = {
    * `{ include_inactive: true }` adds switched-off roles; `{ search }` filters.
    */
   getAll: (params) => get('/role/fetch-all/', params),
-  peekAll: (params) => peek('/role/fetch-all/', params),
 
   /**
    * One page of roles for the management screen, inactive ones included.
@@ -142,14 +141,12 @@ export const roleApi = {
    * @returns {{ count, page, page_size, total_pages, results, summary }}
    */
   list: (params = {}) => get('/role/fetch-all/', { page: 1, ...params }),
-  peekList: (params = {}) => peek('/role/fetch-all/', { page: 1, ...params }),
 
   /** Who loses which permissions if this role is deleted. Reads only. */
   getDeleteImpact: (id) => get(`/role/${id}/delete-impact/`, undefined, { cache: false }),
   create: (payload) => post('/role/create/', payload),
   update: (id, payload) => put(`/role/${id}/update/`, payload),
   delete: (id) => del(`/role/${id}/delete/`),
-  getPermissions: (id) => get(`/role/${id}/permissions/`),
 
   /**
    * Change history. Pass an id for one role's trail, omit it for model-level
@@ -221,11 +218,7 @@ export const userPermissionApi = {
 export const userRoleApi = {
   getByUser: (userId) => get(`/user-role/by-user/${userId}/`),
   getAll: () => get('/user-role/fetch-all/'),
-  addRoles: (payload) => post('/user-role/add-roles/', payload),
-  removeRoles: (payload) => post('/user-role/remove-roles/', payload),
   bulkAssign: (payload) => post('/user-role/bulk-assign/', payload),
-  activate: (id) => post(`/user-role/${id}/activate/`),
-  deactivate: (id) => post(`/user-role/${id}/deactivate/`),
   getHistory: (userId = null) =>
     userId
       ? get(`/user-role/${userId}/get-history/`, undefined, { cache: false })
@@ -278,17 +271,6 @@ export const accessAuditApi = {
   getLog: (params = {}) => get('/permission-check/access-log/', params, { cache: false }),
 }
 
-// ==================== LOOKUPS ====================
-
-export const permissionLookupApi = {
-  getFeatures: () => get('/feature/fetch-all/'),
-  getActions: () => get('/action/fetch-all/'),
-  getFeatureHistory: (id = null) =>
-    id
-      ? get(`/feature/${id}/get-history/`, undefined, { cache: false })
-      : get('/feature/get-model-history/', undefined, { cache: false }),
-}
-
 // ==================== EMPLOYEES / COMPANY (shared HRM endpoints) ====================
 
 const hrmGet = (path, params) => {
@@ -316,10 +298,8 @@ export const directoryApi = {
    */
   getScopeOptions: () => get('/permission/scope-options/'),
 
-  getEmployees: (params = {}) => hrmGet('/api/employee/employees/fetch-all/', params),
   getCompanies: (params = {}) => hrmGet('/api/business_company/company/fetch-all/', params),
   getLocations: (params = {}) => hrmGet('/api/business_company/company-location/fetch-all/', params),
-  getDepartments: (params = {}) => hrmGet('/api/business_company/company-department/fetch-all/', params),
 }
 
 export default {
@@ -330,6 +310,5 @@ export default {
   bulkPermissionApi,
   defaultPermissionApi,
   accessAuditApi,
-  permissionLookupApi,
   directoryApi,
 }

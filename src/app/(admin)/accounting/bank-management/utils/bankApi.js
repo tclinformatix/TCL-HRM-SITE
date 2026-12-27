@@ -66,21 +66,6 @@ export const bankApi = {
       }),
     }),
 
-  getCurrencies: async (companyId, search = '', page = 1) => {
-    const res = await erpHttp.get(`${BANK_ACCOUNT_BASE_PATH}/utils/`, {
-      params: normalizeParams({
-        currencies: 'true',
-        company_id: companyId,
-        ...(search ? { currencies_search: search } : {}),
-        ...(page && page > 1 ? { currencies_page: page } : {}),
-      }),
-    });
-    return {
-      ...res,
-      currencies: unwrapUtilsList(res?.currencies),
-    };
-  },
-
   getBranches: async (companyId, bankId = null, search = '', page = 1) => {
     const res = await erpHttp.get(`${BANK_ACCOUNT_BASE_PATH}/utils/`, {
       params: normalizeParams({

@@ -48,7 +48,6 @@ export const taskApi = {
   create: (data) => POST(`${WBS}/create-task/`, data),
   update: (id, data) => PATCH(`${WBS}/${id}/update-task/`, data),
   remove: (id) => DELETE(`${WBS}/${id}/delete-task/`),
-  reorder: (payload) => POST(`${WBS}/reorder/`, payload),
   logProgress: (id, data) => POST(`${WBS}/${id}/log-progress/`, data),
   history: (id) => GET(`${WBS}/${id}/get-task-history/`),
   modelHistory: () => GET(`${WBS}/get-task-model-history/`),

@@ -38,12 +38,6 @@ export const payrollCostCenterApi = {
   /** Drop the assignment; the employee falls back to location resolution. */
   deactivateAssignment: (id) =>
     http.post(`${BASE}/payroll-employee-cost-center/${id}/deactivate-assignment/`),
-
-  /** Payroll accounting readiness for a company. */
-  getConfigStatus: (companyId) =>
-    http.get(`${BASE}/payroll-accounting-config/config-status/`, {
-      params: { company_id: companyId },
-    }),
 };
 
 /** Fallback wording only — prefer backend-owned `reason_label` / `reason_display`. */

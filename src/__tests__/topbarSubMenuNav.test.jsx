@@ -334,13 +334,13 @@ describe('Navbar Pilled Sub-Menu — Pure Helpers', () => {
     });
   });
 
-  describe('AppMenu Flat Desktop Module Rail', () => {
+  describe('AppMenu Sidebar Sub-Menus', () => {
     beforeEach(() => {
       mockPathname = '/dashboards/analytics';
       mockLayoutContext = { activeMenuSize: 'default' };
     });
 
-    it('renders top-level modules as flat direct links without vertical sub-menu accordions on desktop', () => {
+    it('renders expandable vertical sub-menu accordions and chevrons on desktop alongside topbar pills', () => {
       const filtered = MENU_ITEMS.map((item) =>
         item.children ? { ...item, children: item.children.filter((c) => !c.hideInMenu) } : item
       );
@@ -349,10 +349,9 @@ describe('Navbar Pilled Sub-Menu — Pure Helpers', () => {
       expect(html).toContain('Dashboards');
       expect(html).toContain('Business &amp; Company');
       expect(html).toContain('href="/dashboards/analytics"');
-      expect(html).toContain('nav-link active');
-      // No vertical sub-menu expansion or dropdown chevrons on desktop
-      expect(html).not.toContain('sub-navbar-nav');
-      expect(html).not.toContain('menu-arrow');
+      expect(html).toContain('nav-link menu-arrow active');
+      expect(html).toContain('sub-navbar-nav');
+      expect(html).toContain('sub-nav-link');
     });
   });
 

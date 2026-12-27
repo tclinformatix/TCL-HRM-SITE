@@ -29,7 +29,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
  */
 
 const LINKS = [
-  { feature: 'employee-list', action: 'view', href: '/employees/employee-list', label: 'Employee list', icon: 'solar:users-group-rounded-broken', group: 'People' },
+  { feature: 'employee', action: 'view', href: '/employees/employee-list', label: 'Employee list', icon: 'solar:users-group-rounded-broken', group: 'People' },
   { feature: 'add-employee', action: 'view', href: '/employees/add-employee', label: 'Add an employee', icon: 'solar:user-plus-broken', group: 'People' },
   { feature: 'employee-hierarchy', action: 'view', href: '/employees/employee-hierarchy', label: 'Reporting hierarchy', icon: 'solar:hierarchy-square-broken', group: 'People' },
 

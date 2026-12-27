@@ -146,7 +146,6 @@ export const materialToScApi = {
   update: (id, data) => PATCH(`${MAT_TO_SC}/${id}/update-record/`, data),
   remove: (id) => DELETE(`${MAT_TO_SC}/${id}/delete-record/`),
   delete: (id) => DELETE(`${MAT_TO_SC}/${id}/delete-record/`),
-  postRecord: (id) => POST(`${MAT_TO_SC}/${id}/post-record/`, {}),
   getHistory: (id) => GET(`${MAT_TO_SC}/${id}/get-record-history/`),
   getModelHistory: (filters = {}) =>
     GET(`${MAT_TO_SC}/get-record-model-history/`, filters),
@@ -302,12 +301,8 @@ export const productivityNormApi = {
 // ── Reference-data picker sources (backend lookups) ──
 const LOOKUPS = `${C}/lookups`;
 export const lookupApi = {
-  costCenters: (companyId, search) =>
-    GET(`${LOOKUPS}/cost-centers/`, normalizeParams({ company_id: companyId, search })),
   bankAccounts: (companyId, search) =>
     GET(`${LOOKUPS}/bank-accounts/`, normalizeParams({ company_id: companyId, search })),
-  subcontractors: (companyId, search) =>
-    GET(`${LOOKUPS}/subcontractors/`, normalizeParams({ company_id: companyId, search })),
   boqLines: (projectCodeOrId, search) =>
     GET(`${LOOKUPS}/boq-lines/`, normalizeParams({ project: projectCodeOrId, search })),
 };
