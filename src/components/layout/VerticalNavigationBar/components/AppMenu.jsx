@@ -3,7 +3,6 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import {
   findAllParent,
-  getDefaultRouteForGroup,
   resolveActiveModuleContext,
 } from '@/helpers/Menu'
 import { useLayoutContext } from '@/context/useLayoutContext'
@@ -13,8 +12,6 @@ import { usePathname } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Collapse } from 'react-bootstrap'
 import ReactDOM from 'react-dom'
-
-const LAST_VISITED_STORAGE_KEY = 'nexora_last_visited_by_group'
 
 // Helper to render nav text. Global automatic split:
 // - If `item.forceTwoLines === true` => force break
@@ -54,10 +51,11 @@ const renderNavText = (label, key, item = {}) => {
 }
 
 /**
- * Collapsible accordion item used exclusively inside the mobile (< 768px)
- * offcanvas sidebar drawer for touch ergonomics.
+ * Expandable submenu item:
+ * - Standard sidebar: Bootstrap Collapse accordion
+ * - Condensed sidebar: portal-rendered flyout menu triggered on click
  */
-const MobileAccordionMenuItem = ({
+const MenuItemWithChildren = ({
   item,
   className,
   linkClassName,
@@ -65,12 +63,100 @@ const MobileAccordionMenuItem = ({
   activeMenuItems,
   openMenuItems,
   toggleMenu,
+  isCondensed,
 }) => {
-  const open = openMenuItems?.includes(item.key) ?? false
+  const [open, setOpen] = useState(openMenuItems?.includes(item.key) ?? false)
+  const [isFlyoutOpen, setIsFlyoutOpen] = useState(false)
+  const [flyoutStyle, setFlyoutStyle] = useState(null)
+  const itemRef = useRef(null)
+  const flyoutRef = useRef(null)
+  const pathname = usePathname()
+
+  useEffect(() => {
+    setOpen(openMenuItems?.includes(item.key) ?? false)
+  }, [openMenuItems, item.key])
+
+  // Automatically close flyout on route navigation
+  useEffect(() => {
+    setIsFlyoutOpen(false)
+  }, [pathname])
+
+  // Close flyout when switching out of condensed mode
+  useEffect(() => {
+    if (!isCondensed) {
+      setIsFlyoutOpen(false)
+    }
+  }, [isCondensed])
+
+  // Close flyout when clicking outside
+  useEffect(() => {
+    if (!isCondensed || !isFlyoutOpen) return
+
+    const handleOutsideClick = (e) => {
+      if (
+        itemRef.current &&
+        !itemRef.current.contains(e.target) &&
+        flyoutRef.current &&
+        !flyoutRef.current.contains(e.target)
+      ) {
+        setIsFlyoutOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick)
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+    }
+  }, [isCondensed, isFlyoutOpen])
+
+  const updateFlyoutPosition = () => {
+    if (!itemRef.current) return
+
+    const rect = itemRef.current.getBoundingClientRect()
+    const navEl = itemRef.current.closest('.main-nav')
+    const navRect = navEl ? navEl.getBoundingClientRect() : null
+    const leftPos = navRect ? navRect.right : rect.right
+
+    const PADDING = 12
+    const itemCount = item.children?.length || 1
+    const estimatedHeight = itemCount * 38 + 52
+    const windowHeight = window.innerHeight
+
+    let topPos = rect.top
+    if (rect.top + estimatedHeight + PADDING > windowHeight) {
+      topPos = Math.max(PADDING, windowHeight - estimatedHeight - PADDING)
+    }
+
+    const availableHeight = windowHeight - topPos - PADDING
+
+    setFlyoutStyle({
+      position: 'fixed',
+      left: `${leftPos + 2}px`,
+      top: `${topPos}px`,
+      maxHeight: `${availableHeight}px`,
+      zIndex: 9999,
+      minWidth: '240px',
+      maxWidth: '290px',
+      display: 'flex',
+      flexDirection: 'column',
+    })
+  }
 
   const toggleMenuItem = (e) => {
     e.preventDefault()
-    if (toggleMenu) toggleMenu(item, !open)
+    if (isCondensed) {
+      if (!isFlyoutOpen) {
+        updateFlyoutPosition()
+        setIsFlyoutOpen(true)
+      } else {
+        setIsFlyoutOpen(false)
+      }
+      return false
+    }
+
+    const status = !open
+    setOpen(status)
+    if (toggleMenu) toggleMenu(item, status)
     return false
   }
 
@@ -80,7 +166,10 @@ const MobileAccordionMenuItem = ({
   )
 
   return (
-    <li className={className}>
+    <li
+      ref={itemRef}
+      className={clsx(className, { 'flyout-active': isCondensed && isFlyoutOpen })}
+    >
       <div
         onClick={toggleMenuItem}
         aria-expanded={open}
@@ -110,34 +199,84 @@ const MobileAccordionMenuItem = ({
         )}
       </div>
 
-      <Collapse in={open}>
-        <div>
-          <ul className={clsx(subMenuClassName)}>
-            {(item.children || []).map((child, idx) => (
-              <Fragment key={child.key + idx}>
-                {child.children ? (
-                  <MobileAccordionMenuItem
-                    item={child}
-                    linkClassName={clsx('nav-link', getActiveClass(child))}
-                    activeMenuItems={activeMenuItems}
-                    openMenuItems={openMenuItems}
-                    className="sub-nav-item"
-                    subMenuClassName="nav sub-navbar-nav"
-                    toggleMenu={toggleMenu}
-                  />
-                ) : (
-                  <MenuItem
-                    item={child}
-                    className="sub-nav-item"
-                    linkClassName={clsx('sub-nav-link', getActiveClass(child))}
-                    isCondensed={false}
-                  />
-                )}
-              </Fragment>
-            ))}
-          </ul>
-        </div>
-      </Collapse>
+      {/* Standard sidebar collapse for normal full-width sidebar */}
+      {!isCondensed && (
+        <Collapse in={open}>
+          <div>
+            <ul className={clsx(subMenuClassName)}>
+              <li className="menu-flyout-title d-none">{item.label}</li>
+              {(item.children || []).map((child, idx) => (
+                <Fragment key={child.key + idx}>
+                  {child.children ? (
+                    <MenuItemWithChildren
+                      item={child}
+                      linkClassName={clsx('nav-link', getActiveClass(child))}
+                      activeMenuItems={activeMenuItems}
+                      openMenuItems={openMenuItems}
+                      className="sub-nav-item"
+                      subMenuClassName="nav sub-navbar-nav"
+                      toggleMenu={toggleMenu}
+                      isCondensed={false}
+                    />
+                  ) : (
+                    <MenuItem
+                      item={child}
+                      className="sub-nav-item"
+                      linkClassName={clsx('sub-nav-link', getActiveClass(child))}
+                      isCondensed={false}
+                    />
+                  )}
+                </Fragment>
+              ))}
+            </ul>
+          </div>
+        </Collapse>
+      )}
+
+      {/* Portal-rendered Flyout for condensed sidebar (onClick triggered) */}
+      {isCondensed &&
+        isFlyoutOpen &&
+        flyoutStyle &&
+        typeof document !== 'undefined' &&
+        ReactDOM.createPortal(
+          <div
+            ref={flyoutRef}
+            style={flyoutStyle}
+            className="condensed-flyout-portal"
+            onClick={() => setIsFlyoutOpen(false)}
+          >
+            <ul
+              className={clsx(subMenuClassName, 'condensed-flyout-menu flex-column')}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <li className="menu-flyout-title">{item.label}</li>
+              {(item.children || []).map((child, idx) => (
+                <Fragment key={child.key + idx}>
+                  {child.children ? (
+                    <MenuItemWithChildren
+                      item={child}
+                      linkClassName={clsx('nav-link', getActiveClass(child))}
+                      activeMenuItems={activeMenuItems}
+                      openMenuItems={openMenuItems}
+                      className="sub-nav-item"
+                      subMenuClassName="nav sub-navbar-nav"
+                      toggleMenu={toggleMenu}
+                      isCondensed={false}
+                    />
+                  ) : (
+                    <MenuItem
+                      item={child}
+                      className="sub-nav-item"
+                      linkClassName={clsx('sub-nav-link', getActiveClass(child))}
+                      isCondensed={false}
+                    />
+                  )}
+                </Fragment>
+              ))}
+            </ul>
+          </div>,
+          document.body
+        )}
     </li>
   )
 }
@@ -257,25 +396,6 @@ const AppMenu = ({ menuItems }) => {
 
   const isCondensed = activeMenuSize === 'condensed'
 
-  // Keep touch-friendly accordion expansion inside the offcanvas drawer on small phones (< 768px)
-  // while desktop & tablet (>= 768px) render flat top-level module links paired with the topbar pills.
-  const [isMobileViewport, setIsMobileViewport] = useState(false)
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
-    const mql = window.matchMedia('(max-width: 767.98px)')
-    const sync = () => setIsMobileViewport(mql.matches)
-    sync()
-    if (typeof mql.addEventListener === 'function') {
-      mql.addEventListener('change', sync)
-      return () => mql.removeEventListener('change', sync)
-    }
-    mql.addListener(sync)
-    return () => mql.removeListener(sync)
-  }, [])
-
-  const useMobileAccordion = activeMenuSize === 'hidden' && isMobileViewport
-
   // Resolve active module + leaf item deterministically from pathname
   const activeContext = useMemo(
     () => resolveActiveModuleContext(menuItems, pathname),
@@ -294,16 +414,18 @@ const AppMenu = ({ menuItems }) => {
     return Array.from(new Set(keys))
   }, [menuItems, activeContext])
 
-  // Remember the last-visited visible sub-menu URL per top-level module
-  const [lastVisitedByGroup, setLastVisitedByGroup] = useState({})
+  // Track expanded accordion keys independently from active route state
+  const [openMenuItems, setOpenMenuItems] = useState([])
 
   useEffect(() => {
     try {
-      const saved = sessionStorage.getItem(LAST_VISITED_STORAGE_KEY)
+      const saved =
+        sessionStorage.getItem('openMenuItems') ||
+        sessionStorage.getItem('activeMenuItems')
       if (saved) {
         const parsed = JSON.parse(saved)
-        if (parsed && typeof parsed === 'object') {
-          setLastVisitedByGroup(parsed)
+        if (Array.isArray(parsed)) {
+          setOpenMenuItems((prev) => Array.from(new Set([...parsed, ...prev])))
         }
       }
     } catch {
@@ -311,36 +433,26 @@ const AppMenu = ({ menuItems }) => {
     }
   }, [])
 
+  // Sync openMenuItems and activeMenuItems to sessionStorage
   useEffect(() => {
-    if (
-      activeContext.activeGroup?.key &&
-      activeContext.activeItem?.url &&
-      !activeContext.isHiddenActiveItem
-    ) {
-      const groupKey = activeContext.activeGroup.key
-      const targetUrl = activeContext.activeItem.url
-      setLastVisitedByGroup((prev) => {
-        if (prev[groupKey] === targetUrl) return prev
-        const next = { ...prev, [groupKey]: targetUrl }
-        try {
-          sessionStorage.setItem(LAST_VISITED_STORAGE_KEY, JSON.stringify(next))
-        } catch {
-          // Ignore storage failures
-        }
-        return next
-      })
+    try {
+      sessionStorage.setItem('openMenuItems', JSON.stringify(openMenuItems))
+      sessionStorage.setItem('activeMenuItems', JSON.stringify(activeMenuItems))
+    } catch {
+      // Ignore storage failures in private browsing
     }
-  }, [activeContext])
+  }, [openMenuItems, activeMenuItems])
 
-  // Track expanded accordion keys for mobile drawer fallback
-  const [openMenuItems, setOpenMenuItems] = useState([])
-
-  // Smooth scroll active top-level item into view in sidebar
-  const scrollToActiveItem = useCallback(() => {
+  // Smooth scroll active item into view in sidebar
+  const scrollToActiveItem = useCallback((trimmedURL) => {
     setTimeout(() => {
-      const activatedItem = document.querySelector(
-        '#leftside-menu-container .simplebar-content a.nav-link.active, #leftside-menu-container .simplebar-content a.sub-nav-link.active'
-      )
+      const activatedItem =
+        document.querySelector(
+          `#leftside-menu-container .simplebar-content a[href="${trimmedURL}"]`
+        ) ||
+        document.querySelector(
+          '#leftside-menu-container .simplebar-content a.sub-nav-link.active, #leftside-menu-container .simplebar-content a.nav-link.active'
+        )
       if (activatedItem) {
         const simplebarContent = document.querySelector(
           '#leftside-menu-container .simplebar-content-wrapper'
@@ -357,7 +469,7 @@ const AppMenu = ({ menuItems }) => {
           const start = simplebarContent.scrollTop
           const change = offset - start
           if (Math.abs(change) < 24) return
-          const duration = 450
+          const duration = 600
           const increment = 20
           let currentTime = 0
 
@@ -371,18 +483,19 @@ const AppMenu = ({ menuItems }) => {
           animateScroll()
         }
       }
-    }, 300)
+    }, 400)
   }, [])
 
+  // Whenever the active route changes, ensure its parent accordions are opened
   useEffect(() => {
     if (activeMenuItems.length > 0) {
-      if (useMobileAccordion) {
-        setOpenMenuItems((prevOpen) => Array.from(new Set([...prevOpen, ...activeMenuItems])))
-      }
-      scrollToActiveItem()
+      setOpenMenuItems((prevOpen) => Array.from(new Set([...prevOpen, ...activeMenuItems])))
+      const trimmedURL = pathname?.replace(/\/+$/, '') || '/'
+      scrollToActiveItem(trimmedURL)
     }
-  }, [activeMenuItems, useMobileAccordion, scrollToActiveItem])
+  }, [activeMenuItems, pathname, scrollToActiveItem])
 
+  // Toggle accordion open/closed state independently without erasing active route keys
   const toggleMenu = useCallback(
     (menuItem, show) => {
       setOpenMenuItems((prevOpen) => {
@@ -408,25 +521,16 @@ const AppMenu = ({ menuItems }) => {
           {item.isTitle ? (
             <li className={clsx('menu-title')}>{item.label}</li>
           ) : item.children && item.children.length > 0 ? (
-            useMobileAccordion ? (
-              <MobileAccordionMenuItem
-                item={item}
-                toggleMenu={toggleMenu}
-                className="nav-item"
-                linkClassName={clsx('nav-link menu-arrow', getActiveClass(item))}
-                subMenuClassName="nav sub-navbar-nav"
-                activeMenuItems={activeMenuItems}
-                openMenuItems={openMenuItems}
-              />
-            ) : (
-              <MenuItem
-                item={item}
-                hrefOverride={getDefaultRouteForGroup(item, lastVisitedByGroup)}
-                linkClassName={clsx('nav-link', getActiveClass(item))}
-                className="nav-item"
-                isCondensed={isCondensed}
-              />
-            )
+            <MenuItemWithChildren
+              item={item}
+              toggleMenu={toggleMenu}
+              className="nav-item"
+              linkClassName={clsx('nav-link menu-arrow', getActiveClass(item))}
+              subMenuClassName="nav sub-navbar-nav"
+              activeMenuItems={activeMenuItems}
+              openMenuItems={openMenuItems}
+              isCondensed={isCondensed}
+            />
           ) : (
             <MenuItem
               item={item}
