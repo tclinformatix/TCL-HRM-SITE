@@ -566,6 +566,46 @@ export default function CrudWorkspaceHub({
     ]
   );
 
+  // Compute scope bar visibility & filter chips before any early returns to keep hook order stable.
+  const needsSingleCompanySelector =
+    companies.length === 1 &&
+    (Boolean(companyCfg?.isClearable) || !companyId);
+  const isCompanySelectorVisible = Boolean(
+    companyCfg &&
+      showCompanySelector &&
+      (companies.length > 1 || needsSingleCompanySelector)
+  );
+
+  const scopeAppliedFilters = useMemo(() => {
+    if (!isCompanySelectorVisible || !companyId) return [];
+    const match = companies.find((c) => String(c.id ?? c.value) === String(companyId));
+    const displayValue =
+      selectedCompany?.company_name ||
+      selectedCompany?.name ||
+      selectedCompany?.label ||
+      match?.company_name ||
+      match?.name ||
+      match?.label ||
+      companyId;
+    return [
+      {
+        key: companyUrlKey,
+        label: companyCfg?.label || 'Company',
+        value: String(displayValue),
+        removable: Boolean(companyCfg?.isClearable),
+      },
+    ];
+  }, [isCompanySelectorVisible, companyId, companies, selectedCompany, companyUrlKey, companyCfg]);
+
+  const handleRemoveScopeFilter = useCallback(
+    (key) => {
+      if (key === companyUrlKey && companyCfg?.isClearable) {
+        setCompanyId('');
+      }
+    },
+    [companyUrlKey, companyCfg?.isClearable, setCompanyId]
+  );
+
   // 7. Loading & Access Guards
   if (permissionsLoading || loading || (companyCfg && companiesLoading && companies.length === 0)) {
     return (
@@ -625,6 +665,7 @@ export default function CrudWorkspaceHub({
   // 9. Active Leaf Content Renderer (Zero React Remount Guarantee)
   const renderLeafBody = () => {
     if (needsCompanySelection) {
+      const noCompaniesAvailable = companies.length === 0;
       return (
         <div
           className="text-center py-5 text-muted"
@@ -635,10 +676,14 @@ export default function CrudWorkspaceHub({
             className="fs-42 opacity-50 d-block mx-auto mb-2"
           />
           <h6 className="fw-semibold text-body-emphasis mb-1">
-            {companyCfg?.emptyTitle || 'Select a Company'}
+            {companyCfg?.emptyTitle ||
+              (noCompaniesAvailable ? 'No Company Available' : 'Select a Company')}
           </h6>
           <p className="fs-13 mb-0">
-            {companyCfg?.emptyMessage || 'Choose a company above to view this workspace.'}
+            {companyCfg?.emptyMessage ||
+              (noCompaniesAvailable
+                ? 'No companies are available to view this workspace.'
+                : 'Choose a company above to view this workspace.')}
           </p>
         </div>
       );
@@ -867,47 +912,6 @@ export default function CrudWorkspaceHub({
         })}
       </Nav>
     </div>
-  );
-
-  const autoSelectsSingle =
-    companyCfg?.autoSelectFirst !== false || companyCfg?.autoSelectSingle !== false;
-  const needsSingleCompanySelector =
-    companies.length === 1 &&
-    (Boolean(companyCfg?.isClearable) || (!companyId && !autoSelectsSingle));
-  const isCompanySelectorVisible = Boolean(
-    companyCfg &&
-      showCompanySelector &&
-      (companies.length > 1 || needsSingleCompanySelector)
-  );
-
-  const scopeAppliedFilters = useMemo(() => {
-    if (!isCompanySelectorVisible || !companyId) return [];
-    const match = companies.find((c) => String(c.id ?? c.value) === String(companyId));
-    const displayValue =
-      selectedCompany?.company_name ||
-      selectedCompany?.name ||
-      selectedCompany?.label ||
-      match?.company_name ||
-      match?.name ||
-      match?.label ||
-      companyId;
-    return [
-      {
-        key: companyUrlKey,
-        label: companyCfg?.label || 'Company',
-        value: String(displayValue),
-        removable: Boolean(companyCfg?.isClearable),
-      },
-    ];
-  }, [isCompanySelectorVisible, companyId, companies, selectedCompany, companyUrlKey, companyCfg]);
-
-  const handleRemoveScopeFilter = useCallback(
-    (key) => {
-      if (key === companyUrlKey && companyCfg?.isClearable) {
-        setCompanyId('');
-      }
-    },
-    [companyUrlKey, companyCfg?.isClearable, setCompanyId]
   );
 
   const scopeBarContent =

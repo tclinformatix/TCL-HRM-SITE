@@ -67,20 +67,22 @@ function KpiCell({ item, minWidth, resolveRoute }) {
 
   const body = (
     <div
-      className="d-flex align-items-center gap-2 px-2 px-sm-3 py-2 kpi-strip-cell"
+      className={`d-flex align-items-start gap-2 px-3 py-3 kpi-strip-cell${
+        interactive ? ' kpi-strip-cell-interactive' : ''
+      }${active ? ' is-active' : ''}`}
       style={{
         flex: `1 1 ${minWidth}px`,
         minWidth: 0,
         boxShadow: active
           ? `inset 1px 0 0 var(--bs-border-color), inset 0 1px 0 var(--bs-border-color), inset 0 -2px 0 var(--bs-${variant})`
           : 'inset 1px 0 0 var(--bs-border-color), inset 0 1px 0 var(--bs-border-color)',
-        backgroundColor: active ? `rgba(var(--bs-${variant}-rgb), 0.06)` : undefined,
+        backgroundColor: active ? `rgba(var(--bs-${variant}-rgb), 0.08)` : undefined,
         cursor: interactive ? 'pointer' : 'default',
       }}
     >
       {icon && (
         <span
-          className="flex-shrink-0 d-flex align-items-center justify-content-center"
+          className="flex-shrink-0 d-flex align-items-center justify-content-center mt-1"
           style={{
             width: '32px',
             height: '32px',
@@ -94,7 +96,12 @@ function KpiCell({ item, minWidth, resolveRoute }) {
       <span className="min-w-0 flex-grow-1">
         <span
           className="d-block text-muted text-uppercase fw-semibold text-truncate"
-          style={{ fontSize: '0.62rem', letterSpacing: '0.07em', lineHeight: 1.3 }}
+          style={{
+            fontSize: '0.6875rem',
+            letterSpacing: '0.05em',
+            lineHeight: 1.3,
+            marginBottom: '4px',
+          }}
           title={hint || label}
         >
           {label}
@@ -103,9 +110,10 @@ function KpiCell({ item, minWidth, resolveRoute }) {
           className={`d-block fw-bold text-${variant === 'secondary' ? 'body' : variant}`}
           title={value === null || value === undefined ? undefined : String(value)}
           style={{
-            fontSize: '1.15rem',
-            lineHeight: 1.15,
+            fontSize: '1.2rem',
+            lineHeight: 1.2,
             letterSpacing: '-0.02em',
+            fontVariantNumeric: 'tabular-nums',
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -116,7 +124,11 @@ function KpiCell({ item, minWidth, resolveRoute }) {
         {sub && (
           <span
             className="d-block text-muted text-truncate"
-            style={{ fontSize: '0.67rem', lineHeight: 1.35 }}
+            style={{
+              fontSize: '0.75rem',
+              lineHeight: 1.35,
+              marginTop: '4px',
+            }}
             title={sub}
           >
             {sub}
