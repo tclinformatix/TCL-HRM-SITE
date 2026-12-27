@@ -25,6 +25,10 @@ import DisbursementVouchersCard from '@/components/accounting/DisbursementVouche
 import DisburseModal from '@/components/accounting/DisburseModal';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 import EditLoanModal from '../modals/EditLoanModal';
+import LoanSettlementsCard from '../../loan-repayments/components/LoanSettlementsCard';
+import SettleLoanButton from '../../loan-repayments/components/SettleLoanButton';
+import { loanSettlementApi } from '../../loan-repayments/utils/loanRepaymentApi';
+import { LOAN_SETTLEMENT_CONFIG } from '../../loan-repayments/config/module.config';
 import { loanPaymentSources } from '@/utils/paymentSourceApi';
 import {
   sharedVoucherRefusal,
@@ -40,6 +44,12 @@ export default function LoanDetailsPage() {
   const { can: pageCan } = useFeaturePermissions(
     LOAN_MANAGEMENT_CONFIG,
     LOAN_MANAGEMENT_CONFIG.detailsPermissions
+  );
+
+  // Settling belongs to Loan Repayments, so it follows that page's grants, not this one's.
+  const { can: settlementCan } = useFeaturePermissions(
+    LOAN_SETTLEMENT_CONFIG,
+    LOAN_SETTLEMENT_CONFIG.detailsPermissions
   );
 
   // Disbursements Query for Ledger / Accounting card
@@ -141,6 +151,22 @@ export default function LoanDetailsPage() {
                 Disburse
               </AppButton>
             )}
+            {settlementCan?.view && settlementCan?.create && record && (
+              <SettleLoanButton
+                loan={{
+                  ...record,
+                  label: [
+                    record.employee_details?.employee_full_name || record.employee_name,
+                    record.loan_type_name || `Loan #${record.id}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
+                }}
+                api={loanSettlementApi}
+                companyId={record.company_id || record.company || companyId}
+                guideId="loan-management/detail.settle"
+              />
+            )}
             {can?.export && (
               <AppButton
                 variant="outline-secondary"
@@ -160,21 +186,31 @@ export default function LoanDetailsPage() {
         );
       }}
       afterSections={({ record, can, reload }) => (
-        <Row className="g-3 mb-3" {...guideAnchor('loan-management/detail.vouchers')}>
-          <Col md={12}>
-            <DisbursementVouchersCard
-              data={disbursements}
-              companyId={record?.company_id || record?.company || companyId}
-              loading={disbursementsLoading}
-              title="Disbursement & Ledger Voucher"
-              onVoid={(disbursementId, payload) =>
-                handleVoidDisbursement(disbursementId, payload, reload)
-              }
-              voiding={voiding}
-              canVoid={can?.disburse}
-            />
-          </Col>
-        </Row>
+        <>
+          <LoanSettlementsCard
+            api={loanSettlementApi}
+            loanId={requestId}
+            companyId={record?.company_id || record?.company || companyId}
+            enabled={Boolean(settlementCan?.view)}
+            hideWhenEmpty
+            guideId="loan-management/detail.settlements"
+          />
+          <Row className="g-3 mb-3" {...guideAnchor('loan-management/detail.vouchers')}>
+            <Col md={12}>
+              <DisbursementVouchersCard
+                data={disbursements}
+                companyId={record?.company_id || record?.company || companyId}
+                loading={disbursementsLoading}
+                title="Disbursement & Ledger Voucher"
+                onVoid={(disbursementId, payload) =>
+                  handleVoidDisbursement(disbursementId, payload, reload)
+                }
+                voiding={voiding}
+                canVoid={can?.disburse}
+              />
+            </Col>
+          </Row>
+        </>
       )}
       extraModals={({ record, reload }) => (
         <DisburseModal

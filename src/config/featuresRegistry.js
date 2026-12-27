@@ -573,8 +573,8 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     category: 'Loan',
     parentKey: 'loan',
     icon: 'solar:money-bag-broken',
-    keywords: ['loan repayments', 'repayment', 'full payment', 'settlement', 'loan closure'],
-    actions: ['view', 'create'],
+    keywords: ['loan repayments', 'repayment', 'part payment', 'full payment', 'loan settlement', 'settle loan', 'loan closure'],
+    actions: ['view', 'create', 'update', 'delete', 'submit', 'receive', 'void', 'export', 'audit-view'],
   },
   [FEATURE_KEYS.LOAN_CALCULATOR]: {
     key: FEATURE_KEYS.LOAN_CALCULATOR,

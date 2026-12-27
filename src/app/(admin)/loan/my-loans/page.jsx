@@ -35,6 +35,9 @@ import RepaymentScheduleTab from '../loan-management/components/RepaymentSchedul
 import EmployeeLoanHistoryTab from '../loan-management/components/EmployeeLoanHistoryTab';
 import PendingRequestsTab from './components/PendingRequestsTab';
 import ActiveLoanSelector from './components/ActiveLoanSelector';
+import LoanSettlementsCard from '../loan-repayments/components/LoanSettlementsCard';
+import SettleLoanButton from '../loan-repayments/components/SettleLoanButton';
+import { myLoanSettlementApi } from '../loan-repayments/utils/loanRepaymentApi';
 
 export default function MyLoansPage() {
   const router = useRouter();
@@ -200,6 +203,11 @@ export default function MyLoansPage() {
       badge: pending.length,
     },
     {
+      eventKey: 'settlements',
+      label: 'Settlements',
+      icon: 'solar:card-recive-broken',
+    },
+    {
       eventKey: 'history',
       label: 'History',
       icon: 'solar:history-broken',
@@ -320,7 +328,15 @@ export default function MyLoansPage() {
                       selectedId={selectedLoan.id}
                       onSelect={setSelectedLoanId}
                     />
-                    <div className="d-flex justify-content-end mb-2">
+                    <div className="d-flex flex-wrap justify-content-end gap-2 mb-2">
+                      {can?.create && (
+                        <SettleLoanButton
+                          loan={{ ...selectedLoan, label: selectedLoan.loan_type }}
+                          api={myLoanSettlementApi}
+                          companyId={companyId}
+                          guideId="my-loans.settle"
+                        />
+                      )}
                       <AppButton
                         variant="soft-secondary"
                         size="sm"
@@ -357,6 +373,15 @@ export default function MyLoansPage() {
                   canUpdate={can?.update}
                   canSubmit={can?.submit}
                   canDelete={can?.delete}
+                />
+              )}
+
+              {activeTab === 'settlements' && (
+                <LoanSettlementsCard
+                  api={myLoanSettlementApi}
+                  companyId={companyId}
+                  enabled={Boolean(can?.view)}
+                  guideId="my-loans.settlements"
                 />
               )}
 

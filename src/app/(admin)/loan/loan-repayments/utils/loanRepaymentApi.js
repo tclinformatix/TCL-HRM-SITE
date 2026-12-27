@@ -1,92 +1,75 @@
-import { http } from '@/core';
-import { LOAN_REPAYMENTS_CONFIG } from '../config/module.config';
+import BaseURL from '@/components/utils/BaseURL';
+import { createCrudApi, downloadBlob, http, todayDhaka } from '@/core';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
+import { createPaymentSourceApi } from '@/utils/paymentSourceApi';
+import {
+  LOAN_REPAYMENTS_CONFIG,
+  LOAN_SETTLEMENT_CONFIG,
+  MY_LOAN_SETTLEMENT_CONFIG,
+} from '../config/module.config';
 
-const BASE = LOAN_REPAYMENTS_CONFIG.apiBasePath;
-const LOAN_BASE = '/api/service_payroll/loan';
-const RECOVERABLE_STATUSES = ['DISBURSED', 'ACTIVE'];
+const REPAYMENTS = LOAN_REPAYMENTS_CONFIG.apiBasePath;
 
-const fetchAllRecoverablePages = async (companyId, status) => {
-  const items = [];
-  const visitedNext = new Set();
-  let page = 1;
-  while (true) {
-    const res = await http.get(`${LOAN_BASE}/fetch/`, {
-      params: {
-        company_id: companyId,
-        status,
-        page,
-        page_size: 200,
-      },
-    });
-    const pageItems = Array.isArray(res)
-      ? res
-      : Array.isArray(res?.results)
-        ? res.results
-        : [];
-    items.push(...pageItems);
-    if (Array.isArray(res) || !res?.next || pageItems.length === 0) {
-      break;
-    }
-    if (visitedNext.has(res.next)) {
-      throw new Error('Pagination cycle detected while loading eligible loans.');
-    }
-    visitedNext.add(res.next);
-    page += 1;
-  }
-  return items;
-};
+const download = async (path, fallbackName) =>
+  downloadBlob(await authenticatedFetch(`${BaseURL}${path}`, { method: 'GET' }), fallbackName);
 
-const normalizeEligibleLoan = (loan = {}) => ({
-  ...loan,
-  employee_name:
-    loan.employee_name ||
-    loan.employee_details?.employee_full_name ||
-    loan.employee_full_name ||
-    '',
-  employee_id:
-    loan.employee_id ||
-    loan.employee_details?.employee_id ||
-    '',
-});
-
+/** What was collected, and what is still owed. Read only. */
 export const loanRepaymentApi = {
-  get: (params = {}) => http.get(`${BASE}/fetch-all/`, { params }),
-
-  create: (payload) => http.post(`${BASE}/create/`, payload),
-
-  /**
-   * Fetches recoverable (DISBURSED / ACTIVE) loans with a positive remaining balance
-   * across all companies accessible to the signed-in user.
-   */
-  getApprovedLoans: async () => {
-    const utils = await http.get(`${LOAN_BASE}/utils/`, {
-      params: { static: true },
-    });
-    const companies = Array.isArray(utils?.companies) ? utils.companies : [];
-    if (companies.length === 0) return [];
-
-    const requests = companies.flatMap((company) =>
-      RECOVERABLE_STATUSES.map((status) => fetchAllRecoverablePages(company.id, status))
-    );
-
-    const pageLists = await Promise.all(requests);
-    const seen = new Set();
-    const loans = [];
-
-    pageLists.forEach((items) => {
-      items.forEach((item) => {
-        if (!item || item.id == null || seen.has(item.id)) return;
-        seen.add(item.id);
-        if (Number(item.remaining_balance) > 0) {
-          loans.push(normalizeEligibleLoan(item));
-        }
-      });
-    });
-
-    return loans;
-  },
-
-  getPayPeriods: () => http.get('/api/service_payroll/pay-periods/fetch-all/'),
+  /** Dropdown lists, gated by this page's own permission. */
+  getUtils: (params = {}) => http.get(`${REPAYMENTS}/utils/`, { params }),
+  browse: (params) => http.get(`${REPAYMENTS}/browse/`, { params }),
+  summary: (params) => http.get(`${REPAYMENTS}/summary/`, { params }),
+  openLoans: (params) => http.get(`${REPAYMENTS}/open-loans/`, { params }),
+  exportExcel: (params) =>
+    download(
+      `${REPAYMENTS}/export/?${new URLSearchParams(params)}`,
+      `Loan_Repayments_${todayDhaka()}.xlsx`
+    ),
 };
+loanRepaymentApi.getUtils._scopeKey = `${REPAYMENTS}/utils/`;
+
+/**
+ * Settlements, for HR (`loan-settlements`) or for the employee who owes the loan
+ * (`loan/employee/settlements`). Both answer the same shapes; the employee's has no money
+ * actions.
+ */
+const createSettlementApi = (config, { own }) =>
+  createCrudApi(config.apiBasePath, {
+    listPath: '/fetch-all/',
+    detailPath: '/details/',
+    includeUtils: false,
+    includeHistory: !own,
+    custom: ({ base, http: client }) => ({
+      own,
+      quote: (params) => client.get(`${base}/quote/`, { params }),
+      submit: (id) => client.post(`${base}/${id}/submit/`),
+      cancel: (id, { reason = '' } = {}) => client.post(`${base}/${id}/cancel/`, { reason }),
+
+      addAttachments: (id, files) => {
+        const body = new FormData();
+        files.forEach((file) => body.append('files', file));
+        return client.post(`${base}/${id}/attachments/`, body);
+      },
+      downloadAttachment: (id, attachment) =>
+        download(`${base}/${id}/attachments/${attachment.id}/`, attachment.original_filename),
+      deleteAttachment: (id, attachmentId) =>
+        client.delete(`${base}/${id}/attachments/${attachmentId}/`),
+
+      ...(own
+        ? {}
+        : {
+            receive: (id, payload) => client.post(`${base}/${id}/receive/`, payload),
+            closeShort: (id, reason) => client.post(`${base}/${id}/close-short/`, { reason }),
+            voidReceipt: (id, receiptId, reason) =>
+              client.post(`${base}/${id}/receipts/${receiptId}/void/`, { reason }),
+          }),
+    }),
+  });
+
+export const loanSettlementApi = createSettlementApi(LOAN_SETTLEMENT_CONFIG, { own: false });
+export const myLoanSettlementApi = createSettlementApi(MY_LOAN_SETTLEMENT_CONFIG, { own: true });
+
+/** ERP's bank accounts, cash accounts and cost centres, for recording money received. */
+export const settlementPaymentSources = createPaymentSourceApi('loan-settlements');
 
 export default loanRepaymentApi;

@@ -37,6 +37,9 @@ import { useMyLoanDetailsConfig } from '../hooks/useMyLoanDetailsConfig';
 import EditMyLoanModal from '../modals/EditMyLoanModal';
 import RepaymentScheduleTab from '../../loan-management/components/RepaymentScheduleTab';
 import AmortizationScheduleTab from '../../loan-management/components/AmortizationScheduleTab';
+import LoanSettlementsCard from '../../loan-repayments/components/LoanSettlementsCard';
+import SettleLoanButton from '../../loan-repayments/components/SettleLoanButton';
+import { myLoanSettlementApi } from '../../loan-repayments/utils/loanRepaymentApi';
 
 const SCHEDULE_TAB = {
   eventKey: 'schedule',
@@ -234,6 +237,14 @@ export default function MyLoanDetailsPage() {
         guideKey="my-loans/detail"
         guideId="my-loans/detail.header"
       >
+        {can?.create && details && (
+          <SettleLoanButton
+            loan={{ ...details, label: details.loan_type_name || details.loan_type }}
+            api={myLoanSettlementApi}
+            companyId={details.company_id || companyId}
+            guideId="my-loans/detail.settle"
+          />
+        )}
         <DownloadApplicationButton
           basePath={MY_LOANS_CONFIG.apiBasePath}
           recordId={details?.id}
@@ -287,6 +298,17 @@ export default function MyLoanDetailsPage() {
       {/* Declarative Details Sections Grid */}
       <div {...guideAnchor('my-loans/detail.sections')}>
         <DetailsGrid sections={sections} />
+      </div>
+
+      <div className="mt-3">
+        <LoanSettlementsCard
+          api={myLoanSettlementApi}
+          loanId={loanId}
+          companyId={details?.company_id || companyId}
+          enabled={Boolean(loanId && can?.view)}
+          hideWhenEmpty
+          guideId="my-loans/detail.settlements"
+        />
       </div>
 
       {/* Schedule & Amortization Sub-Tabs */}

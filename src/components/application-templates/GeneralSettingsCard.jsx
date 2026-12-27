@@ -4,7 +4,7 @@ import React, { useEffect, useMemo } from 'react';
 import { Card, CardBody, Col, Row } from 'react-bootstrap';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
-import { AppButton, IconifyIcon, RHFSwitch, showToast } from '@/core';
+import { AppButton, IconifyIcon, RHFSearchableDropdown, RHFSwitch, showToast } from '@/core';
 import applicationTemplateApi from '@/utils/applicationTemplateApi';
 
 /**
@@ -27,6 +27,15 @@ const SHARED_FIELDS = [
   },
 ];
 
+/** A field is a switch unless its config says `type: 'select'`. */
+const isSelect = (field) => field.type === 'select';
+
+const readField = (field, source) =>
+  isSelect(field) ? source?.[field.key] || field.defaultValue : Boolean(source?.[field.key]);
+
+const readFields = (fields, source) =>
+  Object.fromEntries(fields.map((field) => [field.key, readField(field, source)]));
+
 const GeneralSettingsCard = ({ moduleConfig, companyId, settings, canUpdate, onSaved }) => {
   // Module-specific switches come from the config rather than from a branch on
   // the module string, so Salary Advance is untouched by anything Loan adds.
@@ -35,14 +44,7 @@ const GeneralSettingsCard = ({ moduleConfig, companyId, settings, canUpdate, onS
     [moduleConfig.extraFields]
   );
 
-  const defaultValues = useMemo(
-    () =>
-      fields.reduce(
-        (acc, field) => ({ ...acc, [field.key]: Boolean(settings?.[field.key]) }),
-        {}
-      ),
-    [fields, settings]
-  );
+  const defaultValues = useMemo(() => readFields(fields, settings), [fields, settings]);
 
   const form = useForm({ defaultValues });
   const { reset, control, handleSubmit } = form;
@@ -50,18 +52,13 @@ const GeneralSettingsCard = ({ moduleConfig, companyId, settings, canUpdate, onS
 
   useEffect(() => {
     if (!settings) return;
-    reset(
-      fields.reduce(
-        (acc, field) => ({ ...acc, [field.key]: Boolean(settings[field.key]) }),
-        {}
-      )
-    );
+    reset(readFields(fields, settings));
   }, [settings, fields, reset]);
 
   const dirty = Boolean(
     settings &&
       fields.some(
-        (field) => Boolean(settings[field.key]) !== Boolean(watchedValues?.[field.key])
+        (field) => readField(field, settings) !== readField(field, watchedValues)
       )
   );
 
@@ -84,11 +81,7 @@ const GeneralSettingsCard = ({ moduleConfig, companyId, settings, canUpdate, onS
   });
 
   const onSubmit = (values) => {
-    const payload = fields.reduce(
-      (acc, field) => ({ ...acc, [field.key]: Boolean(values[field.key]) }),
-      {}
-    );
-    saveMutation.mutate(payload);
+    saveMutation.mutate(readFields(fields, values));
   };
 
   return (
@@ -129,44 +122,59 @@ const GeneralSettingsCard = ({ moduleConfig, companyId, settings, canUpdate, onS
             )}
 
             <Row className="g-3">
-              {fields.map((field) => (
-                <Col md={6} xl={4} key={field.key}>
-                  <div className="border rounded h-100 p-3">
-                    <div className="d-flex align-items-start justify-content-between gap-2">
-                      <span
-                        className="d-inline-flex align-items-center justify-content-center rounded flex-shrink-0"
-                        style={{
-                          width: '34px',
-                          height: '34px',
-                          background: 'rgba(96,75,235,0.10)',
-                          color: 'var(--bs-primary, #604beb)',
-                        }}
-                      >
-                        <IconifyIcon icon={field.icon} className="fs-18" />
-                      </span>
-                      <RHFSwitch
-                        name={field.key}
-                        id={`setting-${field.key}`}
-                        className="mb-0"
-                        disabled={!canUpdate || saveMutation.isPending}
-                      />
-                    </div>
-                    <div className="fw-semibold fs-13 mt-2">{field.label}</div>
-                    <div className="text-muted fs-12">{field.help}</div>
-                    {/* Shown only while the switch is on, and only where turning it
-                        on changes more than a document — see `warn` on the field. */}
-                    {field.warn && Boolean(watchedValues?.[field.key]) && (
-                      <div className="text-warning fs-12 mt-2 d-flex align-items-start gap-1">
-                        <IconifyIcon
-                          icon="solar:danger-triangle-broken"
-                          className="fs-14 flex-shrink-0 mt-1"
-                        />
-                        <span>{field.warn}</span>
+              {fields
+                .filter((field) => !field.dependsOn || Boolean(watchedValues?.[field.dependsOn]))
+                .map((field) => (
+                  <Col md={6} xl={4} key={field.key}>
+                    <div className="border rounded h-100 p-3">
+                      <div className="d-flex align-items-start justify-content-between gap-2">
+                        <span
+                          className="d-inline-flex align-items-center justify-content-center rounded flex-shrink-0"
+                          style={{
+                            width: '34px',
+                            height: '34px',
+                            background: 'rgba(96,75,235,0.10)',
+                            color: 'var(--bs-primary, #604beb)',
+                          }}
+                        >
+                          <IconifyIcon icon={field.icon} className="fs-18" />
+                        </span>
+                        {!isSelect(field) && (
+                          <RHFSwitch
+                            name={field.key}
+                            id={`setting-${field.key}`}
+                            className="mb-0"
+                            disabled={!canUpdate || saveMutation.isPending}
+                          />
+                        )}
                       </div>
-                    )}
-                  </div>
-                </Col>
-              ))}
+                      <div className="fw-semibold fs-13 mt-2">{field.label}</div>
+                      <div className="text-muted fs-12">{field.help}</div>
+                      {isSelect(field) && (
+                        <RHFSearchableDropdown
+                          name={field.key}
+                          aria-label={field.label}
+                          className="mt-2"
+                          options={field.options}
+                          isClearable={false}
+                          showIcon={false}
+                          disabled={!canUpdate || saveMutation.isPending}
+                        />
+                      )}
+                      {/* Shown only while the switch is on, and only where turning it
+                          on changes more than a document — see `warn` on the field. */}
+                      {field.warn && Boolean(watchedValues?.[field.key]) && (
+                        <div className="text-warning fs-12 mt-2 d-flex align-items-start gap-1">
+                          <IconifyIcon
+                            icon="solar:danger-triangle-broken"
+                            className="fs-14 flex-shrink-0 mt-1"
+                          />
+                          <span>{field.warn}</span>
+                        </div>
+                      )}
+                    </div>
+                  </Col>
+                ))}
             </Row>
           </form>
         </FormProvider>

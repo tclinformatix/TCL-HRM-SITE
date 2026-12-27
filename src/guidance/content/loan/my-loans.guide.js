@@ -5,17 +5,17 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'my-loans',
-  version: 1,
-  updated: '2026-12-01',
+  version: 2,
+  updated: '2026-12-27',
   module: 'Loan',
   title: 'My Loans',
   route: '/loan/my-loans',
-  summary: 'Employee self-service loan portfolio: inspect outstanding balances, next payroll deduction, active repayment schedules, draft or pending applications, and closed loan history.',
+  summary: 'Employee self-service loan portfolio: inspect outstanding balances, next payroll deduction, active repayment schedules, draft or pending applications, closed loan history, and paying a loan off outside your salary.',
   audience: 'All employees.',
   sections: [
     {
       title: 'Portfolio tabs',
-      body: '**My Active Loans** displays each active loan with its period-by-period repayment schedule. **Awaiting Approval** holds draft and submitted applications you can edit, submit, or delete before approval starts. **History** lists settled, rejected, and cancelled loans.',
+      body: '**My Active Loans** displays each active loan with its period-by-period repayment schedule. **Awaiting Approval** holds draft and submitted applications you can edit, submit, or delete before approval starts. **Settlements** follows your requests to pay a loan outside your salary. **History** lists settled, rejected, and cancelled loans.',
     },
     {
       title: 'Applying for a loan',
@@ -37,7 +37,18 @@ export default defineGuide({
     {
       anchor: 'my-loans.tabs',
       label: 'Portfolio tabs',
-      does: 'Switches between **My Active Loans**, **Awaiting Approval**, and **History**.',
+      does: 'Switches between **My Active Loans**, **Awaiting Approval**, **Settlements**, and **History**.',
+    },
+    {
+      anchor: 'my-loans.settle',
+      label: 'Settle Loan',
+      does: 'Asks to pay off all or part of the selected loan yourself. Shows what you owe on the day you choose.',
+      permission: 'create',
+    },
+    {
+      anchor: 'my-loans.settlements',
+      label: 'My settlements',
+      does: 'Lists your settlement requests. Click one to follow it or add your proof of payment.',
     },
     {
       anchor: 'my-loans.apply-modal.submit',
@@ -79,5 +90,5 @@ export default defineGuide({
     },
   ],
   mask: ['my-loans.kpis', 'my-loans.tabs'],
-  related: ['my-loans/detail', 'loan-calculator', 'loan-management'],
+  related: ['my-loans/detail', 'my-loans/settlement', 'loan-calculator', 'loan-management'],
 })

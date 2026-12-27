@@ -201,7 +201,6 @@ import { CrudWorkspaceHub, applyServerErrors, extractErrorMessage, handleFormErr
 import * as toastModule from '@/core/utils/toast';
 import { buildRepaymentScheduleColumns } from '@/app/(admin)/loan/loan-management/tabs/repayment-schedule/config/table.config';
 import { buildRecoveryScheduleColumns } from '@/app/(admin)/salary/salary-advance-management/hooks/useRecoveryScheduleTableConfig';
-import { loanRepaymentApi } from '@/app/(admin)/loan/loan-repayments/utils/loanRepaymentApi';
 import EditMyLoanModal from '@/app/(admin)/loan/my-loans/modals/EditMyLoanModal';
 import { myResignationRequestSchema } from '@/app/(admin)/offboarding/my-resignation-requests/config/form.config';
 import { resignationSchema } from '@/app/(admin)/offboarding/employee-resignation-management/config/form.config';
@@ -286,66 +285,6 @@ describe('Day 8 — Loan, Salary Advance & Offboarding TDD Regression Fixes', ()
       expect(futureBadge.props.variant).toBe('warning');
       expect(futureBadge.props.icon).toBe('solar:clock-circle-bold');
       expect(futureBadge.props.children).toBe('To Be Recovered');
-    });
-  });
-
-  describe('2. loanRepaymentApi.getApprovedLoans follows paginated pages beyond the first 200 loans', () => {
-    it('fetches subsequent pages when backend returns a next cursor for recoverable loans', async () => {
-      const getSpy = vi.spyOn(http, 'get').mockImplementation(async (url, opts) => {
-        if (url === '/api/service_payroll/loan/utils/') {
-          return { companies: [{ id: 7 }] };
-        }
-        if (url === '/api/service_payroll/loan/fetch/') {
-          const { status, page } = opts?.params || {};
-          if (status === 'ACTIVE' && page === 1) {
-            return {
-              count: 201,
-              next: '/api/service_payroll/loan/fetch/?company_id=7&status=ACTIVE&page=2&page_size=200',
-              results: [{ id: 1, remaining_balance: '1000.00', employee_name: 'Alice' }],
-            };
-          }
-          if (status === 'ACTIVE' && page === 2) {
-            return {
-              count: 201,
-              next: null,
-              results: [{ id: 201, remaining_balance: '500.00', employee_name: 'Bob' }],
-            };
-          }
-          return { count: 0, next: null, results: [] };
-        }
-        return {};
-      });
-
-      const loans = await loanRepaymentApi.getApprovedLoans();
-      expect(loans.map((l) => l.id)).toEqual([1, 201]);
-      expect(getSpy).toHaveBeenCalledWith(
-        '/api/service_payroll/loan/fetch/',
-        expect.objectContaining({
-          params: expect.objectContaining({ company_id: 7, status: 'ACTIVE', page: 2, page_size: 200 }),
-        })
-      );
-    });
-
-    it('rejects with an explicit error instead of silently truncating when pagination loops on a repeated next URL', async () => {
-      vi.spyOn(http, 'get').mockImplementation(async (url, opts) => {
-        if (url === '/api/service_payroll/loan/utils/') {
-          return { companies: [{ id: 7 }] };
-        }
-        if (url === '/api/service_payroll/loan/fetch/') {
-          const { status } = opts?.params || {};
-          if (status === 'ACTIVE') {
-            return {
-              count: 999,
-              next: '/api/service_payroll/loan/fetch/?company_id=7&status=ACTIVE&page=2&page_size=200',
-              results: [{ id: 1, remaining_balance: '1000.00', employee_name: 'Alice' }],
-            };
-          }
-          return { count: 0, next: null, results: [] };
-        }
-        return {};
-      });
-
-      await expect(loanRepaymentApi.getApprovedLoans()).rejects.toThrow(/pagination/i);
     });
   });
 

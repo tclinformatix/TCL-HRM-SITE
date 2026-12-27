@@ -101,9 +101,23 @@ const getAnchorIndex = () => {
   for (const [, part] of source.matchAll(/subAnchor\(guideId,\s*'([^']+)'\)/g)) {
     for (const id of baseSnapshot) derived.add(`${id}.${part}`)
   }
+  // A details page shared by two routes (e.g. SettlementDetails) is given a page-level guideId,
+  // with no dot in it, and builds `${guideId}.part` anchors itself.
+  const pageIds = baseSnapshot.filter((id) => !id.includes('.'))
+  const parts = new Set(
+    [...source.matchAll(/\$\{(?:g|resolvedG)uideId\}\.([\w-]+)`/g)].map(([, part]) => part)
+  )
+  for (const part of parts) {
+    for (const id of pageIds) addWithStandardParts(`${id}.${part}`)
+  }
   anchorIndexCache = { derived, source }
   return anchorIndexCache
 }
+
+// Reads every source file once; on a busy disk that alone can outlast a test's own limit.
+beforeAll(() => {
+  getAnchorIndex()
+}, 60_000)
 
 beforeAll(() => {
   vi.stubGlobal('fetch', async (url) => {

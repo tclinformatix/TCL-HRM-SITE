@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardBody, CardHeader, CardTitle, Col, Row } from 'react-bootstrap';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 import {
+  AppButton,
   RHFDropdown,
   RHFDatePicker,
   RHFPercentInput,
@@ -13,8 +15,12 @@ import {
   formatDate,
   showToast,
   applyServerErrors,
+  useModal,
   zodResolver,
 } from '@/core';
+import SettlementFormModal from '../../../loan-repayments/modals/SettlementFormModal';
+import { loanSettlementApi } from '../../../loan-repayments/utils/loanRepaymentApi';
+import { settlementHref } from '../../../loan-repayments/utils/settlementFormat';
 import { settlementSchema } from '../../schemas/loanCalculatorSchema';
 import { loanCalculatorApi } from '../../utils/loanCalculatorApi';
 import {
@@ -29,8 +35,13 @@ const buildDefaults = () => ({
   penalty_rate: 0,
 });
 
-export default function SettlementTab({ companyId = '', canCalculate = false }) {
+export default function SettlementTab({ companyId = '', canCalculate = false, canSettle = false }) {
+  const router = useRouter();
+  const settleModal = useModal();
   const [result, setResult] = useState(null);
+  // The loan the result on screen is for, whatever the form has moved on to since.
+  const [settledLoan, setSettledLoan] = useState(null);
+  const loanLabelRef = useRef('');
   const companyIdRef = useRef(companyId);
   const generationRef = useRef(0);
   const defaultValues = useMemo(() => buildDefaults(), []);
@@ -66,6 +77,7 @@ export default function SettlementTab({ companyId = '', canCalculate = false }) 
         return;
       }
       setResult(res);
+      setSettledLoan({ id: vars.values.loan_id, label: vars.loanLabel });
     },
     onError: (err, vars) => {
       if (
@@ -84,7 +96,12 @@ export default function SettlementTab({ companyId = '', canCalculate = false }) 
 
   const handleValidSubmit = (values) => {
     const generation = ++generationRef.current;
-    mutation.mutate({ values, generation, requestCompanyId: companyId });
+    mutation.mutate({
+      values,
+      generation,
+      requestCompanyId: companyId,
+      loanLabel: loanLabelRef.current,
+    });
   };
 
   const handleClear = () => {
@@ -114,6 +131,9 @@ export default function SettlementTab({ companyId = '', canCalculate = false }) 
                     companyId={companyId}
                     placeholder="Search a disbursed or active loan"
                     disabled={!companyId}
+                    onValueChange={(_value, option) => {
+                      loanLabelRef.current = option?.label || '';
+                    }}
                     required
                   />
                 </div>
@@ -193,6 +213,26 @@ export default function SettlementTab({ companyId = '', canCalculate = false }) 
                   Settlement date {formatDate(result.settlement_date, '—')} ·{' '}
                   {result.days_since_last_payment} days since the last payment.
                 </div>
+
+                {canSettle && result.settlement_quote && (
+                  <div className="border-top mt-3 pt-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span className="fs-13">
+                      Under your company&apos;s settings, settling on this date costs{' '}
+                      <strong className="font-monospace">
+                        {formatCurrency(result.settlement_quote.payoff)}
+                      </strong>
+                      .
+                    </span>
+                    <AppButton
+                      variant="primary"
+                      size="sm"
+                      icon="solar:card-recive-broken"
+                      onClick={settleModal.show}
+                    >
+                      Settle This Loan
+                    </AppButton>
+                  </div>
+                )}
               </>
             ) : (
               <CalculatorEmptyState
@@ -204,6 +244,16 @@ export default function SettlementTab({ companyId = '', canCalculate = false }) 
           </CardBody>
         </Card>
       </Col>
+
+      <SettlementFormModal
+        show={settleModal.open}
+        onHide={settleModal.hide}
+        api={loanSettlementApi}
+        companyId={companyId}
+        loan={settledLoan}
+        initialDate={result?.settlement_date || ''}
+        onSaved={(saved) => router.push(settlementHref(saved.id, companyId))}
+      />
     </Row>
   );
 }

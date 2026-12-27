@@ -22,12 +22,13 @@ describe('Payroll Accounting Config Module (Arch F)', () => {
 
   testModuleConfig(PAYROLL_ACCOUNTING_CONFIG);
 
-  it('declares all 5 sections and preserves all 18 payroll GL fields without data loss', () => {
+  it('declares all 5 sections and preserves all 19 payroll GL fields without data loss', () => {
     expect(PAYROLL_FIELD_GROUPS).toHaveLength(5);
-    expect(PAYROLL_CONFIG_FIELDS).toHaveLength(18);
+    expect(PAYROLL_CONFIG_FIELDS).toHaveLength(19);
     expect(PAYROLL_CONFIG_FIELDS).toEqual(
       expect.arrayContaining([
         'payroll_journal',
+        'employee_receipt_journal',
         'basic_salary_expense',
         'salary_payable',
         'mess_fooding_payable',
@@ -63,7 +64,7 @@ describe('Payroll Accounting Config Module (Arch F)', () => {
     });
     expect(payload.payroll_journal).toBe('j-1');
     expect(payload.bonus_expense).toBeNull();
-    expect(Object.keys(payload)).toHaveLength(18);
+    expect(Object.keys(payload)).toHaveLength(19);
   });
 
   it('builds formConfig sections, formats options, and annotates missing required fields', () => {
