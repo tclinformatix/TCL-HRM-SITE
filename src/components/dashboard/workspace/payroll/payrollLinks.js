@@ -37,7 +37,7 @@ export const QUICK_LINKS = [
 
   { feature: 'salary-structures', href: SALARY_STRUCTURE_PAGE, label: 'Salary structures', icon: 'solar:document-text-broken', group: 'Setup' },
   { feature: 'payroll-settings', href: SETTINGS_PAGE, label: 'Payroll settings', icon: 'solar:settings-broken', group: 'Setup' },
-  { feature: 'employee-list', href: EMPLOYEE_PAGE, label: 'Employee list', icon: 'solar:users-group-rounded-broken', group: 'Setup' },
+  { feature: 'employee', href: EMPLOYEE_PAGE, label: 'Employee list', icon: 'solar:users-group-rounded-broken', group: 'Setup' },
 
   { feature: 'payroll-reports', href: REPORTS_PAGE, label: 'Payroll report hub', icon: 'solar:chart-square-broken', group: 'Reports' },
 ]
