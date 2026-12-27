@@ -139,9 +139,16 @@ $value in $theme-colors {
 // rather than in React state because a strip is six cells and six pieces of
 // hover state per header is noise for a 1-line effect.
 .kpi-strip-cell {
-    transition: background-color 0.15s ease-in-out;
+    transition: background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
 
+.kpi-strip-cell-interactive {
     &:hover {
-        background-color: rgba(var(--bs-primary-rgb), 0.04);
+        background-color: rgba(var(--bs-primary-rgb), 0.08);
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgba(var(--bs-primary-rgb), 0.45);
+        outline-offset: -2px;
     }
 }
