@@ -88,13 +88,20 @@ const paginateGrouped = (decorated, pageSize) => {
   return pages.length ? pages : [decorated]
 }
 
-const formatCell = (value, fmt) => {
+/**
+ * HRM says how many decimals its reports print (`preview.decimals`). ERP sends nothing
+ * and prints three.
+ */
+const DEFAULT_DECIMALS = { money: 3, number: 3 }
+
+const formatCell = (value, fmt, decimals = DEFAULT_DECIMALS) => {
   if (value === null || value === undefined || value === '') return '—'
   // Both bounds must be given: formatNumber defaults minimumFractionDigits to 3,
   // and Intl throws when the minimum exceeds the maximum.
   if (fmt === 'int') return formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 0 })
   if (fmt === 'number' || fmt === 'money') {
-    return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    const places = decimals[fmt] ?? DEFAULT_DECIMALS[fmt]
+    return formatNumber(value, { minimumFractionDigits: places, maximumFractionDigits: places })
   }
   if (fmt === 'percent') return `${formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
   if (fmt === 'date') {
@@ -111,11 +118,16 @@ const formatCell = (value, fmt) => {
 
 const alignClass = (align) => (align === 'right' ? 'text-end' : align === 'center' ? 'text-center' : 'text-start')
 
-/** Sums a 'sum' sentinel the same way the PDF does, so the screen agrees with it. */
-const resolveTotals = (totals = {}, rows = []) => {
+/**
+ * A paged detail table arrives with one page of rows, so its totals must come from
+ * the server (`resolved_totals`, worked out over the whole report). Everything else
+ * has all its rows here: sum a 'sum' sentinel the same way the PDF does.
+ */
+const resolveTotals = ({ totals, resolved_totals: serverTotals }, rows) => {
+  if (serverTotals) return serverTotals
   const plainRows = rows.filter((row) => !isMarkerRow(row))
   const resolved = {}
-  Object.entries(totals).forEach(([key, spec]) => {
+  Object.entries(totals || {}).forEach(([key, spec]) => {
     resolved[key] = spec === 'sum'
       ? plainRows.reduce((sum, row) => sum + (Number(row[key]) || 0), 0)
       : spec
@@ -124,7 +136,7 @@ const resolveTotals = (totals = {}, rows = []) => {
 }
 
 const SectionTable = ({
-  section, serial = false, paginate = false,
+  section, decimals, serial = false, paginate = false,
   serverPaginate = false, page: serverPage = 1, pageCount: serverPageCount = 1,
   totalCount: serverTotalCount = 0, pageSize: serverPageSize = PAGE_SIZE, onPageChange,
 }) => {
@@ -132,7 +144,7 @@ const SectionTable = ({
   const rows = section.rows || []
   const columns = section.columns || []
   const grouped = Boolean(section.grouped) || rows.some(isMarkerRow)
-  const totals = useMemo(() => resolveTotals(section.totals, rows), [section.totals, rows])
+  const totals = useMemo(() => resolveTotals(section, rows), [section, rows])
   // The PDF/Excel renderers derive the share column themselves; do the same here
   // rather than shipping a redundant field in the preview payload.
   const shareTotal = useMemo(() => (
@@ -169,6 +181,9 @@ const SectionTable = ({
   const offset = serverPaginate
     ? (current - 1) * serverPageSize
     : (paginate && !localPages ? (current - 1) * PAGE_SIZE : 0)
+  // `decorated` numbers the rows that are here. A server page of a flat table is a slice of
+  // the report, so it carries on from the pages before; a grouped one restarts per group.
+  const serialOffset = serverPaginate && !grouped ? offset : 0
   const rowsTotal = serverPaginate ? serverTotalCount : rows.length
   const visibleCount = serverPaginate
     ? serverTotalCount
@@ -215,7 +230,7 @@ const SectionTable = ({
                     {remainingColumns.map((col) => (
                       <td key={col.key} className={alignClass(col.align)}>
                         {col.key in row
-                          ? <span className="font-monospace">{formatCell(row[col.key], col.fmt)}</span>
+                          ? <span className="font-monospace">{formatCell(row[col.key], col.fmt, decimals)}</span>
                           : ''}
                       </td>
                     ))}
@@ -225,11 +240,11 @@ const SectionTable = ({
               }
               return (
                 <tr key={index}>
-                  {serial && <td className="text-center text-muted">{rowSerial ?? offset + index + 1}</td>}
+                  {serial && <td className="text-center text-muted">{rowSerial + serialOffset}</td>}
                   {columns.map((col) => (
                     <td key={col.key} className={alignClass(col.align)}>
                       {col.fmt === 'number' || col.fmt === 'money' || col.fmt === 'int' || col.fmt === 'percent' ? (
-                        <span className="font-monospace">{formatCell(row[col.key], col.fmt)}</span>
+                        <span className="font-monospace">{formatCell(row[col.key], col.fmt, decimals)}</span>
                       ) : (
                         formatCell(row[col.key], col.fmt)
                       )}
@@ -250,7 +265,7 @@ const SectionTable = ({
                   <td key={col.key} className={alignClass(col.align)}>
                     {!serial && index === 0
                       ? 'Total'
-                      : col.key in totals ? <span className="font-monospace">{formatCell(totals[col.key], col.fmt)}</span>
+                      : col.key in totals ? <span className="font-monospace">{formatCell(totals[col.key], col.fmt, decimals)}</span>
                         : ''}
                   </td>
                 ))}
@@ -376,6 +391,7 @@ const SectionTable = ({
 const ReportPreview = ({ preview, onPageChange }) => {
   if (!preview) return null
   const sections = preview.sections || []
+  const decimals = { ...DEFAULT_DECIMALS, ...preview.decimals }
 
   // Keyed by identity rather than by position: two different reports can both
   // have, say, a breakdown at index 2, and reusing one component across them
@@ -459,11 +475,11 @@ const ReportPreview = ({ preview, onPageChange }) => {
                 <Row className="g-3 align-items-start">
                   {hasChart && (
                     <Col xs={12} lg={5} className="min-w-0">
-                      <ReportSectionChart section={section} height={280} />
+                      <ReportSectionChart section={section} height={280} decimals={decimals.money} />
                     </Col>
                   )}
                   <Col xs={12} lg={hasChart ? 7 : 12} className="min-w-0">
-                    <SectionTable section={section} />
+                    <SectionTable section={section} decimals={decimals} />
                   </Col>
                 </Row>
               </CardBody>
@@ -481,6 +497,7 @@ const ReportPreview = ({ preview, onPageChange }) => {
                 <div className="fw-bold text-body px-2 px-sm-3 pt-2 pt-sm-3 pb-2">{section.header}</div>
                 <SectionTable
                   section={section}
+                  decimals={decimals}
                   serial={section.serial !== false}
                   paginate
                   serverPaginate={serverPaginate}

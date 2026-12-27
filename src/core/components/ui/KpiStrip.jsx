@@ -67,7 +67,7 @@ function KpiCell({ item, minWidth, resolveRoute }) {
 
   const body = (
     <div
-      className="d-flex align-items-center gap-2 px-2 px-sm-3 py-2 h-100 kpi-strip-cell"
+      className="d-flex align-items-center gap-2 px-2 px-sm-3 py-2 kpi-strip-cell"
       style={{
         flex: `1 1 ${minWidth}px`,
         minWidth: 0,

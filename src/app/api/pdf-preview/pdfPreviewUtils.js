@@ -43,6 +43,8 @@ const HRM_PATH_PREFIXES = [
   // Payroll's own report hub. Without this entry every payroll PDF preview is
   // refused with a 400 by the proxy before it ever reaches HRM.
   '/api/service_payroll/payroll/reports/',
+  // The Payroll Records menu serves the same reports, limited to the reader's locations.
+  '/api/service_payroll/payroll-records/reports/',
   // Single-record application documents, rendered by report_engine's
   // document renderer rather than by a section report.
   '/api/service_payroll/application-templates/',
@@ -92,13 +94,14 @@ const HRM_PATH_PATTERNS = [
   /^\/api\/service_payroll\/salary-advances\/employee\/\d+\/application\/pdf\/$/,
   /^\/api\/service_payroll\/payroll\/bank-advice\/\d+\/pdf\/$/,
   /^\/api\/service_payroll\/payroll\/bank-advice-templates\/\d+\/preview\/pdf\/$/,
-  // The employee workspace's own two documents. Exact routes rather than
+  // The employee's own three documents. Exact routes rather than
   // prefixes: `/api/employee/employees/` as a prefix would open the proxy to
   // every employee endpoint, and `/api/service_payroll/payroll-runs/` to every
-  // payroll run. Both of these resolve their subject from `request.user` and
+  // payroll run. All of these resolve their subject from `request.user` and
   // take no employee parameter, so they can only ever produce the caller's own.
   /^\/api\/employee\/employees\/download-attendance-report\/$/,
   /^\/api\/service_payroll\/payroll-runs\/export-my-payroll-doc\/$/,
+  /^\/api\/service_payroll\/payroll-records\/mine\/reports\/payroll-history\/pdf\/$/,
 ]
 
 /**
