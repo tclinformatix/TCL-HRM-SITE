@@ -125,7 +125,6 @@ export const assignmentApi = {
   update: (id, data) => erpHttp.patch(`${ASSIGN}/${id}/update-assignment/`, data),
   remove: (id) => erpHttp.delete(`${ASSIGN}/${id}/delete-assignment/`),
   confirm: (id) => erpHttp.post(`${ASSIGN}/${id}/confirm/`, {}),
-  release: (id) => erpHttp.post(`${ASSIGN}/${id}/release/`, {}),
 }
 
 export const capacityApi = {
@@ -152,10 +151,6 @@ export const capacityApi = {
   utilisation: (resourceId, params = {}) =>
     erpHttp.get(`${CAP}/utilisation/`, {
       params: normalizeParams({ resource: resourceId, ...params }),
-    }),
-  bench: (companyId, params = {}) =>
-    erpHttp.get(`${CAP}/bench/`, {
-      params: normalizeParams({ company_id: companyId, ...params }),
     }),
   conflicts: (companyId, params = {}) =>
     erpHttp.get(`${CAP}/conflicts/`, {

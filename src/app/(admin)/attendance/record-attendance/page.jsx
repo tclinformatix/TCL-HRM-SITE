@@ -11,6 +11,7 @@ import {
   AppButton,
   AnalyticsButton,
   IconifyIcon,
+  SmoothCollapse,
   guideAnchor,
   useFeaturePermissions,
   todayDhaka,
@@ -267,7 +268,7 @@ export default function AttendanceRecordPage() {
   const beforeTableContent = (
     <>
       <IngestHealthBanner />
-      {wf.showStats && (
+      <SmoothCollapse in={wf.showStats}>
         <AttendanceAnalyticsSection
           guideId="record-attendance.analytics"
           analytics={wf.analytics}
@@ -281,7 +282,7 @@ export default function AttendanceRecordPage() {
           locationId={selectedLocation}
           departmentId={selectedDepartment}
         />
-      )}
+      </SmoothCollapse>
     </>
   );
 

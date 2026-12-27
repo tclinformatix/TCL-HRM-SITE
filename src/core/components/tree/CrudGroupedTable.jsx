@@ -314,7 +314,7 @@ export default function CrudGroupedTable({
       )}
 
       <CardBody className={`p-0 ${viewportLocked ? 'smart-table-card-body' : ''}`.trim()}>
-        <div className={viewportLocked ? 'smart-table-scroll-container' : ''}>
+        <div className={viewportLocked ? 'smart-table-scroll-container smart-table-grouped-scroll' : ''}>
           {effectiveLoading && (
             <div className="text-center py-5 text-muted" role="status" aria-live="polite">
               <div className="spinner-border spinner-border-sm text-primary me-2" />

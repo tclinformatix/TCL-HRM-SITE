@@ -33,6 +33,17 @@ export function normalizeCompanies(res) {
       (Array.isArray(candidate.data) ? candidate.data : []);
   }
 
+  // Unwrap paginated company wrappers (e.g. `{ companies: { results: [...] } }` or `{ companies: { data: [...] } }`)
+  if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+    if (Array.isArray(candidate.results)) {
+      candidate = candidate.results;
+    } else if (Array.isArray(candidate.data)) {
+      candidate = candidate.data;
+    } else if (candidate.data && typeof candidate.data === 'object' && Array.isArray(candidate.data.results)) {
+      candidate = candidate.data.results;
+    }
+  }
+
   if (!Array.isArray(candidate)) return [];
 
   if (candidate.length > 0 && Array.isArray(candidate[0])) {

@@ -194,8 +194,6 @@ export const receivablesO2cApi = {
     }),
   logReminder: (data) =>
     erpHttp.post(`${RECEIVABLES_BASE_PATH}/dunning/log/`, data),
-  getLetter: (id) =>
-    erpHttp.get(`${RECEIVABLES_BASE_PATH}/dunning/${id}/letter/`),
   getHistory: (id) =>
     erpHttp.get(`${RECEIVABLES_BASE_PATH}/dunning/${id}/get-history/`),
   getModelHistory: () =>
@@ -231,7 +229,6 @@ export const revenueO2cApi = {
     erpHttp.get(`${REVENUE_BASE_PATH}/schedules/`, {
       params: normalizeParams(params),
     }),
-  getSchedule: (id) => erpHttp.get(`${REVENUE_BASE_PATH}/schedules/${id}/`),
   getDeliveredNotInvoiced: (params = {}) =>
     erpHttp.get(`${REVENUE_BASE_PATH}/delivered-not-invoiced/`, {
       params: normalizeParams(params),

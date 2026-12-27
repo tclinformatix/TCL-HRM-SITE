@@ -137,16 +137,13 @@ const EditVoModal = ({
         <Col md={12}>
           <RHFDropdown
             name="scope_change_request"
-            type="construction_vo_scope_cr"
+            type="scope_change_request"
             label="Scope Change Request"
             utilsApi={variationOrderApi.getUtils}
             companyId={modalCompanyId}
             requiresCompany={false}
-            apiKey="scope_change_request"
             dependencies={{ project_code: modalProjectCode }}
             requiredDependencies={['project_code']}
-            valueKey="id"
-            labelKey={(cr) => `${cr.cr_number} — ${cr.title}`}
             placeholder="Select scope CR (optional)"
             showIcon={false}
           />

@@ -192,7 +192,7 @@ function Comparison({ companyId, can, periodId, picker, onViewHistory }) {
 
   return (
     <>
-      <RecordToolbar label="Pay periods to compare" picker={picker(earlier?.id)}>
+      <RecordToolbar label="Compare periods" picker={picker(earlier?.id)} pickerMaxWidth={540}>
         <RecordFilters companyId={companyId} fields={FIELDS} list={list} />
       </RecordToolbar>
 

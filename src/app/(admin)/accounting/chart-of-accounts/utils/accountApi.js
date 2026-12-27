@@ -105,11 +105,6 @@ export const accountApi = {
       : erpHttp.get(`${BASE}/get-account-model-history/`),
 
   getModelHistory: () => erpHttp.get(`${BASE}/get-account-model-history/`),
-
-  syncCOA: (data) => erpHttp.post(`${BASE}/resync-coa-for-entity/`, data),
-
-  getCoaSyncStatus: (params = {}) =>
-    erpHttp.get(`${BASE}/coa-sync-status/`, { params: normalizeParams(params) }),
 };
 
 accountApi.getUtils._scopeKey = ACCOUNT_UTILS_URL;

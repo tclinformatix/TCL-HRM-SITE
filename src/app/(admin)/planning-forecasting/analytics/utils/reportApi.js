@@ -14,7 +14,6 @@ export const reportApi = {
   schema: (code) => erpHttp.get(`${REPORTS}/${code}/schema/`),
   /** Run a report: { code, params } → snapshot (200 done | 202 queued). */
   run: (data) => erpHttp.post(`${REPORTS}/run/`, data),
-  snapshots: (filters = {}) => erpHttp.get(`${REPORTS}/snapshots/`, { params: filters }),
   getSnapshot: (id) => erpHttp.get(`${REPORTS}/${id}/get-snapshot/`),
   /** Export a done snapshot as a Blob via authenticated erpHttp. */
   exportBlob: (id, fmt) =>

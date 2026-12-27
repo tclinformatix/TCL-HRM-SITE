@@ -16,16 +16,18 @@ const FilterBadge = ({ filter, onRemoveFilter }) => (
     <span className="text-truncate" style={{ maxWidth: '210px' }}>
       <span className="text-muted">{filter.label}:</span> {filter.value}
     </span>
-    <IconifyIcon
-      icon="solar:close-circle-bold"
-      className="fs-14 text-secondary flex-shrink-0"
-      role="button"
-      aria-label={`Clear ${filter.label} filter`}
-      onClick={(e) => {
-        e.stopPropagation()
-        onRemoveFilter?.(filter.key)
-      }}
-    />
+    {onRemoveFilter && filter.removable !== false && (
+      <IconifyIcon
+        icon="solar:close-circle-bold"
+        className="fs-14 text-secondary flex-shrink-0"
+        role="button"
+        aria-label={`Clear ${filter.label} filter`}
+        onClick={(e) => {
+          e.stopPropagation()
+          onRemoveFilter?.(filter.key)
+        }}
+      />
+    )}
   </Badge>
 )
 

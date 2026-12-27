@@ -28,6 +28,9 @@ export const ExportPayrollDataModal = ({
     // Designations unticked by the user. Tracking exclusions keeps every designation ticked
     // by default, including those of a location ticked later.
     const [excludedDesignations, setExcludedDesignations] = useState([]);
+    // Payment statuses to list: 'paid' and/or 'unpaid' (partly paid counts as unpaid,
+    // as in the export's Is Paid column). Both by default.
+    const [paymentStatuses, setPaymentStatuses] = useState(['paid', 'unpaid']);
     // Payroll groups picked by the user; none picked = all employees.
     const [selectedGroups, setSelectedGroups] = useState([]);
     // The user's own ticks/unticks in the Employees list ({ id: bool }), applied over the
@@ -36,6 +39,10 @@ export const ExportPayrollDataModal = ({
     const [selectedCompareRuns, setSelectedCompareRuns] = useState([]);
     const [exporting, setExporting] = useState(false);
     const [error, setError] = useState('');
+    // Payroll Report over several locations: asked after Export whether to print one table
+    // per location ('location') or every selected employee in one table ('none').
+    const [showLayoutChoice, setShowLayoutChoice] = useState(false);
+    const [layoutChoice, setLayoutChoice] = useState('location');
 
     useEffect(() => {
         if (show) {
@@ -45,10 +52,13 @@ export const ExportPayrollDataModal = ({
             setIncludeZeroTaxEmployees(false);
             setExportLocations([]);
             setExcludedDesignations([]);
+            setPaymentStatuses(['paid', 'unpaid']);
             setSelectedGroups([]);
             setEmployeeOverrides({});
             setSelectedCompareRuns([]);
             setError('');
+            setShowLayoutChoice(false);
+            setLayoutChoice('location');
         }
     }, [show]);
 
@@ -92,6 +102,7 @@ export const ExportPayrollDataModal = ({
                 subtitle: [employeeId, emp.employee_designation, emp.location_name].filter(Boolean).join(' • '),
                 designation: emp.employee_designation || null,
                 location_id: emp.location_id != null ? emp.location_id.toString() : null,
+                is_paid: !!emp.is_paid,
             }));
         },
         enabled: Boolean(show && exportType === 'basic_export' && initialData?.id),
@@ -103,11 +114,23 @@ export const ExportPayrollDataModal = ({
         }
     }, [employeesError]);
 
-    // Employees of the ticked locations only
-    const locationEmployees = useMemo(
+    // Everyone in the ticked locations. The export narrows to the ticked employees against
+    // this list, so anyone the payment filter hides is left out of the file too.
+    const allLocationEmployees = useMemo(
         () => runEmployees.filter(emp => exportLocations.includes(emp.location_id)),
         [runEmployees, exportLocations]
     );
+
+    // Those of them the payment filter keeps: the ones listed and ticked below.
+    const locationEmployees = useMemo(
+        () => allLocationEmployees.filter(emp => paymentStatuses.includes(emp.is_paid ? 'paid' : 'unpaid')),
+        [allLocationEmployees, paymentStatuses]
+    );
+
+    const togglePaymentStatus = (value) => {
+        setPaymentStatuses(prev => prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value]);
+        setEmployeeOverrides({});
+    };
 
     const companyId = initialData?.company_id || initialData?.company;
     const payrollGroups = usePayrollGroups(show ? companyId : null);
@@ -158,8 +181,20 @@ export const ExportPayrollDataModal = ({
         setExportLocations([]);
     };
 
-    const handleExport = async (e) => {
+    const handleExport = (e) => {
         if (e && e.preventDefault) e.preventDefault();
+        if (!initialData) return;
+
+        // With one location the two layouts are the same, so only ask when there are several.
+        if (exportType === 'basic_export' && exportLocations.length > 1) {
+            setLayoutChoice('location');
+            setShowLayoutChoice(true);
+            return;
+        }
+        runExport();
+    };
+
+    const runExport = async (groupBy = 'location') => {
         if (!initialData) return;
 
         setExporting(true);
@@ -189,7 +224,7 @@ export const ExportPayrollDataModal = ({
                     return;
                 }
 
-                if (exportType === 'basic_export' && locationEmployees.length > 0 && selectedEmployeeIds.length === 0) {
+                if (exportType === 'basic_export' && allLocationEmployees.length > 0 && selectedEmployeeIds.length === 0) {
                     showToast('Please select at least one employee', 'warning');
                     setExporting(false);
                     return;
@@ -208,14 +243,18 @@ export const ExportPayrollDataModal = ({
                 }
 
                 // Only when some are unticked; send the shorter list to keep the URL short
-                if (exportType === 'basic_export' && selectedEmployeeIds.length < locationEmployees.length) {
+                if (exportType === 'basic_export' && selectedEmployeeIds.length < allLocationEmployees.length) {
                     const selected = new Set(selectedEmployeeIds);
-                    const unselectedIds = locationEmployees.filter(emp => !selected.has(emp.id)).map(emp => emp.id);
+                    const unselectedIds = allLocationEmployees.filter(emp => !selected.has(emp.id)).map(emp => emp.id);
                     if (selectedEmployeeIds.length <= unselectedIds.length) {
                         params.employee_ids = selectedEmployeeIds.join(',');
                     } else {
                         params.exclude_employee_ids = unselectedIds.join(',');
                     }
+                }
+
+                if (exportType === 'basic_export' && groupBy === 'none') {
+                    params.group_by = 'none';
                 }
 
                 if (exportType === 'tax_report') {
@@ -275,6 +314,7 @@ export const ExportPayrollDataModal = ({
                 }
 
                 showToast('Export completed successfully', 'success');
+                setShowLayoutChoice(false);
                 onHide();
             } else {
                 const errorData = await response.json().catch(() => ({}));
@@ -293,12 +333,15 @@ export const ExportPayrollDataModal = ({
 
     const isSubmitDisabled = exporting ||
         (exportType === 'basic_export' && exportLocations.length === 0) ||
-        (exportType === 'basic_export' && (loadingEmployees || (locationEmployees.length > 0 && selectedEmployeeIds.length === 0))) ||
+        (exportType === 'basic_export' && (loadingEmployees || (allLocationEmployees.length > 0 && selectedEmployeeIds.length === 0))) ||
         (exportType === 'compare_payroll' && selectedCompareRuns.length === 0);
 
     return (
+        <>
+        {/* Hidden, not closed, while the layout question is open: its picks stay, and
+            Cancel there brings it back. */}
         <AppModal
-            show={show}
+            show={show && !showLayoutChoice}
             onHide={onHide}
             title={
                 <span className="d-flex align-items-center gap-2">
@@ -527,6 +570,36 @@ export const ExportPayrollDataModal = ({
                     </Col>
                 )}
 
+                {/* Payment status: lists only paid and/or unpaid employees */}
+                {exportType === 'basic_export' && (
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark mb-1">Payment Status</Form.Label>
+                            <div>
+                                {[
+                                    { value: 'paid', label: 'Paid' },
+                                    { value: 'unpaid', label: 'Unpaid' },
+                                ].map(option => (
+                                    <Form.Check
+                                        key={option.value}
+                                        inline
+                                        type="checkbox"
+                                        id={`export-payment-${option.value}`}
+                                        label={option.label}
+                                        checked={paymentStatuses.includes(option.value)}
+                                        onChange={() => togglePaymentStatus(option.value)}
+                                    />
+                                ))}
+                            </div>
+                            <Form.Text className="text-muted d-block mt-1">
+                                {paymentStatuses.length === 0
+                                    ? "Tick Paid, Unpaid or both"
+                                    : "Partly paid employees count as unpaid."}
+                            </Form.Text>
+                        </Form.Group>
+                    </Col>
+                )}
+
                 {/* Designations of the selected locations' employees */}
                 {exportType === 'basic_export' && (
                     <Col md={6}>
@@ -630,7 +703,7 @@ export const ExportPayrollDataModal = ({
                                     searchPlaceholder="Search employees..."
                                     maxHeight="200px"
                                     disabled={exportLocations.length === 0}
-                                    emptyText="No employees in the selected locations"
+                                    emptyText={allLocationEmployees.length > 0 ? "No employees match the payment status" : "No employees in the selected locations"}
                                 />
                             )}
 
@@ -644,5 +717,57 @@ export const ExportPayrollDataModal = ({
                 )}
             </Row>
         </AppModal>
+
+        <AppModal
+            show={showLayoutChoice}
+            onHide={() => { if (!exporting) setShowLayoutChoice(false); }}
+            title={
+                <span className="d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:widget-broken" />
+                    <span>Employee Table Layout</span>
+                </span>
+            }
+            centered={true}
+            onSubmit={() => runExport(layoutChoice)}
+            submitLabel={exportFormat === 'excel' ? 'Export Excel' : 'Export PDF'}
+            submitting={exporting}
+            submitDisabled={exporting}
+        >
+            <p className="text-muted fs-13 mb-3">
+                The summary comes first either way. How should the selected employees be laid out after it?
+            </p>
+            {[
+                {
+                    value: 'location',
+                    label: 'Separate tables by location',
+                    help: exportFormat === 'excel'
+                        ? 'One sheet per location, each with its own totals.'
+                        : 'One table per location, each on its own page with its own totals.',
+                },
+                {
+                    value: 'none',
+                    label: 'All employees in one table',
+                    help: `Every selected employee in a single table titled ${initialData?.company_name || 'with the company name'}, with a Location column.`,
+                },
+            ].map(option => (
+                <Form.Check
+                    key={option.value}
+                    type="radio"
+                    id={`export-layout-${option.value}`}
+                    name="export-layout"
+                    className="mb-2"
+                    checked={layoutChoice === option.value}
+                    onChange={() => setLayoutChoice(option.value)}
+                    disabled={exporting}
+                    label={
+                        <span>
+                            <span className="fw-semibold text-dark d-block">{option.label}</span>
+                            <span className="text-muted fs-12">{option.help}</span>
+                        </span>
+                    }
+                />
+            ))}
+        </AppModal>
+        </>
     );
 };
