@@ -5,14 +5,6 @@ import InventoryChartCard from '@/app/(admin)/inventory-management/warehouse-man
 import RankedBarChart from '@/app/(admin)/inventory-management/warehouse-management/components/dashboard/RankedBarChart'
 import { useChartTheme, CHART_FONT_FAMILY, fmtCompact, fmtInt, fmtPercent, moneyFormatter } from '@/components/dashboard/dashboardHelpers'
 
-// Chart values arrive as raw numbers (the rest of the preview payload is
-// pre-formatted server-side), so the decimals are decided here. Kept at 3 to
-// match what the four ERP hubs have always shown; HRM's payroll money is 2dp,
-// so its chart tooltips carry a trailing zero. Fixing that properly means the
-// chart descriptor in `report_engine/sections.py` carrying its own precision,
-// which is a contract change across both services.
-const fmtMoney = moneyFormatter(3)
-
 // Same categorical palette the PDF and Excel renderers use, so a report reads
 // as one thing across the screen, the PDF and the workbook.
 const PALETTE = ['#4E79A7', '#59A14F', '#E15759', '#F28E2B', '#B07AA1',
@@ -95,10 +87,10 @@ const toSeries = (chart) =>
 
 const isMultiSeries = (chart) => Boolean(chart) && !chart.value_column && toSeries(chart).length > 0
 
-// Chart values are raw numbers, so the tooltip has to pick its own precision.
-// The section's own column definitions already carry the server's format for
-// each measure, so a count series reads as `62`, not `62.000`.
-const columnFormatter = (section, keys) => {
+// Chart values are raw numbers, so the tooltip has to pick its own precision: `decimals`
+// for money, which the preview passes on from the service, and none for a count, which the
+// section's own column definitions say it is (`62`, not `62.00`).
+const columnFormatter = (section, keys, fmtMoney) => {
   const columns = section?.columns || []
   const allInts = keys.every((key) => columns.find((column) => column.key === key)?.fmt === 'int')
   return allInts ? fmtInt : fmtMoney
@@ -182,7 +174,8 @@ export const chartCanPlot = (section) => {
  * data handling (which rows are dropped, how many are kept) so a chart reads the
  * same on screen as it does in the export.
  */
-const ReportSectionChart = ({ section, height = 300 }) => {
+const ReportSectionChart = ({ section, height = 300, decimals = 3 }) => {
+  const fmtMoney = useMemo(() => moneyFormatter(decimals), [decimals])
   const { isDark, cardBg, labelColor, textColor, gridColor } = useChartTheme()
   const chart = section?.chart
   const rows = useMemo(() => toRows(section || {}), [section])
@@ -191,7 +184,7 @@ const ReportSectionChart = ({ section, height = 300 }) => {
     if (!isMultiSeries(chart)) return null
     const data = toSeriesRows(section || {})
     if (!data) return null
-    const format = columnFormatter(section, data.definitions.map((entry) => entry.key))
+    const format = columnFormatter(section, data.definitions.map((entry) => entry.key), fmtMoney)
     return {
       series: data.series,
       categories: data.categories,
@@ -234,13 +227,13 @@ const ReportSectionChart = ({ section, height = 300 }) => {
         tooltip: { shared: true, intersect: false, y: { formatter: (val) => format(val) } },
       },
     }
-  }, [section, chart, isDark, labelColor, gridColor])
+  }, [section, chart, isDark, labelColor, gridColor, fmtMoney])
 
   const lineConfig = useMemo(() => {
     if (chart?.kind !== 'line') return null
     const data = toLine(section || {})
     if (!data) return null
-    const format = columnFormatter(section, [chart.value_column])
+    const format = columnFormatter(section, [chart.value_column], fmtMoney)
     return {
       categories: data.categories,
       series: [{ name: chart.title || 'Value', data: data.values }],
@@ -280,13 +273,13 @@ const ReportSectionChart = ({ section, height = 300 }) => {
         tooltip: { y: { formatter: (val) => format(val) } },
       },
     }
-  }, [section, chart, isDark, labelColor, gridColor])
+  }, [section, chart, isDark, labelColor, gridColor, fmtMoney])
 
   const paretoConfig = useMemo(() => {
     if (chart?.kind !== 'pareto') return null
     const data = toPareto(section || {})
     if (!data) return null
-    const format = columnFormatter(section, [chart.value_column])
+    const format = columnFormatter(section, [chart.value_column], fmtMoney)
     return {
       categories: data.categories,
       series: [
@@ -354,7 +347,7 @@ const ReportSectionChart = ({ section, height = 300 }) => {
         },
       },
     }
-  }, [section, chart, isDark, labelColor, gridColor])
+  }, [section, chart, isDark, labelColor, gridColor, fmtMoney])
 
   const donutRows = useMemo(() => withOthers(rows, DONUT_SLICES), [rows])
 
@@ -400,7 +393,7 @@ const ReportSectionChart = ({ section, height = 300 }) => {
         },
       },
     }
-  }, [donutRows, isDark, cardBg, labelColor, textColor, chart?.kind])
+  }, [donutRows, isDark, cardBg, labelColor, textColor, chart?.kind, fmtMoney])
 
   // Top-N only; the table beside the chart is the complete, ordered list.
   // A bar keeps its negatives — see `toRows`.

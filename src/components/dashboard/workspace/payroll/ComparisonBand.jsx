@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { Badge, Card, CardBody, Col, Row, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -9,11 +10,13 @@ import RankedBarChart from '@/components/dashboard/RankedBarChart'
 import RateBar from '@/components/dashboard/RateBar'
 import StatTile from '@/components/dashboard/StatTile'
 import { fmtInt, useLastGood } from '@/components/dashboard/dashboardHelpers'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import {
   FORMAT_ICON, FORMAT_LABEL, useReportDownload,
 } from '../reportDownload'
 import WidgetBoundary from '../WidgetBoundary'
 import { PERIOD_DROPDOWN, periodOptions } from './payrollFilters'
+import { compareLink } from './payrollLinks'
 import { amount, compact, money, moneyDelta, percent } from './payrollAnalytics'
 
 /**
@@ -35,14 +38,13 @@ import { amount, compact, money, moneyDelta, percent } from './payrollAnalytics'
  *
  * ## Why periods and not runs
  *
- * `service_payroll/reports/payroll_comparison` compares two payroll RUNS and this
+ * `service_payroll/reports/payroll_comparison` can compare two payroll RUNS and this
  * band borrows its vocabulary wholesale — Baseline, Comparison, and the three
  * reasons Joined / Left / Pay changed — so a reader who downloads the PDF sees the
  * same decomposition they were just looking at. But a pay period may hold several
  * runs, and comparing one run of June against one run of July silently drops the
  * rest. The question a manager asks is about months, so the band asks it about
- * periods and offers the report only when each side happens to resolve to exactly
- * one run.
+ * periods, and downloads the same report for the two periods.
  *
  * ## The deduction table is in waterfall order
  *
@@ -70,6 +72,9 @@ const Movement = ({ value, higherIsBetter = true }) => {
     </span>
   )
 }
+
+/** Stable across renders: `useBulkPagePermissions` keys its fetch on this. */
+const RECORDS_ACCESS = { 'payroll-record-management': ['view'] }
 
 const PeopleGroup = ({ group, groupKey }) => {
   const variant = REASON_VARIANT[groupKey]
@@ -110,7 +115,7 @@ const PeopleGroup = ({ group, groupKey }) => {
       </div>
       {group.truncated > 0 && (
         <div className="px-2 py-1 text-muted border-top mt-auto" style={{ fontSize: '0.66rem' }}>
-          {group.truncated} more. The comparison report has the full list.
+          {group.truncated} more in the full list.
         </div>
       )}
     </div>
@@ -124,35 +129,21 @@ const ComparisonBand = ({
   const { run, busy, failure } = useReportDownload()
   const [expandedFamily, setExpandedFamily] = useState(null)
 
+  // Another module's page, which this widget's own permission says nothing about.
+  const { permissions } = useBulkPagePermissions(RECORDS_ACCESS, filters?.company || null)
+  const canSeeEveryone = Boolean(permissions?.['payroll-record-management']?.view)
+
   const baseline = data?.baseline
   const against = data?.comparison
   const movement = data?.movement
   const reconciliation = data?.reconciliation
 
-  // Offered only when BOTH sides resolve to exactly one run. The report compares
-  // runs; a period holding two of them has no single id to send, and a button that
-  // 400s on click is worse than no button.
-  const runExport = useMemo(() => {
+  const periodExport = useMemo(() => {
     const entry = (widget?.actions?.exports || [])
       .find((row) => row.path.includes('payroll-comparison'))
-    if (!entry || !baseline?.run_id || !against?.run_id) return null
-    return { entry, params: { payroll_run_id: baseline.run_id, compare_run_id: against.run_id } }
-  }, [widget, baseline?.run_id, against?.run_id])
-
-  /** Why the report is not offered, when it is not. Stated, not left blank. */
-  const exportBlockedBecause = useMemo(() => {
-    const offered = (widget?.actions?.exports || [])
-      .some((row) => row.path.includes('payroll-comparison'))
-    if (!offered || runExport || !baseline || !against) return null
-    const many = [
-      baseline.run_count > 1 ? baseline.name : null,
-      against.run_count > 1 ? against.name : null,
-    ].filter(Boolean)
-    return many.length
-      ? `The comparison report takes one payroll run per side, and ${many.join(' and ')} `
-        + `${many.length > 1 ? 'hold' : 'holds'} more than one.`
-      : null
-  }, [widget, runExport, baseline, against])
+    if (!entry || !baseline?.id || !against?.id || baseline.id === against.id) return null
+    return { entry, params: { pay_period_id: baseline.id, compare_period_id: against.id } }
+  }, [widget, baseline?.id, against?.id])
 
   const familyRows = data?.deductions || []
 
@@ -219,9 +210,9 @@ const ComparisonBand = ({
               </div>
             </div>
 
-            {runExport && (
+            {periodExport && (
               <span className="d-flex align-items-center gap-1">
-                {(runExport.entry.formats || []).map((format) => (
+                {(periodExport.entry.formats || []).map((format) => (
                   <button
                     key={format}
                     type="button"
@@ -229,7 +220,7 @@ const ComparisonBand = ({
                     disabled={busy === `comparison:${format}`}
                     style={{ fontSize: '0.7rem' }}
                     title={`Download the payroll comparison report as ${FORMAT_LABEL[format]}`}
-                    onClick={() => run(runExport.entry, format, filters, runExport.params,
+                    onClick={() => run(periodExport.entry, format, filters, periodExport.params,
                                        `comparison:${format}`)}>
                     <IconifyIcon icon={FORMAT_ICON[format] || 'solar:file-broken'} />
                     {FORMAT_LABEL[format] || format}
@@ -430,6 +421,18 @@ const ComparisonBand = ({
             {data?.people?.basis && (
               <div className="text-muted mb-3" style={{ fontSize: '0.7rem' }}>
                 {data.people.basis}
+                {canSeeEveryone && !data.same_period && (
+                  <Link
+                    className="ms-1 fw-semibold"
+                    href={compareLink({
+                      payPeriod: baseline.id,
+                      comparePeriod: against.id,
+                      company: data.company?.id,
+                    })}
+                  >
+                    See everyone
+                  </Link>
+                )}
               </div>
             )}
 
@@ -564,10 +567,9 @@ const ComparisonBand = ({
               </Col>
             </Row>
 
-            {(data?.basis || exportBlockedBecause) && (
+            {data?.basis && (
               <div className="text-muted mt-3" style={{ fontSize: '0.7rem', lineHeight: 1.5 }}>
-                {data?.basis}
-                {exportBlockedBecause && <> {exportBlockedBecause}</>}
+                {data.basis}
               </div>
             )}
           </>

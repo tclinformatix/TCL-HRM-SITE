@@ -10,6 +10,7 @@ import StatTile from '@/components/dashboard/StatTile'
 import GaugeCard from '@/components/dashboard/GaugeCard'
 import RateBar from '@/components/dashboard/RateBar'
 import { fmtAmount, useChartHeight } from '@/components/dashboard/dashboardHelpers'
+import { FEATURE_KEYS, useFeaturePermissions } from '@/core'
 import useDashboardQuery from '@/hooks/useDashboardQuery'
 import { openPdfPreview } from '@/utils/openPdfPreview'
 import { showToast } from '@/utils/toast'
@@ -41,6 +42,8 @@ import PayStatementHero from './PayStatementHero'
  */
 
 const EXPORT_PATH = '/api/service_payroll/payroll-runs/export-my-payroll-doc/'
+
+const VIEW_ONLY = ['view']
 
 const EXCLUDES_LABEL = {
   tax: 'tax',
@@ -183,6 +186,7 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
   const stateMeta = actual ? PERIOD_STATE[data?.statement?.state] : null
 
   const statements = useStatements(exportWidget)
+  const { can: payrollCan } = useFeaturePermissions(FEATURE_KEYS.MY_PAYROLL, VIEW_ONLY)
   const gaugeHeight = useChartHeight(200, { narrow: 168 })
 
   const deductions = useMemo(() => data?.attendance_deductions || [], [data])
@@ -241,6 +245,11 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
             {isRefreshing && (
               <span className="spinner-border spinner-border-sm text-muted"
                     style={{ width: 12, height: 12 }} />
+            )}
+            {payrollCan?.view && (
+              <Link href="/salary/my-payroll" className="fw-semibold text-nowrap" style={{ fontSize: '0.75rem' }}>
+                All payslips
+              </Link>
             )}
           </div>
 
