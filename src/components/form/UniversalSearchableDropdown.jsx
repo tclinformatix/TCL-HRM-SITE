@@ -1129,7 +1129,7 @@ const UniversalSearchableDropdown = ({
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
-          <Form.Label id={labelId}>
+          <Form.Label id={labelId} className="fs-13 fw-semibold">
             {label} {required && <span className="text-danger">*</span>}
           </Form.Label>
         ) : (

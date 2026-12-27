@@ -10,7 +10,7 @@ import CreateSalaryGradeModal from './modals/CreateSalaryGradeModal';
 import EditSalaryGradeModal from './modals/EditSalaryGradeModal';
 import CloneSalaryGradeModal from './modals/CloneSalaryGradeModal';
 import SalaryGradeDetailsModal from './modals/SalaryGradeDetailsModal';
-import SalaryGradeExtraFilters from './components/SalaryGradeExtraFilters';
+import { SalaryGradeFilterField } from './components/SalaryGradeExtraFilters';
 
 /**
  * Salary Grades List Page
@@ -53,10 +53,26 @@ export default function SalaryGradesPage() {
       onClone={handleOpenClone}
       onRowClick={handleOpenDetails}
       extraFilters={
-        <SalaryGradeExtraFilters
-          filterValues={crud.filterValues}
-          onFilterChange={crud.handleFilterChange}
-        />
+        <>
+          <SalaryGradeFilterField
+            key="min_salary"
+            label="Min Salary"
+            placeholder="Min Salary (≥ ৳)"
+            filterKey="min_salary"
+            value={crud.filterValues.min_salary}
+            onFilterChange={crud.handleFilterChange}
+            anchor="salary-grade.filters.min_salary"
+          />
+          <SalaryGradeFilterField
+            key="max_salary"
+            label="Max Salary"
+            placeholder="Max Salary (≤ ৳)"
+            filterKey="max_salary"
+            value={crud.filterValues.max_salary}
+            onFilterChange={crud.handleFilterChange}
+            anchor="salary-grade.filters.max_salary"
+          />
+        </>
       }
       CreateModal={CreateSalaryGradeModal}
       EditModal={EditSalaryGradeModal}
