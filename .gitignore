@@ -81,3 +81,48 @@ playwright-report/
 
 # Page-guide PDF builder scratch (scripts/guidance-manual)
 .guide-build/
+
+# QA: generated test output (never commit)
+/reports/
+/test-results/
+debug.log
+**/error-context.md
+**/playwright-results.json
+**/BUG_REPORT*.md
+tests/full-test-result.md
+tests/hrm-system-tests/reports/
+tests/hrm-system-tests/.cleanup/
+tests/hrm-ui-functional/**/reports/
+
+# Data the tests need: the blanket *.json rule above must not hide it
+!tests/hrm-system-tests/tests/api/data/*.json
+!tests/hrm-shared/environments.json
+
+# ---- Test tooling: installed libraries, caches and run output (never commit) ----
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# coverage and machine-readable results
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+junit*.xml
+*-results.xml
+
+# Node and Playwright
+node_modules/
+blob-report/
+playwright/.cache/
+
+# logs and local settings (the .example files stay in Git)
+*.log
+.env.*
+!.env.example

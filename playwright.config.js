@@ -1,7 +1,15 @@
 const { defineConfig, devices } = require('@playwright/test');
+const { baseUrl, target, isLocal } = require('./tests/hrm-shared/network/targets');
+
+require('./tests/hrm-shared/env-file').loadEnvFile(); // tests/hrm-system-tests/.env
+
+// Specs that call the backend directly must use the same server as the screen.
+if (process.env.E2E_TARGET) process.env.NEXT_PUBLIC_BACKEND_API_URL ||= target().backend;
 
 module.exports = defineConfig({
   testDir: './tests',
+  // the Python virtual environments hold Playwright's own sample specs
+  testIgnore: ['**/.venv*/**', '**/node_modules/**'],
   timeout: 60000,
   expect: {
     timeout: 15000,
@@ -10,15 +18,15 @@ module.exports = defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   workers: 1,
+  // Results are Markdown only: no screenshots, traces or other output files.
   reporter: [
-    ['list'],
-    ['json', { outputFile: 'tests/test_attendance/playwright-results.json' }],
-    ['html', { outputFolder: 'playwright-report', open: 'never' }],
-    ['./tests/helpers/timewise_playwright_reporter.js']
+    [process.env.PW_FULL_ERRORS ? 'list' : './tests/hrm-shared/reporting/line_reporter.js'], // one line per failure
+    ['./tests/hrm-shared/reporting/md_reporter.js'],
   ],
+  preserveOutput: 'never',
   use: {
-    baseURL: process.env.E2E_BASE_URL || 'http://localhost:3000',
-    trace: 'on-first-retry',
+    baseURL: baseUrl(), // E2E_TARGET=old|new|staging, see tests/hrm-shared/network/targets.js
+    trace: 'off',
     screenshot: 'off',
     video: 'off',
   },
@@ -26,7 +34,7 @@ module.exports = defineConfig({
     // Authentication Setup Project
     {
       name: 'setup',
-      testMatch: /.*\.setup\.js/,
+      testMatch: /hrm-ui-functional[\\/]auth\.setup\.js/,
     },
     // Screen Viewports / Ratios
     {
@@ -80,12 +88,12 @@ module.exports = defineConfig({
       dependencies: ['setup'],
     },
   ],
-  ...(process.env.SKIP_WEBSERVER === '1'
+  ...(process.env.SKIP_WEBSERVER === '1' || !isLocal(baseUrl()) // nothing to start for a remote server
     ? {}
     : {
         webServer: {
           command: 'npm run dev',
-          url: process.env.BASE_URL || 'http://localhost:3000',
+          url: process.env.E2E_BASE_URL || process.env.BASE_URL || 'http://localhost:3000',
           reuseExistingServer: true,
           timeout: 120 * 1000,
         },

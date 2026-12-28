@@ -1,0 +1,11 @@
+# Secrets, virtualenv, caches and generated output stay out of Git
+.env
+.venv/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.pyc
+reports/
+.cleanup/
+.venv-unit/
+.coverage
