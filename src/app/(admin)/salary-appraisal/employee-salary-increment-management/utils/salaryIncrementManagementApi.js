@@ -6,8 +6,12 @@ const baseApi = createCrudApi(EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.apiBas
   detailPath: '/details/',
   includeDelete: false,
   defaultPageSize: 20,
-  paramKeyMap: { employee: 'employee_id' },
-  transformListParams: (params) => ({ page: 1, ...params }),
+  // Only the list filter uses `employee_id`; `/utils/` needs the `employee=true` flag as is.
+  transformListParams: ({ employee, ...params }) => ({
+    page: 1,
+    ...params,
+    ...(employee ? { employee_id: employee } : {}),
+  }),
   custom: ({ base, http, normalizeParams }) => ({
     /**
      * Fetch employee current salary and structure details.
