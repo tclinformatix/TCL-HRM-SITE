@@ -14,8 +14,6 @@ TCL-HRM-SITE-TEST/              <- "repo root"
       tests/smoke/              quick health checks
       tests/flows/              full business journeys (create data)
       tests/modules/            one area at a time: auth, roles, company, employee, core HR
-      tests/api/                backend API checks
-      tests/unit/               backend rules, no server needed
     hrm-ui-functional/          browser tests of the screens, one folder per module
     hrm-shared/                 server addresses and shared helpers
 ```
@@ -23,8 +21,8 @@ TCL-HRM-SITE-TEST/              <- "repo root"
 | You want to test | Work in |
 |---|---|
 | A screen (layout, form, button) | `tests/hrm-ui-functional/<module>/` |
-| A business journey or an API | `tests/hrm-system-tests/tests/` |
-| A backend calculation or rule | `tests/hrm-system-tests/tests/unit/` |
+| A business journey | `tests/hrm-system-tests/tests/` |
+| A backend API, calculation or rule | `TCL-HRM-API/tests/qa_tests/` (backend repository) |
 
 ## 2. Install (first time only)
 
@@ -54,33 +52,10 @@ npm ci
 npx playwright install chromium
 ```
 
-### C. Unit tests (optional)
+### C. API and unit tests
 
-**Why they need the `TCL-HRM-API` folder:** unit tests check the backend's own calculations (salary, leave,
-loan and so on). They load the real backend code and call it directly, with no server and no database.
-So the code must be on your PC. They only read it, never change it.
-
-| Tests | Need `TCL-HRM-API`? |
-|---|---|
-| Unit tests | Yes, with its `venv` installed |
-| Staging tests (system and browser) | **No** |
-| Tests against a backend on your PC | Yes |
-
-Put it next to this repo:
-
-```
-your folder/
-  TCL-HRM-SITE-TEST/    this repo
-  TCL-HRM-API/          backend
-```
-
-```powershell
-cd tests\hrm-system-tests
-..\..\..\TCL-HRM-API\venv\Scripts\python -m venv .venv-unit
-"$((Resolve-Path ..\..\..\TCL-HRM-API\venv\Lib\site-packages).Path)" | Out-File -Encoding ascii .venv-unit\Lib\site-packages\backend.pth
-.venv-unit\Scripts\python -m pip install pytest==9.2.0 pytest-cov==7.1.0
-cd ..\..        # back to the repo root
-```
+They live in the backend repository, in `TCL-HRM-API/tests/qa_tests/`. Its `README.md` says how to set up and run them.
+The tests in this repository do not need `TCL-HRM-API` on your PC when they run against staging.
 
 ## 3. Check the setup works
 
@@ -142,7 +117,6 @@ just to try. The tests write the new company and its HR and employee logins into
 .venv\Scripts\python -m pytest tests\flows                # all business flows (long)
 .venv\Scripts\python -m pytest tests\flows\hr_setup       # one flow folder, same company as last time
 .venv\Scripts\python -m pytest tests\modules\employee     # one module
-.venv\Scripts\python -m pytest tests\api -m api           # API tests
 cd ..\..
 npx playwright test --project=Desktop-1920x1080           # browser tests, 40 to 90 minutes
 ```
@@ -175,12 +149,11 @@ From `tests\hrm-system-tests`:
 | One test | copy its name from the output: `.venv\Scripts\python -m pytest "<file>::<test name>"` |
 | One module | `.venv\Scripts\python -m pytest tests\modules\employee` |
 | Every page opens | `.venv\Scripts\python -m pytest -m "pages and readonly"` |
-| API tests | `.venv\Scripts\python -m pytest tests\api -m api` |
 | All business flows | `.venv\Scripts\python -m pytest tests\flows` |
 
 Add `--collect-only -q` to any command to **list** the tests without running them.
 
-Flows, module tests and API tests **create data**: on staging, do step 3 of section 4 first.
+Flows and module tests **create data**: on staging, do step 3 of section 4 first.
 
 ## 6. Run one browser test or a group
 
@@ -196,18 +169,9 @@ From the **repo root**. They sign in with your HR account; server answers are fa
 Keep the `:` after the ID, or the whole group matches. Without `--project`, every test runs once for each screen size, so it takes many times longer.
 Add `--list` to see the tests without running them.
 
-## 7. Run the unit tests
+## 7. API and unit tests
 
-From `tests\hrm-system-tests`:
-
-```powershell
-# all
-.venv-unit\Scripts\python -m pytest -c tests\unit\pytest.ini --rootdir=tests\unit --confcutdir=tests\unit tests\unit
-
-# one area (change the last part), or one file
-.venv-unit\Scripts\python -m pytest -c tests\unit\pytest.ini --rootdir=tests\unit --confcutdir=tests\unit tests\unit\leave
-.venv-unit\Scripts\python -m pytest -c tests\unit\pytest.ini --rootdir=tests\unit --confcutdir=tests\unit tests\unit\leave\test_leave_encashment.py
-```
+Run them from the backend repository: see `TCL-HRM-API/tests/qa_tests/README.md`.
 
 ## 8. Rules
 

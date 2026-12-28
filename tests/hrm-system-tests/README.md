@@ -59,8 +59,6 @@ database your backend uses before you run: a local server can point at a shared 
 .venv\Scripts\python -m pytest -m smoke --fe old             # the critical checks
 .venv\Scripts\python -m pytest tests\modules\employee --fe old   # one area
 .venv\Scripts\python -m pytest tests\flows\self_service --fe old # one kind of flow
-.venv\Scripts\python -m pytest tests\api -m api              # API checks per area
-$env:FLOW_API_SWEEP=1; .venv\Scripts\python -m pytest tests\api  # plus every operation (about 3,300 requests)
 ```
 
 ### Smoke tests
@@ -139,8 +137,7 @@ tests/hrm-system-tests/
   adapters/                the differences between the old and new frontend
   tests/
     conftest.py              fixtures: admin_api, hr_api, org, people, employee, md, approvals
-    api/                     API checks per area; test_00 = every operation (opt-in)
-      data/                    operations.json (API list), known_defects.json
+    api/                     helpers and the API list that other suites read; the API tests are in TCL-HRM-API/qa_tests
     modules/                 one area at a time: auth, roles, business_company, employee, core_hr
     flows/                   whole journeys, one step per test (see section 3)
     sweeps/hr_pages/         opens every HRM page as HR
@@ -197,4 +194,8 @@ deleted either.
 * HRM has no final settlement or clearance module; a salary hold stands in for it.
 * The API sweep proves that every operation refuses strangers and survives bad input, not that each one
   does its job. That is what the module and flow tests are for.
-* Known product defects are the `xfail` reasons in the code and `tests/api/data/known_defects.json`.
+* Known product defects are the `xfail` reasons in the code and `TCL-HRM-API/tests/qa_tests/api/data/known_defects.json`.
+
+## API and unit tests
+
+They are in the backend repository, `TCL-HRM-API/tests/qa_tests/`. `core/`, `tests/api/helpers.py`, `tests/api/data/operations.json` and `hrm-shared/environments.json` exist in both places: change both copies together.

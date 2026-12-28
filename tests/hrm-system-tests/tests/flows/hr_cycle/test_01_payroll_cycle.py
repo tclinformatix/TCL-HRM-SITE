@@ -194,7 +194,7 @@ class TestPayrollCycle:
             "employee": person.employee_id, "salary_structure": structure["id"], "salary_amount": "20000",
             "effective_from": "2026-01-01", "company": month.company}), "Assign a salary")
         ok(month.api.post(f"{RUNS}/{month.run_id}/add-employees/", json_body={
-            "employees": [person.record.get("id") or person.employee_id]}), "Add the leaver to the run")
+            "employee_ids": [person.record.get("id") or person.employee_id]}), "Add the leaver to the run")
         month.leaver, month.leaver_id = person, person.employee_id
 
     @_case(6, "HR calculates the run; overtime, bonus, allowance and deduction are on the record",

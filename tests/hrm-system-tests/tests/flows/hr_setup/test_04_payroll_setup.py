@@ -11,11 +11,14 @@ from datetime import date, timedelta
 import pytest
 from playwright.sync_api import expect
 
+from core.people import ok
+
 from .conftest import step
 from .desk import find
 
 PAY = "/api/service_payroll"
 GROUP = "SQA Operators"
+GENDERS = ("male", "female", "other", "prefer_not_to_say")
 
 
 def _case(n: int, title: str, route: str = "", endpoint: str = ""):
@@ -38,7 +41,7 @@ class TestPayrollSetup:
     @_case(2, "Payroll settings: monthly, fixed 30 days, payment on the 5th", "/payroll/payroll-settings",
            f"POST {PAY}/payroll-settings/")
     def test_02_payroll_settings(self, desk):
-        configured = bool(_settings(desk))  # a company with none yet gets HTTP 500 from this read
+        configured = bool(_settings(desk))
         desk.open("payroll/payroll-settings", "Payroll Settings")
         desk.press("Edit Settings" if configured else "Configure Payroll Settings")
         form = desk.page.locator("body")  # the settings are edited on the page itself
@@ -46,7 +49,7 @@ class TestPayrollSetup:
         desk.fill(form, "Pay Period End Day", "30")
         desk.fill(form, "Default Payment Date", "5")
         desk.tick(form, "Use Fixed 30 Days (Standard month calculation)", True)
-        desk.save(form, re.compile(r"^\s*(Update|Save)" if configured else r"^\s*Create Settings"), "payroll-settings")
+        desk.save(form, re.compile(r"^\s*(Save|Update|Create) Settings"), "payroll-settings")
         text = _settings(desk)
         assert text and re.search(r'"use_fixed_30_days"\s*:\s*true', text), f"Settings not stored: {text[:400]}"
 
@@ -69,6 +72,7 @@ class TestPayrollSetup:
             desk.pick_date(form, "Payment Date", end + timedelta(days=5))
             desk.save(form, "Create", "pay-periods")
         assert stored() is not None, f"Pay period {name} is not stored."
+        desk.open("payroll/pay-period", "Pay Period")  # saving can move the screen to the new period's page
         desk.search(name, "pay-periods/fetch")
         expect(desk.row(name)).to_be_visible()
 
@@ -94,8 +98,22 @@ class TestPayrollSetup:
         desk.open("payroll/payroll-groups", "Payroll Groups")
         expect(desk.row(GROUP)).to_contain_text(re.compile(r"\b[1-9]"))
 
-    @_case(5, "Tax Management opens for the company", "/payroll/tax-management")
+    @_case(5, "A tax bracket exists for every gender and Tax Management opens", "/payroll/tax-management",
+           f"POST {PAY}/tax-brackets/create/")
     def test_05_tax_management(self, desk):
+        # A payroll run cannot be calculated without tax brackets. 0% keeps the run's amounts unchanged.
+        def covered():
+            body = ok(desk.api.get(f"{PAY}/tax-brackets/fetch-all/", params={
+                "company_id": desk.company_id, "page_size": 100}), "Tax brackets")
+            rows = body if isinstance(body, list) else body.get("results", body.get("data", []))
+            return {r["gender"] for r in rows if str(r["company"]) == str(desk.company_id) and r["is_active"]}
+
+        for gender in sorted(set(GENDERS) - covered()):
+            ok(desk.api.post(f"{PAY}/tax-brackets/create/", json_body={
+                "company": desk.company_id, "gender": gender, "bracket_name": f"SQA Tax Free ({gender})",
+                "min_amount": "0", "tax_rate": "0", "effective_from": f"{date.today().year}-01-01",
+                "is_active": True}), f"Create the {gender} tax bracket")
+        assert covered() >= set(GENDERS), f"Tax brackets only for {sorted(covered())}"
         desk.open("payroll/tax-management", "Tax")
         expect(desk.page.get_by_text("Access Denied")).to_have_count(0)
 
