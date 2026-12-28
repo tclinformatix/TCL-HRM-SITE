@@ -216,6 +216,10 @@ const ReportsView = ({ companyId }) => {
 
   const exportSnapshot = useCallback(async (id, fmt) => {
     try {
+      if (fmt === 'pdf') {
+        reportApi.openPdf(id);
+        return;
+      }
       const blob = await reportApi.exportBlob(id, fmt);
       downloadBlob(blob, `${selected?.code || 'report'}_${id}.${fmt}`);
     } catch (err) {

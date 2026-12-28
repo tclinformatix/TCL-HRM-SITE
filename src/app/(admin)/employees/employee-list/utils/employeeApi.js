@@ -1,5 +1,5 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { createBulkApi, createCrudApi, http, normalizeParams, serializeParams } from '@/core';
+import { createBulkApi, createCrudApi, http, normalizeParams, openPdfPreview, serializeParams } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { EMPLOYEE_DIRECTORY_CONFIG } from '../config/module.config';
 
@@ -48,6 +48,12 @@ export const employeeApi = createCrudApi(ROOT, {
       const query = serializeParams(normalizeParams(params));
       return authenticatedFetch(`${BaseURL}${base}/export-report/${query}`);
     },
+
+    openReportPdf: (params = {}) =>
+      openPdfPreview({
+        path: `${base}/export-report/`,
+        query: serializeParams(normalizeParams(params)),
+      }),
 
     getStatusChangeHistory: (id) =>
       http.get(`${base}/${id}/status-change-history/`),

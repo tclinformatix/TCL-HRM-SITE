@@ -25,6 +25,14 @@ export const REPORT = {
   COMPARISON: 'payroll-comparison',
 };
 
+const openRunDocument = (path, params) => {
+  openPdfPreview({
+    path: `${ROOT}/payroll-runs/${path}/`,
+    query: new URLSearchParams(params).toString(),
+  });
+  return { opened: true };
+};
+
 const downloadRunDocument = async (path, params, fallbackName) => {
   const response = await authenticatedFetch(
     `${BaseURL}${ROOT}/payroll-runs/${path}/?${new URLSearchParams(params)}`,
@@ -73,25 +81,24 @@ export const payrollRecordApi = {
   },
 
   /** The official payroll sheet for one run. `format` is `excel` or `pdf`. */
-  downloadPayrollSheet: ({ companyId, run, format, filters = {} }) =>
-    downloadRunDocument(
+  downloadPayrollSheet: ({ companyId, run, format, filters = {} }) => {
+    const params = { ...filters, company: companyId, payroll_run: run.id, type: format };
+    if (format === 'pdf') return openRunDocument('export-payroll', params);
+    return downloadRunDocument(
       'export-payroll',
-      { ...filters, company: companyId, payroll_run: run.id, type: format },
-      fileName('payroll_sheet', documentName(run, filters), format === 'excel' ? 'xlsx' : 'pdf')
-    ),
+      params,
+      fileName('payroll_sheet', documentName(run, filters), 'xlsx')
+    );
+  },
 
   /** Payslips for a whole run, for the records `filters` leave, or for one employee in it. */
-  downloadPayslips: ({ companyId, run, employeeId = '', filters = {} }) =>
-    downloadRunDocument(
-      'export-payroll-batch-doc',
-      {
-        ...filters,
-        company: companyId,
-        payroll_run_id: run.id,
-        ...(employeeId ? { employee_id: employeeId } : {}),
-      },
-      fileName('payslip', `${documentName(run, filters)}${employeeId ? `_${employeeId}` : ''}`, 'pdf')
-    ),
+  openPayslips: ({ companyId, run, employeeId = '', filters = {} }) =>
+    openRunDocument('export-payroll-batch-doc', {
+      ...filters,
+      company: companyId,
+      payroll_run_id: run.id,
+      ...(employeeId ? { employee_id: employeeId } : {}),
+    }),
 };
 
 payrollRecordApi.getUtils._scopeKey = `${BROWSE}/utils/`;

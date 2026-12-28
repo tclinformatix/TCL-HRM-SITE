@@ -66,9 +66,12 @@ export const ExportPayPeriodSummaryModal = ({
       };
 
       const response = await payrollRunApi.exportPayPeriodSummary(params);
-      const fallbackFilename = `pay_period_summary_${selectedPayPeriod}_${todayDhaka()}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
-      await downloadBlob(response, fallbackFilename);
-      showToast(`Report exported successfully in ${format.toUpperCase()} format.`, 'success');
+      if (format === 'pdf') {
+        showToast('PDF opened in a new tab.', 'success');
+      } else {
+        await downloadBlob(response, `pay_period_summary_${selectedPayPeriod}_${todayDhaka()}.xlsx`);
+        showToast('Report exported successfully in EXCEL format.', 'success');
+      }
       onHide();
     } catch (err) {
       showToast(err?.message || 'Failed to export pay period summary.', 'danger');

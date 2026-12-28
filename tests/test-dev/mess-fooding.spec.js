@@ -14,7 +14,7 @@
  * 7. Strict Hygiene Gate — zero page errors, zero 4xx/5xx API errors, zero React DOM warnings, and zero horizontal overflow across Desktop, Tablet, and Mobile.
  */
 import { expect, test } from '@playwright/test'
-import { API, authHeaders } from './helpers/auth'
+import { API, authHeaders } from '../helpers/auth'
 
 const CONFIG_API = '/api/mess-fooding/mess-fooding'
 const HEADER_API = '/api/mess-fooding/mess-fooding-header'
@@ -462,17 +462,22 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
     await editModal.getByRole('button', { name: /Cancel/i }).click()
     await expect(editModal).toBeHidden()
 
-    // Download PDF hits backend export-pdf with pay_period_id and returns HTTP 200 PDF
-    const pdfPromise = page.waitForResponse(
-      (res) =>
-        res.url().includes(`${HEADER_API}/export-pdf/`) &&
-        res.url().includes(`pay_period_id=`) &&
-        res.request().method() === 'GET'
-    )
+    // Download PDF opens a new tab on the preview proxy, which redirects to the PDF.
+    // The redirect is asserted rather than the viewer: headless Chromium has none.
+    const previewPromise = page.context().waitForEvent('response', {
+      predicate: (res) =>
+        res.url().endsWith('/api/pdf-preview') && res.request().method() === 'POST',
+    })
     await openDetailDropdownAction(page, /Download PDF/i)
-    const pdfRes = await pdfPromise
-    expect(pdfRes.status()).toBe(200)
-    expect(pdfRes.headers()['content-type'] || '').toContain('application/pdf')
+    const previewRes = await previewPromise
+    const sent = new URLSearchParams(previewRes.request().postData() || '')
+    expect(sent.get('path')).toBe(`${HEADER_API}/export-pdf/`)
+    expect(sent.get('query')).toContain('pay_period_id=')
+    expect(previewRes.status()).toBe(303)
+    expect(previewRes.headers().location).toMatch(/^\/api\/pdf-preview\/.+\.pdf$/)
+    await Promise.all(
+      page.context().pages().filter((tab) => tab !== page).map((tab) => tab.close())
+    )
 
     // Record Audit History modal opens cleanly
     const historyPromise = page.waitForResponse(

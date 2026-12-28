@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+vi.mock('@/utils/openPdfPreview', () => ({ openPdfPreview: vi.fn() }));
+import { openPdfPreview } from '@/utils/openPdfPreview';
 import { erpHttp, getDropdownConfig, isErpPath } from '@/core';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
@@ -139,7 +141,6 @@ describe('Budget Management Module (PR 2D)', () => {
   it('calls workflow actions (submit, resubmit, revise), analysis, and version breakdown PDF', async () => {
     const postSpy = vi.spyOn(erpHttp, 'post').mockResolvedValue({ ok: true });
     const getSpy = vi.spyOn(erpHttp, 'get').mockResolvedValue({ versions: [] });
-    const blobSpy = vi.spyOn(erpHttp, 'blob').mockResolvedValue(new Blob(['pdf']));
 
     await budgetApi.submit(42);
     expect(postSpy).toHaveBeenCalledWith(`${BUDGET_BASE_PATH}/42/submit-for-approval/`);
@@ -161,9 +162,10 @@ describe('Budget Management Module (PR 2D)', () => {
       item_name: 'Cement',
     });
 
-    await budgetApi.exportPDF(42);
-    expect(blobSpy).toHaveBeenCalledWith(BUDGET_VERSION_PDF_PATH, {
-      boq_budgeting_header_id: 42,
+    budgetApi.openPdf(42);
+    expect(openPdfPreview).toHaveBeenCalledWith({
+      path: BUDGET_VERSION_PDF_PATH,
+      query: { boq_budgeting_header_id: 42 },
     });
   });
 });

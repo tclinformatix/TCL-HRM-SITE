@@ -166,7 +166,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
       setExportFormatFiscal(format);
       try {
         await taxSummaryApi.exportFiscalYearSummary(params, format);
-        showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully.`, 'success');
+        showToast(format === 'excel' ? 'Excel downloaded successfully.' : 'PDF opened in a new tab.', 'success');
       } catch (err) {
         showToast(err?.message || 'Report generation failed.', 'danger');
       } finally {
@@ -181,7 +181,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     setExportFormatPayroll(formatKey);
     try {
       await taxSummaryApi.exportPayrollRunSummary(runId, format, withEmployees);
-      showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully.`, 'success');
+      showToast(format === 'excel' ? 'Excel downloaded successfully.' : 'PDF opened in a new tab.', 'success');
     } catch (err) {
       showToast(err?.message || 'Report generation failed.', 'danger');
     } finally {
@@ -193,7 +193,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     setExportFormatEmployee(format);
     try {
       await taxSummaryApi.exportEmployeeTaxDetails(runId, employeeId, format);
-      showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully.`, 'success');
+      showToast(format === 'excel' ? 'Excel downloaded successfully.' : 'PDF opened in a new tab.', 'success');
     } catch (err) {
       showToast(err?.message || 'Report generation failed.', 'danger');
     } finally {

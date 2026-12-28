@@ -1,4 +1,5 @@
 import { isAllowedPath, resolveExportUrl, sanitizeFilename } from '../../pdfPreviewUtils'
+import { decodePayload, explainFailure, messagePage } from '../../previewServer'
 
 export async function GET(request, { params }) {
   const ticket = String(params?.ticket || '')
@@ -7,25 +8,25 @@ export async function GET(request, { params }) {
   const encodedPayload = request.cookies.get(cookieName)?.value
 
   if (!/^[0-9a-f-]{36}$/i.test(ticket) || !encodedPayload) {
-    return new Response('PDF preview link is invalid or has expired.', { status: 401 })
+    return messagePage('PDF preview link is invalid or has expired.', { status: 401 })
   }
 
   let payload
   try {
-    payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'))
+    payload = decodePayload(encodedPayload)
   } catch {
-    return new Response('PDF preview link is invalid.', { status: 400 })
+    return messagePage('PDF preview link is invalid.')
   }
 
   // Re-validate the path on replay — the cookie is HttpOnly but the whitelist is
   // what actually keeps this proxy pointed at known report endpoints.
   if (payload.path && !isAllowedPath(payload.path)) {
-    return new Response('PDF preview path is not permitted.', { status: 400 })
+    return messagePage('PDF preview path is not permitted.')
   }
 
   const exportUrl = resolveExportUrl(payload)
   if (!exportUrl || !payload.token) {
-    return new Response('PDF preview request is invalid.', { status: 400 })
+    return messagePage('PDF preview request is invalid.')
   }
 
   const upstream = await fetch(exportUrl, {
@@ -36,10 +37,8 @@ export async function GET(request, { params }) {
     cache: 'no-store',
   })
 
-  if (!upstream.ok) {
-    const message = await upstream.text().catch(() => 'Failed to load PDF preview.')
-    return new Response(message || 'Failed to load PDF preview.', { status: upstream.status })
-  }
+  const failure = await explainFailure(upstream)
+  if (failure) return failure
 
   return new Response(upstream.body, {
     status: upstream.status,

@@ -30,7 +30,7 @@ const ChartPanel = ({ title, subtitle, scope, apexId, actions, bordered = true, 
       const name = exportFileName(title, scope)
       if (kind === 'png') await exportVisualAsPng(ref.current, name, apexId)
       else await exportVisualAsPdf(ref.current, name, apexId, { title: [scope, title].filter(Boolean).join(' · ') })
-      showToast(`Downloaded ${name}.${kind}`, 'success')
+      showToast(kind === 'pdf' ? 'PDF opened in a new tab.' : `Downloaded ${name}.${kind}`, 'success')
     } catch (err) {
       showToast(err?.message || `Could not export the ${kind.toUpperCase()}.`, 'danger')
     } finally {

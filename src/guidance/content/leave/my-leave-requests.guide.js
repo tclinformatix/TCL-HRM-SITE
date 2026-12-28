@@ -82,7 +82,7 @@ export default defineGuide({
     {
       anchor: 'my-leave-requests.list',
       label: 'Leave requests list',
-      does: 'One row per request. Click a row to open it, see the approvers and cancel or edit it. The row action **Export PDF** downloads the request as a PDF, if you may export.',
+      does: 'One row per request. Click a row to open it, see the approvers and cancel or edit it. The row action **Export PDF** opens the request as a PDF in a new tab, if you may export.',
     },
     {
       anchor: 'my-leave-requests.balance',

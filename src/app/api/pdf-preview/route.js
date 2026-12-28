@@ -1,4 +1,5 @@
 import { getDownloadFilename, isAllowedPath, resolveExportUrl, sanitizeFilename } from './pdfPreviewUtils'
+import { encodePayload, explainFailure, fitsInCookie, messagePage } from './previewServer'
 
 export async function POST(request) {
   const formData = await request.formData()
@@ -9,14 +10,25 @@ export async function POST(request) {
   const token = String(formData.get('token') || '')
 
   if (path && !isAllowedPath(path)) {
-    return new Response('PDF preview path is not permitted.', { status: 400 })
+    return messagePage('PDF preview path is not permitted.')
   }
 
   const payloadData = path ? { path, query, token } : { source, id, token }
   const exportUrl = resolveExportUrl(payloadData)
 
   if (!exportUrl || !token) {
-    return new Response('Invalid PDF preview request.', { status: 400 })
+    return messagePage('Invalid PDF preview request.')
+  }
+
+  // Checked before the export runs, so an oversized request fails at once.
+  const ticket = crypto.randomUUID()
+  const cookieName = `pdf_preview_${ticket.replace(/-/g, '')}`
+  const payload = encodePayload(payloadData)
+  if (!fitsInCookie(cookieName, payload)) {
+    return messagePage(
+      'Too many individual records are selected for one PDF. Select fewer, or export to Excel instead.',
+      { status: 413 },
+    )
   }
 
   const upstream = await fetch(exportUrl, {
@@ -24,10 +36,8 @@ export async function POST(request) {
     cache: 'no-store',
   })
 
-  if (!upstream.ok) {
-    const message = await upstream.text().catch(() => 'Failed to load PDF preview.')
-    return new Response(message || 'Failed to load PDF preview.', { status: upstream.status })
-  }
+  const failure = await explainFailure(upstream)
+  if (failure) return failure
 
   // The backend names the file {company_short}-{report}-{datetime}; carry that
   // through so the viewer's Download button saves exactly that name.
@@ -38,9 +48,6 @@ export async function POST(request) {
   // same origin (the GET route's re-fetch, moments later).
   await upstream.arrayBuffer().catch(() => {})
 
-  const ticket = crypto.randomUUID()
-  const cookieName = `pdf_preview_${ticket.replace(/-/g, '')}`
-  const payload = Buffer.from(JSON.stringify(payloadData)).toString('base64url')
   const previewPath = `/api/pdf-preview/${ticket}/${encodeURIComponent(filename)}`
   const isSecure = new URL(request.url).protocol === 'https:'
   const cookie = [

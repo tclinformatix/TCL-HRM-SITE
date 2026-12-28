@@ -22,7 +22,7 @@
  *    warnings, and zero horizontal overflow across Mobile, Tablet, and Desktop viewports.
  */
 import { expect, test } from '@playwright/test'
-import { API, authHeaders } from './helpers/auth'
+import { API, authHeaders } from '../helpers/auth'
 
 const LOAN_TYPES_PATH = '/api/service_payroll/loan-types'
 const LOAN_MGMT_PATH = '/api/service_payroll/loan'

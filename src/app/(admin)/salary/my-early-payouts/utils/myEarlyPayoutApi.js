@@ -1,6 +1,4 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { createCrudApi, downloadBlob as downloadBlobResponse } from '@/core';
-import { authenticatedFetch } from '@/utils/secureTokenManager';
+import { createCrudApi, openPdfPreview } from '@/core';
 import { MY_EARLY_PAYOUTS_CONFIG } from '../config/module.config';
 
 const BASE = MY_EARLY_PAYOUTS_CONFIG.apiBasePath;
@@ -14,10 +12,7 @@ export const myEarlyPayoutApi = createCrudApi(BASE, {
   custom: ({ base, http }) => ({
     submit: (id) => http.post(`${base}/${id}/submit/`),
 
-    downloadPdf: async (id, filename = `my_early_payout_${id}.pdf`) => {
-      const response = await authenticatedFetch(`${BaseURL}${base}/${id}/application/pdf/`);
-      return downloadBlobResponse(response, filename);
-    },
+    openPdf: (id) => openPdfPreview({ path: `${base}/${id}/application/pdf/` }),
   }),
 });
 

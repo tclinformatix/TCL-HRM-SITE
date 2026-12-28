@@ -86,7 +86,7 @@ const ExportLeaveSummaryModal = ({
           ? values.location_ids.join(',')
           : undefined;
 
-      const outcome = await leaveManagementApi.downloadLeaveRequestSummary({
+      leaveManagementApi.downloadLeaveRequestSummary({
         company_id: values.company_id || undefined,
         selected_date: values.selected_date || undefined,
         start_date: values.selected_date ? undefined : values.start_date || undefined,
@@ -95,17 +95,10 @@ const ExportLeaveSummaryModal = ({
         location_ids: locationIdsParam,
       });
 
-      if (outcome?.queued) {
-        showToast(
-          outcome.detail || 'Summary report is being prepared and will be ready shortly.',
-          'info'
-        );
-      } else {
-        showToast('Leave request summary downloaded successfully.', 'success');
-      }
+      showToast('Leave request summary opened in a new tab.', 'success');
       onHide?.();
     } catch (err) {
-      showToast(err?.message || 'Failed to download leave request summary.', 'danger');
+      showToast(err?.message || 'Failed to open the leave request summary.', 'danger');
     } finally {
       setExporting(false);
     }
@@ -120,7 +113,7 @@ const ExportLeaveSummaryModal = ({
       size="lg"
       form={form}
       onSubmit={handleExport}
-      submitLabel="Download Summary PDF"
+      submitLabel="View Summary PDF"
       submitIcon="solar:download-minimalistic-broken"
       submitting={exporting}
       submitDisabled={exporting}

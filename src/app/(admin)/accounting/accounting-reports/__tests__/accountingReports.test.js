@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+vi.mock('@/utils/openPdfPreview', () => ({ openPdfPreview: vi.fn() }));
+import { openPdfPreview } from '@/utils/openPdfPreview';
 import { erpHttp } from '@/core';
 import { getFeature } from '@/config/featuresRegistry';
 import { testReportHubConfig } from '@/__tests__/testKit';
@@ -34,26 +36,18 @@ describe('Accounting Reports Hub & Explorer API', () => {
     );
   });
 
-  it('exports movement PDF using company_reference_id on erpHttp.blob', async () => {
-    const blob = new Blob(['pdf'], { type: 'application/pdf' });
-    const spy = vi.spyOn(erpHttp, 'blob').mockResolvedValueOnce(blob);
-    const result = await explorerReportApi.exportMovement({
+  it('opens the movement PDF in a new tab using company_reference_id', () => {
+    explorerReportApi.openMovementPdf({
       companyId: 'comp-ref-1',
       accountId: 'acc-10',
       startDate: '2026-01-01',
       endDate: '2026-12-31',
     });
-    expect(result).toBe(blob);
-    expect(spy).toHaveBeenCalledWith(
-      '/api/accounting/report/movement/export-accounting-movement/',
-      {
-        params: expect.objectContaining({
-          company_reference_id: 'comp-ref-1',
-          account_id: 'acc-10',
-          export_type: 'pdf',
-        }),
-      }
-    );
+    expect(openPdfPreview).toHaveBeenCalledWith({
+      path: '/api/accounting/report/movement/export-accounting-movement/',
+      query:
+        '?company_reference_id=comp-ref-1&account_id=acc-10&start_date=2026-01-01&end_date=2026-12-31&export_type=pdf',
+    });
   });
 
   it('exports a valid React page component', () => {

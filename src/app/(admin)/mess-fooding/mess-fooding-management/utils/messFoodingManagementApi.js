@@ -1,7 +1,5 @@
 import { createCrudApi, http, serializeParams } from '@/core';
-import BaseURL from '@/components/utils/BaseURL';
-import { authenticatedFetch } from '@/utils/secureTokenManager';
-import { downloadBlobResponse } from '@/utils/downloadBlob';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 import { MESS_FOODING_MANAGEMENT_CONFIG } from '../config/module.config';
 
 const BASE = MESS_FOODING_MANAGEMENT_CONFIG.apiBasePath;
@@ -65,20 +63,15 @@ const baseApi = createCrudApi(BASE, {
       client.post(`${base}/bulk-submit/`, { company_id: companyId, ids }),
     bulkFinalize: ({ companyId, ids } = {}) =>
       client.post(`${base}/bulk-finalize/`, { company_id: companyId, ids }),
-    exportPdf: async (paramsOrId = {}) => {
+    exportPdf: (paramsOrId = {}) => {
       const params =
         typeof paramsOrId === 'object' && paramsOrId !== null
           ? paramsOrId
           : { mess_fooding_header_id: paramsOrId };
-      const url = `${BaseURL}${base}/export-pdf/${serializeParams(params)}`;
-      const response = await authenticatedFetch(url, { method: 'GET' });
-      return downloadBlobResponse(response, 'Mess_Fooding_Adjustment.pdf');
+      return openPdfPreview({ path: `${base}/export-pdf/`, query: serializeParams(params) });
     },
-    exportSummaryPdf: async (params = {}) => {
-      const url = `${BaseURL}${base}/export-summary-pdf/${serializeParams(params)}`;
-      const response = await authenticatedFetch(url, { method: 'GET' });
-      return downloadBlobResponse(response, 'Mess_Fooding_Summary.pdf');
-    },
+    exportSummaryPdf: (params = {}) =>
+      openPdfPreview({ path: `${base}/export-summary-pdf/`, query: serializeParams(params) }),
   }),
 });
 

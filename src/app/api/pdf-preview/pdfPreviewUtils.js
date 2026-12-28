@@ -102,15 +102,33 @@ const HRM_PATH_PATTERNS = [
   /^\/api\/employee\/employees\/download-attendance-report\/$/,
   /^\/api\/service_payroll\/payroll-runs\/export-my-payroll-doc\/$/,
   /^\/api\/service_payroll\/payroll-records\/mine\/reports\/payroll-history\/pdf\/$/,
+  // Exports that used to download directly. Each names its route exactly: their
+  // prefixes also hold every ordinary endpoint of the module.
+  /^\/api\/service_attendance\/attendance-records\/employee-(daily|weekly|monthly|custom-range)-pdf\/$/,
+  /^\/api\/service_attendance\/attendance-records\/company-(daily|custom-range|monthly-summary|monthly-calendar)-pdf\/$/,
+  /^\/api\/employee\/employee\/employee-(daily|weekly|monthly|custom-range)-pdf\/$/,
+  /^\/api\/employee\/employee\/(export-report|export-payroll-doc)\/$/,
+  /^\/api\/service_leave_management\/leave-management\/\d+\/download_leave_request_pdf\/$/,
+  /^\/api\/service_leave_management\/leave-management\/download_leave_request_summary\/$/,
+  /^\/api\/service_leave_management\/employee-leave-request\/\d+\/export\/$/,
+  /^\/api\/mess-fooding\/mess-fooding-header\/export-(summary-)?pdf\/$/,
+  /^\/api\/service_payroll\/payroll-runs\/export-(payroll|main-report|location-reports|pay-period-summary|payroll-batch-doc)\/$/,
+  /^\/api\/service_payroll\/payroll-runs\/(get-tax-report-by-location|compare-payroll-runs)\/$/,
+  /^\/api\/service_payroll\/tax\/export-(fiscal-year-summary|employee-tax-details)\/$/,
+  /^\/api\/service_payroll\/tax\/\d+\/export-payroll-run-summary\/$/,
+  /^\/api\/service_payroll\/(my-)?payroll-payment-collection\/\d+\/application\/pdf\/$/,
 ]
 
 /**
- * ERP single routes that take their subject from the query string. Exact, for the
+ * ERP single routes that no prefix can express safely. Exact, for the
  * same reason as the HRM patterns: `/api/sales/receivables/` as a prefix would open
  * the proxy to every receivables endpoint.
  */
 const ERP_PATH_PATTERNS = [
   /^\/api\/sales\/receivables\/statement\/pdf\/$/,
+  /^\/api\/accounting\/reconciliation\/[\w-]+\/export-statement\/$/,
+  /^\/api\/accounting\/report\/movement\/export-accounting-movement\/$/,
+  /^\/api\/requisition-management\/item-requisition-history-export\/pdf\/$/,
 ]
 
 /**

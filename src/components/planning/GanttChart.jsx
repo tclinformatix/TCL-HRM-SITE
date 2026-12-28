@@ -166,7 +166,7 @@ projectCode,
           title: [projectCode, schedule.title, `Gantt (${view.toLowerCase()} view)`].filter(Boolean).join(' · '),
         })
       }
-      showToast('Download ready.', 'success')
+      showToast(kind === 'pdf' ? 'PDF opened in a new tab.' : 'Download ready.', 'success')
     } catch (err) {
       showToast(err?.message || 'Export failed.', 'danger')
     } finally {

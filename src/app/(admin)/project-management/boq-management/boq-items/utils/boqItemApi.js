@@ -1,4 +1,4 @@
-import { createCrudApi, erpHttp, createBulkApi } from '@/core';
+import { createCrudApi, erpHttp, createBulkApi, openPdfPreview } from '@/core';
 import { budgetApi } from '../../../budget-management/utils/budgetApi';
 
 export const BOQ_ITEM_BASE_PATH =
@@ -56,8 +56,8 @@ export const boqLineItemApi = createCrudApi(BOQ_ITEM_BASE_PATH, {
         parent_id: parentId || undefined,
       }),
 
-    exportPdf: (boqItemId) =>
-      erpHttp.blob(BOQ_ITEM_PDF_PATH, { boq_item_id: boqItemId }),
+    openPdf: (boqItemId) =>
+      openPdfPreview({ path: BOQ_ITEM_PDF_PATH, query: { boq_item_id: boqItemId } }),
   },
 });
 

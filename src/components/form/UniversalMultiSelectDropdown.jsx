@@ -40,6 +40,7 @@ import { useDropdownSource } from '@/services/dropdown/useDropdownSource';
  * @param {boolean} [props.required=false] - Display required asterisk
  * @param {string} [props.emptyText='No options found'] - Text when list is empty
  * @param {string} [props.maxHeight='280px'] - Dropdown scroll container max height
+ * @param {string|number} [props.maxTriggerHeight='120px'] - Selected pills trigger container max height (scrolls when exceeded)
  * @param {string} [props.type] - Registry lookup key ('employee', 'department', 'designation', etc.)
  * @param {Function} [props.utilsApi] - Utils API fetcher for Dropdown Registry
  * @param {string|number} [props.companyId] - Active company ID for Dropdown Registry
@@ -76,6 +77,7 @@ const UniversalMultiSelectDropdown = ({
   required = false,
   emptyText = 'No options found',
   maxHeight = '280px',
+  maxTriggerHeight = '120px',
   showSelectedBadge = true,
   className = '',
   menuWidth = null,
@@ -1016,6 +1018,21 @@ const UniversalMultiSelectDropdown = ({
       )}
 
       {/* Main Trigger Box with Inline Pills */}
+      <style>{`
+        .ums-trigger-scroll::-webkit-scrollbar {
+          width: 5px;
+        }
+        .ums-trigger-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .ums-trigger-scroll::-webkit-scrollbar-thumb {
+          background-color: ${isDarkTheme ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.18)'};
+          border-radius: 10px;
+        }
+        .ums-trigger-scroll::-webkit-scrollbar-thumb:hover {
+          background-color: ${isDarkTheme ? 'rgba(255, 255, 255, 0.28)' : 'rgba(0, 0, 0, 0.28)'};
+        }
+      `}</style>
       <div
         ref={triggerRef}
         className={`form-control d-flex align-items-center justify-content-between flex-wrap gap-1.5 ${
@@ -1023,8 +1040,8 @@ const UniversalMultiSelectDropdown = ({
         } ${error ? 'is-invalid border-danger' : ''}`}
         onClick={toggleDropdown}
         style={{
-          minHeight: '42px',
-          padding: '6px 36px 6px 10px',
+          minHeight: '38px',
+          padding: '6px 36px 6px 12px',
           borderRadius: '8px',
           border: '1px solid var(--bs-border-color)',
           cursor: disabled ? 'not-allowed' : 'pointer',
@@ -1038,7 +1055,14 @@ const UniversalMultiSelectDropdown = ({
           transition: 'all 0.15s ease',
         }}
       >
-        <div className="d-flex flex-wrap align-items-center min-w-0" style={{ gap: '4px' }}>
+        <div
+          className="d-flex flex-wrap align-items-center min-w-0 flex-grow-1 ums-trigger-scroll"
+          style={{
+            gap: '4px',
+            maxHeight: maxTriggerHeight,
+            overflowY: maxTriggerHeight ? 'auto' : 'visible',
+          }}
+        >
           {selectedItemsList.length === 0 ? (
             <span className="fs-13 text-muted">{resolvedPlaceholder}</span>
           ) : (

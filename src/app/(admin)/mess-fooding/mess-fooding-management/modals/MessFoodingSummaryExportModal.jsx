@@ -77,12 +77,12 @@ const MessFoodingSummaryExportModal = ({ show, onHide, company, payPeriodId, pay
       // Every location ticked means "the whole period": no ids, so nothing is left out if a
       // header was added since the modal loaded.
       const allSelected = ids.length === locations.length;
-      await messFoodingManagementApi.exportSummaryPdf({
+      messFoodingManagementApi.exportSummaryPdf({
         company_id: company,
         pay_period_id: payPeriodId,
         mess_fooding_header_ids: allSelected ? undefined : ids.map(String).join(','),
       });
-      showToast('Summary PDF exported successfully.', 'success');
+      showToast('Summary PDF opened in a new tab.', 'success');
       onHide();
     } catch (err) {
       console.error('[MessFoodingSummaryExportModal] Export error:', err);

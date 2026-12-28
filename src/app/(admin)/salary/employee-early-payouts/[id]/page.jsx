@@ -46,17 +46,14 @@ export default function EmployeeEarlyPayoutDetailsPage() {
     }
   };
 
-  const handleDownloadPdf = async (record) => {
+  const handleOpenPdf = (record) => {
     const targetId = record?.id || id;
     if (!targetId) return;
     try {
-      await earlyPayoutApi.downloadPdf(
-        targetId,
-        `early_payout_${record?.employee_id || targetId}.pdf`
-      );
-      showToast('Application PDF downloaded.', 'success');
+      earlyPayoutApi.openPdf(targetId);
+      showToast('Application PDF opened in a new tab.', 'success');
     } catch (err) {
-      showToast(err.message || 'Failed to download application PDF.', 'danger');
+      showToast(err.message || 'Failed to open the application PDF.', 'danger');
     }
   };
 
@@ -85,10 +82,10 @@ export default function EmployeeEarlyPayoutDetailsPage() {
               variant="outline-secondary"
               size="sm"
               icon="solar:file-download-broken"
-              onClick={() => handleDownloadPdf(record)}
+              onClick={() => handleOpenPdf(record)}
               {...guideAnchor('employee-payroll-payment-collection-request/detail.pdf')}
             >
-              Download PDF
+              View PDF
             </AppButton>
           )}
         </>

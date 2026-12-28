@@ -76,9 +76,9 @@ export default function PayslipModal({
   });
   const run = record?.run;
 
-  const downloadPayslip = () =>
+  const openRunPayslip = () =>
     download(() =>
-      payrollRecordApi.downloadPayslips({ companyId, run, employeeId: record.employee_id })
+      payrollRecordApi.openPayslips({ companyId, run, employeeId: record.employee_id })
     );
 
   return (
@@ -96,9 +96,9 @@ export default function PayslipModal({
             variant="outline-primary"
             icon="solar:download-broken"
             loading={downloading}
-            onClick={openPayslip ? () => openPayslip(record) : downloadPayslip}
+            onClick={openPayslip ? () => openPayslip(record) : openRunPayslip}
           >
-            {openPayslip ? 'Payslip PDF' : 'Download payslip'}
+            Payslip PDF
           </AppButton>
         ) : null
       }

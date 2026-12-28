@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CrudListPage,
-  downloadBlob,
   handleFormError,
   showToast,
   useCrudList,
@@ -31,7 +30,6 @@ export default function BoqItemsAllPage() {
   const [editingRecord, setEditingRecord] = useState(null);
   const [itemLoading, setItemLoading] = useState(false);
   const [editSubmitting, setEditSubmitting] = useState(false);
-  const [exportingRowId, setExportingRowId] = useState(null);
   const [creatingBudgetRowId, setCreatingBudgetRowId] = useState(null);
 
   const handleHeaderClick = useCallback(
@@ -70,19 +68,14 @@ export default function BoqItemsAllPage() {
   );
 
   const handleExportPdf = useCallback(
-    async (row) => {
-      if (exportingRowId) return;
-      setExportingRowId(row.id);
+    (row) => {
       try {
-        const blob = await boqLineItemApi.exportPdf(row.id);
-        downloadBlob(blob, `BOQ_Item_Statement_${row.code || row.id}.pdf`);
+        boqLineItemApi.openPdf(row.id);
       } catch (err) {
-        showToast(err?.message || 'Failed to export PDF.', 'danger');
-      } finally {
-        setExportingRowId(null);
+        showToast(err?.message || 'Failed to open the PDF.', 'danger');
       }
     },
-    [exportingRowId]
+    []
   );
 
   const handleOpenEdit = useCallback(
@@ -143,8 +136,6 @@ export default function BoqItemsAllPage() {
         variant: 'soft-info',
         permission: 'export',
         onClick: handleExportPdf,
-        disabled: () => exportingRowId !== null,
-        loading: (row) => exportingRowId === row.id,
       },
       {
         key: 'edit',
@@ -177,7 +168,6 @@ export default function BoqItemsAllPage() {
     ],
     [
       handleExportPdf,
-      exportingRowId,
       handleOpenEdit,
       router,
       crud.company,

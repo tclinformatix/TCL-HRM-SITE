@@ -214,11 +214,16 @@ const ExportEmployeeReportModal = ({
                 params.hiring_end_date = hiringEndDate;
             }
 
+            if (format === 'pdf') {
+                employeeApi.openReportPdf(params);
+                showToast('PDF opened in a new tab.', 'success');
+                return;
+            }
+
             const response = await employeeApi.exportReport(params);
 
             const timestamp = todayDhaka();
-            const fallbackExt = format === 'excel' ? 'xlsx' : 'pdf';
-            const fallbackName = `${reportType}_${timestamp}.${fallbackExt}`;
+            const fallbackName = `${reportType}_${timestamp}.xlsx`;
 
             await downloadBlobResponse(response, fallbackName);
             showToast(`Report exported successfully as ${format.toUpperCase()}`, 'success');

@@ -16,14 +16,14 @@ export default function MyEarlyPayoutDetailsPage() {
   const params = useParams();
   const id = params?.id;
 
-  const handleDownloadPdf = async (record) => {
+  const handleOpenPdf = (record) => {
     const targetId = record?.id || id;
     if (!targetId) return;
     try {
-      await myEarlyPayoutApi.downloadPdf(targetId, `my_early_payout_${targetId}.pdf`);
-      showToast('Application PDF downloaded.', 'success');
+      myEarlyPayoutApi.openPdf(targetId);
+      showToast('Application PDF opened in a new tab.', 'success');
     } catch (err) {
-      showToast(err.message || 'Failed to download application PDF.', 'danger');
+      showToast(err.message || 'Failed to open the application PDF.', 'danger');
     }
   };
 
@@ -39,10 +39,10 @@ export default function MyEarlyPayoutDetailsPage() {
             variant="outline-secondary"
             size="sm"
             icon="solar:file-download-broken"
-            onClick={() => handleDownloadPdf(record)}
+            onClick={() => handleOpenPdf(record)}
             {...guideAnchor('my-payroll-payment-collection/detail.pdf')}
           >
-            Download PDF
+            View PDF
           </AppButton>
         ) : null
       }
