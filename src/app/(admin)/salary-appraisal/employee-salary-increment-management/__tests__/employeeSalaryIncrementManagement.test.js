@@ -217,6 +217,37 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
       );
     });
 
+    it('preserves employee=true list flag in getUtils while renaming employee IDs to employee_id', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ employees: [] });
+      await salaryIncrementManagementApi.getUtils({
+        company_id: 2,
+        employee: 'true',
+      });
+      expect(getSpy).toHaveBeenLastCalledWith(
+        '/api/salary_appraisal/salary-increment-management/utils/',
+        {
+          params: {
+            company_id: 2,
+            employee: 'true',
+          },
+        }
+      );
+
+      await salaryIncrementManagementApi.getUtils({
+        company_id: 2,
+        employee: 'EMP-001',
+      });
+      expect(getSpy).toHaveBeenLastCalledWith(
+        '/api/salary_appraisal/salary-increment-management/utils/',
+        {
+          params: {
+            company_id: 2,
+            employee_id: 'EMP-001',
+          },
+        }
+      );
+    });
+
     it('calls getHistory with id or fallback to model-history', async () => {
       const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ results: [] });
       await salaryIncrementManagementApi.getHistory(20);

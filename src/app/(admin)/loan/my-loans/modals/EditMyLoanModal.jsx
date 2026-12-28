@@ -67,6 +67,7 @@ export default function EditMyLoanModal({
 
   const watchedLoanType = useWatch({ control, name: 'loan_type' });
   const watchedLoanAmount = useWatch({ control, name: 'loan_amount' });
+  const watchedLoanDate = useWatch({ control, name: 'loan_date' });
   const watchedInstallments = useWatch({ control, name: 'total_installments' });
   const watchedInterestRate = useWatch({ control, name: 'interest_rate' });
 
@@ -152,12 +153,14 @@ export default function EditMyLoanModal({
       return;
     }
 
+    const reasonText = String(values.remarks ?? values.reason ?? '').trim();
     const payload = {
       loan_type: Number(values.loan_type),
       loan_amount: String(values.loan_amount),
       loan_date: values.loan_date,
       total_installments: Number(values.total_installments),
       interest_rate: Number(values.interest_rate || 0),
+      reason: reasonText,
       remarks: values.remarks ?? '',
       repayment_start_date: values.repayment_start_date || null,
     };
@@ -290,6 +293,7 @@ export default function EditMyLoanModal({
           <RHFDatePicker
             name="repayment_start_date"
             label="Repayment Start Date"
+            minDate={watchedLoanDate || undefined}
             required
           />
         </Col>
