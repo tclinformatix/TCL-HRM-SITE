@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { documentField } from '@/components/salary-appraisal/supportingDocument';
 
 const toNumeric = (val) => {
   if (val === '' || val === null || val === undefined) return undefined;
@@ -50,6 +51,7 @@ const baseFields = {
   effective_from: z.string().min(1, 'Effective date is required.'),
   effective_to: z.string().optional().or(z.literal('')).nullable(),
   remarks: z.string().optional().or(z.literal('')),
+  document: documentField,
 };
 
 /**

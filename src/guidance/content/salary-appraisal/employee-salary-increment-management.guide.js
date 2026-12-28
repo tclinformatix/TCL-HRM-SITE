@@ -16,7 +16,7 @@ export default defineGuide({
   sections: [
     {
       title: 'Creating increments on behalf of employees',
-      body: 'Select a company and an active employee to load their current base salary and placement profile. Enter the **Final Salary**; the increment amount and percentage are calculated and shown for you. The proposed placement is filled in from the employee\'s current one. Confirm the proposed placement and effective dates, and save as a **Draft** ready for signatory submission.',
+      body: 'Select a company and an active employee to load their current base salary and placement profile. Enter the **Final Salary**; the increment amount and percentage are calculated and shown for you. The proposed placement is filled in from the employee\'s current one. Confirm the proposed placement and effective dates, and save as a **Draft** ready for signatory submission. You can also attach one optional **Supporting Document** (PDF, DOC, DOCX, JPG or PNG, up to 10MB); uploading another while the record is a draft replaces it. The employee cannot see it.',
     },
     {
       title: 'Signatory approval and payroll application',

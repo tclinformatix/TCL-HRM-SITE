@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { documentField } from '@/components/salary-appraisal/supportingDocument';
 import { DEFAULT_ACTION_TYPE } from '../utils/actionTypes';
 
 const toNumeric = (val) => {
@@ -34,6 +35,7 @@ const baseFields = {
   effective_from: z.string().min(1, 'Effective date is required.'),
   effective_to: z.string().optional().or(z.literal('')).nullable(),
   exclude: z.boolean().optional().default(false),
+  document: documentField,
   final_amount: z.union([z.string(), z.number()]).optional().or(z.literal('')),
 };
 

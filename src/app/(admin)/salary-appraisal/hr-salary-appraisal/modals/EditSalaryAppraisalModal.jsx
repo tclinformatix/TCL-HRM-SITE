@@ -23,6 +23,8 @@ import {
   isDesignationAction,
   toActionTypeOptions,
 } from '../utils/actionTypes';
+import DocumentField from '@/components/salary-appraisal/DocumentField';
+import { withDocument } from '@/components/salary-appraisal/supportingDocument';
 
 export default function EditSalaryAppraisalModal({
   show,
@@ -51,6 +53,7 @@ export default function EditSalaryAppraisalModal({
       effective_from: '',
       effective_to: '',
       exclude: false,
+      document: null,
     },
   });
 
@@ -120,6 +123,7 @@ export default function EditSalaryAppraisalModal({
         effective_from: record.effective_from || '',
         effective_to: record.effective_to || '',
         exclude: Boolean(record.is_skipped_from_policy ?? record.exclude),
+        document: null,
       });
     }
   }, [show, record, reset]);
@@ -195,7 +199,7 @@ export default function EditSalaryAppraisalModal({
       effective_to: data.effective_to || null,
       exclude: Boolean(data.exclude),
     };
-    onSubmit?.(payload, form);
+    onSubmit?.(withDocument(payload, data.document), form);
   };
 
   const emp = record?.employee_details || {};
@@ -454,6 +458,8 @@ export default function EditSalaryAppraisalModal({
             min={watchedEffectiveFrom}
           />
         </Col>
+
+        <DocumentField currentUrl={record?.document} />
 
         <Col md={12} className="d-flex align-items-center pt-2">
           <RHFSwitch

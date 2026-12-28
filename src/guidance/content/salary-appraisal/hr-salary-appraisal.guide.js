@@ -16,7 +16,7 @@ export default defineGuide({
   sections: [
     {
       title: 'Promotion, demotion, or salary change',
-      body: 'Choose **Action Type**: a **Promotion** or **Demotion** requires changing the employee’s designation (salary may change or stay equal), while a **Salary Change** requires entering a **Final Salary** that differs from the current salary. Direction (**Increment**, **Decrement**, or **No Change**) and percentage are calculated automatically.',
+      body: 'Choose **Action Type**: a **Promotion** or **Demotion** requires changing the employee’s designation (salary may change or stay equal), while a **Salary Change** requires entering a **Final Salary** that differs from the current salary. Direction (**Increment**, **Decrement**, or **No Change**) and percentage are calculated automatically. You can also attach one optional **Supporting Document** (PDF, DOC, DOCX, JPG or PNG, up to 10MB); uploading another while the record is a draft replaces it.',
     },
     {
       title: 'Draft, approval workflow, and exports',

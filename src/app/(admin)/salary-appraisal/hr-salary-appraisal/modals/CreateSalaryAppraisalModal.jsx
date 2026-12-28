@@ -22,6 +22,8 @@ import {
   isDesignationAction,
   toActionTypeOptions,
 } from '../utils/actionTypes';
+import DocumentField from '@/components/salary-appraisal/DocumentField';
+import { withDocument } from '@/components/salary-appraisal/supportingDocument';
 
 export default function CreateSalaryAppraisalModal({
   show,
@@ -63,6 +65,7 @@ export default function CreateSalaryAppraisalModal({
       effective_from: '',
       effective_to: '',
       exclude: false,
+      document: null,
     },
   });
 
@@ -141,6 +144,7 @@ export default function CreateSalaryAppraisalModal({
         effective_from: '',
         effective_to: '',
         exclude: false,
+        document: null,
       });
     }
     return () => {
@@ -317,7 +321,7 @@ export default function CreateSalaryAppraisalModal({
       effective_to: data.effective_to || null,
       exclude: Boolean(data.exclude),
     };
-    onSubmit?.(payload, form);
+    onSubmit?.(withDocument(payload, data.document), form);
   };
 
   const currentDepartmentObj =
@@ -581,6 +585,8 @@ export default function CreateSalaryAppraisalModal({
             min={watchedEffectiveFrom || 'today'}
           />
         </Col>
+
+        <DocumentField />
 
         <Col md={12} className="d-flex align-items-center pt-2">
           <RHFSwitch

@@ -19,6 +19,8 @@ import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagement
 import { calculateIncrement } from '@/components/salary-appraisal/incrementCalculation';
 import { createSalaryIncrementSchema } from '../config/form.config';
 import FinalSalaryFields from '@/components/salary-appraisal/FinalSalaryFields';
+import DocumentField from '@/components/salary-appraisal/DocumentField';
+import { withDocument } from '@/components/salary-appraisal/supportingDocument';
 
 export default function CreateSalaryIncrementModal({
   show,
@@ -46,6 +48,7 @@ export default function CreateSalaryIncrementModal({
       effective_from: '',
       effective_to: '',
       remarks: '',
+      document: null,
     },
   });
 
@@ -92,6 +95,7 @@ export default function CreateSalaryIncrementModal({
         effective_from: '',
         effective_to: '',
         remarks: '',
+        document: null,
       });
     }
     return () => {
@@ -191,7 +195,7 @@ export default function CreateSalaryIncrementModal({
     if (data.effective_to) {
       payload.effective_to = data.effective_to;
     }
-    onSubmit?.(payload, form);
+    onSubmit?.(withDocument(payload, data.document), form);
   };
 
   return (
@@ -425,6 +429,8 @@ export default function CreateSalaryIncrementModal({
             rows={3}
           />
         </Col>
+
+        <DocumentField />
       </Row>
     </CrudModal>
   );

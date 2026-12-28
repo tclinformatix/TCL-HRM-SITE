@@ -161,6 +161,13 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
           label: 'Creation Mode',
           value: details?.auto_created ? 'Auto Created' : 'Manual Entry',
         },
+        {
+          label: 'Supporting Document',
+          value: details?.document || null,
+          type: 'download',
+          hidden: !details?.document,
+          xl: 12,
+        },
       ],
     },
   ];

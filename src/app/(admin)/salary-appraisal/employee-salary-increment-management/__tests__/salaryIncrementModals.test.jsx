@@ -121,6 +121,41 @@ describe('Salary increment management UI', () => {
     });
   });
 
+  it('edit: sends a chosen document as FormData and shows the saved one', async () => {
+    const onSubmit = vi.fn();
+    const record = {
+      id: 9,
+      current_salary: '50000.00',
+      final_salary: '55000.00',
+      final_designation: 3,
+      final_salary_structure: 2,
+      final_working_location: 1,
+      final_department: 4,
+      effective_from: '2026-12-01',
+      document: 'https://files.test/review.pdf?sig=1',
+    };
+    await render(
+      <EditSalaryIncrementModal show onHide={() => {}} onSubmit={onSubmit} record={record} companyId="1" />
+    );
+    expect(document.body.textContent).toContain('Download Current Document');
+
+    const file = new File(['x'], 'new.pdf', { type: 'application/pdf' });
+    await act(async () => {
+      const input = document.querySelector('input[type="file"]');
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => {
+      document.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const body = onSubmit.mock.calls[0][0];
+    expect(body).toBeInstanceOf(FormData);
+    expect(body.get('document').name).toBe('new.pdf');
+    expect(body.get('final_salary')).toBe('55000.00');
+    expect(body.get('effective_to')).toBe('');
+  });
+
   it.each([
     [false, 'approved', 'Approved', 'Pending'],
     [true, 'approved', 'Approved', 'Applied'],

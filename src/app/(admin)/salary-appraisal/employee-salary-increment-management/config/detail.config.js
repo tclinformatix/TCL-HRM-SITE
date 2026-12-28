@@ -102,6 +102,13 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
           label: 'Created By HR',
           value: details?.created_by_hr ? 'Yes' : 'No',
         },
+        {
+          label: 'Supporting Document',
+          value: details?.document || null,
+          type: 'download',
+          hidden: !details?.document,
+          xl: 12,
+        },
         ...(details?.remarks
           ? [
               {
