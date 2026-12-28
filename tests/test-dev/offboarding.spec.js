@@ -22,7 +22,7 @@
  *    Record History + Edit modal notice-policy check (when a draft exists).
  */
 import { expect, test } from '@playwright/test'
-import { API, authHeaders } from './helpers/auth'
+import { API, authHeaders } from '../helpers/auth'
 
 const RESIGNATION_POLICY_PATH = '/api/employee/employee/company-resignation-policy-settings'
 const TERMINATION_POLICY_PATH = '/api/employee/employee/company-termination-policy-settings'

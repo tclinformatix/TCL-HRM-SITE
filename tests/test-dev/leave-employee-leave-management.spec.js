@@ -2,7 +2,7 @@
  * Employee Leave Management — comprehensive E2E + API + Responsive + Dark-Mode + Guidance + Hygiene spec.
  */
 import { expect, test } from '@playwright/test'
-import { API, authHeaders } from './helpers/auth'
+import { API, authHeaders } from '../helpers/auth'
 import {
   assertHygieneGate,
   assertModalFitsViewport,
@@ -19,7 +19,7 @@ import {
   syncAndCloseSession,
   verifyDarkModeOnPage,
   verifyGuideButtonOpensPanel,
-} from './helpers/leaveE2EHelpers'
+} from '../helpers/leaveE2EHelpers'
 
 const BASE_API = `${API}/api/service_leave_management/leave-management`
 const API_PATH = '/api/service_leave_management/leave-management'
