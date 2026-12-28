@@ -355,7 +355,7 @@ test.describe.serial('Promotion & Appraisal — all 5 modules (thorough E2E)', (
       await page.getByRole('button', { name: /Feature Audit History|Model History|^History$/i }).count()
     ).toBe(0)
 
-    // Create modal check (current-salary fetch + bi-directional calc + Zod v4 blank check)
+    // Create modal check (current-salary fetch + percentage calc + Zod v4 blank check)
     const createBtn = page.getByRole('button', { name: /Create|New Increment/i }).first()
     if (await createBtn.isVisible().catch(() => false)) {
       const currentSalPromise = page.waitForResponse(
@@ -371,12 +371,13 @@ test.describe.serial('Promotion & Appraisal — all 5 modules (thorough E2E)', (
 
       // Blank submit triggers Zod validation without hitting API
       await modal.getByRole('button', { name: /Submit Request/i }).click()
-      await expect(modal.getByText(/Increment percentage is required/i).first()).toBeVisible({ timeout: 5000 })
+      await expect(modal.getByText(/Final salary is required/i).first()).toBeVisible({ timeout: 5000 })
 
-      // Bi-directional calculation check
-      await modal.locator('input[name="increment_percentage"]').fill('10')
-      const finalAmtVal = await modal.locator('input[name="final_amount"]').inputValue()
-      expect(Number(finalAmtVal)).toBeGreaterThan(0)
+      // The percentage is worked out from the final salary
+      const { current_salary: currentSalary } = await currentSalRes.json()
+      await modal.locator('input[name="final_amount"]').fill((Number(currentSalary) * 1.1).toFixed(2))
+      await expect(modal.getByText(/\(10\.00%\)/)).toBeVisible()
+      await expect(modal.getByText(/Justification & Remarks/i)).toHaveCount(0)
 
       await modal.locator('.btn-close, button:has-text("Cancel")').first().click()
       await expect(modal).toBeHidden()

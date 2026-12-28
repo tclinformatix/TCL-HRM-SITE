@@ -32,17 +32,16 @@ const validateDateRange = (data, ctx) => {
 const baseFields = {
   company: z.union([z.string(), z.number()]).optional(),
   employee: requiredStringField('Employee is required.'),
-  increment_percentage: z.preprocess(
+  final_amount: z.preprocess(
     toNumeric,
     z
       .number({
         error: (issue) =>
           issue.input === undefined
-            ? 'Increment percentage is required.'
-            : 'Increment percentage must be a valid number.',
+            ? 'Final salary is required.'
+            : 'Final salary must be a valid number.',
       })
-      .refine((val) => Number(val.toFixed(2)) > 0, 'Increment percentage must be greater than 0%.')
-      .max(500, 'Increment percentage cannot exceed 500%.')
+      .positive('Final salary must be greater than 0.')
   ),
   final_designation: requiredIdField('Proposed designation is required.'),
   final_salary_structure: requiredIdField('Proposed salary structure is required.'),
@@ -51,7 +50,6 @@ const baseFields = {
   effective_from: z.string().min(1, 'Effective date is required.'),
   effective_to: z.string().optional().or(z.literal('')).nullable(),
   remarks: z.string().optional().or(z.literal('')),
-  final_amount: z.union([z.string(), z.number()]).optional().or(z.literal('')),
 };
 
 /**

@@ -16,11 +16,11 @@ export default defineGuide({
   sections: [
     {
       title: 'Draft, submit, and approval',
-      body: 'New requests are saved in **Draft** status so you can verify your increment percentage, proposed final salary, assignment fields, and effective date before clicking **Submit** on the details page. Once submitted, the request routes through the ERP signatory chain.',
+      body: 'New requests are saved in **Draft** status so you can verify your final salary, assignment fields, and effective date before clicking **Submit** on the details page. Once submitted, the request routes through the ERP signatory chain.',
     },
     {
       title: 'One open request at a time',
-      body: 'You can hold at most one open (**Draft** or **Pending**) salary increment request at a time. Entering either **Increment Percentage** or **Proposed Final Salary** automatically calculates the other from your active base salary.',
+      body: 'You can hold at most one open (**Draft** or **Pending**) salary increment request at a time. Enter the **Final Salary** you are requesting; the increment amount and percentage are calculated from your current salary.',
     },
   ],
   actions: [
@@ -71,7 +71,7 @@ export default defineGuide({
         {
           anchor: 'employee-salary-increment-request.create.submit',
           title: 'Enter proposed increment and save draft',
-          text: 'Enter either **Increment Percentage** or **Proposed Final Salary**, confirm proposed designation, structure, location, department, and **Effective From Date**, then click **Submit Request**.',
+          text: 'Enter the **Final Salary**, check the calculated increment percentage, confirm proposed designation, structure, location, department, and **Effective From Date**, then click **Submit Request**.',
           result: 'Your draft opens on its details page, where you can edit it or click **Submit** to enter the signatory chain.',
         },
       ],

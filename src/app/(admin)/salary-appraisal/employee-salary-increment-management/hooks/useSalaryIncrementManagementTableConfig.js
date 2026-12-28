@@ -48,7 +48,13 @@ export const useSalaryIncrementManagementTableConfig = () => {
       makeStatusColumn({
         key: 'is_applied',
         label: 'Applied',
-        getValue: (row, val) => (val ? 'applied' : 'pending_application'),
+        // Otherwise the badge shows the row's `status_display` (the approval status)
+        displayKey: null,
+        getValue: (row, val) => {
+          if (val) return 'applied';
+          // A rejected or cancelled request will never be applied
+          return ['rejected', 'cancelled'].includes(row?.status) ? null : 'pending';
+        },
       }),
       makeStatusColumn(),
     ],

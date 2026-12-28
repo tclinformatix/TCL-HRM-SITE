@@ -85,7 +85,7 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
           label: 'Applied Status',
           value: details?.is_applied
             ? `Applied ${details?.applied_at ? `on ${formatDateText(details.applied_at)}` : ''}`
-            : 'Pending Application',
+            : 'Pending',
           variant: details?.is_applied ? 'success' : 'secondary',
           type: 'status',
         },

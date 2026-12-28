@@ -8,18 +8,17 @@ import {
   zodResolver,
   RHFCompanyField,
   RHFDropdown,
-  RHFPercentInput,
-  RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
-  AppBadge,
   StatusBadge,
   IconifyIcon,
   formatCurrency,
   showToast,
 } from '@/core';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
+import { calculateIncrement } from '@/components/salary-appraisal/incrementCalculation';
 import { createSalaryIncrementSchema } from '../config/form.config';
+import FinalSalaryFields from '@/components/salary-appraisal/FinalSalaryFields';
 
 export default function CreateSalaryIncrementModal({
   show,
@@ -39,7 +38,6 @@ export default function CreateSalaryIncrementModal({
     defaultValues: {
       company: companyId ? String(companyId) : '',
       employee: '',
-      increment_percentage: '',
       final_amount: '',
       final_designation: '',
       final_salary_structure: '',
@@ -55,24 +53,21 @@ export default function CreateSalaryIncrementModal({
   const watchedCompany = watch('company');
   const watchedEmployee = watch('employee');
   const watchedFinalAmount = watch('final_amount');
-  const watchedIncrementPct = watch('increment_percentage');
   const selectedLocation = watch('final_working_location');
   const watchedEffectiveFrom = watch('effective_from');
 
-  const baseSalary = useMemo(() => {
-    return parseFloat(
-      currentSalaryData?.custom_base_salary ??
-        currentSalaryData?.base_salary ??
-        currentSalaryData?.salary_structure?.base_salary ??
-        0
-    );
-  }, [currentSalaryData]);
+  // The salary the API works the increment out on; it also covers hourly-paid employees
+  const baseSalary = Number(currentSalaryData?.current_salary) || 0;
+  const currentPlacement = currentSalaryData?.current_placement;
+  const calculation = useMemo(
+    () => calculateIncrement(baseSalary, watchedFinalAmount),
+    [baseSalary, watchedFinalAmount]
+  );
 
   const clearEmployeeProposal = useCallback(() => {
     setCurrentSalaryData(null);
     setLoadedEmployeeId('');
     setValue('final_amount', '', { shouldValidate: false });
-    setValue('increment_percentage', '', { shouldValidate: false });
     setValue('final_designation', '', { shouldValidate: false });
     setValue('final_salary_structure', '', { shouldValidate: false });
     setValue('final_working_location', '', { shouldValidate: false });
@@ -89,7 +84,6 @@ export default function CreateSalaryIncrementModal({
       reset({
         company: companyId ? String(companyId) : '',
         employee: '',
-        increment_percentage: '',
         final_amount: '',
         final_designation: '',
         final_salary_structure: '',
@@ -140,18 +134,19 @@ export default function CreateSalaryIncrementModal({
         setCurrentSalaryData(data);
         setLoadedEmployeeId(empStr);
         setValue('final_amount', '', { shouldValidate: false });
-        setValue('increment_percentage', '', { shouldValidate: false });
-        if (data?.designation?.id) {
-          setValue('final_designation', Number(data.designation.id), { shouldValidate: true });
+        // Default the proposed placement to the employee's current one
+        const placement = data?.current_placement;
+        if (placement?.designation?.id) {
+          setValue('final_designation', Number(placement.designation.id), { shouldValidate: true });
         }
-        if (data?.salary_structure?.id) {
-          setValue('final_salary_structure', Number(data.salary_structure.id), { shouldValidate: true });
+        if (placement?.salary_structure?.id) {
+          setValue('final_salary_structure', Number(placement.salary_structure.id), { shouldValidate: true });
         }
-        if (data?.working_location?.id) {
-          setValue('final_working_location', Number(data.working_location.id), { shouldValidate: true });
+        if (placement?.working_location?.id) {
+          setValue('final_working_location', Number(placement.working_location.id), { shouldValidate: true });
         }
-        if (data?.department?.id) {
-          setValue('final_department', Number(data.department.id), { shouldValidate: true });
+        if (placement?.department?.id) {
+          setValue('final_department', Number(placement.department.id), { shouldValidate: true });
         }
       })
       .catch((err) => {
@@ -167,50 +162,6 @@ export default function CreateSalaryIncrementModal({
       });
   };
 
-  // Bi-directional calculation: Final Amount change -> Percentage
-  const handleFinalAmountChange = (val) => {
-    setValue('final_amount', val, { shouldValidate: true });
-    const parsed = parseFloat(val);
-    if (baseSalary > 0 && !isNaN(parsed) && parsed > baseSalary) {
-      const pct = (((parsed - baseSalary) / baseSalary) * 100).toFixed(2);
-      setValue('increment_percentage', pct, { shouldValidate: true });
-    } else if (isNaN(parsed) || parsed <= baseSalary) {
-      setValue('increment_percentage', '', { shouldValidate: false });
-    }
-  };
-
-  // Bi-directional calculation: Percentage change -> Final Amount
-  const handlePercentageChange = (val) => {
-    setValue('increment_percentage', val, { shouldValidate: true });
-    const pct = parseFloat(val);
-    if (baseSalary > 0 && !isNaN(pct) && pct > 0) {
-      const finalAmt = (baseSalary * (1 + pct / 100)).toFixed(2);
-      setValue('final_amount', finalAmt, { shouldValidate: true });
-    } else if (isNaN(pct) || pct <= 0) {
-      setValue('final_amount', '', { shouldValidate: false });
-    }
-  };
-
-  // Live calculation breakdown
-  const calculation = useMemo(() => {
-    const parsedFinal = parseFloat(watchedFinalAmount);
-    const pct = parseFloat(watchedIncrementPct);
-
-    if (isNaN(parsedFinal) || parsedFinal <= baseSalary || isNaN(pct) || pct <= 0 || baseSalary <= 0) {
-      return {
-        baseSalary,
-        incrementAmount: 0,
-        finalSalary: baseSalary,
-      };
-    }
-
-    return {
-      baseSalary,
-      incrementAmount: parsedFinal - baseSalary,
-      finalSalary: parsedFinal,
-    };
-  }, [baseSalary, watchedFinalAmount, watchedIncrementPct]);
-
   const isEmployeeLookupReady = Boolean(
     watchedEmployee &&
       currentSalaryData &&
@@ -223,9 +174,13 @@ export default function CreateSalaryIncrementModal({
       showToast('Please wait until the selected employee salary profile has loaded.', 'warning');
       return;
     }
+    if (!calculation.isValid) {
+      showToast(calculation.error || 'Enter a valid final salary.', 'warning');
+      return;
+    }
     const payload = {
       employee: String(data.employee),
-      increment_percentage: String(parseFloat(data.increment_percentage).toFixed(2)),
+      final_salary: calculation.finalSalary.toFixed(2),
       final_designation: Number(data.final_designation),
       final_salary_structure: Number(data.final_salary_structure),
       final_working_location: Number(data.final_working_location),
@@ -248,7 +203,7 @@ export default function CreateSalaryIncrementModal({
       form={form}
       onSubmit={handleFormSubmit}
       submitting={submitting}
-      submitDisabled={submitting || !isEmployeeLookupReady}
+      submitDisabled={submitting || !isEmployeeLookupReady || Boolean(calculation.error)}
       submitLabel="Submit Request"
       guideId={guideId}
     >
@@ -309,64 +264,36 @@ export default function CreateSalaryIncrementModal({
                     )}
                   </div>
 
-                  <Row className="g-2 text-muted fs-12 mb-2">
-                    <Col sm={6} md={currentSalaryData?.department || currentSalaryData?.designation ? 3 : 6}>
+                  <Row className="g-2 text-muted fs-12">
+                    <Col sm={6} md={currentPlacement?.department || currentPlacement?.designation ? 3 : 6}>
                       <span className="text-secondary d-block">Base Salary:</span>
                       <span className="fw-bold font-monospace text-primary fs-13">
                         {formatCurrency(baseSalary)}
                       </span>
                     </Col>
-                    {(currentSalaryData?.department?.name || currentSalaryData?.employee_department) && (
+                    {(currentPlacement?.department?.name || currentSalaryData?.employee_department) && (
                       <Col sm={6} md={3}>
                         <span className="text-secondary d-block">Department:</span>
                         <span className="fw-semibold text-body-emphasis">
-                          {currentSalaryData?.department?.name || currentSalaryData?.employee_department}
+                          {currentPlacement?.department?.name || currentSalaryData?.employee_department}
                         </span>
                       </Col>
                     )}
-                    {(currentSalaryData?.designation?.title || currentSalaryData?.employee_designation) && (
+                    {(currentPlacement?.designation?.title || currentSalaryData?.employee_designation) && (
                       <Col sm={6} md={3}>
                         <span className="text-secondary d-block">Designation:</span>
                         <span className="fw-semibold text-body-emphasis">
-                          {currentSalaryData?.designation?.title || currentSalaryData?.employee_designation}
+                          {currentPlacement?.designation?.title || currentSalaryData?.employee_designation}
                         </span>
                       </Col>
                     )}
-                    <Col sm={6} md={currentSalaryData?.department || currentSalaryData?.designation ? 3 : 6}>
+                    <Col sm={6} md={currentPlacement?.department || currentPlacement?.designation ? 3 : 6}>
                       <span className="text-secondary d-block">Current Salary Structure:</span>
                       <span className="fw-semibold text-body-emphasis">
-                        {currentSalaryData?.salary_structure?.structure_name || currentSalaryData?.structure_name || '—'}
+                        {currentPlacement?.salary_structure?.structure_name || currentSalaryData?.structure_name || '—'}
                       </span>
                     </Col>
                   </Row>
-
-                  {/* Live Increment Metric Bar */}
-                  <div className="p-2 border rounded bg-body d-flex align-items-center justify-content-between flex-wrap gap-2">
-                    <div>
-                      <span className="text-muted fs-11 d-block">Current Base Salary</span>
-                      <span className="fw-bold text-body-emphasis fs-13 font-monospace">
-                        {formatCurrency(calculation.baseSalary)}
-                      </span>
-                    </div>
-                    <div className="text-center">
-                      <span className="text-muted fs-11 d-block">Increment Percentage</span>
-                      <AppBadge variant="primary" size="sm" className="px-2">
-                        {watchedIncrementPct ? `+${watchedIncrementPct}%` : '0.00%'}
-                      </AppBadge>
-                    </div>
-                    <div className="text-center">
-                      <span className="text-muted fs-11 d-block">Increment Amount</span>
-                      <span className="fw-semibold text-primary fs-13 font-monospace">
-                        +{formatCurrency(calculation.incrementAmount)}
-                      </span>
-                    </div>
-                    <div className="text-end">
-                      <span className="text-muted fs-11 d-block">Final Proposed Salary</span>
-                      <span className="fw-bold text-success fs-14 font-monospace">
-                        {formatCurrency(calculation.finalSalary)}
-                      </span>
-                    </div>
-                  </div>
                 </div>
               ) : (
                 <div className="text-muted fs-12 text-center py-1">
@@ -377,28 +304,8 @@ export default function CreateSalaryIncrementModal({
           </Col>
         )}
 
-        {/* 4. Proposed Increment Percentage & Final Amount */}
-        <Col md={6}>
-          <RHFPercentInput
-            name="increment_percentage"
-            label="Increment Percentage"
-            placeholder="e.g. 10.00"
-            max={500}
-            onChangeCapture={(e) => handlePercentageChange(e.target.value)}
-            disabled={!isEmployeeLookupReady}
-            required
-          />
-        </Col>
-
-        <Col md={6}>
-          <RHFCurrencyInput
-            name="final_amount"
-            label="Proposed Final Salary"
-            placeholder="e.g. 55,000"
-            onChangeCapture={(e) => handleFinalAmountChange(e.target.value)}
-            disabled={!isEmployeeLookupReady}
-          />
-        </Col>
+        {/* 4. Final Salary (the increment percentage is worked out from it) */}
+        <FinalSalaryFields calculation={calculation} disabled={!isEmployeeLookupReady} />
 
         {/* 5. Proposed Assignment Fields (Abstracted via Dropdown Registry) */}
         <Col md={6}>
@@ -408,10 +315,10 @@ export default function CreateSalaryIncrementModal({
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={watchedCompany}
             initialOption={
-              currentSalaryData?.designation?.id
+              currentPlacement?.designation?.id
                 ? {
-                    value: String(currentSalaryData.designation.id),
-                    label: currentSalaryData.designation.title,
+                    value: String(currentPlacement.designation.id),
+                    label: currentPlacement.designation.title,
                   }
                 : undefined
             }
@@ -429,10 +336,10 @@ export default function CreateSalaryIncrementModal({
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={watchedCompany}
             initialOption={
-              currentSalaryData?.salary_structure?.id
+              currentPlacement?.salary_structure?.id
                 ? {
-                    value: String(currentSalaryData.salary_structure.id),
-                    label: currentSalaryData.salary_structure.structure_name,
+                    value: String(currentPlacement.salary_structure.id),
+                    label: currentPlacement.salary_structure.structure_name,
                   }
                 : undefined
             }
@@ -450,10 +357,10 @@ export default function CreateSalaryIncrementModal({
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={watchedCompany}
             initialOption={
-              currentSalaryData?.working_location?.id
+              currentPlacement?.working_location?.id
                 ? {
-                    value: String(currentSalaryData.working_location.id),
-                    label: currentSalaryData.working_location.name,
+                    value: String(currentPlacement.working_location.id),
+                    label: currentPlacement.working_location.name,
                   }
                 : undefined
             }
@@ -473,11 +380,11 @@ export default function CreateSalaryIncrementModal({
             companyId={watchedCompany}
             dependencies={{ locationId: selectedLocation }}
             initialOption={
-              currentSalaryData?.department?.id &&
-              String(selectedLocation) === String(currentSalaryData?.working_location?.id ?? '')
+              currentPlacement?.department?.id &&
+              String(selectedLocation) === String(currentPlacement?.working_location?.id ?? '')
                 ? {
-                    value: String(currentSalaryData.department.id),
-                    label: currentSalaryData.department.name,
+                    value: String(currentPlacement.department.id),
+                    label: currentPlacement.department.name,
                   }
                 : undefined
             }

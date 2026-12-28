@@ -131,45 +131,44 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
   // 3. Generalized Zod Schema Validation Test
   testZodSchema(salaryIncrementRequestSchema, {
     validPayload: {
-      increment_percentage: '12.50',
+      final_amount: '57500',
       final_designation: 3,
       final_salary_structure: 2,
       final_working_location: 1,
       final_department: 4,
       effective_from: '2026-12-01',
-      remarks: 'Excellent annual KPI scores.',
     },
     invalidCases: [
       {
-        description: 'missing increment percentage',
+        description: 'missing final salary',
         payload: {
-          increment_percentage: '',
+          final_amount: '',
           final_designation: 3,
           final_salary_structure: 2,
           final_working_location: 1,
           final_department: 4,
           effective_from: '2026-12-01',
         },
-        expectedPath: 'increment_percentage',
+        expectedPath: 'final_amount',
         expectedError: 'required',
       },
       {
-        description: 'negative increment percentage',
+        description: 'negative final salary',
         payload: {
-          increment_percentage: -5,
+          final_amount: -5,
           final_designation: 3,
           final_salary_structure: 2,
           final_working_location: 1,
           final_department: 4,
           effective_from: '2026-12-01',
         },
-        expectedPath: 'increment_percentage',
-        expectedError: 'greater than 0%',
+        expectedPath: 'final_amount',
+        expectedError: 'greater than 0',
       },
       {
         description: 'missing proposed designation',
         payload: {
-          increment_percentage: '10.0',
+          final_amount: '57500',
           final_designation: '',
           final_salary_structure: 2,
           final_working_location: 1,
@@ -182,7 +181,7 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
       {
         description: 'missing effective date',
         payload: {
-          increment_percentage: '10.0',
+          final_amount: '57500',
           final_designation: 3,
           final_salary_structure: 2,
           final_working_location: 1,
@@ -197,9 +196,8 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
 
   // 4. Edit Schema & Date Range Verification
   describe('editSalaryIncrementRequestSchema', () => {
-    it('accepts payload with optional final_amount and effective_to', () => {
+    it('accepts payload with effective_to', () => {
       const res = editSalaryIncrementRequestSchema.safeParse({
-        increment_percentage: '15.00',
         final_amount: '57500',
         final_designation: 5,
         final_salary_structure: 2,
@@ -207,24 +205,23 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
         final_department: 4,
         effective_from: '2026-12-01',
         effective_to: '2027-11-30',
-        remarks: 'Mid-year promotion increment',
       });
       expect(res.success).toBe(true);
     });
 
-    it('rejects non-numeric increment_percentage and inverted effective date range', () => {
-      const badPct = salaryIncrementRequestSchema.safeParse({
-        increment_percentage: 'not-a-number',
+    it('rejects non-numeric final_amount and inverted effective date range', () => {
+      const badSalary = salaryIncrementRequestSchema.safeParse({
+        final_amount: 'not-a-number',
         final_designation: 5,
         final_salary_structure: 2,
         final_working_location: 1,
         final_department: 4,
         effective_from: '2026-12-01',
       });
-      expect(badPct.success).toBe(false);
+      expect(badSalary.success).toBe(false);
 
       const badRange = editSalaryIncrementRequestSchema.safeParse({
-        increment_percentage: '10.00',
+        final_amount: '57500',
         final_designation: 5,
         final_salary_structure: 2,
         final_working_location: 1,

@@ -12,6 +12,7 @@ import {
   buildSalaryIncrementDetailsSections,
 } from '../config/detail.config';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
+import { calculateIncrement } from '@/components/salary-appraisal/incrementCalculation';
 import {
   createSalaryIncrementSchema,
   editSalaryIncrementSchema,
@@ -35,7 +36,7 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
   testZodSchema(createSalaryIncrementSchema, {
     validPayload: {
       employee: 'EMP-001',
-      increment_percentage: '12.50',
+      final_amount: '65000',
       final_designation: 3,
       final_salary_structure: 2,
       final_working_location: 1,
@@ -48,7 +49,7 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
         description: 'missing employee',
         payload: {
           employee: '',
-          increment_percentage: '12.50',
+          final_amount: '65000',
           final_designation: 3,
           final_salary_structure: 2,
           final_working_location: 1,
@@ -59,52 +60,38 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
         expectedError: 'required',
       },
       {
-        description: 'missing increment percentage',
+        description: 'missing final salary',
         payload: {
           employee: 'EMP-001',
-          increment_percentage: '',
+          final_amount: '',
           final_designation: 3,
           final_salary_structure: 2,
           final_working_location: 1,
           final_department: 4,
           effective_from: '2026-12-01',
         },
-        expectedPath: 'increment_percentage',
+        expectedPath: 'final_amount',
         expectedError: 'required',
       },
       {
-        description: 'negative increment percentage',
+        description: 'negative final salary',
         payload: {
           employee: 'EMP-001',
-          increment_percentage: -5,
+          final_amount: -5,
           final_designation: 3,
           final_salary_structure: 2,
           final_working_location: 1,
           final_department: 4,
           effective_from: '2026-12-01',
         },
-        expectedPath: 'increment_percentage',
-        expectedError: 'greater than 0%',
-      },
-      {
-        description: 'increment percentage exceeding 500%',
-        payload: {
-          employee: 'EMP-001',
-          increment_percentage: 600,
-          final_designation: 3,
-          final_salary_structure: 2,
-          final_working_location: 1,
-          final_department: 4,
-          effective_from: '2026-12-01',
-        },
-        expectedPath: 'increment_percentage',
-        expectedError: 'cannot exceed 500%',
+        expectedPath: 'final_amount',
+        expectedError: 'greater than 0',
       },
       {
         description: 'missing proposed designation',
         payload: {
           employee: 'EMP-001',
-          increment_percentage: '10.0',
+          final_amount: '65000',
           final_designation: '',
           final_salary_structure: 2,
           final_working_location: 1,
@@ -118,7 +105,7 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
         description: 'missing effective date',
         payload: {
           employee: 'EMP-001',
-          increment_percentage: '10.0',
+          final_amount: '65000',
           final_designation: 3,
           final_salary_structure: 2,
           final_working_location: 1,
@@ -133,9 +120,8 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
 
   // 4. Edit Schema & Zod v4 Regression Verification
   describe('editSalaryIncrementSchema', () => {
-    it('accepts payload without employee and with optional final_amount', () => {
+    it('accepts payload without employee', () => {
       const res = editSalaryIncrementSchema.safeParse({
-        increment_percentage: '15.00',
         final_amount: '65000',
         final_designation: 5,
         final_salary_structure: 2,
@@ -149,7 +135,7 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
 
     it('rejects inverted effective date ranges and declares guideIds', () => {
       const res = editSalaryIncrementSchema.safeParse({
-        increment_percentage: '10.00',
+        final_amount: '65000',
         final_designation: 5,
         final_salary_structure: 2,
         final_working_location: 1,
@@ -165,6 +151,38 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
       expect(EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG.guideId).toBe(
         'employee-salary-increment-management/detail'
       );
+    });
+  });
+
+  describe('calculateIncrement', () => {
+    it('works out the percentage from the final salary', () => {
+      expect(calculateIncrement('50000.00', 55000)).toMatchObject({
+        incrementAmount: 5000,
+        percent: 10,
+        isValid: true,
+        error: '',
+      });
+    });
+
+    it('keeps the entered salary when the percentage is rounded', () => {
+      const res = calculateIncrement(75000, 80000);
+      expect(res.percent).toBe(6.67);
+      expect(res.finalSalary).toBe(80000);
+    });
+
+    it.each([
+      ['equal to current', 50000, 50000, 'greater than the current'],
+      ['below current', 50000, 40000, 'greater than the current'],
+      ['above 500%', 50000, 350000, 'cannot exceed 500%'],
+      ['without a current salary', 0, 50000, 'not available'],
+    ])('rejects a final salary %s', (_, base, final, message) => {
+      const res = calculateIncrement(base, final);
+      expect(res.isValid).toBe(false);
+      expect(res.error).toContain(message);
+    });
+
+    it('is not valid but shows no error while blank', () => {
+      expect(calculateIncrement(50000, '')).toMatchObject({ isValid: false, error: '' });
     });
   });
 

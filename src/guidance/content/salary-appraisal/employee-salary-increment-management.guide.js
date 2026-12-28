@@ -16,7 +16,7 @@ export default defineGuide({
   sections: [
     {
       title: 'Creating increments on behalf of employees',
-      body: 'Select a company and an active employee to load their current base salary and placement profile. Adjust either **Increment Percentage** or **Proposed Final Salary** (they calculate each other live), confirm the proposed placement and effective dates, and save as a **Draft** ready for signatory submission.',
+      body: 'Select a company and an active employee to load their current base salary and placement profile. Enter the **Final Salary**; the increment amount and percentage are calculated and shown for you. The proposed placement is filled in from the employee\'s current one. Confirm the proposed placement and effective dates, and save as a **Draft** ready for signatory submission.',
     },
     {
       title: 'Signatory approval and payroll application',
@@ -81,7 +81,7 @@ export default defineGuide({
         {
           anchor: 'employee-salary-increment-management.create.submit',
           title: 'Select employee and configure increment',
-          text: 'Select the employee (wait for their current salary profile to load), enter **Increment Percentage** or **Proposed Final Salary**, review placement fields and effective date, then click **Submit Request**.',
+          text: 'Select the employee (wait for their current salary profile to load), enter the **Final Salary**, check the calculated increment percentage, review placement fields and effective date, then click **Submit Request**.',
           result: 'The draft opens on its details page where you can submit it to the signatory chain or edit it.',
         },
       ],
