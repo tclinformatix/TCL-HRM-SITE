@@ -13,7 +13,7 @@ import {
   syncAndCloseSession,
   verifyDarkModeOnPage,
   verifyGuideButtonOpensPanel,
-} from './helpers/leaveE2EHelpers'
+} from '../helpers/leaveE2EHelpers'
 
 const API_PATH = '/api/service_leave_management/leave-encashment-requests'
 

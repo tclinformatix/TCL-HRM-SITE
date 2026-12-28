@@ -14,7 +14,7 @@
  * 7. Strict Hygiene Gate — zero page errors, zero 4xx/5xx API errors, zero React DOM warnings, and zero horizontal overflow across Desktop, Tablet, and Mobile.
  */
 import { expect, test } from '@playwright/test'
-import { API, authHeaders } from './helpers/auth'
+import { API, authHeaders } from '../helpers/auth'
 
 const CONFIG_API = '/api/mess-fooding/mess-fooding'
 const HEADER_API = '/api/mess-fooding/mess-fooding-header'

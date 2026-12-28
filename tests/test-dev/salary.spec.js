@@ -23,7 +23,7 @@
  *    warnings, and zero horizontal overflow across Desktop, Tablet, and Mobile viewports.
  */
 import { expect, test } from '@playwright/test'
-import { API, authHeaders } from './helpers/auth'
+import { API, authHeaders } from '../helpers/auth'
 
 const GRADES_API = '/api/service_payroll/salary-grades'
 const ALLOWANCES_API = '/api/service_payroll/allowance-types'
