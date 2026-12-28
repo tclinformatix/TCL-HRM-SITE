@@ -11,9 +11,10 @@
  * 8. Holiday
  * 9. Attendance Reports
  */
+import { FAKE_ADMIN_TOKEN } from '../../../hrm-shared/network/fake_tokens';
 
 export const VALID_MOCK_JWT =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJlbXBsb3llZV9pZCI6IlRDTDEwMDAxIiwidXNlcm5hbWUiOiJhZG1pbiIsIm5hbWUiOiJTdXBlciBBZG1pbiIsImVtYWlsIjoiYWRtaW5AdGNsLmNvbSIsInN1cGVyX3VzZXIiOnRydWUsImlzX3N1cGVydXNlciI6dHJ1ZSwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjI1MjQ2MDg0MDB9.e2e_mock_signature_for_playwright';
+  FAKE_ADMIN_TOKEN;
 
 export const MOCK_COMPANIES = [
   { id: 1, name: 'Trust Computer Limited', code: 'TCL' },

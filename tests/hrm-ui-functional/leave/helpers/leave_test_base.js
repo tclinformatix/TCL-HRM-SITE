@@ -15,6 +15,7 @@
 
 import filterLayoutProblems from '../../../hrm-shared/layout/filter_layout';
 import { expect } from '@playwright/test';
+import { FAKE_ADMIN_TOKEN, FAKE_VIEWER_TOKEN } from '../../../hrm-shared/network/fake_tokens';
 import {
   assertNoConsoleErrors,
   assertMandatoryAsterisk as baseAssertMandatoryAsterisk,
@@ -91,10 +92,10 @@ async function fulfillIconifyOfflineStub(route) {
 }
 
 export const VALID_MOCK_JWT =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJlbXBsb3llZV9pZCI6IlRDTDEwMDAxIiwidXNlcm5hbWUiOiJhZG1pbiIsIm5hbWUiOiJTdXBlciBBZG1pbiIsImVtYWlsIjoiYWRtaW5AdGNsLmNvbSIsInN1cGVyX3VzZXIiOnRydWUsImlzX3N1cGVydXNlciI6dHJ1ZSwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjI1MjQ2MDg0MDB9.e2e_mock_signature_for_playwright';
+  FAKE_ADMIN_TOKEN;
 
 export const READ_ONLY_MOCK_JWT =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoyLCJlbXBsb3llZV9pZCI6IlRDTDEwMDk5IiwidXNlcm5hbWUiOiJ2aWV3ZXIiLCJuYW1lIjoiUmVhZCBPbmx5IFVzZXIiLCJlbWFpbCI6InZpZXdlckB0Y2wuY29tIiwic3VwZXJfdXNlciI6ZmFsc2UsImlzX3N1cGVydXNlciI6ZmFsc2UsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoyNTI0NjA4NDAwfQ.e2e_mock_signature_readonly';
+  FAKE_VIEWER_TOKEN;
 
 export const MOCK_LEAVE_COMPANIES = [
   { id: 1, name: 'Tanvir Constructions Limited', code: 'TCL' },

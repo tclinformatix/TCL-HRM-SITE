@@ -44,8 +44,8 @@ sys.path.insert(0, str(SUITE))
 sys.path.insert(0, str(TOOLS))
 # accounts of the local test database only; fixed, so the database can be reused
 MOCK_ACCOUNTS = {
-    "FLOW_ADMIN_USERNAME": "sqa_mock_admin", "FLOW_ADMIN_PASSWORD": "Mock!Admin-7a",
-    "FLOW_HR_USERNAME": "SQAHQ00001", "FLOW_HR_PASSWORD": "Mock!Hr-User-7a",
+    "FLOW_ADMIN_USERNAME": "sqa_mock_admin", "FLOW_ADMIN_PASSWORD": "Mock!Admin-7a",  # gitleaks:allow (mock, local test database)
+    "FLOW_HR_USERNAME": "SQAHQ00001", "FLOW_HR_PASSWORD": "Mock!Hr-User-7a",  # gitleaks:allow (mock, local test database)
 }
 
 from erp_stack import ErpStack, background, erp_dir  # noqa: E402

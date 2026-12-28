@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const FILE = path.resolve(__dirname, '../hrm-system-tests/.env');
-const WANTED = ['E2E_TARGET', 'E2E_USERNAME', 'E2E_PASSWORD', 'SKIP_WEBSERVER', 'FLOW_HR_USERNAME', 'FLOW_HR_PASSWORD'];
+const WANTED = ['E2E_TARGET', 'E2E_USERNAME', 'E2E_PASSWORD', 'SKIP_WEBSERVER', 'FLOW_HR_USERNAME', 'FLOW_HR_PASSWORD']; // gitleaks:allow (names of settings, no values)
 
 function parse(text) {
   const values = {};

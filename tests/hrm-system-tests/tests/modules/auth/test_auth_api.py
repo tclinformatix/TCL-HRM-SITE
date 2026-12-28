@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import secrets
+
 import pytest
 
 from core.api_client import BackendApiClient
@@ -40,7 +42,7 @@ def test_empty_payload_rejected(anon_api):
 @pytest.mark.smoke
 @_case("AUTH-B-002", "Unknown account is rejected without tokens", "Critical", f"POST {LOGIN}", "HTTP 401, no token.")
 def test_unknown_account_rejected(anon_api, unknown_identifier):
-    resp = anon_api.post(LOGIN, json_body={"identifier": unknown_identifier, "password": "Wrong!12345"}, auth=False)
+    resp = anon_api.post(LOGIN, json_body={"identifier": unknown_identifier, "password": secrets.token_urlsafe(12)}, auth=False)
     assert resp.status_code == 401, f"Expected 401, got {resp.status_code}: {resp.text[:300]}"
     assert not resp.json().get("access")
 

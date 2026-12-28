@@ -1,0 +1,20 @@
+# Secret scan false alarms in older commits: made-up tokens and mock passwords of the browser and
+# system tests. The current files have none. Never add a real secret here: change the secret instead.
+5927a79cc30d7124632dc08e4f9b45554f72546b:tests/hrm-shared/env-file.js:hardcoded-password:9
+5927a79cc30d7124632dc08e4f9b45554f72546b:tests/hrm-system-tests/tests/modules/auth/test_auth_api.py:hardcoded-password:43
+5927a79cc30d7124632dc08e4f9b45554f72546b:tests/hrm-system-tests/tools/local_stack.py:hardcoded-password:47
+5927a79cc30d7124632dc08e4f9b45554f72546b:tests/hrm-system-tests/tools/local_stack.py:hardcoded-password:48
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/01_workshifts/workshifts_V3.spec.js:jwt:26
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/01_workshifts/workshifts_all.spec.js:jwt:1346
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/02_manual_attendance/manual_attendance_all.spec.js:jwt:174
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/03_attendance_settings/attendance_settings_all.spec.js:jwt:147
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/04_company_holiday/company_holiday_all.spec.js:jwt:220
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/04_company_holiday/company_holiday_all.spec.js:jwt:2645
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/05_employee_regularization/employee_regularization_all.spec.js:jwt:306
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/06_record_attendance/record_attendance_all.spec.js:jwt:234
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/07_overtime/overtime_all.spec.js:jwt:217
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/08_my_regularization_request/my_regularization_request_all.spec.js:jwt:36
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/09_attendance_reports/attendance_reports_all.spec.js:jwt:29
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_attendance/helpers/attendance_test_base.js:jwt:16
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_leave/helpers/leave_test_base.js:jwt:93
+d26ec31f4cc1005f798de1a437de86d90fe84be7:tests/test_leave/helpers/leave_test_base.js:jwt:96

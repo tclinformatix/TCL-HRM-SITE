@@ -13,6 +13,7 @@
 
 import { test, expect } from '../../../hrm-shared/network/fixtures';
 import { setupAttendanceMockRoutes } from '../helpers/attendance_test_base';
+import { FAKE_VIEWER_TOKEN } from '../../../hrm-shared/network/fake_tokens';
 import {
   assertMandatoryAsterisk,
   assertEmptySubmitBlocked,
@@ -171,7 +172,7 @@ const MA_HISTORY_RESPONSE = {
 };
 
 const READ_ONLY_MOCK_JWT =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoyLCJlbXBsb3llZV9pZCI6IlRDTDEwMDk5IiwidXNlcm5hbWUiOiJ2aWV3ZXIiLCJuYW1lIjoiUmVhZCBPbmx5IFVzZXIiLCJlbWFpbCI6InZpZXdlckB0Y2wuY29tIiwic3VwZXJfdXNlciI6ZmFsc2UsImlzX3N1cGVydXNlciI6ZmFsc2UsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoyNTI0NjA4NDAwfQ.e2e_mock_signature_readonly';
+  FAKE_VIEWER_TOKEN;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Baseline Old-System API Contract Whitelist (from manualAttendanceApi.js)
