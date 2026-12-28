@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import {
-  makeBadgeColumn,
   makeCurrencyColumn,
   makeDateColumn,
   makeEmployeeColumn,
@@ -45,13 +44,6 @@ export const buildEmployeeSalaryIncrementRequestTableConfig = () => {
       key: 'effective_from',
       label: 'Effective Date',
       getValue: (row, value) => value ?? row?.effective_from,
-    }),
-    makeBadgeColumn({
-      key: 'created_by_hr',
-      label: 'Origin',
-      getValue: (row, value) => Boolean(value ?? row?.created_by_hr),
-      labelMap: { true: 'HR', false: 'Self' },
-      variantMap: { true: 'info', false: 'secondary' },
     }),
     makeStatusColumn(),
   ];

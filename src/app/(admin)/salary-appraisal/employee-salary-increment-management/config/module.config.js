@@ -2,7 +2,7 @@ import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS, defineModuleConfig, FEAT
 
 const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
 const { VIEW, HISTORY: LIST_HISTORY } = LIST_ACTIONS;
-const { EDIT, SUBMIT, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
+const { SUBMIT, EDIT, DELETE, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
 
 /**
  * Module Configuration: Employee Salary Increment Management
@@ -24,7 +24,7 @@ export const EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG = defineModuleConfig(
     emptyText: 'No salary increment requests found.',
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
-    detailsActions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],
+    detailsActions: [SUBMIT, EDIT, DELETE, CANCEL, DETAIL_HISTORY],
     guideId: 'employee-salary-increment-management',
   }
 );

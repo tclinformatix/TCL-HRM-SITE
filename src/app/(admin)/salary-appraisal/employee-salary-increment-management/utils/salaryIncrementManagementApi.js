@@ -4,7 +4,6 @@ import { EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG } from '../config/module.co
 const baseApi = createCrudApi(EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.apiBasePath, {
   listPath: '/fetch/',
   detailPath: '/details/',
-  includeDelete: false,
   defaultPageSize: 20,
   // Only the list filter uses `employee_id`; `/utils/` needs the `employee=true` flag as is.
   transformListParams: ({ employee, ...params }) => ({

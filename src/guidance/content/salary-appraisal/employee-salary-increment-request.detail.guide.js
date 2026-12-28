@@ -21,7 +21,7 @@ export default defineGuide({
     {
       anchor: 'employee-salary-increment-request/detail.header',
       label: 'Header & Actions',
-      does: 'Displays employee title, salary summary, status badge, signatory progress, and **Edit** or **Submit** actions while the request is in Draft status.',
+      does: 'Displays employee title, salary summary, status badge, signatory progress, and while the request is in Draft status, **Submit** with **Edit** and **Delete** under **Actions**.',
     },
     {
       anchor: 'employee-salary-increment-request/detail.employee',

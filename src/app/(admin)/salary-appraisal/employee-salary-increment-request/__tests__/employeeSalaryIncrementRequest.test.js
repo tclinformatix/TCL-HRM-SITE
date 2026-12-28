@@ -125,7 +125,7 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
   // 2. Generalized API Contract Test
   testCrudApi(employeeSalaryIncrementRequestApi, {
     basePath: EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.apiBasePath,
-    methods: ['get', 'getById', 'create', 'update'],
+    methods: ['get', 'getById', 'create', 'update', 'delete'],
   });
 
   // 3. Generalized Zod Schema Validation Test
@@ -299,11 +299,11 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
       expect(status).toBe('Pending');
     });
 
-    it('declares essential workflow actions matching backend contract (edit, submit, cancel)', () => {
+    it('declares essential workflow actions matching backend contract (submit, edit, delete, cancel)', () => {
       const actions = EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG.actions.map(
         (a) => (typeof a === 'string' ? a : a.key)
       );
-      expect(actions).toEqual(['edit', 'submit', 'cancel']);
+      expect(actions).toEqual(['submit', 'edit', 'delete', 'cancel']);
     });
 
     it('builds comprehensive details sections from real API payload', () => {
@@ -338,7 +338,7 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
       expect(columnKeys).toContain('increment_percentage');
       expect(columnKeys).toContain('final_salary');
       expect(columnKeys).toContain('effective_from');
-      expect(columnKeys).toContain('created_by_hr');
+      expect(columnKeys).not.toContain('created_by_hr');
       expect(columnKeys).toContain('status');
     });
 

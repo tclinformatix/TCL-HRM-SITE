@@ -29,7 +29,7 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
   // 2. Generalized API Contract Test
   testCrudApi(salaryIncrementManagementApi, {
     basePath: EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.apiBasePath,
-    methods: ['get', 'getById', 'create', 'update'],
+    methods: ['get', 'getById', 'create', 'update', 'delete'],
   });
 
   // 3. Generalized Zod Schema Validation Test

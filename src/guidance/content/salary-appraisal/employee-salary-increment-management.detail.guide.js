@@ -21,7 +21,7 @@ export default defineGuide({
     {
       anchor: 'employee-salary-increment-management/detail.header',
       label: 'Header & Actions',
-      does: 'Displays employee name, salary delta summary, signatory approval controls, and **Edit**, **Submit**, **Cancel**, and **Record Audit History** actions based on backend permissions and status.',
+      does: 'Displays employee name, salary delta summary, signatory approval controls, **Submit**, and an **Actions** menu with **Edit**, **Delete**, and **Record Audit History**. Submit, Edit, and Delete are available only while the request is a draft.',
     },
     {
       anchor: 'employee-salary-increment-management/detail.stats',

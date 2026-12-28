@@ -2,7 +2,7 @@ import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS, defineModuleConfig, FEAT
 
 const { CREATE } = HEADER_ACTIONS;
 const { VIEW } = LIST_ACTIONS;
-const { EDIT, SUBMIT, CANCEL } = DETAILS_ACTIONS;
+const { SUBMIT, EDIT, DELETE, CANCEL } = DETAILS_ACTIONS;
 
 /**
  * Module Configuration: My Salary Increment Requests
@@ -25,7 +25,7 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG = defineModuleConfig(
     emptyText: 'No salary increment requests found.',
     headerActions: [CREATE],
     listActions: [VIEW],
-    detailsActions: [EDIT, SUBMIT, CANCEL],
+    detailsActions: [SUBMIT, EDIT, DELETE, CANCEL],
     guideId: 'employee-salary-increment-request',
   }
 );

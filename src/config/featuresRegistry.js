@@ -418,7 +418,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     parentKey: 'salary-appraisal',
     icon: 'solar:dollar-minimalistic-broken',
     keywords: ['increment', 'appraisal', 'salary hike', 'raise'],
-    actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
+    actions: ['view', 'create', 'update', 'delete', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
   },
   [FEATURE_KEYS.EMPLOYEE_SALARY_INCREMENT_REQUEST]: {
     key: FEATURE_KEYS.EMPLOYEE_SALARY_INCREMENT_REQUEST,
@@ -428,7 +428,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     parentKey: 'salary-appraisal',
     icon: 'solar:dollar-minimalistic-broken',
     keywords: ['my salary increment', 'increment request', 'salary hike request', 'raise request'],
-    actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
+    actions: ['view', 'create', 'update', 'delete', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
   },
   [FEATURE_KEYS.HR_SALARY_APPRAISAL]: {
     key: FEATURE_KEYS.HR_SALARY_APPRAISAL,

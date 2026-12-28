@@ -43,7 +43,7 @@ export default defineGuide({
     {
       anchor: 'employee-salary-increment-request.list',
       label: 'My increment requests list',
-      does: 'Displays your requests with current salary, increment percentage, final salary, effective date, origin (Self or HR), and status. Click a row to open its details.',
+      does: 'Displays your requests with current salary, increment percentage, final salary, effective date, and status. Click a row to open its details.',
     },
     {
       anchor: 'employee-salary-increment-request.list.search',

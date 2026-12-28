@@ -4,7 +4,6 @@ import { EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG } from '../config/module.confi
 const baseApi = createCrudApi(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.apiBasePath, {
   listPath: '/fetch/',
   detailPath: '/details/',
-  includeDelete: false,
   includeHistory: false,
   defaultPageSize: 20,
   transformListParams: (params) => ({ page: 1, ...params }),
