@@ -5,13 +5,16 @@ import { Card, CardHeader, CardBody, CardFooter, Form } from 'react-bootstrap'
 import { useDetailedAttendanceTableConfig } from '../hooks/useDetailedAttendanceTableConfig'
 import {
   useEditableDetailedAttendanceColumns,
+  computeRemainingLeaveBalances,
   isDraftDirty,
   validateDraft,
   NO_TIME_STATUSES,
 } from '../hooks/useEditableDetailedAttendanceColumns'
 import { manualAttendanceApi } from '../../manual-attendance/utils/manualAttendanceApi'
 import {
- TableView, AppButton, showToast,
+  TableView,
+  AppButton,
+  showToast,
   todayDhaka,
 } from '@/core'
 
@@ -64,6 +67,7 @@ const DetailedAttendanceTable = ({
   const columns = useEditableDetailedAttendanceColumns({
     baseColumns,
     editMode,
+    records,
     drafts,
     setDraft,
     canEditRow,
@@ -71,6 +75,11 @@ const DetailedAttendanceTable = ({
     rowErrors,
     leavePolicies,
   })
+
+  const { byKey: leaveBalanceByKey } = useMemo(
+    () => computeRemainingLeaveBalances(records, drafts, leavePolicies),
+    [records, drafts, leavePolicies]
+  )
 
   const dirtyRecords = useMemo(
     () => (editMode ? records.filter((r) => canEditRow(r) && isDraftDirty(r, drafts[r.date])) : []),
@@ -89,8 +98,18 @@ const DetailedAttendanceTable = ({
 
     const errors = {}
     dirtyRecords.forEach((r) => {
-      const err = validateDraft(drafts[r.date], sharedRemarks)
-      if (err) errors[r.date] = err
+      const draft = drafts[r.date]
+      const err = validateDraft(draft, sharedRemarks)
+      if (err) {
+        errors[r.date] = err
+        return
+      }
+      if (draft.status === 'on_leave' && draft.leave_id) {
+        const balance = leaveBalanceByKey.get(String(draft.leave_id))
+        if (balance && balance.remaining !== null && balance.remaining < 0) {
+          errors[r.date] = `Insufficient ${balance.leave_type || 'leave'} balance`
+        }
+      }
     })
     if (Object.keys(errors).length) {
       setRowErrors(errors)
@@ -146,6 +165,33 @@ const DetailedAttendanceTable = ({
 
   return (
     <Card className="shadow-sm border">
+      <style>{`
+        .attendance-row-dirty > td,
+        .attendance-row-dirty > th {
+          background-color: rgba(var(--bs-warning-rgb, 245, 158, 11), 0.14) !important;
+        }
+        .attendance-row-dirty > td:first-child {
+          box-shadow: inset 3px 0 0 var(--bs-warning, #f59e0b);
+        }
+        .attendance-row-error > td,
+        .attendance-row-error > th {
+          background-color: rgba(var(--bs-danger-rgb, 239, 68, 68), 0.16) !important;
+        }
+        .attendance-row-error > td:first-child {
+          box-shadow: inset 3px 0 0 var(--bs-danger, #ef4444);
+        }
+        .attendance-edit-footer-sticky {
+          position: sticky;
+          bottom: -14px;
+          z-index: 10;
+          box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.16);
+        }
+        @media (min-width: 768px) {
+          .attendance-edit-footer-sticky {
+            bottom: -20px;
+          }
+        }
+      `}</style>
       <CardHeader className="bg-body border-bottom py-3">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <h6 className="mb-0 fw-semibold text-body">{title}</h6>
@@ -160,28 +206,31 @@ const DetailedAttendanceTable = ({
           bordered={false}
           emptyText="No attendance details found for this period."
           rowClassName={(record) => {
-            if (editMode && rowErrors[record.date]) return 'table-danger'
-            if (editMode && isDraftDirty(record, drafts[record.date])) return 'table-warning'
+            if (editMode && rowErrors[record.date]) return 'attendance-row-error'
+            if (editMode && isDraftDirty(record, drafts[record.date])) return 'attendance-row-dirty'
             return record.is_non_working_day ? 'bg-body-tertiary text-muted opacity-75' : ''
           }}
         />
       </CardBody>
       {canEdit && (
-        <CardFooter className="bg-body border-top border-secondary-subtle py-3">
+        <CardFooter
+          className={`bg-body border-top border-secondary-subtle py-2 px-3 ${editMode ? 'attendance-edit-footer-sticky rounded-bottom' : ''}`}
+        >
           {editMode && (
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-2">
               <Form.Label className="fs-12 fw-semibold mb-1">
                 Remarks <span className="text-danger">*</span>
                 <span className="text-muted fw-normal ms-1">(applies to every changed day without its own row remark)</span>
               </Form.Label>
               <Form.Control
                 as="textarea"
-                rows={2}
+                rows={1}
                 size="sm"
                 placeholder="Why is this attendance being changed?"
                 value={sharedRemarks}
                 isInvalid={missingSharedRemarks && dirtyRecords.length > 0}
                 onChange={(e) => setSharedRemarks(e.target.value)}
+                style={{ resize: 'vertical' }}
               />
             </Form.Group>
           )}

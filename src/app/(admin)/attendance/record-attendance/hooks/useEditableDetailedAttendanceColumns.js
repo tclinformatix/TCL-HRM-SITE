@@ -43,6 +43,56 @@ export const validateDraft = (draft, sharedRemarks) => {
   return null
 }
 
+/**
+ * Computes live remaining leave balance per policy across the current report
+ * rows and unsaved drafts. Policies without `available_leave_days` report
+ * `remaining: null` so they are never falsely blocked.
+ */
+export const computeRemainingLeaveBalances = (records = [], drafts = {}, leavePolicies = []) => {
+  const balances = (Array.isArray(leavePolicies) ? leavePolicies : []).map((p) => {
+    const hasBalance = p.available_leave_days !== undefined && p.available_leave_days !== null && p.available_leave_days !== ''
+    const available = hasBalance ? Number(p.available_leave_days) : null
+    return {
+      id: p.id,
+      key: String(p.id),
+      leave_type: p.leave_type || '',
+      available,
+      used: 0,
+      released: 0,
+      remaining: available,
+    }
+  })
+
+  const byKey = new Map(balances.map((b) => [b.key, b]))
+
+  ;(Array.isArray(records) ? records : []).forEach((record) => {
+    const draft = drafts?.[record.date]
+    if (!draft) return
+
+    const origLeaveKey =
+      record.raw_status === 'on_leave' && record.leave_id ? String(record.leave_id) : ''
+    const draftLeaveKey =
+      draft.status === 'on_leave' && draft.leave_id ? String(draft.leave_id) : ''
+
+    if (origLeaveKey === draftLeaveKey) return
+
+    if (origLeaveKey && byKey.has(origLeaveKey)) {
+      byKey.get(origLeaveKey).released += 1
+    }
+    if (draftLeaveKey && byKey.has(draftLeaveKey)) {
+      byKey.get(draftLeaveKey).used += 1
+    }
+  })
+
+  balances.forEach((b) => {
+    if (b.available !== null) {
+      b.remaining = b.available + b.released - b.used
+    }
+  })
+
+  return { balances, byKey }
+}
+
 const cellStop = (e) => e.stopPropagation()
 
 /**
@@ -52,6 +102,7 @@ const cellStop = (e) => e.stopPropagation()
 export const useEditableDetailedAttendanceColumns = ({
   baseColumns,
   editMode,
+  records = [],
   drafts,
   setDraft,
   canEditRow,
@@ -59,12 +110,9 @@ export const useEditableDetailedAttendanceColumns = ({
   rowErrors,
   leavePolicies = [],
 }) => {
-  const policyOptions = useMemo(
-    () => (Array.isArray(leavePolicies) ? leavePolicies : []).map((p) => ({
-      value: String(p.id),
-      label: p.leave_type || '',
-    })),
-    [leavePolicies]
+  const { balances: leaveBalances } = useMemo(
+    () => computeRemainingLeaveBalances(records, drafts, leavePolicies),
+    [records, drafts, leavePolicies]
   )
 
   return useMemo(() => {
@@ -131,12 +179,29 @@ export const useEditableDetailedAttendanceColumns = ({
               )
             }
             const draft = draftOf(record)
-            let leaveOptions = policyOptions
+            const origLeaveKey =
+              record.raw_status === 'on_leave' && record.leave_id ? String(record.leave_id) : ''
+            const draftLeaveKey = draft.leave_id ? String(draft.leave_id) : ''
+
+            const leaveOptions = leaveBalances
+              .filter(
+                (b) =>
+                  b.remaining === null ||
+                  b.remaining > 0 ||
+                  b.key === draftLeaveKey ||
+                  b.key === origLeaveKey
+              )
+              .map((b) => ({
+                value: b.key,
+                label: b.leave_type,
+              }))
+
             // The day's current leave may no longer be "eligible" (balance used
             // up by this very day); keep it selectable so the row stays valid.
             if (record.leave_id && !leaveOptions.some((o) => o.value === String(record.leave_id))) {
-              leaveOptions = [{ value: String(record.leave_id), label: record.leave_type_name || 'Current leave' }, ...leaveOptions]
+              leaveOptions.unshift({ value: String(record.leave_id), label: record.leave_type_name || 'Current leave' })
             }
+            const hasSelectableLeave = leaveOptions.length > 0
             return (
               <div onClick={cellStop} className="d-flex flex-column gap-1" style={{ minWidth: '170px' }}>
                 <UniversalSearchableDropdown
@@ -155,11 +220,12 @@ export const useEditableDetailedAttendanceColumns = ({
                     options={leaveOptions}
                     value={draft.leave_id}
                     onChange={(e) => setDraft(record.date, { ...draft, leave_id: String(e.target.value ?? '') })}
-                    placeholder="Select Leave"
+                    placeholder={hasSelectableLeave ? 'Select Leave' : 'No leave remaining'}
                     showIcon={false}
                     name={`leave-${record.date}`}
                     compact={true}
                     renderInPortal={true}
+                    disabled={!hasSelectableLeave}
                     style={{ height: '32px', minHeight: '32px', fontSize: '12px' }}
                   />
                 )}
@@ -195,5 +261,5 @@ export const useEditableDetailedAttendanceColumns = ({
 
       return col
     })
-  }, [baseColumns, editMode, drafts, setDraft, canEditRow, lockReason, rowErrors, policyOptions])
+  }, [baseColumns, editMode, drafts, setDraft, canEditRow, lockReason, rowErrors, leaveBalances])
 }
