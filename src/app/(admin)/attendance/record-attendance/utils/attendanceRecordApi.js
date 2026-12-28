@@ -1,5 +1,5 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { http, serializeParams, normalizeParams as baseNormalizeParams, downloadBlob as downloadBlobResponse } from '@/core';
+import { http, serializeParams, normalizeParams as baseNormalizeParams, downloadBlob as downloadBlobResponse, openPdfPreview } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
 import {
@@ -23,7 +23,7 @@ const normalizeParams = (params = {}, keyMap = ATTENDANCE_KEY_MAP) =>
   baseNormalizeParams(params, { keyMap });
 
 /**
- * Shared authenticated blob downloader for all PDF / Excel attendance reports.
+ * Shared authenticated blob downloader for the Excel attendance reports.
  * Uses authenticatedFetch (with automatic token refresh) + handleApiError + downloadBlobResponse.
  */
 const downloadReportBlob = async (subPath, params, fallbackFilename) => {
@@ -34,6 +34,13 @@ const downloadReportBlob = async (subPath, params, fallbackFilename) => {
   }
   return downloadBlobResponse(response, fallbackFilename);
 };
+
+/** Opens a PDF attendance report in a new tab. */
+const openReportPdf = (subPath, params) =>
+  openPdfPreview({
+    path: `${BASE_PATH}/${subPath}/`,
+    query: serializeParams(normalizeParams(params)),
+  });
 
 const fetchList = async (params = {}) => {
   const normalized = normalizeParams(params, LIST_FILTER_KEY_MAP);
@@ -170,10 +177,9 @@ export const attendanceRecordApi = {
 
   // ─── Employee Blob Reports ──────────────────────────────────────────────────
   employeeDailyPdf: ({ employeeId, date, companyId }) =>
-    downloadReportBlob(
+    openReportPdf(
       'employee-daily-pdf',
-      { employeeId, date, companyId },
-      `employee_daily_report_${employeeId}_${date}.pdf`
+      { employeeId, date, companyId }
     ),
 
   employeeDailyExcel: ({ employeeId, date, companyId }) =>
@@ -184,10 +190,9 @@ export const attendanceRecordApi = {
     ),
 
   employeeWeeklyPdf: ({ employeeId, date, companyId }) =>
-    downloadReportBlob(
+    openReportPdf(
       'employee-weekly-pdf',
-      { employeeId, date, companyId },
-      `employee_weekly_report_${employeeId}_${date}.pdf`
+      { employeeId, date, companyId }
     ),
 
   employeeWeeklyExcel: ({ employeeId, date, companyId }) =>
@@ -198,10 +203,9 @@ export const attendanceRecordApi = {
     ),
 
   employeeMonthlyPdf: ({ employeeId, date, companyId }) =>
-    downloadReportBlob(
+    openReportPdf(
       'employee-monthly-pdf',
-      { employeeId, date, companyId },
-      `employee_monthly_report_${employeeId}_${date}.pdf`
+      { employeeId, date, companyId }
     ),
 
   employeeMonthlyExcel: ({ employeeId, date, companyId }) =>
@@ -220,10 +224,9 @@ export const attendanceRecordApi = {
     departmentId,
     status,
   }) =>
-    downloadReportBlob(
+    openReportPdf(
       'employee-custom-range-pdf',
-      { employeeId, startDate, endDate, companyId, locationId, departmentId, status },
-      `employee_custom_range_report_${employeeId}_${startDate}_${endDate}.pdf`
+      { employeeId, startDate, endDate, companyId, locationId, departmentId, status }
     ),
 
   employeeCustomRangeExcel: ({
@@ -250,10 +253,9 @@ export const attendanceRecordApi = {
     departmentId,
     status,
   }) =>
-    downloadReportBlob(
+    openReportPdf(
       'company-custom-range-pdf',
-      { startDate, endDate, companyId, locationId, departmentId, status },
-      `company_custom_range_report_${startDate}_${endDate}.pdf`
+      { startDate, endDate, companyId, locationId, departmentId, status }
     ),
 
   companyCustomRangeExcel: ({
@@ -271,10 +273,9 @@ export const attendanceRecordApi = {
     ),
 
   companyDailyPdf: ({ date, companyId, locationId, departmentId, status, search }) =>
-    downloadReportBlob(
+    openReportPdf(
       'company-daily-pdf',
-      { date, companyId, locationId, departmentId, status, search },
-      `company_daily_report_${date}.pdf`
+      { date, companyId, locationId, departmentId, status, search }
     ),
 
   companyDailyExcel: ({ date, companyId, locationId, departmentId, status, search }) =>
@@ -285,10 +286,9 @@ export const attendanceRecordApi = {
     ),
 
   companyMonthlyPdf: ({ date, companyId, locationId, departmentId, status, search }) =>
-    downloadReportBlob(
+    openReportPdf(
       'company-monthly-calendar-pdf',
-      { date, companyId, locationId, departmentId, status, search },
-      `company_monthly_report_${date}.pdf`
+      { date, companyId, locationId, departmentId, status, search }
     ),
 
   companyMonthlyExcel: ({ date, companyId, locationId, departmentId, status, search }) =>
@@ -299,10 +299,9 @@ export const attendanceRecordApi = {
     ),
 
   companyMonthlySummaryPdf: ({ date, companyId, locationId, departmentId, status }) =>
-    downloadReportBlob(
+    openReportPdf(
       'company-monthly-summary-pdf',
-      { date, companyId, locationId, departmentId, status },
-      `company_monthly_summary_report_${date}.pdf`
+      { date, companyId, locationId, departmentId, status }
     ),
 
   companyMonthlySummaryExcel: ({ date, companyId, locationId, departmentId, status }) =>
@@ -313,10 +312,9 @@ export const attendanceRecordApi = {
     ),
 
   companyMonthlyCalendarPdf: ({ date, companyId, locationId, departmentId, status }) =>
-    downloadReportBlob(
+    openReportPdf(
       'company-monthly-calendar-pdf',
-      { date, companyId, locationId, departmentId, status },
-      `company_monthly_calendar_report_${date}.pdf`
+      { date, companyId, locationId, departmentId, status }
     ),
 
   /**

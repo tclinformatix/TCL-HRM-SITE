@@ -1,4 +1,4 @@
-import { erpHttp, normalizeParams } from '@/core';
+import { erpHttp, normalizeParams, openPdfPreview, serializeParams } from '@/core';
 import { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { getDownloadFilename } from '@/utils/downloadBlob';
@@ -89,9 +89,10 @@ export const detailsApi = {
       params: normalizeParams(params),
     }),
 
-  exportItemHistoryPdf: (params = {}) =>
-    erpHttp.blob('/api/requisition-management/item-requisition-history-export/pdf/', {
-      params: normalizeParams(params),
+  openItemHistoryPdf: (params = {}) =>
+    openPdfPreview({
+      path: '/api/requisition-management/item-requisition-history-export/pdf/',
+      query: serializeParams(normalizeParams(params)),
     }),
 
   exportItemHistoryExcel: (params = {}) =>

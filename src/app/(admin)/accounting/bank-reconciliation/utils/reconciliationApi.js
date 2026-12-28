@@ -1,4 +1,4 @@
-import { erpHttp, normalizeParams } from '@/core';
+import { erpHttp, normalizeParams, openPdfPreview } from '@/core';
 import { RECONCILIATION_BASE_PATH } from '../config/module.config';
 import {
   triggerBlobDownload,
@@ -60,11 +60,13 @@ export const reconciliationApi = {
     autoMatch: (id) => erpHttp.post(`${BASE}/${id}/auto-match/`, {}),
 
     export: async (id, format = 'pdf') => {
-      const blob = await erpHttp.blob(`${BASE}/${id}/export-statement/`, {
+      const path = `${BASE}/${id}/export-statement/`;
+      // The endpoint's default format is PDF.
+      if (format === 'pdf') return openPdfPreview({ path });
+      const blob = await erpHttp.blob(path, {
         params: { format },
       });
-      const ext = format === 'xlsx' ? 'xlsx' : 'pdf';
-      triggerBlobDownload(blob, `reconciliation_${id}.${ext}`);
+      triggerBlobDownload(blob, `reconciliation_${id}.xlsx`);
       return blob;
     },
   },

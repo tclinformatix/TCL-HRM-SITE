@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+vi.mock('@/utils/openPdfPreview', () => ({ openPdfPreview: vi.fn() }));
+import { openPdfPreview } from '@/utils/openPdfPreview';
 import { erpHttp } from '@/core';
 import { detailsApi } from '../utils/detailsApi';
 import { REQUISITION_UTILS_URL } from '../../../requisition-list/utils/requisitionApi';
@@ -74,15 +76,16 @@ describe('Requisition Details API — erpHttp & MetadataBuilder Contracts', () =
     );
   });
 
-  it('exports item history PDF and Excel via erpHttp.blob', async () => {
+  it('opens the item history PDF in a new tab and downloads Excel via erpHttp.blob', async () => {
     const blob = new Blob(['data']);
     const spy = vi.spyOn(erpHttp, 'blob').mockResolvedValue(blob);
 
-    await detailsApi.exportItemHistoryPdf({ item_id: 'it-1' });
-    expect(spy).toHaveBeenCalledWith(
-      '/api/requisition-management/item-requisition-history-export/pdf/',
-      { params: { item_id: 'it-1' } }
-    );
+    detailsApi.openItemHistoryPdf({ item_id: 'it-1' });
+    expect(openPdfPreview).toHaveBeenCalledWith({
+      path: '/api/requisition-management/item-requisition-history-export/pdf/',
+      query: '?item_id=it-1',
+    });
+    expect(spy).not.toHaveBeenCalled();
 
     await detailsApi.exportItemHistoryExcel({ item_id: 'it-1' });
     expect(spy).toHaveBeenLastCalledWith(

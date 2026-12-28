@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+vi.mock('@/utils/openPdfPreview', () => ({ openPdfPreview: vi.fn() }));
+import { openPdfPreview } from '@/utils/openPdfPreview';
 import { erpHttp, getDropdownConfig, isErpPath } from '@/core';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
@@ -144,9 +146,8 @@ describe('BOQ Items Module (PR 2D)', () => {
     expect(uomCfg?.searchParam).toBe('uom_search');
   });
 
-  it('calls getByHeader, getWorkBreakdownHierarchy, exportPdf blob, and ERP bulk API', async () => {
+  it('calls getByHeader, getWorkBreakdownHierarchy, PDF preview, and ERP bulk API', async () => {
     const getSpy = vi.spyOn(erpHttp, 'get').mockResolvedValue({ results: [] });
-    const blobSpy = vi.spyOn(erpHttp, 'blob').mockResolvedValue(new Blob(['pdf']));
 
     await boqLineItemApi.getByHeader({ boqHeaderCode: 'BOQ-01', page: 2, search: 'steel' });
     expect(getSpy).toHaveBeenCalledWith(
@@ -172,8 +173,11 @@ describe('BOQ Items Module (PR 2D)', () => {
       parent_id: 10,
     });
 
-    await boqLineItemApi.exportPdf(77);
-    expect(blobSpy).toHaveBeenCalledWith(BOQ_ITEM_PDF_PATH, { boq_item_id: 77 });
+    boqLineItemApi.openPdf(77);
+    expect(openPdfPreview).toHaveBeenCalledWith({
+      path: BOQ_ITEM_PDF_PATH,
+      query: { boq_item_id: 77 },
+    });
 
     expect(boqLineItemBulkApi).toBeDefined();
     expect(typeof boqLineItemBulkApi.upload).toBe('function');

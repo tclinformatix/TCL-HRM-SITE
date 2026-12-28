@@ -267,6 +267,14 @@ export const ExportPayrollDataModal = ({
                 response = await payrollRunApi.exportReport(exportType, params);
             }
 
+            // A PDF has already opened in its own tab, which also shows any error.
+            if (exportFormat === 'pdf') {
+                showToast('PDF opened in a new tab.', 'success');
+                setShowLayoutChoice(false);
+                onHide();
+                return;
+            }
+
             if (response.ok) {
                 const contentType = response.headers.get('content-type');
 
@@ -298,7 +306,7 @@ export const ExportPayrollDataModal = ({
                     a.href = downloadUrl;
 
                     const contentDisposition = response.headers.get('content-disposition');
-                    let filename = `${exportType}_${initialData.run_name}_${todayDhaka()}.${exportFormat === 'excel' ? 'xlsx' : 'pdf'}`;
+                    let filename = `${exportType}_${initialData.run_name}_${todayDhaka()}.xlsx`;
                     if (contentDisposition) {
                         const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
                         if (filenameMatch && filenameMatch[1]) {
@@ -352,7 +360,7 @@ export const ExportPayrollDataModal = ({
             size="lg"
             centered={true}
             onSubmit={handleExport}
-            submitLabel={exportFormat === 'excel' ? 'Export Excel' : 'Export PDF'}
+            submitLabel={exportFormat === 'excel' ? 'Export Excel' : 'View PDF'}
             submitting={exporting}
             submitDisabled={isSubmitDisabled}
         >
@@ -729,7 +737,7 @@ export const ExportPayrollDataModal = ({
             }
             centered={true}
             onSubmit={() => runExport(layoutChoice)}
-            submitLabel={exportFormat === 'excel' ? 'Export Excel' : 'Export PDF'}
+            submitLabel={exportFormat === 'excel' ? 'Export Excel' : 'View PDF'}
             submitting={exporting}
             submitDisabled={exporting}
         >

@@ -84,7 +84,7 @@ export default function RecordDownloads({ companyId, report, run = null }) {
             subtitle,
             disabled: !run.is_final,
             disabledReason: run.is_final ? undefined : 'Available once the run is finalized',
-            onClick: () => download(() => payrollRecordApi.downloadPayslips({ companyId, run, filters })),
+            onClick: () => download(() => payrollRecordApi.openPayslips({ companyId, run, filters })),
           },
         ]
       : []),

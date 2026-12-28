@@ -1,8 +1,9 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import {
- http, normalizeParams,
+  http, normalizeParams,
   createBulkApi,
+  openPdfPreview,
 } from '@/core';
 
 // Bulk update of one run's records through the bulk_operations engine.
@@ -16,6 +17,32 @@ const RECORDS_ROOT = '/api/service_payroll/payroll-records';
 const KEY_MAP = { company: 'company_id', companyId: 'company_id', pageSize: 'page_size' };
 
 const clean = (params = {}) => normalizeParams(params, { keyMap: KEY_MAP });
+
+const toQuery = (params) => {
+  const queryParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      queryParams.append(key, String(value));
+    }
+  });
+  return queryParams.toString();
+};
+
+const EXPORT_PATHS = {
+  basic_export: `${RUNS_ROOT}/export-payroll/`,
+  main_report: `${RUNS_ROOT}/export-main-report/`,
+  location_reports: `${RUNS_ROOT}/export-location-reports/`,
+  tax_report: `${RUNS_ROOT}/get-tax-report-by-location/`,
+};
+
+/**
+ * One export in either format: a PDF opens in a new tab and returns nothing, so
+ * the caller has no response to save; anything else returns its fetch Response.
+ */
+const runExport = (path, query, format) => {
+  if (format === 'pdf') return openPdfPreview({ path, query });
+  return authenticatedFetch(`${BaseURL}${path}?${query}`);
+};
 
 export const payrollRunApi = {
   basePath: RUNS_ROOT,
@@ -165,46 +192,23 @@ export const payrollRunApi = {
       export_format: String(exportFormat),
       system_generated: systemGenerated ? 'true' : 'false',
     });
-    return authenticatedFetch(
-      `${BaseURL}${RUNS_ROOT}/compare-payroll-runs/?${queryParams.toString()}`
-    );
+    return runExport(`${RUNS_ROOT}/compare-payroll-runs/`, queryParams.toString(), exportFormat);
   },
 
-  exportReport: (exportType, params = {}) => {
-    const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, val]) => {
-      if (val !== undefined && val !== null && val !== '') {
-        queryParams.append(key, String(val));
-      }
-    });
-
-    const endpointMap = {
-      basic_export: `${RUNS_ROOT}/export-payroll/`,
-      main_report: `${RUNS_ROOT}/export-main-report/`,
-      location_reports: `${RUNS_ROOT}/export-location-reports/`,
-      tax_report: `${RUNS_ROOT}/get-tax-report-by-location/`,
-    };
-    const endpoint = endpointMap[exportType] || '';
-    return authenticatedFetch(`${BaseURL}${endpoint}?${queryParams.toString()}`);
-  },
+  exportReport: (exportType, params = {}) =>
+    runExport(EXPORT_PATHS[exportType], toQuery(params), params.export_format || params.type),
 
   deleteRecord: (id) => http.delete(`${RECORDS_ROOT}/${id}/delete/`),
 
   recalculateRecord: (payrollRecordId) =>
     http.post(`${RECORDS_ROOT}/recalculate/`, { payroll_record_id: payrollRecordId }),
 
-  exportPayPeriodSummary: (params = {}) => {
-    const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        const apiKey = key === 'companyId' || key === 'company_id' ? 'company' : key;
-        queryParams.append(apiKey, String(value));
-      }
-    });
-    return authenticatedFetch(
-      `${BaseURL}${RUNS_ROOT}/export-pay-period-summary/?${queryParams.toString()}`
-    );
-  },
+  exportPayPeriodSummary: ({ companyId, company_id, ...params } = {}) =>
+    runExport(
+      `${RUNS_ROOT}/export-pay-period-summary/`,
+      toQuery({ company: companyId ?? company_id, ...params }),
+      params.export_format || params.type
+    ),
 
   // ── Simulations ──────────────────────────────────────────────────────────
   simulate: (data) => http.post(`${RUNS_ROOT}/simulations/simulate/`, data),

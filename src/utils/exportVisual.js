@@ -11,6 +11,8 @@
  * everything else (plain HTML panels, tables, the Gantt).
  */
 
+import { openPdfBlob } from '@/utils/openPdfBlob'
+
 /** `Cost mix` + `PMP10201` → `PMP10201-cost-mix-2026-09-22`. */
 export const exportFileName = (title, scope) => {
   const slug = (s) =>
@@ -111,7 +113,7 @@ export const exportVisualAsPng = async (node, filename, apexId) => {
   triggerDownload(canvas.toDataURL('image/png'), `${filename}.png`)
 }
 
-export const exportVisualAsPdf = async (node, filename, apexId, { title } = {}) => {
+const buildVisualPdf = async (node, apexId, title) => {
   const canvas = await toCanvas(node, apexId)
   const { jsPDF } = await import('jspdf')
 
@@ -142,5 +144,9 @@ export const exportVisualAsPdf = async (node, filename, apexId, { title } = {}) 
   // encoding only makes the file several times larger for no visible gain.
   pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG',
     (pageW - w) / 2, margin + headerH, w, h)
-  pdf.save(`${filename}.pdf`)
+  return pdf.output('blob')
 }
+
+/** Opens the PDF in a new tab; call it straight from the click (see `openPdfBlob`). */
+export const exportVisualAsPdf = (node, filename, apexId, { title } = {}) =>
+  openPdfBlob(() => buildVisualPdf(node, apexId, title), { filename: `${filename}.pdf` })

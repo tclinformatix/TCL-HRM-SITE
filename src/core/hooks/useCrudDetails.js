@@ -8,7 +8,7 @@ import { useModal } from './useModalView';
 import { useRecordActions } from './useRecordActions';
 import { showToast } from '../utils/toast';
 import downloadBlob from '@/utils/downloadBlob';
-import { openPdfPreview } from '@/utils/openPdfPreview';
+import { openPdfBlob } from '@/utils/openPdfBlob';
 import { handleFormError } from '../utils/handleFormError';
 
 /**
@@ -182,23 +182,20 @@ export function useCrudDetails({
 
   // 6c. Document PDF Preview / Download Helper
   const openDocumentPdf = useCallback(
-    async (fetchOrBlob, { filename, title, download = false } = {}) => {
+    async (fetchOrBlob, { filename, download = false } = {}) => {
       try {
-        const blob =
-          typeof fetchOrBlob === 'function' ? await fetchOrBlob(id, record) : await fetchOrBlob;
-        if (!blob) return;
+        const load = () =>
+          typeof fetchOrBlob === 'function' ? fetchOrBlob(id, record) : fetchOrBlob;
         const safeName =
           filename ||
           `${(config?.featureName || config?.modelName || 'document')
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')}-${id || 'export'}.pdf`;
         if (download) {
-          downloadBlob(blob, safeName);
+          const blob = await load();
+          if (blob) downloadBlob(blob, safeName);
         } else {
-          await openPdfPreview(blob, {
-            title: title || `${config?.modelName || 'Document'} PDF`,
-            filename: safeName,
-          });
+          await openPdfBlob(load, { filename: safeName });
         }
       } catch (err) {
         showToast(err?.message || 'Failed to generate PDF document.', 'danger');
@@ -237,7 +234,6 @@ export function useCrudDetails({
     if (typeof pdfApiFn === 'function') {
       autoHandlers.export = async (opts = {}) => {
         await openDocumentPdf(() => pdfApiFn(id, opts), {
-          title: opts?.title || `${config?.modelName || 'Document'} PDF`,
           filename: opts?.filename,
           download: Boolean(opts?.download),
         });

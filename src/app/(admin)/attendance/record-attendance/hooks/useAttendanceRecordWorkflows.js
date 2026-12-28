@@ -378,7 +378,7 @@ export function useAttendanceRecordWorkflows({
             : attendanceRecordApi.employeeMonthlyExcel(params));
         }
         const label = reportType.charAt(0).toUpperCase() + reportType.slice(1);
-        showToast(`${label} ${format.toUpperCase()} report exported successfully.`, 'success');
+        showToast(`${label} ${format.toUpperCase()} report ${format === 'pdf' ? 'opened in a new tab' : 'exported successfully'}.`, 'success');
       } catch (err) {
         showToast(
           extractErrorMessage(err, `Failed to export ${reportType} ${format.toUpperCase()} report.`),
@@ -469,7 +469,7 @@ export function useAttendanceRecordWorkflows({
           exportReportType === 'summarized' || exportReportType === 'calendar'
             ? `Monthly ${exportReportType}`
             : `${exportReportType.charAt(0).toUpperCase() + exportReportType.slice(1)} company`;
-        showToast(`${successLabel} ${format.toUpperCase()} report exported successfully.`, 'success');
+        showToast(`${successLabel} ${format.toUpperCase()} report ${format === 'pdf' ? 'opened in a new tab' : 'exported successfully'}.`, 'success');
         companyExportModal.hide();
       } catch (err) {
         const failureLabel =
@@ -529,7 +529,7 @@ export function useAttendanceRecordWorkflows({
             ? attendanceRecordApi.companyCustomRangePdf(params)
             : attendanceRecordApi.companyCustomRangeExcel(params));
         }
-        showToast(`Custom range ${format.toUpperCase()} report exported successfully.`, 'success');
+        showToast(`Custom range ${format.toUpperCase()} report ${format === 'pdf' ? 'opened in a new tab' : 'exported successfully'}.`, 'success');
         customRangeModal.hide();
       } catch (err) {
         showToast(

@@ -107,7 +107,7 @@ export default function DetailsActionsRenderer({
 
   // When true, "Export PDF" opens the PDF in a new browser tab instead of
   // triggering an immediate file download. Opt-in per page; defaults to download.
-  exportPdfInNewTab = false,
+  exportPdfInNewTab = true,
 
   // Label on the export control. Pages whose export is one specific named
   // document ("Download Loan Statement") say so; the default keeps every

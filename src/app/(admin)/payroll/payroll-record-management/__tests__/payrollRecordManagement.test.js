@@ -19,6 +19,7 @@ vi.mock('@/utils/secureTokenManager', async (importOriginal) => ({
   ...(await importOriginal()),
   authenticatedFetch: vi.fn(),
 }));
+vi.mock('@/utils/openPdfPreview', () => ({ openPdfPreview: vi.fn() }));
 vi.mock('@/context/useLayoutContext', () => ({ useLayoutContext: () => ({ theme: 'light' }) }));
 vi.mock('@/hooks/usePayrollDisbursementPermissions', () => ({
   default: () => ({ can: { markAsPay: true } }),
@@ -26,6 +27,7 @@ vi.mock('@/hooks/usePayrollDisbursementPermissions', () => ({
 
 import { http } from '@/utils/httpClient';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 import { resolveExportUrl } from '@/app/api/pdf-preview/pdfPreviewUtils';
 import { compareLink, recordLink } from '@/components/dashboard/workspace/payroll/payrollLinks';
 import { PAYROLL_RECORD_MANAGEMENT_CONFIG } from '../config/module.config';
@@ -193,17 +195,13 @@ describe('payrollRecordApi', () => {
   it.each([
     [{ employeeId: 'E-1' }, 'company=3&payroll_run_id=7&employee_id=E-1'],
     [{}, 'company=3&payroll_run_id=7'],
-  ])('sends the company and run with payslips %o', async (extra, query) => {
-    authenticatedFetch.mockResolvedValue({
-      ok: true,
-      status: 202,
-      json: async () => ({ detail: 'Queued' }),
+  ])('sends the company and run with payslips %o', (extra, query) => {
+    const result = payrollRecordApi.openPayslips({ companyId: '3', run: run(), ...extra });
+    expect(openPdfPreview).toHaveBeenLastCalledWith({
+      path: '/api/service_payroll/payroll-runs/export-payroll-batch-doc/',
+      query,
     });
-    const result = await payrollRecordApi.downloadPayslips({ companyId: '3', run: run(), ...extra });
-    expect(authenticatedFetch.mock.calls[0][0]).toContain(
-      `/api/service_payroll/payroll-runs/export-payroll-batch-doc/?${query}`
-    );
-    expect(result).toEqual({ queued: true, detail: 'Queued' });
+    expect(result).toEqual({ opened: true });
   });
 });
 
@@ -319,13 +317,20 @@ describe('By Payroll Run', () => {
     const item = (label) =>
       [...document.querySelectorAll('.dropdown-item')].find((el) => el.textContent.includes(label));
 
-    for (const label of ['Payroll register (Excel)', 'Payroll sheet (Excel)', 'All payslips (PDF)']) {
-      authenticatedFetch.mockClear();
+    const requests = {
+      'Payroll register (Excel)': authenticatedFetch,
+      'Payroll sheet (Excel)': authenticatedFetch,
+      'Payroll sheet (PDF)': openPdfPreview,
+      'All payslips (PDF)': openPdfPreview,
+    };
+    for (const [label, request] of Object.entries(requests)) {
+      request.mockClear();
       if (!item(label)) await click(button('Download'));
       await until(() => expect(item(label)?.textContent).toContain('Only the records your filters show'));
       await click(item(label));
-      await until(() => expect(authenticatedFetch).toHaveBeenCalled());
-      const { searchParams } = new URL(authenticatedFetch.mock.calls[0][0], 'http://host');
+      await until(() => expect(request).toHaveBeenCalled());
+      const [sent] = request.mock.calls[0];
+      const { searchParams } = new URL(sent.path ? `${sent.path}?${sent.query}` : sent, 'http://host');
       expect(Object.fromEntries(searchParams)).toMatchObject({
         location_id: '2',
         payment_status: 'UNPAID',
@@ -433,7 +438,7 @@ describe('Payslip', () => {
     await click(document.querySelector('tbody tr.entity-list-row'));
     await until(() => expect(text()).toContain('On hold: Dispute.'));
     expect(text()).toContain('৳4,000.00');
-    expect(button('Download payslip')).toBeTruthy();
+    expect(button('Payslip PDF')).toBeTruthy();
   });
 });
 

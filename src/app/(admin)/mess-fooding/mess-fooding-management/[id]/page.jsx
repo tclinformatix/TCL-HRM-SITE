@@ -49,11 +49,11 @@ export default function MessFoodingManagementDetailsPage() {
             return;
           }
 
-          await messFoodingManagementApi.exportPdf({
+          messFoodingManagementApi.exportPdf({
             pay_period_id: payPeriodId,
             mess_fooding_header_id: headerId,
           });
-          showToast('Exported PDF report successfully.', 'success');
+          showToast('PDF opened in a new tab.', 'success');
         } catch (err) {
           showToast(err?.message || 'Failed to export PDF report.', 'danger');
         }

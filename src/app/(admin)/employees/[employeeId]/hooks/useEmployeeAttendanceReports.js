@@ -123,7 +123,7 @@ export function useEmployeeAttendanceReports({ employeeData, uiPermissions }) {
             companyId,
           });
         }
-        showToast(`Attendance report exported as ${format.toUpperCase()}`, 'success');
+        showToast(format === 'excel' ? 'Attendance report exported as EXCEL' : 'PDF opened in a new tab.', 'success');
       } catch (err) {
         showToast(err?.message || 'Failed to export attendance report', 'danger');
       } finally {
@@ -146,7 +146,7 @@ export function useEmployeeAttendanceReports({ employeeData, uiPermissions }) {
           endDate,
           companyId,
         });
-        showToast(`Custom range ${format.toUpperCase()} report exported successfully`, 'success');
+        showToast(format === 'pdf' ? 'PDF opened in a new tab.' : 'Custom range EXCEL report exported successfully', 'success');
         setShowCustomRangeModal(false);
       } catch (err) {
         showToast(
@@ -176,7 +176,7 @@ export function useEmployeeAttendanceReports({ employeeData, uiPermissions }) {
           fileFormat: format,
           employeeId: employeeData?.employee_id,
         });
-        showToast(`Payroll statement exported successfully as ${format.toUpperCase()}`, 'success');
+        showToast(format === 'excel' ? 'Payroll statement exported successfully as EXCEL' : 'PDF opened in a new tab.', 'success');
         setShowPayrollExportModal(false);
       } catch (err) {
         showToast(err?.message || 'Failed to export payroll statement', 'danger');

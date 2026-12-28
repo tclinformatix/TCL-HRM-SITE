@@ -153,17 +153,16 @@ const AccountMovementTab = ({ uiPermissions }) => {
     [router, company, startDate, endDate, accountId, searchParams]
   );
 
-  const handleExport = useCallback(async () => {
+  const handleExport = useCallback(() => {
     if (!company || !current?.id) return;
     setExporting(true);
     try {
-      const blob = await reportApi.exportMovement({
+      reportApi.openMovementPdf({
         companyId: company,
         accountId: current.id,
         startDate,
         endDate,
       });
-      window.open(window.URL.createObjectURL(blob), '_blank');
       showToast('Movement report opened in a new tab', 'success');
     } catch (err) {
       showToast(err.message || 'Failed to export report', 'danger');

@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardBody, CardHeader, Col, Row, Alert, Spinner, Table, Collapse } from 'react-bootstrap';
-import { AppButton, IconifyIcon, UniversalSearchableDropdown, downloadBlob, showToast } from '@/core';
+import { AppButton, IconifyIcon, UniversalSearchableDropdown, showToast } from '@/core';
 import { budgetApi } from '../../../utils/budgetApi';
 import ComposedAnalysisChart from './ComposedAnalysisChart';
 import ItemAnalysisModal from './ItemAnalysisModal';
@@ -37,7 +37,6 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
     const [selectedItemType, setSelectedItemType] = useState('');
     const [selectedItemName, setSelectedItemName] = useState('');
 
-    const [exporting, setExporting] = useState(false);
 
     const { data, isLoading: loading, error: queryError } = useQuery({
         queryKey: ['budget-analysis', budgetHeaderId, selectedItemType, selectedItemName],
@@ -52,15 +51,11 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
 
     const error = queryError?.message || null;
 
-    const handleExportPDF = async () => {
+    const handleExportPDF = () => {
         try {
-            setExporting(true);
-            const blob = await budgetApi.exportPDF(budgetHeaderId);
-            downloadBlob(blob, `Budget_Version_Breakdown_${budgetHeaderId}.pdf`);
+            budgetApi.openPdf(budgetHeaderId);
         } catch (err) {
-            showToast(err?.message || 'Failed to export budget breakdown PDF.', 'danger');
-        } finally {
-            setExporting(false);
+            showToast(err?.message || 'Failed to open the budget breakdown PDF.', 'danger');
         }
     };
 
@@ -468,21 +463,11 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                 <AppButton
                                     variant="primary"
                                     onClick={handleExportPDF}
-                                    disabled={exporting}
                                     className="d-inline-flex align-items-center gap-1 btn-sm fw-semibold"
                                     style={{ height: 38 }}
                                 >
-                                    {exporting ? (
-                                        <>
-                                            <Spinner animation="border" size="sm" className="me-1" style={{ width: '12px', height: '12px' }} />
-                                            Exporting...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
-                                            Export Report (PDF)
-                                        </>
-                                    )}
+                                    <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
+                                    View Report (PDF)
                                 </AppButton>
                             )}
                         </Col>

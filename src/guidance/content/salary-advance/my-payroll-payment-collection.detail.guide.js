@@ -24,8 +24,8 @@ export default defineGuide({
     },
     {
       anchor: 'my-payroll-payment-collection/detail.pdf',
-      label: 'Download PDF',
-      does: 'Downloads the formal early payout application PDF.',
+      label: 'View PDF',
+      does: 'Opens the formal early payout application PDF in a new tab.',
     },
     {
       anchor: 'my-payroll-payment-collection/detail.breakdown',

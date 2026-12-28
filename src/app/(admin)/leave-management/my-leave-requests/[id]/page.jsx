@@ -34,15 +34,11 @@ export default function MyLeaveRequestDetailsPage() {
 
   const customHandlers = useMemo(
     () => ({
-      export: async () => {
+      export: () => {
         if (!leaveId) return;
         try {
-          const outcome = await myLeaveRequestApi.exportPdf(leaveId);
-          if (outcome?.queued) {
-            showToast(outcome.detail || 'PDF export queued. It will download shortly.', 'info');
-          } else {
-            showToast('Leave request PDF exported successfully.', 'success');
-          }
+          myLeaveRequestApi.exportPdf(leaveId);
+          showToast('Leave request PDF opened in a new tab.', 'success');
         } catch (err) {
           showToast(err?.message || 'Failed to export leave request to PDF.', 'danger');
         }

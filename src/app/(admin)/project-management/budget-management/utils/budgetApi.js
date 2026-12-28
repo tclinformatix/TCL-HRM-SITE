@@ -1,4 +1,4 @@
-import { createCrudApi, erpHttp, createBulkApi } from '@/core';
+import { createCrudApi, erpHttp, createBulkApi, openPdfPreview } from '@/core';
 
 export const BUDGET_BASE_PATH =
   '/api/project-management/budgeting-and-estimation/boq-budgeting-header';
@@ -53,8 +53,8 @@ export const budgetApi = createCrudApi(BUDGET_BASE_PATH, {
         item_name: item_name || undefined,
       }),
 
-    exportPDF: (id) =>
-      erpHttp.blob(BUDGET_VERSION_PDF_PATH, { boq_budgeting_header_id: id }),
+    openPdf: (id) =>
+      openPdfPreview({ path: BUDGET_VERSION_PDF_PATH, query: { boq_budgeting_header_id: id } }),
   },
 });
 

@@ -1,4 +1,4 @@
-import { erpHttp } from '@/core';
+import { erpHttp, openPdfPreview, serializeParams } from '@/core';
 
 /**
  * API client for the Account Movement Explorer — the drill-down view mounted as an
@@ -57,18 +57,19 @@ export const reportApi = {
     }),
 
   /**
-   * Export the movement report as a PDF blob.
+   * Open the movement report PDF in a new tab.
    * NOTE: the export endpoint expects `company_reference_id` (not `company_id`).
    */
-  exportMovement: ({ companyId, accountId, startDate, endDate, exportType = 'pdf' } = {}) =>
-    erpHttp.blob('/api/accounting/report/movement/export-accounting-movement/', {
-      params: {
+  openMovementPdf: ({ companyId, accountId, startDate, endDate } = {}) =>
+    openPdfPreview({
+      path: '/api/accounting/report/movement/export-accounting-movement/',
+      query: serializeParams({
         company_reference_id: companyId,
         account_id: accountId,
         start_date: startDate,
         end_date: endDate,
-        export_type: exportType,
-      },
+        export_type: 'pdf',
+      }),
     }),
 };
 

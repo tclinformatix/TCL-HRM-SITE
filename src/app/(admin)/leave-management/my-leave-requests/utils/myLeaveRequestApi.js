@@ -1,7 +1,7 @@
-import { createCrudApi } from '@/core';
+import { createCrudApi, openPdfPreview } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import BaseURL from '@/components/utils/BaseURL';
-import { getDownloadFilename, downloadBlobResponse } from '@/utils/downloadBlob';
+import { getDownloadFilename } from '@/utils/downloadBlob';
 import { MY_LEAVE_REQUESTS_CONFIG } from '../config/module.config';
 
 /**
@@ -14,11 +14,7 @@ export const myLeaveRequestApi = createCrudApi(MY_LEAVE_REQUESTS_CONFIG.apiBaseP
   includeDelete: false,
   defaultPageSize: 20,
   custom: ({ base, http, normalizeParams }) => {
-    const exportPdf = async (id) => {
-      const fullUrl = `${BaseURL}${base}/${id}/export/`;
-      const response = await authenticatedFetch(fullUrl);
-      return downloadBlobResponse(response, `leave_request_${id}.pdf`);
-    };
+    const exportPdf = (id) => openPdfPreview({ path: `${base}/${id}/export/` });
 
     return {
       create: (data, options) =>

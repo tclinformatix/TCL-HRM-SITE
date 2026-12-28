@@ -80,7 +80,7 @@ export default defineGuide({
     {
       anchor: 'employee-leave-management.filters.export_summary',
       label: 'Export Summary',
-      does: 'Opens the form that downloads a PDF summary of leave requests. Only shown if you may export.',
+      does: 'Opens the form for a PDF summary of leave requests. Only shown if you may export.',
       permission: 'export',
     },
     {
@@ -125,8 +125,8 @@ export default defineGuide({
     },
     {
       anchor: 'employee-leave-management.export.submit',
-      label: 'Download Summary PDF',
-      does: 'Downloads the PDF for the dates, status and locations you chose.',
+      label: 'View Summary PDF',
+      does: 'Opens the PDF for the dates, status and locations you chose in a new tab, where you can save it.',
       permission: 'export',
     },
   ],

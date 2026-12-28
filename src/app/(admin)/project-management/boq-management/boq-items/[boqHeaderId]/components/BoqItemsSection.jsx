@@ -15,7 +15,6 @@ import {
   BulkActionsDropdown,
   BulkUploadModal,
   BulkJobHistoryModal,
-  downloadBlob,
   useModal,
   useFeaturePermissions,
   showToast,
@@ -117,25 +116,19 @@ export default function BoqItemsSection({
   const [resetToken, setResetToken] = useState(0);
   const [deleting, setDeleting] = useState(false);
   const [itemLoading, setItemLoading] = useState(false);
-  const [exportingRowId, setExportingRowId] = useState(null);
   const [creatingBudgetRowId, setCreatingBudgetRowId] = useState(null);
 
   const { columns } = useBoqItemTableConfig({ hideHeaderColumn: true });
 
   const handleExportPdf = useCallback(
-    async (row) => {
-      if (exportingRowId) return;
-      setExportingRowId(row.id);
+    (row) => {
       try {
-        const blob = await boqLineItemApi.exportPdf(row.id);
-        downloadBlob(blob, `BOQ_Item_Statement_${row.code || row.id}.pdf`);
+        boqLineItemApi.openPdf(row.id);
       } catch (err) {
-        showToast(err?.message || 'Failed to export PDF.', 'danger');
-      } finally {
-        setExportingRowId(null);
+        showToast(err?.message || 'Failed to open the PDF.', 'danger');
       }
     },
-    [exportingRowId]
+    []
   );
 
   const handleAutoCreateBudget = useCallback(
@@ -261,8 +254,6 @@ export default function BoqItemsSection({
         variant: 'soft-info',
         visible: Boolean(can?.export),
         onClick: handleExportPdf,
-        disabled: () => exportingRowId !== null,
-        loading: (row) => exportingRowId === row.id,
       },
       {
         key: 'edit',
@@ -320,7 +311,6 @@ export default function BoqItemsSection({
     [
       can,
       handleExportPdf,
-      exportingRowId,
       openEditModal,
       router,
       companyId,

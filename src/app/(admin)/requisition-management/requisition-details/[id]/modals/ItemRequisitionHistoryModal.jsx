@@ -297,13 +297,10 @@ const ItemRequisitionHistoryModal = ({ show, onHide, item_id, project_code }) =>
       : null;
 
   // ── Exports ────────────────────────────────────────────────────────────────
-  const handleViewPdf = async () => {
+  const handleViewPdf = () => {
     setExporting('pdf');
     try {
-      const blob = await detailsApi.exportItemHistoryPdf(baseParams);
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank', 'noopener,noreferrer');
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      detailsApi.openItemHistoryPdf(baseParams);
     } catch (e) {
       showToast(e?.message || 'Failed to open PDF report.', 'danger');
     } finally {

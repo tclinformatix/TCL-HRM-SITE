@@ -1,6 +1,6 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
-import { http, normalizeParams } from '@/core';
+import { http, normalizeParams, openPdfPreview } from '@/core';
 import { TAX_SUMMARY_CONFIG } from '../config/module.config';
 
 const ROOT = TAX_SUMMARY_CONFIG.apiBasePath;
@@ -47,6 +47,14 @@ const downloadFile = async (response, defaultFilename) => {
   a.click();
   a.remove();
   window.URL.revokeObjectURL(url);
+};
+
+/** A PDF opens in a new tab; Excel downloads. */
+const exportFile = async (path, queryParams, format, excelFilename) => {
+  const query = queryParams.toString();
+  if (format !== 'excel') return openPdfPreview({ path, query });
+  const response = await authenticatedFetch(`${BaseURL}${path}?${query}`);
+  return downloadFile(response, excelFilename);
 };
 
 export const taxSummaryApi = {
@@ -106,11 +114,7 @@ export const taxSummaryApi = {
       queryParams.set('export_format', String(format));
     }
 
-    const response = await authenticatedFetch(
-      `${BaseURL}${ROOT}/export-fiscal-year-summary/?${queryParams.toString()}`
-    );
-    const ext = format === 'excel' ? 'xlsx' : 'pdf';
-    return downloadFile(response, `fiscal_year_tax_summary.${ext}`);
+    return exportFile(`${ROOT}/export-fiscal-year-summary/`, queryParams, format, `fiscal_year_tax_summary.xlsx`);
   },
 
   exportPayrollRunSummary: async (payrollRunPk, format, withEmployees) => {
@@ -122,11 +126,7 @@ export const taxSummaryApi = {
       queryParams.set('with_employees', String(withEmployees));
     }
 
-    const response = await authenticatedFetch(
-      `${BaseURL}${ROOT}/${payrollRunPk}/export-payroll-run-summary/?${queryParams.toString()}`
-    );
-    const ext = format === 'excel' ? 'xlsx' : 'pdf';
-    return downloadFile(response, `payroll_run_tax_summary_${payrollRunPk}.${ext}`);
+    return exportFile(`${ROOT}/${payrollRunPk}/export-payroll-run-summary/`, queryParams, format, `payroll_run_tax_summary_${payrollRunPk}.xlsx`);
   },
 
   exportEmployeeTaxDetails: async (payrollRunId, employeeId, format) => {
@@ -141,11 +141,7 @@ export const taxSummaryApi = {
       queryParams.set('export_format', String(format));
     }
 
-    const response = await authenticatedFetch(
-      `${BaseURL}${ROOT}/export-employee-tax-details/?${queryParams.toString()}`
-    );
-    const ext = format === 'excel' ? 'xlsx' : 'pdf';
-    return downloadFile(response, `employee_tax_details_${employeeId}.${ext}`);
+    return exportFile(`${ROOT}/export-employee-tax-details/`, queryParams, format, `employee_tax_details_${employeeId}.xlsx`);
   },
 };
 

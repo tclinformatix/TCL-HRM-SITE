@@ -1,7 +1,7 @@
-import { createCrudApi, serializeParams } from '@/core';
+import { createCrudApi, openPdfPreview, serializeParams } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import BaseURL from '@/components/utils/BaseURL';
-import { getDownloadFilename, downloadBlobResponse } from '@/utils/downloadBlob';
+import { getDownloadFilename } from '@/utils/downloadBlob';
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from '../config/module.config';
 
 export const leaveManagementApi = createCrudApi(EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.apiBasePath, {
@@ -18,13 +18,10 @@ export const leaveManagementApi = createCrudApi(EMPLOYEE_LEAVE_MANAGEMENT_CONFIG
     return resolvedParams;
   },
   custom: ({ base, http, normalizeParams }) => {
-    const exportPdf = async (id) => {
-      const fullUrl = `${BaseURL}${base}/${id}/download_leave_request_pdf/`;
-      const response = await authenticatedFetch(fullUrl);
-      return downloadBlobResponse(response, `leave_request_${id}.pdf`);
-    };
+    const exportPdf = (id) =>
+      openPdfPreview({ path: `${base}/${id}/download_leave_request_pdf/` });
 
-    const downloadLeaveRequestSummary = async ({
+    const downloadLeaveRequestSummary = ({
       company_id,
       selected_date,
       start_date,
@@ -40,9 +37,10 @@ export const leaveManagementApi = createCrudApi(EMPLOYEE_LEAVE_MANAGEMENT_CONFIG
         leave_status,
         location_ids: Array.isArray(location_ids) ? location_ids.join(',') : location_ids,
       };
-      const fullUrl = `${BaseURL}${base}/download_leave_request_summary/`;
-      const response = await authenticatedFetch(`${fullUrl}${serializeParams(resolvedParams)}`);
-      return downloadBlobResponse(response, 'leave_request_summary.pdf');
+      return openPdfPreview({
+        path: `${base}/download_leave_request_summary/`,
+        query: serializeParams(resolvedParams),
+      });
     };
 
     return {

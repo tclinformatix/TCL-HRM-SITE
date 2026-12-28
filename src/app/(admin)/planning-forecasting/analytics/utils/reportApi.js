@@ -1,4 +1,4 @@
-import { erpHttp } from '@/core';
+import { erpHttp, openPdfPreview } from '@/core';
 import { toPagination } from '../../_shared/planningApi';
 
 /**
@@ -18,6 +18,9 @@ export const reportApi = {
   /** Export a done snapshot as a Blob via authenticated erpHttp. */
   exportBlob: (id, fmt) =>
     erpHttp.blob(`${REPORTS}/${id}/export/`, { params: { export_format: fmt } }),
+  /** Open a done snapshot's PDF in a new tab. */
+  openPdf: (id) =>
+    openPdfPreview({ path: `${REPORTS}/${id}/export/`, query: { export_format: 'pdf' } }),
 };
 
 export { toPagination };

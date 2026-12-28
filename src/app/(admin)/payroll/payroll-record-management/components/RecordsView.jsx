@@ -89,12 +89,12 @@ export default function RecordsView({
         ? [
             {
               key: 'payslip',
-              label: 'Download payslip',
+              label: 'Payslip PDF',
               icon: 'solar:download-broken',
               visibleWhen: (row) => row.run.is_final,
               onClick: (row) =>
                 download(() =>
-                  payrollRecordApi.downloadPayslips({
+                  payrollRecordApi.openPayslips({
                     companyId,
                     run: row.run,
                     employeeId: row.employee_id,

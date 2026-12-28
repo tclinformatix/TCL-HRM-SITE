@@ -30,8 +30,8 @@ export default defineGuide({
     },
     {
       anchor: 'employee-payroll-payment-collection-request/detail.pdf',
-      label: 'Download PDF',
-      does: 'Downloads the formal early payout PDF.',
+      label: 'View PDF',
+      does: 'Opens the formal early payout PDF in a new tab.',
     },
     {
       anchor: 'employee-payroll-payment-collection-request/detail.breakdown',

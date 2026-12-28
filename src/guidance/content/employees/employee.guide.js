@@ -94,7 +94,7 @@ export default defineGuide({
     {
       anchor: 'employee.export.export-button',
       label: 'Export (in the form)',
-      does: 'Downloads the report as **Export PDF** or **Export Excel**.',
+      does: '**Export PDF** opens the report in a new tab; **Export Excel** downloads it.',
       permission: 'export',
     },
     {

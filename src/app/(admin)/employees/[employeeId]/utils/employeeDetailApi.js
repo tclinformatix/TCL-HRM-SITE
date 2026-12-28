@@ -1,6 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { downloadBlobResponse } from '@/utils/downloadBlob';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 import { handleApiError } from '@/utils/api';
 import { http, normalizeParams, serializeParams } from '@/core';
 
@@ -58,6 +59,9 @@ const downloadReportFile = async (path, params, fallbackFilename) => {
   const response = await authenticatedFetch(`${BaseURL}${path}${query}`);
   return downloadBlobResponse(response, fallbackFilename);
 };
+
+const openReportPdf = (path, params) =>
+  openPdfPreview({ path, query: serializeParams(normalizeParams(params)) });
 
 const personalSection = createSectionApi('personal-information');
 const contactSection = createSectionApi('contact-information');
@@ -242,11 +246,11 @@ export const employeeDetailAPI = {
     }),
 
   exportEmployeePdf: ({ reportType, employeeId, date, companyId }) =>
-    downloadReportFile(
-      `${ROOT}/employee-${reportType}-pdf/`,
-      { employee_id: employeeId, date, company_id: companyId },
-      `${reportType}_report_${employeeId}_${date}.pdf`
-    ),
+    openReportPdf(`${ROOT}/employee-${reportType}-pdf/`, {
+      employee_id: employeeId,
+      date,
+      company_id: companyId,
+    }),
 
   exportEmployeeExcel: ({ reportType, employeeId, date, companyId }) =>
     downloadReportFile(
@@ -262,16 +266,18 @@ export const employeeDetailAPI = {
     endDate,
     companyId,
   }) => {
-    const ext = format === 'pdf' ? 'pdf' : 'xlsx';
+    const path = `${ROOT}/employee-custom-range-${format}/`;
+    const params = {
+      employee_id: employeeId,
+      start_date: startDate,
+      end_date: endDate,
+      company_id: companyId,
+    };
+    if (format === 'pdf') return openReportPdf(path, params);
     return downloadReportFile(
-      `${ROOT}/employee-custom-range-${format}/`,
-      {
-        employee_id: employeeId,
-        start_date: startDate,
-        end_date: endDate,
-        company_id: companyId,
-      },
-      `attendance_${employeeId}_${startDate}_to_${endDate}.${ext}`
+      path,
+      params,
+      `attendance_${employeeId}_${startDate}_to_${endDate}.xlsx`
     );
   },
 
@@ -282,17 +288,19 @@ export const employeeDetailAPI = {
     fileFormat = 'pdf',
     employeeId,
   }) => {
-    const ext = fileFormat === 'excel' ? 'xlsx' : 'pdf';
+    const path = `${ROOT}/export-payroll-doc/`;
+    const params = {
+      month,
+      year,
+      company,
+      file_format: fileFormat,
+      employee_id: employeeId,
+    };
+    if (fileFormat !== 'excel') return openReportPdf(path, params);
     return downloadReportFile(
-      `${ROOT}/export-payroll-doc/`,
-      {
-        month,
-        year,
-        company,
-        file_format: fileFormat,
-        employee_id: employeeId,
-      },
-      `payroll_statement_${employeeId}_${month}_${year}.${ext}`
+      path,
+      params,
+      `payroll_statement_${employeeId}_${month}_${year}.xlsx`
     );
   },
 };

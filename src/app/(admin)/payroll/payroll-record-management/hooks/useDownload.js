@@ -10,7 +10,7 @@ export const useDownload = () => {
     try {
       const result = await task();
       if (result?.queued) showToast(result.detail, 'info');
-      else showToast('Download ready.', 'success');
+      else showToast(result?.opened ? 'PDF opened in a new tab.' : 'Download ready.', 'success');
     } catch (error) {
       showToast(error?.message || 'The download failed.', 'danger');
     } finally {
