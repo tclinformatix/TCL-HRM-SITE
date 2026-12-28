@@ -1023,8 +1023,8 @@ const UniversalMultiSelectDropdown = ({
         } ${error ? 'is-invalid border-danger' : ''}`}
         onClick={toggleDropdown}
         style={{
-          minHeight: '42px',
-          padding: '6px 36px 6px 10px',
+          minHeight: '38px',
+          padding: '6px 36px 6px 12px',
           borderRadius: '8px',
           border: '1px solid var(--bs-border-color)',
           cursor: disabled ? 'not-allowed' : 'pointer',

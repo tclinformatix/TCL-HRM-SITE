@@ -32,6 +32,7 @@ import { links as analyticsLinks } from '../components/analytics/attendanceAnaly
 import { attendanceRecordApi } from '../utils/attendanceRecordApi';
 import { useAttendanceRecordTableConfig } from '../hooks/useAttendanceRecordTableConfig';
 import { useDetailedAttendanceTableConfig } from '../hooks/useDetailedAttendanceTableConfig';
+import { computeRemainingLeaveBalances } from '../hooks/useEditableDetailedAttendanceColumns';
 import { usePunchTimesTableConfig } from '../hooks/usePunchTimesTableConfig';
 import AttendanceRecordPage from '../page';
 import IngestHealthBanner from '../components/IngestHealthBanner';
@@ -537,5 +538,30 @@ describe('Attendance Records Module Contracts (Archetype A)', () => {
     expect(typeof CompanyReportSelectionModal).toBe('function');
     expect(typeof CompanyExportModal).toBe('function');
     expect(typeof CustomRangeExportModal).toBe('function');
+  });
+
+  // 7. Remaining Leave Balance Tracking
+  it('computes live remaining leave balances across drafts from employee_eligible_leave_policies', () => {
+    const policies = [
+      { id: 1, leave_type: 'Casual Leave', available_leave_days: 5 },
+      { id: 4, leave_type: 'Earned Leave', available_leave_days: 17 },
+      { id: 2, leave_type: 'Medical Leave', available_leave_days: 0 },
+    ];
+    const records = [
+      { date: '2026-12-10', raw_status: 'absent', leave_id: null },
+      { date: '2026-12-17', raw_status: 'absent', leave_id: null },
+      { date: '2026-12-20', raw_status: 'on_leave', leave_id: 2 },
+    ];
+    const drafts = {
+      '2026-12-10': { status: 'on_leave', leave_id: '1' },
+      '2026-12-17': { status: 'on_leave', leave_id: '1' },
+      // Changing 2026-12-20 away from Medical Leave frees 1 day
+      '2026-12-20': { status: 'present', leave_id: '' },
+    };
+
+    const { byKey } = computeRemainingLeaveBalances(records, drafts, policies);
+    expect(byKey.get('1').remaining).toBe(3); // 5 - 2
+    expect(byKey.get('4').remaining).toBe(17); // untouched
+    expect(byKey.get('2').remaining).toBe(1); // 0 + 1 released
   });
 });
