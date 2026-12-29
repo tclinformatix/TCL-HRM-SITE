@@ -108,6 +108,7 @@ const HRM_PATH_PATTERNS = [
  */
 const ERP_PATH_PATTERNS = [
   /^\/api\/sales\/receivables\/statement\/pdf\/$/,
+  /^\/api\/accounting\/account\/export\/pdf\/$/,
 ]
 
 /**

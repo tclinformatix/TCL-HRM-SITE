@@ -19,6 +19,7 @@ import { accountApi } from './utils/accountApi';
 import { useLazyAccountTree } from './hooks/useLazyAccountTree';
 import AccountModal from './modals/AccountModal';
 import AccountTreeNode from './components/AccountTreeNode';
+import ExportAccountsMenu from './components/ExportAccountsMenu';
 import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
@@ -34,7 +35,7 @@ const ChartOfAccountsPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('chart-of-accounts', ['view', 'create', 'update', 'delete', 'account-code-edit', 'audit-view', 'audit-view-model']);
+    } = usePagePermissions('chart-of-accounts', ['view', 'create', 'update', 'delete', 'account-code-edit', 'export', 'export-json', 'audit-view', 'audit-view-model']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -44,6 +45,8 @@ const ChartOfAccountsPage = () => {
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
         canEditAccountCode: hasPermission('account-code-edit'),
+        canExport: hasPermission('export'),
+        canExportJson: hasPermission('export-json'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
 
@@ -553,6 +556,16 @@ const ChartOfAccountsPage = () => {
                                 </Col>
                                 <Col xs={12} md={8}>
                                     <FilterActionButtons
+                                        preActions={
+                                            <ExportAccountsMenu
+                                                companyId={selectedCompany}
+                                                accountType={filterAccountType}
+                                                showInactive={showInactive}
+                                                search={searchTerm}
+                                                canExport={uiPermissions.canExport}
+                                                canExportJson={uiPermissions.canExportJson}
+                                            />
+                                        }
                                         showReset={true}
                                         onReset={() => {
                                             setFilterAccountType('');

@@ -1,7 +1,11 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { downloadBlobResponse } from '@/utils/downloadBlob';
 
 const API_BASE_URL = ERP_BASE_URL;
+
+/** Opened through the PDF preview proxy, which allows this exact route. */
+export const COA_PDF_PATH = '/api/accounting/account/export/pdf/';
 
 /**
  * Get authorization headers
@@ -179,6 +183,18 @@ export const accountApi = {
             headers: getHeaders(),
         });
         return handleApiError(response);
+    },
+
+    /**
+     * Download the filtered chart of accounts.
+     * @param {'excel'|'json'} format
+     * @param {string} query - company_id, account_type, show_inactive, search
+     */
+    downloadExport: async (format, query) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/account/export/${format}/?${query}`, {
+            headers: getHeaders(),
+        });
+        return downloadBlobResponse(response, `chart-of-accounts.${format === 'excel' ? 'xlsx' : 'json'}`);
     },
 
     /**
