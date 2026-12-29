@@ -60,14 +60,15 @@ export const RowLabel = ({ row }) => (
   </div>
 )
 
-const SingleSummary = ({ subject, outstanding }) => (
+/** Who the money is for or from, and how much is left. Also heads the settlement receipt form. */
+export const SingleSummary = ({ subject, outstanding, amountLabel = 'Still to disburse' }) => (
   <div className="bg-light p-3 rounded mb-3 fs-13">
     <div className="mb-1 d-flex flex-wrap align-items-center gap-1">
       <strong>Employee:</strong>
       <RowLabel row={subject} />
     </div>
     <div>
-      <strong>Still to disburse:</strong>{' '}
+      <strong>{amountLabel}:</strong>{' '}
       <span className="text-primary fw-bold">{formatCurrency(outstanding)}</span>
     </div>
   </div>

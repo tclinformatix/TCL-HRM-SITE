@@ -69,7 +69,7 @@ const createSettlementApi = (config, { own }) =>
 export const loanSettlementApi = createSettlementApi(LOAN_SETTLEMENT_CONFIG, { own: false });
 export const myLoanSettlementApi = createSettlementApi(MY_LOAN_SETTLEMENT_CONFIG, { own: true });
 
-/** ERP's bank accounts, cash accounts and cost centres, for recording money received. */
+/** ERP's bank and cash accounts, for recording money received. */
 export const settlementPaymentSources = createPaymentSourceApi('loan-settlements');
 
 export default loanRepaymentApi;

@@ -119,6 +119,10 @@ const SUMMARY = {
 const paged = (row) => ({ count: 1, total_pages: 1, current_page: 1, results: [row] });
 
 const ANSWERS = [
+  [
+    /erp-bank-accounts\/$/,
+    { bank_accounts: [{ id: 11, bank_name: 'City Bank', account_number: '1001' }] },
+  ],
   [/\/details\/$/, SETTLEMENT],
   [/\/quote\/$/, QUOTE],
   [/\/summary\/$/, SUMMARY],
@@ -234,6 +238,59 @@ describe('Settlement pages', () => {
     ['Record Payment', 'Close Without the Rest', 'Void'].forEach((label) =>
       expect(button(label), label).toBeFalsy()
     );
+  });
+
+  it('records a payment on the same form a disbursement uses', async () => {
+    const post = vi.spyOn(http, 'post').mockResolvedValue({ ...SETTLEMENT, status: 'COMPLETED' });
+    await render(hr);
+    await act(async () => button('Record Payment').click());
+    await settle();
+    const modal = document.querySelector('.modal');
+    const pick = async (field, text) => {
+      await act(async () => modal.querySelector(`[data-name="${field}"] .form-control`).click());
+      const option = [...document.querySelectorAll('[data-guide-popup="true"] button')].find((el) =>
+        el.textContent.includes(text)
+      );
+      await act(async () => option.click());
+      await settle();
+    };
+    const submit = async () => {
+      const save = [...modal.querySelectorAll('button')].find(
+        (el) => el.textContent.trim() === 'Record Payment'
+      );
+      await act(async () => save.click());
+      await settle();
+    };
+
+    expect(modal.textContent).toContain('Still to receive');
+    expect(modal.querySelector('#receipt_amount').value).toBe('40000');
+
+    expect(modal.querySelector('[data-name="payment_method"]').textContent).toContain('Cash');
+    await pick('payment_method', 'Cheque');
+    expect(modal.textContent).toContain('Received Into');
+    // The employee's cheque, not one of ours.
+    expect(modal.textContent).not.toContain('Cheque Book');
+    await submit();
+    expect(post).not.toHaveBeenCalled();
+    expect(modal.textContent).toContain('Choose the bank account the money went into.');
+    expect(modal.textContent).toContain('Enter the cheque number.');
+
+    await pick('erp_bank_account_id', 'City Bank');
+    const number = modal.querySelector('#incoming_cheque_number');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(number, 'C-77');
+      number.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await submit();
+    const [url, payload] = post.mock.calls[0];
+    expect(url).toBe('/api/service_payroll/loan-settlements/7/receive/');
+    expect(payload).toMatchObject({
+      amount: '40000',
+      payment_method: 'CHEQUE',
+      cheque_number: 'C-77',
+      expected_received: '20000.00',
+    });
+    expect(String(payload.erp_bank_account_id)).toBe('11');
   });
 
   it('prices the loan, saves a draft and opens it', async () => {

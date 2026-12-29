@@ -11,7 +11,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { PAYMENT_METHODS } from '@/utils/paymentSourceApi'
 
 /**
- * How money leaves: the method, the account behind it, and — for a cheque — the whole ERP
+ * How money moves: the method, the account behind it, and — for a cheque — the whole ERP
  * cheque flow.
  *
  * Shared by the loan/advance disburse modal and the payroll batch modal, because the choice
@@ -59,6 +59,13 @@ const PaymentMethodFields = ({
    * the old "next free leaf" behaviour, for callers that do not offer the choice.
    */
   leafCount = null,
+  /**
+   * Money coming in rather than going out, e.g. an employee paying off a loan. The account is
+   * then required, and a cheque is the payer's own: it has a number, but no book or page of ours.
+   */
+  incoming = false,
+  /** Messages by field: `{ erp_bank_account_id, erp_cash_account_id, cheque_number }`. */
+  errors = {},
 }) => {
   const method = value.method || 'BANK'
   const isCheque = method === 'CHEQUE'
@@ -92,7 +99,7 @@ const PaymentMethodFields = ({
     }
   }, [set])
 
-  const { data: bankAccountsData, isLoading: bankAccountsLoading } = useQuery({
+  const { data: bankAccountsData, isLoading: bankAccountsLoading, error: bankAccountsError } = useQuery({
     queryKey: ['payment-source-bank-accounts', companyId],
     queryFn: () => sources.bankAccounts(companyId),
     enabled: Boolean(companyId && !isCash),
@@ -100,7 +107,7 @@ const PaymentMethodFields = ({
   })
   const bankAccountOptions = useMemo(() => bankAccountsData?.results || [], [bankAccountsData])
 
-  const { data: cashAccountsData, isLoading: cashAccountsLoading } = useQuery({
+  const { data: cashAccountsData, isLoading: cashAccountsLoading, error: cashAccountsError } = useQuery({
     queryKey: ['payment-source-cash-accounts', companyId],
     queryFn: () => sources.cashAccounts(companyId),
     enabled: Boolean(companyId && isCash),
@@ -111,7 +118,7 @@ const PaymentMethodFields = ({
   const { data: chequeBooksData, isLoading: chequeBooksLoading } = useQuery({
     queryKey: ['payment-source-cheque-books', companyId, value.erp_bank_account_id || ''],
     queryFn: () => sources.chequeBooks(companyId, value.erp_bank_account_id),
-    enabled: Boolean(companyId && isCheque),
+    enabled: Boolean(companyId && isCheque && !incoming),
     staleTime: 5 * 60 * 1000,
   })
   const chequeBookOptions = useMemo(() => chequeBooksData?.results || [], [chequeBooksData])
@@ -129,6 +136,11 @@ const PaymentMethodFields = ({
     { value: 'PER_EMPLOYEE', label: 'One cheque per employee' },
   ]), [])
 
+  const accountProblem = (message, loadError) => {
+    const text = message || (incoming && loadError && (loadError.message || 'Could not load the accounts.'))
+    return text ? <div className="text-danger fs-12 mt-1">{text}</div> : null
+  }
+
   return (
     <Row className="g-3">
       <Col md={showChequeMode ? 12 : 6}>
@@ -145,7 +157,9 @@ const PaymentMethodFields = ({
       {!isCash && (
         <Col md={showChequeMode ? 12 : 6}>
           <UniversalSearchableDropdown
-            label={isCheque ? 'Drawn On' : 'Paid From'}
+            label={incoming ? 'Received Into' : isCheque ? 'Drawn On' : 'Paid From'}
+            required={incoming}
+            isInvalid={Boolean(errors.erp_bank_account_id)}
             name="erp_bank_account_id"
             value={value.erp_bank_account_id || ''}
             valueKey="id" labelKey="label"
@@ -155,13 +169,17 @@ const PaymentMethodFields = ({
             // Changing the account invalidates the book: books belong to accounts.
             onChange={(e) => set({ erp_bank_account_id: e.target.value, cheque_book_id: '' })}
             disabled={disabled || !companyId}
-            placeholder="Company default payroll account"
+            placeholder={incoming ? 'Select a bank account' : 'Company default payroll account'}
             emptyPlaceholder="No bank account is tagged to a ledger account"
             showIcon={false}
           />
+          {accountProblem(errors.erp_bank_account_id, bankAccountsError)}
           <Form.Text muted>
-            Which account the money leaves — this is what next month&apos;s bank
-            reconciliation is done against. Leave blank to use the company default.
+            {incoming
+              ? 'Which account the money reached — this is what next month’s bank '
+                + 'reconciliation is done against.'
+              : 'Which account the money leaves — this is what next month’s bank '
+                + 'reconciliation is done against. Leave blank to use the company default.'}
           </Form.Text>
         </Col>
       )}
@@ -170,6 +188,8 @@ const PaymentMethodFields = ({
         <Col md={showChequeMode ? 12 : 6}>
           <UniversalSearchableDropdown
             label="Cash Account" name="erp_cash_account_id"
+            required={incoming}
+            isInvalid={Boolean(errors.erp_cash_account_id)}
             value={value.erp_cash_account_id || ''}
             valueKey="id" labelKey="label"
             options={cashAccountOptions}
@@ -177,18 +197,48 @@ const PaymentMethodFields = ({
             fetchOptions={fetchCashAccounts}
             onChange={(e) => set({ erp_cash_account_id: e.target.value })}
             disabled={disabled || !companyId}
-            placeholder="Company default cash account"
+            placeholder={incoming ? 'Select a cash account' : 'Company default cash account'}
             emptyPlaceholder="No cash-on-hand account is set up"
             showIcon={false}
           />
+          {accountProblem(errors.erp_cash_account_id, cashAccountsError)}
           <Form.Text muted>
-            Which float the money comes out of. A site office&apos;s cash is not head
+            Which float the money {incoming ? 'goes into' : 'comes out of'}. A site office&apos;s cash is not head
             office&apos;s, and posting both to one account makes neither countable.
           </Form.Text>
         </Col>
       )}
 
-      {isCheque && (
+      {isCheque && incoming && (
+        <Col xs={12}>
+          <div className="border rounded p-3 bg-light-subtle">
+            <div className="small text-muted mb-3">
+              <IconifyIcon icon="solar:bill-check-broken" className="me-1" />
+              The cheque the employee gave you. Record it once it has cleared.
+            </div>
+            <Row className="g-3">
+              <Col md={6}>
+                <Form.Label htmlFor="incoming_cheque_number">
+                  Cheque Number <span className="text-danger">*</span>
+                </Form.Label>
+                <Form.Control
+                  id="incoming_cheque_number"
+                  style={{ height: 42 }}
+                  maxLength={50}
+                  value={value.cheque_number || ''}
+                  onChange={(e) => set({ cheque_number: e.target.value })}
+                  isInvalid={Boolean(errors.cheque_number)}
+                  placeholder="The number printed on the cheque"
+                  disabled={disabled}
+                />
+                <Form.Control.Feedback type="invalid">{errors.cheque_number}</Form.Control.Feedback>
+              </Col>
+            </Row>
+          </div>
+        </Col>
+      )}
+
+      {isCheque && !incoming && (
         <Col xs={12}>
           <div className="border rounded p-3 bg-light-subtle">
             <div className="small text-muted mb-3">

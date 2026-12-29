@@ -1,47 +1,37 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
+import React, { useEffect } from 'react';
+import { Alert, Col, Form, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import {
-  CrudModal,
-  RHFCurrencyInput,
-  RHFDatePicker,
-  RHFSearchableDropdown,
-  RHFTextInput,
-  RHFTextarea,
-  formatCurrency,
-  handleFormError,
-  showToast,
-  todayDhaka,
-  zodResolver,
-} from '@/core';
-import { PAYMENT_METHODS } from '@/utils/paymentSourceApi';
+import { CrudModal, handleFormError, showToast, todayDhaka, zodResolver } from '@/core';
+import { SingleSummary, amountError } from '@/components/accounting/DisburseModal';
+import PaymentMethodFields from '@/components/accounting/PaymentMethodFields';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { LOAN_SETTLEMENT_CONFIG } from '../config/module.config';
 import { useRefreshLoanRecords } from '../hooks/useRefreshLoanRecords';
 import { receiptDefaults, receiptPayload, receiptSchema } from '../schemas/settlementSchema';
 import { loanSettlementApi, settlementPaymentSources } from '../utils/loanRepaymentApi';
 import { amountOf } from '../utils/settlementFormat';
 
-const useSource = (name, fetcher, companyId, enabled) =>
-  useQuery({
-    queryKey: [LOAN_SETTLEMENT_CONFIG.queryKey, 'erp', name, String(companyId)],
-    queryFn: () => fetcher(companyId),
-    enabled: Boolean(enabled && companyId),
-    staleTime: 5 * 60 * 1000,
-  });
+const ACCOUNT_FIELDS = ['erp_bank_account_id', 'erp_cash_account_id', 'cheque_number'];
 
-/** Records money that has arrived. This is what lowers the loan and raises the voucher. */
+/**
+ * Records money that has arrived. This is what lowers the loan and raises the voucher.
+ *
+ * Laid out like `DisburseModal`, from the same parts, so paying a loan out and taking a
+ * payment in read as one form.
+ */
 export default function ReceivePaymentModal({ show, onHide, settlement, guideId }) {
   const refresh = useRefreshLoanRecords();
-  const companyId = settlement?.company_id;
   const form = useForm({
     resolver: zodResolver(receiptSchema),
     defaultValues: receiptDefaults(settlement),
   });
-  const { reset, watch, setError, setValue } = form;
-  const amountTyped = Boolean(form.formState.dirtyFields.amount);
+  const { register, reset, watch, setError, setValue } = form;
+  const { errors, dirtyFields, isSubmitted } = form.formState;
+  const amountTyped = Boolean(dirtyFields.amount);
 
   useEffect(() => {
     if (show) reset(receiptDefaults(settlement));
@@ -49,14 +39,13 @@ export default function ReceivePaymentModal({ show, onHide, settlement, guideId 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, reset]);
 
-  const [method, date, amount] = watch(['payment_method', 'receipt_date', 'amount']);
-  const cash = method === 'CASH';
+  const values = watch();
+  const date = values.receipt_date;
 
   // A full settlement owes what is owed on the day the money arrived.
   const { data: quote, isFetching: pricing } = useQuery({
     queryKey: [LOAN_SETTLEMENT_CONFIG.queryKey, 'receipt-quote', settlement?.id, date],
-    queryFn: () =>
-      loanSettlementApi.quote({ settlement_id: settlement.id, date }),
+    queryFn: () => loanSettlementApi.quote({ settlement_id: settlement.id, date }),
     enabled: Boolean(show && settlement && date && date <= todayDhaka()),
     placeholderData: keepPreviousData,
     staleTime: 0,
@@ -69,25 +58,8 @@ export default function ReceivePaymentModal({ show, onHide, settlement, guideId 
     if (show && quote && !amountTyped) setValue('amount', most);
   }, [show, quote, most, amountTyped, setValue]);
 
-  const banks = useSource('banks', settlementPaymentSources.bankAccounts, companyId, show && !cash);
-  const cashAccounts = useSource(
-    'cash',
-    settlementPaymentSources.cashAccounts,
-    companyId,
-    show && cash
-  );
-  const costCenters = useSource(
-    'cost-centers',
-    settlementPaymentSources.costCenters,
-    companyId,
-    show
-  );
-  const account = cash ? cashAccounts : banks;
-  const accountOptions = useMemo(() => account.data?.results || [], [account.data]);
-  const costCenterOptions = useMemo(() => costCenters.data?.results || [], [costCenters.data]);
-
   const receive = useMutation({
-    mutationFn: (values) => loanSettlementApi.receive(settlement.id, receiptPayload(values, settlement)),
+    mutationFn: (data) => loanSettlementApi.receive(settlement.id, receiptPayload(data, settlement)),
     onSuccess: async (saved) => {
       showToast(
         saved.status === 'COMPLETED'
@@ -101,7 +73,16 @@ export default function ReceivePaymentModal({ show, onHide, settlement, guideId 
     onError: (err) => handleFormError(err, setError, 'Failed to record the payment.'),
   });
 
-  const over = amountOf(amount) > most;
+  const busy = receive.isPending;
+  const change = (name, value) =>
+    setValue(name, value ?? '', { shouldDirty: true, shouldValidate: isSubmitted });
+  const changePayment = (next) => {
+    change('payment_method', next.method);
+    ACCOUNT_FIELDS.forEach((name) => change(name, next[name]));
+  };
+
+  const amountProblem = amountError(values.amount, most);
+  const amountMessage = amountProblem || errors.amount?.message;
 
   return (
     <CrudModal
@@ -110,98 +91,92 @@ export default function ReceivePaymentModal({ show, onHide, settlement, guideId 
       title="Record Payment Received"
       size="lg"
       form={form}
-      onSubmit={(values) => receive.mutate(values)}
-      submitting={receive.isPending}
+      onSubmit={(data) => receive.mutate(data)}
+      submitting={busy}
       submitLabel="Record Payment"
-      submitDisabled={pricing || over}
+      submitDisabled={pricing || Boolean(amountProblem)}
       guideId={guideId}
     >
-      <Row className="g-3">
-        <Col xs={12}>
-          <Alert variant="info" className="mb-0 fs-13">
-            Record this once the money has reached the company. For a cheque, wait until it has
-            cleared. The loan balance goes down straight away.
-          </Alert>
-        </Col>
-        <Col md={6}>
-          <RHFDatePicker name="receipt_date" label="Date Received" max={todayDhaka()} required />
-        </Col>
-        <Col md={6}>
-          <RHFCurrencyInput
-            name="amount"
-            label="Amount Received"
-            helperText={`Up to ${formatCurrency(most)} can be received on this date.`}
-            required
-          />
-          {over && (
-            <div className="text-danger fs-12 mt-1">
-              Only {formatCurrency(most)} can be received on this date.
-            </div>
-          )}
-        </Col>
-        <Col md={6}>
-          <RHFSearchableDropdown
-            name="payment_method"
-            label="How It Arrived"
-            options={PAYMENT_METHODS}
-            isClearable={false}
-            showIcon={false}
-            required
-          />
-        </Col>
-        <Col md={6}>
-          <RHFSearchableDropdown
-            key={cash ? 'cash' : 'bank'}
-            name={cash ? 'erp_cash_account_id' : 'erp_bank_account_id'}
-            label={cash ? 'Cash Account' : 'Received Into'}
-            valueKey="id"
-            labelKey="label"
-            options={accountOptions}
-            loading={account.isLoading}
-            placeholder={cash ? 'Which cash account took it' : 'Which bank account it reached'}
-            emptyPlaceholder={
-              cash ? 'No cash account is set up' : 'No bank account is linked to a ledger account'
-            }
-            showIcon={false}
-            required
-          />
-          {account.error && (
-            <div className="text-danger fs-12 mt-1">
-              {account.error.message || 'Could not load the accounts.'}
-            </div>
-          )}
-        </Col>
-        {method === 'CHEQUE' && (
-          <Col md={6}>
-            <RHFTextInput name="cheque_number" label="Cheque Number" maxLength={50} required />
-          </Col>
-        )}
-        <Col md={6}>
-          <RHFTextInput
-            name="reference_no"
-            label="Reference"
-            maxLength={100}
-            placeholder="Transfer ID, deposit slip or receipt number"
-          />
-        </Col>
-        {costCenterOptions.length > 0 && (
-          <Col md={6}>
-            <RHFSearchableDropdown
-              name="erp_cost_center_id"
-              label="Cost Center"
-              valueKey="id"
-              labelKey="label"
-              options={costCenterOptions}
-              placeholder="Optional"
-              isClearable
-              showIcon={false}
+      <SingleSummary
+        subject={{
+          employeeName: settlement?.employee_full_name,
+          employeeId: settlement?.employee_id,
+        }}
+        outstanding={most}
+        amountLabel="Still to receive"
+      />
+
+      <Row className="g-3 mb-3">
+        <Col md={4}>
+          <Form.Group controlId="receipt_amount">
+            <Form.Label className="fs-13">Amount</Form.Label>
+            <Form.Control
+              type="number"
+              step="0.01"
+              disabled={busy}
+              isInvalid={Boolean(amountMessage) && !pricing}
+              placeholder={String(most)}
+              {...register('amount')}
             />
-          </Col>
-        )}
-        <Col xs={12}>
-          <RHFTextarea name="remarks" label="Remarks" rows={2} placeholder="Optional" />
+            <Form.Control.Feedback type="invalid">{amountMessage}</Form.Control.Feedback>
+            <Form.Text muted>Lower it if only part of the money has arrived.</Form.Text>
+          </Form.Group>
+        </Col>
+        <Col md={4}>
+          <Form.Group>
+            <Form.Label className="fs-13">Date Received</Form.Label>
+            <UniversalDatePicker
+              name="receipt_date"
+              value={date}
+              max={todayDhaka()}
+              disabled={busy}
+              isInvalid={Boolean(errors.receipt_date)}
+              onChange={(e) => change('receipt_date', e.target.value)}
+            />
+            {errors.receipt_date && (
+              <div className="text-danger fs-12 mt-1">{errors.receipt_date.message}</div>
+            )}
+            <Form.Text muted>The date the voucher is posted under.</Form.Text>
+          </Form.Group>
+        </Col>
+        <Col md={4}>
+          <Form.Group controlId="receipt_reference">
+            <Form.Label className="fs-13">Reference No.</Form.Label>
+            <Form.Control
+              maxLength={100}
+              disabled={busy}
+              placeholder="Transfer ID or slip number"
+              {...register('reference_no')}
+            />
+          </Form.Group>
         </Col>
       </Row>
+
+      <PaymentMethodFields
+        incoming
+        value={{
+          method: values.payment_method,
+          ...Object.fromEntries(ACCOUNT_FIELDS.map((name) => [name, values[name]])),
+        }}
+        onChange={changePayment}
+        companyId={show ? settlement?.company_id : null}
+        sources={settlementPaymentSources}
+        errors={Object.fromEntries(ACCOUNT_FIELDS.map((name) => [name, errors[name]?.message]))}
+        disabled={busy}
+      />
+
+      <Form.Group className="mt-3 mb-3" controlId="receipt_remarks">
+        <Form.Label className="fs-13">Remarks</Form.Label>
+        <Form.Control as="textarea" rows={2} disabled={busy} {...register('remarks')} />
+      </Form.Group>
+
+      <Alert variant="info" className="mb-0 fs-12 py-2">
+        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+        Record this once the money has reached the company. The loan balance goes down straight
+        away, and the voucher is created in <strong>Submitted</strong> status, which moves no
+        ledger balance until Accounting posts it. If the ledger refuses, nothing is changed and
+        the reason is shown.
+      </Alert>
     </CrudModal>
   );
 }

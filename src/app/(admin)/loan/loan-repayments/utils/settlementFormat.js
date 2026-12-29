@@ -64,6 +64,6 @@ export const mySettlementHref = (id, companyId) => link('/loan/my-loans', id, co
 export const loanHref = (id, companyId) =>
   `/loan/loan-management/${id}${companyId ? `?company=${encodeURIComponent(companyId)}` : ''}`;
 
-/** What the receipt form opens on: a settlement's own wish, else a bank transfer. */
+/** What the receipt form opens on: a settlement's own wish, else cash, as a loan disbursement does. */
 export const defaultReceiptMethod = (settlement) =>
-  settlement?.preferred_payment_method || 'BANK';
+  settlement?.preferred_payment_method || 'CASH';

@@ -35,6 +35,7 @@ const PART = { ...FULL, settlement_type: 'PARTIAL', amount: 20000 };
 const RECEIPT = {
   ...receiptDefaults({ quote: { receivable: '20000.00' } }),
   receipt_date: '2026-01-05',
+  payment_method: 'BANK',
   erp_bank_account_id: '3',
 };
 
@@ -158,9 +159,11 @@ describe('Loan Repayments', () => {
   });
 
   describe('recording a payment', () => {
-    it('opens on what is owed today, by bank', () => {
-      expect(RECEIPT).toMatchObject({ amount: 20000, payment_method: 'BANK' });
+    it('opens on what is owed today, in cash unless they asked otherwise', () => {
+      const opened = receiptDefaults({ quote: { receivable: '20000.00' } });
+      expect(opened).toMatchObject({ amount: 20000, payment_method: 'CASH' });
       expect(receiptSchema.safeParse(RECEIPT).success).toBe(true);
+      expect(receiptDefaults({ preferred_payment_method: 'BANK' }).payment_method).toBe('BANK');
     });
 
     it('needs the account the money went into, and a cheque number for a cheque', () => {

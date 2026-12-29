@@ -82,7 +82,6 @@ export const receiptSchema = z
     payment_method: z.enum(RECEIPT_METHODS),
     erp_bank_account_id: text,
     erp_cash_account_id: text,
-    erp_cost_center_id: text,
     cheque_number: text,
     reference_no: text,
     remarks: text,
@@ -113,7 +112,6 @@ export const receiptDefaults = (settlement) => ({
   payment_method: defaultReceiptMethod(settlement),
   erp_bank_account_id: '',
   erp_cash_account_id: '',
-  erp_cost_center_id: '',
   cheque_number: '',
   reference_no: '',
   remarks: '',
@@ -129,7 +127,6 @@ export const receiptPayload = (values, settlement) => {
     ...(cash
       ? { erp_cash_account_id: values.erp_cash_account_id }
       : { erp_bank_account_id: values.erp_bank_account_id }),
-    erp_cost_center_id: values.erp_cost_center_id || '',
     cheque_number: values.payment_method === 'CHEQUE' ? values.cheque_number.trim() : '',
     reference_no: values.reference_no?.trim() || '',
     remarks: values.remarks?.trim() || '',
