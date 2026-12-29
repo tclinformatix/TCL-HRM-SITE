@@ -5,8 +5,8 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'loan-calculator',
-  version: 1,
-  updated: '2026-12-01',
+  version: 2,
+  updated: '2026-12-27',
   module: 'Loan',
   title: 'Loan Calculator',
   route: '/loan/loan-calculator',
@@ -54,7 +54,7 @@ export default defineGuide({
     {
       anchor: 'loan-calculator.settlement',
       label: 'Early Settlement',
-      does: 'Calculates remaining principal, accrued interest, optional penalty, and total payoff for closing an active loan on a target date.',
+      does: 'Calculates remaining principal, accrued interest, optional penalty, and total payoff for closing an active loan on a target date. **Settle This Loan** starts the settlement at the company\'s own terms.',
       permission: 'calculate',
     },
   ],

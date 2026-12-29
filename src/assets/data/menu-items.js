@@ -7,6 +7,9 @@
  *  - This file owns ONLY sidebar layout, section headers, parent groups/icons,
  *    item ordering, and `hideInMenu: true` backend-grant Feature rows required
  *    by `scripts/export-menu-features.mjs` -> Django `manage.py sync_menu_features`.
+ *  - A `hiddenItem` with no URL is a permission HRM still checks but no page of its own
+ *    uses, mostly the older name of a page listed beside it. Roles hold these, so they
+ *    stay grantable; without the entry a new database never gets them.
  *  - `buildMenuTree()` automatically injects `parentKey` from each enclosing
  *    `menuGroup(...)` and throws immediately on unknown or duplicate keys.
  */
@@ -73,6 +76,11 @@ export const MENU_ITEMS = buildMenuTree([
     menuItem(FEATURE_KEYS.EMPLOYEE_WORKING_LOCATION_TRANSFER_REQUEST),
     menuItem(FEATURE_KEYS.EMPLOYEE_ALLOWANCES),
     menuItem(FEATURE_KEYS.EMPLOYEE_DEDUCTIONS),
+    hiddenItem('employee-list', 'Employee List'),
+    hiddenItem('employee-salary-management', 'Employee Salary Management'),
+    hiddenItem('employee-loan-request', 'Employee Loan Requests'),
+    hiddenItem('employee-salary-advance-request', 'Employee Salary Advance'),
+    hiddenItem('employee-investment', 'Employee Investment'),
   ]),
 
   // ─── Attendance ─────────────────────────────────────────────────────────────
@@ -90,6 +98,8 @@ export const MENU_ITEMS = buildMenuTree([
     menuItem(FEATURE_KEYS.COMPANY_HOLIDAY, { hideInMenu: true }),
     menuItem(FEATURE_KEYS.EMPLOYEE_SPECIFIC_HOLIDAY, { hideInMenu: true }),
     menuItem(FEATURE_KEYS.ATTENDANCE_REPORTS),
+    hiddenItem('overtime-types', 'Overtime Types'),
+    hiddenItem('overtime-records', 'Overtime Records'),
   ]),
 
   // ─── Leave Management ───────────────────────────────────────────────────────
@@ -102,6 +112,8 @@ export const MENU_ITEMS = buildMenuTree([
     menuItem(FEATURE_KEYS.MY_ENCASHMENT_REQUESTS),
     menuItem(FEATURE_KEYS.HR_ENCASHMENT),
     menuItem(FEATURE_KEYS.LEAVE_REPORTS),
+    hiddenItem('signatory-layers', 'Signatory Layers'),
+    hiddenItem('hr-leave-requests', 'HR Leave Requests'),
   ]),
 
   // ─── Employee Offboarding ───────────────────────────────────────────────────
@@ -117,6 +129,8 @@ export const MENU_ITEMS = buildMenuTree([
   menuGroup('mess-fooding', 'Mess Fooding', 'ri:restaurant-2-line', [
     menuItem(FEATURE_KEYS.MESS_FOODING_CONFIG),
     menuItem(FEATURE_KEYS.MESS_FOODING_MANAGEMENT),
+    hiddenItem('mess-fooding-collection', 'Mess Fooding Collection'),
+    hiddenItem('mess-fooding-disbursement', 'Mess Fooding Disbursement'),
   ]),
 
   // ─── Payroll ────────────────────────────────────────────────────────────────
@@ -134,6 +148,9 @@ export const MENU_ITEMS = buildMenuTree([
     menuItem(FEATURE_KEYS.TAX_BRACKETS, { hideInMenu: true }),
     menuItem(FEATURE_KEYS.MANUAL_TAX, { hideInMenu: true }),
     menuItem(FEATURE_KEYS.TAX_SUMMARY, { hideInMenu: true }),
+    hiddenItem('payment-method-management', 'Payment Method'),
+    hiddenItem('payroll-signatory', 'Payroll Signatory'),
+    hiddenItem('payroll-approval', 'Payroll Approval'),
   ]),
 
   // ─── Salary ─────────────────────────────────────────────────────────────────
@@ -144,6 +161,7 @@ export const MENU_ITEMS = buildMenuTree([
     menuItem(FEATURE_KEYS.SALARY_DEDUCTION_TYPE),
     menuItem(FEATURE_KEYS.BONUS_TYPE),
     menuItem(FEATURE_KEYS.BONUS_RECORD),
+    hiddenItem('salary-allowance-deduction', 'Allowance and Deduction'),
   ]),
 
   // ─── Promotion and Appraisal ────────────────────────────────────────────────
@@ -153,12 +171,14 @@ export const MENU_ITEMS = buildMenuTree([
     menuItem(FEATURE_KEYS.EMPLOYEE_SALARY_INCREMENT_MANAGEMENT),
     menuItem(FEATURE_KEYS.HR_SALARY_APPRAISAL),
     menuItem(FEATURE_KEYS.AUTOMATED_SALARY_APPRAISAL),
+    hiddenItem('salary-increment-approval', 'Salary Increment Approval'),
   ]),
 
   // ─── Investment Management ──────────────────────────────────────────────────
   menuGroup('investment-management', 'Investment Management', 'ri:funds-line', [
     menuItem(FEATURE_KEYS.EMPLOYEE_INVESTMENT_MANAGEMENT),
     menuItem(FEATURE_KEYS.EMPLOYEE_INVESTMENT_REQUEST),
+    hiddenItem('investment-signatory', 'Investment Signatory'),
   ]),
 
   // ─── Loan ───────────────────────────────────────────────────────────────────
@@ -170,6 +190,7 @@ export const MENU_ITEMS = buildMenuTree([
     menuItem(FEATURE_KEYS.MY_LOANS),
     menuItem(FEATURE_KEYS.LOAN_REPORT),
     menuItem(FEATURE_KEYS.LOAN_SETTING),
+    hiddenItem('loan-analytics', 'Loan Analytics'),
   ]),
 
   // ─── Salary Advance ─────────────────────────────────────────────────────────

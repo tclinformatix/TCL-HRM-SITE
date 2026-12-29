@@ -51,6 +51,9 @@ export const PAYROLL_FIELD_GROUPS = [
       f('cheque_payment_journal', 'Cheque Payment Voucher', 'journals', {
         help: 'Salary, loans and advances paid by cheque. Falls back to the default disbursement journal.',
       }),
+      f('employee_receipt_journal', 'Employee Receipt Voucher', 'journals', {
+        help: 'Money employees pay in to settle a loan. Falls back to the company receipt journal, then the default disbursement journal.',
+      }),
     ],
   },
   {
@@ -132,6 +135,7 @@ export const PAYROLL_ACCOUNTING_SCHEMA = z.object({
   bank_payment_journal: optionalPayrollId,
   cash_payment_journal: optionalPayrollId,
   cheque_payment_journal: optionalPayrollId,
+  employee_receipt_journal: optionalPayrollId,
   basic_salary_expense: requiredPayrollId('Basic Salary Expense'),
   allowance_expense_default: optionalPayrollId,
   overtime_expense: optionalPayrollId,

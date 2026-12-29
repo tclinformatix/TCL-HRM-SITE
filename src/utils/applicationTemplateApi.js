@@ -42,6 +42,21 @@ export const MODULE_CONFIG = {
         icon: 'solar:chart-2-broken',
         warn: 'This changes payroll arithmetic. Loans disbursed from now on will be recovered from their amortization schedule, and the ledger will book interest as income.',
       },
+      {
+        key: 'settlement_interest_method',
+        type: 'select',
+        label: 'Interest when a loan is settled early',
+        help: 'What an employee owes on top of the balance when they pay off a loan ahead of schedule. Installments already due always owe their interest. HR can still waive it on one settlement, with a reason.',
+        icon: 'solar:card-recive-broken',
+        defaultValue: 'ACCRUED',
+        options: [
+          { value: 'ACCRUED', label: 'Interest up to the settlement date' },
+          { value: 'SCHEDULED', label: 'All interest left on the schedule' },
+          { value: 'NONE', label: 'No further interest' },
+        ],
+        // Without interest there is nothing for this to decide.
+        dependsOn: 'enable_interest',
+      },
     ],
   },
   [MODULE_ADVANCE]: {

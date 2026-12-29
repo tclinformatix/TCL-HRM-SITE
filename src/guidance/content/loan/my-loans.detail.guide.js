@@ -5,8 +5,8 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'my-loans/detail',
-  version: 1,
-  updated: '2026-12-01',
+  version: 2,
+  updated: '2026-12-27',
   module: 'Loan',
   title: 'My Loan Details',
   route: '/loan/my-loans/{loan}',
@@ -21,6 +21,17 @@ export default defineGuide({
       anchor: 'my-loans/detail.header',
       label: 'Header',
       does: 'Shows loan type, status badge, signatory progress, **Download Application**, and draft actions (**Edit**, **Submit**, **Delete**).',
+    },
+    {
+      anchor: 'my-loans/detail.settle',
+      label: 'Settle Loan',
+      does: 'Asks to pay off all or part of this loan outside your salary.',
+      permission: 'create',
+    },
+    {
+      anchor: 'my-loans/detail.settlements',
+      label: 'Loan Settlements',
+      does: 'Lists the settlement requests raised on this loan, once there is one.',
     },
     {
       anchor: 'my-loans/detail.kpis',
@@ -52,5 +63,5 @@ export default defineGuide({
     },
   ],
   mask: ['my-loans/detail.kpis', 'my-loans/detail.sections'],
-  related: ['my-loans', 'loan-calculator'],
+  related: ['my-loans', 'my-loans/settlement', 'loan-calculator'],
 })

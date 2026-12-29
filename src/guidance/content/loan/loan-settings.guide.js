@@ -5,8 +5,8 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'loan-settings',
-  version: 1,
-  updated: '2026-12-01',
+  version: 2,
+  updated: '2026-12-27',
   module: 'Loan',
   title: 'Loan Settings',
   route: '/loan/loan-settings',
@@ -16,6 +16,10 @@ export default defineGuide({
     {
       title: 'General rules',
       body: 'Under **General**, enable or disable interest calculation for the company and decide whether employees and HR must always use the default loan application template when downloading PDFs.',
+    },
+    {
+      title: 'Interest on early settlement',
+      body: 'With interest on, choose what an employee owes when paying off a loan early: interest up to the settlement date, all interest left on the schedule, or no further interest. Installments already due always owe their interest.',
     },
     {
       title: 'Application templates',
@@ -31,7 +35,7 @@ export default defineGuide({
     {
       anchor: 'loan-settings.general',
       label: 'General settings',
-      does: 'Displays and saves company-wide loan rules including **Enable Interest** and **Enforce Default Template**.',
+      does: 'Displays and saves company-wide loan rules including **Enable Interest**, the interest charged on early settlement, and **Enforce Default Template**.',
       permission: 'update',
     },
     {

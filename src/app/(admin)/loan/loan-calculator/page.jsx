@@ -32,6 +32,7 @@ const CALCULATOR_TABS = [
 const WORKSPACE_FEATURES = {
   [FEATURE_KEYS.LOAN_CALCULATOR]: ['view', 'calculate'],
   [FEATURE_KEYS.LOAN_MANAGEMENT]: ['create'],
+  [FEATURE_KEYS.LOAN_REPAYMENT]: ['view', 'create'],
 };
 
 /**
@@ -44,6 +45,7 @@ function CalculatorTabPanels({
   companyId,
   canCalculate,
   canApply,
+  canSettle,
   onApply,
   getTabId,
   getPanelId,
@@ -104,7 +106,11 @@ function CalculatorTabPanels({
           {...panelProps('settlement')}
           {...guideAnchor('loan-calculator.settlement')}
         >
-          <SettlementTab companyId={companyId} canCalculate={canCalculate} />
+          <SettlementTab
+            companyId={companyId}
+            canCalculate={canCalculate}
+            canSettle={canSettle}
+          />
         </div>
       )}
     </>
@@ -190,6 +196,10 @@ export default function LoanCalculatorPage() {
           companyId={companyId}
           canCalculate={Boolean(can?.calculate)}
           canApply={Boolean(canByFeature?.[FEATURE_KEYS.LOAN_MANAGEMENT]?.create)}
+          canSettle={Boolean(
+            canByFeature?.[FEATURE_KEYS.LOAN_REPAYMENT]?.create &&
+              canByFeature?.[FEATURE_KEYS.LOAN_REPAYMENT]?.view
+          )}
           onApply={openApplyModal}
           getTabId={getTabId}
           getPanelId={getPanelId}

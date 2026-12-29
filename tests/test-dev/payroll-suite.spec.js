@@ -339,7 +339,7 @@ test.describe.serial('Payroll Suite — Enterprise Core E2E Suite', () => {
     await page.goto('/payroll/payroll-disbursement', { waitUntil: 'networkidle' });
     await waitForPageReady(page);
     await expect(page.getByText('Ready to Pay')).toBeVisible();
-    await expect(page.getByText('Part-paid')).toBeVisible();
+    await expect(page.getByText('Part-paid', { exact: true })).toBeVisible();
     await expect(page.getByText('On Hold').first()).toBeVisible();
     await expect(page.getByText('Paid So Far')).toBeVisible();
     await expect(page.getByText('Awaiting Posting')).toBeVisible();

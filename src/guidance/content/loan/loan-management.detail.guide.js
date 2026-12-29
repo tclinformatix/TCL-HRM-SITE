@@ -5,8 +5,8 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'loan-management/detail',
-  version: 1,
-  updated: '2026-12-01',
+  version: 2,
+  updated: '2026-12-27',
   module: 'Loan',
   title: 'Loan Details',
   route: '/loan/loan-management/{loan}',
@@ -27,6 +27,16 @@ export default defineGuide({
       label: 'Disburse',
       does: 'Opens the ERP accounting disbursement modal to post a payout voucher for an approved loan.',
       permission: 'disburse',
+    },
+    {
+      anchor: 'loan-management/detail.settle',
+      label: 'Settle Loan',
+      does: 'Starts a full or part payment outside payroll. Needs the create permission on Loan Repayments.',
+    },
+    {
+      anchor: 'loan-management/detail.settlements',
+      label: 'Loan Settlements',
+      does: 'Lists the settlements raised on this loan, once there is one.',
     },
     {
       anchor: 'loan-management/detail.statement',
@@ -59,5 +69,5 @@ export default defineGuide({
     },
   ],
   mask: ['loan-management/detail.stats'],
-  related: ['loan-management', 'loan-repayments', 'loan-reports'],
+  related: ['loan-management', 'loan-repayments', 'loan-repayments/settlement', 'loan-reports'],
 })

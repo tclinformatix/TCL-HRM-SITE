@@ -10,8 +10,8 @@
  * 2. Loan Management (`/loan/loan-management`) — list, utils, Loan Overview toggle,
  *    Create modal (blank numeric validation, Policy Limits card, suggestive-recovery API),
  *    and Detail page (KPIs, sections, disbursement card, schedule/history tabs, detail guide).
- * 3. Loan Repayments (`/loan/loan-repayments`) — zero 404 eligible-loans fetch, KPI strip,
- *    read-only Details modal (Close button only, no bogus Submit button), Record Full Repayment modal.
+ * 3. Loan Repayments (`/loan/loan-repayments`) — Repayments, Settlements and Open Loans tabs on
+ *    paged endpoints, the Settle a Loan form with its live quote, and a settlement's own page.
  * 4. Loan Calculator (`/loan/loan-calculator`) — Installment calculation, Amortization Schedule
  *    generation, Eligibility Check tab, Early Settlement tab.
  * 5. My Loans (`/loan/my-loans`) — self-service portfolio, PageTitle guide button, KPI strip,
@@ -27,6 +27,7 @@ import { API, authHeaders } from '../helpers/auth'
 const LOAN_TYPES_PATH = '/api/service_payroll/loan-types'
 const LOAN_MGMT_PATH = '/api/service_payroll/loan'
 const LOAN_REPAYMENTS_PATH = '/api/service_payroll/loan-repayments'
+const LOAN_SETTLEMENTS_PATH = '/api/service_payroll/loan-settlements'
 const LOAN_CALC_PATH = '/api/service_payroll/calculator'
 const MY_LOANS_PATH = '/api/service_payroll/loan/employee'
 const LOAN_SETTINGS_PATH = '/api/service_payroll/loan/settings'
@@ -408,50 +409,49 @@ test.describe.serial('Loan — all 7 modules (thorough E2E)', () => {
     }
   })
 
-  test('3. Loan Repayments: zero 404 eligible loans, read-only details modal (no Submit), and Record modal', async () => {
-    const repaymentsPromise = page.waitForResponse(
-      (res) =>
-        res.url().includes(`${LOAN_REPAYMENTS_PATH}/fetch-all/`) && res.request().method() === 'GET'
-    )
-    const periodsPromise = page.waitForResponse(
-      (res) =>
-        res.url().includes('/api/service_payroll/pay-periods/fetch-all/') &&
-        res.request().method() === 'GET'
-    )
+  test('3. Loan Repayments: three tabs, live quote, and a settlement page', async () => {
+    const answered = (path) =>
+      page.waitForResponse(
+        (res) => res.url().includes(path) && res.request().method() === 'GET'
+      )
 
+    const browse = answered(`${LOAN_REPAYMENTS_PATH}/browse/`)
     await page.goto('/loan/loan-repayments')
-    const [repaymentsRes, periodsRes] = await Promise.all([repaymentsPromise, periodsPromise])
-    expect(repaymentsRes.status()).toBe(200)
-    expect(periodsRes.status()).toBe(200)
-    await page.waitForTimeout(800)
+    expect((await browse).status()).toBe(200)
     await assertNoHorizontalOverflow(page, 'loan-repayments list')
+    await verifyGuideButtonOpensPanel(page)
 
-    await expect(page.getByText(/Total Repayments/i).first()).toBeVisible()
+    const openLoans = answered(`${LOAN_REPAYMENTS_PATH}/open-loans/`)
+    await page.getByRole('tab', { name: /Open Loans/i }).click()
+    expect((await openLoans).status()).toBe(200)
+    await assertNoHorizontalOverflow(page, 'loan-repayments open loans')
 
-    // Open Details quick-view modal on first row if present -> must have ONLY Close (no Submit!)
-    const viewBtn = page.locator('tbody tr').first()
-    if (await viewBtn.isVisible().catch(() => false)) {
-      await viewBtn.click()
-      const detailsModal = page.locator('.modal.show')
-      await expect(detailsModal).toBeVisible()
-      await expect(detailsModal.locator('.modal-title')).toContainText(/Repayment Details/i)
-      await expect(detailsModal.locator('.modal-footer button:has-text("Submit")')).toHaveCount(0)
-      await expect(detailsModal.locator('.modal-footer button:has-text("Close")')).toBeVisible()
-      await detailsModal.locator('.modal-footer button:has-text("Close")').click()
-      await expect(detailsModal).toBeHidden()
+    const settlements = answered(`${LOAN_SETTLEMENTS_PATH}/fetch-all/`)
+    await page.getByRole('tab', { name: /Settlements/i }).click()
+    const settlementsRes = await settlements
+    expect(settlementsRes.status()).toBe(200)
+    const rows = (await settlementsRes.json()).results || []
+    await assertNoHorizontalOverflow(page, 'loan-repayments settlements')
+
+    // The form prices the loan as soon as one is chosen. Nothing is saved.
+    const settleBtn = page.locator('[data-guide="loan-repayments.settle"]')
+    if (await settleBtn.isVisible().catch(() => false)) {
+      await settleBtn.click()
+      const modal = page.locator('.modal.show')
+      await expect(modal).toBeVisible()
+      await expect(modal.locator('form form')).toHaveCount(0)
+      await expect(modal.getByRole('button', { name: /Save Draft/i })).toBeDisabled()
+      await assertNoHorizontalOverflow(page, 'loan-repayments settle modal')
+      await modal.locator('.btn-close, button:has-text("Cancel")').first().click()
+      await expect(modal).toBeHidden()
     }
 
-    // Open Record Full Repayment modal -> must NOT show loansError alert and must have 0 nested forms
-    const recordBtn = page.getByRole('button', { name: /Record Full Repayment/i }).first()
-    if (await recordBtn.isVisible().catch(() => false)) {
-      await recordBtn.click()
-      const recordModal = page.locator('.modal.show')
-      await expect(recordModal).toBeVisible()
-      await expect(recordModal.locator('form form')).toHaveCount(0)
-      await expect(recordModal.locator('.alert-danger')).toHaveCount(0)
-      await assertNoHorizontalOverflow(page, 'loan-repayments record modal')
-      await recordModal.locator('.btn-close, button:has-text("Cancel")').first().click()
-      await expect(recordModal).toBeHidden()
+    if (rows.length) {
+      const details = answered(`${LOAN_SETTLEMENTS_PATH}/${rows[0].id}/details/`)
+      await page.locator('[data-guide="loan-repayments.settlements"] tbody tr').first().click()
+      expect((await details).status()).toBe(200)
+      await expect(page.getByText(`Settlement #${rows[0].id}`).first()).toBeVisible()
+      await assertNoHorizontalOverflow(page, 'loan settlement detail')
     }
   })
 

@@ -1,253 +1,208 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
-import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
-import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { http } from '@/utils/httpClient';
 
-import { LOAN_REPAYMENTS_CONFIG } from '../config/module.config';
-import { loanRepaymentApi } from '../utils/loanRepaymentApi';
 import {
-  loanRepaymentSchema,
-  createLoanRepaymentSchema,
-  buildLoanRepaymentPayload,
-  filterLoanRepayments,
-  computeRepaymentStats,
-  parsePositiveIntParam,
-} from '../schemas/loanRepaymentSchema';
-import { buildLoanRepaymentColumns } from '../hooks/useLoanRepaymentTableConfig';
+  LOAN_REPAYMENTS_CONFIG,
+  LOAN_SETTLEMENT_CONFIG,
+  MY_LOAN_SETTLEMENT_CONFIG,
+} from '../config/module.config';
+import {
+  buildOpenLoanColumns,
+  buildRepaymentColumns,
+  buildSettlementColumns,
+} from '../config/table.config';
+import { quoteBlocker } from '../components/SettlementQuote';
+import {
+  receiptDefaults,
+  receiptPayload,
+  receiptSchema,
+  settlementDefaults,
+  settlementPayload,
+  settlementSchema,
+} from '../schemas/settlementSchema';
+import { loanRepaymentApi, loanSettlementApi, myLoanSettlementApi } from '../utils/loanRepaymentApi';
+import { canSettleLoan, mySettlementHref, settlementHref } from '../utils/settlementFormat';
 
-describe('Loan Repayments Module (Refactored)', () => {
+const keys = (columns) => columns.map((column) => column.key);
+const issuePaths = (result) => result.error.issues.map((issue) => issue.path[0]);
+
+const FULL = {
+  ...settlementDefaults({ loanId: 12 }),
+  settlement_date: '2026-12-20',
+};
+const PART = { ...FULL, settlement_type: 'PARTIAL', amount: 20000 };
+const RECEIPT = {
+  ...receiptDefaults({ quote: { receivable: '20000.00' } }),
+  receipt_date: '2026-01-05',
+  erp_bank_account_id: '3',
+};
+
+describe('Loan Repayments', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  // 1. Generalized Config Contract Test
   testModuleConfig(LOAN_REPAYMENTS_CONFIG);
+  testModuleConfig(LOAN_SETTLEMENT_CONFIG);
+  testModuleConfig(MY_LOAN_SETTLEMENT_CONFIG);
 
-  it('disables update/delete actions and details page navigation (Archetype B)', () => {
-    expect(LOAN_REPAYMENTS_CONFIG.actions).toEqual(['view', 'create']);
-    expect(LOAN_REPAYMENTS_CONFIG.isNavigation).toBe(false);
-    expect(LOAN_REPAYMENTS_CONFIG.hasDetailsPage).toBe(false);
-  });
-
-  // 2. Generalized API Contract Test
-  testCrudApi(loanRepaymentApi, {
-    basePath: LOAN_REPAYMENTS_CONFIG.apiBasePath,
-    methods: ['get', 'create'],
-  });
-
-  describe('Loan Repayments Lookup Endpoints', () => {
-    it('fetches recoverable DISBURSED/ACTIVE loans across accessible companies and normalizes employee fields', async () => {
-      const getSpy = vi
-        .spyOn(http, 'get')
-        .mockResolvedValueOnce({ companies: [{ id: 1, name: 'TCL' }] })
-        .mockResolvedValueOnce({
-          results: [
-            {
-              id: 10,
-              status: 'DISBURSED',
-              remaining_balance: '15000.00',
-              employee_details: { employee_full_name: 'Alice Rahman', employee_id: 'EMP-101' },
-            },
-            {
-              id: 11,
-              status: 'DISBURSED',
-              remaining_balance: '0.00',
-              employee_details: { employee_full_name: 'Zero Balance', employee_id: 'EMP-102' },
-            },
-          ],
-        })
-        .mockResolvedValueOnce({
-          results: [
-            {
-              id: 10,
-              status: 'ACTIVE',
-              remaining_balance: '15000.00',
-              employee_details: { employee_full_name: 'Alice Rahman', employee_id: 'EMP-101' },
-            },
-            {
-              id: 12,
-              status: 'ACTIVE',
-              remaining_balance: '5000.00',
-              employee_details: { employee_full_name: 'Bob Karim', employee_id: 'EMP-202' },
-            },
-          ],
-        });
-
-      const loans = await loanRepaymentApi.getApprovedLoans();
-
-      expect(getSpy).toHaveBeenNthCalledWith(1, '/api/service_payroll/loan/utils/', {
-        params: { static: true },
-      });
-      expect(getSpy).toHaveBeenNthCalledWith(2, '/api/service_payroll/loan/fetch/', {
-        params: { company_id: 1, status: 'DISBURSED', page: 1, page_size: 200 },
-      });
-      expect(getSpy).toHaveBeenNthCalledWith(3, '/api/service_payroll/loan/fetch/', {
-        params: { company_id: 1, status: 'ACTIVE', page: 1, page_size: 200 },
-      });
-      expect(loans).toHaveLength(2);
-      expect(loans[0]).toMatchObject({
-        id: 10,
-        employee_name: 'Alice Rahman',
-        employee_id: 'EMP-101',
-      });
-      expect(loans[1]).toMatchObject({
-        id: 12,
-        employee_name: 'Bob Karim',
-        employee_id: 'EMP-202',
-      });
+  describe('permissions', () => {
+    it('asks for the money grants on the page that uses them', () => {
+      expect(LOAN_SETTLEMENT_CONFIG.detailsPermissions).toEqual(
+        expect.arrayContaining(['view', 'create', 'update', 'delete', 'submit', 'receive', 'void'])
+      );
     });
 
-    it('returns empty array when no accessible companies exist', async () => {
-      vi.spyOn(http, 'get').mockResolvedValueOnce({ companies: [] });
-      const loans = await loanRepaymentApi.getApprovedLoans();
-      expect(loans).toEqual([]);
-    });
-
-    it('fetches pay periods', async () => {
-      const getSpy = vi.spyOn(http, 'get').mockResolvedValueOnce([]);
-      await loanRepaymentApi.getPayPeriods();
-      expect(getSpy).toHaveBeenCalledWith('/api/service_payroll/pay-periods/fetch-all/');
+    it('never offers an employee a money action', () => {
+      expect(MY_LOAN_SETTLEMENT_CONFIG.detailsPermissions).not.toContain('receive');
+      expect(MY_LOAN_SETTLEMENT_CONFIG.detailsPermissions).not.toContain('void');
+      ['receive', 'voidReceipt', 'closeShort'].forEach((method) => {
+        expect(loanSettlementApi[method]).toBeTypeOf('function');
+        expect(myLoanSettlementApi[method]).toBeUndefined();
+      });
     });
   });
 
-  // 3. Zod Schema Validation Tests
-  const validPayload = {
-    loan: '12',
-    pay_period: '4',
-    repayment_date: '2026-06-15',
-    amount_paid: 25000,
-    principal_amount: 50000,
-    interest_amount: 0,
-    remarks: 'Final settlement',
-  };
+  describe('API', () => {
+    it('leaves paging and filtering to the server', async () => {
+      const get = vi.spyOn(http, 'get').mockResolvedValue({ results: [] });
+      const params = { company_id: 5, source: 'PAYROLL', page: 2 };
+      await loanRepaymentApi.browse(params);
+      await loanRepaymentApi.summary(params);
+      await loanRepaymentApi.openLoans(params);
+      const base = '/api/service_payroll/loan-repayments';
+      expect(get).toHaveBeenNthCalledWith(1, `${base}/browse/`, { params });
+      expect(get).toHaveBeenNthCalledWith(2, `${base}/summary/`, { params });
+      expect(get).toHaveBeenNthCalledWith(3, `${base}/open-loans/`, { params });
+    });
 
-  testZodSchema(loanRepaymentSchema, {
-    validPayload,
-    invalidCases: [
-      {
-        description: 'missing loan',
-        payload: { ...validPayload, loan: '' },
-        expectedPath: 'loan',
-      },
-      {
-        description: 'null loan',
-        payload: { ...validPayload, loan: null },
-        expectedPath: 'loan',
-      },
-      {
-        description: 'undefined loan',
-        payload: { ...validPayload, loan: undefined },
-        expectedPath: 'loan',
-      },
-      {
-        description: 'missing pay period',
-        payload: { ...validPayload, pay_period: '' },
-        expectedPath: 'pay_period',
-      },
-      {
-        description: 'null pay period',
-        payload: { ...validPayload, pay_period: null },
-        expectedPath: 'pay_period',
-      },
-      {
-        description: 'missing repayment date',
-        payload: { ...validPayload, repayment_date: '' },
-        expectedPath: 'repayment_date',
-      },
-      {
-        description: 'zero amount paid',
-        payload: { ...validPayload, amount_paid: 0 },
-        expectedPath: 'amount_paid',
-      },
-      {
-        description: 'negative principal amount',
-        payload: { ...validPayload, principal_amount: -100 },
-        expectedPath: 'principal_amount',
-      },
-    ],
+    it.each([
+      ['HR', loanSettlementApi, '/api/service_payroll/loan-settlements'],
+      ['employee', myLoanSettlementApi, '/api/service_payroll/loan/employee/settlements'],
+    ])('sends %s requests to their own endpoints', async (_who, api, base) => {
+      const get = vi.spyOn(http, 'get').mockResolvedValue({});
+      const post = vi.spyOn(http, 'post').mockResolvedValue({});
+      await api.quote({ loan_id: 12 });
+      await api.submit(7);
+      await api.cancel(7, { reason: 'Paid by payroll' });
+      expect(get).toHaveBeenCalledWith(`${base}/quote/`, { params: { loan_id: 12 } });
+      expect(post).toHaveBeenNthCalledWith(1, `${base}/7/submit/`);
+      expect(post).toHaveBeenNthCalledWith(2, `${base}/7/cancel/`, { reason: 'Paid by payroll' });
+    });
+
+    it('voids one receipt of a settlement, with the reason', async () => {
+      const post = vi.spyOn(http, 'post').mockResolvedValue({});
+      await loanSettlementApi.voidReceipt(7, 9, 'Cheque bounced');
+      expect(post).toHaveBeenCalledWith(
+        '/api/service_payroll/loan-settlements/7/receipts/9/void/',
+        { reason: 'Cheque bounced' }
+      );
+    });
   });
 
-  describe('Full-Balance Settlement Rule & Helpers', () => {
-    const loans = [{ id: 12, remaining_balance: '25000.00', loan_amount: '50000.00' }];
-
-    it('rejects partial payment when remaining balance differs from amount_paid', () => {
-      const schema = createLoanRepaymentSchema(loans);
-      const res = schema.safeParse({ ...validPayload, amount_paid: 10000 });
-      expect(res.success).toBe(false);
-      expect(res.error.issues[0].path).toContain('amount_paid');
-      expect(res.error.issues[0].message).toContain('full remaining balance');
+  describe('settlement form', () => {
+    it('accepts a full settlement with no amount, and a part payment with one', () => {
+      expect(settlementSchema.safeParse(FULL).success).toBe(true);
+      expect(settlementSchema.safeParse(PART).success).toBe(true);
     });
 
-    it('accepts full payment matching remaining balance', () => {
-      const schema = createLoanRepaymentSchema(loans);
-      const res = schema.safeParse(validPayload);
-      expect(res.success).toBe(true);
-    });
-
-    it('forces interest_amount to 0 in buildLoanRepaymentPayload', () => {
-      const payload = buildLoanRepaymentPayload({ ...validPayload, interest_amount: 99 });
-      expect(payload.interest_amount).toBe(0);
-      expect(payload.remarks).toBe('Final settlement');
-    });
-
-    it('filters repayments by search, pay period, and date bounds', () => {
-      const rows = [
-        {
-          id: 1,
-          employee_full_name: 'Alice Rahman',
-          employee_id: 'EMP-101',
-          loan_type_name: 'Personal Loan',
-          pay_period: 4,
-          repayment_date: '2026-06-15',
-          amount_paid: 25000,
-          principal_amount: 50000,
-        },
-        {
-          id: 2,
-          employee_full_name: 'Bob Karim',
-          employee_id: 'EMP-202',
-          loan_type_name: 'Emergency Loan',
-          pay_period: 5,
-          repayment_date: '2026-07-20',
-          amount_paid: 10000,
-          principal_amount: 10000,
-        },
-      ];
-
-      expect(filterLoanRepayments(rows, { search: 'alice' })).toHaveLength(1);
-      expect(filterLoanRepayments(rows, { payPeriod: '5' })).toHaveLength(1);
-      expect(filterLoanRepayments(rows, { dateFrom: '2026-07-01' })).toHaveLength(1);
-      expect(filterLoanRepayments(rows, { dateTo: '2026-06-30' })).toHaveLength(1);
-
-      const stats = computeRepaymentStats(rows);
-      expect(stats).toEqual({
-        totalCount: 2,
-        totalAmountPaid: 35000,
-        totalPrincipal: 60000,
-      });
-    });
-
-    it('falls back safely on invalid pagination query parameters', () => {
-      expect(parsePositiveIntParam('abc', 1)).toBe(1);
-      expect(parsePositiveIntParam('abc', 10)).toBe(10);
-      expect(parsePositiveIntParam(null, 10)).toBe(10);
-      expect(parsePositiveIntParam('0', 1)).toBe(1);
-      expect(parsePositiveIntParam('-3', 10)).toBe(1);
-      expect(parsePositiveIntParam('25', 10)).toBe(25);
-    });
-
-    it('builds 6 standard table columns', () => {
-      const cols = buildLoanRepaymentColumns();
-      expect(cols).toHaveLength(6);
-      expect(cols.map((c) => c.key)).toEqual([
-        'employee_full_name',
-        'pay_period',
-        'repayment_date',
-        'amount_paid',
-        'principal_amount',
-        'status',
+    it('refuses a part payment of nothing, a missing loan, and a waiver with no reason', () => {
+      expect(issuePaths(settlementSchema.safeParse({ ...PART, amount: 0 }))).toEqual(['amount']);
+      expect(issuePaths(settlementSchema.safeParse({ ...FULL, loan: '' }))).toEqual(['loan']);
+      expect(issuePaths(settlementSchema.safeParse({ ...FULL, waive_interest: true }))).toEqual([
+        'waiver_reason',
       ]);
+    });
+
+    it('lets the server price a full settlement', () => {
+      const payload = settlementPayload({ ...FULL, amount: 1 });
+      expect(payload).not.toHaveProperty('amount');
+      expect(payload).not.toHaveProperty('reschedule_option');
+    });
+
+    it("never sends HR's fields for an employee", () => {
+      const payload = settlementPayload(
+        { ...FULL, waive_interest: true, waiver_reason: 'x', remarks: 'y' },
+        { own: true }
+      );
+      ['waive_interest', 'waiver_reason', 'remarks'].forEach((field) =>
+        expect(payload).not.toHaveProperty(field)
+      );
+    });
+
+    it('drops a waiver left ticked when the choice changes to a part payment', () => {
+      const payload = settlementPayload({ ...PART, waive_interest: true, waiver_reason: 'x' });
+      expect(payload).toMatchObject({ amount: '20000', waive_interest: false, waiver_reason: '' });
+    });
+
+    it('does not move a draft to another loan on edit', () => {
+      expect(settlementPayload(FULL, { isEdit: true })).not.toHaveProperty('loan');
+    });
+  });
+
+  describe('quote', () => {
+    const quote = { can_settle: true, undisbursed: '0.00' };
+
+    it('blocks a loan with another open settlement, but not the one being edited', () => {
+      const busy = { ...quote, open_settlement_id: 4 };
+      expect(quoteBlocker(busy, { settlementType: 'FULL' })).toMatch(/#4/);
+      expect(quoteBlocker(busy, { settlementType: 'FULL', settlementId: 4 })).toBeNull();
+    });
+
+    it('allows only a part payment while some of the loan is unpaid', () => {
+      const partly = { ...quote, undisbursed: '5000.00' };
+      expect(quoteBlocker(partly, { settlementType: 'FULL' })).toMatch(/not been paid out/);
+      expect(quoteBlocker(partly, { settlementType: 'PARTIAL' })).toBeNull();
+    });
+  });
+
+  describe('recording a payment', () => {
+    it('opens on what is owed today, by bank', () => {
+      expect(RECEIPT).toMatchObject({ amount: 20000, payment_method: 'BANK' });
+      expect(receiptSchema.safeParse(RECEIPT).success).toBe(true);
+    });
+
+    it('needs the account the money went into, and a cheque number for a cheque', () => {
+      const missing = (values) => issuePaths(receiptSchema.safeParse({ ...RECEIPT, ...values }));
+      expect(missing({ erp_bank_account_id: '' })).toEqual(['erp_bank_account_id']);
+      expect(missing({ payment_method: 'CASH' })).toEqual(['erp_cash_account_id']);
+      expect(missing({ payment_method: 'CHEQUE' })).toEqual(['cheque_number']);
+      expect(missing({ receipt_date: '2999-01-01' })).toEqual(['receipt_date']);
+    });
+
+    it('sends only the chosen account, and what had been received when the form opened', () => {
+      const payload = receiptPayload(
+        { ...RECEIPT, payment_method: 'CASH', erp_cash_account_id: '8' },
+        { amount_received: '5000.00' }
+      );
+      expect(payload).toMatchObject({ erp_cash_account_id: '8', expected_received: '5000.00' });
+      expect(payload).not.toHaveProperty('erp_bank_account_id');
+    });
+  });
+
+  describe('tables and links', () => {
+    it('shows principal and interest only where interest is charged', () => {
+      expect(keys(buildRepaymentColumns())).not.toContain('interest_amount');
+      expect(keys(buildRepaymentColumns({ showInterest: true }))).toContain('interest_amount');
+      expect(keys(buildOpenLoanColumns())).toContain('arrears');
+    });
+
+    it('leaves the employee column out of their own list', () => {
+      expect(keys(buildSettlementColumns())).toContain('employee_full_name');
+      expect(keys(buildSettlementColumns({ own: true }))).not.toContain('employee_full_name');
+    });
+
+    it('links to the page the viewer may open', () => {
+      expect(settlementHref(7, 5)).toBe('/loan/loan-repayments/settlements/7?company=5');
+      expect(mySettlementHref(7)).toBe('/loan/my-loans/settlements/7');
+    });
+
+    it('offers settling only on a loan that is paid out and still owed', () => {
+      expect(canSettleLoan({ status: 'ACTIVE', remaining_balance: '10.00' })).toBe(true);
+      expect(canSettleLoan({ status: 'ACTIVE', remaining_balance: '0.00' })).toBe(false);
+      expect(canSettleLoan({ status: 'APPROVED', remaining_balance: '10.00' })).toBe(false);
+      expect(canSettleLoan(null)).toBe(false);
     });
   });
 });
