@@ -13,6 +13,7 @@ import {
   RecordHistoryModal,
   useFeaturePermissions,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
@@ -176,7 +177,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
                 await employeeDetailAPI.createNationalityDetails(formData);
             }
 
-            showToast('Nationality information updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setIsEditingNationality(false);
             if (onRefresh) {
                 await onRefresh();

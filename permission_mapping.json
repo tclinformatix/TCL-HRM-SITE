@@ -29,10 +29,10 @@
     },
     "add-employee": {
         "create": [
-            "app/(admin)/employees/add-employee/page.jsx"
+            "app/(admin)/employee-onboarding/add-employee/page.jsx"
         ],
         "view": [
-            "app/(admin)/employees/add-employee/page.jsx"
+            "app/(admin)/employee-onboarding/add-employee/page.jsx"
         ]
     },
     "adjustment-reason-accounts": {

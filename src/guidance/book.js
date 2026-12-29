@@ -100,6 +100,8 @@ export const BOOK = {
       color: '#d97706',
       chapters: [
         'add-employee',
+        'onboarding-requests',
+        'onboarding-requests/detail',
         'employee',
         'employee/detail',
         'employee-salary-structures',

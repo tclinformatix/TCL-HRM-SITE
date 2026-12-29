@@ -13,6 +13,7 @@ import {
   RecordHistoryModal,
   useFeaturePermissions,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryButton from '@/components/ui/HistoryButton';
 
@@ -97,7 +98,7 @@ const MedicalHistoryTab = ({ employee, onRefresh }) => {
                 await employeeDetailAPI.createMedicalHistory(body);
             }
 
-            showToast('Medical history updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setIsEditingMedical(false);
             if (onRefresh) {
                 await onRefresh();

@@ -13,6 +13,7 @@ import {
   UniversalDatePicker,
   useFeaturePermissions,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
@@ -106,7 +107,7 @@ const ExperienceTab = ({ employee, onRefresh }) => {
                 await employeeDetailAPI.createWorkExperience(formData);
             }
 
-            showToast('Work experience updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setIsEditingExperience(false);
             if (onRefresh) {
                 await onRefresh();

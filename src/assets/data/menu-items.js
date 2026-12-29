@@ -65,10 +65,15 @@ export const MENU_ITEMS = buildMenuTree([
     menuItem(FEATURE_KEYS.GENERATE_DOCUMENTS),
   ]),
 
+  // ─── Employee Onboarding ────────────────────────────────────────────────────
+  menuGroup('employee-onboarding', 'Employee Onboarding', 'ri:user-add-line', [
+    menuItem(FEATURE_KEYS.ADD_EMPLOYEE),
+    menuItem(FEATURE_KEYS.ONBOARDING_REQUESTS),
+  ]),
+
   // ─── Employees ──────────────────────────────────────────────────────────────
   menuGroup('employees', 'Employees', 'ri:team-line', [
     menuItem(FEATURE_KEYS.EMPLOYEE),
-    menuItem(FEATURE_KEYS.ADD_EMPLOYEE),
     menuItem(FEATURE_KEYS.EMPLOYEE_SALARY_STRUCTURES),
     menuItem(FEATURE_KEYS.EMPLOYEE_HIERARCHY),
     menuItem(FEATURE_KEYS.EMPLOYEE_REPORTS),

@@ -11,6 +11,7 @@ import {
     useFeaturePermissions,
     useDropdownSource,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryButton from '@/components/ui/HistoryButton';
@@ -261,7 +262,7 @@ const BasicInfoTab = ({
 
             await employeeDetailAPI.updateBasicDetails(employee.employee_id, basicData, null);
 
-            showToast('Employment details updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setIsEditingBasic(false);
             if (onRefresh) {
                 await onRefresh();
@@ -348,7 +349,7 @@ const BasicInfoTab = ({
                 await employeeDetailAPI.createPersonalDetails(personalData);
             }
 
-            showToast('Personal details updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setIsEditingPersonal(false);
             if (onRefresh) {
                 await onRefresh();

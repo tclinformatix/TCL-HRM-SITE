@@ -8,12 +8,12 @@ export const ADD_EMPLOYEE_CONFIG = defineModuleConfig(
   {
     modelName: 'Employee',
     title: 'Add Employee',
-    subName: 'Employee Management',
+    subName: 'Employee Onboarding',
     apiBasePath: '/api/employee/employee',
-    basePath: '/employees/add-employee',
+    basePath: '/employee-onboarding/add-employee',
     hasDetailsPage: false,
     requireCompany: false,
-    actions: ['view', 'create'],
+    actions: ['view', 'create', 'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'],
     guideId: 'add-employee',
   }
 );

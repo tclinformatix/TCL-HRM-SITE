@@ -6,7 +6,7 @@
  *
  * Covers the full Employees sidebar menu:
  * 1. Employee List (`/employees/employee-list`) + Employee Profile (`/employees/[employeeId]`) tabs
- * 2. Add Employee (`/employees/add-employee`) — 11-step Zod onboarding wizard & step guards
+ * 2. Add Employee (`/employee-onboarding/add-employee`) — 11-step Zod onboarding wizard & step guards
  * 3. Employee Salary Structures (`/employees/employee-salary-structures` + `[id]`)
  * 4. Employee Benefits (`/employees/employee-benefits` + `[id]` + `/employee-allowances` redirect)
  * 5. Employee Deductions (`/employees/employee-deductions` + `[id]`)
@@ -332,7 +332,7 @@ test.describe.serial('Employees Suite — Enterprise Core E2E Suite', () => {
 
   test('2. Add Employee 11-step Zod onboarding wizard & validation gates', async () => {
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.goto('/employees/add-employee', { waitUntil: 'networkidle' });
+    await page.goto('/employee-onboarding/add-employee', { waitUntil: 'networkidle' });
     expect(page.url()).not.toContain('/auth/sign-in');
 
     await expect(page.locator('[data-guide="add-employee.progress"]')).toBeVisible({

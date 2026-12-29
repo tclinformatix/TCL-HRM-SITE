@@ -43,7 +43,6 @@ export const getMenuItemFromURL = (items, url) => {
     const segment = match[1];
     const excludeSubRoutes = [
       'employee-list',
-      'add-employee',
       'employee-resignation',
       'employee-loan-request',
       'employee-salary-structures',

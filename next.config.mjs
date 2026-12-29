@@ -69,6 +69,17 @@ const nextConfig = {
     return [{ source: '/:path*', headers: securityHeaders }]
   },
 
+  async redirects() {
+    return [
+      // Add Employee moved under Employee Onboarding.
+      {
+        source: '/employees/add-employee',
+        destination: '/employee-onboarding/add-employee',
+        permanent: false,
+      },
+    ]
+  },
+
   // Remove trailing slashes from URLs to fix navigation issues
   trailingSlash: false,
 

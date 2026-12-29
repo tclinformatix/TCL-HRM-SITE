@@ -1638,7 +1638,7 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       const addEmpBasicStepSrc = fs.readFileSync(
         path.join(
           ROOT,
-          'src/app/(admin)/employees/add-employee/components/steps/BasicInfoStep.jsx'
+          'src/app/(admin)/employee-onboarding/add-employee/components/steps/BasicInfoStep.jsx'
         ),
         'utf8'
       );
@@ -1669,7 +1669,7 @@ describe('ERP Architecture Compliance Guard (Phase 0.2+)', () => {
       expect(bankAdviceTemplatesSrc).toMatch(/\bGlobalDropdown\b/);
 
       const hrmPhase5Modules = [
-        'src/app/(admin)/employees/add-employee',
+        'src/app/(admin)/employee-onboarding/add-employee',
         'src/app/(admin)/core-hr/generate-documents',
         'src/app/(admin)/payroll/bank-advice-templates',
       ];

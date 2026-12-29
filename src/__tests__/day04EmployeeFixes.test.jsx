@@ -91,7 +91,7 @@ vi.mock('@/core', async () => {
   };
 });
 
-import PersonalInfoStep from '@/app/(admin)/employees/add-employee/components/steps/PersonalInfoStep';
+import PersonalInfoStep from '@/app/(admin)/employee-onboarding/add-employee/components/steps/PersonalInfoStep';
 import BasicInfoTab from '@/app/(admin)/employees/[employeeId]/components/BasicInfoTab';
 import ReportingTab from '@/app/(admin)/employees/[employeeId]/components/ReportingTab';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';

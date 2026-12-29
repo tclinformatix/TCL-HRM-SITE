@@ -1,4 +1,7 @@
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
+import BaseURL from '@/components/utils/BaseURL';
 import { http, normalizeParams } from '@/core';
+import { onboardingRequestApi } from '../../onboarding-requests/utils/onboardingRequestApi';
 import { ADD_EMPLOYEE_CONFIG } from '../config/module.config';
 
 const ROOT = ADD_EMPLOYEE_CONFIG.apiBasePath;
@@ -22,6 +25,9 @@ export const extractOnboardingError = (err, fallback = 'Request failed') => {
   }
   return raw || fallback;
 };
+
+/** Each row of an uploaded file becomes an onboarding request. */
+export const employeeBulkApi = createBulkApi(`${ROOT}/bulk`, BaseURL);
 
 /**
  * Onboarding Wizard API Service (`/api/employee/employee`)
@@ -54,7 +60,15 @@ export const onboardingApi = {
     try {
       return await http.post(`${ROOT}/create-employee/`, formData);
     } catch (err) {
-      throw new Error(extractOnboardingError(err, 'Failed to create employee'));
+      throw new Error(extractOnboardingError(err, 'Failed to submit the employee'));
+    }
+  },
+
+  resubmitRequest: async (id, formData) => {
+    try {
+      return await onboardingRequestApi.resubmit(id, formData);
+    } catch (err) {
+      throw new Error(extractOnboardingError(err, 'Failed to resubmit the request'));
     }
   },
 };

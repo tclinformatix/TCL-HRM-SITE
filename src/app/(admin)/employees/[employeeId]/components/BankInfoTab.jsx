@@ -5,6 +5,7 @@ import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import {
   DetailsField,
+  DocumentDownloadButton,
   IconifyIcon,
   AppButton,
   showToast,
@@ -13,6 +14,7 @@ import {
   RecordHistoryModal,
   useFeaturePermissions,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryButton from '@/components/ui/HistoryButton';
@@ -166,7 +168,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                 await employeeDetailAPI.createBankInfo(body);
             }
 
-            showToast('Bank information updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setFormErrors({});
             setIsEditingBank(false);
             if (onRefresh) {
@@ -401,7 +403,13 @@ gap: 10
                             { label: 'Account Number', value: bankInfo.account_number, mono: true },
                             { label: 'Account Type', value: bankInfo.account_type },
                             { label: 'Account Holder Name', value: bankInfo.account_holder_name },
-                            { label: 'Bank Address', value: bankInfo.bank_address }
+                            { label: 'Bank Address', value: bankInfo.bank_address },
+                            {
+                                label: 'Bank Document',
+                                custom: bankInfo.bank_document_url ? (
+                                    <DocumentDownloadButton fileUrl={bankInfo.bank_document_url} label="Download" />
+                                ) : null
+                            }
                         ].map((f, i) => (
                             <div key={i} style={f.label === 'Bank Address' ? { gridColumn: 'span 2' } : {}}>
                                 <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
@@ -413,7 +421,7 @@ fontWeight: 700,
 color: isDark ? '#f8fafc' : '#1e293b',
                                     fontFamily: f.mono ? 'monospace' : 'inherit'
                                 }}>
-                                    {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
+                                    {f.custom || f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                 </div>
                             </div>
                         ))}

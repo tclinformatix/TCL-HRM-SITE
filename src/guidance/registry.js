@@ -32,6 +32,8 @@ export const GUIDE_PATHS = {
   'company-relationship/detail': 'content/business-company/company-relationship.detail.guide.js',
   'company/detail': 'content/business-company/company.detail.guide.js',
   'add-employee': 'content/employees/add-employee.guide.js',
+  'onboarding-requests': 'content/employees/onboarding-requests.guide.js',
+  'onboarding-requests/detail': 'content/employees/onboarding-requests.detail.guide.js',
   employee: 'content/employees/employee.guide.js',
   'employee/detail': 'content/employees/employee.detail.guide.js',
   'employee-salary-structures': 'content/employees/employee-salary-structures.guide.js',

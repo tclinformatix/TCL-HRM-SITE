@@ -22,7 +22,7 @@ export default defineGuide({
     },
     {
       title: 'Editing a section',
-      body: 'Click **Edit Info** in the section, change what you need and click **Save**. **Cancel** discards the changes. A section with nothing recorded shows **Add Info** instead. The button only shows if you are allowed to update employees.',
+      body: 'Click **Edit Info** in the section, change what you need and click **Save**. The change is sent to the “Employee Onboarding” signatories, and the current information stays until they approve. While it waits, a notice at the top of the page says which sections are pending, and those cannot be changed again. **Cancel** discards the changes. A section with nothing recorded shows **Add Info** instead. The button only shows if you are allowed to update employees.',
     },
     {
       title: 'Seeing what changed',
@@ -47,7 +47,7 @@ export default defineGuide({
     {
       anchor: 'employee/detail.photo',
       label: 'Change Photo',
-      does: 'Uploads a new picture for the employee. Only shown if you may update employees.',
+      does: 'Sends a new picture for approval. The current one stays until then. Only shown if you may update employees.',
       permission: 'update',
     },
     {
@@ -83,12 +83,12 @@ export default defineGuide({
     {
       anchor: 'employee/detail.tab.bank',
       label: 'Bank Details',
-      does: 'The account salary is paid into.',
+      does: 'The account salary is paid into, and the bank document uploaded when the employee was added.',
     },
     {
       anchor: 'employee/detail.tab.salary',
       label: 'Salary Structure',
-      does: 'The salary structure the employee is paid under, with its history. Includes any custom base salary or hourly rate.',
+      does: 'The salary structure the employee is paid under, with its history. Includes any custom base salary or hourly rate, and the salary document uploaded when the employee was added.',
     },
     {
       anchor: 'employee/detail.tab.schedule',
@@ -126,7 +126,7 @@ export default defineGuide({
           anchor: 'employee/detail.tabs',
           title: 'Edit and save',
           text: 'Click **Edit Info**, change the fields, then click **Save**.',
-          result: 'The change is saved and recorded in the section’s history.',
+          result: 'The change is sent for approval. Once approved it shows here and in the section’s history.',
         },
       ],
     },
@@ -149,17 +149,21 @@ export default defineGuide({
   mask: ['employee/detail.profile', 'employee/detail.tabs', 'employee/detail.header'],
   faqs: [
     {
+      q: 'I saved a change but the old value is still there.',
+      a: 'It is waiting for approval. The notice at the top of the page links to the request.',
+    },
+    {
       q: 'Why is there no Edit Info button?',
       a: 'Your role may view but not update employees.',
     },
     {
       q: 'Where do I change the employee’s status?',
-      a: 'In **Basic Info**, under **Employment Details**. The change is added to **Status Change History**.',
+      a: 'In **Basic Info**, under **Employment Details**. Once approved, the change is added to **Status Change History**.',
     },
     {
       q: 'Why can’t I see Reporting?',
       a: 'It needs access to **Employee Hierarchy**, which is a separate permission.',
     },
   ],
-  related: ['employee', 'employee-hierarchy', 'employee-salary-structures'],
+  related: ['employee', 'onboarding-requests', 'employee-hierarchy', 'employee-salary-structures'],
 })

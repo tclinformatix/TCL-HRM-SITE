@@ -149,6 +149,8 @@ export function useCrudDetails({
     record,
     recordLabel: config?.recordLabel,
     onDeleteSuccess: finalizeDelete,
+    // For modules where deleting only asks for approval.
+    successMessage: config?.deleteSuccessMessage,
   });
 
   // 6. Delete Action Execution
@@ -158,13 +160,16 @@ export function useCrudDetails({
     }
     try {
       await api.delete(id);
-      showToast(`${config?.modelName || 'Record'} deleted successfully.`, 'success');
+      showToast(
+        config?.deleteSuccessMessage || `${config?.modelName || 'Record'} deleted successfully.`,
+        'success'
+      );
       finalizeDelete();
     } catch (err) {
       showToast(err.message || 'Failed to delete record.', 'danger');
       throw err;
     }
-  }, [api, id, config?.modelName, finalizeDelete]);
+  }, [api, id, config?.modelName, config?.deleteSuccessMessage, finalizeDelete]);
 
   // 6b. Signatory Approval / Rejection Success Handler
   const handleSignatorySuccess = useCallback(

@@ -14,6 +14,7 @@ import {
   RecordHistoryModal,
   useFeaturePermissions,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const PoliceCaseTab = ({ employee, onRefresh }) => {
@@ -73,7 +74,7 @@ const PoliceCaseTab = ({ employee, onRefresh }) => {
                 await employeeDetailAPI.createPoliceCase(body);
             }
 
-            showToast('Police case information updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setIsEditingPolice(false);
             if (onRefresh) {
                 await onRefresh();

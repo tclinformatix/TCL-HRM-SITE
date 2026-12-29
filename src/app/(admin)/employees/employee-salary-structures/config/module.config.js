@@ -40,6 +40,7 @@ export const EMPLOYEE_SALARY_STRUCTURES_CONFIG = defineModuleConfig(
       param: 'search',
       placeholder: 'Search by employee ID, name, structure name...',
     },
+    deleteSuccessMessage: 'Sent for approval. The assignment stays until it is approved.',
     emptyText: 'No employee salary structure assignments found.',
   }
 );

@@ -155,7 +155,7 @@ export default function CollectionsWorkbenchPage() {
 - **Problem:** Switching Company while a Customer or Project is selected in the URL leaves stale entity IDs from Company A.
 - **How to Handle:** Pass `clearParamsOnChange: ['customer']` (or `['project']`) inside `companyScope`. `CrudWorkbenchPage` automatically removes those URL query params when the user changes companies!
 
-### Situation 3: Multi-Step Creation Wizards (e.g., `employees/add-employee`)
+### Situation 3: Multi-Step Creation Wizards (e.g., `employee-onboarding/add-employee`)
 - **Problem:** Onboarding an employee spans multiple validated steps with file uploads, cascading org dropdowns, and step navigation.
 - **How to Handle:**
   1. Wrap the wizard inside `CrudWorkbenchPage` (or `ModuleGuard` + `PageTitle`) with a single `FormProvider` (`useForm` + `@/core` `zodResolver`).
@@ -187,7 +187,7 @@ export default function CollectionsWorkbenchPage() {
 - **AI Requisition Summarizer (`SummaryForge`) & Daily Site Inline Grid:** `src/app/(admin)/requisition-management/requisition-summarizer/`, `daily-site-requisitions/`
 - **Executive Portfolio Cockpit:** `src/app/(admin)/planning-forecasting/cockpit/`
 - **Embedded Visual Canvases (Gantt, Kanban, DAG, Power-Interest, AI Insights, Cheque Calibrator, GL Waterfall):** `planning-forecasting/projects/[code]/`, `accounting/cheque-management/`, `inventory-management/gl-reconciliation/`
-- **HRM Wizards & Template Studios:** `employees/add-employee/`, `core-hr/generate-documents/`, `payroll/bank-advice-templates/`
+- **HRM Wizards & Template Studios:** `employee-onboarding/add-employee/`, `core-hr/generate-documents/`, `payroll/bank-advice-templates/`
 
 ---
 

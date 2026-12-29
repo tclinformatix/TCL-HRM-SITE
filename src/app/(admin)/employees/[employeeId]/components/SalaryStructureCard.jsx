@@ -6,6 +6,7 @@ import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import {
   DetailsCard,
   DetailsField,
+  DocumentDownloadButton,
   IconifyIcon,
   AppButton,
   showToast,
@@ -16,6 +17,7 @@ import {
   useFeaturePermissions,
   todayDhaka,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryButton from '@/components/ui/HistoryButton';
@@ -159,7 +161,7 @@ const SalaryStructureCard = ({
                 await employeeDetailAPI.createSalaryStructureAssignment(body);
             }
 
-            showToast('Salary structure assignment updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setIsEditing(false);
             if (onRefresh) {
                 await onRefresh();
@@ -464,6 +466,15 @@ fontWeight: 700
                                     </span>
                                 )
                             },
+                            ...(salaryStructureData.salary_document_url ? [{
+                                label: 'Salary Document',
+                                custom: (
+                                    <DocumentDownloadButton
+                                        fileUrl={salaryStructureData.salary_document_url}
+                                        label="Download"
+                                    />
+                                )
+                            }] : []),
                             ...(salaryStructureData.remarks ? [{ label: 'Remarks', value: salaryStructureData.remarks }] : [])
                         ].map((f, i) => (
                             <div key={i} style={f.label === 'Remarks' ? { gridColumn: 'span 2' } : {}}>

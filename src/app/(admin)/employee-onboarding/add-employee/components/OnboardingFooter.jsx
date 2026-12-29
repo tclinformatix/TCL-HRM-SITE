@@ -14,7 +14,8 @@ const OnboardingFooter = ({
   uiPermissions = {},
   handleCancel,
   isCreateDisabled = false,
-  isNextDisabled = false
+  isNextDisabled = false,
+  submitLabel = 'Submit for Approval'
 }) => {
   const isLastStep = currentStepIndex === totalSteps - 1;
 
@@ -78,7 +79,7 @@ const OnboardingFooter = ({
               loading={loading}
               icon="solar:user-plus-broken"
             >
-              Create Employee
+              {submitLabel}
             </AppButton>
           )}
 

@@ -14,6 +14,7 @@ import {
   RecordHistoryModal,
   UniversalDatePicker,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryButton from '@/components/ui/HistoryButton';
 
@@ -129,7 +130,7 @@ const EmployeeWorkSchedule = ({
                 await employeeDetailAPI.createWorkSchedule(body);
             }
 
-            showToast('Work schedule updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setIsEditing(false);
             if (onRefresh) {
                 await onRefresh();

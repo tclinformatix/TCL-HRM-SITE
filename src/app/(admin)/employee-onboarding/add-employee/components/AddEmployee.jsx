@@ -12,7 +12,8 @@ import {
   zodResolver,
 } from '@/core';
 
-import { employeeApi } from '../../employee-list/utils/employeeApi';
+import { employeeApi } from '@/app/(admin)/employees/employee-list/utils/employeeApi';
+import { onboardingRequestUrl } from '../../onboarding-requests/config/module.config';
 import { onboardingApi } from '../utils/onboardingApi';
 import { useEmployeeIdAutoGeneration } from '../hooks/useEmployeeIdAutoGeneration';
 import {
@@ -25,12 +26,17 @@ import {
   STEP_FIELDS,
   buildOnboardingFormData,
   filterWorkShiftsByContext,
+  savedOptionLabels,
+  stepOfError,
   validateWizardSteps,
+  wizardValuesFromRequest,
+  withSavedOption,
 } from '../utils/wizardHelpers';
 
 import OnboardingWizardStyles from './OnboardingWizardStyles';
 import OnboardingSidebar from './OnboardingSidebar';
 import OnboardingFooter from './OnboardingFooter';
+import SubmittedDocuments from './SubmittedDocuments';
 import BasicInfoStep from './steps/BasicInfoStep';
 import PersonalInfoStep from './steps/PersonalInfoStep';
 import ContactInfoStep from './steps/ContactInfoStep';
@@ -45,12 +51,19 @@ import WorkScheduleStep from './steps/WorkScheduleStep';
 
 /**
  * 11-Step Employee Onboarding Wizard (`@/core` RHF + Zod + TanStack Query + httpClient).
+ *
+ * Submitting creates an onboarding request, not an employee. With `request` (a rejected
+ * request's details) the form starts filled and resubmits that request.
  */
 export default function AddEmployee({
   companies = [],
   company = '',
   uiPermissions = {},
+  request = null,
+  onCompanyChange,
 }) {
+  const saved = useMemo(() => (request ? wizardValuesFromRequest(request) : null), [request]);
+  const savedLabels = useMemo(() => savedOptionLabels(request), [request]);
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -58,15 +71,20 @@ export default function AddEmployee({
   const [loading, setLoading] = useState(false);
 
   // Emergency contacts & uploaded files state
-  const [emergencyContacts, setEmergencyContacts] = useState([
-    {
-      id: Date.now(),
-      employee_emergency_contact_name: '',
-      employee_emergency_contact_relationship: '',
-      employee_emergency_contact_no: '',
-      employee_emergency_contact_address: '',
-    },
-  ]);
+  const [emergencyContacts, setEmergencyContacts] = useState(() =>
+    saved?.emergencyContacts.length
+      ? saved.emergencyContacts
+      : [
+          {
+            id: Date.now(),
+            employee_emergency_contact_name: '',
+            employee_emergency_contact_relationship: '',
+            employee_emergency_contact_no: '',
+            employee_emergency_contact_address: '',
+          },
+        ]
+  );
+  const [removedDocuments, setRemovedDocuments] = useState([]);
   const [localPhotoPreview, setLocalPhotoPreview] = useState('');
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [selectedFiles, setSelectedFiles] = useState({
@@ -82,6 +100,8 @@ export default function AddEmployee({
     employee_national_id_scanned_copy: null,
     employee_passport_scanned_copy: null,
     employee_other_nationality_document: null,
+    bank_document: null,
+    salary_document: null,
   });
 
   const [tabErrors, setTabErrors] = useState({});
@@ -100,7 +120,7 @@ export default function AddEmployee({
     mode: 'onChange',
     reValidateMode: 'onChange',
     resolver: zodResolver(addEmployeeSchema),
-    defaultValues: ADD_EMPLOYEE_DEFAULT_VALUES,
+    defaultValues: saved?.values || ADD_EMPLOYEE_DEFAULT_VALUES,
   });
 
   // Reference data via TanStack Query
@@ -167,13 +187,20 @@ export default function AddEmployee({
     labelKey: 'title',
   });
 
+  // The lists load a page at a time, so a saved choice may not be on the first one.
   const basicDropdownOptions = useMemo(
     () => ({
-      location: locationSource.options || [],
-      department: departmentSource.options || [],
-      designation: designationSource.options || [],
+      location: withSavedOption(locationSource.options, savedLabels, [
+        'employee_appointment_location',
+        'employee_working_location',
+        'employee_salary_location',
+      ]),
+      department: withSavedOption(departmentSource.options, savedLabels, ['employee_department']),
+      designation: withSavedOption(designationSource.options, savedLabels, [
+        'employee_designation',
+      ]),
     }),
-    [locationSource.options, departmentSource.options, designationSource.options]
+    [locationSource.options, departmentSource.options, designationSource.options, savedLabels]
   );
 
   const basicDropdownFetchers = useMemo(
@@ -216,6 +243,10 @@ export default function AddEmployee({
     showToast(`You do not have permission to ${action} employees`, 'danger');
   };
 
+  useEffect(() => {
+    onCompanyChange?.(selectedCompany || '');
+  }, [selectedCompany, onCompanyChange]);
+
   // Seed initial company when auto-resolved by parent page
   useEffect(() => {
     if (company && !selectedCompany) {
@@ -237,6 +268,7 @@ export default function AddEmployee({
     workingLocationId: selectedWorkingLocation,
     departmentId: selectedDepartment,
     isReadOnly: Boolean(uiPermissions.isReadOnly),
+    keepInitialId: Boolean(saved?.values.employee_id),
     setValue,
   });
 
@@ -324,7 +356,7 @@ export default function AddEmployee({
   const handleFileChange = (fieldName, file) => {
     if (uiPermissions.isReadOnly) return showPermissionAlert('upload files for');
     if (file && file.size > 10 * 1024 * 1024) {
-      showToast(`${fieldName} file size must be less than 10MB`, 'danger');
+      showToast('File size must be less than 10MB', 'danger');
       return;
     }
     setSelectedFiles((prev) => ({ ...prev, [fieldName]: file }));
@@ -360,15 +392,19 @@ export default function AddEmployee({
         selectedFiles,
         emergencyContacts,
       });
-      const result = await onboardingApi.createEmployee(formData);
-      const createdId = result?.employee_id || data.employee_id;
-      queryClient.invalidateQueries({ queryKey: ['employee'] });
-      showToast('Employee created successfully! Redirecting...', 'success');
-      setTimeout(() => {
-        router.push(`/employees/${createdId}`);
-      }, 1200);
+      if (removedDocuments.length > 0) {
+        formData.append('removed_documents', JSON.stringify(removedDocuments));
+      }
+      const result = request
+        ? await onboardingApi.resubmitRequest(request.id, formData)
+        : await onboardingApi.createEmployee(formData);
+      queryClient.invalidateQueries({ queryKey: ['onboarding-requests'] });
+      showToast(result?.message || 'Sent for approval.', 'success');
+      router.push(onboardingRequestUrl(result.onboarding_request_id, data.employee_company));
     } catch (err) {
-      showToast(err?.message || 'Failed to create employee. Please try again.', 'danger');
+      const step = stepOfError(err?.message);
+      if (step) setActiveTab(step);
+      showToast(err?.message || 'Failed to submit. Please try again.', 'danger');
     } finally {
       setLoading(false);
     }
@@ -486,6 +522,9 @@ export default function AddEmployee({
           isActive={activeTab === 'salary_structure'}
           selectedCompany={selectedCompany}
           uiPermissions={uiPermissions}
+          savedLabels={savedLabels}
+          document={selectedFiles.salary_document}
+          onDocumentChange={(file) => handleFileChange('salary_document', file)}
         />
       ),
     },
@@ -529,6 +568,8 @@ export default function AddEmployee({
           errors={errors}
           isActive={activeTab === 'bank'}
           uiPermissions={uiPermissions}
+          document={selectedFiles.bank_document}
+          onDocumentChange={(file) => handleFileChange('bank_document', file)}
         />
       ),
     },
@@ -665,6 +706,7 @@ export default function AddEmployee({
       setValue('account_type', 'Salary');
       setValue('account_holder_name', '');
       setValue('bank_address', '');
+      setSelectedFiles((p) => ({ ...p, bank_document: null }));
     } else if (currentTabKey === 'medical') {
       [
         'asthma_history',
@@ -706,6 +748,14 @@ export default function AddEmployee({
   return (
     <form onSubmit={handleSubmit(onSubmit, onFormError)}>
       <OnboardingWizardStyles />
+
+      {request && (
+        <SubmittedDocuments
+          request={request}
+          removed={removedDocuments}
+          onChange={setRemovedDocuments}
+        />
+      )}
 
       <Card
         className="overflow-hidden shadow-sm border-0 responsive-card position-relative"
@@ -789,7 +839,14 @@ export default function AddEmployee({
                   isOptionalStep={!MANDATORY_STEPS.includes(tabs[currentStepIndex]?.key)}
                   loading={loading}
                   uiPermissions={uiPermissions}
-                  handleCancel={() => router.push('/employees/employee-list')}
+                  handleCancel={() =>
+                    router.push(
+                      request
+                        ? onboardingRequestUrl(request.id, request.company)
+                        : '/employees/employee-list'
+                    )
+                  }
+                  submitLabel={request ? 'Resubmit for Approval' : 'Submit for Approval'}
                   isCreateDisabled={!allRequiredFilled}
                   isNextDisabled={false}
                 />

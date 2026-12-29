@@ -20,6 +20,10 @@ export default defineGuide({
       body: 'The structure itself is built under **Salary Structures** (Pay setup). The employee must already exist. Employees added with **Add Employee** are given a structure in the wizard, so they appear here already.',
     },
     {
+      title: 'Changes need approval',
+      body: 'Assigning, editing and deleting are sent to the “Employee Onboarding” signatories. Nothing changes here, or in payroll, until they approve. Follow it under **Onboarding Requests**.',
+    },
+    {
       title: 'One structure per employee',
       body: 'An employee can have only one salary structure assignment. To move someone to a different structure, open their assignment and change the structure, instead of adding a second one.',
     },
@@ -83,7 +87,7 @@ export default defineGuide({
     {
       anchor: 'employee-salary-structures.create.submit',
       label: 'Assign Structure (in the form)',
-      does: 'Saves the assignment. Company, employee, salary structure and Effective From must be filled in.',
+      does: 'Sends the assignment for approval. Company, employee, salary structure and Effective From must be filled in.',
       permission: 'create',
     },
     {
@@ -189,9 +193,9 @@ export default defineGuide({
         },
         {
           anchor: 'employee-salary-structures.create.submit',
-          title: 'Save',
+          title: 'Send for approval',
           text: 'Click **Assign Structure**.',
-          result: 'The assignment appears in the list and payroll uses it from the start date.',
+          result: 'Once approved, the assignment appears in the list and payroll uses it from the start date.',
         },
       ],
     },
@@ -211,5 +215,5 @@ export default defineGuide({
       a: 'Fill in either **Custom Base Salary** or **Custom Hourly Rate**, not both, and use a number that is not negative.',
     },
   ],
-  related: ['add-employee', 'employee-salary-structures/detail', 'salary-structures'],
+  related: ['add-employee', 'onboarding-requests', 'employee-salary-structures/detail', 'salary-structures'],
 })

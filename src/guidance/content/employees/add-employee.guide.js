@@ -1,7 +1,7 @@
 import { defineGuide } from '../../schema.js'
 
 /**
- * Add Employee — src/app/(admin)/employees/add-employee/ (AddEmployee.jsx and steps/).
+ * Add Employee — src/app/(admin)/employee-onboarding/add-employee/ (AddEmployee.jsx and steps/).
  * "Required" follows the yup schema in AddEmployee.jsx, not the model.
  */
 export default defineGuide({
@@ -10,9 +10,9 @@ export default defineGuide({
   updated: '2026-10-04',
   module: 'Employees',
   title: 'Add Employee',
-  route: '/employees/add-employee',
+  route: '/employee-onboarding/add-employee',
   summary:
-    'Adds one person to the company in 11 steps. Seven steps are required; the other four (Experience, Bank Info, Medical History, Police Case) can be skipped. The employee is only created when you click **Create Employee**, and that button unlocks once all seven required steps are complete.',
+    'Adds one person to the company in 11 steps. Seven steps are required; the other four (Experience, Bank Info, Medical History, Police Case) can be skipped. **Submit for Approval** unlocks once all seven required steps are complete. The employee is created, and appears in **Employee List**, only after the “Employee Onboarding” signatories approve.',
   audience: 'HR administrators.',
   sections: [
     {
@@ -25,7 +25,11 @@ export default defineGuide({
     },
     {
       title: 'What is set up for you',
-      body: 'Creating the employee also creates their login (the user name is the Employee ID, with the company’s default password convention) and a leave balance for each active leave policy. If any step fails, nothing is saved and the message names the step that failed.',
+      body: 'Approval creates the employee together with their login (the user name is the Employee ID, with the company’s default password convention) and a leave balance for each active leave policy. Everything is checked when you submit: if something is wrong, nothing is sent and the step that needs correcting opens.',
+    },
+    {
+      title: 'Adding many at once',
+      body: 'Choose the company in the form, then use **Bulk**, **Bulk Upload** above it. Each new Employee ID in the file becomes a **New** request, and each existing one whose details differ becomes an **Update** request. Documents cannot be uploaded this way.',
     },
     {
       title: 'Identity documents',
@@ -34,9 +38,14 @@ export default defineGuide({
   ],
   actions: [
     {
+      anchor: 'add-employee.bulk',
+      label: 'Bulk',
+      does: 'Opens **Onboarding Requests**, **Bulk Upload** and **Upload History**. The last two need a company chosen in the form.',
+    },
+    {
       anchor: 'add-employee.progress',
       label: 'Progress card',
-      does: 'Shows how many required steps are done. **Create Employee** unlocks when all seven required steps are complete.',
+      does: 'Shows how many required steps are done. **Submit for Approval** unlocks when all seven required steps are complete.',
     },
     {
       anchor: 'add-employee.step.basic',
@@ -110,8 +119,8 @@ export default defineGuide({
     },
     {
       anchor: 'add-employee.footer.create',
-      label: 'Create Employee',
-      does: 'Saves the employee with everything you entered. It stays disabled until all seven required steps are complete.',
+      label: 'Submit for Approval',
+      does: 'Sends everything you entered to the signatories and opens the request. It stays disabled until all seven required steps are complete.',
       permission: 'create',
     },
     {
@@ -461,6 +470,13 @@ export default defineGuide({
       meaning: 'A note about why this structure was chosen. Optional.',
     },
     {
+      anchor: 'add-employee.field.salary_document',
+      group: 'Salary Structure',
+      label: 'Salary Document',
+      meaning: 'A supporting file, such as the signed offer. Optional. It is shown on the request, and on the employee’s **Salary Structure** section once approved.',
+      rules: 'PDF, DOC or image, up to 10 MB.',
+    },
+    {
       anchor: 'add-employee.field.employee_workshift',
       group: 'Work Schedule',
       label: 'Work Shift',
@@ -552,6 +568,13 @@ export default defineGuide({
       meaning: 'The branch address. Optional.',
     },
     {
+      anchor: 'add-employee.field.bank_document',
+      group: 'Bank Info',
+      label: 'Bank Document',
+      meaning: 'A supporting file, such as a cheque leaf. Optional. It is shown on the request, and on the employee’s **Bank Details** section once approved.',
+      rules: 'PDF, DOC or image, up to 10 MB. The bank details must be filled in too.',
+    },
+    {
       anchor: 'add-employee.field.medical_conditions',
       group: 'Medical History',
       label: 'Conditions',
@@ -619,9 +642,9 @@ export default defineGuide({
         },
         {
           anchor: 'add-employee.footer.create',
-          title: 'Create the employee',
-          text: 'Click **Create Employee**. The optional steps can be skipped.',
-          result: 'The employee is saved and appears in **Employee List**.',
+          title: 'Submit',
+          text: 'Click **Submit for Approval**. The optional steps can be skipped.',
+          result: 'The request opens as **Pending**. The employee appears in **Employee List** once it is approved.',
         },
       ],
     },
@@ -648,8 +671,12 @@ export default defineGuide({
   ],
   faqs: [
     {
-      q: 'Why is Create Employee greyed out?',
+      q: 'Why is Submit for Approval greyed out?',
       a: 'At least one of the seven required steps is incomplete. The progress card on the left shows which.',
+    },
+    {
+      q: 'I submitted an employee but they are not in Employee List.',
+      a: 'They are waiting for approval. Open **Onboarding Requests** to see who has to decide. If the request was rejected, use **Edit & Resubmit** there.',
     },
     {
       q: 'Why can’t I click a step in the list?',
@@ -664,5 +691,5 @@ export default defineGuide({
       a: 'The company has none yet. Create one under **Salary Structures** or **Workshifts**, then come back.',
     },
   ],
-  related: ['employee', 'employee-salary-structures', 'employee-id-settings'],
+  related: ['onboarding-requests', 'employee', 'employee-salary-structures', 'employee-id-settings'],
 })

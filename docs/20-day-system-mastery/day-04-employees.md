@@ -66,7 +66,7 @@ If Day 3 (`Business & Company`) builds the **empty organizational skeleton** (Co
 ### View 2: Employee Onboarding & Dossier Lifecycle
 
 ```text
-  [ /employees/add-employee (11-Step Zod Wizard) ]
+  [ /employee-onboarding/add-employee (11-Step Zod Wizard) ]
       Step 1: Basic Info (Company, Dept, Location, Designation, Auto/Manual ID)
       Steps 2–9: Personal, Contact, Nationality, Education, Experience,
                  Medical, Police Case, Bank Info
@@ -136,7 +136,7 @@ If Day 3 (`Business & Company`) builds the **empty organizational skeleton** (Co
 **Business Problem Solved:** Guides HR through an 11-step validated onboarding workflow so new hires enter the system with complete identity, compliance, schedule, and salary structure data—without losing progress or submitting half-baked records.
 
 - **Backend:** Calls `employee/create/` (and related section endpoints + `EmployeeIDCreationSettings` sequence generator when auto-ID is enabled).
-- **Frontend (`TCL-HRM-SITE/src/app/(admin)/employees/add-employee/`):**
+- **Frontend (`TCL-HRM-SITE/src/app/(admin)/employee-onboarding/add-employee/`):**
   - `page.jsx` + `components/AddEmployee.jsx` + `OnboardingSidebar.jsx` + `OnboardingProgressCard.jsx` + `OnboardingFooter.jsx`
   - 11 step components in `components/steps/`: `BasicInfoStep`, `PersonalInfoStep`, `ContactInfoStep`, `NationalityStep`, `EducationInfoStep`, `ExperienceStep`, `MedicalHistoryStep`, `PoliceCaseStep`, `BankInfoStep`, `WorkScheduleStep`, `SalaryStructureStep`
   - Schemas & hooks: `schemas/`, `hooks/`, `utils/`
@@ -263,7 +263,7 @@ If Day 3 (`Business & Company`) builds the **empty organizational skeleton** (Co
 |---|---|---|
 | **A1. Employee List & Filters** | Open `/employees/employee-list` → filter by Company, Department, Status, and search by name/ID. | `GET /api/employee/employee/` returns `200` with paginated rows; changing Company resets Department filter; zero console errors. |
 | **A2. 9-Tab Employee Dossier** | Click any employee → `/employees/<id>`. Switch through all 9 `?tab=` tabs (`personal_info`, `nationality`, `contact`, `education_career`, `bank`, `salary`, `schedule`, `compliance_health`, `reporting`). | URL `?tab=` updates cleanly; each tab loads without layout overflow; `EmployeeStatusHistoryCard` and `EmployeeProfileCard` render accurate data. |
-| **A3. 11-Step Add Employee Wizard** | Open `/employees/add-employee` → try advancing Step 1 empty (verify Zod block) → fill valid Company/Dept/Location/Designation and step through to Step 11. | Step guards prevent invalid progression; dependent dropdowns (Workshift, Salary Structure) filter by selected Company. |
+| **A3. 11-Step Add Employee Wizard** | Open `/employee-onboarding/add-employee` → try advancing Step 1 empty (verify Zod block) → fill valid Company/Dept/Location/Designation and step through to Step 11. | Step guards prevent invalid progression; dependent dropdowns (Workshift, Salary Structure) filter by selected Company. |
 
 ---
 

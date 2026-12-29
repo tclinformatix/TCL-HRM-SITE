@@ -183,6 +183,11 @@ export function buildSalaryStructureDetailsSections(details) {
           sm: 12,
         },
         {
+          label: 'Supporting Document',
+          value: details?.salary_document_url || null,
+          type: 'download',
+        },
+        {
           label: 'Assigned At',
           value: details?.created_at ? formatDateText(details.created_at) : '—',
           fontMonospace: true,

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AppButton,
@@ -12,7 +12,7 @@ import {
 } from '@/core';
 
 import { EMPLOYEE_DIRECTORY_CONFIG } from './config/module.config';
-import { employeeApi, employeeBulkApi } from './utils/employeeApi';
+import { employeeApi } from './utils/employeeApi';
 import { useEmployeeTableConfig } from './hooks/useEmployeeTableConfig';
 import ExportEmployeeReportModal from './modals/ExportEmployeeReportModal';
 
@@ -21,7 +21,7 @@ import ExportEmployeeReportModal from './modals/ExportEmployeeReportModal';
  *
  * Enterprise `@/core` list page powered by `useCrudList` + `CrudListPage`.
  * Defaults to Active employees on first visit while letting users switch
- * or clear the status filter freely; Create routes to `/employees/add-employee`.
+ * or clear the status filter freely; Create routes to `/employee-onboarding/add-employee`.
  */
 export default function EmployeeListPage() {
   const router = useRouter();
@@ -42,20 +42,6 @@ export default function EmployeeListPage() {
     }
   }, [searchParams, patchUrl]);
 
-  // Preserve legacy `bulk_upload` fallback alongside per-format upload permissions
-  const wrappedCrud = useMemo(() => {
-    const can = crud.can || {};
-    return {
-      ...crud,
-      can: {
-        ...can,
-        bulkUploadExcel: Boolean(can.bulkUploadExcel || can.bulk_upload),
-        bulkUploadCsv: Boolean(can.bulkUploadCsv || can.bulk_upload),
-        bulkUploadJson: Boolean(can.bulkUploadJson || can.bulk_upload),
-      },
-    };
-  }, [crud]);
-
   const canExportAny = Boolean(
     crud.can?.export || crud.can?.excel_export || crud.can?.excelExport
   );
@@ -63,19 +49,13 @@ export default function EmployeeListPage() {
   return (
     <CrudListPage
       config={EMPLOYEE_DIRECTORY_CONFIG}
-      crud={wrappedCrud}
+      crud={crud}
       columns={columns}
       tableTitle="Employees List"
       titleIcon="solar:users-group-two-rounded-broken"
       emptyText={EMPLOYEE_DIRECTORY_CONFIG.emptyText}
-      onCreateClick={() => router.push('/employees/add-employee')}
+      onCreateClick={() => router.push('/employee-onboarding/add-employee')}
       alwaysDrawer
-      bulkUpload={{
-        api: employeeBulkApi,
-        title: 'Bulk Upload Employees',
-        historyTitle: 'Employee Bulk Upload History',
-        inDrawer: true,
-      }}
       extraActions={
         canExportAny ? (
           <AppButton

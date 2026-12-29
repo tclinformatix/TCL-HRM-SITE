@@ -14,7 +14,7 @@ vi.mock('@/utils/secureTokenManager', () => ({
 }));
 
 import { EMPLOYEE_DIRECTORY_CONFIG } from '../config/module.config';
-import { employeeApi, employeeBulkApi } from '../utils/employeeApi';
+import { employeeApi } from '../utils/employeeApi';
 import { employeeDetailAPI } from '../../[employeeId]/utils/employeeDetailApi';
 import { useEmployeeProfileData } from '../../[employeeId]/hooks/useEmployeeProfileData';
 
@@ -65,9 +65,6 @@ describe('Employee Directory & Profile Module (Refactored Core Architecture)', (
           'create',
           'export',
           'excel_export',
-          'bulk-upload-excel',
-          'bulk-upload-csv',
-          'bulk-upload-json',
         ])
       );
       expect(EMPLOYEE_DIRECTORY_CONFIG.detailsPermissions).toEqual(
@@ -113,8 +110,7 @@ describe('Employee Directory & Profile Module (Refactored Core Architecture)', (
       expect(res.results[0].id).toBe('EMP-101');
     });
 
-    it('exposes bulk upload API and section histories', async () => {
-      expect(employeeApi.bulk).toBe(employeeBulkApi);
+    it('exposes section histories', async () => {
       const getSpy = vi.spyOn(http, 'get').mockResolvedValue([]);
 
       await employeeApi.getStatusChangeHistory('EMP-101');

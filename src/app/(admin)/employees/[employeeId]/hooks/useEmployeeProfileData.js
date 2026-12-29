@@ -166,6 +166,7 @@ export function useEmployeeProfileData(employeeId, activeTab = 'personal_info') 
       queryClient.invalidateQueries({ queryKey: ['employee-profile-section', employeeId] }),
       queryClient.invalidateQueries({ queryKey: ['employee-profile-schedule', employeeId] }),
       queryClient.invalidateQueries({ queryKey: ['employee-profile-salary', employeeId] }),
+      queryClient.invalidateQueries({ queryKey: ['employee-pending-changes', employeeId] }),
     ]);
   }, [queryClient, employeeId]);
 

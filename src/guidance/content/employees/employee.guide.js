@@ -68,7 +68,7 @@ export default defineGuide({
     {
       anchor: 'employee.filters.more',
       label: 'More Actions',
-      does: 'Opens a panel with spreadsheet **Bulk Upload**, the **Upload History**, **Export Report** and the **Feature Audit History** of all employee changes.',
+      does: 'Opens a panel with **Export Report** and the **Feature Audit History** of all employee changes.',
     },
     {
       anchor: 'employee.export-button',

@@ -17,7 +17,7 @@ export default defineGuide({
   sections: [
     {
       title: 'Changing it',
-      body: 'Use the edit button in the header to change the structure, the dates, the custom salary or the remarks. The employee cannot be changed; to pay someone else, assign a structure to them instead.',
+      body: 'Use the edit button in the header to change the structure, the dates, the custom salary or the remarks. Edits and deletions wait for the “Employee Onboarding” signatories; a notice on this page shows what is pending. The employee cannot be changed; to pay someone else, assign a structure to them instead.',
     },
     {
       title: 'Where the figures come from',
@@ -48,7 +48,7 @@ export default defineGuide({
     {
       anchor: 'employee-salary-structures/detail.remarks_audit_information',
       label: 'Remarks & Audit Information',
-      does: 'The note on the assignment, and when it was created and last changed.',
+      does: 'The note on the assignment, its supporting document, and when it was created and last changed.',
     },
   ],
   screens: [
@@ -64,5 +64,5 @@ export default defineGuide({
       a: 'It follows the structure’s allowances and deductions plus any custom salary. Check those in **Salary Structures**, and the employee’s own **Employee Benefits** and **Employee Deductions**.',
     },
   ],
-  related: ['employee-salary-structures', 'salary-structures'],
+  related: ['employee-salary-structures', 'onboarding-requests', 'salary-structures'],
 })

@@ -1,11 +1,9 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { createBulkApi, createCrudApi, http, normalizeParams, openPdfPreview, serializeParams } from '@/core';
+import { createCrudApi, http, normalizeParams, openPdfPreview, serializeParams } from '@/core';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { EMPLOYEE_DIRECTORY_CONFIG } from '../config/module.config';
 
 const ROOT = EMPLOYEE_DIRECTORY_CONFIG.apiBasePath;
-
-export const employeeBulkApi = createBulkApi(`${ROOT}/bulk`, BaseURL);
 
 const buildSectionHistoryFetcher = (sectionSlug) => (id = null) =>
   http.get(
@@ -18,8 +16,6 @@ export const employeeApi = createCrudApi(ROOT, {
   utilsPath: '/employee-basic-utils/',
   defaultPageSize: 20,
   custom: ({ base }) => ({
-    bulk: employeeBulkApi,
-
     get: async (params = {}) => {
       const { location, department, designation, company, ...rest } = params;
       const query = normalizeParams({

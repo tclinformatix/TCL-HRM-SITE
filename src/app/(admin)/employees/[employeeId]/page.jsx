@@ -19,6 +19,7 @@ import { employeeApi } from '../employee-list/utils/employeeApi';
 import { useEmployeeProfileData } from './hooks/useEmployeeProfileData';
 import { useEmployeeAttendanceReports } from './hooks/useEmployeeAttendanceReports';
 
+import PendingChangesNotice from '@/app/(admin)/employee-onboarding/_shared/PendingChangesNotice';
 import EmployeeProfileCard from './components/EmployeeProfileCard';
 import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeStatusHistoryCard from './components/EmployeeStatusHistoryCard';
@@ -210,6 +211,8 @@ export default function EmployeeDetailsPage() {
         guideKey="employee/detail"
         guideId="employee/detail.header"
       />
+
+      <PendingChangesNotice employeeId={employeeData?.employee_id} className="mt-3 mb-0" />
 
       <Row className="g-4 mt-1">
         <Col lg={4}>

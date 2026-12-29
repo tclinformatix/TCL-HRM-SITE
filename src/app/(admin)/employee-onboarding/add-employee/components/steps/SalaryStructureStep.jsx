@@ -12,6 +12,8 @@ import {
   guideAnchor,
   useDropdownSource,
 } from '@/core';
+import { withSavedOption } from '../../utils/wizardHelpers';
+import SupportingDocumentField from '../SupportingDocumentField';
 import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
 
 const SalaryStructureStep = ({
@@ -19,9 +21,12 @@ const SalaryStructureStep = ({
   errors,
   selectedCompany,
   uiPermissions = {},
+  savedLabels = {},
+  document = null,
+  onDocumentChange,
 }) => {
   const {
-    options: structureOptions = [],
+    options: loadedStructures = [],
     hasMore: hasMoreStructures,
     nextUrl: nextStructureUrl,
     fetchOptions: fetchStructureOptions,
@@ -38,6 +43,8 @@ const SalaryStructureStep = ({
     labelKey: (str) =>
       `${str.structure_name || str.name || 'Structure'}${str.base_salary ? ` (Base: ${str.base_salary})` : ''}${str.hourly_rate ? ` (Hourly: ${str.hourly_rate})` : ''}`,
   });
+
+  const structureOptions = withSavedOption(loadedStructures, savedLabels, ['salary_structure']);
 
   return (
     <Row className="g-3">
@@ -176,6 +183,17 @@ const SalaryStructureStep = ({
             disabled={uiPermissions.isReadOnly}
           />
         </div>
+      </Col>
+
+      <Col lg={12} {...guideAnchor('add-employee.field.salary_document')}>
+        <SupportingDocumentField
+          id="salary_document"
+          label="Salary Document (Optional)"
+          hint="For example the signed offer or salary agreement."
+          file={document}
+          onChange={onDocumentChange}
+          disabled={uiPermissions.isReadOnly}
+        />
       </Col>
     </Row>
   );

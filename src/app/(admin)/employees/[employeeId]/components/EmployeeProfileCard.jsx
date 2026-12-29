@@ -14,6 +14,7 @@ import {
   guideAnchor,
   StatusBadge,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import EmployeePhotoModal from '../modals/EmployeePhotoModal';
 
@@ -227,8 +228,9 @@ const EmployeeProfileCard = ({
             });
 
             await updateEmployee(employeeId, basicData, file);
-            showToast('Profile picture updated successfully', 'success');
-            setPhotoVersion(Date.now());
+            showToast(SENT_FOR_APPROVAL, 'success');
+            // The old photo stays until the new one is approved.
+            setLocalPreview(null);
 
             if (onRefresh) {
                 await onRefresh();

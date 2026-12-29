@@ -13,6 +13,7 @@ import {
   RecordHistoryModal,
   useFeaturePermissions,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { useLayoutContext } from '@/context/useLayoutContext';
@@ -366,7 +367,7 @@ const EducationTab = ({ employee, onRefresh }) => {
                 await employeeDetailAPI.createEducationalDetails(formData);
             }
 
-            showToast('Educational information updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setIsEditingEducation(false);
             if (onRefresh) {
                 await onRefresh();

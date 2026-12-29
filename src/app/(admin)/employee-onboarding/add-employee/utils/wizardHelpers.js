@@ -1,4 +1,4 @@
-import { isValidPhoneNumber } from '../schemas/addEmployeeSchema';
+import { ADD_EMPLOYEE_DEFAULT_VALUES, isValidPhoneNumber } from '../schemas/addEmployeeSchema';
 
 export const MANDATORY_STEPS = [
   'basic',
@@ -98,6 +98,91 @@ export const STEP_FIELDS = {
     'allergy_history',
   ],
   police_case: ['police_case_history', 'police_case_description'],
+};
+
+/** The API starts its error with the name of the section that needs correcting. */
+const SECTION_STEPS = {
+  'Basic Information': 'basic',
+  'Personal Information': 'personal',
+  'Contact Information': 'contact',
+  'Emergency Contact': 'contact',
+  'Educational Information': 'education',
+  'Work Experience': 'work_experience',
+  'Nationality Information': 'nationality',
+  'Medical History': 'medical',
+  'Police Case Information': 'police_case',
+  'Bank Information': 'bank',
+  'Work Schedule': 'work_schedule',
+  'Salary Structure': 'salary_structure',
+};
+
+/** The wizard step an API error is about, or null. */
+export const stepOfError = (message = '') =>
+  SECTION_STEPS[String(message).split(':')[0].trim()] || null;
+
+/** The API's form names that the wizard keeps under another name. */
+const REQUEST_FIELD_ALIASES = {
+  workshift: 'employee_workshift',
+  effective_from: 'salary_effective_from',
+  effective_to: 'salary_effective_to',
+};
+
+const ID_FIELDS = new Set([
+  'employee_company',
+  'employee_appointment_location',
+  'employee_working_location',
+  'employee_salary_location',
+  'employee_department',
+  'employee_designation',
+  'salary_structure',
+  'employee_workshift',
+]);
+
+/** Wizard values and emergency contacts of a rejected request, to edit and resubmit it. */
+export const wizardValuesFromRequest = (request) => {
+  const { emergency_contacts: contacts = [], ...form } = request?.form || {};
+  const values = { ...ADD_EMPLOYEE_DEFAULT_VALUES };
+  Object.entries(form).forEach(([name, value]) => {
+    const field = REQUEST_FIELD_ALIASES[name] || name;
+    if (!(field in values) || value === null || value === undefined) return;
+    values[field] = ID_FIELDS.has(field) ? String(value) : value;
+  });
+  return {
+    values,
+    emergencyContacts: contacts.map((contact, index) => ({
+      employee_emergency_contact_address: '',
+      ...contact,
+      id: `saved-${index}`,
+    })),
+  };
+};
+
+/** {field: {value, label}} for the saved dropdown choices of a request. */
+export const savedOptionLabels = (request) => {
+  const labels = {};
+  const form = request?.form || {};
+  (request?.changes || []).forEach((change) =>
+    change.fields.forEach((field) => {
+      if (ID_FIELDS.has(field.name) && form[field.name] && field.new) {
+        labels[field.name] = { value: String(form[field.name]), label: field.new };
+      }
+    })
+  );
+  return labels;
+};
+
+/** The loaded options, plus any saved choice that is not among them. */
+export const withSavedOption = (options, savedLabels, fields) => {
+  const list = options || [];
+  const missing = fields
+    .map((field) => savedLabels?.[field])
+    .filter(
+      (saved, index, all) =>
+        saved &&
+        all.findIndex((other) => other?.value === saved.value) === index &&
+        !list.some((option) => String(option.value) === saved.value)
+    );
+  return missing.length ? [...missing, ...list] : list;
 };
 
 const FIELD_LABELS = {
@@ -487,7 +572,7 @@ export const validateWizardSteps = (
   }
 
   // 9. Bank Info (Optional)
-  if (isOptionalStepFilled('bank', formData)) {
+  if (isOptionalStepFilled('bank', formData) || selectedFiles?.bank_document) {
     const bankMissing = ['bank_name', 'branch_name', 'account_number', 'account_holder_name'].filter(
       (f) => !String(formData[f] || '').trim()
     );
@@ -756,6 +841,9 @@ export const buildOnboardingFormData = (
     'account_holder_name',
     'bank_address',
   ].forEach((k) => appendIfPresent(k, data[k]));
+  if (selectedFiles.bank_document) {
+    formData.append('bank_document', selectedFiles.bank_document);
+  }
 
   // Step 8: Medical History
   [
@@ -786,6 +874,9 @@ export const buildOnboardingFormData = (
     appendIfPresent('custom_base_salary', data.custom_base_salary);
     appendIfPresent('custom_hourly_rate', data.custom_hourly_rate);
     appendIfPresent('salary_remarks', data.salary_remarks);
+    if (selectedFiles.salary_document) {
+      formData.append('salary_document', selectedFiles.salary_document);
+    }
   }
 
   // Step 11: Work Schedule

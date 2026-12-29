@@ -11,11 +11,14 @@ import {
   useDropdownSource,
 } from '@/core';
 import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
+import SupportingDocumentField from '../SupportingDocumentField';
 
 const BankInfoStep = ({
   control,
   isActive = false,
   uiPermissions = {},
+  document = null,
+  onDocumentChange,
 }) => {
   const {
     options: accountTypeOptions = [],
@@ -127,6 +130,16 @@ const BankInfoStep = ({
             Leave blank to auto-fill with employee name
           </Form.Text>
         </div>
+      </Col>
+      <Col lg={12} {...guideAnchor('add-employee.field.bank_document')}>
+        <SupportingDocumentField
+          id="bank_document"
+          label="Bank Document (Optional)"
+          hint="For example a cheque leaf or bank statement."
+          file={document}
+          onChange={onDocumentChange}
+          disabled={uiPermissions.isReadOnly}
+        />
       </Col>
     </Row>
   );

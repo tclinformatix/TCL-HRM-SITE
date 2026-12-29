@@ -8,7 +8,7 @@ import { http } from '@/utils/httpClient';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 import { ADD_EMPLOYEE_CONFIG } from '../config/module.config';
-import { onboardingApi } from '../utils/onboardingApi';
+import { employeeBulkApi, onboardingApi } from '../utils/onboardingApi';
 import { useEmployeeIdAutoGeneration } from '../hooks/useEmployeeIdAutoGeneration';
 import {
   ADD_EMPLOYEE_DEFAULT_VALUES,
@@ -19,7 +19,11 @@ import {
   buildOnboardingFormData,
   filterWorkShiftsByContext,
   isOptionalStepFilled,
+  savedOptionLabels,
+  stepOfError,
   validateWizardSteps,
+  withSavedOption,
+  wizardValuesFromRequest,
 } from '../utils/wizardHelpers';
 
 const VALID_EMPLOYEE_PAYLOAD = {
@@ -414,6 +418,72 @@ describe('Add Employee Onboarding Module (Refactored Core Architecture)', () => 
       // Must keep manual ID and ignore late auto response
       expect(formValues.employee_id).toBe('MANUAL-999');
       expect(latest.current.generatedId).toBe('');
+    });
+  });
+
+  describe('Approval, supporting documents and resubmission', () => {
+    const file = (name) => new File(['x'], name, { type: 'application/pdf' });
+
+    it('hosts bulk upload', () => {
+      expect(ADD_EMPLOYEE_CONFIG.actions).toEqual(
+        expect.arrayContaining(['bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'])
+      );
+      expect(typeof employeeBulkApi.upload).toBe('function');
+    });
+
+    it('sends the bank and salary documents', () => {
+      const selectedFiles = { bank_document: file('cheque.pdf'), salary_document: file('offer.pdf') };
+      const formData = buildOnboardingFormData(VALID_EMPLOYEE_PAYLOAD, { selectedFiles });
+      expect(formData.get('bank_document').name).toBe('cheque.pdf');
+      expect(formData.get('salary_document').name).toBe('offer.pdf');
+    });
+
+    it('asks for the bank details when only the document was given', () => {
+      const { errors } = validateWizardSteps(VALID_EMPLOYEE_PAYLOAD, {
+        selectedFiles: { bank_document: file('cheque.pdf') },
+      });
+      expect(errors.bank).toBeTruthy();
+    });
+
+    it('knows which step an API error is about', () => {
+      expect(stepOfError('Bank Information: account_number: Too short.')).toBe('bank');
+      expect(stepOfError('Emergency Contact: Required')).toBe('contact');
+      expect(stepOfError('Failed to submit')).toBeNull();
+    });
+
+    it('fills the form from a rejected request', () => {
+      const request = {
+        form: {
+          employee_id: 'ONB100',
+          employee_first_name: 'Nadia',
+          employee_company: 1,
+          employee_department: 7,
+          workshift: 4,
+          effective_from: '2026-01-05',
+          employee_middle_name: null,
+          emergency_contacts: [{ employee_emergency_contact_name: 'Rahim' }],
+        },
+        changes: [
+          { index: 0, fields: [{ name: 'employee_department', new: 'IT' }] },
+        ],
+      };
+      const { values, emergencyContacts } = wizardValuesFromRequest(request);
+      expect(values).toMatchObject({
+        employee_id: 'ONB100',
+        employee_company: '1',
+        employee_department: '7',
+        employee_workshift: '4',
+        salary_effective_from: '2026-01-05',
+        employee_middle_name: ADD_EMPLOYEE_DEFAULT_VALUES.employee_middle_name,
+      });
+      expect(emergencyContacts).toHaveLength(1);
+
+      const labels = savedOptionLabels(request);
+      expect(withSavedOption([], labels, ['employee_department'])).toEqual([
+        { value: '7', label: 'IT' },
+      ]);
+      const loaded = [{ value: 7, label: 'IT' }];
+      expect(withSavedOption(loaded, labels, ['employee_department'])).toBe(loaded);
     });
   });
 });

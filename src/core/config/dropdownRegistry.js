@@ -185,6 +185,22 @@ export const DROPDOWN_REGISTRY = {
     filterPlaceholder: 'All Statuses',
     queryParamKey: 'status',
   },
+  onboarding_request_type: {
+    isStatic: true,
+    responseKey: 'request_type',
+    queryParamKey: 'request_type',
+    label: 'Request Type',
+    placeholder: 'Select Request Type...',
+    filterPlaceholder: 'All Request Types',
+  },
+  onboarding_request_source: {
+    isStatic: true,
+    responseKey: 'source',
+    queryParamKey: 'source',
+    label: 'Source',
+    placeholder: 'Select Source...',
+    filterPlaceholder: 'All Sources',
+  },
   attendance_pay_rule_status: {
     isStatic: true,
     responseKey: 'status_choices',

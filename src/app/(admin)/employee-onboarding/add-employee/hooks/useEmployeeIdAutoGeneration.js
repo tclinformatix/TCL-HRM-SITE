@@ -13,16 +13,18 @@ export function useEmployeeIdAutoGeneration({
   workingLocationId,
   departmentId,
   isReadOnly = false,
+  /** The form starts with an ID of its own: keep it until the user asks for a new one. */
+  keepInitialId = false,
   setValue,
   fetchEmployeeId = onboardingApi.autoGenerateEmployeeId,
 }) {
   const [isGeneratingId, setIsGeneratingId] = useState(false);
   const [generatedId, setGeneratedId] = useState('');
   const [idGenerationError, setIdGenerationError] = useState('');
-  const [isIdManuallyChanged, setIsIdManuallyChanged] = useState(false);
+  const [isIdManuallyChanged, setIsIdManuallyChanged] = useState(keepInitialId);
 
   const requestSeqRef = useRef(0);
-  const manualRef = useRef(false);
+  const manualRef = useRef(keepInitialId);
   const lastContextKeyRef = useRef(null);
 
   const primaryLocation = appointmentLocationId || workingLocationId || '';

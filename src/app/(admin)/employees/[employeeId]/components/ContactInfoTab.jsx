@@ -18,6 +18,7 @@ import {
   RecordHistoryModal,
   AppModal,
 } from '@/core';
+import { SENT_FOR_APPROVAL } from '@/app/(admin)/employee-onboarding/onboarding-requests/utils/onboardingRequestApi';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const isValidPhoneNumber = (value) => {
@@ -195,7 +196,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                 await employeeDetailAPI.createContactDetails(body);
             }
 
-            showToast('Contact information updated successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setIsEditingContact(false);
             if (onRefresh) {
                 await onRefresh();
@@ -266,11 +267,11 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
             if (editingEmergencyContact) {
                 const contactId = editingEmergencyContact.id || editingEmergencyContact.employee_id;
                 await employeeDetailAPI.updateEmergencyContact(contactId, payload);
-                showToast('Emergency contact updated successfully', 'success');
+                showToast(SENT_FOR_APPROVAL, 'success');
             } else {
                 payload.employee_id = employee.employee_id || employee.id;
                 await employeeDetailAPI.createEmergencyContact(payload);
-                showToast('Emergency contact created successfully', 'success');
+                showToast(SENT_FOR_APPROVAL, 'success');
             }
 
             setShowEmergencyModal(false);
@@ -297,7 +298,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
             setDeletingEmergency(true);
             const contactId = contactToDelete.id || contactToDelete.employee_id;
             await employeeDetailAPI.deleteEmergencyContact(contactId);
-            showToast('Emergency contact deleted successfully', 'success');
+            showToast(SENT_FOR_APPROVAL, 'success');
             setShowDeleteEmergencyModal(false);
             setContactToDelete(null);
             refetchEmergencyContacts();
