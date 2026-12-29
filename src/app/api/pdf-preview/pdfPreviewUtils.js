@@ -129,6 +129,7 @@ const ERP_PATH_PATTERNS = [
   /^\/api\/accounting\/reconciliation\/[\w-]+\/export-statement\/$/,
   /^\/api\/accounting\/report\/movement\/export-accounting-movement\/$/,
   /^\/api\/requisition-management\/item-requisition-history-export\/pdf\/$/,
+  /^\/api\/accounting\/account\/export\/pdf\/$/,
 ]
 
 /**

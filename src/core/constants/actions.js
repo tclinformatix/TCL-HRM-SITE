@@ -21,6 +21,7 @@ export const PERMISSIONS = Object.freeze({
   REVERSE: 'reverse',
   EXPORT: 'export',
   EXCEL_EXPORT: 'excel_export',
+  EXPORT_JSON: 'export-json',
   DISBURSE: 'disburse',
   PUBLISH: 'publish',
   MARK_AS_PAID: 'mark-as-paid',

@@ -36,6 +36,7 @@ import { CHART_OF_ACCOUNTS_CONFIG } from './config/module.config';
 import { ACCOUNT_DETAIL_CONFIG } from './config/detail.config';
 import { useChartOfAccountsTableConfig } from './hooks/useChartOfAccountsTableConfig';
 import AccountModal from './modals/AccountModal';
+import ExportAccountsMenu from './components/ExportAccountsMenu';
 import { readDropdownVal } from '../_shared/accountingApiUtils';
 
 function extractAccountNodes(data) {
@@ -70,6 +71,8 @@ const ChartOfAccountsPage = () => {
       canUpdate: Boolean(can.update),
       canDelete: Boolean(can.delete),
       canEditAccountCode: Boolean(can.accountCodeEdit || can['account-code-edit']),
+      canExport: Boolean(can.export),
+      canExportJson: Boolean(can.exportJson),
     }),
     [can]
   );
@@ -575,6 +578,16 @@ const ChartOfAccountsPage = () => {
           <Col xs={12} {...guideAnchor('chart-of-accounts.add')}>
             <CrudHeaderActions
               config={CHART_OF_ACCOUNTS_CONFIG}
+              preActions={
+                <ExportAccountsMenu
+                  companyId={selectedCompany}
+                  accountType={filterAccountType}
+                  showInactive={showInactive}
+                  search={searchTerm}
+                  canExport={uiPermissions.canExport}
+                  canExportJson={uiPermissions.canExportJson}
+                />
+              }
               hasFilters={true}
               activeFilterCount={activeFilterCount}
               onResetFilters={handleResetFilters}

@@ -3065,7 +3065,7 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     parentKey: 'accounting',
     icon: 'solar:diagram-up-broken',
     keywords: ['chart of accounts', 'coa', 'gl account', 'mother coa', 'entity coa', 'asset', 'liability', 'equity', 'revenue', 'expense'],
-    actions: ['view', 'create', 'update', 'delete', 'account-code-edit', 'audit-view', 'audit-view-model'],
+    actions: ['view', 'create', 'update', 'delete', 'account-code-edit', 'export', 'export-json', 'audit-view', 'audit-view-model'],
   },
 
   // ─── Accounting Banking, Reconciliation & Cheque Hubs (ERP) ─────────────────
