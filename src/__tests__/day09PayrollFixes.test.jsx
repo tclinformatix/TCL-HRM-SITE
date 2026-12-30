@@ -484,6 +484,7 @@ describe('Day 9 Payroll TDD fixes', () => {
           location_id: 1,
           location_name: 'HQ',
           net_salary: '1000.00',
+          eligible: true,
           selectable: true,
           flags: [],
         },
