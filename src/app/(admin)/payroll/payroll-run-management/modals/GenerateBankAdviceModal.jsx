@@ -32,8 +32,8 @@ import { bankAdvicePaymentSources } from '@/utils/paymentSourceApi'
  * the shape of reference numbers the bank has been filing for years.
  */
 
-/** Flags that describe somebody the generator refuses — mirrors the server's list. */
-const HARD_FLAGS = ['ALREADY_PAID', 'ZERO_NET', 'NO_ACCOUNT']
+/** Somebody the generator refuses. The server's verdict, so its rules live in one place. */
+const isHard = (row) => !row.eligible
 
 const GenerateBankAdviceModal = ({
   show,
@@ -128,8 +128,7 @@ const GenerateBankAdviceModal = ({
         setSelectedCodes(new Set(
           (data?.employees || [])
             .filter((row) => (wanted
-              ? wanted.has(String(row.employee_id))
-                && !row.flags?.some((flag) => HARD_FLAGS.includes(flag))
+              ? wanted.has(String(row.employee_id)) && !isHard(row)
               : row.selectable))
             .map((row) => row.employee_id)))
       } catch (err) {
@@ -226,8 +225,6 @@ const GenerateBankAdviceModal = ({
     })
     return buckets
   }, [visible])
-
-  const isHard = (row) => row.flags?.some((flag) => HARD_FLAGS.includes(flag))
 
   const toggleEmployee = (code) => setSelectedCodes((current) => {
     const next = new Set(current)

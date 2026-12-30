@@ -33,6 +33,7 @@ const REF_PLACEHOLDERS = ['company_short', 'bank_short', 'fiscal_year', 'year', 
 const FIELDS = [
   'default_payment_method', 'default_erp_bank_account_id', 'default_cash_account_id',
   'allow_method_override', 'bank_advice_ref_pattern', 'default_advice_template',
+  'bank_advice_follows_approval',
 ]
 
 const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
@@ -224,6 +225,26 @@ const DisbursementSettingsCard = ({ companyId, canUpdate }) => {
                 individual employees within it. A batch that tries to override is refused
                 rather than quietly corrected — silently paying from a different account
                 than the one somebody chose is worse than an error.
+              </Form.Text>
+            </div>
+          </Col>
+
+          <Col xs={12}>
+            <div className="border rounded p-3">
+              <Form.Check
+                type="switch"
+                id="bank_advice_follows_approval"
+                className="fs-13"
+                label="Bank advice covers only employees approved as bank"
+                checked={Boolean(form.bank_advice_follows_approval)}
+                disabled={!canUpdate}
+                onChange={(event) => set({ bank_advice_follows_approval: event.target.checked })}
+              />
+              <Form.Text muted>
+                On keeps a bank advice to the bank and cash split fixed when the payroll run
+                was approved: someone approved as cash stays off it, even if their bank
+                details are added later. Off allows anyone who has a bank account when the
+                advice is generated.
               </Form.Text>
             </div>
           </Col>
