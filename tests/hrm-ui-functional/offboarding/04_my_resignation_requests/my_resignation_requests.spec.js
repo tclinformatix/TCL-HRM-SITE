@@ -175,7 +175,7 @@ const MOCK_MY_RESIGNATION_LIST = [MOCK_MY_RESIGNATION_401, MOCK_MY_RESIGNATION_4
 async function assertNoticeStartDateBlocksPastDates(page, modal) {
   const dateField = getFieldByLabel(modal, /Notice Start Date/i);
   const nativeDate = dateField.locator('input[type="date"]').first();
-  if (await nativeDate.isVisible({ timeout: 500 }).catch(() => false)) {
+  if (await nativeDate.isVisible().catch(() => false)) {
     const minAttr = await nativeDate.getAttribute('min');
     expect(minAttr, 'Notice Start Date must enforce min="today" to block past dates').toBeTruthy();
     return;
@@ -187,7 +187,7 @@ async function assertNoticeStartDateBlocksPastDates(page, modal) {
   await page.waitForTimeout(250);
 
   const customPopover = page.locator('.custom-calendar-popover:visible, .calendar-popover:visible').last();
-  if (await customPopover.isVisible({ timeout: 3000 }).catch(() => false)) {
+  if (await customPopover.isVisible().catch(() => false)) {
     // UniversalDatePicker nav buttons: button.btn-link.nth(0) is Prev month, .nth(1) is Next month
     const prevBtn = customPopover
       .locator('button.btn-link, button[aria-label*="Prev" i], button[title*="Prev" i]')
@@ -212,7 +212,7 @@ async function assertNoticeStartDateBlocksPastDates(page, modal) {
   }
 
   const reactCal = page.locator('.react-calendar:visible').last();
-  if (await reactCal.isVisible({ timeout: 1500 }).catch(() => false)) {
+  if (await reactCal.isVisible().catch(() => false)) {
     const prevBtn = reactCal.locator('.react-calendar__navigation__prev-button').first();
     const prevDisabled = await prevBtn.isDisabled().catch(() => false);
     await modal.locator('.modal-header, .modal-title').first().click().catch(() => {});

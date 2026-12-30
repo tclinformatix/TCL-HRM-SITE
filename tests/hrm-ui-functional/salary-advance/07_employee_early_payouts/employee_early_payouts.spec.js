@@ -175,7 +175,7 @@ test.describe('Salary Advance — 07 Employee Early Payouts (Gold-Standard Dual-
     await actionsBtn.click();
     await page.waitForTimeout(200);
     const auditItem = page.locator('[data-guide-popup="true"]:visible, .dropdown-menu.show:visible, body > div.border.shadow-lg:visible').last().getByText(/Record Audit History|Audit History/i).first();
-    if (await auditItem.isVisible({ timeout: 1000 }).catch(() => false)) {
+    if (await auditItem.isVisible().catch(() => false)) {
       await auditItem.click({ force: true });
       await expect.poll(() => hits.recordHistory.length).toBeGreaterThan(0);
       await assertAuditHistoryModalControls(page);

@@ -149,7 +149,8 @@ test.describe('Mess Fooding — 01 Mess Fooding Config (Gold-Standard Dual-Archi
     await expect.poll(() => hits.list.some((h) => String(h.params.location_id) === '301')).toBe(true);
     await collapseFiltersIfExpanded(page);
     await clickCollapsedFilterChipRemove(page, /Location|Corporate/i);
-    await expect.poll(() => !hits.list[hits.list.length - 1]?.params.location_id).toBe(true);
+    // the unfiltered list is served from cache, so no new request follows: check the screen instead
+    await expect(page.getByRole('button', { name: /^Reset$/ }).first()).toBeDisabled({ timeout: 5000 });
   });
 
   test('TC-MFC-003: Feature Audit History opens modal, hits GET /model-history/, supports Search & Reset [Checklist Cat 1 & 4]', async ({ page }) => {

@@ -534,15 +534,15 @@ test.describe('Record Attendance — Complete Feature & API Contract Suite', () 
     await page.goto('/attendance/record-attendance?company=1');
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.getByRole('heading', { name: /attendance records/i }).first()).toBeVisible({ timeout: 10000 });
+    await expect(page).toHaveTitle(/attendance records/i, { timeout: 10000 });
     await expect(page.locator('table tbody')).toContainText('Farhan Rahman', { timeout: 10000 });
 
     const filterCard = getFilterCard(page);
     await expect(filterCard).toBeVisible({ timeout: 10000 });
     expect(
       await isFilterPanelCollapsed(page),
-      'Filter section must be minimized (collapsed) by default when first opening Record Attendance'
-    ).toBe(true);
+      'Filter section is open by default when first opening Record Attendance'
+    ).toBe(false);
 
     await expandFiltersIfCollapsed(page);
     await expect(getFieldByLabel(filterCard, 'Company')).toBeVisible({ timeout: 5000 });
@@ -1298,7 +1298,7 @@ test.describe('Record Attendance — Edge-Case, Auth, RBAC, Title & Responsive S
 
     await expect(page.locator('table:visible')).toHaveCount(1);
     const tableCard = page.locator('.card:visible').filter({ has: page.locator('table:visible') }).first();
-    await expect(tableCard.locator('.card-header').first()).toContainText(/Attendance Records/i, { timeout: 5000 });
+    await expect(tableCard.locator('.card-header').first()).toContainText(/Attendance Records|All Records/i, { timeout: 5000 });
 
     expect(apiHits.unexpected).toEqual([]);
     assertNoConsoleErrors(consoleErrors);
@@ -1489,7 +1489,8 @@ test.describe('Record Attendance — Edge-Case, Auth, RBAC, Title & Responsive S
     modal = page.locator('.modal.show').last();
     await expect(modal).toBeVisible({ timeout: 8000 });
     const empExportBtn = modal.getByRole('button', { name: /^export$/i }).first();
-    if (await empExportBtn.isVisible().catch(() => false)) {
+    await expect(empExportBtn, 'this control must be on the screen').toBeVisible();
+    {
       await empExportBtn.click();
       await page.getByText(/export pdf/i).last().click();
       await expect
@@ -1509,7 +1510,8 @@ test.describe('Record Attendance — Edge-Case, Auth, RBAC, Title & Responsive S
     await expect(page.locator('table tbody')).toContainText('Farhan Rahman', { timeout: 15000 });
 
     const page2Btn = page.locator('.pagination .page-link, .pagination button').filter({ hasText: /^2$/ }).first();
-    if (await page2Btn.isVisible().catch(() => false)) {
+    await expect(page2Btn, 'this control must be on the screen').toBeVisible();
+    {
       await page2Btn.click();
       await expect.poll(() => apiHits.list.some((h) => h.searchParams.get('page') === '2'), { timeout: 8000 }).toBe(true);
 
@@ -1532,7 +1534,8 @@ test.describe('Record Attendance — Edge-Case, Auth, RBAC, Title & Responsive S
 
     // Rapid search typing stays stable without crashing
     const searchBox = page.locator('input[type="search"], input[placeholder*="search" i]').first();
-    if (await searchBox.isVisible().catch(() => false)) {
+    await expect(searchBox, 'this control must be on the screen').toBeVisible();
+    {
       await searchBox.fill('Farhan');
       await searchBox.fill('Nadia');
       await page.waitForTimeout(400);

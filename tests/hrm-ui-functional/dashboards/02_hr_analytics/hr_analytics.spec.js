@@ -152,7 +152,8 @@ test.describe('Dashboards — 02 HR Analytics (Gold-Standard Dual-Architecture)'
     await expect(page.locator('body')).toContainText('148', { timeout: 12000 });
     const before = hits.workforceSummary.length;
     const presetBtn = page.getByRole('button', { name: /Last 90 days|Last month|This year/i }).first();
-    if (await presetBtn.isVisible({ timeout: 4000 }).catch(() => false)) {
+    await expect(presetBtn, 'this control must be on the screen').toBeVisible();
+    {
       await presetBtn.click();
       await expect.poll(() => hits.workforceSummary.length, { timeout: 8000 }).toBeGreaterThan(before);
     }
@@ -164,12 +165,14 @@ test.describe('Dashboards — 02 HR Analytics (Gold-Standard Dual-Architecture)'
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toContainText('148', { timeout: 12000 });
     const onLeaveTab = page.getByRole('button', { name: /On leave/i }).first();
-    if (await onLeaveTab.isVisible({ timeout: 4000 }).catch(() => false)) {
+    await expect(onLeaveTab, 'this control must be on the screen').toBeVisible();
+    {
       await onLeaveTab.click();
       await expect(page.locator('body')).toContainText(/Farhana Yasmin/i);
     }
     const absentTab = page.getByRole('button', { name: /Absent/i }).first();
-    if (await absentTab.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await expect(absentTab, 'this control must be on the screen').toBeVisible();
+    {
       await absentTab.click();
       await expect(page.locator('body')).toContainText(/Rashed Khan/i);
     }
@@ -193,7 +196,8 @@ test.describe('Dashboards — 02 HR Analytics (Gold-Standard Dual-Architecture)'
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toContainText('148', { timeout: 12000 });
     const toggle = page.getByText(/Reporting structure/i).first();
-    if (await toggle.isVisible({ timeout: 4000 }).catch(() => false)) {
+    await expect(toggle, 'this control must be on the screen').toBeVisible();
+    {
       await toggle.click();
       await expect.poll(() => hits.hierarchy.length, { timeout: 8000 }).toBeGreaterThan(0);
     }

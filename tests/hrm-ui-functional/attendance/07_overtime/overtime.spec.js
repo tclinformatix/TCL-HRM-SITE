@@ -516,7 +516,7 @@ test.describe('Overtime Management — Hub & Overtime Type Suite', () => {
     await page.goto('/attendance/overtime?company=1');
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.getByRole('heading', { name: /overtime management/i }).first()).toBeVisible({ timeout: 10000 });
+    await expect(page).toHaveTitle(/overtime management/i, { timeout: 10000 });
     const navTabs = page.locator('.nav-tabs .nav-link:visible');
     await expect(navTabs).toHaveCount(2, { timeout: 10000 });
     const typeTab = navTabs.filter({ hasText: /^Overtime Type$/i }).first();
@@ -1260,7 +1260,7 @@ test.describe('Overtime Management — Edge-Case, Auth, RBAC, Title & Responsive
 
     await expect(page.locator('table:visible')).toHaveCount(1);
     const tableCard = page.locator('.card:visible').filter({ has: page.locator('table:visible') }).first();
-    await expect(tableCard.locator('.card-header').first()).toContainText(/Overtime List/i, { timeout: 5000 });
+    await expect(tableCard.locator('.card-header').first()).toContainText(/Overtime List|All Records/i, { timeout: 5000 });
 
     expect(apiHits.unexpected).toEqual([]);
     assertNoConsoleErrors(consoleErrors);

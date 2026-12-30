@@ -337,7 +337,7 @@ async function openEditPolicyModal(page) {
   await openRowActionsMenu(firstRow);
   const menu = getOpenDropdownMenu(page);
   const editItem = menu.getByText(/^Edit(\s+Policy|\s+Record)?$/i).first();
-  if (await editItem.isVisible({ timeout: 800 }).catch(() => false)) {
+  if (await editItem.isVisible().catch(() => false)) {
     await editItem.click({ force: true });
     const modal = page.locator('.modal.show').last();
     await expect(modal).toBeVisible({ timeout: 6000 });
@@ -366,7 +366,7 @@ async function triggerDeletePolicyModal(page) {
     await openRowActionsMenu(firstRow);
     const menu = getOpenDropdownMenu(page);
     const delItem = menu.getByText(/^Delete(\s+Policy|\s+Record)?$/i).first();
-    if (await delItem.isVisible({ timeout: 800 }).catch(() => false)) {
+    if (await delItem.isVisible().catch(() => false)) {
       await delItem.click({ force: true });
     } else {
       await menu.getByText('View Details', { exact: true }).first().click({ force: true });
@@ -553,7 +553,7 @@ test.describe('Resignation Policy — Complete Feature & API Contract Suite (TC-
 
     // Dual-architecture: OLD opens ResignationPolicyDetailsModal; NEW navigates to /offboarding/resignation-policy/101
     const detailsModal = page.locator('.modal.show').last();
-    if (await detailsModal.isVisible({ timeout: 3000 }).catch(() => false)) {
+    if (await detailsModal.isVisible().catch(() => false)) {
       await expect(detailsModal).toContainText('Standard Notice Period');
       await expect(detailsModal).toContainText('Policy Specifications');
       await expect(detailsModal).toContainText('30 Calendar Days');
@@ -633,7 +633,7 @@ test.describe('Resignation Policy — Complete Feature & API Contract Suite (TC-
     // Click row 3 (Probation Notice, 0 linked, blank description)
     await page.locator('table tbody tr').nth(2).locator('td').nth(2).click();
     const detailsModal = page.locator('.modal.show').last();
-    if (await detailsModal.isVisible({ timeout: 3000 }).catch(() => false)) {
+    if (await detailsModal.isVisible().catch(() => false)) {
       await expect(detailsModal).toContainText('Probation Notice');
       await expect(detailsModal).toContainText('15 Calendar Days');
       await expect(detailsModal).toContainText(/Not currently assigned|0 Record/i);

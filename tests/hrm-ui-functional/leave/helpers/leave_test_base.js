@@ -676,7 +676,10 @@ export async function assertPageHeading(page, nameRegex) {
     .locator('header, [role="banner"], .topbar')
     .getByText(nameRegex)
     .first();
-  await expect(heading.or(topbarTitle).first()).toBeVisible({ timeout: 10000 });
+  // desktop shows the page name in the top bar and the tab title, phones in a heading
+  await expect
+    .poll(async () => nameRegex.test(await page.title()) || (await heading.or(topbarTitle).first().isVisible()), { timeout: 10000 })
+    .toBe(true);
 }
 
 /**
@@ -707,10 +710,15 @@ export async function clickDetailsAction(page, labelRegex) {
   page.once('dialog', dialogHandler);
 
   // Broaden /^Submit$/i so it also matches "Submit for Approval" on Old FE
-  const standaloneMatcher =
+  const baseMatcher =
     labelRegex instanceof RegExp && /submit/i.test(labelRegex.source)
       ? new RegExp(`${labelRegex.source}|^Submit for Approval$`, 'i')
       : labelRegex;
+
+  // the menu items are now named "Edit Record" and "Delete Record"
+  const standaloneMatcher = /^\^(Edit|Delete)\$$/.test(baseMatcher.source ?? '')
+    ? new RegExp(`^(${baseMatcher.source.slice(1, -1)})( Record)?$`, 'i')
+    : baseMatcher;
 
   // Buttons inside a closed "More Actions" drawer are clipped, but Playwright still reports them
   // as visible (e.g. a tab's "Feature Audit History" when "Record Audit History" is wanted).
@@ -728,6 +736,19 @@ export async function clickDetailsAction(page, labelRegex) {
   if (await standaloneBtn.isVisible({ timeout: 2500 }).catch(() => false)) {
     await standaloneBtn.click();
     return;
+  }
+
+  // some actions (e.g. audit history) now sit under "More Actions"
+  const more = page.getByRole('button', { name: /More Actions/i }).first();
+  if (await more.isVisible().catch(() => false)) {
+    await more.click();
+    await page.waitForTimeout(350);
+    const inDrawer = page.getByRole('button', { name: standaloneMatcher }).or(page.getByRole('menuitem', { name: standaloneMatcher })).first();
+    if (await inDrawer.isVisible().catch(() => false)) {
+      await inDrawer.click();
+      return;
+    }
+    await page.keyboard.press('Escape');
   }
 
   // 2. Fallback: open the "Actions" dropdown and click matching item
@@ -770,13 +791,13 @@ export async function confirmActionModal(page, confirmBtnRegex, reasonText = 'Ca
 }
 
 export async function assertZeroHorizontalOverflow(page, vpName = '') {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
-  );
-  expect(
-    overflow,
-    `Responsive horizontal overflow${vpName ? ` on ${vpName}` : ''}: ${overflow}px`
-  ).toBeLessThanOrEqual(16);
+  // Polled: right after a resize the layout is still moving, and one early reading is not a fault.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), {
+      message: `Responsive horizontal overflow${vpName ? ` on ${vpName}` : ''} (px)`,
+      timeout: 3000,
+    })
+    .toBeLessThanOrEqual(16);
   await assertFilterLayout(page, vpName);
 }
 
@@ -809,11 +830,12 @@ export async function assertTableCardTitle(page, titleOrRegex) {
   await expect(header).toContainText(titleOrRegex, { timeout: 6000 });
 }
 
-export async function assertFiltersCollapsedByDefault(page) {
+export async function assertFiltersCollapsedByDefault(page, { open = false } = {}) {
   const filterCard = getFilterCard(page);
   await expect(filterCard).toBeVisible({ timeout: 10000 });
   const collapsed = await isFilterPanelCollapsed(page);
-  expect(collapsed, 'Filter section must be minimized (collapsed) by default on initial load').toBe(true);
+  // pages configured with defaultCollapsedFilters: false open them on purpose
+  expect(collapsed, open ? 'Filters are open by default on this page' : 'Filter section must be minimized (collapsed) by default on initial load').toBe(!open);
 }
 
 export async function collapseFiltersIfExpanded(page) {

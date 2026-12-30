@@ -160,7 +160,8 @@ test.describe('Business & Company — 01 Industry (Unified Gold-Standard Suite)'
 
     await collapseFiltersIfExpanded(page);
     await clickCollapsedFilterChipRemove(page, /Industry Type/i);
-    await expect.poll(() => !hits.fetchAll[hits.fetchAll.length - 1]?.params.industry_type).toBe(true);
+    // the unfiltered list is served from cache, so no new request follows: check the screen instead
+    await expect(page.getByRole('button', { name: /^Reset$/ }).first()).toBeDisabled({ timeout: 5000 });
   });
 
   test('TC-IND-003: Feature Audit History opens modal, hits GET /industry/model-history/, supports Search & Reset, and closes cleanly [Checklist Cat 1 & 4]', async ({ page }) => {

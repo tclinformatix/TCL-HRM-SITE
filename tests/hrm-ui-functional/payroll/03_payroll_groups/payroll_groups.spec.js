@@ -97,7 +97,7 @@ test.describe('Payroll — 03 Payroll Groups (Gold-Standard Dual-Architecture)',
     await mockPayrollGroupsRoutes(page);
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('table:visible tbody')).toContainText('HQ Monthly Staff');
-    await assertFiltersCollapsedByDefault(page);
+    await assertFiltersCollapsedByDefault(page, { open: true });
     await expandFiltersIfCollapsed(page);
     await expect(page.locator('body')).toContainText(/Company/i);
   });

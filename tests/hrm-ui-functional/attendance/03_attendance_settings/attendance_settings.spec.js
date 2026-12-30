@@ -442,7 +442,7 @@ test.describe('Attendance Settings — Complete Feature & API Contract Suite', (
     await page.waitForLoadState('domcontentloaded');
 
     // 1. Main page heading "Attendance Settings" visible
-    await expect(page.getByRole('heading', { name: /attendance settings/i }).first()).toBeVisible({ timeout: 10000 });
+    await expect(page).toHaveTitle(/attendance settings/i, { timeout: 10000 });
 
     // 2. Dashboard loads
     await expect(page.getByText('General & Shifts').first()).toBeVisible({ timeout: 10000 });
@@ -514,7 +514,8 @@ test.describe('Attendance Settings — Complete Feature & API Contract Suite', (
     await expect(popupMenu).toContainText('Trust Computer Limited');
 
     const dropdownSearch = popupMenu.locator('input[placeholder*="Search" i]').first();
-    if (await dropdownSearch.isVisible()) {
+    await expect(dropdownSearch, 'this control must be on the screen').toBeVisible();
+    {
       await dropdownSearch.fill('Trust');
       await expect(popupMenu).toContainText('Trust Computer Limited');
     }

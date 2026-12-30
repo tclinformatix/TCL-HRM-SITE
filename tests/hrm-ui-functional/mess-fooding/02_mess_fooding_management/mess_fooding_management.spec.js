@@ -268,7 +268,8 @@ test.describe('Mess Fooding — 02 Mess Fooding Management (Gold-Standard Dual-A
     await expect.poll(() => hits.list.some((h) => h.params.status === 'DRAFT')).toBe(true);
     await collapseFiltersIfExpanded(page);
     await clickCollapsedFilterChipRemove(page, /Status|Draft/i);
-    await expect.poll(() => !hits.list[hits.list.length - 1]?.params.status).toBe(true);
+    // the unfiltered list is served from cache, so no new request follows: check the screen instead
+    await expect(page.getByRole('button', { name: /^Reset$/ }).first()).toBeDisabled({ timeout: 5000 });
   });
 
   test('TC-MFM-003: Feature Audit History opens modal, hits GET /model-history/, supports Search & Reset [Checklist Cat 1 & 4]', async ({ page }) => {
@@ -407,7 +408,8 @@ test.describe('Mess Fooding — 02 Mess Fooding Management (Gold-Standard Dual-A
     await expect.poll(() => hits.creditedList.length).toBeGreaterThan(0);
 
     const addBtn = page.getByRole('button', { name: /Add Disbursement|Create Disbursement|Create/i }).first();
-    if (await addBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await expect(addBtn, 'this control must be on the screen').toBeVisible();
+    {
       await addBtn.click();
       const modal = page.locator('.modal.show').last();
       await expect(modal).toBeVisible();

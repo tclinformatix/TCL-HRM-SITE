@@ -30,7 +30,8 @@ from tests.smoke.conftest import block_saves
 
 pytestmark = [pytest.mark.pages, pytest.mark.readonly]
 
-APP = FLOW_TESTS_ROOT.parents[1] / "src" / "app" / "(admin)"
+# FLOW_APP_DIR: read the page list from another checkout, such as the branch that is deployed
+APP = Path(os.getenv("FLOW_APP_DIR") or FLOW_TESTS_ROOT.parents[1] / "src" / "app" / "(admin)")
 # The areas the HRM backend serves. The other folders belong to the ERP.
 AREAS = ("attendance", "business-company", "core-hr", "dashboards", "employees", "erp-signatory", "investment",
          "leave-management", "loan", "mess-fooding", "notifications", "offboarding", "payroll", "permissions",

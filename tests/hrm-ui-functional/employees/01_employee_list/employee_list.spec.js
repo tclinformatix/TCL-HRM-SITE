@@ -134,7 +134,7 @@ test.describe('Employees — 01 Employee List & Profile (Gold-Standard Dual-Arch
     const hits = await mockEmployeeListRoutes(page);
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' });
     await assertPageHeading(page, /Employee List/i);
-    await assertFiltersCollapsedByDefault(page);
+    await assertFiltersCollapsedByDefault(page, { open: true });
     await expect(page.locator('table:visible tbody')).toContainText('Arif Rahman');
     expect(hits.utils.length).toBeGreaterThan(0);
     expect(hits.list.length).toBeGreaterThan(0);
@@ -150,7 +150,8 @@ test.describe('Employees — 01 Employee List & Profile (Gold-Standard Dual-Arch
     await expect.poll(() => hits.list.some((h) => String(h.params.department_id) === '501')).toBe(true);
     await collapseFiltersIfExpanded(page);
     await clickCollapsedFilterChipRemove(page, /Department|Software/i);
-    await expect.poll(() => !hits.list[hits.list.length - 1]?.params.department_id).toBe(true);
+    // the unfiltered list is served from cache, so no new request follows: check the screen instead
+    await expect(page.getByRole('button', { name: /^Reset$/ }).first()).toBeDisabled({ timeout: 5000 });
   });
 
   test('TC-EL-003: Feature Audit History opens modal, hits GET /model-history/, supports Search & Reset [Checklist Cat 1 & 4]', async ({ page }) => {

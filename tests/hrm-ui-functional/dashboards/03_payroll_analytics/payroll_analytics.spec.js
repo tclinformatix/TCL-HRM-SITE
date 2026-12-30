@@ -121,7 +121,8 @@ test.describe('Dashboards — 03 Payroll Analytics (Gold-Standard Dual-Architect
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toContainText('November 2026', { timeout: 12000 });
     const novRow = page.locator('table:visible tbody tr').filter({ hasText: 'November 2026' }).first();
-    if (await novRow.isVisible({ timeout: 4000 }).catch(() => false)) {
+    await expect(novRow, 'this control must be on the screen').toBeVisible();
+    {
       const before = hits.comparison.length;
       await novRow.click();
       await expect.poll(() => hits.comparison.length, { timeout: 8000 }).toBeGreaterThanOrEqual(before);

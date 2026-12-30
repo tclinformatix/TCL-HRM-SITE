@@ -220,7 +220,8 @@ test.describe('Business & Company — 09 Company Relationship (Gold-Standard Dua
       const resetBtn = page.getByRole('button', { name: /Reset/i }).first();
       if ((await resetBtn.count()) > 0 && (await resetBtn.isEnabled())) await resetBtn.click();
     }
-    await expect.poll(() => hits.fetchAll[hits.fetchAll.length - 1]?.searchParams?.relationship_type).toBeFalsy();
+    // the unfiltered list is served from cache, so no new request follows: check the screen instead
+    await expect(page.getByRole('button', { name: /^Reset$/ }).first()).toBeDisabled({ timeout: 5000 });
   });
 
   test('TC-CR-003: Feature Audit History button opens modal, hits GET /model-history/, verifies Search & Reset, and closes cleanly [Checklist Cat 1 & 4]', async ({ page }) => {

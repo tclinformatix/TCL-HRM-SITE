@@ -205,11 +205,10 @@ test.describe('Dashboards — 04 Approval Reports (Gold-Standard Dual-Architectu
     await page.goto(`${ROUTE}?report=approval-workload&company=1`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toContainText('Super Admin', { timeout: 12000 });
 
-    const page2Btn = page.locator('.pagination .page-link, .pagination button').filter({ hasText: /^2$/ }).first();
-    if (await page2Btn.isVisible({ timeout: 4000 }).catch(() => false)) {
-      await page2Btn.click();
-      await expect.poll(() => hits.preview.some((h) => String(h.searchParams?.page) === '2'), { timeout: 8000 }).toBe(true);
-    }
+    // the report pager is two arrow buttons around "1 / 2", not numbered pages
+    const nextBtn = page.getByText('1 / 2', { exact: true }).first().locator('xpath=following-sibling::button[1]');
+    await nextBtn.click();
+    await expect.poll(() => hits.preview.some((h) => String(h.searchParams?.page) === '2'), { timeout: 8000 }).toBe(true);
   });
 
   test('TC-APR-005: Download Excel button hits GET /approval-workload/excel/ cleanly [Checklist Cat 1 & 5]', async ({ page }) => {

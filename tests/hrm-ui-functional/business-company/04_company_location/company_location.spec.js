@@ -159,7 +159,8 @@ test.describe('Business & Company — 04 Company Location (Unified Gold-Standard
 
     await collapseFiltersIfExpanded(page);
     await clickCollapsedFilterChipRemove(page, /Location Type/i);
-    await expect.poll(() => !hits.fetchAll[hits.fetchAll.length - 1]?.params.location_type).toBe(true);
+    // the unfiltered list is served from cache, so no new request follows: check the screen instead
+    await expect(page.getByRole('button', { name: /^Reset$/ }).first()).toBeDisabled({ timeout: 5000 });
 
     await expandFiltersIfCollapsed(page);
     await selectBcDropdownOption(page, filterCard, /^Company/i, /Nexora Technologies/i);

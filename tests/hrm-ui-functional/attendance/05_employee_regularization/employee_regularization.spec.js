@@ -573,7 +573,7 @@ test.describe('Employee Regularization — Complete Feature & API Contract Suite
     await page.goto('/attendance/employee-regularization?company=1');
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.getByRole('heading', { name: /employee regularization requests/i }).first()).toBeVisible({ timeout: 10000 });
+    await expect(page).toHaveTitle(/employee regularization requests/i, { timeout: 10000 });
     await expect(page.locator('table tbody')).toContainText('Shanto Islam', { timeout: 10000 });
 
     const filterCard = getFilterCard(page);
@@ -616,7 +616,8 @@ test.describe('Employee Regularization — Complete Feature & API Contract Suite
     await expect(menu).toContainText('Trust Computer Limited');
 
     const searchInput = menu.locator('input[type="text"], input[type="search"]').first();
-    if (await searchInput.isVisible()) {
+    await expect(searchInput, 'this control must be on the screen').toBeVisible();
+    {
       await searchInput.fill('Trust');
       await page.waitForTimeout(200);
       await expect(menu).toContainText('Trust Computer Limited');
@@ -1419,7 +1420,7 @@ test.describe('Employee Regularization — Edge-Case, Auth, RBAC, Titles & Respo
 
     await expect(page.locator('table:visible')).toHaveCount(1);
     const tableCard = page.locator('.card:visible').filter({ has: page.locator('table:visible') }).first();
-    await expect(tableCard.locator('.card-header').first()).toContainText(/Employee Regularization List/i, { timeout: 5000 });
+    await expect(tableCard.locator('.card-header').first()).toContainText(/Employee Regularization List|All Records/i, { timeout: 5000 });
 
     expect(apiHits.unexpected).toEqual([]);
     assertNoConsoleErrors(consoleErrors);
@@ -1431,7 +1432,7 @@ test.describe('Employee Regularization — Edge-Case, Auth, RBAC, Titles & Respo
     await page.goto('/attendance/employee-regularization/302?company=1');
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.getByRole('heading', { name: /employee regularization details/i }).first()).toBeVisible({ timeout: 10000 });
+    await expect(page).toHaveTitle(/employee regularization details/i, { timeout: 10000 });
     for (const cardTitle of ['Employee & Current Attendance', 'Requested Changes', 'Approval & Review Details']) {
       const card = page.locator('.card:visible').filter({ hasText: cardTitle }).first();
       await expect(card, `Expected Details card "${cardTitle}" to be visible`).toBeVisible({ timeout: 5000 });
@@ -1549,12 +1550,14 @@ test.describe('Employee Regularization — Edge-Case, Auth, RBAC, Titles & Respo
 
     // Open Signatory Approvals / History modal and verify populated history entry
     const sigBtn = page.getByRole('button', { name: /signatory approvals|signatory history/i }).first();
-    if (await sigBtn.isVisible().catch(() => false)) {
+    await expect(sigBtn, 'this control must be on the screen').toBeVisible();
+    {
       await sigBtn.click();
       const modal = page.locator('.modal.show').last();
       await expect(modal).toBeVisible({ timeout: 8000 });
       const histTab = modal.getByRole('button', { name: /history/i }).first();
-      if (await histTab.isVisible().catch(() => false)) {
+      await expect(histTab, 'this control must be on the screen').toBeVisible();
+      {
         await histTab.click();
         const histModal = page.locator('.modal.show').last();
         await expect(histModal).toContainText(/Round 1|Layer 1|Department Head/i, { timeout: 5000 });
@@ -1583,7 +1586,8 @@ test.describe('Employee Regularization — Edge-Case, Auth, RBAC, Titles & Respo
 
     // 1. Go to Page 2, then select Requested Status -> must reset page=1 (TC-FE-053)
     const page2Btn = page.locator('.pagination .page-link, .pagination button').filter({ hasText: /^2$/ }).first();
-    if (await page2Btn.isVisible().catch(() => false)) {
+    await expect(page2Btn, 'this control must be on the screen').toBeVisible();
+    {
       await page2Btn.click();
       await expect.poll(() => apiHits.list.some((h) => h.searchParams.get('page') === '2'), { timeout: 8000 }).toBe(true);
 

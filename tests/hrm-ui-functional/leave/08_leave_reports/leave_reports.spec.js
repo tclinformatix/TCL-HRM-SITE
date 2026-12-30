@@ -633,7 +633,7 @@ test.describe('Leave Reports — Complete Feature & API Contract Suite (TC-LR-00
     await expect(page.getByText('Md. Mahmudul Hasan')).toBeVisible({ timeout: 15000 });
 
     const numberedPage2 = page.locator('.pagination button, .pagination a').filter({ hasText: /^2$/ }).first();
-    if (await numberedPage2.isVisible({ timeout: 1500 }).catch(() => false)) {
+    if (await numberedPage2.isVisible().catch(() => false)) {
       await numberedPage2.click();
     } else {
       const compactNext = page.getByText('1 / 2').first().locator('..').locator('button:not([disabled])').last();

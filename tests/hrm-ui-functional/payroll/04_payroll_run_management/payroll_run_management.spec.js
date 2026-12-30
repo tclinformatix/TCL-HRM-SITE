@@ -130,7 +130,7 @@ test.describe('Payroll — 04 Payroll Run Management (Gold-Standard Dual-Archite
     await mockPayrollRunRoutes(page);
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('table:visible tbody')).toContainText('December 2026 Payroll');
-    await assertFiltersCollapsedByDefault(page);
+    await assertFiltersCollapsedByDefault(page, { open: true });
     await expandFiltersIfCollapsed(page);
     await expect(page.locator('body')).toContainText(/Company/i);
   });

@@ -559,7 +559,7 @@ async function openDetail(page, options = {}) {
  */
 async function selectSignatoryOption(page, modal, optionName, { fieldLabel = /Signatories/i, searchText = '' } = {}) {
   const inlineItem = modal.getByText(optionName, { exact: false }).first();
-  if (await inlineItem.isVisible({ timeout: 1000 }).catch(() => false)) {
+  if (await inlineItem.isVisible().catch(() => false)) {
     if (searchText) {
       const legacySearch = modal.locator('input[placeholder*="employees by name or ID" i]').first();
       if (await legacySearch.isVisible().catch(() => false)) {

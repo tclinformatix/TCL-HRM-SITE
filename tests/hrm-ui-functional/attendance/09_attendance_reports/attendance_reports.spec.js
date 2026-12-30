@@ -709,7 +709,7 @@ test.describe('Attendance Reports — Complete Gold-Standard Frontend Suite (20 
     currentMocks = await setupAttendanceReportsMocks(page);
     await page.goto('/attendance/attendance-reports');
 
-    await expect(page.getByRole('heading', { name: /Attendance Reports/i }).first()).toBeVisible({ timeout: 15000 });
+    await expect(page).toHaveTitle(/Attendance Reports/i, { timeout: 15000 });
     await expect(page.getByRole('heading', { name: /Report Catalogue/i }).first()).toBeVisible();
 
     await expect(page.locator('.report-card')).toHaveCount(3);
@@ -1147,7 +1147,7 @@ test.describe('Attendance Reports — Complete Gold-Standard Frontend Suite (20 
   test('TC-AR-V3-008: Strict Catalogue & Active Report headings ("Attendance Reports", "Report Catalogue", exact 3 cards, active report header)', async ({ page }) => {
     currentMocks = await setupAttendanceReportsMocks(page);
     await page.goto('/attendance/attendance-reports');
-    await expect(page.getByRole('heading', { name: /Attendance Reports/i }).first()).toBeVisible({ timeout: 15000 });
+    await expect(page).toHaveTitle(/Attendance Reports/i, { timeout: 15000 });
     await expect(page.getByRole('heading', { name: /Report Catalogue/i }).first()).toBeVisible();
     await expect(page.locator('.report-card')).toHaveCount(3);
 

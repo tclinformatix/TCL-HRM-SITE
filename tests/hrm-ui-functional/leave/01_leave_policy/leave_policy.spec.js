@@ -355,7 +355,8 @@ test.describe('Leave Policy — Complete Feature & API Contract Suite (TC-LP-001
     await expect(menu).toContainText('Trust Computer Limited');
 
     const searchInput = menu.locator('input[type="text"], input[placeholder*="Search" i]').first();
-    if (await searchInput.isVisible().catch(() => false)) {
+    await expect(searchInput, 'this control must be on the screen').toBeVisible();
+    {
       await searchInput.fill('Trust Computer');
       await expect(menu).toContainText('Trust Computer Limited');
     }
@@ -700,7 +701,8 @@ test.describe('Leave Policy — Complete Feature & API Contract Suite (TC-LP-001
 
     const beforeSize = apiHits.fetch.length;
     const rowsTrigger = page.getByText(/Rows per page:/i).locator('..').locator('.form-control, .form-select, [class*="cursor-pointer"], select').first();
-    if (await rowsTrigger.isVisible().catch(() => false)) {
+    await expect(rowsTrigger, 'this control must be on the screen').toBeVisible();
+    {
       const tagName = await rowsTrigger.evaluate((el) => el.tagName.toLowerCase());
       if (tagName === 'select') {
         await rowsTrigger.selectOption('50');

@@ -238,7 +238,8 @@ test.describe('Dashboards — 01 Employee Workspace (Gold-Standard Dual-Architec
     await expect(page.locator('body')).toContainText('Super Admin', { timeout: 12000 });
     const before = hits.attendance.length;
     const presetBtn = page.getByRole('button', { name: /Last month|Last 90 days|This week/i }).first();
-    if (await presetBtn.isVisible({ timeout: 4000 }).catch(() => false)) {
+    await expect(presetBtn, 'this control must be on the screen').toBeVisible();
+    {
       await presetBtn.click();
       await expect.poll(() => hits.attendance.length, { timeout: 8000 }).toBeGreaterThan(before);
     }
@@ -251,7 +252,8 @@ test.describe('Dashboards — 01 Employee Workspace (Gold-Standard Dual-Architec
     await expect.poll(() => hits.calendar.length, { timeout: 10000 }).toBeGreaterThan(0);
     const before = hits.calendar.length;
     const prevBtn = page.locator('button[aria-label*="Previous" i], button[title*="Previous" i]').first();
-    if (await prevBtn.isVisible({ timeout: 4000 }).catch(() => false)) {
+    await expect(prevBtn, 'this control must be on the screen').toBeVisible();
+    {
       await prevBtn.click();
       await expect.poll(() => hits.calendar.length, { timeout: 8000 }).toBeGreaterThan(before);
     }
@@ -277,7 +279,8 @@ test.describe('Dashboards — 01 Employee Workspace (Gold-Standard Dual-Architec
     await expect(page.locator('body')).toContainText('Arif Rahman', { timeout: 12000 });
 
     const approveBtn = page.getByRole('button', { name: /^Approve$/i }).first();
-    if (await approveBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await expect(approveBtn, 'this control must be on the screen').toBeVisible();
+    {
       await approveBtn.click();
       const modal = page.locator('.modal.show').last();
       await expect(modal).toBeVisible({ timeout: 6000 });
@@ -293,7 +296,8 @@ test.describe('Dashboards — 01 Employee Workspace (Gold-Standard Dual-Architec
     await expect(page.locator('body')).toContainText('Super Admin', { timeout: 12000 });
 
     const leaveBtn = page.getByRole('button', { name: /Apply (for )?leave/i }).first();
-    if (await leaveBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await expect(leaveBtn, 'this control must be on the screen').toBeVisible();
+    {
       await leaveBtn.click();
       const modal = page.locator('.modal.show').last();
       await expect(modal).toBeVisible({ timeout: 6000 });

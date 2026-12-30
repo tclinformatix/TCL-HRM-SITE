@@ -1271,7 +1271,8 @@ test.describe('Employee Leave Management — Complete Feature & API Contract Sui
     await expect(page.getByRole('button', { name: /Signatory Approvals/i })).toHaveCount(0);
 
     const actionsBtn = page.getByRole('button', { name: /Actions/i }).first();
-    if (await actionsBtn.isVisible().catch(() => false)) {
+    await expect(actionsBtn, 'this control must be on the screen').toBeVisible();
+    {
       await actionsBtn.click();
       const menu = getOpenDropdownMenu(page);
       await expect(menu).not.toContainText(/^Edit$/i);

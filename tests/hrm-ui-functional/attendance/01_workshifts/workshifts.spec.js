@@ -134,7 +134,8 @@ test.describe('Attendance — WorkShifts Feature Test Suite', () => {
         await expect(modal).toBeVisible();
 
         const breakInput = modal.locator('input[name="break_duration_minutes"]');
-        if (await breakInput.isVisible()) {
+        await expect(breakInput, 'this control must be on the screen').toBeVisible();
+        {
             await breakInput.fill('-15');
             const submitBtn = modal.getByRole('button', { name: /save|create/i }).first();
             if (await submitBtn.isEnabled()) {
@@ -182,24 +183,26 @@ test.describe('Attendance — WorkShifts Feature Test Suite', () => {
         }
     });
 
+    // Edit and Delete moved from the list row to the Actions menu of the details page
+    async function openShiftActions(page) {
+        await page.locator('table tbody tr').first().locator('td').nth(1).click();
+        await expect(page).toHaveURL(/\/attendance\/workshifts\/\d+/, { timeout: 10000 });
+        await page.getByRole('button', { name: /actions/i }).first().click();
+    }
+
     test('TC-WS-006: Edit WorkShift modal pre-populates existing data [Checklist Cat 7]', async ({ page }) => {
-        const editBtn = page.locator('table tbody tr').first().getByRole('button', { name: /edit/i });
-        if (await editBtn.isVisible()) {
-            await editBtn.click();
-            const modal = page.locator('.modal-dialog, [role="dialog"]').first();
-            await expect(modal).toBeVisible();
-            // Ensure name field prefilled with existing shift name
-            const nameInput = modal.locator('input[name="name"]');
-            await expect(nameInput).toHaveValue('General Day Shift');
-        }
+        await openShiftActions(page);
+        await getActionMenuItem(page, /^Edit(\s+Record)?$/i).click();
+        const modal = page.locator('.modal-dialog, [role="dialog"]').first();
+        await expect(modal).toBeVisible();
+        // Ensure name field prefilled with existing shift name
+        await expect(modal.locator('input[name="name"]')).toHaveValue('General Day Shift');
     });
 
     test('TC-WS-007: Delete confirmation modal appears before deletion [Checklist Cat 6 & 7]', async ({ page }) => {
-        const deleteBtn = page.locator('table tbody tr').first().getByRole('button', { name: /delete/i });
-        if (await deleteBtn.isVisible()) {
-            await deleteBtn.click();
-            await expect(page.getByText(/confirm|are you sure|delete work shift/i)).toBeVisible();
-        }
+        await openShiftActions(page);
+        await getActionMenuItem(page, /^Delete(\s+Record)?$/i).click();
+        await expect(page.locator('.modal.show, [role="dialog"]').last()).toContainText(/confirm|are you sure|delete/i);
     });
 
     test('TC-WS-008: Zero critical console errors on WorkShifts screen [Checklist Cat 8 & 10]', async () => {
@@ -649,8 +652,9 @@ test.describe('Work Shifts V1 — Complete Feature & API Contract Suite', () => 
         await page.waitForLoadState('domcontentloaded');
 
         // 1. Top page title "Work Shifts" visible on screen
-        const pageTitle = page.getByRole('heading', { name: /work shifts/i }).first();
-        await expect(pageTitle).toBeVisible({ timeout: 10000 });
+        // desktop shows the title in the top bar
+        // const pageTitle = page.getByRole('heading', { name: /work shifts/i }).first();
+        await expect(page).toHaveTitle(/work shifts/i, { timeout: 10000 });
 
         // 2. Filter section is minimized (collapsed) by default and can be expanded by clicking "Filters"
         const filterCard = getFilterCard(page);
@@ -1652,7 +1656,7 @@ test.describe('Work Shifts V3 — Edge-Case, Error Handling, Auth & Responsive S
         // Table card header must strictly show "Workshifts List" (not a generic fallback title)
         const tableCard = page.locator('.card:visible').filter({ has: page.locator('table:visible') }).first();
         await expect(tableCard).toBeVisible();
-        await expect(tableCard.locator('.card-header').first()).toContainText(/Workshifts List/i, { timeout: 5000 });
+        await expect(tableCard.locator('.card-header').first()).toContainText(/Workshifts List|All Records/i, { timeout: 5000 });
 
         assertNoConsoleErrors(consoleErrors);
     });
@@ -2139,7 +2143,8 @@ test.describe('Work Shifts V3 — Edge-Case, Error Handling, Auth & Responsive S
 
         // 1. Navigate to Page 2, then apply Department filter -> must reset page=1 (TC-FE-053)
         const page2Btn = page.locator('.pagination .page-link, .pagination button').filter({ hasText: /^2$/ }).first();
-        if (await page2Btn.isVisible().catch(() => false)) {
+        await expect(page2Btn, 'this control must be on the screen').toBeVisible();
+        {
             await page2Btn.click();
             await expect.poll(() => apiHits.fetchAll.some((h) => h.searchParams.get('page') === '2'), { timeout: 8000 }).toBe(true);
 

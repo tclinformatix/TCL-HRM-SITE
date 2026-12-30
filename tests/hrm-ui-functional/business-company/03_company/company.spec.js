@@ -167,7 +167,8 @@ test.describe('Business & Company — 03 Company (Unified Gold-Standard Suite)',
 
     await collapseFiltersIfExpanded(page);
     await clickCollapsedFilterChipRemove(page, /Status/i);
-    await expect.poll(() => !hits.fetchAll[hits.fetchAll.length - 1]?.params.status).toBe(true);
+    // the unfiltered list is served from cache, so no new request follows: check the screen instead
+    await expect(page.getByRole('button', { name: /^Reset$/ }).first()).toBeDisabled({ timeout: 5000 });
   });
 
   test('TC-CMP-003: Feature Audit History opens modal, hits GET /company/model-history/, supports Search & Reset [Checklist Cat 1 & 4]', async ({ page }) => {

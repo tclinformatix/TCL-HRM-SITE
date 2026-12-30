@@ -265,8 +265,8 @@ class TestPayrollCycle:
         staff = month.employee
         own = f"{PAY}/my-payroll-payment-collection"
         if month.past("PAID"):  # a paid run takes no new request: check the one made while it was open
-            made = rows(ok(staff.api.get(f"{own}/fetch/", params={"page_size": 100}), "My early payouts"))
-            assert any(str(r.get("status")).upper() == "APPROVED" for r in made), \
+            made = rows(ok(staff.api.get(f"{own}/fetch-all/", params={"page_size": 100}), "My early payouts"))
+            assert any(str(r.get("status")).upper() in ("APPROVED", "PAID") for r in made), \
                 f"The month is paid and holds no approved early payout: {str(made)[:300]}"
             return
         people.grant(staff.employee_id, ("my-payroll-payment-collection",), ("view", "create", "update", "submit"))

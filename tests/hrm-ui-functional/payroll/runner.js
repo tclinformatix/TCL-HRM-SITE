@@ -31,7 +31,7 @@ args.forEach((arg) => {
 console.log('====================================================');
 console.log('🚀 Running Payroll Frontend Automation Suite');
 console.log(`🌐 Target System: ${targetUrl}`);
-console.log(`📂 Feature Scope: ${featureFilter || 'All 9 Payroll Features (01-09)'}`);
+console.log(`📂 Feature Scope: ${featureFilter || 'All Payroll Features (01-11)'}`);
 console.log('====================================================\n');
 
 const UNIFIED_ALL_SPECS = [
@@ -44,6 +44,8 @@ const UNIFIED_ALL_SPECS = [
   'tests/hrm-ui-functional/payroll/07_bank_advice/bank_advice.spec.js',
   'tests/hrm-ui-functional/payroll/08_payroll_reports/payroll_reports.spec.js',
   'tests/hrm-ui-functional/payroll/09_tax_management/tax_management.spec.js',
+  'tests/hrm-ui-functional/payroll/10_design_review/payroll_design.spec.js',
+  'tests/hrm-ui-functional/payroll/11_my_payroll/my_payroll.spec.js',
 ].filter((rel) => fs.existsSync(path.resolve(__dirname, '../../..', rel)));
 
 let testTargets = UNIFIED_ALL_SPECS;
@@ -59,10 +61,12 @@ const SUBMODULE_META = {
   '03_payroll_groups': { name: 'Payroll Groups', file: 'BUG_REPORT.md' },
   '04_payroll_run_management': { name: 'Payroll Run Management', file: 'BUG_REPORT.md' },
   '05_payroll_disbursement': { name: 'Payroll Disbursement', file: 'BUG_REPORT.md' },
-  '06_payroll_record_management': { name: 'Payroll Record Management', file: 'BUG_REPORT.md' },
+  '06_payroll_record_management': { name: 'Payroll Records', file: 'BUG_REPORT.md' },
   '07_bank_advice': { name: 'Bank Advice & Templates', file: 'BUG_REPORT.md' },
   '08_payroll_reports': { name: 'Payroll Reports', file: 'BUG_REPORT.md' },
   '09_tax_management': { name: 'Tax Management', file: 'BUG_REPORT.md' },
+  '10_design_review': { name: 'Design Review', file: 'BUG_REPORT.md' },
+  '11_my_payroll': { name: 'My Payroll', file: 'BUG_REPORT.md' },
 };
 
 const startTime = new Date();
@@ -138,7 +142,7 @@ if (parsedJsonOutput && total > 0) {
     const batchResult = recordBatchFromPlaywrightJson(parsedJsonOutput, {
       targetUrl,
       runId,
-      scope: featureFilter || 'All 9 Payroll Features (01-09)',
+      scope: featureFilter || 'All Payroll Features (01-11)',
       note: batchNote || 'Payroll runner execution',
       startedAt: startTime,
     });

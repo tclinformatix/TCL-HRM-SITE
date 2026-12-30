@@ -121,11 +121,11 @@ test.describe('Payroll — 01 Payroll Settings (Gold-Standard Dual-Architecture)
     await assertTableCardTitle(page, /Attendance Pay Rules|All Records/i);
   });
 
-  test('TC-PSET-004: Feature Audit History opens modal and hits GET /model-history/ [Checklist Cat 1 & 4]', async ({ page }) => {
+  test('TC-PSET-004: Model History opens modal and hits GET /model-history/ [Checklist Cat 1 & 4]', async ({ page }) => {
     await setupPayrollMockRoutes(page);
     const hits = await mockPayrollSettingsRoutes(page);
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' });
-    await clickBcToolbarButton(page, /Feature Audit History|Audit History/i);
+    await page.getByRole('button', { name: /Model History|Audit History/i }).first().click({ timeout: 20000 });
     await expect.poll(() => hits.modelHistory.length).toBeGreaterThan(0);
     await assertAuditHistoryModalControls(page);
   });

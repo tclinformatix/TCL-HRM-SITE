@@ -263,7 +263,8 @@ test.describe('Business & Company — 08 Employee ID Settings (Gold-Standard Dua
       const resetBtn = page.getByRole('button', { name: /Reset/i }).first();
       if ((await resetBtn.count()) > 0 && (await resetBtn.isEnabled())) await resetBtn.click();
     }
-    await expect.poll(() => hits.fetchAll[hits.fetchAll.length - 1]?.searchParams?.is_active).toBeFalsy();
+    // the unfiltered list is served from cache, so no new request follows: check the screen instead
+    await expect(page.getByRole('button', { name: /^Reset$/ }).first()).toBeDisabled({ timeout: 5000 });
 
     await expandFiltersIfCollapsed(page);
     await selectBcDropdownOption(page, page.locator('.card:visible').first(), /Company/i, /Nexora Technologies Ltd/i);

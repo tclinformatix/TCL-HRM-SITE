@@ -147,7 +147,8 @@ test.describe('Employees — 03 Employee Salary Structures (Gold-Standard Dual-A
     await expect.poll(() => hits.fetchAll.some((h) => h.params.is_active === 'true')).toBe(true);
     await collapseFiltersIfExpanded(page);
     await clickCollapsedFilterChipRemove(page, /Status|Active/i);
-    await expect.poll(() => !hits.fetchAll[hits.fetchAll.length - 1]?.params.is_active).toBe(true);
+    // the unfiltered list is served from cache, so no new request follows: check the screen instead
+    await expect(page.getByRole('button', { name: /^Reset$/ }).first()).toBeDisabled({ timeout: 5000 });
   });
 
   test('TC-ESS-003: Feature Audit History opens modal, hits GET /model-history/, supports Search & Reset [Checklist Cat 1 & 4]', async ({ page }) => {

@@ -164,7 +164,8 @@ test.describe('Business & Company — 07 Designation (Unified Gold-Standard Suit
 
     await collapseFiltersIfExpanded(page);
     await clickCollapsedFilterChipRemove(page, /Management/i);
-    await expect.poll(() => !hits.fetchAll[hits.fetchAll.length - 1]?.params.is_management).toBe(true);
+    // the unfiltered list is served from cache, so no new request follows: check the screen instead
+    await expect(page.getByRole('button', { name: /^Reset$/ }).first()).toBeDisabled({ timeout: 5000 });
 
     await expandFiltersIfCollapsed(page);
     await selectBcDropdownOption(page, filterCard, /^Company/i, /Nexora Technologies/i);

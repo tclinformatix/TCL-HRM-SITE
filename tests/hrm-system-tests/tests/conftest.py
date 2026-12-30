@@ -185,7 +185,7 @@ def md(people: People) -> Person:
 
 
 # A new database is empty, so the flows run in the order a company uses the system.
-FLOW_ORDER = ("onboarding", "hr_setup", "self_service", "signatory_rules", "hr_cycle")
+FLOW_ORDER = ("onboarding", "hr_setup", "loan_settlement", "self_service", "signatory_rules", "hr_cycle")
 
 
 def _run_order(item) -> int:

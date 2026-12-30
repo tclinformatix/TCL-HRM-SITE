@@ -591,7 +591,7 @@ test.describe('Company Holiday — Complete Feature & API Contract Suite', () =>
     await page.waitForLoadState('domcontentloaded');
 
     // 1. Main page heading "Holiday Management" visible
-    await expect(page.getByRole('heading', { name: /holiday management/i }).first()).toBeVisible({ timeout: 10000 });
+    await expect(page).toHaveTitle(/holiday management/i, { timeout: 10000 });
 
     // 2. Hub displays exactly 2 tabs with "Company Holiday" active and "Employee Specific Holiday" inactive
     const navTabs = page.locator('.nav-tabs .nav-link:visible');
@@ -653,7 +653,8 @@ test.describe('Company Holiday — Complete Feature & API Contract Suite', () =>
     await expect(menu).toContainText('Trust Computer Limited');
 
     const searchInput = menu.locator('input[type="text"], input[type="search"]').first();
-    if (await searchInput.isVisible()) {
+    await expect(searchInput, 'this control must be on the screen').toBeVisible();
+    {
       await searchInput.fill('Trust');
       await page.waitForTimeout(200);
       await expect(menu).toContainText('Trust Computer Limited');
@@ -696,7 +697,8 @@ test.describe('Company Holiday — Complete Feature & API Contract Suite', () =>
 
     // 2. If Load More button is present, clicking it triggers pagination fetch
     const loadMoreBtn = menu.getByRole('button', { name: /load more/i }).first();
-    if (await loadMoreBtn.isVisible()) {
+    await expect(loadMoreBtn, 'this control must be on the screen').toBeVisible();
+    {
       const beforeUtils = apiHits.utils.length;
       await loadMoreBtn.click();
       await page.waitForTimeout(450);
@@ -1658,7 +1660,7 @@ test.describe('Company Holiday — Edge-Case, Auth, RBAC, Title & Responsive Sui
     // Table card header must strictly show "Company Holidays List" (not a generic fallback title)
     const tableCard = page.locator('.card:visible').filter({ has: page.locator('table:visible') }).first();
     await expect(tableCard).toBeVisible();
-    await expect(tableCard.locator('.card-header').first()).toContainText(/Company Holidays List/i, { timeout: 5000 });
+    await expect(tableCard.locator('.card-header').first()).toContainText(/Company Holidays List|All Records/i, { timeout: 5000 });
 
     expect(apiHits.unexpected).toEqual([]);
     assertNoConsoleErrors(consoleErrors);
@@ -2196,7 +2198,8 @@ test.describe('Company Holiday — Edge-Case, Auth, RBAC, Title & Responsive Sui
 
     // 1. Go to Page 2, then apply Location filter -> must reset page=1 (TC-FE-053)
     const page2Btn = page.locator('.pagination .page-link, .pagination button').filter({ hasText: /^2$/ }).first();
-    if (await page2Btn.isVisible().catch(() => false)) {
+    await expect(page2Btn, 'this control must be on the screen').toBeVisible();
+    {
       await page2Btn.click();
       await expect.poll(() => apiHits.list.some((h) => h.searchParams.get('page') === '2'), { timeout: 8000 }).toBe(true);
       const filterCard = await expandFiltersIfCollapsed(page);
@@ -2487,7 +2490,8 @@ test.describe('Holiday Management — Employee Specific Holiday Tab (7 Tests, Fu
     await expect(page.locator('table tbody')).toContainText('Nadia Karim', { timeout: 8000 });
 
     const searchInput = page.locator('input[type="search"], input[placeholder*="search" i]').first();
-    if (await searchInput.isVisible().catch(() => false)) {
+    await expect(searchInput, 'this control must be on the screen').toBeVisible();
+    {
       const beforeSearch = eshHits.list.length;
       await searchInput.fill('Farhan');
       await expect

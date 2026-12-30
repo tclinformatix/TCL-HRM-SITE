@@ -55,7 +55,7 @@ test.describe('Loan — 07 Loan Settings (Gold-Standard Dual-Architecture)', () 
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' });
     await assertPageHeading(page, /Loan Settings/i);
     await expect(page.locator('body')).toContainText(/interest|template/i);
-    expect(hits.settings.length).toBeGreaterThan(0);
+    await expect.poll(() => hits.settings.length).toBeGreaterThan(0);
   });
 
   test('TC-LSET-002: Switching to Application Templates tab hits GET /application-templates/ [Checklist Cat 1 & 3]', async ({ page }) => {

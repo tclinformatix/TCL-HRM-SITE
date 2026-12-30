@@ -595,6 +595,7 @@ test.describe('My Encashment Requests — Complete Feature & API Contract Suite 
     await expect(page.getByText('Encashment Request #902')).toBeVisible();
     await expect(page.getByText('HR Initiated').first()).toBeVisible();
     await expect(page.getByRole('button', { name: /^Submit$/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Edit$/i })).toHaveCount(0);
 
     const actionsBtn = page.getByRole('button', { name: /Actions/i }).first();
     if (await actionsBtn.isVisible().catch(() => false)) {

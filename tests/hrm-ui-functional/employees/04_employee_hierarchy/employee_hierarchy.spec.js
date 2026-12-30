@@ -143,7 +143,8 @@ test.describe('Employees — 04 Employee Hierarchy (Gold-Standard Dual-Architect
     const hits = await mockHierarchyRoutes(page);
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' });
     const tab = page.locator('button[role="tab"], .nav-link').filter({ hasText: /Analytics/i }).first();
-    if (await tab.isVisible({ timeout: 6000 }).catch(() => false)) {
+    await expect(tab, 'this control must be on the screen').toBeVisible();
+    {
       await tab.click();
       await expect.poll(() => hits.analytics.length, { timeout: 10000 }).toBeGreaterThan(0);
     }

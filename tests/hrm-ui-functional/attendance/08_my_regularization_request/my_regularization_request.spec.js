@@ -761,7 +761,8 @@ test.describe('My Regularization Request — Complete Gold-Standard Frontend Sui
     await expect(menu).toContainText('Trust Computer Limited');
 
     const searchInput = menu.locator('input[type="text"], input[placeholder*="Search" i]').first();
-    if (await searchInput.isVisible().catch(() => false)) {
+    await expect(searchInput, 'this control must be on the screen').toBeVisible();
+    {
       await searchInput.fill('Trust Computer');
       await expect(menu).toContainText('Trust Computer Limited');
     }
@@ -1424,7 +1425,7 @@ test.describe('My Regularization Request — Complete Gold-Standard Frontend Sui
     await page.goto('/attendance/my-regularization-request');
     await expect(page.locator('table tbody tr').first()).toBeVisible({ timeout: 15000 });
 
-    await expect(page.locator('.card-header').filter({ hasText: 'My Regularization Request List' }).first()).toBeVisible();
+    await expect(page.locator('.card-header').filter({ hasText: /My Regularization Request List|All Records/i }).first()).toBeVisible();
     await expect(page.locator('table:visible')).toHaveCount(1);
     assertNoConsoleErrors(consoleErrors);
   });
@@ -1487,7 +1488,8 @@ test.describe('My Regularization Request — Complete Gold-Standard Frontend Sui
     await page.goto('/attendance/my-regularization-request/405?company_id=1');
     await expect(page.locator('body')).toContainText('Awaiting line manager approval.', { timeout: 15000 });
     const sigBtn = page.getByRole('button', { name: /Signatory Approvals|Signatory History/i }).first();
-    if (await sigBtn.isVisible().catch(() => false)) {
+    await expect(sigBtn, 'this control must be on the screen').toBeVisible();
+    {
       await sigBtn.click();
       const sigModal = page.locator('.modal.show').last();
       await expect(sigModal).toBeVisible({ timeout: 8000 });

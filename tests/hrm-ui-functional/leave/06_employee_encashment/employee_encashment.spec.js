@@ -734,6 +734,7 @@ test.describe('Employee Encashment — Complete Feature & API Contract Suite (TC
     await expect(page.getByText('Encashment Request #602')).toBeVisible();
     await expect(page.getByText('Employee Self-Service').first()).toBeVisible();
     await expect(page.getByRole('button', { name: /^Submit$/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Edit$/i })).toHaveCount(0);
 
     const actionsBtn = page.getByRole('button', { name: /Actions/i }).first();
     if (await actionsBtn.isVisible().catch(() => false)) {
